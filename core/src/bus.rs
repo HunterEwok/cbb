@@ -34,6 +34,7 @@ pub mod message;
 pub mod node;
 pub mod records;
 pub mod sealed;
+pub mod switch;
 pub mod transport;
 
 use core::fmt;

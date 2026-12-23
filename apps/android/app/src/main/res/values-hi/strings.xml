@@ -130,7 +130,6 @@
     <string name="error_no_nfc">इस फ़ोन में न NFC है, न ऐसा USB पोर्ट जिसमें YubiKey लगे।</string>
     <string name="error_no_screen">CBB स्क्रीन पर नहीं था, इसलिए वह आपकी फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक नहीं माँग सका। CBB खोलें और फिर से कोशिश करें।</string>
     <string name="error_no_screen_lock">पहले इस फ़ोन पर स्क्रीन लॉक लगाएँ: समूह की कुंजियों को इसकी ज़रूरत है।</string>
-    <string name="error_no_window">इस नेटवर्क पर आपके समूह का कोई डिवाइस छह अंक नहीं दिखा रहा है। समूह के किसी फ़ोन पर + टैप करें, या कंप्यूटर पर डिवाइस जोड़ें चुनें, फिर से कोशिश करें।</string>
     <string name="error_not_admin">केवल एडमिन फ़ोन ही यह कर सकता है।</string>
     <string name="error_not_authenticated">फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक की पुष्टि नहीं हुई, इसलिए कुछ नहीं बदला।</string>
     <string name="error_not_confirmed">कंप्यूटर जुड़ गया पर उसने पुष्टि नहीं की। उस पर cbb status देखें।</string>
@@ -142,7 +141,6 @@
     <string name="error_rootless">यह कंप्यूटर बिना रूट के इंस्टॉल है, इसलिए इसका कोई भी प्रोग्राम इसकी कुंजियाँ पढ़ सकता है। यह कभी एडमिन नहीं बन सकता।</string>
     <string name="error_timed_out">पाँच मिनट में किसी फ़ोन ने कोड स्कैन नहीं किया। दोबारा कोशिश करें।</string>
     <string name="error_too_many_codes">बहुत सारे ग़लत कोड। नए कोड के साथ दोबारा कोशिश करें।</string>
-    <string name="error_two_windows">आपके समूह के दो डिवाइस एक साथ छह अंक दिखा रहे हैं। उनमें से एक पर डिवाइस जोड़ें बंद करें, फिर से कोशिश करें।</string>
     <string name="error_unavailable_here">यह फ़ोन अभी ऐसा नहीं कर सकता।</string>
     <string name="error_unreachable">कंप्यूटर तक नहीं पहुँच सका। क्या वह इस फ़ोन वाले नेटवर्क पर है, और क्या उसका फ़ायरवॉल CBB को आने देता है?</string>
     <string name="error_wrong_code">कोड मेल नहीं खाया। कंप्यूटर पर cbb pair फिर से चलाएँ और नया कोड स्कैन करें।</string>
@@ -585,6 +583,8 @@
     <string name="why_also">और</string>
     <string name="why_away_off_d">इंटरनेट चालू करें।</string>
     <string name="why_away_off_t">इस नेटवर्क पर समूह का कोई डिवाइस नहीं है।</string>
+    <string name="why_broken_d">यह डिवाइस रीस्टार्ट करें। कारण देखने के लिए “त्रुटि का विवरण दिखाएँ” चालू करें।</string>
+    <string name="why_broken_t">एक त्रुटि ने इस डिवाइस पर समूह को रोक दिया।</string>
     <string name="why_change_arriving_d">बदलाव आने तक इस डिवाइस को समूह के दूसरे डिवाइसों के पास चालू रखें।</string>
     <string name="why_change_arriving_t">समूह के मुख्य डिवाइस का बदलाव आ रहा है।</string>
     <string name="why_checkpoint_stuck_d">समूह के दूसरे डिवाइस चालू करें।</string>
@@ -599,6 +599,8 @@
     <string name="why_forwarder_down_t">फ़ॉरवर्डर इस हब को स्वीकार नहीं कर रहा।</string>
     <string name="why_frozen_d">समूह के मालिक से इसके अधिकार लौटाने को कहें।</string>
     <string name="why_frozen_t">भरोसेमंद डिवाइस के रूप में इस डिवाइस के अधिकार रोके गए हैं।</string>
+    <string name="why_host_silent_d">उसे चालू करें और इस नेटवर्क से जोड़ें।</string>
+    <string name="why_host_silent_t">समूह का मुख्य डिवाइस %1$s जवाब नहीं दे रहा।</string>
     <string name="why_hub_not_met_d">हब चालू रहते इसे एक बार हब के लोकल नेटवर्क से जोड़ें: फिर यह कहीं से भी हब तक पहुँचेगा।</string>
     <string name="why_hub_not_met_t">इंटरनेट चालू है, पर यह डिवाइस अभी तक हब के लोकल नेटवर्क से नहीं जुड़ा है।</string>
     <string name="why_hub_unreachable_d">जाँचें कि हब चालू है और ऑनलाइन है।</string>

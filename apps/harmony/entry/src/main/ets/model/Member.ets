@@ -43,8 +43,6 @@ export function imageFits(width: number, height: number): boolean {
   return Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0 &&
     width * height <= MAX_IMAGE_PIXELS;
 }
-// The member port, the computers' (docs/reference/devices.md, "Ports").
-const MEMBER_PORT: number = 8764;
 
 // A device of the group, as the pages read it.
 export interface Device {
@@ -294,8 +292,6 @@ export class Member {
   // The last state of a process nobody follows yet: its events may come
   // before the answer that opened it.
   private early: Map<string, cbb.api.v1.ProcessState> = new Map<string, cbb.api.v1.ProcessState>();
-  // The member port is open (listen), for a pairing window.
-  private listening: boolean = false;
   private timer: number = -1;
   private dir: string = '';
   private awayFailure: string = '';
@@ -307,6 +303,10 @@ export class Member {
   // Whether the app is on the screen: only then does the phone write the
   // group's copies (D-128).
   private foreground: boolean = false;
+  // The engine did not open the last time: it tries again when the app comes
+  // to the screen, with the name it was given then.
+  private openFailed: boolean = false;
+  private name: string = '';
   // boardChanges as the app last saw the pasteboard, -1 when it does not
   // know; and the key of what it held then.
   private seenChanges: number = -1;
@@ -328,10 +328,12 @@ export class Member {
       return;
     }
     this.opening = true;
+    this.name = name;
     try {
       await this.begin(dir, name);
     } finally {
       this.opening = false;
+      this.openFailed = this.engine === null;
     }
   }
 
@@ -390,6 +392,7 @@ export class Member {
   // group's key it holds, and keeps the group's state up to date.
   private async joined(): Promise<void> {
     this.running = true;
+    this.tellScreen();
     await this.refresh();
     await this.handGroupKey();
     if (this.timer < 0) {
@@ -408,7 +411,6 @@ export class Member {
       return;
     }
     this.engine = null;
-    this.listening = false;
     clearInterval(this.timer);
     this.timer = -1;
     this.processes.clear();
@@ -480,24 +482,6 @@ export class Member {
     const r = await this.req(request, what);
     await this.refresh();
     return r;
-  }
-
-  // Opens the member port on the local network, which a pairing window needs: the
-  // computers' port when it is free, else any.
-  async listen(): Promise<Failure | undefined> {
-    if (this.listening) {
-      return undefined;
-    }
-    let r = await this.req({ hostListen: { port: MEMBER_PORT } }, 'listen');
-    if (r.ok === undefined) {
-      Errors.log(`listen: port ${MEMBER_PORT}: ${(r.failure as Failure).details}`);
-      r = await this.req({ hostListen: { port: 0 } }, 'listen');
-    }
-    if (r.ok === undefined) {
-      return r.failure;
-    }
-    this.listening = true;
-    return undefined;
   }
 
   // Opens a process (docs/api.md, "Processes"); its states go to follow,
@@ -720,11 +704,23 @@ export class Member {
   setForeground(on: boolean): void {
     const opening = on && !this.foreground;
     this.foreground = on;
-    if (this.engine !== null) {
-      this.req(on ? { hostResume: {} } : { hostPause: {} }, on ? 'engine: resume' : 'engine: pause');
+    if (opening && this.openFailed) {
+      // The key store may answer now, when it did not at the start.
+      this.open(this.dir, this.name);
+      return;
     }
+    this.tellScreen();
     if (opening) {
       this.opened();
+    }
+  }
+
+  // Tells the engine whether the app is on the screen, the only time it is on
+  // the local network.
+  private tellScreen(): void {
+    if (this.engine !== null && this.running) {
+      const on = this.foreground;
+      this.req(on ? { hostResume: {} } : { hostPause: {} }, on ? 'engine: resume' : 'engine: pause');
     }
   }
 

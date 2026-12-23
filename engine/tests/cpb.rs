@@ -372,10 +372,8 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         vec![
             Op::ClipSend(api::ClipSend { text: "secret".into(), secret: true }),
             Op::ClipSendMedia(api::ClipSendMedia::default()),
-            Op::ClipSync(api::ClipSync { on: false, for_ms: 0 }),
             Op::CommandSend(api::CommandSend::default()),
             Op::AwaySet(api::AwaySet { on: true, consent: true }),
-            Op::HostWait(api::HostWait::default()),
         ]
     };
     let host_only = [Op::GroupLifetimes(api::GroupLifetimes::default()), Op::AdminsMake(api::AdminsMake::default())];

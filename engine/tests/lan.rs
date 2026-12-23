@@ -43,9 +43,14 @@ impl Vault for File {
     }
 }
 
-struct Nothing;
+/// The program around the engine: it hears whether the device exchanges.
+struct Around(Arc<Mutex<Vec<bool>>>);
 
-impl Place for Nothing {
+impl Place for Around {
+    fn exchanges(&self, on: bool) {
+        self.0.lock().unwrap().push(on);
+    }
+
     fn call(&self, _: Op, _: &dyn Fn() -> Vec<String>) -> Answer {
         Err(error::unavailable("the place"))
     }
@@ -73,6 +78,7 @@ struct Device {
     id: Vec<u8>,
     copies: Arc<Mutex<Vec<String>>>,
     lines: Arc<Mutex<Vec<String>>>,
+    exchanges: Arc<Mutex<Vec<bool>>>,
 }
 
 impl Drop for Device {
@@ -94,7 +100,8 @@ impl Device {
         }
         drop(disk);
         let id = g.ids[device].0.to_vec();
-        let mut d = Device { engine: None, dir, id, copies: Arc::default(), lines: Arc::default() };
+        let (copies, lines, exchanges) = Default::default();
+        let mut d = Device { engine: None, dir, id, copies, lines, exchanges };
         d.on();
         d
     }
@@ -125,7 +132,7 @@ impl Device {
             }),
             log,
         };
-        self.engine = Some(Cpb::open(setup, Box::new(Nothing), Some(start)));
+        self.engine = Some(Cpb::open(setup, Box::new(Around(self.exchanges.clone())), Some(start)));
     }
 
     fn call(&self, op: Op) -> R {
@@ -246,6 +253,68 @@ fn a_pause() {
     let e = one.engine.as_ref().unwrap().call(Op::HostListen(api::HostListen { port: taken.into() })).unwrap_err();
     assert!(e.code == "host/port" && !e.details.is_empty(), "{e:?}");
     drop(held);
+}
+
+/// The person turns the exchange off, and it stays so over a start; the
+/// device is there for the others all the while.
+#[test]
+fn the_exchange_is_off() {
+    let (host, mut one) = (Device::new("switch", HOST), Device::new("switch", ONE));
+    let at = host.listen();
+    one.found("host", at);
+    meet(&[&host, &one]);
+    let turn = |d: &Device, on, for_ms| {
+        let R::Standing(s) = d.call(Op::ClipSync(api::ClipSync { on, for_ms })) else { panic!("no standing") };
+        assert_eq!(d.call(Op::ClipStanding(api::ClipStanding {})), R::Standing(s.clone()));
+        (s.sync_off, s.sync_off_until_ms)
+    };
+    let why = |d: &Device| {
+        let R::DevicesWhy(w) = d.call(Op::DevicesWhy(api::DevicesWhy {})) else { panic!("no reasons") };
+        w.why.into_iter().map(|w| (w.code, w.until_ms, w.devices.len())).collect::<Vec<_>>()
+    };
+    assert_eq!(turn(&one, false, 0), (true, 0));
+    assert_eq!(why(&one), [("sync_off".to_owned(), 0, 0)]);
+    until("the host knows", &[&host, &one], || why(&host) == [("devices_sync_off".to_owned(), 0, 1)]);
+    let R::DevicesList(l) = host.call(Op::DevicesList(api::DevicesList::default())) else { panic!("no list") };
+    assert!(l.devices.iter().any(|d| d.id == one.id && d.online && d.standing.as_ref().is_some_and(|s| s.sync_off)));
+    host.copy("not for one");
+    one.off();
+    one.on();
+    one.found("host", at);
+    meet(&[&host, &one]);
+    assert_eq!(why(&one), [("sync_off".to_owned(), 0, 0)]);
+    let (off, end) = turn(&one, false, 300);
+    assert!(off && end > 1_700_000_000_000, "{end}");
+    until("it is on again by itself", &[&host, &one], || why(&one).is_empty());
+    until("the group's copy comes", &[&host, &one], || one.has("not for one"));
+    assert_eq!(turn(&one, true, 0), (false, 0));
+    assert_eq!(*one.exchanges.lock().unwrap(), [true, false, false, false, true, true]);
+}
+
+/// The background of a phone waits for a device to connect.
+#[test]
+fn a_wait_for_a_device() {
+    let (host, one) = (Device::new("wait", HOST), Device::new("wait", ONE));
+    let wait = |d: &Device, timeout_ms| {
+        let R::HostWait(w) = d.call(Op::HostWait(api::HostWait { timeout_ms })) else { panic!("no answer") };
+        w.connected
+    };
+    assert!(!wait(&one, 0) && !wait(&one, 50));
+    let at = host.listen();
+    std::thread::scope(|s| {
+        let waits = s.spawn(|| wait(&one, 60_000));
+        one.found("host", at);
+        assert!(waits.join().unwrap(), "{:?}", one.lines);
+    });
+    assert!(wait(&one, 0));
+    // An engine that closes keeps nobody waiting.
+    let alone = Device::new("wait", TWO);
+    std::thread::scope(|s| {
+        let waits = s.spawn(|| alone.engine.as_ref().unwrap().call(Op::HostWait(api::HostWait { timeout_ms: 60_000 })));
+        std::thread::sleep(Duration::from_millis(50));
+        alone.engine.as_ref().unwrap().close();
+        assert_eq!(waits.join().unwrap().unwrap_err().code, "engine/closed");
+    });
 }
 
 /// The TLS of a stranger, who knows everything that is published.

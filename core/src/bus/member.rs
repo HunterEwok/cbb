@@ -26,6 +26,7 @@ use crate::bus::memory::Memory;
 use crate::bus::message::{Body, Copy, Hello, Id, LIMITS, Last, MAX_TEXT, Message, Refused, Takes, protocol};
 use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
 use crate::bus::records::RecordName;
+use crate::bus::switch::{self, Off};
 
 /// What has no answer for this long is sent again, and again after twice
 /// the time, up to [`MAX_AGAIN_MS`].
@@ -54,6 +55,8 @@ pub struct Met {
     pub near: bool,
     /// What it says of itself; None until the first meeting.
     pub about: Option<About>,
+    /// Whether its exchange is off, as it said at the last meeting.
+    pub off: bool,
 }
 
 /// Why this device exchanges nothing now.
@@ -80,6 +83,8 @@ pub enum Event {
     Arrived(Id),
     /// The lifetime of the copy ended.
     Ended(Id),
+    /// The exchange turned on or off on this device: see [`Member::off`].
+    Switch,
     /// Something did not work and nobody asked for it, so nobody has its
     /// error yet.
     Problem(Error),
@@ -141,6 +146,7 @@ pub struct Member<'m> {
     others: BTreeMap<DeviceId, Other>,
     events: VecDeque<Event>,
     waiting: Option<Waiting>,
+    off: Option<Off>,
 }
 
 impl<'m> Member<'m> {
@@ -161,6 +167,8 @@ impl<'m> Member<'m> {
         if let Some((_, kept)) = records.iter().find(|(name, _)| *name == RecordName::Copies) {
             clip.restore(now, kept)?;
         }
+        let switch = records.iter().find(|(name, _)| *name == RecordName::Switch);
+        let off = switch.map_or(Ok(None), |(_, kept)| switch::read(kept))?;
         let mut member = Member {
             node,
             clip,
@@ -168,6 +176,7 @@ impl<'m> Member<'m> {
             others: BTreeMap::new(),
             events: VecDeque::new(),
             waiting: Some(Waiting::Host),
+            off,
         };
         // Those there is a path to have what the start sent.
         for p in member.node.reached() {
@@ -193,7 +202,12 @@ impl<'m> Member<'m> {
     pub fn devices(&self) -> Vec<Met> {
         let met = |peer: Peer| {
             let o = self.others.get(&peer.id);
-            Met { near: o.is_some_and(|o| o.talks() && o.proven), about: o.and_then(|o| o.about.clone()), peer }
+            Met {
+                near: o.is_some_and(|o| o.talks() && o.proven),
+                about: o.and_then(|o| o.about.clone()),
+                off: o.and_then(|o| o.takes).is_some_and(|t| !t.copies),
+                peer,
+            }
         };
         self.node.peers().into_iter().map(met).collect()
     }
@@ -207,6 +221,60 @@ impl<'m> Member<'m> {
     /// group.
     pub fn unsent(&self, now: u64) -> bool {
         self.clip.unsent(now)
+    }
+
+    /// Whether the exchange is off on this device, and until when.
+    pub fn off(&self) -> Option<Off> {
+        self.off
+    }
+
+    /// Says at a start what time it is, in milliseconds since 1970: an
+    /// exchange that is off for a while ends then by the clock of the group.
+    pub fn time_of_day(&mut self, now: u64, wall: u64) {
+        if let Some(o) = self.off.as_mut().filter(|o| o.wall > 0) {
+            o.until = Some(now.saturating_add(o.wall.saturating_sub(wall)));
+        }
+    }
+
+    /// Turns the exchange of this device off, or on with None. Off, it says
+    /// so to every device it meets, and what is copied here stays here, also
+    /// afterwards; on again, it meets everybody anew. The error of the record
+    /// leaves it as it was.
+    pub fn turn(&mut self, now: u64, off: Option<Off>) -> Result<(), Error> {
+        let name = RecordName::Switch;
+        let kept = switch::keep(off);
+        self.node.records().write(name, false, &kept).map_err(|error| Error::Record { name, error })?;
+        self.turned(now, off);
+        self.drive(now)?;
+        Ok(())
+    }
+
+    fn turned(&mut self, now: u64, off: Option<Off>) {
+        let changed = self.off.is_some() != off.is_some();
+        self.off = off;
+        self.events.push_back(Event::Switch);
+        if changed {
+            for o in self.others.values_mut() {
+                o.meet(now);
+            }
+        }
+    }
+
+    /// The end of a while that the exchange was off.
+    fn turn_on_when_due(&mut self, now: u64) {
+        if self.off.and_then(|o| o.until).is_some_and(|t| t <= now) {
+            let name = RecordName::Switch;
+            if let Err(error) = self.node.records().write(name, false, &switch::keep(None)) {
+                // Its end is in the record: the next start turns it on.
+                self.problem(Error::Record { name, error });
+            }
+            self.turned(now, None);
+        }
+    }
+
+    /// What this device says of its copy: nothing while the exchange is off.
+    fn mine(&self, now: u64) -> Option<Last> {
+        self.clip.last(now).filter(|_| self.off.is_none())
     }
 
     /// The next thing that happened.
@@ -225,8 +293,12 @@ impl<'m> Member<'m> {
         let id = Id::random()?;
         let number = self.number()?;
         self.clip.copy(now, id, text);
+        if self.off.is_some() {
+            self.clip.stays();
+        }
         self.keep();
-        let near: Vec<DeviceId> = self.others.iter().filter(|(_, o)| o.talks()).map(|(d, _)| *d).collect();
+        let gives = |o: &Other| self.off.is_none() && o.talks();
+        let near: Vec<DeviceId> = self.others.iter().filter(|(_, o)| gives(o)).map(|(d, _)| *d).collect();
         for d in near {
             self.give(now, d, id, number, false)?;
         }
@@ -283,6 +355,7 @@ impl<'m> Member<'m> {
                 self.happened(now, h)?;
             }
             self.look(now);
+            self.turn_on_when_due(now);
             if self.clip.tick(now)
                 && let Some(h) = self.clip.held()
             {
@@ -303,7 +376,8 @@ impl<'m> Member<'m> {
         let others = others.flat_map(|o| [o.ask_next, copy(o)]).flatten();
         // A copy that turns unsent changes what is due.
         let unsent = self.clip.unsent_at().filter(|t| *t > now);
-        others.chain(bus).chain(self.clip.deadline()).chain(unsent).min()
+        let on = self.off.and_then(|o| o.until);
+        others.chain(bus).chain(self.clip.deadline()).chain(unsent).chain(on).min()
     }
 
     /// Looks who is there: a path that came is a meeting, one that went
@@ -461,6 +535,9 @@ impl<'m> Member<'m> {
 
     fn came(&mut self, now: u64, from: DeviceId, c: Copy) -> Answer {
         let id = c.id;
+        if self.off.is_some() {
+            return Answer::Refused("off".into());
+        }
         let taken = self.clip.take(now, from, c);
         self.keep();
         match taken {
@@ -490,7 +567,7 @@ impl<'m> Member<'m> {
         self.clip.said(from, h.number);
         let mine = match re {
             None => {
-                let mine = self.clip.last(now);
+                let mine = self.mine(now);
                 self.say_hello(from, Some(message), mine)?;
                 mine
             }
@@ -505,18 +582,23 @@ impl<'m> Member<'m> {
             }
         };
         if let Some(o) = self.others.get_mut(&from) {
+            let switched = o.takes.is_some_and(|t| t.copies != h.takes.copies);
             o.takes = Some(h.takes);
             let about = Some(About { version: h.version, form: h.form });
-            if o.about != about {
+            if o.about != about || switched {
                 o.about = about;
                 self.events.push_back(Event::Devices);
             }
+        }
+        // The clipboard of a device whose exchange is off is its own.
+        if self.off.is_some() || !h.takes.copies {
+            return Ok(());
         }
         let meeting = self.clip.meeting(from, mine, h.last);
         let offers = self.clip.met(now, &meeting);
         let Some(copy) = self.clip.held().map(|h| h.id).filter(|_| offers) else { return Ok(()) };
         let gives = self.others.get(&from).and_then(|o| o.copy.as_ref()).is_some_and(|c| c.copy == copy);
-        if gives || !h.takes.copies {
+        if gives {
             return Ok(());
         }
         // A copy passed on gets a number of its own: the other device may
@@ -548,7 +630,7 @@ impl<'m> Member<'m> {
             number,
             // Group settings, secrets and commands are not built yet.
             settings: 0,
-            takes: Takes { copies: true, ..Takes::default() },
+            takes: Takes { copies: self.off.is_none(), ..Takes::default() },
         };
         let m = Message { id, re, body: Body::Hello(hello) };
         self.node.send(to, protocol::CONTROL, m.encode());
@@ -581,7 +663,7 @@ impl<'m> Member<'m> {
                     self.node.repeat(d);
                 }
                 if talking {
-                    let mine = self.clip.last(now);
+                    let mine = self.mine(now);
                     self.say_hello(d, None, mine)?;
                     moved = true;
                 }

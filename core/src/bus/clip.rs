@@ -55,6 +55,8 @@ pub struct Held {
     at: u64,
     /// Whether another device has it.
     shared: bool,
+    /// It was made while the exchange was off, and stays on this device.
+    home: bool,
     after: Option<Id>,
 }
 
@@ -215,7 +217,14 @@ impl Clip {
             Some(h) => h.after,
             None => None,
         };
-        self.put(Held { id, source: self.me, text: Some(text), age: 0, at: now, shared: false, after });
+        self.put(Held { id, source: self.me, text: Some(text), age: 0, at: now, shared: false, home: false, after });
+    }
+
+    /// The copy made here is of this device alone: nobody hears of it.
+    pub fn stays(&mut self) {
+        if let Some(h) = self.held.as_mut().filter(|h| h.source == self.me && !h.shared) {
+            h.home = true;
+        }
     }
 
     fn put(&mut self, held: Held) {
@@ -258,18 +267,19 @@ impl Clip {
 
     /// Whether the copy reached nobody for so long that it is unsent.
     pub fn unsent(&self, now: u64) -> bool {
-        self.held.as_ref().is_some_and(|h| !h.shared && h.text.is_some() && h.age(now) >= self.times.unsent)
+        let waits = |h: &Held| !h.shared && !h.home && h.text.is_some() && h.age(now) >= self.times.unsent;
+        self.held.as_ref().is_some_and(waits)
     }
 
     /// When the copy turns unsent, if nobody takes it before.
     pub fn unsent_at(&self) -> Option<u64> {
-        let h = self.held.as_ref().filter(|h| !h.shared && h.text.is_some())?;
+        let h = self.held.as_ref().filter(|h| !h.shared && !h.home && h.text.is_some())?;
         Some(h.at.saturating_add(self.times.unsent.saturating_sub(h.age)))
     }
 
     /// What this device says of its copy.
     pub fn last(&self, now: u64) -> Option<Last> {
-        let h = self.held.as_ref()?;
+        let h = self.held.as_ref().filter(|h| !h.home)?;
         let state = match h.text {
             None => State::Gone,
             Some(_) if self.unsent(now) => State::Unsent,
@@ -321,6 +331,7 @@ impl Clip {
                     age: t.age.saturating_mul(SECOND),
                     at: now,
                     shared: true,
+                    home: false,
                     after: None,
                 });
                 false
@@ -357,7 +368,8 @@ impl Clip {
         if !met && self.held.as_ref().is_some_and(|h| h.age(now) < age) {
             return Taken::Refused(Why::Older);
         }
-        self.put(Held { id: c.id, source: c.source, text: Some(c.text), age, at: now, shared: true, after: None });
+        let (shared, home, after) = (true, false, None);
+        self.put(Held { id: c.id, source: c.source, text: Some(c.text), age, at: now, shared, home, after });
         Taken::New { met }
     }
 

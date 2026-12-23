@@ -1951,6 +1951,10 @@
         <translation>Además</translation>
     </message>
     <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>Un error detuvo el grupo en este dispositivo.</translation>
+    </message>
+    <message>
         <source>Ask the group's owner to let it have secrets.</source>
         <translation>Pide al propietario del grupo que le permita recibir secretos.</translation>
     </message>
@@ -2055,6 +2059,10 @@
         <translation>En el dispositivo principal, admite tú el dispositivo, elimínalo o quita a uno de los dos administradores.</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>Reinicia este dispositivo. Para ver la causa, activa «Mostrar detalles de los errores».</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>Crea un grupo o únete a uno.</translation>
     </message>
@@ -2089,6 +2097,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>El grupo no envía nada a este dispositivo.</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>El dispositivo principal del grupo, %1, no responde.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2165,6 +2177,10 @@
     <message>
         <source>This network may block tunnels: turn on Strict networks on the hub.</source>
         <translation>Esta red puede bloquear túneles: activa Redes estrictas en el hub.</translation>
+    </message>
+    <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>Enciéndelo y conéctalo a esta red.</translation>
     </message>
     <message>
         <source>Turn on Internet.</source>

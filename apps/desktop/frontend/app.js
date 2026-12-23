@@ -1236,6 +1236,8 @@ function whyTitle(r) {
     case "hub_not_met": return t("Internet is on, but this device has not been on the hub's local network yet.");
     case "tunnel_blocked": return t("The tunnel to the hub %s does not get through.", r.device);
     case "hub_unreachable": return t("The hub %s does not answer.", r.device);
+    case "host_silent": return t("The group's main device %s does not answer.", r.device);
+    case "broken": return t("An error stopped the group on this device.");
     case "alone": return t("Connected, but no other device of the group is online.");
     case "relay_down": return t("The relay does not answer.");
     case "hub_waiting": return t("This device is the hub, and no device has connected yet.");
@@ -1276,6 +1278,8 @@ function whyAction(r) {
     case "hub_not_met": return t("Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere.");
     case "tunnel_blocked": return t("This network may block tunnels: turn on Strict networks on the hub.");
     case "hub_unreachable": return t("Check that the hub is on and online.");
+    case "host_silent": return t("Turn it on and bring it to this network.");
+    case "broken": return t("Restart this device. To see the cause, turn on Show error details.");
     case "alone": return t("Turn on another device of the group.");
     case "relay_down": return t("Check the internet connection; CBB tries again by itself.");
     case "hub_waiting": return t("Devices reach it over the internet after they connect once to its local network with Internet on.");

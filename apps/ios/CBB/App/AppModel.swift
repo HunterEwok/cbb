@@ -2177,10 +2177,6 @@ final class AppModel: ObservableObject {
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
             case .notAdmin: return String(localized: "Only an admin phone can do this.", bundle: .app)
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
-            case .noWindow:
-                return String(localized: "No device of your group shows six digits on this network. On a phone of the group, tap +, or on a computer choose Add a device, then try again.", bundle: .app)
-            case .twoWindows:
-                return String(localized: "Two devices of your group show six digits at once. Close Add a device on one of them, then try again.", bundle: .app)
             case .needsRoot:
                 return String(localized: "Only the group's main device sets the group's relay.", bundle: .app)
             case .noGroup:

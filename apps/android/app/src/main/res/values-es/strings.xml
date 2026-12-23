@@ -130,7 +130,6 @@
     <string name="error_no_nfc">Este teléfono no tiene NFC ni un puerto USB que admita una YubiKey.</string>
     <string name="error_no_screen">CBB no estaba en pantalla, así que no pudo pedir tu huella, tu cara o el bloqueo de pantalla. Abre CBB y vuelve a intentarlo.</string>
     <string name="error_no_screen_lock">Primero pon un bloqueo de pantalla en este teléfono: las claves del grupo lo necesitan.</string>
-    <string name="error_no_window">Ningún dispositivo de tu grupo muestra seis dígitos en esta red. En un teléfono del grupo, toca +, o en un ordenador elige Añadir un dispositivo, y vuelve a intentarlo.</string>
     <string name="error_not_admin">Solo un teléfono administrador puede hacer esto.</string>
     <string name="error_not_authenticated">No se confirmó la huella, la cara ni el bloqueo de pantalla, así que nada cambió.</string>
     <string name="error_not_confirmed">El ordenador se unió pero no lo confirmó. Revisa cbb status en él.</string>
@@ -142,7 +141,6 @@
     <string name="error_rootless">Este ordenador está instalado sin root, así que cualquiera de sus programas puede leer sus claves. Nunca puede ser administrador.</string>
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>
     <string name="error_too_many_codes">Demasiados códigos incorrectos. Vuelve a intentarlo con un código nuevo.</string>
-    <string name="error_two_windows">Dos dispositivos de tu grupo muestran seis dígitos a la vez. Cierra Añadir un dispositivo en uno de ellos y vuelve a intentarlo.</string>
     <string name="error_unavailable_here">Este teléfono aún no puede hacer esto.</string>
     <string name="error_unreachable">No se pudo llegar al ordenador. ¿Está en la misma red que este teléfono y su cortafuegos deja pasar a CBB?</string>
     <string name="error_wrong_code">El código no coincide. Vuelve a ejecutar cbb pair en el ordenador y escanea el código nuevo.</string>
@@ -585,6 +583,8 @@
     <string name="why_also">Además</string>
     <string name="why_away_off_d">Activa Internet.</string>
     <string name="why_away_off_t">No hay ningún dispositivo del grupo en esta red.</string>
+    <string name="why_broken_d">Reinicia este dispositivo. Para ver la causa, activa «Mostrar detalles de los errores».</string>
+    <string name="why_broken_t">Un error detuvo el grupo en este dispositivo.</string>
     <string name="why_change_arriving_d">Mantén este dispositivo encendido cerca de los demás dispositivos del grupo hasta que llegue.</string>
     <string name="why_change_arriving_t">Está en camino un cambio del dispositivo principal del grupo.</string>
     <string name="why_checkpoint_stuck_d">Enciende los demás dispositivos del grupo.</string>
@@ -599,6 +599,8 @@
     <string name="why_forwarder_down_t">El reenviador no acepta este hub.</string>
     <string name="why_frozen_d">Pide al propietario del grupo que le devuelva sus derechos.</string>
     <string name="why_frozen_t">Los derechos de este dispositivo como dispositivo de confianza están en pausa.</string>
+    <string name="why_host_silent_d">Enciéndelo y conéctalo a esta red.</string>
+    <string name="why_host_silent_t">El dispositivo principal del grupo, %1$s, no responde.</string>
     <string name="why_hub_not_met_d">Conéctalo una vez a la red local del hub con el hub encendido: después llegará al hub desde cualquier lugar.</string>
     <string name="why_hub_not_met_t">Internet está activado, pero este dispositivo aún no ha estado en la red local del hub.</string>
     <string name="why_hub_unreachable_d">Comprueba que el hub está encendido y conectado.</string>

@@ -130,7 +130,6 @@
     <string name="error_no_nfc">لا يحتوي هذا الهاتف على NFC ولا على منفذ USB يقبل YubiKey.</string>
     <string name="error_no_screen">لم يكن CBB على الشاشة، فلم يستطع طلب بصمة إصبعك أو وجهك أو قفل الشاشة. افتح CBB وحاول مرة أخرى.</string>
     <string name="error_no_screen_lock">اضبط قفل الشاشة على هذا الهاتف أولًا: تحتاجه مفاتيح المجموعة.</string>
-    <string name="error_no_window">لا يعرض أي جهاز من مجموعتك ستة أرقام على هذه الشبكة. على هاتف من المجموعة اضغط +، أو على حاسوب اختر «إضافة جهاز»، ثم حاول مرة أخرى.</string>
     <string name="error_not_admin">هاتف المشرف وحده يمكنه فعل هذا.</string>
     <string name="error_not_authenticated">لم تُؤكَّد البصمة أو الوجه أو قفل الشاشة، لذا لم يتغير شيء.</string>
     <string name="error_not_confirmed">انضم الحاسوب لكنه لم يؤكد ذلك. تحقق من cbb status عليه.</string>
@@ -142,7 +141,6 @@
     <string name="error_rootless">ثُبّت CBB على هذا الحاسوب دون root، لذا يمكن لأي من برامجه قراءة مفاتيحه. لا يمكن أن يكون مشرفًا أبدًا.</string>
     <string name="error_timed_out">لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى.</string>
     <string name="error_too_many_codes">رموز خاطئة كثيرة جدًا. حاول مرة أخرى برمز جديد.</string>
-    <string name="error_two_windows">يعرض جهازان من مجموعتك ستة أرقام في الوقت نفسه. أغلق «إضافة جهاز» على أحدهما، ثم حاول مرة أخرى.</string>
     <string name="error_unavailable_here">لا يستطيع هذا الهاتف فعل ذلك بعد.</string>
     <string name="error_unreachable">تعذّر الوصول إلى الحاسوب. هل هو على الشبكة نفسها التي عليها هذا الهاتف، وهل يسمح جداره الناري لـCBB؟</string>
     <string name="error_wrong_code">الرمز غير مطابق. شغّل cbb pair على الحاسوب مرة أخرى وامسح الرمز الجديد.</string>
@@ -585,6 +583,8 @@
     <string name="why_also">أيضًا</string>
     <string name="why_away_off_d">شغّل «الإنترنت».</string>
     <string name="why_away_off_t">لا يوجد أي جهاز من المجموعة على هذه الشبكة.</string>
+    <string name="why_broken_d">أعد تشغيل هذا الجهاز. لمعرفة السبب، فعّل عرض تفاصيل الأخطاء في الإعدادات.</string>
+    <string name="why_broken_t">أوقف خطأ المجموعة على هذا الجهاز.</string>
     <string name="why_change_arriving_d">أبقِ هذا الجهاز قيد التشغيل قرب أجهزة المجموعة الأخرى حتى يصل التغيير.</string>
     <string name="why_change_arriving_t">تغيير الجهاز الرئيسي للمجموعة في الطريق.</string>
     <string name="why_checkpoint_stuck_d">شغّل أجهزة المجموعة الأخرى.</string>
@@ -599,6 +599,8 @@
     <string name="why_forwarder_down_t">مُعيد التوجيه لا يقبل هذا المحور.</string>
     <string name="why_frozen_d">اطلب من مالك المجموعة إعادة صلاحياته.</string>
     <string name="why_frozen_t">صلاحيات هذا الجهاز كجهاز موثوق موقوفة مؤقتًا.</string>
+    <string name="why_host_silent_d">شغّله وصِله بهذه الشبكة.</string>
+    <string name="why_host_silent_t">الجهاز الرئيسي للمجموعة %1$s لا يستجيب.</string>
     <string name="why_hub_not_met_d">وصّله مرة واحدة بالشبكة المحلية للمحور والمحور يعمل: بعدها يصل إلى المحور من أي مكان.</string>
     <string name="why_hub_not_met_t">«الإنترنت» مفعّل، لكن هذا الجهاز لم يتصل بالشبكة المحلية للمحور بعد.</string>
     <string name="why_hub_unreachable_d">تأكد من أن المحور يعمل ومتصل بالشبكة.</string>

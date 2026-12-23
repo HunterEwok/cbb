@@ -10,7 +10,7 @@ import { Why } from '../model/Member';
 // The codes with a title and an action of their own.
 const TITLED: string[] = ['not_in_group', 'removed', 'frozen', 'stopped',
   'secrets_stopped', 'sync_off', 'only_device', 'away_off', 'new_network', 'no_hub', 'hub_not_met', 'tunnel_blocked', 'hub_unreachable',
-  'alone', 'relay_down', 'hub_waiting', 'muted', 'forwarder_down', 'entries_stale', 'newer', 'unreached',
+  'host_silent', 'broken', 'alone', 'relay_down', 'hub_waiting', 'muted', 'forwarder_down', 'entries_stale', 'newer', 'unreached',
   'devices_offline', 'devices_sync_off', 'devices_muted', 'update',
   'admins_conflict', 'admits_conflict', 'root_two_histories', 'recovery_fork', 'change_arriving', 'checkpoint_stuck', 'owner_disagrees', 'no_secrets_here', 'nothing_here', 'copy_waits'];
 const NO_ACTION: string[] = ['secrets_stopped', 'devices_offline', 'devices_sync_off', 'devices_muted', 'update', 'copy_waits'];
@@ -26,6 +26,7 @@ export function whyTitle(r: Why): string {
   switch (r.code) {
     case 'tunnel_blocked':
     case 'hub_unreachable':
+    case 'host_silent':
       return t(`why_${r.code}_t`, r.device ?? '');
     case 'sync_off':
     case 'muted':

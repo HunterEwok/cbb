@@ -130,7 +130,6 @@
     <string name="error_no_nfc">בטלפון הזה אין NFC וגם לא יציאת USB שמקבלת YubiKey.</string>
     <string name="error_no_screen">CBB לא היה על המסך, ולכן לא יכול היה לבקש טביעת אצבע, פנים או נעילת מסך. פתחו את CBB ונסו שוב.</string>
     <string name="error_no_screen_lock">הגדירו קודם נעילת מסך בטלפון הזה: המפתחות של הקבוצה צריכים אותה.</string>
-    <string name="error_no_window">אף מכשיר בקבוצה שלכם לא מציג שש ספרות ברשת הזו. בטלפון של הקבוצה הקישו +, או במחשב בחרו „הוספת מכשיר”, ונסו שוב.</string>
     <string name="error_not_admin">רק טלפון מנהל יכול לעשות זאת.</string>
     <string name="error_not_authenticated">טביעת האצבע, הפנים או נעילת המסך לא אושרו, ולכן שום דבר לא השתנה.</string>
     <string name="error_not_confirmed">המחשב הצטרף אבל לא אישר זאת. בדקו את cbb status בו.</string>
@@ -142,7 +141,6 @@
     <string name="error_rootless">המחשב הזה מותקן ללא root, ולכן כל אחת מהתוכנות שלו יכולה לקרוא את המפתחות שלו. הוא לעולם לא יכול להיות מנהל.</string>
     <string name="error_timed_out">אף טלפון לא סרק את הקוד בתוך חמש דקות. נסו שוב.</string>
     <string name="error_too_many_codes">יותר מדי קודים שגויים. נסו שוב עם קוד חדש.</string>
-    <string name="error_two_windows">שני מכשירים בקבוצה שלכם מציגים שש ספרות בו־זמנית. סגרו את „הוספת מכשיר” באחד מהם ונסו שוב.</string>
     <string name="error_unavailable_here">הטלפון הזה עדיין לא יכול לעשות זאת.</string>
     <string name="error_unreachable">לא ניתן היה להגיע למחשב. האם הוא באותה רשת כמו הטלפון הזה, והאם חומת האש שלו מאפשרת ל-CBB להיכנס?</string>
     <string name="error_wrong_code">הקוד לא תאם. הריצו שוב cbb pair במחשב וסרקו את הקוד החדש.</string>
@@ -585,6 +583,8 @@
     <string name="why_also">עוד</string>
     <string name="why_away_off_d">הפעילו את ״אינטרנט״.</string>
     <string name="why_away_off_t">אף מכשיר של הקבוצה לא נמצא ברשת הזו.</string>
+    <string name="why_broken_d">הפעילו מחדש את המכשיר הזה. כדי לראות את הסיבה, הפעילו את „הצגת פרטי שגיאות”.</string>
+    <string name="why_broken_t">שגיאה עצרה את הקבוצה במכשיר הזה.</string>
     <string name="why_change_arriving_d">השאירו את המכשיר הזה דלוק ליד שאר מכשירי הקבוצה עד שההחלפה תגיע.</string>
     <string name="why_change_arriving_t">החלפה של המכשיר הראשי של הקבוצה בדרך.</string>
     <string name="why_checkpoint_stuck_d">הדליקו את שאר מכשירי הקבוצה.</string>
@@ -599,6 +599,8 @@
     <string name="why_forwarder_down_t">המעביר לא מקבל את הרכזת הזו.</string>
     <string name="why_frozen_d">בקשו מהבעלים של הקבוצה להחזיר לו את ההרשאות.</string>
     <string name="why_frozen_t">ההרשאות של המכשיר הזה כמכשיר מהימן מושהות.</string>
+    <string name="why_host_silent_d">הפעילו אותו וחברו אותו לרשת הזו.</string>
+    <string name="why_host_silent_t">המכשיר הראשי של הקבוצה, %1$s, לא עונה.</string>
     <string name="why_hub_not_met_d">חברו אותו פעם אחת לרשת המקומית של הרכזת כשהרכזת דולקת: אחר כך הוא יגיע לרכזת מכל מקום.</string>
     <string name="why_hub_not_met_t">״אינטרנט״ מופעל, אבל המכשיר הזה עוד לא היה ברשת המקומית של הרכזת.</string>
     <string name="why_hub_unreachable_d">ודאו שהרכזת דולקת ומחוברת לרשת.</string>

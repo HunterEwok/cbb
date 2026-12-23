@@ -23,6 +23,11 @@ All notable changes to cbb are documented in this file. The format follows
   ([docs/bus.md](docs/bus.md), "Finding each other"); on a network where a computer never met its
   group it opens no port, announces nothing and looks for nobody, until `cbb network`. `cbb service`
   has `-port`, `-peer`, `-no-listen` and `-no-mdns` again, and its status names the port.
+- The core finds the other devices on the phones too ([docs/bus.md](docs/bus.md), "Finding each
+  other"), on the iPhone through the system's Bonjour; the apps' own search is gone. A phone opens its
+  port and announces itself only while its app is on the screen and its exchange is on.
+- The exchange of a device turns off and on again, for good or for a while, and stays so over a
+  restart ([docs/bus.md](docs/bus.md), "The switch"). What is copied there meanwhile stays there.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:

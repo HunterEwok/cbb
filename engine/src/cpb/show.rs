@@ -69,6 +69,17 @@ pub fn copy(h: &Held, now: u64, names: &Names) -> api::Copy {
     }
 }
 
+/// Milliseconds since 1970.
+pub fn wall_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or_default()
+}
+
+/// Whether this device exchanges copies.
+pub fn standing(m: &Member<'_>) -> api::Standing {
+    let off = m.off();
+    api::Standing { sync_off: off.is_some(), sync_off_until_ms: off.map_or(0, |o| o.wall), ..Default::default() }
+}
+
 fn host(m: &Member<'_>, names: &Names) -> Option<api::DeviceRef> {
     if role(m) == Role::Root {
         return Some(names.me());
@@ -129,7 +140,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     // The bus has the person's changes of the group on its host alone, and
     // no name of its own beside the group owner's.
     let actions: Vec<String> = if me.root { ["rename", "remove"].map(String::from).to_vec() } else { Vec::new() };
-    let wall = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or_default();
+    let wall = wall_ms();
     let other = |d: Met| {
         let about = d.about.as_ref();
         let form = about.map(|a| a.form.clone()).unwrap_or_default();
@@ -146,6 +157,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
             last_seen_ms: wall.saturating_sub(now.saturating_sub(d.peer.heard)),
             root: d.peer.host,
             actions: actions.clone(),
+            standing: d.off.then(|| api::Standing { sync_off: true, ..Default::default() }),
             ..Default::default()
         }
     };
@@ -177,6 +189,10 @@ pub fn why(m: &Member<'_>, names: &Names, quiet: &[String]) -> Vec<api::Why> {
             return vec![api::Why { detail: r.name().to_owned(), ..reason("stopped", Level::Stop) }];
         }
         Some(Waiting::Suspended) => return vec![reason("nothing_here", Level::Stop)],
+        _ if m.off().is_some() => {
+            let until_ms = m.off().map_or(0, |o| o.wall);
+            return vec![api::Why { until_ms, ..reason("sync_off", Level::Stop) }];
+        }
         // A device that keeps silent here meets nobody, the host neither.
         _ if !quiet.is_empty() && !near_any => {
             let devices = quiet.iter().map(|n| api::DeviceRef { name: n.clone(), ..Default::default() }).collect();
@@ -192,9 +208,11 @@ pub fn why(m: &Member<'_>, names: &Names, quiet: &[String]) -> Vec<api::Why> {
     if near.is_empty() {
         return vec![reason("alone", Level::Stop)];
     }
-    if away.is_empty() {
-        return Vec::new();
-    }
-    let devices = away.iter().map(|d| names.device(d.peer.id)).collect();
-    vec![api::Why { devices, ..reason("devices_offline", Level::Info) }]
+    let off = near.iter().filter(|d| d.off);
+    let of = |code, devices: Vec<api::DeviceRef>| api::Why { devices, ..reason(code, Level::Info) };
+    let found = [
+        of("devices_offline", away.iter().map(|d| names.device(d.peer.id)).collect()),
+        of("devices_sync_off", off.map(|d| names.device(d.peer.id)).collect()),
+    ];
+    found.into_iter().filter(|w| !w.devices.is_empty()).collect()
 }

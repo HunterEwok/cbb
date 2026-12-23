@@ -1951,6 +1951,10 @@
         <translation>עוד</translation>
     </message>
     <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>שגיאה עצרה את הקבוצה במכשיר הזה.</translation>
+    </message>
+    <message>
         <source>Ask the group's owner to let it have secrets.</source>
         <translation>בקשו מבעל הקבוצה לאפשר לו לקבל סודות.</translation>
     </message>
@@ -2055,6 +2059,10 @@
         <translation>במכשיר הראשי, קבלו את המכשיר בעצמכם, הסירו אותו או הסירו אחד משני המנהלים.</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>הפעילו מחדש את המכשיר הזה. כדי לראות את הסיבה, הפעילו את „הצגת פרטי שגיאות”.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>צרו קבוצה או הצטרפו לאחת.</translation>
     </message>
@@ -2089,6 +2097,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>הקבוצה לא שולחת דבר למכשיר הזה.</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>המכשיר הראשי של הקבוצה, %1, לא עונה.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2165,6 +2177,10 @@
     <message>
         <source>This network may block tunnels: turn on Strict networks on the hub.</source>
         <translation>ייתכן שהרשת הזו חוסמת מנהרות: הפעילו ״רשתות מחמירות״ ברכזת.</translation>
+    </message>
+    <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>הפעילו אותו וחברו אותו לרשת הזו.</translation>
     </message>
     <message>
         <source>Turn on Internet.</source>

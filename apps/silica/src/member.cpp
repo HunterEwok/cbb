@@ -90,6 +90,7 @@ Member::Member(QObject *parent) : QObject(parent)
 {
     m_peerTimer.setInterval(peerPollMs);
     connect(&m_peerTimer, &QTimer::timeout, this, &Member::pollPeers);
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, &Member::tellScreen);
 }
 
 Member::~Member()
@@ -150,7 +151,6 @@ void Member::stop()
     m_engine.clear();
     m_peerTimer.stop();
     m_inGroup = false;
-    m_listening = false;
     m_fetching = false;
     m_device.clear();
     m_group.clear();
@@ -178,6 +178,7 @@ void Member::joined()
     readStatus();
     Errors::log(QStringLiteral("member: in the group %1 as %2").arg(m_group.left(16), m_device));
     m_peerTimer.start();
+    tellScreen();
     pollStanding();
     pollDevices();
     pollAway();
@@ -211,7 +212,6 @@ bool Member::leave(bool removingAll, QStringList *others, QStringList *missed, F
     }
     m_inGroup = false;
     m_peerTimer.stop();
-    m_listening = false;
     m_device.clear();
     m_group.clear();
     m_role = QStringLiteral("none");
@@ -697,29 +697,16 @@ void Member::onEvent(const QByteArray &bytes)
     }
 }
 
-bool Member::listen(Failure *failure)
+void Member::tellScreen()
 {
-    if (!running()) {
-        *failure = {QCoreApplication::translate("Errors", "The phone is not connected to its group yet. Try again in a moment."),
-                    QStringLiteral("member: not running")};
-        return false;
-    }
-    if (m_listening)
-        return true;
-    // The member port, else any free one (docs/protocol.md, section 3).
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_listen_tag);
-    r.op.host_listen.port = 7700;
+    if (!running())
+        return;
+    const bool active = qGuiApp->applicationState() == Qt::ApplicationActive;
+    cbb_api_v1_Request r = Api::request(active ? cbb_api_v1_Request_host_resume_tag : cbb_api_v1_Request_host_pause_tag);
     Api::Response a(cbb_api_v1_Response_fields);
-    if (!ask(r, a, failure)) {
-        Failure again;
-        r = Api::request(cbb_api_v1_Request_host_listen_tag);
-        if (!ask(r, a, &again))
-            return false;
-        *failure = Failure();
-    }
-    m_listening = true;
-    Errors::log(QStringLiteral("member: listening on port %1").arg(a->result.host_listen.port));
-    return true;
+    Failure failure;
+    if (!ask(r, a, &failure))
+        Errors::log(QStringLiteral("member: on the screen %1: %2").arg(active).arg(failure.details));
 }
 
 void Member::pause(int minutes)

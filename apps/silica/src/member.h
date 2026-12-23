@@ -157,9 +157,10 @@ public:
     // an engine.
     void showcase(const QString &device, const QString &group, const QVariantList &devices);
 
-    // Opens the member port on the local network, which a pairing window needs
-    // (host.listen); a second call keeps it open.
-    bool listen(Failure *failure);
+    // Tells the engine whether the app is on the screen, the only time the
+    // others find the phone on the local network. Minimized, the engine keeps
+    // its connections and still finds the others.
+    void tellScreen();
 
     // The app's opening (docs/design.md, "The one button", D-128), which
     // swaps nothing: a clipboard changed since the app last saw it goes to
@@ -259,7 +260,6 @@ private:
     bool m_inGroup = false;
     QString m_device, m_group;
     QString m_role = QStringLiteral("none");
-    bool m_listening = false; // the member port is open (host.listen)
     QTimer m_peerTimer;
     QStringList m_peers;
     QVariantList m_devices;

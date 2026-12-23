@@ -142,7 +142,6 @@ fn what_cannot_be_done_says_why() {
         on(one, op(op::MAKE_ADMIN)),
         on(one, op(op::TAKE_ADMIN)),
         Header { value: "10m 30s".into(), ..op("ttl") },
-        Header { on: Some(false), ..op("sync") },
         on(one, Header { on: Some(false), ..op("sync") }),
         on(one, op("mute")),
         on(one, Header { name: "lock".into(), ..op("action_on") }),
@@ -188,6 +187,11 @@ fn what_cannot_be_done_says_why() {
     w.refused(op("dance"), "unknown operation");
     header(&w, op("away"));
     assert!(header(&w, op("muted")).standing.is_some_and(|s| !s.sync_off && !s.muted));
+    let standing = |h: Header| header(&w, h).standing.unwrap();
+    let s = standing(Header { on: Some(false), for_ms: 60_000, ..op("sync") });
+    assert!(s.sync_off && (1..=60_000).contains(&s.sync_off_ms), "{s:?}");
+    assert!(standing(Header { on: Some(false), ..op("sync") }).sync_off_ms == 0);
+    assert!(!standing(Header { on: Some(true), ..op("sync") }).sync_off);
     assert!(!header(&w, op("hub_allow")).status.unwrap().hub_allow, "off, and asked for by anybody");
 }
 

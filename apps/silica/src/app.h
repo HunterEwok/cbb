@@ -313,6 +313,9 @@ private:
     QByteArray m_publicKey;
     // The key that wraps the engine folder's local key (KeyStore::folderKey).
     QByteArray m_folderKey;
+    // The key or the engine did not open the last time: tried again when the
+    // app comes to the screen.
+    bool m_startFailed = false;
     Member m_node;
     Join m_join;
     PairWindow m_window;

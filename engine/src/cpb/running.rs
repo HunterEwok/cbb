@@ -187,6 +187,7 @@ fn run(start: Start, about: About, told: &Told, ready: &Ready) -> Result<(), cbb
     let Start { parts, room, times, clock, door, .. } = start;
     let mut memory = parts.memory(room)?;
     let mut m = Member::start(clock(), &mut memory, parts, about, times)?;
+    m.time_of_day(clock(), super::show::wall_ms());
     drop(ready.send(Ok(())));
     loop {
         let now = clock();

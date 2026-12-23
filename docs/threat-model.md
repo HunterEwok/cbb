@@ -117,7 +117,9 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 - **A device can be recognized on the local network**: An announcement carries the device's public
   key, the epoch of the group and the device's line in it, the same in every network. A device
   announces itself to each address it connects to, so whoever publishes a place of its own hears it.
-  A computer connects by mDNS only on the networks where it met its group.
+  A computer connects by mDNS only on the networks where it met its group. A phone keeps no such
+  list: on every local network it searches and connects, and with its app on the screen and its
+  exchange on it announces itself, under a random name.
   The device that was called stays silent until the caller announces a device of the group; whoever
   recorded such an announcement can repeat it and hears one back. The host also answers a device that
   is not in its epoch, which shows that a host is there. Whoever repeats an announcement from several

@@ -74,7 +74,7 @@ impl Service {
                 Ok(())
             }
             Command::Mute(_) | Command::Unmute(_) | Command::SyncOff(_) | Command::SyncOn(_) => {
-                Err(not_written("turning the exchange off"))
+                Err(not_written("turning the exchange off from another device"))
             }
             Command::AwayOff(_) => Err(not_written("the way over the internet")),
             Command::Attest(_) | Command::Relay(_) => Err(error::unavailable("this command, on a computer")),

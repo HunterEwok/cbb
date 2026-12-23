@@ -4,6 +4,7 @@
 package tools.cbb
 
 import android.content.Context
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings as SystemSettings
 import android.util.Log
@@ -51,9 +52,9 @@ import cbb.api.v1.GroupSnapshot
 import cbb.api.v1.GroupSnapshotResult
 import cbb.api.v1.HostAttestEvidence
 import cbb.api.v1.HostFound
+import cbb.api.v1.HostPause
+import cbb.api.v1.HostResume
 import cbb.api.v1.HostGroupKey
-import cbb.api.v1.HostListen
-import cbb.api.v1.HostLost
 import cbb.api.v1.HostPeriod
 import cbb.api.v1.HostWait
 import cbb.api.v1.KeyLevel
@@ -79,16 +80,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import okio.ByteString
 import okio.ByteString.Companion.decodeBase64
 import okio.ByteString.Companion.decodeHex
 import okio.ByteString.Companion.toByteString
 import tools.cbb.kit.Arrangement
 import tools.cbb.kit.CardLink
-import tools.cbb.kit.Discovery
 import tools.cbb.kit.Engine
-import tools.cbb.kit.FoundMember
 import tools.cbb.kit.LocalAddresses
 import tools.cbb.kit.Member
 import tools.cbb.kit.Records as KitRecords
@@ -100,7 +98,6 @@ import java.time.Instant
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * The phone's group (docs/protocol.md, section 9), through the app API's
@@ -150,7 +147,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     class RootLeaves(val others: List<String>, cause: Throwable? = null) : Exception("group/root_leaves", cause)
 
     class Failure(val kind: Kind, cause: Throwable? = null) : Exception(kind.name, cause) {
-        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_WINDOW, TWO_WINDOWS, NO_GROUP, HUB_UNREACHABLE, ONLY_ROOT }
+        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_GROUP, HUB_UNREACHABLE, ONLY_ROOT }
     }
 
     /** A device of the group, as the screens show it: a computer, or this phone. */
@@ -276,23 +273,21 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** This phone's standing as the engine said it last. */
     @Volatile private var standing: Standing? = null
 
+    /** The engine did not open the last time: the app tries again when it comes to the screen. */
+    @Volatile private var openFailed = false
+
     /** How many engines this process opened, for the tests' messages; guarded by lock. */
     private var engineCount = 0
 
     /** The engine's last log lines, for the tests' messages; guarded by itself. */
     private val engineLog = ArrayDeque<String>()
-    private var browser: NsdBrowser? = null
-    private var found: Set<FoundMember> = emptySet()
 
     /**
-     * Members' addresses that a debuggable build's instrumented tests hand
-     * in (dialInTests), device ID to "host:port": the emulator's network
-     * passes no mDNS, so NSD finds no member there; guarded by lock.
+     * Held while the engine runs a group: without it Android passes no
+     * multicast on, and the engine finds nobody on the Wi-Fi.
      */
-    private var testMembers: Map<String, String> = emptyMap()
-
-    /** The members handed to the engine, with the addresses handed; guarded by lock. */
-    private var dialing: Map<String, List<String>> = emptyMap()
+    private val multicast = context.applicationContext.getSystemService(WifiManager::class.java)
+        .createMulticastLock("cbb").apply { setReferenceCounted(false) }
 
     /** The engine's events, one after another, off its threads. */
     private val engineEvents = Executors.newSingleThreadExecutor { r -> Thread(r, "engine events").apply { isDaemon = true } }
@@ -562,21 +557,29 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         }
     }
 
-    /** Opens the engine on the app's folder and, when it runs a group, starts finding the computers. */
+    /** Opens the engine on the app's folder and, when it runs a group, takes the phone into it. */
     private fun open() {
+        openFailed = false
         eraseOldGroup()
-        val member = runCatching { memberSigner() }.onFailure { Log.e(TAG, "this phone's key", it) }.getOrNull() ?: return
+        val member = try {
+            memberSigner()
+        } catch (x: Exception) {
+            Log.e(TAG, "this phone's key", x)
+            openFailed = true
+            return
+        }
         nodeDir.mkdirs()
         val config = EngineConfig(
             dir = nodeDir.path, name = validName(deviceName), os = "android", os_version = Build.VERSION.RELEASE,
             version = ownDevice.version ?: "", errors = if (Settings(context).showsErrorDetails) ErrorMode.DEBUG else ErrorMode.RELEASE,
-            device_key = point(member.publicKeyDER).toByteString(), host = listOf("recovery.card", "push", "attest"), no_mdns = true,
+            device_key = point(member.publicKeyDER).toByteString(), host = listOf("recovery.card", "push", "attest"),
             folder_key = folderKey().toByteString(),
         )
         val e = try {
             Engine.open(config, Host())
         } catch (x: Exception) {
             Log.e(TAG, "the engine did not start", x)
+            openFailed = true
             return
         }
         val hello = runCatching { e.call(Request(engine_hello = EngineHello(app = "android", app_version = ownDevice.version ?: ""))).engine_hello }
@@ -593,7 +596,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * The engine runs a group now, made or joined or kept from before: the
      * phone notes the group, hands the engine the group's key it holds,
-     * its key's attestation, and finds the computers.
+     * its key's attestation, and says whether the app is on the screen; the
+     * engine finds the other devices.
      */
     private fun joined() {
         synchronized(lock) { inGroup = true }
@@ -601,7 +605,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         handGroupKey()
         runCatching { call(Request(host_attest_evidence = HostAttestEvidence(evidence = ownEvidence()))) }
             .onFailure { Log.w(TAG, "handing the engine the attestation", it) }
-        startBrowsing()
+        multicast.acquire()
+        tellForeground()
     }
 
     /** Reads the group, this phone's ID and its standing from the engine again. */
@@ -610,24 +615,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             .onFailure { Log.w(TAG, "the group's state", it) }.getOrNull()
         me = runCatching { call(Request(engine_status = EngineStatus())).engine_status?.device?.id?.hex() }.getOrNull() ?: me
         standing = runCatching { call(Request(clip_standing = ClipStanding())).standing }.getOrNull() ?: standing
-        runCatching { call(Request(devices_list = DevicesList(offline = true))).devices_list?.devices }.getOrNull()?.let { list ->
-            val computers = list.filter { !it.self && it.kind != DeviceKind.PHONE && it.kind != DeviceKind.WATCH }.map { it.id.hex() }.toSet()
-            if (computers != groupComputers) {
-                groupComputers = computers
-                // One an open window kept back is dialed now.
-                relay(groupTag)
-            }
-        }
     }
-
-    /**
-     * The group's computers as the records name them, in hex: one that
-     * announces an open pairing window is still dialed, since its member
-     * port takes members beside the device that pairs. Android's NSD reads
-     * an announcement once, so one skipped while its window was open, as
-     * right after this phone joined by it, would stay unknown.
-     */
-    @Volatile private var groupComputers: Set<String> = emptySet()
 
     /**
      * Hands the engine the group's key this phone holds by its role: the
@@ -783,9 +771,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Opens this phone's home window on a group of 0.6 (docs/protocol.md,
-     * section 6): the member port listens, the window is announced
-     * by NSD, and shown gets the QR code and the six digits. A device that
-     * dials proves the digits; nobody is asked. Returns the name of the
+     * section 6): the engine announces the window, and shown gets the QR
+     * code and the six digits. A device that dials proves the digits; nobody is asked. Returns the name of the
      * device that joined; the window closes when it does, when its time is
      * up, after three wrong codes, or when the caller is cancelled.
      */
@@ -794,31 +781,27 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         if (activity == null) throw Failure(Failure.Kind.NO_SCREEN)
         // The device that joins gets its record signed with the group's key, while the window is open.
         val sign = allow(Signing(R.string.reason_add, null, Prompts(1)))
-        val (opened, port) = try {
+        val opened = try {
             withContext(Dispatchers.IO) {
-                val port = listen() ?: throw Failure(Failure.Kind.UNREACHABLE)
                 val hosts = LocalAddresses.current()
                 if (hosts.isEmpty()) throw Failure(Failure.Kind.NO_NETWORK)
-                val o = call(Request(process_open = ProcessOpen(add_device = ProcessOpen.AddDevice(addrs = hosts)))).process_open
+                call(Request(process_open = ProcessOpen(add_device = ProcessOpen.AddDevice(addrs = hosts)))).process_open
                     ?: throw Failure(Failure.Kind.UNREACHABLE)
-                o to port
             }
         } catch (e: Exception) {
             disallow(sign)
             throw e
         }
         val p = opened.process
-        var announced: NsdPublisher? = null
+        var isShown = false
         try {
             var st = opened.state ?: throw Failure(Failure.Kind.UNREACHABLE)
             var version = st.version
             while (true) {
                 st.show_code?.let { c ->
-                    if (announced == null) {
-                        val a = c.announce
-                        val txt = Discovery.windowTXT(groupTag ?: "", a?.fingerprint ?: "", a?.window ?: "")
-                        announced = NsdPublisher(context, me ?: "", a?.port?.takeIf { it > 0 } ?: port, txt).also { it.start() }
-                        Log.i(TAG, "the window is open on port $port")
+                    if (!isShown) {
+                        isShown = true
+                        Log.i(TAG, "the window is open")
                         shown(c.qr, c.digits)
                     }
                 }
@@ -833,24 +816,22 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             }
         } finally {
             disallow(sign)
-            withContext(NonCancellable + Dispatchers.IO) {
-                closeProcess(p)
-                announced?.stop()
-            }
+            withContext(NonCancellable + Dispatchers.IO) { closeProcess(p) }
         }
     }
 
     /**
      * Joins a group of 0.6 by a home window's QR code, or by the six digits
-     * the person typed (qr empty: the one window NSD finds): this phone
+     * the person typed (qr empty: the one window the engine finds): it
      * dials, proves the digits, and the group runs once it is in.
      */
     suspend fun joinByWindow(qr: String, digits: String = "") {
         if (hasGroup) return
-        val code = qr.ifEmpty { findHomeWindow(digits) }
+        val name = validName(deviceName)
+        val join = if (qr.isEmpty()) ProcessOpen.Join(digits = digits.filter { it.isDigit() }, name = name) else ProcessOpen.Join(qr = qr, name = name)
         offeringAdminKey {
             val opened = withContext(Dispatchers.IO) {
-                call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(qr = code, name = validName(deviceName))))).process_open
+                call(Request(process_open = ProcessOpen(join = join))).process_open
             } ?: throw Failure(Failure.Kind.UNREACHABLE)
             follow(opened.process, opened.state, invite = false) {}
         }
@@ -936,40 +917,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     private fun closeProcess(p: String) {
         runCatching { call(Request(process_close = ProcessClose(process = p))) }.onFailure { Log.w(TAG, "closing the process $p", it) }
-    }
-
-    /**
-     * Opens the member port for the home window: the computers' port when
-     * it is free, else any; null, with the reason in the log, when it
-     * cannot listen.
-     */
-    private fun listen(): Int? =
-        runCatching { call(Request(host_listen = HostListen(port = MEMBER_PORT))).host_listen?.port }
-            .recoverCatching { call(Request(host_listen = HostListen(port = 0))).host_listen?.port }
-            .onFailure { Log.w(TAG, "the phone cannot listen for members", it) }.getOrNull()
-
-    /**
-     * The QR code text of the one home window NSD finds (p=1 with its ID
-     * and key hash), with the six digits the person typed from its screen.
-     */
-    private suspend fun findHomeWindow(digits: String): String {
-        val windows = AtomicReference<Set<FoundMember>>(emptySet())
-        val b = NsdBrowser(context) { members -> windows.set(members.filter { it.pairing && it.windowID != null && it.fingerprint != null }.toSet()) }
-        try {
-            b.start()
-            withTimeoutOrNull(BROWSE_MS) {
-                while (windows.get().isEmpty()) delay(100)
-            } ?: throw Failure(Failure.Kind.NO_WINDOW)
-            delay(PAIRING_SETTLE_MS)
-            val found = windows.get()
-            if (found.size > 1) throw Failure(Failure.Kind.TWO_WINDOWS)
-            val w = found.first()
-            val a = b.address(w.device) ?: throw Failure(Failure.Kind.NO_WINDOW)
-            val host = a.address.hostAddress?.substringBefore('%') ?: throw Failure(Failure.Kind.NO_WINDOW)
-            return Discovery.windowLink(hostPort(host, a.port), w.fingerprint!!, w.windowID!!, digits.filter { it.isDigit() })
-        } finally {
-            b.stop()
-        }
     }
 
     /**
@@ -1071,11 +1018,28 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * stop after the next one started, and the app is in front while one is.
      */
     fun setForeground(on: Boolean) {
-        foreground = synchronized(lock) {
+        val changed = synchronized(lock) {
             started = maxOf(0, started + if (on) 1 else -1)
-            started > 0
+            (foreground != started > 0).also { foreground = started > 0 }
+        }
+        if (changed) {
+            engineEvents.execute {
+                // The key store may answer now, when it did not at the start.
+                if (foreground && openFailed) open() else tellForeground()
+            }
         }
         if (foreground && offerWaits) engineEvents.execute { offerAdminKey() }
+    }
+
+    /**
+     * Tells the engine whether the app is on the screen, the only time the
+     * others find this phone on the local network. In the background the
+     * engine keeps its connections and still finds the others.
+     */
+    private fun tellForeground() {
+        if (!hasGroup) return
+        val request = if (foreground) Request(host_resume = HostResume()) else Request(host_pause = HostPause())
+        runCatching { call(request) }.onFailure { Log.w(TAG, "telling the engine whether the app is on the screen", it) }
     }
 
     /** Why the phone does not sync (docs/apps.md, "Why it does not sync"): the member's reasons. Blocks. */
@@ -1140,14 +1104,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (e.code == "group/root_leaves") throw RootLeaves(e.error.details.split("\n").filter { it.isNotEmpty() }, e)
             throw e
         }
-        val b = synchronized(lock) {
-            browser.also {
-                browser = null
-                dialing = emptyMap()
-                inGroup = false
-            }
-        }
-        b?.stop()
+        synchronized(lock) { inGroup = false }
+        if (multicast.isHeld) multicast.release()
         snapshot = null
         me = null
         File(context.filesDir, "attest-status").deleteRecursively()
@@ -1600,75 +1558,25 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     // Syncing
 
-    /** Starts finding the computers by NSD, once there is a group. */
-    private fun startBrowsing() {
-        val b = synchronized(lock) {
-            if (!inGroup || browser != null) return
-            val tag = groupTag
-            NsdBrowser(context) { members ->
-                synchronized(lock) { found = members }
-                relay(tag)
-            }.also {
-                browser = it
-                dialing = emptyMap()
-            }
-        }
-        b.start()
-        relay(groupTag)
-    }
-
     /**
-     * Hands the engine the members of the group the browser finds, never this
-     * phone itself. The member checks each against the group's records when
-     * it connects.
-     */
-    private fun relay(tag: String?) {
-        val self = me
-        val (want, before) = synchronized(lock) {
-            if (!inGroup) return
-            val b = browser
-            val computers = groupComputers
-            // A phone's open window takes only the device that pairs; a
-            // computer of the group takes members while its window is open.
-            val want = found.filter { (it.group == null || it.group == tag) && it.device != self && (!it.pairing || it.device in computers) }.associate { m ->
-                m.device to b?.addresses(m.device).orEmpty().map { hostPort(it.address.hostAddress ?: it.hostString, it.port) }.distinct()
-            }.filterValues { it.isNotEmpty() } + testMembers.filterKeys { it != self }.mapValues { listOf(it.value) }
-            (want to dialing).also { dialing = want }
-        }
-        for ((d, addrs) in want) {
-            if (before[d] != addrs) {
-                runCatching { call(Request(host_found = HostFound(key = d, addrs = addrs, device = runCatching { d.decodeHex() }.getOrDefault(ByteString.EMPTY)))) }
-                    .onFailure { Log.w(TAG, "dialing $d", it) }
-            }
-        }
-        for (d in before.keys - want.keys) {
-            runCatching { call(Request(host_lost = HostLost(key = d))) }.onFailure { Log.w(TAG, "telling the engine a device left the network", it) }
-        }
-    }
-
-    /**
-     * Has the engine dial device at address ("host:port") as if NSD had
-     * found it: for the instrumented tests on an emulator, whose network
+     * Has the engine dial device at address ("host:port") as if it had found
+     * it there: for the instrumented tests on an emulator, whose network
      * passes no mDNS. Only a debuggable build takes it.
      */
     fun dialInTests(device: String, address: String) {
         check(context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) { "only a debuggable build dials a member the tests name" }
-        synchronized(lock) { testMembers = testMembers + (device to address) }
-        relay(groupTag)
+        call(Request(host_found = HostFound(key = device, addrs = listOf(address), device = device.decodeHex())))
     }
 
     /** Connects again, as after the user allowed the local network: the engine starts anew. */
     fun reconnect() {
         Log.i(TAG, "connecting to the group again")
-        val (b, e) = synchronized(lock) {
-            (browser to engine).also {
-                browser = null
+        val e = synchronized(lock) {
+            engine.also {
                 engine = null
-                dialing = emptyMap()
                 inGroup = false
             }
         }
-        b?.stop()
         e?.close()
         open()
     }
@@ -1840,7 +1748,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     internal val nodeDiagnostics: String
         get() {
             val list = devices.joinToString { "${it.id.take(8)} ${it.role}${if (it.online) " online" else ""}" }
-            return "engine #$nodeNumber: devices [$list], dialing ${synchronized(lock) { dialing.keys.map { it.take(8) } }}; log: ${synchronized(engineLog) { engineLog.takeLast(TRACE_LINES).joinToString(" | ") }}"
+            return "engine #$nodeNumber: devices [$list]; log: ${synchronized(engineLog) { engineLog.takeLast(TRACE_LINES).joinToString(" | ") }}"
         }
 
     /** The current copy as this phone holds it and the engine's last lines, for the tests' messages. */
@@ -2012,15 +1920,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         /** The image types a copy carries, best first. */
         private val IMAGE_TYPES = listOf("image/gif", "image/png", "image/jpeg")
 
-        /** How long joining browses for a home window, and then for a second one. */
-        const val BROWSE_MS = 10_000L
-        const val PAIRING_SETTLE_MS = 2_000L
-
         /** How long the button waits for a computer to connect before it says none is. */
         const val CONNECT_WAIT_MS = 5_000L
-
-        /** The member port the phone takes members on on the local network, as the computers'; another when it is taken. */
-        const val MEMBER_PORT = 8764
 
         fun defaultFile(context: Context) = File(context.filesDir, "cbb/group.json")
 
@@ -2036,12 +1937,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
         /** The engine's code for a device name the records do not accept. */
         const val INVALID_NAME = "api/args"
-
-        /** host:port, with an IPv6 host in brackets. */
-        fun hostPort(host: String, port: Int): String {
-            val h = host.substringBefore('%')
-            return if (h.contains(':')) "[$h]:$port" else "$h:$port"
-        }
 
         /** The public point of a P-256 key, the last 65 bytes of its SubjectPublicKeyInfo, as the engine names keys. */
         fun point(spki: ByteArray): ByteArray = spki.copyOfRange(spki.size - 65, spki.size)

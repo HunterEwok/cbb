@@ -1951,6 +1951,10 @@
         <translation>Pia</translation>
     </message>
     <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>Hitilafu imesimamisha kikundi kwenye kifaa hiki.</translation>
+    </message>
+    <message>
         <source>Ask the group's owner to let it have secrets.</source>
         <translation>Mwombe mmiliki wa kikundi akiruhusu kupokea siri.</translation>
     </message>
@@ -2055,6 +2059,10 @@
         <translation>Kwenye kifaa kikuu, kikubali kifaa wewe mwenyewe, kiondoe, au mwondoe mmoja wa wasimamizi wawili.</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>Washa upya kifaa hiki. Ili kuona sababu, washa “Onyesha maelezo ya hitilafu”.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>Anzisha kikundi au ujiunge na kimoja.</translation>
     </message>
@@ -2089,6 +2097,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>Kikundi hakitumi chochote kwa kifaa hiki.</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>Kifaa kikuu cha kikundi, %1, hakijibu.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2165,6 +2177,10 @@
     <message>
         <source>This network may block tunnels: turn on Strict networks on the hub.</source>
         <translation>Mtandao huu unaweza kuzuia mahandaki: washa Mitandao mikali kwenye kitovu.</translation>
+    </message>
+    <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>Kiwashe na ukiunganishe kwenye mtandao huu.</translation>
     </message>
     <message>
         <source>Turn on Internet.</source>

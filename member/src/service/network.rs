@@ -11,8 +11,7 @@ use std::thread::JoinHandle;
 use cbb_engine::cpb::lan::Lan;
 
 use super::*;
-use crate::discovery::{Change, Finder};
-use crate::networks::Interface;
+use crate::nearby::{Interface, Nearby};
 
 /// How often the thread asks the system for its networks, and how soon it
 /// sees that a person made one known.
@@ -34,20 +33,21 @@ impl Service {
         if !only.is_empty() {
             (self.log)(&cbb_core::said!("cbb: devices connect only through {} (CBB_INTERFACES)", only.join(", ")));
         }
-        peers.iter().for_each(|p| lan.found(&p.to_string(), &[*p]));
+        let log = self.log.clone();
+        let nearby = Nearby::new(lan, mdns, Arc::new(move |l: &str| log(&cbb_core::said!("cbb: {}", l))));
+        nearby.peers(peers);
         let svc = self.clone();
-        Some(std::thread::spawn(move || svc.follow_network(&lan, port, mdns)))
+        Some(std::thread::spawn(move || svc.follow_network(nearby, port)))
     }
 
-    fn follow_network(&self, lan: &Lan, port: Option<u16>, mdns: bool) {
-        let log = self.log.clone();
-        let mut finder = mdns.then(|| Finder::new(Box::new(move |l: &str| log(&cbb_core::said!("cbb: {}", l)))));
-        let mut at: Vec<Interface> = Vec::new();
+    fn follow_network(&self, mut nearby: Nearby, port: Option<u16>) {
         let mut looked: Option<Instant> = None;
         while !STOP.load(Ordering::SeqCst) {
             if !self.in_group() {
                 // The group is over for this device, and its networks with it.
-                self.leave_network(lan);
+                nearby.be(&[], None);
+                self.port.store(0, Ordering::SeqCst);
+                self.forget_networks();
                 return;
             }
             if looked.is_none_or(|t| t.elapsed() >= LOOK) {
@@ -55,60 +55,18 @@ impl Service {
                 looked = Some(Instant::now());
             }
             let here = self.networks.here();
-            if here != at {
-                self.serve_port(lan, port.filter(|_| !here.is_empty()));
-                if let Some(f) = &mut finder {
-                    f.go(here.clone(), lan.port());
-                }
+            if nearby.be(&here, port) {
+                self.port.store(self.lan.get().and_then(Lan::port).unwrap_or(0).into(), Ordering::SeqCst);
                 self.say_where(&here);
-                at = here;
             }
-            let Some(f) = &mut finder else {
-                std::thread::sleep(STEP);
-                continue;
-            };
-            match f.next(STEP) {
-                Some(Change::Found(name, addrs)) => lan.found(&name, &addrs),
-                Some(Change::Lost(name)) => lan.lost(&name),
-                None => {}
-            }
+            nearby.step(STEP);
         }
-    }
-
-    fn leave_network(&self, lan: &Lan) {
-        lan.close_port();
-        self.port.store(0, Ordering::SeqCst);
-        self.forget_networks();
     }
 
     /// The list of networks goes with the group.
     pub(super) fn forget_networks(&self) {
         if let Err(e) = self.networks.erase() {
             (self.log)(&cbb_core::said!("cbb: networks.json stays: {}", e));
-        }
-    }
-
-    /// Has the port open, or another one when it is taken, or closed. A
-    /// failure is no end: this device may still connect to the others.
-    fn serve_port(&self, lan: &Lan, port: Option<u16>) {
-        let Some(port) = port else {
-            lan.close_port();
-            self.port.store(0, Ordering::SeqCst);
-            return;
-        };
-        if lan.port().is_some() {
-            return;
-        }
-        let opened = lan.listen(port).or_else(|e| {
-            (self.log)(&cbb_core::said!("cbb: port {} is not free, so another one opens: {}", port, e));
-            lan.listen(0)
-        });
-        match opened {
-            Ok(p) => {
-                self.port.store(p.into(), Ordering::SeqCst);
-                (self.log)(&cbb_core::said!("cbb: devices of the group reach this one at port {}", p));
-            }
-            Err(e) => (self.log)(&cbb_core::said!("cbb: no port for the group: {}", e)),
         }
     }
 

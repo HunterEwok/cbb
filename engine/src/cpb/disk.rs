@@ -148,13 +148,16 @@ fn file_name(name: RecordName) -> String {
     match name {
         RecordName::Bus { kind, index } => format!("{kind}-{index}"),
         RecordName::Copies => "copies".into(),
+        RecordName::Switch => "switch".into(),
     }
 }
 
 /// The record `name` of the index is; None for one a later CBB keeps.
 fn record_name(name: &str) -> Option<RecordName> {
-    if name == "copies" {
-        return Some(RecordName::Copies);
+    match name {
+        "copies" => return Some(RecordName::Copies),
+        "switch" => return Some(RecordName::Switch),
+        _ => {}
     }
     let (kind, index) = name.split_once('-')?;
     let read = RecordName::Bus { kind: kind.parse().ok()?, index: index.parse().ok()? };

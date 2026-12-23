@@ -56,15 +56,10 @@ In the user interface, the device that holds the group's root key is called the 
      group** opens the camera for a window's QR code, beside a field that takes 6 digits or a
      pasted `cbb://pair?...` link. **Show QR Code**, or a phone without a camera, shows this
      phone's own code instead (`cbb://joiner?...`, the engine's `join` with `own_code`; D-154),
-     which a phone of the group scans on **Add a device**; the app browses Bonjour for the window
-     that phone opens for it (the `i` the code's state names) and hands it to the engine
-     (`process.answer` `found`). On Android
-     **Join a group** opens the camera to scan the window's QR code and accepts a 6-digit code or
-     pasted `cbb://pair?...` link. When the user types 6 digits, the app browses Bonjour (iOS) or
-     NSD (Android) for `_cbb._tcp` records carrying `p=1`, `f`, and `i` (never the digits) and
-     constructs the link with `Discovery.windowLink`. On Aurora OS and HarmonyOS, the Rust core
-     discovers the window over mDNS; Aurora OS also accepts pasted links and HarmonyOS scans QR
-     codes with Scan Kit. A wrong code joins no device and writes nothing; three failed attempts or
+     which a phone of the group scans on **Add a device**; the engine finds the window that phone
+     opens for it. On Android **Join a group** opens the camera to scan the window's QR code and accepts a 6-digit code or
+     pasted `cbb://pair?...` link. When the user types 6 digits, the engine finds the window on the
+     local network. Aurora OS also accepts pasted links and HarmonyOS scans QR codes with Scan Kit. A wrong code joins no device and writes nothing; three failed attempts or
      one admitted device close the window.
    - **Join with an invitation:** For joining over the internet through a group hub
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12). The user scans the invitation QR code, pastes its
@@ -421,9 +416,7 @@ the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECU
 screenshots.
 
 On a device in no group, **Restore a group** on Start takes the same key and restores the group
-there (D-158): the engine finds a device of the group on the local network (the iPhone browses
-Bonjour for the group the sheet names and hands it the addresses; the Mac's service browses mDNS),
-takes the group from it and makes this device the main device. Every device stays, so nothing is
+there (D-158): the engine finds a device of the group on the local network, takes the group from it and makes this device the main device. Every device stays, so nothing is
 previewed; a lost one is removed from Home afterward. A YubiKey works on the Mac; on the iPhone the
 sheet's QR code or text.
 
@@ -528,6 +521,8 @@ my local network** for `new_network`.
 | `hub_not_met` | `stop` | `detail` | **Internet** is on, but this device has not been on the hub's local network since: a hub gives a device its way in only on a connection on the local network. |
 | `tunnel_blocked` | `stop` | `device`, `detail` | Plain WireGuard tunnel to hub did not connect; network may block it. |
 | `hub_unreachable` | `stop` | `device`, `detail` | Hub did not answer even with an obfuscated tunnel. |
+| `host_silent` | `stop` | `device` | The bus's host did not answer in this session yet, so nothing is exchanged. |
+| `broken` | `stop` | `value`, `detail` | An error stopped the group on this device; `value` is its code. |
 | `relay_down` | `stop` | `detail` | Blind relay did not answer. |
 | `hub_waiting` | `stop` | `detail` | This device is the active hub and no peer has connected yet; devices reach it over the internet once they have been on its local network with **Internet** on. |
 | `alone` | `stop` | `detail` | Connected to hub or relay, but no other group device is online. |
@@ -686,7 +681,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   `PushSetup.kt`, `PushPlatform.kt`): Same 5 switches and 7 events (sorted by name, removals last,
   2-minute hub grace) posted on channel `"The group's events"`. The foreground service (`SyncService`,
   type `connectedDevice`) keeps group connections alive in the background so events arrive
-  immediately, acquiring a `WifiManager.MulticastLock` only during mDNS browsing. Closed-app sealed
+  immediately; the app holds a `WifiManager.MulticastLock` while its engine runs a group, so that
+  the engine finds the other devices. Closed-app sealed
   push wakes the app; it notifies on channel `"While the app is closed"` only for the events
   iPhone shows (`PushSetup.shown`), never for a copy,
   using Firebase Cloud Messaging in the `full` flavor (`src/full/.../PushPlatform.kt`) and
@@ -1006,8 +1002,7 @@ Android 10 and later restrict clipboard reads to the app holding input focus (or
 while clipboard writes are permitted at any time.
 
 **Receiving.** A foreground service (`SyncService.kt`, type `connectedDevice`, with an ongoing
-notification) maintains connections to group peers and acquires a multicast lock only during mDNS
-browsing. Incoming copies update `lastReceived` in the background and are written to the Android
+notification) maintains connections to group peers. Incoming copies update `lastReceived` in the background and are written to the Android
 clipboard when the app is in the foreground (D-128).
 
 **Automatic sending: "Clipboard sync" (`CopyWatcher.kt`).** An optional accessibility service the
@@ -1562,11 +1557,9 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
 
 - `apps/ios/` — iPhone, iPad, Apple Watch, Widgets, ShareExtension, and NotificationService
   (SwiftUI). `project.yml` generates `CBB.xcodeproj` via XcodeGen (not committed).
-  `apps/ios/CBBKit/` wraps the Rust core (`CoreMember`, `CorePairing`, `Discovery`,
-  `BonjourBrowser`, `RecoveryCard`, `PhoneGroup`). Platform-independent tests run on Linux;
-  network-backed tests (`CoreMemberTests`, `CorePairingTests`, `WindowTests`, `DiscoveryTests`) are
-  guarded by `#if canImport(Network)` and run on Apple platforms. The app browses `_cbb._tcp` via
-  `BonjourBrowser` (declared in `NSBonjourServices` with `NSLocalNetworkUsageDescription`).
+  `apps/ios/CBBKit/` wraps the Rust core; its tests run on Linux as well.
+  `project.yml` declares `_cbb._tcp`, which the core searches for through Bonjour, in
+  `NSBonjourServices`, with `NSLocalNetworkUsageDescription`.
 - `apps/android/` — Gradle project (Kotlin, Compose) containing `kit` (JVM protocol/FFI wrapper),
   `shared` (tokens, glyphs, `WatchState`), `app` (`full` and `fdroid` flavors, phone/tablet/TV), and
   `wear` (Wear OS). Reproducible F-Droid recipe lives in `packaging/fdroid/`.

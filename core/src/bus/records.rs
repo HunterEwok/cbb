@@ -27,6 +27,8 @@ pub enum RecordName {
     },
     /// The numbers and IDs of copies ([`crate::bus::clip::Kept`]).
     Copies,
+    /// Whether the device exchanges copies ([`crate::bus::switch`]).
+    Switch,
 }
 
 impl fmt::Display for RecordName {
@@ -34,6 +36,7 @@ impl fmt::Display for RecordName {
         match self {
             RecordName::Bus { kind, index } => write!(f, "record {kind}.{index} of the bus"),
             RecordName::Copies => f.write_str("record of the copies"),
+            RecordName::Switch => f.write_str("record of the switch"),
         }
     }
 }

@@ -130,7 +130,6 @@
     <string name="error_no_nfc">这部手机既没有 NFC，也没有可连接 YubiKey 的 USB 接口。</string>
     <string name="error_no_screen">CBB 当时不在屏幕上，因此无法请求指纹、面容或屏幕锁定。请打开 CBB 后重试。</string>
     <string name="error_no_screen_lock">请先为这部手机设置屏幕锁定：群组的密钥需要它。</string>
-    <string name="error_no_window">此网络上没有你的群组设备在显示六位数字。请在群组的手机上点按 +，或在电脑上选择“添加设备”，然后重试。</string>
     <string name="error_not_admin">只有管理员手机可以执行此操作。</string>
     <string name="error_not_authenticated">指纹、面容或屏幕锁定未确认，因此没有任何更改。</string>
     <string name="error_not_confirmed">电脑已加入但未确认。请在它上面查看 cbb status。</string>
@@ -142,7 +141,6 @@
     <string name="error_rootless">这台电脑以无 root 方式安装，因此它的任何程序都能读取它的密钥。它永远不能成为管理员。</string>
     <string name="error_timed_out">五分钟内没有手机扫描二维码。请重试。</string>
     <string name="error_too_many_codes">错误代码次数过多。请用新代码重试。</string>
-    <string name="error_two_windows">你的群组中有两台设备同时在显示六位数字。请在其中一台上关闭“添加设备”，然后重试。</string>
     <string name="error_unavailable_here">这部手机暂时还不能这样做。</string>
     <string name="error_unreachable">无法连接到电脑。它是否与这部手机在同一网络，防火墙是否允许 CBB？</string>
     <string name="error_wrong_code">代码不匹配。请在电脑上再次运行 cbb pair 并扫描新二维码。</string>
@@ -585,6 +583,8 @@
     <string name="why_also">另外</string>
     <string name="why_away_off_d">开启“互联网”。</string>
     <string name="why_away_off_t">此网络中没有群组的设备。</string>
+    <string name="why_broken_d">请重启此设备。要查看原因，请打开“显示错误详情”。</string>
+    <string name="why_broken_t">一个错误使此设备上的群组停止。</string>
     <string name="why_change_arriving_d">在更换到达前，让此设备保持开启并靠近群组的其他设备。</string>
     <string name="why_change_arriving_t">群组主设备的更换即将生效。</string>
     <string name="why_checkpoint_stuck_d">打开群组的其他设备。</string>
@@ -599,6 +599,8 @@
     <string name="why_forwarder_down_t">转发器未接受此中心节点。</string>
     <string name="why_frozen_d">请群组的所有者恢复它的权限。</string>
     <string name="why_frozen_t">此设备作为受信任设备的权限已暂停。</string>
+    <string name="why_host_silent_d">请打开它并将其连接到此网络。</string>
+    <string name="why_host_silent_t">群组的主设备 %1$s 没有响应。</string>
     <string name="why_hub_not_met_d">在中心节点开机时将其连接到中心节点的本地网络一次：之后它在任何地方都能连接中心节点。</string>
     <string name="why_hub_not_met_t">“互联网”已开启，但此设备尚未连接过中心节点的本地网络。</string>
     <string name="why_hub_unreachable_d">请确认中心节点已开机并联网。</string>

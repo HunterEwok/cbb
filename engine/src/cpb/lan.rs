@@ -382,6 +382,11 @@ impl Lan {
         }
     }
 
+    /// Whether it is closed for good.
+    pub fn is_over(&self) -> bool {
+        self.state().over
+    }
+
     /// Closes everything for good.
     pub fn close(&self) {
         let mut s = self.state();

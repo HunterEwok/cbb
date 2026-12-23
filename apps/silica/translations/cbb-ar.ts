@@ -1951,6 +1951,10 @@
         <translation>أيضًا</translation>
     </message>
     <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>أوقف خطأ المجموعة على هذا الجهاز.</translation>
+    </message>
+    <message>
         <source>Ask the group's owner to let it have secrets.</source>
         <translation>اطلب من مالك المجموعة أن يسمح له بتلقي الأسرار.</translation>
     </message>
@@ -2055,6 +2059,10 @@
         <translation>على الجهاز الرئيسي، اقبل الجهاز بنفسك أو أزله أو أزل أحد المشرفَين.</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>أعد تشغيل هذا الجهاز. لمعرفة السبب، فعّل عرض تفاصيل الأخطاء في الإعدادات.</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>أنشئ مجموعة أو انضم إلى واحدة.</translation>
     </message>
@@ -2089,6 +2097,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>لا ترسل المجموعة أي شيء إلى هذا الجهاز.</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>الجهاز الرئيسي للمجموعة %1 لا يستجيب.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2165,6 +2177,10 @@
     <message>
         <source>This network may block tunnels: turn on Strict networks on the hub.</source>
         <translation>قد تحجب هذه الشبكة الأنفاق: فعّل «الشبكات الصارمة» على المحور.</translation>
+    </message>
+    <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>شغّله وصِله بهذه الشبكة.</translation>
     </message>
     <message>
         <source>Turn on Internet.</source>

@@ -1951,6 +1951,10 @@
         <translation>Ещё</translation>
     </message>
     <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>Ошибка остановила группу на этом устройстве.</translation>
+    </message>
+    <message>
         <source>Ask the group's owner to let it have secrets.</source>
         <translation>Попросите владельца группы разрешить ему получать секреты.</translation>
     </message>
@@ -2055,6 +2059,10 @@
         <translation>На главном устройстве впустите устройство сами, удалите его или снимите одного из двух администраторов.</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>Перезагрузите это устройство. Причину покажет настройка «Показывать подробности ошибок».</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>Создайте группу или вступите в неё.</translation>
     </message>
@@ -2089,6 +2097,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>Группа ничего не пересылает этому устройству.</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>Главное устройство группы, %1, не отвечает.</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2165,6 +2177,10 @@
     <message>
         <source>This network may block tunnels: turn on Strict networks on the hub.</source>
         <translation>Эта сеть может блокировать туннели: включите «Строгие сети» на хабе.</translation>
+    </message>
+    <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>Включите его и подключите к этой сети.</translation>
     </message>
     <message>
         <source>Turn on Internet.</source>

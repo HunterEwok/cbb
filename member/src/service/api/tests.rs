@@ -129,8 +129,14 @@ fn an_app_runs_on_the_service_socket() {
     // What CBB has not written on the bus says so, on every socket.
     let mut admin = App::new(&w.svc, true);
     for app in [&mut app, &mut admin] {
-        assert_eq!(app.error(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 })).code, "engine/not_written");
+        let secret = api::ClipSend { text: "a secret".into(), secret: true };
+        assert_eq!(app.error(Op::ClipSend(secret)).code, "engine/not_written");
     }
+    // The person's own switch needs no confirmation.
+    let R::Standing(s) = app.ok(Op::ClipSync(api::ClipSync { on: false, for_ms: 0 })) else { panic!() };
+    assert!(s.sync_off && s.sync_off_until_ms == 0);
+    let R::Standing(s) = app.ok(Op::ClipSync(api::ClipSync { on: true, for_ms: 0 })) else { panic!() };
+    assert!(!s.sync_off);
 
     // Operations of the phones' apps are unavailable, and bytes that are no
     // request are refused.

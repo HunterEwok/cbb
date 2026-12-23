@@ -207,9 +207,11 @@ App::App(QObject *parent)
     auto *pinCheck = new QTimer(this);
     connect(pinCheck, &QTimer::timeout, this, [] { KeyStore::adminPinHeld(); });
     pinCheck->start(30 * 1000);
-    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [](Qt::ApplicationState state) {
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state != Qt::ApplicationActive)
             KeyStore::dropAdminPin();
+        else if (m_startFailed)
+            setUpKey(); // the key store may answer now, when it did not at the start
     });
     // Reports that waited for the network go now, and one that waits for
     // the person's answer is asked about.
@@ -329,6 +331,7 @@ void App::setUpKey()
             // key at level 3 needs the user's consent, which comes later.
             m_keyLevel = QStringLiteral("none");
             m_keyFingerprint.clear();
+            m_startFailed = true;
             show(Errors::shown(key.failure));
         }
         emit keyChanged();
@@ -1014,9 +1017,9 @@ void App::openWindow()
     if (askPin([this]() { openWindow(); },
                [this]() { m_window.fail({QCoreApplication::translate("Errors", "Adding a device needs the admin PIN."), QStringLiteral("window: no PIN")}); }))
         return;
-    Failure failure;
-    if (!m_node.listen(&failure)) {
-        m_window.fail(failure);
+    if (!m_node.running()) {
+        m_window.fail({QCoreApplication::translate("Errors", "The phone is not connected to its group yet. Try again in a moment."),
+                       QStringLiteral("member: not running")});
         return;
     }
     m_window.open(m_node.engine());
@@ -1296,7 +1299,8 @@ void App::startMember()
     // The recovery key on a YubiKey, through the system's pcscd.
     cfg.host << QStringLiteral("recovery.card");
     Failure failure;
-    if (!m_node.start(cfg, &failure))
+    m_startFailed = !m_node.start(cfg, &failure);
+    if (m_startFailed)
         show(Errors::shown(failure));
 }
 

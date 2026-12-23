@@ -40,6 +40,7 @@ mod install;
 mod interfaces;
 mod logfile;
 mod media_cli;
+pub mod nearby;
 mod networks;
 mod next;
 mod nextimage;

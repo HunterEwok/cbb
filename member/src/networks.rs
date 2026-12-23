@@ -241,28 +241,48 @@ pub struct System;
 impl Source for System {
     fn interfaces(&self) -> Vec<Interface> {
         let only = crate::interfaces::only();
-        let mut out: Vec<Interface> = Vec::new();
-        for i in if_addrs::get_if_addrs().unwrap_or_default() {
-            let (ip, bits) = match &i.addr {
-                if_addrs::IfAddr::V4(a) => (IpAddr::V4(a.ip), a.prefixlen),
-                if_addrs::IfAddr::V6(a) => (IpAddr::V6(a.ip), a.prefixlen),
-            };
-            if i.is_loopback() || !local(ip) || !(only.is_empty() || only.contains(&i.name)) {
-                continue;
-            }
-            match out.iter_mut().find(|f| f.name == i.name) {
-                Some(f) => f.prefixes.push((ip, bits)),
-                None => out.push(Interface { index: i.index.unwrap_or(0), name: i.name, prefixes: vec![(ip, bits)] }),
-            }
-        }
-        out.iter_mut().for_each(|f| f.prefixes.sort());
-        out.sort_by(|a, b| a.name.cmp(&b.name));
-        out
+        up(|i| only.is_empty() || only.contains(&i.name))
     }
 
     fn gateways(&self) -> HashMap<u32, String> {
         gateways()
     }
+}
+
+/// The interfaces that are up and that `takes` takes.
+fn up(takes: impl Fn(&if_addrs::Interface) -> bool) -> Vec<Interface> {
+    let mut out: Vec<Interface> = Vec::new();
+    for i in if_addrs::get_if_addrs().unwrap_or_default() {
+        let (ip, bits) = match &i.addr {
+            if_addrs::IfAddr::V4(a) => (IpAddr::V4(a.ip), a.prefixlen),
+            if_addrs::IfAddr::V6(a) => (IpAddr::V6(a.ip), a.prefixlen),
+        };
+        if i.is_loopback() || !local(ip) || !takes(&i) {
+            continue;
+        }
+        match out.iter_mut().find(|f| f.name == i.name) {
+            Some(f) => f.prefixes.push((ip, bits)),
+            None => out.push(Interface { index: i.index.unwrap_or(0), name: i.name, prefixes: vec![(ip, bits)] }),
+        }
+    }
+    out.iter_mut().for_each(|f| f.prefixes.sort());
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out
+}
+
+/// The interfaces of a phone on local networks: neither a tunnel nor the
+/// mobile network, whose addresses are often private as well.
+pub fn of_phone() -> Vec<Interface> {
+    up(|i| !i.is_p2p() && !elsewhere(&i.name))
+}
+
+/// Whether the interface of a phone is one of its modem, as iOS and the makers
+/// of Android's modems call them, or a radio link of the system's own
+/// between two phones (AirDrop, Wi-Fi Aware).
+fn elsewhere(name: &str) -> bool {
+    const MODEM: [&str; 7] = ["pdp_ip", "rmnet", "ccmni", "v4-rmnet", "v4-ccmni", "wwan", "seth"];
+    const LINKS: [&str; 3] = ["awdl", "llw", "aware"];
+    MODEM.iter().chain(&LINKS).any(|p| name.starts_with(p))
 }
 
 /// Whether an address may be announced: private IPv4, unique-local and

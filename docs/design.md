@@ -116,7 +116,7 @@ apps" below).
   compares the same way everywhere.
 - **Member port**: CBB's one port, TCP 8764 unless the installer was given another,
   advertised in the mDNS SRV record. Every computer and small device listens there for mutual
-  TLS (Macs too, D-50); phones only dial. The ALPN protocol of a connection picks
+  TLS (Macs too, D-50), and a phone while its app is on the screen. The ALPN protocol of a connection picks
   what it gets (docs/protocol.md, section 4):
   - members and the phone app, with the member ALPN protocol and mutual TLS;
   - pairing, with its own ALPN protocol.
@@ -526,7 +526,7 @@ installs:
   `Clipboard Viewer Ignore`, or with `CanIncludeInClipboardHistory` set to 0, is a secret.
   Received secrets are written with all of these and `CanUploadToCloudClipboard` set to 0, so
   the clipboard history, the cloud clipboard and other monitors skip them.
-- **mDNS**: the service (the `mdns-sd` crate, `member/src/discovery.rs`) shares UDP 5353
+- **mDNS**: the service (the `mdns-sd` crate, `member/src/discovery/own.rs`) shares UDP 5353
   with the DNS Client service through `SO_REUSEADDR`.
 - **Installer**: `install.ps1` (or `get.ps1`, which checks a release against
   `SHA256SUMS`) needs an administrator once. It allows TCP 8764 and UDP 5353 for `cbb.exe`
@@ -565,8 +565,7 @@ creates the phone is the root of the group (D-34 to D-36, D-105; the wire side i
 - Every phone app syncs through the same member: `cbb`'s node in the Rust core,
   which runs in the app's process (`ffi/`, docs/core-api.md, "The member"; D-86). The
   iPhone, Android and Aurora apps keep only what is theirs: their keys and the prompts that
-  unlock them, the prompts before the records they sign, finding the computers on the network
-  (Bonjour, NSD) and handing their addresses in, and the tunnel. One implementation of the
+  unlock them, the prompts before the records they sign, and the tunnel. One implementation of the
   member protocol, the records, the clipboard rule and the button then serves every phone, and
   the kits' tests drive it through `ffi/`.
 

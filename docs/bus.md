@@ -127,8 +127,10 @@ group the bus proves. `cbb_core::bus::link` has the rules, `lan.rs` the sockets 
 
 ## Finding each other
 
-A computer finds the group's other devices by mDNS (`member/src/discovery.rs`), on the networks where
-it met its group (`member/src/networks.rs`, [D-63](decisions/0063-mdns-publishing-only-on-group-networks.md)).
+A device finds the others of its group by mDNS (`member/src/nearby.rs`, `member/src/discovery.rs`): a
+computer on the networks where it met its group (`member/src/networks.rs`,
+[D-63](decisions/0063-mdns-publishing-only-on-group-networks.md)), a phone while its app runs
+(`ffi/src/engine/near.rs`). The apps themselves search for nothing.
 
 - **What it announces.** The service `_cbb._tcp`, its port, its private addresses, `v=2`, and as its
   name and its host's name 8 random bytes in hex. The name is new at each start and after each change
@@ -145,8 +147,28 @@ it met its group (`member/src/networks.rs`, [D-63](decisions/0063-mdns-publishin
 - **Interfaces.** `CBB_INTERFACES` limits all of it to the interfaces it names.
 - **Floods.** With more than 1,024 records mDNS starts again empty, and waits up to a minute before
   it does while the flood lasts.
+- **A phone** opens its port and announces itself only while its app is on the screen and its exchange
+  is on, also during a background refresh of the iPhone; when the app leaves the screen, both are gone
+  before `host.pause` answers. With the exchange off it still searches and connects, so that it learns
+  of changes in the group. In the background Android's foreground service, Aurora OS and Sailfish OS
+  let it search and keep its connections; on iOS and HarmonyOS everything closes.
+- **A phone's networks** are those with a private address that are neither a tunnel nor the mobile
+  network. It takes no connection that arrived at another address. It keeps no list of known networks.
+- **On an iPhone** the system's Bonjour searches and announces (`member/src/discovery/bonjour.rs`):
+  iOS gives an app no multicast socket without an entitlement. Refused by the person, the search
+  starts again after a second, then after twice as long each time, up to 30.
 - **Beside others.** Port 5353 is shared with avahi and the system's own mDNS. On FreeBSD that takes
   a socket that root opened, so `cbb service -user` opens it before it gives up root.
+
+## The switch
+
+`clip.sync` turns the exchange of this device off, for good or for a while (`core/src/bus/switch.rs`).
+The device stays connected and says so in `hello`: it takes no copies and names none of its own. A
+copy that comes all the same is refused with `off`. What is copied there meanwhile stays there, also
+after the exchange is on again; the group's copy comes then. The others show the device as off.
+
+The record `switch` keeps it over a start, with its end by the time of day. Another device cannot
+turn it yet.
 
 ## Joining the exchange
 
@@ -249,18 +271,15 @@ this table.
 
 **CBB has not written it yet.** This waits for nothing outside:
 
-- finding each other by mDNS on the phones: they connect to the addresses they are given;
 - images, files and secrets, and texts over 64 KiB, by `get` and `range`;
 - group settings and admins;
 - commands: paste, actions, mute;
-- turning the exchange off on this device, for good or for a while, and leaving a group;
+- turning the exchange off from another device, and leaving a group;
 - a device's name at joining, and everything allowed on it by default (D-152);
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;
 - the proof that a device's key is in its hardware;
 - the way over the internet;
-- the apps' words for the reasons `host_silent` (the host did not answer yet) and `broken` (an error
-  stopped the group on this device);
 - the sealed copy for a sleeping device, pushes and waking: the phones hand their push token to the
   core already;
 - the server with mailboxes.

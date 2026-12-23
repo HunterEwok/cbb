@@ -16,13 +16,15 @@
 
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak};
+use std::time::{Duration, Instant};
 
 pub use cbb_api::v1::command_send::Command;
 use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::error::Kind;
 use cbb_core::bus::group::Missing;
 use cbb_core::bus::member::{About, Event, Member};
+use cbb_core::bus::switch::Off;
 use zeroize::Zeroizing;
 
 use crate::error::{self, Details, not_written};
@@ -56,6 +58,16 @@ pub trait Place: Send + Sync {
     fn quiet_on(&self) -> Vec<String> {
         Vec::new()
     }
+
+    /// The app came on the screen or left it; the answer is whether the
+    /// connections of the group go on.
+    fn on_screen(&self, on: bool) -> bool {
+        on
+    }
+
+    /// The exchange of this device is on, or off. The engine says it at its
+    /// start and at each change.
+    fn exchanges(&self, _on: bool) {}
 
     /// Whether a bug report waits for the person.
     fn bug_waits(&self) -> bool;
@@ -123,6 +135,9 @@ struct Inner {
     /// The devices the app reaches now over a link of its own (host.near).
     near: Mutex<Vec<Vec<u8>>>,
     poke: Mutex<Option<Poke>>,
+    /// Counts what happened in the group, for those who wait for it.
+    happened: Mutex<u64>,
+    news: Condvar,
     closed: AtomicBool,
 }
 
@@ -155,6 +170,8 @@ impl Cpb {
             tiles: Mutex::default(),
             near: Mutex::default(),
             poke: Mutex::default(),
+            happened: Mutex::default(),
+            news: Condvar::new(),
             closed: AtomicBool::new(false),
         });
         if let Some(start) = start {
@@ -179,6 +196,10 @@ impl Cpb {
                 Running::failed(e)
             });
             *lock(&inner.group) = Some(Arc::new(running));
+            // One that did not start says why by itself.
+            if let Ok(off) = inner.ask(|m, _, _| m.off()) {
+                inner.place.exchanges(off.is_none());
+            }
         }
         Cpb { inner }
     }
@@ -189,6 +210,14 @@ impl Inner {
         if !self.closed.load(Ordering::Relaxed) {
             (self.setup.events)(api::Event { event: Some(e) });
         }
+    }
+
+    /// Err once the engine is closed.
+    fn open(&self) -> Result<(), api::Error> {
+        if self.closed.load(Ordering::Relaxed) {
+            return Err(error::refused("engine/closed", "The engine stopped."));
+        }
+        Ok(())
     }
 
     fn poke(&self) {
@@ -211,6 +240,10 @@ impl Inner {
                 self.emit(E::GroupChanged(show::snapshot(m, &self.names(m))));
             }
             Event::Ended(_) => {}
+            Event::Switch => {
+                self.place.exchanges(m.off().is_none());
+                self.emit(E::ClipStanding(show::standing(m)));
+            }
             Event::Problem(e) => {
                 let e = bus_error(&e);
                 (self.setup.log)(&cbb_core::said!("the group: {}: {} ({})", e.code, e.message, e.details));
@@ -218,6 +251,36 @@ impl Inner {
             }
         }
         self.poke();
+        self.count();
+    }
+
+    /// Wakes those who wait for something in the group.
+    fn count(&self) {
+        let mut happened = lock(&self.happened);
+        *happened = happened.wrapping_add(1);
+        self.news.notify_all();
+    }
+
+    /// Whether a device of the group is connected, waited for until `wait`
+    /// is over.
+    fn connected(self: &Arc<Self>, wait: Duration) -> Result<bool, api::Error> {
+        let until = Instant::now() + wait;
+        loop {
+            // Counted before the look: what comes after it ends the sleep.
+            let before = *lock(&self.happened);
+            let near = self.ask(|m, _, _| m.devices().iter().any(|d| d.near));
+            // One that closed meanwhile has no group to ask.
+            self.open()?;
+            if near? {
+                return Ok(true);
+            }
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Ok(false);
+            }
+            let waits = |now: &mut u64| *now == before && self.open().is_ok();
+            drop(self.news.wait_timeout_while(lock(&self.happened), left, waits));
+        }
     }
 
     /// The group stopped by an error: every later answer about it is this
@@ -227,6 +290,7 @@ impl Inner {
         self.lan.iter().for_each(Lan::close);
         self.emit(E::EngineBug(e.clone()));
         self.poke();
+        self.count();
     }
 
     fn names(&self, m: &Member<'_>) -> show::Names {
@@ -303,9 +367,7 @@ impl Engine for Cpb {
 
     fn call(&self, op: Op) -> Answer {
         let s = &self.inner;
-        if s.closed.load(Ordering::Relaxed) {
-            return Err(error::refused("engine/closed", "The engine stopped."));
-        }
+        s.open()?;
         match op {
             Op::EngineStatus(_) => self.status(),
             Op::EventsSubscribe(_) => done(),
@@ -375,10 +437,9 @@ impl Engine for Cpb {
             // The app sleeps or wakes: the group's thread looks what is due.
             op @ (Op::HostPause(_) | Op::HostResume(_)) => {
                 let group = s.group()?;
-                match &op {
-                    Op::HostPause(_) => s.lan.iter().for_each(Lan::pause),
-                    _ => s.lan.iter().for_each(Lan::resume),
-                }
+                let on = matches!(op, Op::HostResume(_));
+                let connects = s.place.on_screen(on);
+                s.lan.iter().for_each(if connects { Lan::resume } else { Lan::pause });
                 group.wake();
                 done()
             }
@@ -399,9 +460,9 @@ impl Engine for Cpb {
                 })?;
                 Ok(R::HostListen(api::HostListenResult { port: port.into() }))
             }
-            Op::HostWait(_) => {
-                s.group()?;
-                Err(not_written("waiting for a device"))
+            Op::HostWait(w) => {
+                let wait = Duration::from_millis(w.timeout_ms.into());
+                Ok(R::HostWait(api::HostWaitResult { connected: s.connected(wait)? }))
             }
             Op::HostPushFace(_) | Op::HostPushSend(_) | Op::HostPushRenewals(_) | Op::HostPushOpening(_) => {
                 s.group()?;
@@ -432,6 +493,7 @@ impl Engine for Cpb {
             // waits for.
             self.inner.lan.iter().for_each(Lan::close);
             g.stop();
+            self.inner.count();
         }
     }
 }
@@ -441,16 +503,17 @@ impl Cpb {
         let s = &self.inner;
         let bug = s.place.bug_waits();
         let why = s.why()?;
-        let known = s.ask(|m, _, names| (names.me(), show::role(m), show::group(m, names)));
+        let known = s.ask(|m, _, names| (names.me(), show::role(m), show::group(m, names), show::standing(m)));
         let me = || api::DeviceRef { id: Vec::new(), name: s.setup.name.clone() };
         // A group that stopped by an error is a group still.
         let left = || if s.in_group() { "…".to_owned() } else { String::new() };
-        let (device, role, group) = known.unwrap_or_else(|_| (me(), Default::default(), left()));
+        let unknown = |_| (me(), Default::default(), left(), Default::default());
+        let (device, role, group, standing) = known.unwrap_or_else(unknown);
         Ok(R::EngineStatus(api::EngineStatusResult {
             device: Some(device),
             role: role as i32,
             group,
-            standing: s.in_group().then(api::Standing::default),
+            standing: s.in_group().then_some(standing),
             why: if s.in_group() { why } else { Vec::new() },
             bug,
             ..Default::default()
@@ -484,8 +547,17 @@ impl Cpb {
                 }
                 R::Done(api::Done {})
             }
-            Op::ClipSync(_) => return Err(not_written("turning the exchange off")),
-            Op::ClipStanding(_) => R::Standing(api::Standing::default()),
+            Op::ClipSync(c) => {
+                let off = (!c.on).then_some(c.for_ms);
+                let turned = s.ask(move |m, now, _| {
+                    let end =
+                        |ms| Off { until: Some(now.saturating_add(ms)), wall: show::wall_ms().saturating_add(ms) };
+                    let off = off.map(|ms| if ms == 0 { Off::default() } else { end(ms) });
+                    m.turn(now, off).map(|()| show::standing(m))
+                })?;
+                R::Standing(turned.map_err(|e| bus_error(&e))?)
+            }
+            Op::ClipStanding(_) => R::Standing(s.ask(|m, _, _| show::standing(m))?),
             _ => return Err(route("the clipboard")),
         })
     }

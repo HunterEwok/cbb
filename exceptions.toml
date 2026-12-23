@@ -1028,14 +1028,6 @@ review = 2027-06-01
 
 [[exception]]
 kind = "lint"
-file = "apps/android/app/src/main/kotlin/tools/cbb/NsdBrowser.kt"
-what = "Suppress DEPRECATION"
-count = 2
-reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
 file = "apps/android/app/src/main/kotlin/tools/cbb/SendActivity.kt"
 what = "Suppress DEPRECATION"
 reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"

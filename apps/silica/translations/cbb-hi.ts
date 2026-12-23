@@ -1951,6 +1951,10 @@
         <translation>और</translation>
     </message>
     <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>एक त्रुटि ने इस डिवाइस पर समूह को रोक दिया।</translation>
+    </message>
+    <message>
         <source>Ask the group's owner to let it have secrets.</source>
         <translation>समूह के मालिक से कहें कि वह इसे सीक्रेट पाने दे।</translation>
     </message>
@@ -2055,6 +2059,10 @@
         <translation>मुख्य डिवाइस पर डिवाइस को खुद शामिल करें, उसे हटाएं, या दोनों एडमिन में से एक को हटाएं।</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>यह डिवाइस रीस्टार्ट करें। कारण देखने के लिए “त्रुटि का विवरण दिखाएँ” चालू करें।</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>समूह बनाएँ या किसी में शामिल हों।</translation>
     </message>
@@ -2089,6 +2097,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>समूह इस डिवाइस को कुछ नहीं भेजता।</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>समूह का मुख्य डिवाइस %1 जवाब नहीं दे रहा।</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2165,6 +2177,10 @@
     <message>
         <source>This network may block tunnels: turn on Strict networks on the hub.</source>
         <translation>यह नेटवर्क सुरंगें रोक सकता है: हब पर सख़्त नेटवर्क चालू करें।</translation>
+    </message>
+    <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>उसे चालू करें और इस नेटवर्क से जोड़ें।</translation>
     </message>
     <message>
         <source>Turn on Internet.</source>

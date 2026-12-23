@@ -1951,6 +1951,10 @@
         <translation>另外</translation>
     </message>
     <message>
+        <source>An error stopped the group on this device.</source>
+        <translation>一个错误使此设备上的群组停止。</translation>
+    </message>
+    <message>
         <source>Ask the group's owner to let it have secrets.</source>
         <translation>请群组的所有者允许它接收机密内容。</translation>
     </message>
@@ -2055,6 +2059,10 @@
         <translation>在主设备上亲自接纳该设备、将其移除，或撤销两位管理员中的一位。</translation>
     </message>
     <message>
+        <source>Restart this device. To see the cause, turn on Show error details.</source>
+        <translation>请重启此设备。要查看原因，请打开“显示错误详情”。</translation>
+    </message>
+    <message>
         <source>Start a group or join one.</source>
         <translation>创建一个群组或加入一个群组。</translation>
     </message>
@@ -2089,6 +2097,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>群组不会向此设备发送任何内容。</translation>
+    </message>
+    <message>
+        <source>The group's main device %1 does not answer.</source>
+        <translation>群组的主设备 %1 没有响应。</translation>
     </message>
     <message>
         <source>The group's owner decides on its alerts.</source>
@@ -2165,6 +2177,10 @@
     <message>
         <source>This network may block tunnels: turn on Strict networks on the hub.</source>
         <translation>此网络可能会阻止隧道：请在中心节点上打开“严格网络”。</translation>
+    </message>
+    <message>
+        <source>Turn it on and bring it to this network.</source>
+        <translation>请打开它并将其连接到此网络。</translation>
     </message>
     <message>
         <source>Turn on Internet.</source>

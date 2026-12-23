@@ -130,7 +130,6 @@
     <string name="error_no_nfc">Simu hii haina NFC wala mlango wa USB unaopokea YubiKey.</string>
     <string name="error_no_screen">CBB haikuwa kwenye skrini, kwa hiyo haikuweza kuomba alama ya kidole, uso au kufuli ya skrini. Fungua CBB ujaribu tena.</string>
     <string name="error_no_screen_lock">Weka kufuli ya skrini kwenye simu hii kwanza: funguo za kikundi zinaihitaji.</string>
-    <string name="error_no_window">Hakuna kifaa cha kikundi chako kinachoonyesha tarakimu sita kwenye mtandao huu. Kwenye simu ya kikundi, gusa +, au kwenye kompyuta chagua Ongeza kifaa, kisha ujaribu tena.</string>
     <string name="error_not_admin">Simu ya msimamizi pekee inaweza kufanya hivi.</string>
     <string name="error_not_authenticated">Alama ya kidole, uso au kufuli ya skrini haikuthibitishwa, kwa hivyo hakuna kilichobadilika.</string>
     <string name="error_not_confirmed">Kompyuta ilijiunga lakini haikuthibitisha. Kagua cbb status kwenye kompyuta hiyo.</string>
@@ -142,7 +141,6 @@
     <string name="error_rootless">Kompyuta hii imesakinishwa bila root, kwa hivyo programu yake yoyote inaweza kusoma funguo zake. Haiwezi kamwe kuwa msimamizi.</string>
     <string name="error_timed_out">Hakuna simu iliyochanganua msimbo ndani ya dakika tano. Jaribu tena.</string>
     <string name="error_too_many_codes">Misimbo mingi mno isiyo sahihi. Jaribu tena kwa msimbo mpya.</string>
-    <string name="error_two_windows">Vifaa viwili vya kikundi chako vinaonyesha tarakimu sita kwa wakati mmoja. Funga Ongeza kifaa kwenye kimoja wapo, kisha ujaribu tena.</string>
     <string name="error_unavailable_here">Simu hii bado haiwezi kufanya hivi.</string>
     <string name="error_unreachable">Haikuweza kufikia kompyuta. Je, iko kwenye mtandao mmoja na simu hii, na ngome yake inaruhusu CBB?</string>
     <string name="error_wrong_code">Msimbo haukulingana. Endesha cbb pair kwenye kompyuta tena na uchanganue msimbo mpya.</string>
@@ -585,6 +583,8 @@
     <string name="why_also">Pia</string>
     <string name="why_away_off_d">Washa Intaneti.</string>
     <string name="why_away_off_t">Hakuna kifaa cha kikundi kwenye mtandao huu.</string>
+    <string name="why_broken_d">Washa upya kifaa hiki. Ili kuona sababu, washa “Onyesha maelezo ya hitilafu”.</string>
+    <string name="why_broken_t">Hitilafu imesimamisha kikundi kwenye kifaa hiki.</string>
     <string name="why_change_arriving_d">Weka kifaa hiki kikiwa kimewashwa karibu na vifaa vingine vya kikundi hadi mabadiliko yafike.</string>
     <string name="why_change_arriving_t">Mabadiliko ya kifaa kikuu cha kikundi yako njiani.</string>
     <string name="why_checkpoint_stuck_d">Washa vifaa vingine vya kikundi.</string>
@@ -599,6 +599,8 @@
     <string name="why_forwarder_down_t">Kisambazaji hakikubali kitovu hiki.</string>
     <string name="why_frozen_d">Omba mmiliki wa kikundi arejeshe haki zake.</string>
     <string name="why_frozen_t">Haki za kifaa hiki kama kifaa kinachoaminika zimesitishwa.</string>
+    <string name="why_host_silent_d">Kiwashe na ukiunganishe kwenye mtandao huu.</string>
+    <string name="why_host_silent_t">Kifaa kikuu cha kikundi, %1$s, hakijibu.</string>
     <string name="why_hub_not_met_d">Kiunganishe mara moja kwenye mtandao wa karibu wa kitovu huku kitovu kikiwa kimewashwa: kisha kitakifikia kitovu kutoka popote.</string>
     <string name="why_hub_not_met_t">Intaneti imewashwa, lakini kifaa hiki bado hakijawahi kuwa kwenye mtandao wa karibu wa kitovu.</string>
     <string name="why_hub_unreachable_d">Hakikisha kitovu kimewashwa na kiko mtandaoni.</string>

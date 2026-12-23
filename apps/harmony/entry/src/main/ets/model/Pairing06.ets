@@ -60,14 +60,6 @@ export class PairWindow {
       this.fail(new Failure(t('error_window_wifi'), 'window: no private IPv4 address'));
       return;
     }
-    const listened = await member.listen();
-    if (listened !== undefined) {
-      this.fail(listened);
-      return;
-    }
-    if (this.cancelled()) {
-      return; // closed meanwhile
-    }
     const opened = await member.openProcess({ addDevice: { addrs: addrs } }, 'window',
       (s: cbb.api.v1.ProcessState) => this.step(s));
     if (opened.ok === undefined) {

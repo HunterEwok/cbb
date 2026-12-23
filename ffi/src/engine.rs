@@ -14,6 +14,7 @@ use cbb_engine::{Dispatcher, Events, Log, error};
 use prost::Message;
 
 mod host;
+mod near;
 mod phone;
 
 /// Signs a 32-byte SHA-256 digest with ECDSA P-256 with the key whose

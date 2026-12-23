@@ -1388,8 +1388,6 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.NO_COMPUTERS -> R.string.no_computers
                 LiveGroup.Failure.Kind.UNREACHABLE -> R.string.error_unreachable
                 LiveGroup.Failure.Kind.NO_SCREEN -> R.string.error_no_screen
-                LiveGroup.Failure.Kind.NO_WINDOW -> R.string.error_no_window
-                LiveGroup.Failure.Kind.TWO_WINDOWS -> R.string.error_two_windows
                 LiveGroup.Failure.Kind.NO_GROUP -> R.string.error_nothing_to_leave
                 LiveGroup.Failure.Kind.HUB_UNREACHABLE -> R.string.error_hub_unreachable
                 LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_admin

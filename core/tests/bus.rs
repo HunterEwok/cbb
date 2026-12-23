@@ -12,6 +12,7 @@ use cbb_core::bus::member::{About, Event, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::message::MAX_TEXT;
 use cbb_core::bus::records::{RecordError, RecordName, Records};
+use cbb_core::bus::switch::Off;
 use cpb::device::names::{KeyLocation, Role, StopReason};
 use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO};
 
@@ -255,6 +256,93 @@ fn a_copy_made_without_a_path_goes_later_only_when_the_group_copied_nothing_new(
     for d in [HOST, ONE, TWO] {
         assert_eq!(g.shown(d).as_deref(), Some("the group's"), "device {d}");
     }
+}
+
+/// Off, a device gives and takes nothing, the others know it, and what was
+/// copied there stays there when it is on again.
+#[test]
+fn a_device_whose_exchange_is_off_keeps_its_clipboard_to_itself() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.copy(HOST, "before");
+    g.settle();
+    let now = g.now;
+    g.member(ONE).turn(now, Some(Off::default())).unwrap();
+    assert_eq!(g.member(ONE).off(), Some(Off::default()));
+    g.settle();
+    let one = g.ids[ONE];
+    let off = |g: &mut Group| g.member(TWO).devices().iter().find(|d| d.peer.id == one).map(|d| (d.near, d.off));
+    assert_eq!(off(&mut g), Some((true, true)), "it is there, and its exchange is off");
+
+    g.now += 1_000;
+    g.copy(TWO, "for the others");
+    g.settle();
+    assert_eq!(g.shown(HOST).as_deref(), Some("for the others"));
+    assert_eq!(g.shown(ONE).as_deref(), Some("before"));
+    g.now += 1_000;
+    g.copy(ONE, "of this device alone");
+    g.pass(60_000);
+    assert_eq!(g.shown(TWO).as_deref(), Some("for the others"));
+
+    // The start keeps it off.
+    g.start(ONE).unwrap();
+    g.settle();
+    assert_eq!(g.member(ONE).off(), Some(Off::default()));
+    assert_eq!(g.shown(ONE), None);
+    g.copy(ONE, "of this device alone");
+    g.settle();
+
+    let now = g.now;
+    g.member(ONE).turn(now, None).unwrap();
+    g.settle();
+    assert_eq!(off(&mut g), Some((true, false)));
+    assert_eq!(g.shown(TWO).as_deref(), Some("for the others"), "what was copied there stays there");
+    assert_eq!(g.shown(ONE).as_deref(), Some("of this device alone"), "and nothing older takes its place");
+    g.now += 1_000;
+    g.copy(TWO, "to everybody");
+    g.settle();
+    assert_eq!(g.shown(ONE).as_deref(), Some("to everybody"));
+    g.now += 1_000;
+    g.copy(ONE, "from there again");
+    g.settle();
+    assert_eq!(g.shown(TWO).as_deref(), Some("from there again"));
+}
+
+#[test]
+fn an_exchange_that_is_off_for_a_while_turns_on_by_itself() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.copy(HOST, "meanwhile");
+    let now = g.now;
+    let off = Off { until: Some(now + 30_000), wall: 1_800_000_000_000 };
+    g.member(ONE).turn(now, Some(off)).unwrap();
+    g.settle();
+    assert_eq!(g.shown(ONE), None);
+    g.pass(29_000);
+    assert_eq!(g.member(ONE).off(), Some(off));
+    g.pass(2_000);
+    g.settle();
+    assert_eq!(g.member(ONE).off(), None);
+    assert_eq!(g.shown(ONE).as_deref(), Some("meanwhile"), "the group's copy comes then");
+    g.start(ONE).unwrap();
+    assert_eq!(g.member(ONE).off(), None, "it stays on");
+
+    // Over a start the time of day tells how much of the while is left.
+    let now = g.now;
+    let off = Off { until: Some(now + 30_000), ..off };
+    g.member(ONE).turn(now, Some(off)).unwrap();
+    g.start(ONE).unwrap();
+    assert_eq!(g.member(ONE).off(), Some(Off { until: None, ..off }));
+    g.member(ONE).time_of_day(now, off.wall - 5_000);
+    assert_eq!(g.member(ONE).off(), Some(Off { until: Some(now + 5_000), ..off }));
+    g.member(ONE).time_of_day(now, off.wall + 5_000);
+    g.pass(1);
+    assert_eq!(g.member(ONE).off(), None);
+
+    // A switch that cannot be written stays as it was.
+    let now = g.now;
+    g.records[ONE].fail(Some(28));
+    let e = g.member(ONE).turn(now, Some(off)).unwrap_err();
+    assert!(matches!(e, Error::Record { name: RecordName::Switch, .. }), "{e:?}");
+    assert_eq!(g.member(ONE).off(), None);
 }
 
 #[test]

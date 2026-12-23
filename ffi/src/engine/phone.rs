@@ -7,8 +7,8 @@
 //! its way to a YubiKey.
 //!
 //! The records of the group are in the app's folder
-//! (`cbb_engine::cpb::disk`). It reaches the devices of its local network that
-//! the app finds there (`host.found`).
+//! (`cbb_engine::cpb::disk`). It finds the devices of its local network itself
+//! ([`near`]), unless the app does (`EngineConfig.no_mdns`).
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -16,7 +16,6 @@ use std::sync::{Arc, Mutex, PoisonError};
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
 use cbb_core::bytes::b64;
 use cbb_engine::cpb::disk::{Disk, KeyStore};
-use cbb_engine::cpb::lan::Home;
 use cbb_engine::cpb::{Cpb, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::json::{At, Kind, b64_field, json_answer, put};
@@ -24,6 +23,7 @@ use cbb_engine::{Answer, Log, capability};
 use cbb_member::bugs::Bugs;
 use serde_json::{Value, json};
 
+use super::near::{Near, Own, OwnNetworks};
 use super::{Host, host};
 
 /// The order of the tiles, in the app's folder.
@@ -42,6 +42,9 @@ struct App {
     group_key: Mutex<Vec<u8>>,
     /// What the app says it provides (EngineConfig.host).
     provides: Vec<String>,
+    /// The phone on the local network; None in no group, or where the app
+    /// looks for the devices itself.
+    near: Option<Near>,
 }
 
 fn group_key(key: Vec<u8>) -> Result<Vec<u8>, api::Error> {
@@ -52,7 +55,12 @@ fn group_key(key: Vec<u8>) -> Result<Vec<u8>, api::Error> {
 }
 
 /// What the group in the app's folder starts with; None in no group.
-fn saved_group(dir: &Path, c: &api::EngineConfig, log: &Log) -> Result<Option<Result<Start, api::Error>>, api::Error> {
+fn saved_group(
+    dir: &Path,
+    c: &api::EngineConfig,
+    own: &Own,
+    log: &Log,
+) -> Result<Option<Result<Start, api::Error>>, api::Error> {
     let disk = match Disk::open(dir, &KeyStore::new(&c.folder_key, c.keys_in_file)?) {
         Ok(disk) => disk,
         // The key store does not answer now, as before the first unlock: the
@@ -61,7 +69,28 @@ fn saved_group(dir: &Path, c: &api::EngineConfig, log: &Log) -> Result<Option<Re
         Err(e) => return Ok(Some(Err(e))),
     };
     let clock = Arc::new(|| u64::try_from(cbb_member::uptime::now().as_millis()).unwrap_or(u64::MAX));
-    Ok(disk.map(|d| Start::of(d, Box::new(Home { cgnat: false }), clock, log.clone())))
+    let gate = OwnNetworks { own: own.clone(), anywhere: c.no_mdns };
+    Ok(disk.map(|d| Start::of(d, Box::new(gate), clock, log.clone())))
+}
+
+/// The phone on the network of the group `start` begins with.
+fn near(start: &Start, c: &api::EngineConfig, own: Own, log: &Log) -> Result<Option<Near>, api::Error> {
+    let Some(lan) = &start.lan else { return Ok(None) };
+    for p in &c.peers {
+        match p.parse() {
+            Ok(at) => lan.found(p, &[at]),
+            Err(e) => log(&cbb_core::said!("engine: {} is no address of a device: {}", p, e)),
+        }
+    }
+    if c.no_mdns {
+        return Ok(None);
+    }
+    // Android's foreground service keeps the app at work, and Aurora OS and
+    // Sailfish OS let one that is minimized run; iOS and HarmonyOS stop it
+    // soon after it left the screen.
+    let goes_on = matches!(c.os.as_str(), "android" | "aurora" | "sailfish");
+    let near = Near::start(lan.clone(), own, goes_on, log.clone());
+    near.map(Some).map_err(|e| error::bug("engine/thread", e.to_string()))
 }
 
 pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error> {
@@ -76,7 +105,12 @@ pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error>
         // The next start goes on with it.
         Err(e) => log(&cbb_core::said!("engine: the group of CBB 0.6 is not erased yet: {}", e)),
     }
-    let start = saved_group(&dir, c, &log)?;
+    let own = Own::default();
+    let start = saved_group(&dir, c, &own, &log)?;
+    let near = match &start {
+        Some(Ok(s)) => near(s, c, own, &log)?,
+        _ => None,
+    };
     let app = App {
         bugs: Bugs::in_app(&dir),
         dir,
@@ -87,6 +121,7 @@ pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error>
         version: c.version.clone(),
         group_key: Mutex::new(group_key(c.group_key.clone())?),
         provides: c.host.clone(),
+        near,
     };
     // A report the person allowed always goes now, one the core would not
     // make again stops waiting.
@@ -163,6 +198,14 @@ impl Place for App {
             .chain(own)
             .map(str::to_owned)
             .collect()
+    }
+
+    fn on_screen(&self, on: bool) -> bool {
+        self.near.as_ref().map_or(on, |n| n.on_screen(on))
+    }
+
+    fn exchanges(&self, on: bool) {
+        self.near.iter().for_each(|n| n.exchanges(on));
     }
 
     fn bug_waits(&self) -> bool {
