@@ -169,13 +169,19 @@ pub fn broken(e: &api::Error) -> api::Why {
 
 /// Why this device does not sync, the reason that stops the most first;
 /// empty when everything does.
-pub fn why(m: &Member<'_>, names: &Names) -> Vec<api::Why> {
+pub fn why(m: &Member<'_>, names: &Names, quiet: &[String]) -> Vec<api::Why> {
+    let near_any = m.devices().iter().any(|d| d.near);
     match m.waiting() {
         Some(Waiting::Stopped(StopReason::Removed)) => return vec![reason("removed", Level::Stop)],
         Some(Waiting::Stopped(r)) => {
             return vec![api::Why { detail: r.name().to_owned(), ..reason("stopped", Level::Stop) }];
         }
         Some(Waiting::Suspended) => return vec![reason("nothing_here", Level::Stop)],
+        // A device that keeps silent here meets nobody, the host neither.
+        _ if !quiet.is_empty() && !near_any => {
+            let devices = quiet.iter().map(|n| api::DeviceRef { name: n.clone(), ..Default::default() }).collect();
+            return vec![api::Why { devices, ..reason("new_network", Level::Stop) }];
+        }
         // The host answers each session of a device before it exchanges.
         Some(Waiting::Host) => {
             return vec![api::Why { device: host(m, names), ..reason("host_silent", Level::Stop) }];

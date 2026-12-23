@@ -138,7 +138,7 @@ socket once the person at the screen confirms it.
 | `key_level` | `value` (`proven` or `hardware`) | `{}`. The host only. Not written yet. |
 | `ttl` | `value`: `"COPY [SECRET]"` durations (`1m`–`1h` for copies, `5s`–`1m` for secrets, `-` to keep a value) | `{}`. The host only. Not written yet. |
 | `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation. |
-| `network` | none | Marks the networks this computer is on as known. Not written yet. |
+| `network` | none | Marks the networks this computer is on as its group's ([On the bus](bus.md#finding-each-other)). |
 | `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `move` with `device`, `relay` with `relays` and `consent`) | `{}`. Sync over the internet, the computer that serves it, and the relays. Changing it is not written yet. |
 | `hub_allow` | `name`? (`on` or `off`; none reads it) | `{status}` with `hub_allow`: whether this computer may serve the group over the internet. Setting it is not written yet. |
 | `hubs` | `hubs`: names or device IDs in priority order | `{}`. Which computers serve the group over the internet. Not written yet. |

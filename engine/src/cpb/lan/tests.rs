@@ -246,6 +246,18 @@ fn an_address_that_does_not_answer() {
     meet(&mut a, &mut b);
 }
 
+/// Always the same order, whatever one mDNS gives them in: a place found
+/// again with the addresses it had is not dialed anew.
+#[test]
+fn addresses_in_order() {
+    let all = |list: &[&str]| -> Vec<SocketAddr> { list.iter().map(|a| a.parse().unwrap()).collect() };
+    let order = all(&["10.0.0.2:1", "192.168.0.5:1", "[fd00::5]:1", "[fe80::5%2]:1"]);
+    let given = all(&["[fe80::5%2]:1", "192.168.0.5:1", "[fd00::5]:1", "10.0.0.2:1", "192.168.0.5:1"]);
+    assert_eq!(in_order(given), order);
+    let many = (0..40).map(|n| SocketAddr::from(([10, 0, 0, n], 1))).collect();
+    assert_eq!(in_order(many).len(), MAX_ADDRESSES);
+}
+
 #[test]
 fn local_networks() {
     let dials = |a: &str, cgnat| Home { cgnat }.dials(a.parse().unwrap());

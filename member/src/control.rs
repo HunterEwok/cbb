@@ -301,6 +301,10 @@ pub struct Status {
     /// The open port for the group's other devices; 0 when there is none.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub port: i64,
+    /// The interfaces of this device while it is on none of its group's
+    /// networks, where it keeps silent (cbb network changes that).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quiet: Vec<String>,
     /// The device left a group made before 0.6 when it started, and is in
     /// no group now (Go's LeftOldGroup).
     #[serde(default, skip_serializing_if = "core::ops::Not::not")]

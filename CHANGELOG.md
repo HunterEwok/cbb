@@ -19,8 +19,10 @@ All notable changes to cbb are documented in this file. The format follows
   Time Machine.
 - The devices of a group exchange texts over the local network ([docs/bus.md](docs/bus.md), "Over the
   local network"): each opens port 8764, two devices keep one connection, and a stranger who connects
-  hears nothing. `cbb service` has `-port`, `-peer` and `-no-listen` again, and its status names the
-  port. Devices do not find each other by themselves yet: `-peer` names the address.
+  hears nothing. Computers find each other by mDNS under a random name that changes at each start
+  ([docs/bus.md](docs/bus.md), "Finding each other"); on a network where a computer never met its
+  group it opens no port, announces nothing and looks for nobody, until `cbb network`. `cbb service`
+  has `-port`, `-peer`, `-no-listen` and `-no-mdns` again, and its status names the port.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
 - The group's recovery key restores the group on a device in no group, without joining first:

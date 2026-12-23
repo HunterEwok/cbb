@@ -189,6 +189,22 @@ pub fn tls_clock() -> tls::Clock {
     Arc::new(SystemClock)
 }
 
+/// The addresses of a place in the order they are tried. A link-local one
+/// comes last: it works on one interface only.
+fn in_order(mut addrs: Vec<SocketAddr>) -> Vec<SocketAddr> {
+    addrs.sort_by_key(|a| {
+        let turn = match a.ip() {
+            IpAddr::V4(_) => 0,
+            IpAddr::V6(v) if !v.is_unicast_link_local() => 1,
+            IpAddr::V6(_) => 2,
+        };
+        (turn, *a)
+    });
+    addrs.dedup();
+    addrs.truncate(MAX_ADDRESSES);
+    addrs
+}
+
 /// A certificate for one use, and its key.
 fn throw_away() -> Result<(Vec<u8>, Vec<u8>)> {
     let key = new_key()?;
@@ -272,15 +288,7 @@ impl Lan {
     /// The network has a device at `addrs`, under a name of the caller's. The
     /// addresses the device may not connect to are left out.
     pub fn found(&self, name: &str, addrs: &[SocketAddr]) {
-        let mut addrs: Vec<SocketAddr> = addrs.iter().copied().filter(|a| self.0.gate.dials(a.ip())).collect();
-        // A link-local address needs its interface, and a home router often
-        // gives the others a shorter way.
-        addrs.sort_by_key(|a| match a.ip() {
-            IpAddr::V4(_) => 0,
-            IpAddr::V6(v) if !v.is_unicast_link_local() => 1,
-            IpAddr::V6(_) => 2,
-        });
-        addrs.truncate(MAX_ADDRESSES);
+        let addrs = in_order(addrs.iter().copied().filter(|a| self.0.gate.dials(a.ip())).collect());
         if addrs.is_empty() {
             return self.log_once(&cbb_core::said!("{} has no address of the local network", name));
         }

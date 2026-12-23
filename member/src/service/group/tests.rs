@@ -152,7 +152,6 @@ fn what_cannot_be_done_says_why() {
         Header { name: "hub".into(), ..op("away") },
         Header { name: "on".into(), ..op("hub_allow") },
         Header { hubs: vec![one.into()], ..op("hubs") },
-        op("network"),
         op("entries"),
         op("update_way"),
     ] {

@@ -51,6 +51,12 @@ pub trait Place: Send + Sync {
     /// What `engine.hello` lists.
     fn capabilities(&self) -> Vec<String>;
 
+    /// The interfaces on networks where this device keeps silent, while it is
+    /// on none of its group's.
+    fn quiet_on(&self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// Whether a bug report waits for the person.
     fn bug_waits(&self) -> bool;
 
@@ -274,7 +280,8 @@ impl Inner {
         if let Some(e) = group.broken() {
             return Ok(vec![show::broken(&e)]);
         }
-        self.ask(|m, _, names| show::why(m, names))
+        let quiet = self.place.quiet_on();
+        self.ask(move |m, _, names| show::why(m, names, &quiet))
     }
 }
 

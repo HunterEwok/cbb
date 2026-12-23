@@ -9,26 +9,35 @@
 //! address on that device's own networks.
 
 use std::net::{IpAddr, SocketAddr};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use cbb_engine::cpb::lan::{Gate, Home, plain};
 
+use crate::networks::Networks;
+
 /// What this computer's settings let in and out.
-pub struct Reach(Home);
+pub struct Reach {
+    home: Home,
+    /// It takes connections only where it met its group.
+    networks: Arc<Networks>,
+}
 
 impl Reach {
-    pub fn new() -> Reach {
-        Reach(Home { cgnat: crate::settings::get("CBB_HOME_CGNAT").is_some_and(|on| on.trim() == "1") })
+    pub fn new(networks: Arc<Networks>) -> Reach {
+        let cgnat = crate::settings::get("CBB_HOME_CGNAT").is_some_and(|on| on.trim() == "1");
+        Reach { home: Home { cgnat }, networks }
     }
 }
 
 impl Gate for Reach {
     fn takes(&self, local: SocketAddr, remote: SocketAddr) -> bool {
-        self.0.takes(local, remote) && (only().is_empty() || on_link(&system(), only(), local, remote))
+        self.home.takes(local, remote)
+            && (plain(remote.ip()).is_loopback() || self.networks.has(local.ip()))
+            && (only().is_empty() || on_link(&system(), only(), local, remote))
     }
 
     fn dials(&self, remote: IpAddr) -> bool {
-        self.0.dials(remote)
+        self.home.dials(remote)
     }
 }
 

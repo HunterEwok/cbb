@@ -470,6 +470,14 @@ review = 2027-06-01
 
 [[exception]]
 kind = "go-skip"
+file = "internal/service/lan_test.go"
+what = "TestAvahiFindsTheService"
+reason = "needs a running avahi-daemon"
+runs = "CI job service (ci.yml)"
+review = 2027-06-01
+
+[[exception]]
+kind = "go-skip"
 file = "internal/mdns/transport_test.go"
 what = "TestSystemNetwork"
 count = 2

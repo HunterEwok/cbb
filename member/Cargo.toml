@@ -67,6 +67,7 @@ cbb-core = { path = "../core", features = ["std", "tls"] }
 cbb-engine = { path = "../engine", features = ["cpb"] }
 if-addrs = "0.15.0"
 libc = "0.2.189"
+mdns-sd = "0.22.1"
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
 qrcode = { version = "0.15.0", default-features = false }
 serde = { version = "1", features = ["derive"] }

@@ -1727,29 +1727,29 @@ member/src/content.rs seals_and_opens_files D-160: the 0.6 content of images and
 member/src/control.rs this_devices_own_requests D-160: the requests of the 0.6 member are gone from the control socket
 member/src/copies.rs parts_round_trip D-160: the member's copies of 0.6 are gone; the engine holds the current copy (engine/tests/cpb.rs)
 member/src/device.rs own_is_clean D-160: the device record of 0.6 is gone; the bus names the devices
-member/src/discovery.rs a_closed_window_drops_out_of_the_browse D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs a_knocking_device_is_said_once_in_a_while D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs a_listener_takes_connections_until_it_stops D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs a_loss_stops_only_an_unrecorded_member D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs a_missing_txt_comes_when_asked D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs a_silent_connection_is_closed_soon D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs address_order D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs an_ipv4_address_written_as_ipv6_is_ordered_as_ipv4 D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs announced_after_the_goodbye D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs asks_again_for_a_missing_txt D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs dialers_dial_a_found_member_until_it_is_lost D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs dials_at_most_max_found D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs floods_of_the_mdns_cache D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs goodbyes_and_places_of_found_members D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs handshakes_by_source D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs instance_drops_the_conflict_suffix D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs instance_names D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs members_find_each_other_by_mdns D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs new_addresses_join_those_known D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs own_link_local_takes_its_interface D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs redials_at_once_after_a_reconnect D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs txt_roles D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/discovery.rs who_dials_later D-160: the member's discovery of 0.6 is gone; back with the local network's transport (docs/bus.md, "Not built")
+member/src/discovery.rs a_closed_window_drops_out_of_the_browse D-160: mDNS shows no pairing window: the bus joins a device by its code (docs/bus.md, "Not built")
+member/src/discovery.rs a_knocking_device_is_said_once_in_a_while D-160: engine/src/cpb/lan.rs logs a stranger once in a while (engine/src/cpb/lan/tests.rs)
+member/src/discovery.rs a_listener_takes_connections_until_it_stops D-160: engine/src/cpb/lan/tests.rs has the port of the new code
+member/src/discovery.rs a_loss_stops_only_an_unrecorded_member D-160: a loss ends no connection (core/src/bus/link/tests.rs)
+member/src/discovery.rs a_missing_txt_comes_when_asked D-160: a place without its version is tried as it is, so nothing asks for it again
+member/src/discovery.rs a_silent_connection_is_closed_soon D-160: what_a_stranger_may_do (core/src/bus/link/tests.rs)
+member/src/discovery.rs address_order D-160: addresses_in_order (engine/src/cpb/lan/tests.rs)
+member/src/discovery.rs an_ipv4_address_written_as_ipv6_is_ordered_as_ipv4 D-160: mDNS gives IPv4 addresses as such; lan::plain reads those of connections
+member/src/discovery.rs announced_after_the_goodbye D-160: each announcement has a new name, so the goodbye of the last one takes nothing from it
+member/src/discovery.rs asks_again_for_a_missing_txt D-160: a place without its version is tried as it is, so nothing asks for it again
+member/src/discovery.rs dialers_dial_a_found_member_until_it_is_lost D-160: dials_grow_rare (core/src/bus/link/tests.rs)
+member/src/discovery.rs dials_at_most_max_found D-160: core/src/bus/link.rs bounds the places and the dials (its tests)
+member/src/discovery.rs floods_of_the_mdns_cache D-160: discovery::tests::floods checks the same of the new code
+member/src/discovery.rs goodbyes_and_places_of_found_members D-160: dials_grow_rare and one_connection_stays (core/src/bus/link/tests.rs)
+member/src/discovery.rs handshakes_by_source D-160: strangers_are_few (core/src/bus/link/tests.rs)
+member/src/discovery.rs instance_drops_the_conflict_suffix D-160: a name is random and says nothing, so none is read
+member/src/discovery.rs instance_names D-160: a name is random and says nothing, so none is read
+member/src/discovery.rs members_find_each_other_by_mdns D-160: TestDevicesFindEachOther (internal/service/lan_test.go) has three services find each other
+member/src/discovery.rs new_addresses_join_those_known D-160: a name is random, and mdns-sd gives all the addresses its host has
+member/src/discovery.rs own_link_local_takes_its_interface D-160: two services of one computer reach each other by its other addresses
+member/src/discovery.rs redials_at_once_after_a_reconnect D-160: dials_grow_rare (core/src/bus/link/tests.rs)
+member/src/discovery.rs txt_roles D-160: no device says a role by mDNS
+member/src/discovery.rs who_dials_later D-160: both ends connect, and one connection stays (core/src/bus/link/tests.rs)
 member/src/entries.rs takes_keeps_and_reopens D-160: the entry points of the 0.6 forwarder are gone from the service
 member/src/epochs.rs a_secret_moved_to_another_epoch_does_not_open D-160: the secrets' epochs of 0.6 are gone; the bus seals every message
 member/src/epochs.rs the_epochs_survive_a_restart_and_are_erased_for_good D-160: the secrets' epochs of 0.6 are gone; the bus seals every message
@@ -1939,13 +1939,12 @@ member/src/nettest/vless.rs packets_through_a_hosts_web D-160: played on the mem
 member/src/nettest/vless.rs roots_from_a_file D-160: played on the members, the hub and the relay of 0.6, which are gone
 member/src/nettest/vless.rs started_as_the_service_starts_them D-160: played on the members, the hub and the relay of 0.6, which are gone
 member/src/nettest/vless.rs the_queue D-160: played on the members, the hub and the relay of 0.6, which are gone
-member/src/networks.rs a_member_without_a_list_knows_where_it_is D-160: the networks of 0.6 are gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/networks.rs every_caller_waits_for_the_first_list D-160: the networks of 0.6 are gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/networks.rs gateways_from_proc D-160: the networks of 0.6 are gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/networks.rs ids_as_go D-160: the networks of 0.6 are gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/networks.rs learns_and_binds_the_gateway D-160: the networks of 0.6 are gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/networks.rs reads_go_s_file D-160: the networks of 0.6 are gone; back with the local network's transport (docs/bus.md, "Not built")
-member/src/networks.rs writes_nothing_after_close D-160: the networks of 0.6 are gone; back with the local network's transport (docs/bus.md, "Not built")
+member/src/networks.rs a_member_without_a_list_knows_where_it_is D-160: a_network_is_known_by_its_addresses_and_its_gateway starts without a list
+member/src/networks.rs every_caller_waits_for_the_first_list D-160: one thread of the service asks for the networks, and nobody waits for it
+member/src/networks.rs ids_as_go D-160: networks::tests::marks checks the marks of the new list
+member/src/networks.rs learns_and_binds_the_gateway D-160: a_network_is_known_by_its_addresses_and_its_gateway checks the same
+member/src/networks.rs reads_go_s_file D-160: 0.7 keeps a list of its own (D-161)
+member/src/networks.rs writes_nothing_after_close D-160: the_file_says_nothing_of_the_networks_and_goes_with_the_group erases the list
 member/src/nextlink/link.rs the_link_joins_a_home_window D-160: the bridge of the ZX Next that joined by itself is gone; member/tests/next_link.rs checks the bridge
 member/src/nextlink/link.rs the_service_dials_the_links_ports D-160: the bridge of the ZX Next that joined by itself is gone; member/tests/next_link.rs checks the bridge
 member/src/offered.rs keeps_a_key_by_device D-160: the hub's offers of 0.6 are gone
@@ -2319,7 +2318,7 @@ internal/vless/vless_test.go TestThroughXHTTP D-160: the way through VLESS of 0.
 internal/vless/vless_test.go TestUserOfEachClient D-160: the way through VLESS of 0.6 is gone; the paths over the internet are not built yet (docs/bus.md, "Not built")
 internal/vless/vless_test.go TestXHTTPClientShape D-160: the way through VLESS of 0.6 is gone; the paths over the internet are not built yet (docs/bus.md, "Not built")
 internal/vless/vless_test.go TestXHTTPHoldsLittleForStrangers D-160: the way through VLESS of 0.6 is gone; the paths over the internet are not built yet (docs/bus.md, "Not built")
-member/src/discovery.rs a_removed_device_is_not_dialed D-160: the member of 0.6 is gone; the paths between devices are not built yet (docs/bus.md, "Not built")
+member/src/discovery.rs a_removed_device_is_not_dialed D-160: a_group_that_ended_has_no_connection (engine/tests/lan.rs); who is removed the bus says
 member/src/servers.rs key_files D-160: cbb forward is gone with the forwarder; the_installer_beside_cbb checks where the installer is found
 member/src/servers.rs programs_beside_cbb D-160: cbb forward is gone with the forwarder; the_installer_beside_cbb checks where the installer is found
 member/src/tunnel.rs addresses D-160: the member of 0.6 is gone; the paths between devices are not built yet (docs/bus.md, "Not built")

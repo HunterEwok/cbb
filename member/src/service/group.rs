@@ -428,9 +428,10 @@ impl Service {
                 .collect::<Result<Vec<_>>>()
                 .and_then(|hubs| self.ask(Op::AwayHubs(api::AwayHubs { hubs })))
                 .and_then(|_| done()),
-            "network" | "entries" | "entries_get" | "update_way" => self
-                .needs_group()
-                .and_then(|()| Err(error(not_written("the way over the local network and the internet")))),
+            "network" => self.network_is_home(),
+            "entries" | "entries_get" | "update_way" => {
+                self.needs_group().and_then(|()| Err(error(not_written("the way over the internet"))))
+            }
             "remove"
             | "rename"
             | "freeze"
@@ -585,6 +586,7 @@ impl Service {
             actions: action_status(&actions::load(&self.state_dir).unwrap_or_default()),
             media: Some(self.media_status()),
             port: self.port.load(Ordering::SeqCst).into(),
+            quiet: self.quiet(),
             ..here
         })
     }

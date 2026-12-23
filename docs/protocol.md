@@ -180,7 +180,7 @@ them:
 
 ## 3. Discovery (mDNS)
 
-Devices do not look for each other on the local network yet ([On the bus](bus.md#not-built)).
+[On the bus](bus.md#finding-each-other) has what a device announces and which places it connects to.
 Release 0.6: [its protocol, section 3](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#3-discovery-mdns).
 
 ## 4. Member protocol

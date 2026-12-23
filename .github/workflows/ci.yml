@@ -2611,7 +2611,7 @@ jobs:
       - name: apt packages for the next steps
         uses: ./.github/actions/apt # zizmor: ignore[self-repository]
         with:
-          packages: xvfb xclip
+          packages: xvfb xclip avahi-daemon avahi-utils
           cache: rust-service
           no-recommends: "true"
       - name: the Rust toolchain with llvm-tools
@@ -2688,8 +2688,10 @@ jobs:
       # is named by the timeout's goroutine dump before the job's own limit.
       - name: go test ./internal/service with the Rust cbb
         run: |
+          # The services share the mDNS port with it.
+          pgrep -x avahi-daemon || sudo avahi-daemon --daemonize
           cd internal/service
-          DISPLAY=:5 CBB_TEST_X11=1 CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" \
+          DISPLAY=:5 CBB_TEST_X11=1 CBB_TEST_AVAHI=1 CBB_TEST_RUST_SERVICE="$GITHUB_WORKSPACE/target/release/cbb" \
             "$GITHUB_WORKSPACE/target/go-tests/service.test" -test.timeout 10m -test.v
       - name: the desktop connector with the Rust cbb
         run: |

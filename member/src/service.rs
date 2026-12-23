@@ -27,6 +27,7 @@ mod api;
 mod clipboard;
 mod engine;
 pub(crate) mod group;
+mod network;
 mod orders;
 #[cfg(any(all(test, unix), feature = "testhooks"))]
 mod testgroup;
@@ -158,6 +159,8 @@ pub struct Config {
     pub port: Option<u16>,
     /// Where devices of the group are, besides those the network shows.
     pub peers: Vec<std::net::SocketAddr>,
+    /// Whether to find the others, and be found, by mDNS.
+    pub mdns: bool,
 }
 
 struct Service {
@@ -197,6 +200,10 @@ struct Service {
     keys_in: OnceLock<String>,
     /// The open port for the group's other devices, 0 without one.
     port: AtomicU32,
+    /// The way over the local network; unset in no group.
+    lan: OnceLock<cbb_engine::cpb::lan::Lan>,
+    /// The networks where this computer met its group.
+    networks: Arc<crate::networks::Networks>,
     /// This start erased a group of 0.6 (`cbb_engine::erase`), which status
     /// says while the device is in no group.
     left_old: bool,
@@ -275,9 +282,11 @@ pub fn run(cfg: Config) -> Result<()> {
     let _ = std::fs::remove_dir_all(cfg.state_dir.join("tmp"));
     // What a write cut short by a crash or a power cut left behind.
     crate::files::sweep(&cfg.state_dir);
+    let mut network = None;
     if svc.in_group() {
-        svc.serve_network(cfg.port, &cfg.peers);
+        network = svc.serve_network(cfg.port, cfg.mdns, &cfg.peers);
     } else {
+        svc.forget_networks();
         log("cbb: this device is in no group yet; run cbb new or cbb pair");
     }
     let admin_socket = control::admin_socket(&cfg.socket);
@@ -302,6 +311,9 @@ pub fn run(cfg: Config) -> Result<()> {
         std::thread::sleep(Duration::from_millis(100));
     }
     log("cbb: stopping");
+    if let Some(network) = network {
+        let _ = network.join();
+    }
     cbb_engine::Engine::close(svc.engine());
     // The answers on their way reach their callers.
     std::thread::sleep(Duration::from_millis(200));
@@ -469,6 +481,7 @@ impl Service {
     ) -> Result<Arc<Service>> {
         let releases =
             crate::releases::Releases::open(&cfg.state_dir, crate::update::release_roots(), uptime::wall_ms(), &*log);
+        let networks_log = log.clone();
         let svc = Arc::new(Service {
             engine: OnceLock::new(),
             clipboard: clipboard::Clipboard::default(),
@@ -491,6 +504,12 @@ impl Service {
             helper: crate::helper::shared(),
             keys_in: OnceLock::new(),
             port: AtomicU32::new(0),
+            lan: OnceLock::new(),
+            networks: Arc::new(crate::networks::Networks::open(
+                &cfg.state_dir,
+                Box::new(crate::networks::System),
+                Box::new(move |l: &str| networks_log(&cbb_core::said!("cbb: {}", l))),
+            )),
             name: cfg.name.clone(),
             left_old,
             releases,

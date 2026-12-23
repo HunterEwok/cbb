@@ -10,7 +10,7 @@ threats with their defences in [threat-model.md](threat-model.md).
 
 **On the bus.** The service and the phones run on the [Ciphered Private Bus](bus.md), which proves
 who is in the group and seals what passes between two devices. The parts below
-about discovery, member connections, records, pairing, sync over the internet and pushes describe
+about member connections, records, pairing, sync over the internet and pushes describe
 release 0.6, whose servers run at `cbb.tools`; their paths under `core/`, `member/` and `internal/` name
 [its sources](https://github.com/HunterEwok/cbb/tree/v0.6.3). What takes their place and is not
 built yet is in [On the bus](bus.md#not-built).
@@ -771,72 +771,10 @@ sync over the internet, the admins, and remote paste.
 
 ### Discovery
 
-- Members advertise `<device ID>._cbb._tcp.local` with SRV, TXT (the protocol
-  version `v=1`; the group tag `g=`, the first 8 bytes of the group ID in hex, so the members
-  of another group are ignored; and `p=1` while a pairing window is open)
-  and A/AAAA records under their own host label `cb-<device ID>.local`, never the system
-  host name. Members that do not dial publish with `r=listen`.
-- Computers run CBB's own small mDNS responder, which shares UDP port 5353 with
-  avahi-daemon or systemd-resolved; a CI job checks that avahi browses and resolves it. On
-  FreeBSD a socket shares a port only with the sockets of its own user unless root opened
-  it, so the rc.d script starts `cbb service -user cbb` as root: it opens the
-  mDNS sockets, then runs as its user, and shares the port with avahi. OPNsense's
-  mdns-repeater sets no `SO_REUSEPORT`, so it and the service cannot both hold 5353; the
-  service's error names the program that holds it. It
-  answers each query with the addresses of the interface the query arrived on, and with an
-  NSEC record when the name has no address of the asked type, so a resolver does not wait
-  for it. Records that name a host (SRV, A, AAAA) live 120 seconds, PTR and TXT 75 minutes.
-  The member announces its records twice at start and after every change, and sends
-  goodbyes, without the cache-flush bit, for addresses that go away and for everything when
-  it stops. A record is multicast at most once a second on an interface, and
-  a legacy unicast resolver gets a few answers a second at most. Packets are read record by
-  record, so a record Connect Beyond Borders cannot read, such as an Apple device's instance name with a
-  dot in it, costs only itself. It browses at growing intervals, listing the members it
-  knows as known answers, and from 1 s again when it loses a member; when it finds a member it did not have, it
-  announces itself once more, as that member may have lost it too and browse only minutes
-  later. It asks again for the records of the members it found at 80,
-  85, 90 and 95 percent of their lifetime, so they do not expire while the members are
-  there. A received record lives no longer than CBB's own records of its type, and
-  only names in the form of device IDs count as members. Names are not probed: device IDs
-  are random. Macs
-  publish and browse with the same code, as computers; a test on macOS showed that it shares port 5353 with
-  mDNSResponder and that the system's `dns-sd` sees what it publishes, so no Bonjour
-  binding is needed.
-- Members connect to the addresses from discovery, never by resolving a `.local` name: a
-  static Linux binary cannot resolve `.local` itself. Peers are authenticated by the member
-  keys the group's records name, not by name. A group is small: of two members with the capability `dials` the
-  one with the lower device ID dials, and the other dials as well when no connection has
-  come up within 30 seconds, so a firewall that keeps the first out does not keep them
-  apart; a member without `dials` is dialed by every member, and phones
-  dial every member. With any one member on, the phones sync with it.
-- Only private IPv4, unique-local and link-local IPv6 addresses are published.
-- **Known networks** (D-63). A member publishes itself, and takes connections on the
-  member port, only on networks where it met its group: where it created or joined the
-  group (not by a remote invitation), opened a pairing window, or had a member connection
-  come up. Elsewhere, in a café or a hotel, it only browses, so that its host label and the
-  group tag do not follow a laptop around and its port answers nobody there. A network is
-  told by the IPv4 networks of the interface (its IPv6 networks when it has none, since ISPs
-  change IPv6 prefixes) and the link-layer address of its default gateway, read from the
-  system's ARP table (`member/src/networks.rs`), so the same `192.168.1.0/24` behind a café's router
-  is another network. Just after a link comes up, before the gateway's address is in the
-  table, the addresses alone count. `networks.json` in the state directory keeps a random key
-  and, for at most 64 networks, an HMAC of each under that key, which says nothing about
-  them. A member that has no list yet takes the networks it is on as known, as it is most likely on the local network then. In a network it does not
-  know it still finds the members that publish themselves, and once a connection to one
-  comes up there the network is known. `cbb status` names the interfaces where it keeps
-  quiet; `sudo cbb network` takes the current networks as known, for a network with a new
-  router where every member keeps quiet. A pairing window takes connections on any network
-  while it is open. A small device, which stays on the local network, takes the networks it is on as known
-  at its first start in a group. A phone's member keeps no list.
-- **The interface list.** A router or a gateway is on the internet side and the LAN side
-  at once, and its internet side may even carry a private address (double NAT). So the
-  service can be limited to some interfaces by name (`CBB_INTERFACES`, which the router's
-  init script sets to the devices of its LAN zones): mDNS joins, publishes and browses only
-  there, those networks alone can become known, and the member port takes a connection only when it came to an address of such
-  an interface from an address on that interface's own networks (a link-local one must name
-  it as its zone). The firewall should keep the internet side out as well; this holds even
-  when it is opened there by mistake. Without the list every interface counts, as on a
-  computer.
+The computers of a group find each other by mDNS under a name that says nothing of them, and only on
+the networks where they met their group; the program runs its own mDNS beside the system's, since no
+library of a system is on all of them. How, and what a router's interface list limits:
+[On the bus](bus.md#finding-each-other).
 
 ### Sync model
 

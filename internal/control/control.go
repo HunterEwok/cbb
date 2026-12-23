@@ -281,6 +281,9 @@ type Status struct {
 	// Port is the open port for the group's other devices; 0 when there is
 	// none.
 	Port int `json:"port,omitempty"`
+	// Quiet lists the interfaces of this device while it is on none of its
+	// group's networks, where it keeps silent (cbb network changes that).
+	Quiet []string `json:"quiet,omitempty"`
 	// TTLMS is how long a copy lives in the group, as the group's records
 	// set it (five minutes by default); every device's copies carry it.
 	TTLMS int64 `json:"ttl_ms,omitempty"`

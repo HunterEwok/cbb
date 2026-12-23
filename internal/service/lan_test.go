@@ -4,11 +4,16 @@
 package service
 
 import (
+	"encoding/base64"
 	"io"
 	"net"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -17,8 +22,14 @@ import (
 )
 
 // startMember starts a service that is one device of the ready-made test
-// group: host, one or two.
+// group: host, one or two. It knows the others by -peer alone.
 func startMember(t *testing.T, device string, args ...string) *testService {
+	t.Helper()
+	return startFinder(t, device, append(args, "-no-mdns")...)
+}
+
+// startFinder starts such a service that looks for the others by mDNS.
+func startFinder(t *testing.T, device string, args ...string) *testService {
 	t.Helper()
 	bin := rustService(t)
 	dir, err := os.MkdirTemp("", "cb")
@@ -33,17 +44,20 @@ func startMember(t *testing.T, device string, args ...string) *testService {
 func restartMember(t *testing.T, s *testService, args ...string) *testService {
 	t.Helper()
 	s.stop()
-	s.args = args
+	s.args = append(args, "-no-mdns")
 	return restartService(t, s)
 }
 
 // addr is where the service takes the other devices.
 func (s *testService) addr(t *testing.T) string {
 	t.Helper()
-	port := s.status(t).Port
-	if port == 0 {
-		t.Fatalf("%s has no port", s.name)
-	}
+	// It opens once the service knows its networks. A computer with no
+	// private address opens none.
+	port := 0
+	waitFor(t, s.name+" has a port", func() bool {
+		port = s.status(t).Port
+		return port != 0
+	})
 	return net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 }
 
@@ -97,6 +111,80 @@ func TestListenDialed(t *testing.T) {
 	if p := one.status(t).Port; p != 0 {
 		t.Errorf("the device that opens no port says %d", p)
 	}
+}
+
+// TestDevicesFindEachOther: devices that know nobody's address find each
+// other, and again after one has started anew at another port. The names they
+// show on the network are of that start alone.
+func TestDevicesFindEachOther(t *testing.T) {
+	host := startFinder(t, "host", "-port", "0")
+	one := startFinder(t, "one", "-port", "0")
+	online(t, host, one)
+	exchange(t, host, one)
+	two := startFinder(t, "two", "-port", "0")
+	online(t, host, one, two)
+	exchange(t, host, one, two)
+	one = restartService(t, one)
+	online(t, host, one, two)
+	exchange(t, host, one, two)
+}
+
+// TestAvahiFindsTheService: avahi and the service share the mDNS port, and
+// avahi shows the service's port under a name that is no device's.
+func TestAvahiFindsTheService(t *testing.T) {
+	if os.Getenv("CBB_TEST_AVAHI") == "" {
+		t.Skip("set CBB_TEST_AVAHI to run it beside a running avahi-daemon")
+	}
+	host := startFinder(t, "host", "-port", "0")
+	port := portOf(t, host.addr(t))
+	one := startFinder(t, "one", "-port", "0")
+	online(t, host, one)
+	random := regexp.MustCompile(`^=;[^;]*;IPv[46];[0-9a-f]{16};_cbb\._tcp;local;[0-9a-f]{16}\.local;[^;]*;` + port + `;"v=2"$`)
+	var out []byte
+	waitFor(t, "avahi finds the service", func() bool {
+		out, _ = exec.Command("avahi-browse", "-prt", "_cbb._tcp").CombinedOutput()
+		return slices.ContainsFunc(strings.Split(string(out), "\n"), random.MatchString)
+	})
+	if id := host.status(t).Device; strings.Contains(string(out), id[:8]) {
+		t.Errorf("the device's ID is on the network:\n%s", out)
+	}
+	host.stop()
+	waitFor(t, "the service says goodbye", func() bool {
+		out, _ = exec.Command("avahi-browse", "-prt", "_cbb._tcp").CombinedOutput()
+		return !strings.Contains(string(out), ";"+port+";")
+	})
+}
+
+// TestStrangeNetwork: where a device never met its group it opens no port
+// and neither looks for the others nor is found, until its person says that
+// the group is there.
+func TestStrangeNetwork(t *testing.T) {
+	host := startFinder(t, "host", "-port", "0")
+	host.addr(t)
+	host.stop()
+	// A list of networks without this one.
+	list := `{"key":"` + base64.StdEncoding.EncodeToString(make([]byte, 32)) + `","known":[]}`
+	if err := os.WriteFile(filepath.Join(host.dir, "networks.json"), []byte(list), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	host = restartService(t, host)
+	one := startFinder(t, "one", "-port", "0")
+	waitFor(t, "the host is silent", func() bool { return len(host.status(t).Quiet) > 0 })
+	one.addr(t)
+	time.Sleep(3 * time.Second)
+	if s := host.status(t); s.Port != 0 || len(s.Peers) != 0 || len(one.status(t).Peers) != 0 {
+		t.Errorf("in a strange network: port %d, connected to %v", s.Port, s.Peers)
+	}
+	if why := host.status(t).Why; len(why) != 1 || why[0].Code != "new_network" {
+		t.Errorf("why: %+v", why)
+	}
+	host.must(t, control.Header{Op: "network"}, "")
+	online(t, host, one)
+	if q := host.status(t).Quiet; len(q) != 0 {
+		t.Errorf("still silent on %v", q)
+	}
+	host = restartService(t, host)
+	online(t, host, one)
 }
 
 // TestFallbackDial: of two devices that look for each other one has an

@@ -71,7 +71,7 @@ func startService(t *testing.T, name string, env ...string) *testService {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
-	return start(t, bin, name, dir, env, "-no-listen")
+	return start(t, bin, name, dir, env, "-no-listen", "-no-mdns")
 }
 
 // startInGroup starts a service that is the host of the ready-made test

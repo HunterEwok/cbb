@@ -28,6 +28,7 @@ mod copies;
 mod devices_cli;
 #[cfg(feature = "web")]
 pub mod digestd;
+mod discovery;
 pub mod error;
 pub mod files;
 #[cfg(any(feature = "fuzzing", test))]
@@ -39,6 +40,7 @@ mod install;
 mod interfaces;
 mod logfile;
 mod media_cli;
+mod networks;
 mod next;
 mod nextimage;
 #[cfg(unix)]
@@ -507,6 +509,7 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         name: host_name(),
         port: Some(settings::get("CBB_PORT").and_then(|p| p.trim().parse().ok()).unwrap_or(cbb_engine::cpb::lan::PORT)),
         peers: Vec::new(),
+        mdns: true,
     };
     let mut run_user = None;
     let mut i = 0;
@@ -524,6 +527,11 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
             Some("user") => run_user = Some(next()?),
             Some("peer") => cfg.peers.push(resolve(&next()?)?),
             Some("port") => cfg.port = Some(next()?.parse().context(tr!("the port is a number"))?),
+            Some("no-mdns") => {
+                cfg.mdns = false;
+                i += 1;
+                continue;
+            }
             Some("no-listen") => {
                 cfg.port = None;
                 i += 1;
@@ -537,6 +545,12 @@ fn cmd_service(g: &Global, args: &[String]) -> Result<()> {
         return Err(Error::msg(tr!("the device name must be 1 to 64 bytes without control characters")));
     }
     if let Some(u) = run_user {
+        // Started as root: the mDNS sockets first, then the user.
+        if cfg.mdns
+            && let Err(e) = discovery::open_first()
+        {
+            eprintln!("{}", tr!("cbb: opening the mDNS sockets as root: {}", e));
+        }
         sys::run_as(&u)?;
     }
     // After the user: a change of user resets what a process lets others

@@ -72,6 +72,7 @@ impl World {
             name: "desk".into(),
             port: None,
             peers: Vec::new(),
+            mdns: false,
         };
         let start = member.then(|| start(&group, me));
         let lines = Arc::new(Mutex::new(Vec::<String>::new()));

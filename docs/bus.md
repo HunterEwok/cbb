@@ -115,7 +115,7 @@ group the bus proves. `cbb_core::bus::link` has the rules, `lan.rs` the sockets 
 - **One connection** stays between two devices that connected to each other: the one whose
   certificate has the lesser SHA-256. The other one ends after 2 seconds.
 - **Connecting.** The caller names places, up to 1,024, each with up to 8 addresses (`host.found`,
-  `cbb service -peer`). A place where nobody answers is tried again after 1 second, then twice as
+  `cbb service -peer`, mDNS). A place where nobody answers is tried again after 1 second, then twice as
   long each time, up to 60.
 - **From where.** Only private, link-local and loopback addresses, and `100.64.0.0/10` when
   `CBB_HOME_CGNAT` is `1`. With `CBB_INTERFACES` a connection counts only when it arrives on one of
@@ -124,6 +124,29 @@ group the bus proves. `cbb_core::bus::link` has the rules, `lan.rs` the sockets 
   says so in its log and in the `port` of its [status](core-api.md).
 - **The end.** A device that is out of the group, or whose group ended, closes its connections and
   its port. The host of a group that ended stays, to tell the others.
+
+## Finding each other
+
+A computer finds the group's other devices by mDNS (`member/src/discovery.rs`), on the networks where
+it met its group (`member/src/networks.rs`, [D-63](decisions/0063-mdns-publishing-only-on-group-networks.md)).
+
+- **What it announces.** The service `_cbb._tcp`, its port, its private addresses, `v=2`, and as its
+  name and its host's name 8 random bytes in hex. The name is new at each start and after each change
+  of network, port or address. Nothing of the device, its system or its group is in it.
+- **What it takes.** Each place with `v=2` or with no version is one to connect to: whether a device
+  of the group is there, the connection shows.
+- **Known networks.** A computer without a list takes the networks it is on as known, and
+  `cbb network` adds those of the moment. A network is its IPv4 networks (its IPv6 ones when it has
+  none) and, on Linux, the link-layer address of its gateway. `networks.json` in the state folder
+  keeps at most 64, each as a hash under a random key, and goes with the group.
+- **On any other network** a computer is silent: no port, no announcement, no search. An address
+  given with `-peer` it still connects to. The reason `new_network` in `cbb status` and in the apps
+  says so and names the interfaces.
+- **Interfaces.** `CBB_INTERFACES` limits all of it to the interfaces it names.
+- **Floods.** With more than 1,024 records mDNS starts again empty, and waits up to a minute before
+  it does while the flood lasts.
+- **Beside others.** Port 5353 is shared with avahi and the system's own mDNS. On FreeBSD that takes
+  a socket that root opened, so `cbb service -user` opens it before it gives up root.
 
 ## Joining the exchange
 
@@ -226,7 +249,7 @@ this table.
 
 **CBB has not written it yet.** This waits for nothing outside:
 
-- finding the devices of the local network by mDNS: a device connects to the addresses it is given;
+- finding each other by mDNS on the phones: they connect to the addresses they are given;
 - images, files and secrets, and texts over 64 KiB, by `get` and `range`;
 - group settings and admins;
 - commands: paste, actions, mute;
