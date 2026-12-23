@@ -613,10 +613,17 @@ jobs:
         if: env.MACOS == 'true'
         working-directory: apps/macos
         run: |
-          set -o pipefail
-          xcodebuild test -project CBBMac.xcodeproj -disableAutomaticPackageResolution -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
+          # On a failure the compiler's errors and the failed assertions
+          # come first: they stand long before the log's end.
+          log="$RUNNER_TEMP/mac-tests.log"
+          if ! xcodebuild test -project CBBMac.xcodeproj -disableAutomaticPackageResolution -scheme CBBMac -destination 'platform=macOS,arch=arm64' \
             -resultBundlePath "$RUNNER_TEMP/mac.xcresult" \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tail -n 200
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= >"$log" 2>&1; then
+            grep -E ': (fatal )?error: ' "$log" | sort -u | head -n 100 || true
+            tail -n 200 "$log"
+            exit 1
+          fi
+          tail -n 200 "$log"
       # The windows' pictures in every language (ReadersUITests), to look at
       # what the accessibility audit found.
       - name: the windows' pictures
@@ -1917,9 +1924,17 @@ jobs:
             echo "::error::no test started on $1 in three attempts"
             return 1
           }
-          # Built once, then tested on one simulator at a time.
-          xcodebuild build-for-testing -project CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB -destination "id=$device" \
-            "${sign[@]}" | tail -n 50
+          # Built once, then tested on one simulator at a time. Of a failed
+          # build the compiler's errors come first: they stand long before
+          # the log's end.
+          log="$RUNNER_TEMP/ios-build.log"
+          if ! xcodebuild build-for-testing -project CBB.xcodeproj -disableAutomaticPackageResolution -scheme CBB -destination "id=$device" \
+            "${sign[@]}" >"$log" 2>&1; then
+            grep -E ': (fatal )?error: ' "$log" | sort -u | head -n 100 || true
+            tail -n 50 "$log"
+            exit 1
+          fi
+          tail -n 50 "$log"
           test_on "$device"
       # The screens' pictures in every language (ReadersUITests), to look at
       # what the accessibility audit found; the English ones, the failed
