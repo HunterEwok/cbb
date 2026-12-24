@@ -751,6 +751,33 @@ fn a_removal_the_owner_key_does_not_sign_changes_nothing() {
     assert!(!g.listed(ONE));
 }
 
+/// The device key of the host refuses once, right after the removal: the
+/// certificate of the group is made later, and a device that starts gets it.
+#[test]
+fn a_certificate_the_host_did_not_sign_is_made_later() {
+    let certificate = |g: &Group| {
+        let name = RecordName::Bus { kind: RecordKind::GroupStateCertificate.value(), index: 0 };
+        g.records[HOST].clone().load().unwrap().into_iter().find(|(n, _)| *n == name).unwrap().1
+    };
+    let mut g = managed(&[HOST, ONE, TWO]);
+    g.hold_outside(HOST);
+    g.pass(MINUTE);
+    let before = certificate(&g);
+    *g.element.lock().unwrap() = Says::No;
+    g.remove(ONE).unwrap();
+    let now = g.now;
+    g.member(HOST).drive(now).unwrap();
+    *g.element.lock().unwrap() = Says::Yes;
+    g.settle();
+    assert!(certificate(&g) == before, "it was refused");
+    g.pass(2 * MINUTE);
+    assert!(certificate(&g) != before, "{}", g.log(HOST));
+    g.start(TWO).unwrap();
+    g.settle();
+    assert_eq!(g.member(TWO).waiting(), None, "{}", g.log(TWO));
+    reaches(&mut g, HOST, TWO);
+}
+
 /// Nobody but the host removes a device, and the host not itself.
 #[test]
 fn only_the_host_removes_a_device_and_another_one() {

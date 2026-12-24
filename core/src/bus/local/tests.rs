@@ -231,7 +231,9 @@ fn a_removed_device_is_found_for_a_day() {
     assert_eq!(back.host.as_ref().unwrap().gone, BTreeSet::from([HERE[1]]));
     assert_eq!(l.tick(at(2 + BEFORE_MS), &mut records), Ok(true));
     assert!(!known(&l, 0) && !known(&l, 1) && known(&l, 2));
-    assert!(again(&records).host.unwrap().gone.is_empty(), "it is gone from the disk");
+    // A start forgets them by itself: what is on the disk is read here.
+    let kept = records.load().unwrap().into_iter().find(|(n, _)| *n == RecordName::Devices).unwrap().1;
+    assert!(read_devices(&kept).unwrap().gone.is_empty(), "it is gone from the disk");
 }
 
 /// The device admitted and removed again before anything else was written had
