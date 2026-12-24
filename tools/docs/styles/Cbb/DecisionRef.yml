@@ -1,9 +1,9 @@
-# A page reads without the register of decisions: a decision links to the
-# text it changed, the text does not cite the decision. Checked outside
-# docs/decisions/ and the changelog (vale.ini).
+# No page cites a decision by a number, the changelog neither: a reader has
+# no list of them, so the page says what holds and why in words.
+# tools/repocheck checks the same in every other file.
 extends: existence
-message: "Write what holds, without citing the decision '%s'; docs/decisions/ links here."
-level: warning
+message: "Say what holds and why in words, without the decision's number '%s'."
+level: error
 nonword: true
 tokens:
   - '\bD-\d+\b'

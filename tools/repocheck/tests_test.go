@@ -145,19 +145,19 @@ func TestTestsKeptRunning(t *testing.T) {
 }
 
 // A test removed with what it tests is excused only by a line the change
-// adds to the list, naming a decision that docs/decisions/README.md records.
+// adds to the list, with the reason in words.
 func TestRemovedTests(t *testing.T) {
-	decisions := []byte("| ID | Decision | Status |\n|---|---|---|\n| [D-7](0007-x.md) | X | accepted |\n")
-	list := []byte("# comment\n\np/a_test.go TestGone D-7: what it tested is gone\n" +
-		"p/a_test.go TestOld D-7: listed before\n" +
-		"p/a_test.go TestUnknown D-9: no such decision\n" +
-		"p/a_test.go TestNoReason D-7\n")
-	base := []byte("p/a_test.go TestOld D-7: listed before\n")
-	got, problems := removedTests(list, base, decisions)
-	if len(got) != 1 || !got["p/a_test.go TestGone"] {
+	list := []byte("# comment\n\np/a_test.go TestGone: what it tested is gone\n" +
+		"p/a_test.go TestOld: what it tested went before\n" +
+		"p/a_test.go TestUnknown: gone\n" +
+		"p/a_test.go TestNoReason\n" +
+		"p/a.rs tests::moved: its place is taken by tests::stays\n")
+	base := []byte("p/a_test.go TestOld: what it tested went before\n")
+	got, problems := removedTests(list, base)
+	if len(got) != 2 || !got["p/a_test.go TestGone"] || !got["p/a.rs tests::moved"] {
 		t.Errorf("excused %v", got)
 	}
-	if len(problems) != 2 || !strings.Contains(problems[0], "D-9 is no decision") || !strings.Contains(problems[1], "want \"FILE TEST D-N: why\"") {
+	if len(problems) != 2 || !strings.Contains(problems[0], ":5: want \"FILE TEST: why\"") || !strings.Contains(problems[1], ":6: want \"FILE TEST: why\"") {
 		t.Errorf("%q", problems)
 	}
 }
@@ -188,9 +188,8 @@ func TestTestsKeptWithTheList(t *testing.T) {
 	runGit("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-q", "-m", "initial")
 	t.Chdir(repo)
 	now := map[string][]byte{
-		"p/a_test.go":              []byte("func TestKept(t *testing.T) {}\n"),
-		"docs/decisions/README.md": []byte("| [D-7](0007-x.md) | X | accepted |\n"),
-		removedTestsFile:           []byte("p/a_test.go TestGone D-7: gone with its feature\np/a_test.go TestKept D-7: still here\n"),
+		"p/a_test.go":    []byte("func TestKept(t *testing.T) {}\n"),
+		removedTestsFile: []byte("p/a_test.go TestGone: gone with its feature\np/a_test.go TestKept: gone, says the list\n"),
 	}
 	problems, err := checkTestsKept("HEAD", now)
 	if err != nil {

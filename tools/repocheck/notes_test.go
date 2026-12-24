@@ -10,7 +10,7 @@ import (
 
 func TestCheckWorkNotes(t *testing.T) {
 	note := "TO" + "DO"
-	src := []byte("package a\n\n// " + note + ": later.\nvar todos = 1 // see roadmap item 37\n")
+	src := []byte("package a\n\n// " + note + ": later.\nvar todos = 1 // not a note\n")
 	got := checkWorkNotes("a.go", src)
 	if len(got) != 1 || !strings.HasPrefix(got[0], "a.go:3: a "+note+" note") {
 		t.Fatalf("checkWorkNotes = %q, want one problem on a.go:3", got)

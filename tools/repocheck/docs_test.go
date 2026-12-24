@@ -175,14 +175,43 @@ func TestCheckEnv(t *testing.T) {
 	}
 }
 
+// TestCheckOwnEnv keeps a variable of ownEnv described in a comment of its
+// file, off the page, and read by something.
+func TestCheckOwnEnv(t *testing.T) {
+	const script = "site/deploy/cbb-traffic.sh"
+	described := "# CBB_TRAFFIC_IFACE is the interface, CBB_TRAFFIC_OUT the file.\n"
+	read := "IFACE=${CBB_TRAFFIC_IFACE:-eth0}\nOUT=${CBB_TRAFFIC_OUT:-/x}\n"
+	for _, c := range []struct {
+		name, script, page string
+		want               []string
+	}{
+		{"described", described + read, "", nil},
+		{"no comment", "# CBB_TRAFFIC_IFACE is the interface.\n" + read, "", []string{"no comment describes the environment variable CBB_TRAFFIC_OUT"}},
+		{"on the page too", described + read, "`CBB_TRAFFIC_OUT`", []string{"CBB_TRAFFIC_OUT is described here and is in ownEnv too"}},
+		{"not read", described + "IFACE=${CBB_TRAFFIC_IFACE:-eth0}\n", "", []string{"nothing reads the environment variable CBB_TRAFFIC_OUT any more"}},
+		{"in no list", described + read + "echo $CBB_TRAFFIC_NEW\n", "", []string{"CBB_TRAFFIC_NEW (site/deploy/cbb-traffic.sh) is not described"}},
+	} {
+		got := checkEnv(map[string][]byte{script: []byte(c.script), configRef: []byte(c.page)})
+		if len(got) != len(c.want) {
+			t.Errorf("%s: checkEnv() = %q, want %q", c.name, got, c.want)
+			continue
+		}
+		for i, w := range c.want {
+			if !strings.Contains(got[i], w) {
+				t.Errorf("%s: problem %d = %q, want it to contain %q", c.name, i, got[i], w)
+			}
+		}
+	}
+}
+
 func TestCheckIndex(t *testing.T) {
 	files := map[string][]byte{
-		"docs/README.md":           []byte("[a](guide/a.md) [d](decisions/README.md#top)"),
-		"docs/guide/a.md":          []byte("[b](b.md)"),
-		"docs/guide/b.md":          nil,
-		"docs/decisions/README.md": []byte("[1](0001-x.md)"),
-		"docs/decisions/0001-x.md": nil,
-		"docs/images/x.svg":        nil,
+		"docs/README.md":       []byte("[a](guide/a.md) [d](admin/README.md#top)"),
+		"docs/guide/a.md":      []byte("[b](b.md)"),
+		"docs/guide/b.md":      nil,
+		"docs/admin/README.md": []byte("[1](x.md)"),
+		"docs/admin/x.md":      nil,
+		"docs/images/x.svg":    nil,
 	}
 	got := checkIndex(files)
 	if len(got) != 1 || !strings.HasPrefix(got[0], "docs/guide/b.md:1:") {
@@ -193,11 +222,11 @@ func TestCheckIndex(t *testing.T) {
 func TestCheckPlanned(t *testing.T) {
 	files := map[string][]byte{
 		"CHANGELOG.md":    []byte("## [Unreleased]\n\nplanned for 0.4\n\n## [0.5.0] - 2026-10-26\n"),
-		"docs/roadmap.md": []byte("1. **Planned for 0.5.** x\n2. planned for 0.6\n3. planned for 0.10\n4. Planned for 0.4.\n"),
+		"docs/planned.md": []byte("1. **Planned for 0.5.** x\n2. planned for 0.6\n3. planned for 0.10\n4. Planned for 0.4.\n"),
 	}
 	got := checkPlanned(files)
-	if len(got) != 2 || !strings.HasPrefix(got[0], "docs/roadmap.md:1:") || !strings.HasPrefix(got[1], "docs/roadmap.md:4:") {
-		t.Fatalf("checkPlanned() = %q, want lines 1 and 4 of docs/roadmap.md", got)
+	if len(got) != 2 || !strings.HasPrefix(got[0], "docs/planned.md:1:") || !strings.HasPrefix(got[1], "docs/planned.md:4:") {
+		t.Fatalf("checkPlanned() = %q, want lines 1 and 4 of docs/planned.md", got)
 	}
 }
 
@@ -294,7 +323,7 @@ func TestCheckGoneName(t *testing.T) {
 		{"docs/a.md", "The phones bind Go with " + tunnel + ".\n", 1},
 		{"a.go", "import \"github.com/HunterEwok/cbb/" + dir + "\"\n", 1},
 		{"CHANGELOG.md", dir + " is gone.\n", 0},
-		{"docs/decisions/0001-x.md", "Phones bind Go with " + tunnel + ".\n", 0},
+		{"tools/repocheck/removed-tests.txt", "a_test.go TestA: Phones bind Go with " + tunnel + ".\n", 0},
 		{"a.swift", "import CCbbCore\n", 0},
 		{"a.go", "the Rust core in " + dir + "s and internal/coreapi\n", 0},
 	} {
@@ -329,7 +358,7 @@ func TestCheckAwayWord(t *testing.T) {
 		{"member/src/a.rs", "Network::Home; // the home window\n", 0},
 		{"member/src/a.rs", "use crate::away::Away; // max-copy-away\n", 0},
 		{"CHANGELOG.md", "Sync " + away + ".\n", 0},
-		{"docs/decisions/0001-x.md", "Sync " + away + ".\n", 0},
+		{"tools/repocheck/removed-tests.txt", "a_test.go TestA: Sync " + away + ".\n", 0},
 	} {
 		got := checkAwayWord(c.file, []byte(c.content))
 		if len(got) != c.want {
@@ -351,7 +380,7 @@ func TestCheckGoneWord(t *testing.T) {
 		{"site/l10n/ru.json", "  \"Lite member\": \"x\",\n", 1},
 		{"member/l10n/es.json", "  \"run cbb pair on a full member\": \"x\",\n", 1},
 		{"CHANGELOG.md", "The lite member syncs.\n", 0},
-		{"docs/decisions/0001-x.md", "The lite member syncs.\n", 0},
+		{"tools/repocheck/removed-tests.txt", "a_test.go TestA: The lite member syncs.\n", 0},
 		{"member/src/a.rs", "// as a full member does\n", 0},
 		{"docs/a.md", "a small device, the full memberships\n", 0},
 	} {

@@ -57,7 +57,7 @@ func TestSummarize(t *testing.T) {
 		},
 		"docs/b.md": {
 			{Check: "Cbb.SentenceLength", Message: "long", Severity: "warning", Line: 1},
-			{Check: "Cbb.DecisionRef", Message: "D-1", Severity: "warning", Line: 2},
+			{Check: "Google.Passive", Message: "is checked", Severity: "warning", Line: 2},
 		},
 	}
 	errs, report := summarize(alerts, false)

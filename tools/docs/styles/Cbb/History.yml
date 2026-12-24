@@ -1,6 +1,6 @@
-# A page describes what is, in the present tense; what was is in git, the
-# changelog and docs/decisions/ (CONTRIBUTING.md, "Documentation").
-# "formerly" is tools/repocheck's (no old names come back).
+# A page describes what is, in the present tense; what was is in git and the
+# changelog (CONTRIBUTING.md, "Documentation"). "formerly" is
+# tools/repocheck's (no old names come back).
 extends: existence
 message: "Describe what is, not what was: '%s'."
 level: error

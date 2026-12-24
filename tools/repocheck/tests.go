@@ -153,7 +153,7 @@ func checkTestsKept(base string, files map[string][]byte) ([]string, error) {
 	had, have := testNames(old), testNames(files)
 	skipped, skips := testSkips(old), testSkips(files)
 	baseList, _ := git("show", base+":"+removedTestsFile)
-	removed, problems := removedTests(files[removedTestsFile], []byte(baseList), files[decisionsRegister])
+	removed, problems := removedTests(files[removedTestsFile], []byte(baseList))
 	for key, file := range have {
 		f := strings.Fields(key)
 		if removed[file+" "+f[len(f)-1]] {
@@ -176,19 +176,18 @@ func checkTestsKept(base string, files map[string][]byte) ([]string, error) {
 }
 
 // removedTestsFile lists the tests a change removes together with what
-// they test, by a decision of docs/decisions/: one line each, "FILE TEST
-// D-N: why", and # for a comment.
+// they test: one line each, "FILE TEST: why", and # for a comment.
 const removedTestsFile = "tools/repocheck/removed-tests.txt"
 
-// removedTestLine is one line of removedTestsFile.
-var removedTestLine = regexp.MustCompile(`^(\S+) (\S+) (D-[0-9]+): \S.*$`)
+// removedTestLine is one line of removedTestsFile. The reason has three words
+// at least, so that "gone" or "not needed" is none.
+var removedTestLine = regexp.MustCompile(`^(\S+) (\S+): \S+(?: \S+){2,}$`)
 
 // removedTests returns the tests that list excuses, as "FILE TEST" keys,
 // and what is wrong with it. A line excuses a test only when the change
-// adds it (base, the list at the base commit, lacks it) and names a
-// decision that the register docs/decisions/README.md (decisions) records, so an old line
-// never lets a later change drop a test with the same name.
-func removedTests(list, base, decisions []byte) (map[string]bool, []string) {
+// adds it (base, the list at the base commit, lacks it) and says why, so an
+// old line never lets a later change drop a test with the same name.
+func removedTests(list, base []byte) (map[string]bool, []string) {
 	old := map[string]bool{}
 	for _, l := range strings.Split(string(base), "\n") {
 		old[strings.TrimSpace(l)] = true
@@ -202,11 +201,7 @@ func removedTests(list, base, decisions []byte) (map[string]bool, []string) {
 		}
 		m := removedTestLine.FindStringSubmatch(l)
 		if m == nil {
-			problems = append(problems, fmt.Sprintf("%s:%d: want \"FILE TEST D-N: why\"", removedTestsFile, i+1))
-			continue
-		}
-		if !regexp.MustCompile(`(?m)^\| \[` + m[3] + `\]\(`).Match(decisions) {
-			problems = append(problems, fmt.Sprintf("%s:%d: %s is no decision of %s", removedTestsFile, i+1, m[3], decisionsRegister))
+			problems = append(problems, fmt.Sprintf("%s:%d: want \"FILE TEST: why\", the reason in words", removedTestsFile, i+1))
 			continue
 		}
 		out[m[1]+" "+m[2]] = true
