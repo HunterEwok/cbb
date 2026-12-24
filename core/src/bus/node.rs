@@ -331,6 +331,8 @@ struct Left {
     /// A record was not written. The bus writes it again with the next thing
     /// that is due, which may be a day away.
     records: bool,
+    /// One of them is to be deleted.
+    deletion: bool,
     /// The last certificate of the host's group state was not made: its record
     /// was not written, or the device key did not sign it.
     certificate: bool,
@@ -540,6 +542,13 @@ impl<'m> Node<'m> {
         self.finish_left(now)?;
         self.pump(now)?;
         self.record_error.take().map_or(Ok(()), Err)
+    }
+
+    /// Whether a record that the bus has no use for is still to be deleted.
+    /// Until then it takes the group owner's next change only into memory, where a
+    /// power cut ends it, so nobody signs one.
+    pub(crate) fn cleans_up(&self) -> bool {
+        self.left.deletion
     }
 
     /// What the bus made for the group owner to keep, once.
@@ -1037,6 +1046,7 @@ impl<'m> Node<'m> {
                 self.left.certificate = done.is_err();
             } else if !begins {
                 self.left.records |= done.is_err();
+                self.left.deletion |= done.is_err() && operation == StoreOperation::Delete;
             }
             if asks {
                 let failed = done.is_err() && operation == StoreOperation::Write;

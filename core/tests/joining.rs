@@ -209,9 +209,13 @@ impl Home {
         (*device, name.clone())
     }
 
+    fn owner(&self) -> Box<OwnerKey> {
+        Box::new(OwnerKey::of(self.owner.private(), self.owner.public_key()).unwrap())
+    }
+
     fn admit(&mut self, device: DeviceId, name: &str) {
-        let (now, owner) = (self.now, OwnerKey::of(self.owner.private(), self.owner.public_key()).unwrap());
-        self.host().admit(now, Box::new(owner), device, name).unwrap();
+        let (now, owner) = (self.now, self.owner());
+        self.host().admit(now, owner, device, name).unwrap();
         self.run();
     }
 
@@ -534,6 +538,50 @@ fn a_request_that_is_not_saved_is_asked_again() {
         home.is_in(new);
         assert_eq!(home.host().devices().len(), 1);
     }
+}
+
+/// The host could not write a record of the device it let in before, each in
+/// turn, and cannot yet when the person lets the next one in: it says so, and
+/// lets that one in when it is asked again.
+#[test]
+fn a_device_after_one_that_was_not_all_written_is_let_in_or_not() {
+    let mut refused = 0;
+    for after in 0.. {
+        let mut home = Home::new();
+        let disk = home.devices[HOST].records.clone();
+        let (_, shown) = home.new_device("Phone", None);
+        home.take(Came::Link(&shown.link));
+        let (phone, _) = home.asks();
+        home.devices[HOST].full = true;
+        disk.slip(after, 28);
+        let (now, owner) = (home.now, home.owner());
+        let _ = home.host().admit(now, owner, phone, "Phone");
+        if disk.slips() {
+            break;
+        }
+        home.run();
+        home.devices[HOST].steps();
+
+        let (new, shown) = home.new_device("Tablet", None);
+        home.take(Came::Link(&shown.link));
+        let (tablet, _) = home.asks();
+        disk.slip(0, 28);
+        let owner = home.owner();
+        let answer = home.host().admit(now, owner, tablet, "Tablet");
+        let there = home.host().devices().iter().any(|d| d.peer.id == tablet);
+        assert_eq!(there, answer.is_ok(), "{after}: {answer:?}: {}", home.said());
+        disk.slip(usize::MAX, 28);
+        if let Err(e) = answer {
+            refused += 1;
+            assert_eq!(e.code(), "bus/record", "{after}: {}", home.said());
+            home.admit(tablet, "Tablet");
+        }
+        // What was not written goes on by itself.
+        home.wait(60_000);
+        home.is_in(new);
+    }
+    // The change before waits for its last records, or for them to be deleted.
+    assert!(refused > 1, "{refused}");
 }
 
 /// The person closes the screen after the time of the code passed, and before

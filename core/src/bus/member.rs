@@ -258,6 +258,9 @@ pub struct Member<'m> {
     settings: Settings,
     /// On the host, the devices of the group it saw last.
     listed: BTreeSet<DeviceId>,
+    /// The device that the last change of the group is about whose records
+    /// were not all written.
+    pub(super) signed: Option<DeviceId>,
     away: Away,
     /// The time of day, and when it was said.
     wall: Option<(u64, u64)>,
@@ -363,6 +366,7 @@ impl<'m> Member<'m> {
             local,
             settings: Settings::default(),
             listed,
+            signed: None,
             away: Away::default(),
             wall: None,
             local_again: None,

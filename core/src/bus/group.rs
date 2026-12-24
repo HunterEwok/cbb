@@ -241,8 +241,11 @@ impl Member<'_> {
             return Err(Error::Rule { code: "devices/name", message: "A device cannot have this name." });
         }
         // The bus takes no other change before one that is signed.
-        let late = self.node.finish_change(now).err();
+        let mut late = self.node.finish_change(now).err();
         if !self.node.has(device) {
+            if let Some(e) = late.take_if(|_| self.node.cleans_up()) {
+                return Err(e);
+            }
             let Some(number) = self.node.request_of(device) else {
                 return Err(Error::Rule { code: "join/gone", message: "The device no longer asks to join." });
             };
@@ -255,17 +258,18 @@ impl Member<'_> {
                 }
                 bus.approve_draft(now)
             });
-            self.unfinished(done, late, |node| node.has(device))?;
+            self.unfinished(device, done, late, |node| node.has(device))?;
         }
         self.node.admitted(now);
         self.drive(now)?;
         Ok(())
     }
 
-    /// The outcome `done` of a change of the group, before which `late` was
-    /// still not finished; `made` says whether the group has it.
+    /// The outcome `done` of a change that is about `device`, before which
+    /// `late` was still not finished; `made` says whether the group has it.
     fn unfinished(
         &mut self,
+        device: DeviceId,
         done: Result<(), Error>,
         late: Option<Error>,
         made: impl FnOnce(&Node<'_>) -> bool,
@@ -278,8 +282,13 @@ impl Member<'_> {
                 self.problem(e);
                 Ok(())
             }
+            // An earlier change waits, and nobody signed this one unless it is that.
+            (Err(Error::Bus { status: Status::WrongState, .. }), Some(e)) if self.signed != Some(device) => Err(e),
             (Err(Error::Bus { status: Status::WrongState, .. }), Some(e)) => Err(Error::Unfinished(Box::new(e))),
-            (Err(e @ Error::Record { name, .. }), _) if name != approval => Err(Error::Unfinished(Box::new(e))),
+            (Err(e @ Error::Record { name, .. }), _) if name != approval => {
+                self.signed = Some(device);
+                Err(Error::Unfinished(Box::new(e)))
+            }
             (done, _) => done,
         }
     }
@@ -288,26 +297,29 @@ impl Member<'_> {
     /// that hears the host then knows of it, and the removed one learns it
     /// from the host.
     ///
-    /// After [`Error::Unfinished`] a change that is signed waits for its
-    /// records, this removal or an earlier change: this device goes on with it
-    /// by itself, also after a restart, and at once when it is asked again.
-    /// Any other error leaves the group as it was.
+    /// After [`Error::Unfinished`] the removal is signed and waits for its
+    /// records: this device goes on with it by itself, also after a restart,
+    /// and at once when it is asked again. Any other error means that it was
+    /// not signed now, for example because an earlier change still waits.
     pub fn remove(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId) -> Result<(), Error> {
         self.node.check_host()?;
         if !self.node.has(device) || self.node.standing().me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
         // The bus takes no other change before one that is signed.
-        let late = self.node.finish_change(now).err();
+        let mut late = self.node.finish_change(now).err();
         if !self.node.has(device) {
             return Ok(());
+        }
+        if let Some(e) = late.take_if(|_| self.node.cleans_up()) {
+            return Err(e);
         }
         let done = self.node.owner_does(now, vec![owner], "remove a device", |bus| {
             bus.draft_begin()?;
             bus.draft_remove_member(&device.0)?;
             bus.approve_draft(now)
         });
-        self.unfinished(done, late, |node| !node.has(device))
+        self.unfinished(device, done, late, |node| !node.has(device))
     }
 
     /// Gives a device another name; `owner` signs.

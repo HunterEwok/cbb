@@ -151,6 +151,9 @@ person confirms it, the keys of the group owner open for this one change, and th
   host goes on by itself, first a minute later, then after twice the time, up to 10 minutes. So it does
   with a certificate of the new group state that it could not write. A power cut in the middle leaves the
   group as it was, or the start goes on with the change.
+- **While an earlier change waits** for its records, or for one of them to be deleted, the host signs no other
+  one: the removal is refused with `bus/record`, the device stays in the group, and the person asks again.
+  The same holds for a device that is [let in](bus-joining.md#from-the-code-to-the-group).
 
 ## Leaving
 
