@@ -447,7 +447,7 @@ extension Notice where Actions == EmptyView {
 }
 
 extension View {
-    /// Asks before this Mac leaves its group (D-83), then leaves.
+    /// Asks before this Mac leaves its group, then leaves.
     func leaveDialog(isPresented: Binding<Bool>) -> some View {
         modifier(LeaveDialog(isPresented: isPresented))
     }

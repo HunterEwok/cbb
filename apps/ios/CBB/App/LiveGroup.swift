@@ -66,8 +66,8 @@ final class LiveGroup: GroupController {
         case notConnected
         /// This phone is muted: its copies do not reach the group.
         case muted
-        /// The device keeps its keys in a file (D-151), or is a rootless
-        /// install (D-79): it is never an admin.
+        /// The device keeps its keys in a file, or is a rootless
+        /// install: it is never an admin.
         case fileKey, rootless
         /// The group requires attestation, which this phone's own key does
         /// not pass.
@@ -116,13 +116,13 @@ final class LiveGroup: GroupController {
         #endif
     }
     /// The label under which the phone notes that its watch keeps the
-    /// password of the key under a label (D-145): set once the watch took
+    /// password of the key under a label: set once the watch took
     /// it, cleared when the watch forgets it or the key goes.
     nonisolated static func watchKeepsKey(_ label: String) -> String { "watchKeepsPassword.\(label)" }
 
     /// The password the person's watch sent with an action it confirmed on
     /// the wrist, while the phone runs that action (WatchLink.near): it
-    /// opens the phone's key in place of Face ID (D-145).
+    /// opens the phone's key in place of Face ID.
     @TaskLocal static var watchPassword: Data?
 
     /// Whether the watch near this phone may act with its rights: the watch
@@ -136,8 +136,8 @@ final class LiveGroup: GroupController {
     var keyHasPassword: Bool { isRoot && KeyPassword.exists(label: Self.caLabel) }
 
     /// The password of the main device's key, after Face ID, for its watch
-    /// to keep (D-145); the phone notes that the watch keeps
-    /// it once it answers (watchKept).
+    /// to keep; the phone notes that the watch keeps it once it answers
+    /// (watchKept).
     func passwordForWatch() async throws -> Data {
         guard isRoot else { throw Failure.notRoot }
         let context = try await authorized(reason: String(localized: "Let your Apple Watch approve this iPhone's actions", bundle: .app))
@@ -656,7 +656,7 @@ final class LiveGroup: GroupController {
     }
 
     /// How long a copy and a secret live, in milliseconds, as the group's
-    /// records set them (D-129).
+    /// records set them.
     var ttlMS: (copy: Int64, secret: Int64) {
         let g = snapshot
         return (g.flatMap { $0.copyTtlMs > 0 ? Int64(clamping: $0.copyTtlMs) : nil } ?? Records.defaultTtlMS,
@@ -724,7 +724,7 @@ final class LiveGroup: GroupController {
     private func unlockOwnerKey(reason: String) async throws -> UUID {
         guard Self.secureEnclave else { throw Self.keysInFile }
         // For the watch the phone may be locked in a pocket: the password
-        // the watch sent opens the key, and nothing is asked here (D-145).
+        // the watch sent opens the key, and nothing is asked here.
         if let password = Self.watchPassword {
             guard let opened = try KeychainIdentity.context(password: password) as? LAContext else { throw KeychainIdentity.Failure.noIdentity }
             return host.unlock(owner: opened)
@@ -1116,17 +1116,17 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Remove a device from your group", bundle: .app), .membersRemove(r))
     }
 
-    /// Takes this phone out of its group (D-83, docs/design.md, "Leaving
-    /// the group"): the engine stops and deletes the group's files, and the
-    /// phone deletes its keys; the sync mode stays. The phone can then make
-    /// a group or join one again, as a new device. The main device of a group
-    /// with other devices does not leave it: `close`, after Face ID, ends the
+    /// Takes this phone out of its group (docs/design.md, "Leaving the
+    /// group"): the engine stops and deletes the group's files, and the phone
+    /// deletes its keys; the sync mode stays. The phone can then make a group
+    /// or join one again, as a new device. The main device of a group with
+    /// other devices does not leave it: `close`, after Face ID, ends the
     /// group for all of them, and the phone stays in the closed group so that
-    /// those that were off learn it, until it leaves. `leave` the
-    /// engine refuses, naming the others (rootLeaves). A main device whose key
-    /// for closing is gone leaves the group to them (`withoutClosing`). Gives whether the
-    /// group is closed and the phone still in it. The group keeps listing a
-    /// phone that was no main device until an admin removes it.
+    /// those that were off learn it, until it leaves. `leave` the engine
+    /// refuses, naming the others (rootLeaves). A main device whose key for
+    /// closing is gone leaves the group to them (`withoutClosing`). Gives
+    /// whether the group is closed and the phone still in it. The group keeps
+    /// listing a phone that was no main device until an admin removes it.
     @discardableResult
     func leave(_ how: Leaving) async throws -> Bool {
         guard hasGroup else { throw Failure.noGroup }
@@ -1298,8 +1298,8 @@ final class LiveGroup: GroupController {
     }
 
     /// Makes a phone or a computer an admin (docs/protocol.md, section 10): the root marks it in the group's
-    /// settings after Face ID. A device with its keys in a file is never an admin (Failure.fileKey;
-    /// D-151), nor a rootless install's (Failure.rootless).
+    /// settings after Face ID. A device with its keys in a file is never an admin
+    /// (Failure.fileKey), nor a rootless install's (Failure.rootless).
     func makeAdmin(_ id: String) async throws {
         guard isRoot else { throw Failure.notAdmin }
         let d = list.first { $0.id.hex == id }
@@ -1324,7 +1324,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Requires attestation of the root's and admins' keys, or not
-    /// (docs/guide/keys.md; D-151): a settings record, signed with the root
+    /// (docs/guide/keys.md): a settings record, signed with the root
     /// key after Face ID.
     func setKeyLevel(_ level: String) async throws {
         guard isRoot else { throw Failure.notRoot }
@@ -1336,13 +1336,14 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Change whether the group requires attestation", bundle: .app), .groupKeyLevel(l))
     }
 
-    /// Adds the group's watch with its key (docs/protocol.md, section 10; D-140, D-148): the root's key, after Face
-    /// ID, signs its device record with the role watch, a member until the
-    /// root makes it an admin as any device.
+    /// Adds the group's watch with its key (docs/protocol.md, section 10):
+    /// the root's key, after Face ID, signs its device record with the
+    /// role watch, a member until the root makes it an admin as any
+    /// device.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission {
         guard inGroup, isAdmin else { throw Failure.notAdmin }
         var w = Cbb_Api_V1_DevicesAddWatch()
-        // Its one key: the group knows the watch by it (D-146).
+        // Its one key: the group knows the watch by it.
         (w.key, w.member, w.name, w.os) = (request.key, request.key, request.name, "watchos")
         let r = try await asking(String(localized: "Add the watch to your group", bundle: .app)) {
             try await ask(.devicesAddWatch(w), "devices.add_watch") { if case let .devicesAddWatch(r) = $0 { r } else { nil } }
@@ -1739,7 +1740,7 @@ final class LiveGroup: GroupController {
 
     // MARK: Copies
 
-    /// A copy from another device (docs/design.md, "Sync model", D-128):
+    /// A copy from another device (docs/design.md, "Sync model"):
     /// Home shows it as the last received, and while the app is on the
     /// screen the phone listens like a computer and writes it, whatever its
     /// age; in the background it writes nothing. Only in a sync mode that
@@ -1802,7 +1803,7 @@ final class LiveGroup: GroupController {
         return .fetched(from: devices.first { $0.id == origin && !$0.isSelf }?.name, preview: preview)
     }
 
-    /// The last copy that came from another device, for Home's line (D-128).
+    /// The last copy that came from another device, for Home's line.
     private(set) var lastReceived: AppModel.Received?
     /// Tells the app the last received copy changed.
     var onReceived: ((AppModel.Received?) -> Void)?
@@ -1823,7 +1824,7 @@ final class LiveGroup: GroupController {
         return fetched(c, photos: photos)
     }
 
-    /// The clipboard's change count as the app last saw it (D-128): opening
+    /// The clipboard's change count as the app last saw it: opening
     /// compares it to tell a copy made since. It keeps across starts.
     private var seenCount: Int {
         get { UserDefaults.standard.object(forKey: Self.seenCountKey) as? Int ?? -1 }
@@ -1845,7 +1846,7 @@ final class LiveGroup: GroupController {
         try await ask(op, what) { if case let .clipButton(r) = $0 { r } else { nil } }
     }
 
-    /// The app's opening (docs/design.md, "The one button", D-128): it swaps
+    /// The app's opening (docs/design.md, "The one button"): it swaps
     /// nothing. A clipboard changed since the app last saw it (the change
     /// count) goes out, when the user lets the app read it (mayRead);
     /// otherwise the phone takes the group's copy, each only in a sync mode
@@ -1872,7 +1873,7 @@ final class LiveGroup: GroupController {
     }
 
     /// The one button, and Back Tap through Shortcuts (docs/design.md, "The
-    /// one button", D-128): a strict swap. What the clipboard holds goes to
+    /// one button"): a strict swap. What the clipboard holds goes to
     /// the group and the group's copy comes into the clipboard; an empty
     /// clipboard, or one holding the group's copy, only takes. board is
     /// what the paste button or Shortcuts handed over; without it the
@@ -2051,7 +2052,7 @@ final class LiveGroup: GroupController {
     }
 
     /// How long a secret stays in the clipboard when it carries no lifetime
-    /// of its own (docs/design.md, "Secrets"; D-129).
+    /// of its own (docs/design.md, "Secrets").
     nonisolated static let secretTTL: TimeInterval = 60
 
     /// Puts a text into the phone's clipboard; a secret stays on this phone

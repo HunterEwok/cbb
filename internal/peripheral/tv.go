@@ -19,11 +19,10 @@ import (
 	"github.com/HunterEwok/cbb/internal/tvremote/roku"
 )
 
-// The TVs' own remotes (docs/roadmap.md, item 25, way 2; internal/tvremote):
-// the host pairs with an Android TV or an Apple TV as its remote, or takes a Roku the
-// user allowed, types on it what cbb remote type gives it, and, when the
-// user sends them there, the remote pastes of the group's admins. A TV is
-// reached only on the local network.
+// The TVs' own remotes (internal/tvremote): the host pairs with an Android TV or an
+// Apple TV as its remote, or takes a Roku the user allowed, types on it what cbb
+// remote type gives it, and, when the user sends them there, the remote pastes of the
+// group's admins. A TV is reached only on the local network.
 
 // tvPairWait is how long a pairing waits for the code or PIN the TV shows.
 const tvPairWait = 2 * time.Minute

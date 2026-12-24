@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The board as a Bluetooth LE keyboard (docs/roadmap.md, item 25): HID
-//! over GATT with trouble-host on esp-radio's controller, which shares the
-//! radio with Wi-Fi. The ESP32-S3 has no classic Bluetooth, so a host must
-//! take BLE keyboards: TVs, tablets, phones and computers do.
+//! The board as a Bluetooth LE keyboard: HID over GATT with trouble-host
+//! on esp-radio's controller, which shares the radio with Wi-Fi. The
+//! ESP32-S3 has no classic Bluetooth, so a host must take BLE keyboards:
+//! TVs, tablets, phones and computers do.
 //!
 //! The keyboard is discoverable only while the console's ble pair asks it
 //! to be, for two minutes; the rest of the time it advertises without the

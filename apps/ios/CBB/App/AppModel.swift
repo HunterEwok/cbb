@@ -46,7 +46,7 @@ protocol GroupController: AnyObject {
     var keyLevel: String? { get }
     /// Sets the group's key level; only the root phone does.
     func setKeyLevel(_ level: String) async throws
-    /// How long a copy and a secret live, in milliseconds (D-129).
+    /// How long a copy and a secret live, in milliseconds.
     var ttlMS: (copy: Int64, secret: Int64) { get }
     /// Sets either, nil keeping it; the root and the admin phones do.
     func setTtl(ms: Int64?, secretMS: Int64?) async throws
@@ -54,7 +54,7 @@ protocol GroupController: AnyObject {
     func unfreeze(_ id: String) async throws
     /// Freezes an admin computer, as one does with a stolen one.
     func freeze(_ id: String) async throws
-    /// Makes an admin computer a hub through the project's forwarder (D-134).
+    /// Makes an admin computer a hub through the project's forwarder.
     func makeHub(_ id: String) async throws
     /// Stops a computer being a hub.
     func stopHub(_ id: String) async throws
@@ -68,13 +68,13 @@ protocol GroupController: AnyObject {
     /// The group's ID, hex; nil without a group.
     var groupID: String? { get }
     /// Whether the watch near this phone may act with the phone's rights:
-    /// it keeps the password of the phone's group key (D-145).
+    /// it keeps the password of the phone's group key.
     var watchActsNear: Bool { get }
     /// Whether the phone's group key has a password its watch can keep: the
     /// key LiveGroup.makeOwnerKey makes has none.
     var keyHasPassword: Bool { get }
     /// The password of the phone's group key, after Face ID, for
-    /// its watch to keep (D-145).
+    /// its watch to keep.
     func passwordForWatch() async throws -> Data
     /// Notes whether the watch keeps that password.
     func watchKept(_ keeps: Bool)
@@ -103,11 +103,11 @@ protocol GroupController: AnyObject {
     /// Joins a group from afar by a remote invitation the user accepted;
     /// shown gets the fingerprint the inviting admin compares.
     func joinByInvite(_ text: String, shown: @escaping @MainActor (String) -> Void) async throws
-    /// The one button (D-128): swaps what the phone holds, board or the
+    /// The one button: swaps what the phone holds, board or the
     /// clipboard read, with the group's copy; secret sends a text as a
     /// secret (Send as a secret).
     func sync(board: AppModel.Board?, secret: Bool) async throws -> AppModel.SyncResult
-    /// The app's opening (D-128): sends a clipboard changed since the app
+    /// The app's opening: sends a clipboard changed since the app
     /// last saw it, when it may read it, or takes the group's copy; nil
     /// when nothing went either way.
     func opened(mayRead: Bool) async throws -> AppModel.SyncResult?
@@ -326,7 +326,7 @@ final class AppModel: ObservableObject {
         /// "hardware" or "proven"; nil when unknown.
         var keys: String?
         /// It is a rootless install, as its hello or else its record says:
-        /// never an admin or a hub (D-79).
+        /// never an admin or a hub.
         var rootless = false
         /// An admin computer another admin froze: the root or an admin phone
         /// unfreezes or removes it.
@@ -434,8 +434,8 @@ final class AppModel: ObservableObject {
         /// Fetched into the clipboard: from the computer that copied it, and
         /// the start of a text.
         case fetched(from: String?, preview: String?)
-        /// The button sent what the phone held and took the group's copy
-        /// (D-128): from the device that copied it, and the start of a text.
+        /// The button sent what the phone held and took the group's copy:
+        /// from the device that copied it, and the start of a text.
         case swapped(from: String?, preview: String?)
         case nothingNew
         /// Files a computer copied, saved in the app's folder in Files, or
@@ -888,7 +888,7 @@ final class AppModel: ObservableObject {
     /// A code this phone scanned that is of no use here.
     func passed(_ error: Error) -> String { Self.describe(error) }
 
-    /// Restores the group with its recovery key (D-158), in no group: this
+    /// Restores the group with its recovery key, in no group: this
     /// phone becomes the main device, every device stays, and the app goes
     /// Home; false, with the message set, when it did not.
     func restoreGroup(_ recovery: RecoveryInput) async -> Bool {
@@ -1016,7 +1016,7 @@ final class AppModel: ObservableObject {
     /// app read it: Home offers the system's paste button instead.
     @Published private(set) var pasteRefused = false
 
-    /// The app's opening (D-128), while sync is on: a copy made since the
+    /// The app's opening, while sync is on: a copy made since the
     /// app last saw the clipboard goes out, when the user let the app read
     /// it; otherwise the group's copy comes in. It never swaps, and says
     /// only what it did.
@@ -1058,9 +1058,9 @@ final class AppModel: ObservableObject {
     /// computers' clipboard history.
     var secretPending = false
 
-    /// The last copy that came from another device (D-128): from which
+    /// The last copy that came from another device: from which
     /// device, its text, empty for a secret, which Home does not show, and
-    /// when its lifetime runs out (D-129), after which Home hides it.
+    /// when its lifetime runs out, after which Home hides it.
     struct Received: Equatable, Sendable {
         var id: String
         var from: String
@@ -1390,7 +1390,7 @@ final class AppModel: ObservableObject {
         entered = false
     }
 
-    /// Takes this phone out of its group (D-83) and goes back to the Start
+    /// Takes this phone out of its group and goes back to the Start
     /// screen, with a new key of its own for the next group. True when it
     /// left. The main device of a group with other devices closes the group
     /// instead, after the person saw them (closesFor): true once it is
@@ -1552,7 +1552,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Makes an admin computer a hub with a hub command; the computer
-    /// answers (D-134: a hub is never a phone).
+    /// answers (a hub is never a phone).
     func makeHub(_ id: String) async {
         guard !waiting.contains(id) else { return }
         do {
@@ -1656,13 +1656,13 @@ final class AppModel: ObservableObject {
     }
 
     /// Adds the paired Apple Watch to the group with a key of its own
-    /// (docs/protocol.md, section 10; D-140): the watch, whose app
-    /// is open, makes the key in its Secure Enclave, and the root signs
-    /// after Face ID. The watch is a member, which the root makes an admin
-    /// as any device.
-    /// With code, the nonce of the code the person scanned on a watch's
-    /// Join a group screen (D-155): only the watch paired with this iPhone,
-    /// showing that code, makes a key. True once the watch is in the group.
+    /// (docs/protocol.md, section 10): the watch, whose app is open,
+    /// makes the key in its Secure Enclave, and the root signs after
+    /// Face ID. The watch is a member, which the root makes an admin as
+    /// any device. With code, the nonce of the code the person scanned
+    /// on a watch's Join a group screen: only the watch paired with
+    /// this iPhone, showing that code, makes a key. True once the watch
+    /// is in the group.
     @discardableResult
     func addWatch(code: String? = nil) async -> Bool {
         watchNote = nil
@@ -1713,7 +1713,7 @@ final class AppModel: ObservableObject {
     @Published var watchNote: String?
 
     /// Lets the paired watch approve this phone's actions, or stops it
-    /// (Settings, Apple Watch, "Approve with Apple Watch"; D-145): the watch
+    /// (Settings, Apple Watch, "Approve with Apple Watch"): the watch
     /// keeps the password of this phone's group key, handed after
     /// Face ID, or forgets it.
     func watchApproves(_ on: Bool) async {
@@ -1821,7 +1821,7 @@ final class AppModel: ObservableObject {
         sheetGone = nil
     }
 
-    /// How long a copy and a secret live, in milliseconds (D-129).
+    /// How long a copy and a secret live, in milliseconds.
     @Published private(set) var ttlMS = Records.defaultTtlMS
     @Published private(set) var secretTtlMS = Records.defaultSecretTtlMS
 

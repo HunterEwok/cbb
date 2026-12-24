@@ -93,7 +93,7 @@ typedef struct _cbb_api_v1_Device {
  a rule; online is set with it. */
     bool through_hub;
     /* Core 0.6 only: installed without the system's rights, so never an
- admin or a hub (D-79). */
+ admin or a hub. */
     bool rootless;
     /* Core 0.6 only: the records let it be a hub (the main device, an admin
  with the hub right, or a hub that only passes copies on). */
@@ -256,7 +256,7 @@ typedef struct _cbb_api_v1_DevicesAddWatch {
     char *name;
     /* "watchos", "wearos" or "harmonyos". */
     char *os;
-    /* The member key the watch made for its own network (D-146),
+    /* The member key the watch made for its own network,
  SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
  member key nobody keeps, and the watch reaches the group only through
  its phone. */

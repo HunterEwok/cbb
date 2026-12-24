@@ -184,20 +184,21 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
             item(R.string.rename) { renaming = true }()
             if ("thaw" in d.may) item(R.string.unfreeze) { thawing = true }()
             if (d.canMakeAdmin) item(R.string.make_admin) { promoting = true }()
-            // A hub is a computer, a router or a board, never a phone (D-134);
-            // an admin phone makes an admin computer one, as cbb global hub -on does.
-            // What the engine says this phone may do (Device.actions): the
-            // root also names a computer with the cap hub among the hubs.
+            // A hub is a computer, a router or a board, never a phone; an
+            // admin phone makes an admin computer one, as cbb global hub -on
+            // does. What the engine says this phone may do (Device.actions):
+            // the root also names a computer with the cap hub among the hubs.
             if ("stop_hub" in d.may) {
                 item(R.string.stop_hub, danger = true) { unhubbing = true }()
             } else if ("make_hub" in d.may) {
                 item(R.string.make_hub) { hubbing = true }()
             }
-            // A stolen admin: any admin freezes it and unfreezes it (D-148).
+            // A stolen admin: any admin freezes it and unfreezes it.
             if ("freeze" in d.may) {
                 item(R.string.freeze, danger = true) { freezing = true }()
             }
-            // The main device is never removed: it changes only with the recovery key (D-117).
+            // The main device is never removed: it changes only with the
+            // recovery key.
             if (!d.isSelf && !d.isRoot) item(R.string.remove, danger = true) { removing = true }()
         }
     }
@@ -211,7 +212,7 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
                 stringResource(R.string.make_admin_phone_body)
             } else {
                 // A key in a file is never an admin's: no such device
-                // offers the action (D-151).
+                // offers the action.
                 stringResource(R.string.make_admin_hardware_body)
             },
             action = stringResource(R.string.make_admin),
@@ -382,7 +383,7 @@ private fun Summary(d: LiveGroup.Device) {
     }
 }
 
-/** A rootless install is never an admin or a hub (D-79), so its role says so. */
+/** A rootless install is never an admin or a hub, so its role says so. */
 private fun roleTitle(role: String, rootless: Boolean) = when (role) {
     "phone" -> R.string.role_phone
     "watch" -> R.string.kind_watch

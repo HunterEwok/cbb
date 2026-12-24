@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The board's USB port as a keyboard (docs/roadmap.md, item 25): a USB
-//! device of two functions on the chip's OTG controller, a boot keyboard
-//! that types a text and a serial port (CDC-ACM) for the console.
+//! The board's USB port as a keyboard: a USB device of two functions on
+//! the chip's OTG controller, a boot keyboard that types a text and a
+//! serial port (CDC-ACM) for the console.
 //!
 //! The Nano ESP32's USB-C port has the chip's only USB PHY, which either
 //! the USB serial (USB-Serial-JTAG: the console, the log and espflash's

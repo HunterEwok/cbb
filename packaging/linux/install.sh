@@ -40,7 +40,7 @@
 # (packaging/pair.sh); --no-pair
 # (CBB_PAIR=no), for a scripted install, leaves that for later.
 # uninstall.sh removes it all again. --rootless installs cbb for
-# the user who runs it, without sudo (install-rootless.sh, D-79).
+# the user who runs it, without sudo (install-rootless.sh).
 #
 # On SteamOS, whose / is read-only and replaced by each system update, the
 # binary and the shared files go to /opt/cbb instead, which
@@ -223,7 +223,7 @@ install -m 0755 "$bin" "$cbb"
 # (docs/design.md, "Confirming admin actions"): the service, as cbb, cannot
 # write them, and they let it ask polkit about the user's process. The
 # quick actions' rule comes with them, for every preset, which the service
-# runs only while each is on (D-152).
+# runs only while each is on.
 "$cbb" confirm-setup cbb || note install.sh "the polkit actions that confirm admin actions were not written; the apps ask for the administrator's password instead"
 # cbb-helper goes beside cbb, where cbb looks for it; root owns both, as
 # cbb requires of its helper's program and folder.

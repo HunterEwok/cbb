@@ -25,7 +25,7 @@ func TestContainerHoldsNoKeys(t *testing.T) {
 	}
 }
 
-// TestRootlessHoldsNoKeys: a rootless install (D-79) makes no group, and
+// TestRootlessHoldsNoKeys: a rootless install makes no group, and
 // nothing allows it.
 func TestRootlessHoldsNoKeys(t *testing.T) {
 	box := startService(t, "box", "CBB_ROOTLESS=1", "CBB_KEYS_IN_FILE=yes")

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! cbb-digest, the collector on cbb.tools (docs/maintainers/bugs-and-collector.md,
-//! "The collector"): every ROUND it asks its sources what is new (GitHub's
-//! runs, cbb-bug's sealed reports, which it opens with the robot's secret,
-//! and the mails to cbb.tools), takes the runs the machines send it, keeps
-//! all of them as records of one shape for KEEP_DAYS, mails the maintainer
-//! a red run or a spike of one crash at once, and once a week a summary.
+//! cbb-digest, the collector on cbb.tools: every ROUND it asks its sources
+//! what is new (GitHub's runs, cbb-bug's sealed reports, which it opens
+//! with the robot's secret, and the mails to cbb.tools), takes the runs
+//! the machines send it, keeps all of them as records of one shape for
+//! KEEP_DAYS, mails the maintainer a red run or a spike of one crash at
+//! once, and once a week a summary.
 //!
 //! Its mails are in the language of CBB_LANG or the locale, as cbb's
 //! texts (src/l10n.rs). Debug mode (`-debug`, `CBB_DEBUG=1`, a debug build) puts the real error

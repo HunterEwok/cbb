@@ -321,7 +321,7 @@
  "cannot remove {}": "no se puede eliminar {}",
  "cannot create {}": "no se puede crear {}",
  "cannot encode the action log": "no se puede codificar el registro de acciones",
- "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys (D-79)": "este dispositivo está instalado sin root, así que cualquier programa de su usuario puede leer sus claves; un dispositivo así nunca guarda las claves del grupo (D-79)",
+ "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys": "este dispositivo está instalado sin root, así que cualquier programa de su usuario puede leer sus claves; un dispositivo así nunca guarda las claves del grupo",
  "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment": "este dispositivo se ejecuta en un contenedor, cuyas claves están en un archivo de su volumen, donde cualquiera que copie el volumen las obtiene; la raíz y los administradores del grupo deben estar en los dispositivos que tienes contigo, así que crea el grupo o el administrador allí. Para permitirlo aquí de todos modos, define {}=yes en el entorno del contenedor",
  "cannot reach the service": "no se puede llegar al servicio",
  "the service closed the connection": "el servicio cerró la conexión",

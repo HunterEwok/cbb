@@ -127,7 +127,7 @@ const ATTEST_EVERY_MS: number = 24 * 3600 * 1000;
 // A signed file of the mirror is far smaller.
 const ATTEST_MAX: number = 2 * 1024 * 1024;
 
-// How long a copy and a secret live when the group does not say (D-129).
+// How long a copy and a secret live when the group does not say.
 const DEFAULT_TTL_MS = 300000;
 const DEFAULT_SECRET_TTL_MS = 60000;
 
@@ -222,7 +222,7 @@ export class Member {
   @Trace over: string = '';
   // The group's key level (proven, hardware or files), as its records set it.
   @Trace keyLevel: string = 'hardware';
-  // How long a copy and a secret live, in milliseconds (D-129).
+  // How long a copy and a secret live, in milliseconds.
   @Trace ttlMs: number = DEFAULT_TTL_MS;
   @Trace secretTtlMs: number = DEFAULT_SECRET_TTL_MS;
   // The tiles; viewed is false until the engine gave them.
@@ -230,7 +230,7 @@ export class Member {
   @Trace viewed: boolean = false;
   // What the pasteboard got or sent last, shortened, for the main page.
   @Trace last: string = '';
-  // The last copy that came from another device (D-128): its ID, the
+  // The last copy that came from another device: its ID, the
   // device's name and its text, empty for a secret, for the main page's
   // line with Copy; lastId is empty when there is none to show.
   @Trace lastId: string = '';
@@ -286,7 +286,7 @@ export class Member {
   private boardChanges: number = 0;
   private watching: boolean = false;
   // Whether the app is on the screen: only then does the phone write the
-  // group's copies (D-128).
+  // group's copies.
   private foreground: boolean = false;
   // The engine did not open the last time: it tries again when the app comes
   // to the screen, with the name it was given then.
@@ -469,12 +469,12 @@ export class Member {
     return this.running && this.why.some((r: Why) => r.code === 'group_closed');
   }
 
-  // Takes this phone out of its group (D-83): the engine stops and deletes
-  // the group's files. The main device of a group with other devices does not
+  // Takes this phone out of its group: the engine stops and deletes the
+  // group's files. The main device of a group with other devices does not
   // leave it: CLOSE ends the group for all of them, and the phone stays in
   // the closed group so that those that were off learn it, until it leaves.
-  // LEAVE the engine refuses and names the others. A main device whose key for
-  // closing is gone leaves the group to them (WITHOUT_CLOSING).
+  // LEAVE the engine refuses and names the others. A main device whose key
+  // for closing is gone leaves the group to them (WITHOUT_CLOSING).
   async leave(how: Leaving): Promise<Left> {
     const out = new Left();
     if (!this.running) {
@@ -592,7 +592,7 @@ export class Member {
     }
   }
 
-  // The one button (docs/design.md, "The one button", D-128): reads the
+  // The one button (docs/design.md, "The one button"): reads the
   // pasteboard and swaps it with the group's copy. What it holds goes to the
   // group, unless it is the group's copy or what this phone sent or took
   // last, and the group's copy comes into the pasteboard; an empty
@@ -688,11 +688,11 @@ export class Member {
     return true;
   }
 
-  // The app came to the screen (on) or left it. Coming to it is an opening
-  // (D-128), which swaps nothing: the phone takes the group's copy when the
-  // pasteboard is as the app last saw it. HarmonyOS lets the app read the
-  // pasteboard only on the paste button's tap, so one changed since stays
-  // as it is, for the button to send.
+  // The app came to the screen (on) or left it. Coming to it is an
+  // opening, which swaps nothing: the phone takes the group's copy when
+  // the pasteboard is as the app last saw it. HarmonyOS lets the app read
+  // the pasteboard only on the paste button's tap, so one changed since
+  // stays as it is, for the button to send.
   setForeground(on: boolean): void {
     const opening = on && !this.foreground;
     this.foreground = on;
@@ -775,7 +775,7 @@ export class Member {
     this.lastId = id;
     this.lastFrom = named.length > 0 ? named : this.nameOf(origin);
     this.lastText = kind === cbb.api.v1.CopyKind.TEXT ? copy.text ?? '' : '';
-    // The line goes when the copy's lifetime runs out (D-129).
+    // The line goes when the copy's lifetime runs out.
     const secret = kind === cbb.api.v1.CopyKind.SECRET || kind === cbb.api.v1.CopyKind.SECRET_HIDDEN;
     const ttl = ttlOf(copy, secret ? this.secretTtlMs : this.ttlMs);
     setTimeout(() => {
@@ -1281,7 +1281,7 @@ export class Member {
   }
 
   // A copy that came: the main page's last received line, and while the app
-  // is on the screen and sync is on, into the pasteboard (D-128): a text at
+  // is on the screen and sync is on, into the pasteboard: a text at
   // once, images or files fetched.
   private arrived(c: cbb.api.v1.ICopy): void {
     this.cameIn(c);

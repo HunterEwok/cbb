@@ -53,8 +53,8 @@ final class MacModel: ObservableObject {
     /// system opened in the app.
     @Published var joiningShown = false
     var joiningCode = ""
-    /// The window asks before Internet turns on (D-82); the menu bar's
-    /// item sets it and opens the window.
+    /// The window asks before Internet turns on; the menu bar's item sets it
+    /// and opens the window.
     @Published var askingAway = false
     /// The person said yes to Internet once on this Mac (HM8): later it
     /// turns on without the question.
@@ -441,8 +441,8 @@ final class MacModel: ObservableObject {
         }
     }
 
-    /// Restores the group with its recovery key on this Mac in no group
-    /// (D-158): the service finds a device of the group on the local network
+    /// Restores the group with its recovery key on this Mac in no group:
+    /// the service finds a device of the group on the local network
     /// and takes the group from it; this Mac becomes its main device and
     /// every device stays. The key is the sheet's text, or the YubiKey's
     /// PIN when card.
@@ -473,7 +473,7 @@ final class MacModel: ObservableObject {
         }
     }
 
-    /// Sets how long a copy and a secret live in the group (D-129), in
+    /// Sets how long a copy and a secret live in the group, in
     /// milliseconds; nil keeps one as it is.
     func setTTL(copyMS: Int64?, secretMS: Int64?) async {
         var l = Cbb_Api_V1_GroupLifetimes()
@@ -483,7 +483,7 @@ final class MacModel: ObservableObject {
     }
 
     /// Requires attestation of the main device's and admins' keys, or not,
-    /// on the main device (D-151).
+    /// on the main device.
     func setKeyLevel(_ level: Cbb_Api_V1_KeyLevel) async {
         var k = Cbb_Api_V1_GroupKeyLevel()
         k.level = level
@@ -508,7 +508,7 @@ final class MacModel: ObservableObject {
     }
 
     /// Makes a device an admin, on the main device; never one whose key is
-    /// in a file, which offers no such action (D-151).
+    /// in a file, which offers no such action.
     func makeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
         guard let device = Data(hex: id) else { return }
@@ -549,7 +549,7 @@ final class MacModel: ObservableObject {
     /// screen; nil otherwise.
     @Published private(set) var covering: String?
 
-    /// Takes this Mac out of its group (D-83): its keys and the group's
+    /// Takes this Mac out of its group: its keys and the group's
     /// files go, its settings stay, and it may join again. The main device
     /// of a group with other devices closes the group instead, after the
     /// person saw them (closesFor), and stays in it. Where the key for that

@@ -652,7 +652,7 @@ struct Main {
       Text(app.member.last).fontSize(15).fontColor($r('app.color.text')).maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
-    // The last copy that came from another device, with Copy (D-128).
+    // The last copy that came from another device, with Copy.
     if (app.member.lastId.length > 0) {
       Row({ space: 12 }) {
         Column() {

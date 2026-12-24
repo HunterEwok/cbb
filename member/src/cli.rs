@@ -131,7 +131,7 @@ fn status_in_group(g: &Global) -> Result<crate::control::Status> {
 }
 
 /// cbb ttl: shows or sets how long a copy lives in the group: an ordinary
-/// copy and a secret, which every device's copies carry (D-129).
+/// copy and a secret, which every device's copies carry.
 pub(crate) fn ttl(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
         tr!("cbb ttl [copy [secret]]: a copy 1m to 1h, a secret 5s to 1m, - keeps one, as cbb ttl 10m 30s")
@@ -194,7 +194,7 @@ pub(crate) fn go_duration(ms: i64) -> String {
 }
 
 /// cbb keys: shows whether the group requires attestation of its root's
-/// and admins' keys, or sets it on the root (D-151).
+/// and admins' keys, or sets it on the root.
 pub(crate) fn keys(g: &Global, args: &[String]) -> Result<()> {
     match args {
         [] => {
@@ -783,7 +783,7 @@ mod tests {
         }
 
         // cbb admin NAME and cbb admin -revoke NAME; a key in a file is
-        // never an admin's, so no flag allows one (D-151).
+        // never an admin's, so no flag allows one.
         admin(&g, &a(&["pi"])).unwrap();
         admin(&g, &a(&["-revoke", "pi"])).unwrap();
         let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device)).collect();
@@ -802,7 +802,7 @@ mod tests {
         refused(network(&g, &a(&["x"])));
         refused(new(&g, &a(&["x"])));
 
-        // cbb keys [proven|hardware]; files is gone (D-151).
+        // cbb keys [proven|hardware]; files is gone.
         keys(&g, &[]).unwrap();
         keys(&g, &a(&["proven"])).unwrap();
         let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.value)).collect();

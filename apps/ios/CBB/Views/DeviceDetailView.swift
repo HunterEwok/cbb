@@ -77,7 +77,7 @@ struct DeviceDetailView: View {
             } label: { Text("Make it an admin") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            // A key in a file is never an admin's (D-151): no such device
+            // A key in a file is never an admin's: no such device
             // offers the action.
             device?.role == "phone"
                 ? Text("It can then add and remove devices.")

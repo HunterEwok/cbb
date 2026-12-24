@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 #
-# Runs on the maintainer's backup computer, outside cbb.tools
-# (docs/maintainers/server.md, "Backups"): pulls the server's nightly folder,
-# /var/backups/cbb, read-only as the user cbb-backup, and keeps it with
-# restic (7 daily, 4 weekly and 6 monthly copies). On Sundays it also reads
-# a tenth of the stored data back and restores one file from the newest
-# copy, so that a broken archive or password shows long before it is
-# needed. It says nothing while all is well; a failure goes to the system
-# log and, through cbb-alert.sh, to the maintainer's Telegram chat.
+# Runs on the maintainer's backup computer, outside cbb.tools: pulls the
+# server's nightly folder, /var/backups/cbb, read-only as the user
+# cbb-backup, and keeps it with restic (7 daily, 4 weekly and 6 monthly
+# copies). On Sundays it also reads a tenth of the stored data back and
+# restores one file from the newest copy, so that a broken archive or
+# password shows long before it is needed. It says nothing while all is
+# well; a failure goes to the system log and, through cbb-alert.sh, to the
+# maintainer's Telegram chat.
 #
 # Its settings come from /etc/cbb/backup.env (CBB_BACKUP_ENV), readable by
 # root only:

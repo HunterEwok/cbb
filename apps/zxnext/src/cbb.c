@@ -3,8 +3,8 @@
 
 // .cbb: the CBB dot command for the ZX Spectrum Next. It talks
 // to cbb on the Next's own Raspberry Pi over the UART between
-// them, by typing `cbb next ...` at NextPi's shell (docs/roadmap.md, item 14;
-// the frames are in member/README.md, "ZX Spectrum Next").
+// them, by typing `cbb next ...` at NextPi's shell (the frames are in
+// member/README.md, "ZX Spectrum Next").
 
 #include <arch/zxn.h>
 #include <arch/zxn/esxdos.h>
@@ -1358,14 +1358,14 @@ int net_cmd(void)
 #pragma constseg rodata_compiler
 #pragma dataseg data_compiler
 
-// .cbb install: the files from cbb.tools, through the ESP (docs/roadmap.md,
-// "Installing"). NextZXOS's .http has no TLS and neither has the ESP, so
-// they come over plain HTTP; each is checked against the list before it
-// replaces the old one, which guards against a damaged download.
-// All of .cbb install, from here to install(), is an overlay: its code,
-// constants and variables are in a page of its own (far.asm), which shows
-// at 0xE000 only while far_install() runs it. It uses MAIN freely, which
-// therefore has to end below 0xE000 (the Makefile checks).
+// .cbb install: the files from cbb.tools, through the ESP. NextZXOS's
+// .http has no TLS and neither has the ESP, so they come over plain HTTP;
+// each is checked against the list before it replaces the old one, which
+// guards against a damaged download. All of .cbb install, from here to
+// install(), is an overlay: its code, constants and variables are in a
+// page of its own (far.asm), which shows at 0xE000 only while
+// far_install() runs it. It uses MAIN freely, which therefore has to end
+// below 0xE000 (the Makefile checks).
 #pragma codeseg PAGE_13
 #pragma constseg PAGE_13
 #pragma bssseg PAGE_13

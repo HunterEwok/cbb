@@ -45,8 +45,8 @@ class CopyWatcher : AccessibilityService() {
         super.onServiceConnected()
         // The accessibility button or gesture (the floating button, a swipe
         // with two fingers, both volume keys held) is the one button on every
-        // Android, whoever made the phone (D-128): it swaps the clipboard
-        // with the group's copy, as the tile does. Not on a TV.
+        // Android, whoever made the phone: it swaps the clipboard with the
+        // group's copy, as the tile does. Not on a TV.
         if (!tv) accessibilityButtonController.registerAccessibilityButtonCallback(button)
     }
 

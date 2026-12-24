@@ -429,7 +429,7 @@ fn operations_run_as_the_json_tables_requests() {
         (h["op"].as_str(), h["expires"].as_u64(), h["device"].as_str()),
         (Some("invite"), Some(600), Some(hexdev.as_str()))
     );
-    // An invitation names no kind of device (D-148).
+    // An invitation names no kind of device.
     let (h, _) = request(open(Pk::Invite(po::Invite::default())));
     assert!(h.get("kind").is_none(), "{h}");
     assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());

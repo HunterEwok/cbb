@@ -321,7 +321,7 @@
  "cannot remove {}": "haiwezi kuondoa {}",
  "cannot create {}": "haiwezi kuunda {}",
  "cannot encode the action log": "haiwezi kusimba kumbukumbu ya vitendo",
- "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys (D-79)": "kifaa hiki kimesakinishwa bila root, kwa hiyo kila programu ya mtumiaji wake inaweza kusoma funguo zake; kifaa kama hicho kamwe hakishiki funguo za kikundi (D-79)",
+ "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys": "kifaa hiki kimesakinishwa bila root, kwa hiyo kila programu ya mtumiaji wake inaweza kusoma funguo zake; kifaa kama hicho kamwe hakishiki funguo za kikundi",
  "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment": "kifaa hiki kinaendeshwa ndani ya kontena, ambalo funguo zake ziko kwenye faili ndani ya volyumu yake, ambapo yeyote anayenakili volyumu anazipata; kifaa kikuu na wasimamizi wa kikundi wanafaa kuwa kwenye vifaa unavyoshika, kwa hiyo unda kikundi au msimamizi hapo. Ili kuruhusu hapa hata hivyo, weka {}=yes katika mazingira ya kontena",
  "cannot reach the service": "haiwezi kufikia huduma",
  "the service closed the connection": "huduma ilifunga muunganisho",

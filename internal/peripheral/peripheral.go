@@ -2,10 +2,10 @@
 // Copyright (C) 2026 HunterEwok
 
 // Package peripheral is a member as the keyboard and the remote of other
-// devices (docs/roadmap.md, item 25): the Bluetooth keyboard on Linux
-// (internal/blekeyboard) and the TVs' remotes (internal/tvremote), with
-// cbb keyboard and cbb remote, and the remote pastes the user sends there.
-// The Go service and cbb-helper, for the Rust service, both run it.
+// devices: the Bluetooth keyboard on Linux (internal/blekeyboard) and the
+// TVs' remotes (internal/tvremote), with cbb keyboard and cbb remote, and
+// the remote pastes the user sends there. The Go service and cbb-helper,
+// for the Rust service, both run it.
 package peripheral
 
 import (

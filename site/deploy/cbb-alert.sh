@@ -3,11 +3,11 @@
 # Copyright (C) 2026 HunterEwok
 #
 # Sends one alert about cbb.tools to the maintainer's Telegram chat
-# (site/README.md, "The server", and docs/maintainers/server.md,
-# "Watching cbb.tools"). Monit runs it as /usr/local/lib/cbb/cbb-alert.sh
-# for every event of site/deploy/monit-cbb.conf and gives the event in
-# MONIT_SERVICE, MONIT_EVENT and MONIT_DESCRIPTION; the monitor workflow
-# runs it with -title and the failed checks on standard input.
+# (site/README.md, "The server"). Monit runs it as
+# /usr/local/lib/cbb/cbb-alert.sh for every event of
+# site/deploy/monit-cbb.conf and gives the event in MONIT_SERVICE,
+# MONIT_EVENT and MONIT_DESCRIPTION; the monitor workflow runs it with
+# -title and the failed checks on standard input.
 #
 # The bot's token and the chat come from CBB_ALERT_TOKEN and CBB_ALERT_CHAT,
 # or from /etc/cbb/alert.env (CBB_ALERT_ENV), readable by root only. The

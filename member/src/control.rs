@@ -462,10 +462,10 @@ pub struct Status {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<Media>,
     /// The group's key level: proven when it requires attestation of its
-    /// root's and admins' keys, else hardware (D-151).
+    /// root's and admins' keys, else hardware.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub key_level: String,
-    /// How long a copy lives in the group, by the root's word (D-129).
+    /// How long a copy lives in the group, by the root's word.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub ttl_ms: i64,
     /// How long a secret lives in the group.

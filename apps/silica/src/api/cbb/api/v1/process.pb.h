@@ -113,7 +113,7 @@ typedef struct _cbb_api_v1_ProcessReadInvite {
     char *invite;
 } cbb_api_v1_ProcessReadInvite;
 
-/* An invitation names no kind of device: any device joins by it (D-148). */
+/* An invitation names no kind of device: any device joins by it. */
 typedef struct _cbb_api_v1_ProcessReadInviteResult {
     char dummy_field;
 } cbb_api_v1_ProcessReadInviteResult;

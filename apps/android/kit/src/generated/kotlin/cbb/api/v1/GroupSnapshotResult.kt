@@ -140,7 +140,7 @@ public class GroupSnapshotResult(
   /**
    * Core 0.6: KEY_PROVEN when the group requires attestation of its main
    * device's and admins' keys, else KEY_HARDWARE: an admin's key is never
-   * in a file (D-151).
+   * in a file.
    */
   @field:WireField(
     tag = 12,

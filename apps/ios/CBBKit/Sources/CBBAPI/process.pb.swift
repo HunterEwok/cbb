@@ -317,7 +317,7 @@ public nonisolated struct Cbb_Api_V1_ProcessReadInvite: Sendable {
   public init() {}
 }
 
-/// An invitation names no kind of device: any device joins by it (D-148).
+/// An invitation names no kind of device: any device joins by it.
 public nonisolated struct Cbb_Api_V1_ProcessReadInviteResult: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

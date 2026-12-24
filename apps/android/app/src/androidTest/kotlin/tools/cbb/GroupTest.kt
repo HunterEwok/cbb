@@ -43,10 +43,9 @@ import org.junit.runners.MethodSorters
 
 /**
  * The phone makes its own group and admits a computer of the bench's fleet
- * by its QR code's text, then syncs with it both ways
- * (docs/maintainers/testbench-catalogue.md, A1 on Android). The steps share the app's
- * state in order: the group the first step makes is the next ones' group,
- * and Gradle uninstalls the app after the run.
+ * by its QR code's text, then syncs with it both ways. The steps share the
+ * app's state in order: the group the first step makes is the next ones'
+ * group, and Gradle uninstalls the app after the run.
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -147,7 +146,7 @@ class GroupTest {
         }
     }
 
-    /** A1: the big button sends the phone's copy to the computer, and swaps in the group's copy before it, if any (D-128). */
+    /** A1: the big button sends the phone's copy to the computer, and swaps in the group's copy before it, if any. */
     @Test
     fun a2_sendToComputer() {
         settled(Bench.PC)
@@ -202,7 +201,8 @@ class GroupTest {
             }
             compose.waitForIdle()
             assertEquals("in the mode send the phone took ${Bench.PC}'s copy", before, clip())
-            // Opening (D-128) is the phone syncing by itself too: it takes nothing in this mode.
+            // Opening is the phone syncing by itself too: it takes nothing in
+            // this mode.
             runBlocking { model.opened() }
             compose.waitForIdle()
             assertEquals("in the mode send the app's opening took ${Bench.PC}'s copy", before, clip())
@@ -370,7 +370,8 @@ class GroupTest {
         try {
             // Settles what earlier tests left, so the send screen finds the group connected.
             runBlocking { model.sync() }
-            // The send screen swaps (D-128): the phone's text goes out, whatever the group holds.
+            // The send screen swaps: the phone's text goes out, whatever the
+            // group holds.
             setClip(text)
             InstrumentationRegistry.getInstrumentation().runOnMainSync { model.message = null }
             // What the widget's and the tile's PendingIntent start.
@@ -423,8 +424,7 @@ class GroupTest {
         val copied = Bench.run(Bench.PC, "mkdir -p /tmp/o11src && printf 'cbb-bench phone O11 from the computer $stamp' >/tmp/o11src/$back && cbb copy /tmp/o11src/$back 2>&1")
         try {
             // The button waits until the computer's copy is here: pressed
-            // before it, it would swap in the phone's own files instead
-            // (D-128).
+            // before it, it would swap in the phone's own files instead.
             until(30, "${Bench.PC}'s files reach the phone") { model.group.latestCopy?.kind == CopyKind.FILES }
             until(60, "the phone saves ${Bench.PC}'s file") {
                 runBlocking { model.sync() }

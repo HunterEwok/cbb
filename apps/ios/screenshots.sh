@@ -3,8 +3,7 @@
 # Copyright (C) 2026 HunterEwok
 
 # Makes every App Store screenshot of apps/ios/fastlane/screenshots in one
-# command, on a Mac with Xcode (docs/maintainers/store-pictures.md, "Store
-# pictures"):
+# command, on a Mac with Xcode:
 #
 #   sh apps/ios/screenshots.sh
 #

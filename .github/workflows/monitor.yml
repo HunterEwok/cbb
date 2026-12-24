@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Watches the project's servers from outside (docs/maintainers/server.md,
-# "Watching cbb.tools"): the websites and their certificates, the
-# forwarder's and the relay's ports, the expiry of the signed files
-# that devices fetch, and the server's traffic of the last 24 hours. When
-# it fails 3 runs in a row, and when it passes after that, it sends one
-# alert to the maintainer's Telegram chat with site/deploy/cbb-alert.sh (secrets
-# CBB_ALERT_TOKEN and CBB_ALERT_CHAT, variable CBB_ALERT_LANG); a failed
-# run also mails the maintainer, as GitHub does for a scheduled workflow.
+# Watches the project's servers from outside: the websites and their
+# certificates, the forwarder's and the relay's ports, the expiry of the
+# signed files that devices fetch, and the server's traffic of the last
+# 24 hours. When it fails 3 runs in a row, and when it passes after
+# that, it sends one alert to the maintainer's Telegram chat with
+# site/deploy/cbb-alert.sh (secrets CBB_ALERT_TOKEN and CBB_ALERT_CHAT,
+# variable CBB_ALERT_LANG); a failed run also mails the maintainer, as
+# GitHub does for a scheduled workflow.
 name: monitor
 
 on:

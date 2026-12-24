@@ -2,15 +2,15 @@
 // Copyright (C) 2026 HunterEwok
 
 // Command monitor checks the project's servers from outside, as the
-// monitor workflow runs it every few hours (docs/maintainers/server.md, "Watching
-// cbb.tools"): the websites answer over HTTPS with certificates that are
-// not about to expire, the forwarder's and the relay's ports take a
-// connection, and the signed files that devices fetch (keys.json,
-// stable.json, attest-status.json) are not close to their expiry, which
-// would mean a timer on cbb.tools stopped; and, with -traffic, that the
-// server's traffic of the last 24 hours stays inside its budget
-// (docs/relay-budget.md, "Money and traffic"). It prints one line per check
-// and exits 1 when any fails, so that the failed run mails the maintainer.
+// monitor workflow runs it every few hours: the websites answer over
+// HTTPS with certificates that are not about to expire, the forwarder's
+// and the relay's ports take a connection, and the signed files that
+// devices fetch (keys.json, stable.json, attest-status.json) are not
+// close to their expiry, which would mean a timer on cbb.tools stopped;
+// and, with -traffic, that the server's traffic of the last 24 hours
+// stays inside its budget (docs/relay-budget.md, "Money and traffic").
+// It prints one line per check and exits 1 when any fails, so that the
+// failed run mails the maintainer.
 //
 // Usage:
 //

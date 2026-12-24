@@ -9,6 +9,9 @@
 # /srv/cbb.tools/status/traffic.json, which tools/monitor reads from
 # outside. Totals only: nothing about a group, a device or an address.
 # Run by cbb-traffic.timer as /usr/local/lib/cbb/cbb-traffic.sh.
+#
+# CBB_TRAFFIC_IFACE is the network interface to count (the one of the
+# default route by default), CBB_TRAFFIC_OUT the file to write.
 set -eu
 
 IFACE=${CBB_TRAFFIC_IFACE:-$(ip route show default | awk '{ print $5; exit }')}

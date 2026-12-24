@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Package leakcheck fails a package's tests when a goroutine outlives them
-// (roadmap item 44): a leaked goroutine holds a connection, a timer or memory
-// in the running program too. The packages run it from their TestMain.
+// Package leakcheck fails a package's tests when a goroutine outlives them: a
+// leaked goroutine holds a connection, a timer or memory in the running
+// program too. The packages run it from their TestMain.
 package leakcheck
 
 import (

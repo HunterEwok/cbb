@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The quick actions (docs/design.md, "Quick actions"): the presets and the
-//! user's own actions. Each is on once the device joins a group (D-152) and its
+//! user's own actions. Each is on once the device joins a group and its
 //! own user turns it off there;
 //! the checks of the signer, the polkit rule that lets the service ask
 //! logind, and the log of the last ones.
@@ -151,7 +151,7 @@ pub fn parse_kinds(s: &str) -> Result<Vec<String>> {
 
 /// Whether only admins with keys in hardware run the action name until
 /// its user says otherwise: reboot and shut down, which a stolen key in a
-/// file must not do (D-71).
+/// file must not do.
 pub fn hardware_by_default(name: &str) -> bool {
     name == REBOOT || name == SHUTDOWN
 }

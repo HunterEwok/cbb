@@ -2,8 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // Command stores sends a release to the app stores that have a publishing API,
-// with the store pages kept in the repository (docs/maintainers/stores.md,
-// "Publishing to the stores"):
+// with the store pages kept in the repository:
 //
 //	stores check                          the store pages, without a network
 //	stores setting STORE                  apps/stores.toml's word on STORE, for a workflow

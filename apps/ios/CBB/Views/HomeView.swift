@@ -665,10 +665,10 @@ struct DeviceFilters: View {
     }
 }
 
-/// The last copy that came from another device (D-128): from which device
+/// The last copy that came from another device: from which device
 /// and its text, a secret without it, with Copy, which puts it in the
 /// clipboard. Copy, a newer copy, or the end of the copy's lifetime
-/// (D-129) takes the line away.
+/// takes the line away.
 struct LastReceived: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette

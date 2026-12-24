@@ -3,17 +3,18 @@
 # Copyright (C) 2026 HunterEwok
 #
 # Answers the maintainer's /status in the alerts' Telegram chat with the
-# state of cbb.tools at this moment (site/README.md, "The server";
-# docs/maintainers/server.md, "Watching cbb.tools"). Run by
-# cbb-alert-bot.service as /usr/local/lib/cbb/cbb-alert-bot.sh, without
-# root: it asks Telegram for new messages with a long poll, so the server
-# opens no port, answers only CBB_ALERT_CHAT, and only reads. /help lists
-# the commands; every other message is left unanswered.
+# state of cbb.tools at this moment (site/README.md, "The server"). Run
+# by cbb-alert-bot.service as /usr/local/lib/cbb/cbb-alert-bot.sh,
+# without root: it asks Telegram for new messages with a long poll, so
+# the server opens no port, answers only CBB_ALERT_CHAT, and only reads.
+# /help lists the commands; every other message is left unanswered.
 #
 # The token, the chat and the language come from the alerts' settings
 # (site/deploy/cbb-alert.sh), handed over as the credential alert.env; the
 # texts from CBB_ALERT_L10N. A failed call to Telegram goes to the journal,
-# with Telegram's answer when CBB_ALERT_DEBUG=1.
+# with Telegram's answer when CBB_ALERT_DEBUG=1. CBB_ALERT_WWW is the
+# site's directory whose status/traffic.json and signed files /status reads
+# (/srv/cbb.tools by default).
 set -eu
 
 set -a

@@ -88,8 +88,7 @@ func archives(t *testing.T, dir string) {
 	write(t, filepath.Join(dir, "provenance.intoto.jsonl"), []byte(`{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json"}`+"\n"))
 }
 
-// TestFlow makes, signs and checks a release as docs/maintainers/signed-releases.md
-// describes, with keys in files.
+// TestFlow makes, signs and checks a release, with keys in files.
 func TestFlow(t *testing.T) {
 	keysDir, dist := t.TempDir(), t.TempDir()
 	root1, root1Pub := newKey(t, keysDir, "root-1")

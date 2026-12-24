@@ -128,7 +128,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      */
     class FileKey : Exception("its keys sit in a file")
 
-    /** The computer is a rootless install, which is never an admin (D-79). */
+    /** The computer is a rootless install, which is never an admin. */
     class Rootless : Exception("it is installed without root")
 
     /** The group's key level does not let the device's keys be an admin or the root; the root sets another level first. */
@@ -166,7 +166,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val keysInFile: Boolean = false,
         /** Where its keys are, as the group's records say: "file", "hardware" or "proven"; null if unknown. */
         val keys: String? = null,
-        /** It is a rootless install: never an admin or a hub (D-79). */
+        /** It is a rootless install: never an admin or a hub. */
         val rootless: Boolean = false,
         /** An admin another admin froze: any admin unfreezes or removes it. */
         val frozen: Boolean = false,
@@ -973,19 +973,19 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * Takes this phone out of its group (D-83, docs/design.md, "Leaving the
-     * group"): the engine stops and deletes the group's files, and the
-     * phone deletes its keys, its member key among them; the sync mode and the other settings stay. The phone joins
-     * again as a new device. The main device of a group with other devices
-     * does not leave it: [Leaving.CLOSE], after the fingerprint, ends the group for
-     * all of them, and the phone stays in the closed group so that those that
-     * were off learn it, until it leaves. Without that the engine refuses
-     * and names the others ([RootLeaves]). Gives whether the group is closed
-     * and the phone still in it. The group keeps listing a phone that was no
-     * main device until an admin removes it. A main device whose key for
-     * closing is gone leaves the group to the others
-     * ([Leaving.WITHOUT_CLOSING]); the engine looks for the key first, so it
-     * may ask for the fingerprint.
+     * Takes this phone out of its group (docs/design.md, "Leaving the
+     * group"): the engine stops and deletes the group's files, and the phone
+     * deletes its keys, its member key among them; the sync mode and the
+     * other settings stay. The phone joins again as a new device. The main
+     * device of a group with other devices does not leave it:
+     * [Leaving.CLOSE], after the fingerprint, ends the group for all of them,
+     * and the phone stays in the closed group so that those that were off
+     * learn it, until it leaves. Without that the engine refuses and names
+     * the others ([RootLeaves]). Gives whether the group is closed and the
+     * phone still in it. The group keeps listing a phone that was no main
+     * device until an admin removes it. A main device whose key for closing
+     * is gone leaves the group to the others ([Leaving.WITHOUT_CLOSING]); the
+     * engine looks for the key first, so it may ask for the fingerprint.
      */
     suspend fun leave(how: Leaving = Leaving.LEAVE): Boolean {
         if (!hasGroup) throw Failure(Failure.Kind.NO_GROUP)
@@ -1043,7 +1043,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Gives a phone that just made or joined a group the sync mode of a new device, shared (receive on a TV), unless it has one from an earlier group. */
     private fun newDeviceMode() {
-        // A TV receives the group's copies and sends none of its own (docs/roadmap.md, item 25).
+        // A TV receives the group's copies and sends none of its own.
         if (!modeFile.exists()) setOwnMode(if (Tv.isTv(context)) "receive" else "shared")
     }
 
@@ -1162,8 +1162,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Makes a device an admin (docs/bus-group.md): a mark that needs no key
-     * of it. A device whose keys are in a file is never one (FileKey;
-     * D-151), nor a rootless install (Rootless).
+     * of it. A device whose keys are in a file is never one (FileKey),
+     * nor a rootless install (Rootless).
      */
     suspend fun makeAdmin(id: String) {
         if (!isRoot) throw Failure(Failure.Kind.NOT_ADMIN)
@@ -1185,7 +1185,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             else -> KitRecords.HARDWARE
         }
 
-    /** How long a copy and a secret live, in milliseconds, as the group's records set them (D-129). */
+    /** How long a copy and a secret live, in milliseconds, as the group's records set them. */
     val ttlMS: Pair<Long, Long>
         get() {
             val g = snapshot
@@ -1204,7 +1204,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Requires attestation of the root's and admins' keys, or not
-     * (docs/guide/keys.md; D-151): a settings record, signed with the root key.
+     * (docs/guide/keys.md): a settings record, signed with the root
+     * key.
      */
     suspend fun setKeyLevel(level: String) {
         if (!isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
@@ -1389,15 +1390,14 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * The one button and the app's opening, by the member's rule (docs/design.md,
-     * "The one button", D-128). The button swaps: what the phone's clipboard
-     * holds goes to the group and the group's copy comes into the clipboard;
-     * an empty clipboard, or one holding the group's copy, only takes.
-     * Opening (opening = true) swaps nothing: a clipboard changed since the
-     * app last saw it goes out, otherwise the phone takes the group's copy,
-     * each only in a sync mode that sends or takes by itself.
-     * board reads the clipboard. Returns what happened and what to put in
-     * the clipboard; the phone sends before it takes, so nothing it held is
-     * lost.
+     * "The one button"). The button swaps: what the phone's clipboard holds goes
+     * to the group and the group's copy comes into the clipboard; an empty
+     * clipboard, or one holding the group's copy, only takes. Opening (opening =
+     * true) swaps nothing: a clipboard changed since the app last saw it goes
+     * out, otherwise the phone takes the group's copy, each only in a sync mode
+     * that sends or takes by itself. board reads the clipboard. Returns what
+     * happened and what to put in the clipboard; the phone sends before it takes,
+     * so nothing it held is lost.
      */
     fun sync(opening: Boolean = false, secret: Boolean = false, board: () -> Clipboard.Board?): Pair<SyncResult, Got?> {
         if (!hasGroup) throw Failure(Failure.Kind.NO_COMPUTERS)
@@ -1484,7 +1484,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * The clipboard as the app last saw it (D-128): Android has no change
+     * The clipboard as the app last saw it: Android has no change
      * count, so opening compares the clipboard with it to tell a copy made
      * since. It stays in memory only, since anything kept of a text on disk
      * would give a short secret back; after a start, the first opening sends
@@ -1539,7 +1539,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** What the button fetched for the phone's clipboard: a text, or an image in the app's cache with its text. */
     sealed class Got {
-        /** ttlMS: the lifetime its sender stamped (D-129), after which a secret leaves the clipboard. */
+        /** ttlMS: the lifetime its sender stamped, after which a secret leaves the clipboard. */
         data class Text(val text: String, val kind: Member.Kind, val ttlMS: Long? = null) : Got()
 
         data class Image(val file: File, val alt: String) : Got()
@@ -1549,7 +1549,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * A copy from another device (docs/design.md, "Sync model", D-128):
+     * A copy from another device (docs/design.md, "Sync model"):
      * Home shows it as the last received, and while the app is on the
      * screen the phone listens like a computer and writes it to the
      * clipboard, whatever its age. In the background or closed the phone
@@ -1592,9 +1592,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * The last copy that came from another device, for Home's line (D-128);
+     * The last copy that came from another device, for Home's line;
      * text is empty for a secret, which Home does not show. The line goes at
-     * untilMS, when the copy's own lifetime ends (D-129).
+     * untilMS, when the copy's own lifetime ends.
      */
     data class Received(val id: String, val from: String, val text: String, val kind: Member.Kind, val image: Boolean, val untilMS: Long)
 

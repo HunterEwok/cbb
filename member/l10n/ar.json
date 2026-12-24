@@ -321,7 +321,7 @@
  "cannot remove {}": "تعذّرت إزالة {}",
  "cannot create {}": "تعذّر إنشاء {}",
  "cannot encode the action log": "تعذّر ترميز سجل الإجراءات",
- "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys (D-79)": "هذا الجهاز مثبّت دون root، لذا يمكن لكل برنامج لدى مستخدمه قراءة مفاتيحه؛ مثل هذا الجهاز لا يحفظ مفاتيح المجموعة أبدًا (D-79)",
+ "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys": "هذا الجهاز مثبّت دون root، لذا يمكن لكل برنامج لدى مستخدمه قراءة مفاتيحه؛ مثل هذا الجهاز لا يحفظ مفاتيح المجموعة أبدًا",
  "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment": "يعمل هذا الجهاز داخل حاوية، وتُحفظ مفاتيحها في ملف داخل وحدة التخزين الخاصة بها، حيث يملكها كل من ينسخ وحدة التخزين؛ ينبغي أن يكون الجهاز الرئيسي للمجموعة ومشرفوها على الأجهزة التي بحوزتك، لذا أنشئ المجموعة أو المشرف هناك. للسماح بذلك هنا على أي حال، اضبط {}=yes في بيئة الحاوية",
  "cannot reach the service": "تعذّر الوصول إلى الخدمة",
  "the service closed the connection": "أغلقت الخدمة الاتصال",

@@ -34,7 +34,7 @@ message GroupSnapshotResult {
   uint64 secret_ttl_ms = 11;
   // Core 0.6: KEY_PROVEN when the group requires attestation of its main
   // device's and admins' keys, else KEY_HARDWARE: an admin's key is never
-  // in a file (D-151).
+  // in a file.
   KeyLevel key_level = 12;
   // Core cpb: postmen and hubs need a proven hardware key.
   bool hardware_for_helpers = 13;
@@ -186,7 +186,7 @@ message MembersCommandsResult {}
 message AdminsMake {
   reserved 2;
   reserved "allow_file_key";
-  // Never a device whose keys are in a file (D-151).
+  // Never a device whose keys are in a file.
   bytes device = 1;
 }
 

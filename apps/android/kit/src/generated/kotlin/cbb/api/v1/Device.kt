@@ -223,7 +223,7 @@ public class Device(
   public val through_hub: Boolean = false,
   /**
    * Core 0.6 only: installed without the system's rights, so never an
-   * admin or a hub (D-79).
+   * admin or a hub.
    */
   @field:WireField(
     tag = 23,

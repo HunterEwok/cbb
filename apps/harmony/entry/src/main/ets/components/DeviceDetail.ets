@@ -186,8 +186,8 @@ export struct DeviceDetail {
                     });
                   })
                 }
-                // A hub is a computer, a router or a board, never a phone
-                // (D-134): what the engine says this phone may do
+                // A hub is a computer, a router or a board, never a phone:
+                // what the engine says this phone may do
                 // (Device.actions); the root also names a computer with the
                 // cap hub among the hubs.
                 if (((this.device() as DeviceInfo).may ?? []).includes('stop_hub')) {
@@ -204,8 +204,7 @@ export struct DeviceDetail {
                     });
                   })
                 }
-                // A stolen admin: any admin freezes it and unfreezes it
-                // (D-148).
+                // A stolen admin: any admin freezes it and unfreezes it.
                 if (((this.device() as DeviceInfo).may ?? []).includes('freeze')) {
                   this.action(t('device_freeze'), true, () => {
                     this.confirm(t('device_freeze_confirm'), t('device_freeze'), () => {

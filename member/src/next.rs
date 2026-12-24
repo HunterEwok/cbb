@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The front end for the ZX Spectrum Next (docs/roadmap.md, item 14).
-//! On the Accelerated Next, cbb runs on the Raspberry Pi wired to the
-//! Next's second UART, and the Next's `.cbb` dot command types `cbb next
-//! ...` at NextPi's shell on that UART. These commands answer in frames the
-//! Z80 can read without a parser: lines end in CR, texts are in the Spectrum
-//! character set and come with their length and CRC-32, and every answer
-//! ends in one status line, `CBBOK` or `CBBERR <message>`. The format is in
-//! member/README.md, "ZX Spectrum Next".
+//! The front end for the ZX Spectrum Next. On the Accelerated Next, cbb runs
+//! on the Raspberry Pi wired to the Next's second UART, and the Next's
+//! `.cbb` dot command types `cbb next ...` at NextPi's shell on that UART.
+//! These commands answer in frames the Z80 can read without a parser: lines
+//! end in CR, texts are in the Spectrum character set and come with their
+//! length and CRC-32, and every answer ends in one status line, `CBBOK` or
+//! `CBBERR <message>`. The format is in member/README.md, "ZX Spectrum
+//! Next".
 
 use std::io::{Read, Write};
 

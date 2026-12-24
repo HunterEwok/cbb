@@ -6,7 +6,7 @@ import Foundation
 import LocalAuthentication
 import Security
 
-/// The watch's key (docs/protocol.md, section 10; D-146): a P-256 key in the
+/// The watch's key (docs/protocol.md, section 10): a P-256 key in the
 /// watch's Secure Enclave, made as the iPhone's (KeychainIdentity) with each
 /// request to be added, by which the group knows the watch once it is in.
 /// The watch's place in the group sits in the defaults.
@@ -78,9 +78,9 @@ enum WatchKey {
         UserDefaults.standard.removeObject(forKey: admissionKey)
     }
 
-    /// The password of the phone's group key (D-145), which the
-    /// phone handed the watch: kept while the watch is unlocked, on this
-    /// watch only, with the group it is for.
+    /// The password of the phone's group key, which the phone handed the
+    /// watch: kept while the watch is unlocked, on this watch only, with
+    /// the group it is for.
     private static let passwordAccount = "phone-key-password", passwordGroupKey = "watchPasswordGroup"
 
     static func keepPassword(_ p: WatchState.Password) throws {

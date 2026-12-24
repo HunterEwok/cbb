@@ -765,7 +765,7 @@ impl crate::pastehelper::Target for NextKeys {
     }
 
     /// The Next's own user consents on the Next: its `.cbb install` turns
-    /// remote paste on there, Enter too, and says so (D-81); it holds no
+    /// remote paste on there, Enter too, and says so; it holds no
     /// session of a computer's user.
     fn consent(&self) -> crate::error::Result<crate::actions::PasteConsent> {
         Ok(crate::actions::PasteConsent { enter: true, no_lock_check: true })

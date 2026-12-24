@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Lists the modules the Android apps are built with, for tools/sbom
-// (docs/maintainers/releases.md, "What a release is built from"). An init script, so
-// the apps' own build files stay as they are:
+// Lists the modules the Android apps are built with, for tools/sbom. An init
+// script, so the apps' own build files stay as they are:
 //
 //   ./gradlew --no-configuration-cache --init-script ../../packaging/sbom.init.gradle.kts \
 //     -Pcbb.sbom.configs=fullReleaseRuntimeClasspath,releaseRuntimeClasspath :app:cbbSbom :wear:cbbSbom

@@ -321,7 +321,7 @@
  "cannot remove {}": "לא ניתן להסיר את {}",
  "cannot create {}": "לא ניתן ליצור את {}",
  "cannot encode the action log": "לא ניתן לקודד את יומן הפעולות",
- "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys (D-79)": "המכשיר הזה מותקן ללא root, ולכן כל תוכנית של המשתמש שלו יכולה לקרוא את המפתחות שלו; מכשיר כזה לעולם אינו מחזיק את מפתחות הקבוצה (D-79)",
+ "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys": "המכשיר הזה מותקן ללא root, ולכן כל תוכנית של המשתמש שלו יכולה לקרוא את המפתחות שלו; מכשיר כזה לעולם אינו מחזיק את מפתחות הקבוצה",
  "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment": "המכשיר הזה פועל בקונטיינר, שהמפתחות שלו נמצאים בקובץ ב־volume שלו, כך שכל מי שמעתיק את ה־volume מקבל אותם; המכשיר הראשי והמנהלים של הקבוצה שייכים למכשירים שבידיכם, ולכן צרו שם את הקבוצה או את המנהל. כדי לאפשר זאת כאן בכל זאת, הגדירו {}=yes בסביבת הקונטיינר",
  "cannot reach the service": "אין גישה לשירות",
  "the service closed the connection": "השירות סגר את החיבור",

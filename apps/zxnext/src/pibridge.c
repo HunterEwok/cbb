@@ -6,9 +6,9 @@
 // firmware's passthrough mode, and the Z80 copies bytes between the Pi's
 // UART and the ESP's until SPACE is pressed. It carries the Pi's root shell
 // in the clear, so it is for a test bench only (README.md, "Test bench").
-// It is also the first step of the Pi's network through the ESP8266
-// (docs/roadmap.md, item 14), and it counts the times a receive buffer
-// filled up, which tells whether the Z80 keeps up.
+// It is also the first step of the Pi's network through the ESP8266, and it
+// counts the times a receive buffer filled up, which tells whether the Z80
+// keeps up.
 //
 // It remembers the computer's address in PIBRIDGE.CFG, and the computer can
 // replace a file in the bridge's own folder while it runs (an update, see

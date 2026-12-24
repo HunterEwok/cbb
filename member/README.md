@@ -142,7 +142,7 @@ cron on OpenWrt), as the installer asks once (`--auto-update on|off`).
 ### Without sudo (rootless)
 
 On a Linux computer where you have no `sudo`, install it for your own user instead
-([D-79](../docs/decisions/0079-rootless-linux-install.md), "Rootless installs" in [docs/design.md](../docs/design.md)):
+("Rootless installs" in [docs/design.md](../docs/design.md)):
 
 ```sh
 curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh -s -- --no-helper --rootless
@@ -223,7 +223,7 @@ turns the actions off from afar. The last 100 are in `/var/lib/cbb/actions-log.j
 ## ZX Spectrum Next
 
 On the Accelerated ZX Spectrum Next, `cbb` runs on the Raspberry Pi wired to the
-Next's second UART (docs/roadmap.md, item 14), and the Next's `.cbb` dot command
+Next's second UART, and the Next's `.cbb` dot command
 types `cbb next ...` at NextPi's shell (`SUP>`) on that UART, as NextPi's own tools
 do. These commands answer in frames a Z80 reads without a parser:
 
@@ -250,7 +250,7 @@ do. These commands answer in frames a Z80 reads without a parser:
 
 On a Pi without a radio (the Pi Zero of the Accelerated Next), `cbb next link` gives
 `cbb` a network through the Next's ESP8266, with a driver on the Next that passes
-bytes between the two UARTs (docs/roadmap.md, "The Next's network in the background"). It
+bytes between the two UARTs. It
 runs at NextPi's shell on the Pi's UART until the driver stops it:
 
 ```

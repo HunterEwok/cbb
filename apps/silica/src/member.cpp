@@ -31,7 +31,7 @@ const qint64 maxSendBytes = 50ll << 20;
 const int peerPollMs = 3000;
 
 // A copy's lifetime when it names none: five minutes, a minute for a
-// secret (D-129).
+// secret.
 const qint64 copyTtlMs = 300000;
 const qint64 secretTtlMs = 60000;
 
@@ -510,7 +510,7 @@ void Member::take(const cbb_api_v1_Copy &copy)
     const QByteArray id = Api::bytes(copy.id);
     if (copy.kind != cbb_api_v1_CopyKind_MEDIA && copy.kind != cbb_api_v1_CopyKind_FILES) {
         // A secret the phone took leaves the clipboard when its lifetime runs
-        // out, a minute unless its sender set another (D-129).
+        // out, a minute unless its sender set another.
         const bool secret = isSecret(copy.kind);
         write(Api::text(copy.text), secret, secret ? (copy.ttl_ms ? qint64(copy.ttl_ms) : secretTtlMs) : 0);
         took(id);
@@ -617,8 +617,8 @@ void Member::onEvent(const QByteArray &bytes)
         m_lastFrom = name.isEmpty() ? deviceName(origin) : name;
         m_lastText = copy.kind == cbb_api_v1_CopyKind_TEXT ? Api::text(copy.text) : QString();
         emit changed();
-        // The line goes when the copy's lifetime runs out (D-129): its own
-        // ttl, else the group's default.
+        // The line goes when the copy's lifetime runs out: its own ttl, else
+        // the group's default.
         const qint64 ttl = copy.ttl_ms ? qint64(copy.ttl_ms) : (secret ? secretTtlMs : copyTtlMs);
         const QString shown = m_lastId;
         QTimer::singleShot(int(qMin<qint64>(ttl, 24 * 3600 * 1000)), this, [this, shown]() {
@@ -631,7 +631,7 @@ void Member::onEvent(const QByteArray &bytes)
         });
         // While on the screen and in sync the phone takes copies like a
         // computer, images and files too; in the background it writes
-        // nothing (D-128).
+        // nothing.
         if (!active || m_paused)
             return;
         if (text && !Api::text(copy.text).isEmpty())

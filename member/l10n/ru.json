@@ -321,7 +321,7 @@
  "cannot remove {}": "не удалось удалить {}",
  "cannot create {}": "не удалось создать {}",
  "cannot encode the action log": "не удалось закодировать журнал действий",
- "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys (D-79)": "это устройство установлено без прав root, поэтому любая программа его пользователя может прочитать его ключи; такое устройство никогда не хранит ключи группы (D-79)",
+ "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys": "это устройство установлено без прав root, поэтому любая программа его пользователя может прочитать его ключи; такое устройство никогда не хранит ключи группы",
  "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment": "это устройство работает в контейнере, его ключи лежат в файле на томе, и любой, кто скопирует том, получит их; главное устройство и администраторы группы должны быть на устройствах в ваших руках, поэтому создайте группу или администратора там. Чтобы всё же разрешить это здесь, задайте {}=yes в окружении контейнера",
  "cannot reach the service": "служба недоступна",
  "the service closed the connection": "служба закрыла соединение",

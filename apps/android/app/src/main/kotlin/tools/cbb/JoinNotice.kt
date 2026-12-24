@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 
 /**
- * What this phone allows once it joins (D-152), shown when Join a group or
+ * What this phone allows once it joins, shown when Join a group or
  * Join with an invitation is tapped, before the code and the digits: a
  * notice, not a list of consents, with Don't show again (docs/apps.md,
  * "Before you join"). [go] runs at once when it was hidden.

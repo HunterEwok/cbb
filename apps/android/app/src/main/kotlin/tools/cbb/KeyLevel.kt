@@ -23,9 +23,9 @@ import tools.cbb.kit.Records as KitRecords
 import kotlinx.coroutines.launch
 
 /**
- * Settings' "Require attestation", on the root phone (docs/guide/keys.md;
- * D-151): an admin's key is always in hardware, and the group may require
- * its maker's proof of it too.
+ * Settings' "Require attestation", on the root phone (docs/guide/keys.md): an
+ * admin's key is always in hardware, and the group may require its maker's
+ * proof of it too.
  */
 @Composable
 internal fun KeyLevelSection(model: AppModel, level: String) {

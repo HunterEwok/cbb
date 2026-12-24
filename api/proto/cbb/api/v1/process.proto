@@ -116,7 +116,7 @@ message ProcessReadInvite {
   string invite = 1 [(cbb.api.v1.secret) = true];
 }
 
-// An invitation names no kind of device: any device joins by it (D-148).
+// An invitation names no kind of device: any device joins by it.
 message ProcessReadInviteResult {
   reserved 1;
   reserved "phone";

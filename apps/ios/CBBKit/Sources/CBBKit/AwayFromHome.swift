@@ -2,8 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 /// Sync over the internet (docs/design.md, "Sync over the internet"), as the
-/// screens show it, from where the engine says it stands. A phone is no hub
-/// (D-134).
+/// screens show it, from where the engine says it stands. A phone is no hub.
 public enum AwayFromHome {
     /// What the screens show.
     public enum Status: Sendable { case off, waitingForHub, atHome, connecting, connected }

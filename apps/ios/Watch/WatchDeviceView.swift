@@ -4,9 +4,9 @@ import SwiftUI
 
 /// A device's card on the watch, which every device opens: what it is, its
 /// role, and what the watch may do to it: near its phone, what the phone
-/// may, which the phone signs with its own key that the watch opens
-/// (D-145); otherwise, while the watch is an admin, what it signs with its
-/// own key (D-140). Each asks for a tap first.
+/// may, which the phone signs with its own key that the watch opens;
+/// otherwise, while the watch is an admin, what it signs with its
+/// own key. Each asks for a tap first.
 struct WatchDeviceView: View {
     let id: String
     @EnvironmentObject private var model: WatchModel

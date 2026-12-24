@@ -1074,7 +1074,7 @@ void App::groupOver()
 void App::forgetGroup()
 {
     m_events.forget();
-    // The keys go too (D-83): a phone that joined again with its old member
+    // The keys go too: a phone that joined again with its old member
     // key would share it with its old device record, and removing that
     // record revokes the key, so the new one would go with it. The next key
     // is made right after, for the next join, and the engine starts again

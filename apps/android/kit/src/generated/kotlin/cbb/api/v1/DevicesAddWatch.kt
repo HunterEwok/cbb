@@ -61,7 +61,7 @@ public class DevicesAddWatch(
   )
   public val os: String = "",
   /**
-   * The member key the watch made for its own network (D-146),
+   * The member key the watch made for its own network,
    * SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
    * member key nobody keeps, and the watch reaches the group only through
    * its phone.

@@ -2,7 +2,7 @@
 
 import SwiftUI
 
-/// What a device allows once it joins (D-152), shown when Join a group or
+/// What a device allows once it joins, shown when Join a group or
 /// Join with an invitation is tapped, before the QR code and the digits:
 /// a notice, not a list of consents, with Don't show again (docs/apps.md,
 /// "Before you join").

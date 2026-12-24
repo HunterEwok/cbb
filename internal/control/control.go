@@ -281,7 +281,7 @@ type Status struct {
 	// is set up again.
 	LeftOldGroup bool `json:"left_old_group,omitempty"`
 	// KeyLevel is the group's key level: proven when it requires
-	// attestation of its root's and admins' keys, else hardware (D-151).
+	// attestation of its root's and admins' keys, else hardware.
 	KeyLevel string `json:"key_level,omitempty"`
 	// KeysIn says where the key of the group's records on this computer is:
 	// "tpm", "secure-enclave" or "file".

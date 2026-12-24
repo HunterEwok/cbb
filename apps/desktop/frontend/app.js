@@ -178,8 +178,8 @@ function glyph(d, size = 44) {
     `stroke-width="1.8" stroke-linecap="round">${shapes[kindOf(d)]}</svg></span>`;
 }
 
-// noHub says why d cannot be a hub, "" when it can: never a phone (D-134),
-// never a member without the cap hub, a watch or a computer without root, and a
+// noHub says why d cannot be a hub, "" when it can: never a phone, never a
+// member without the cap hub, a watch or a computer without root, and a
 // computer only as the root or an admin with the hub power.
 function noHub(d, me) {
   const never = { phone: "A phone is never a hub.", watch: "A watch is never a hub." }[d.role];
@@ -1063,7 +1063,7 @@ async function deviceAction(action) {
       break;
     case "admin": {
       // A key in a file is never an admin's, so its device offers no such
-      // action (D-151).
+      // action.
       const text = d.role === "phone"
         ? t("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
         : t("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.");
@@ -1158,7 +1158,7 @@ function renderSettings() {
   $("advanced").checked = !!s.advanced;
   $("advanced-box").hidden = !s.advanced;
   $("advanced-recovery").hidden = !state.status?.group;
-  // Leaving is here, as on the phones (D-83).
+  // Leaving is here, as on the phones.
   const closes = !!state.status?.group && closesFor().length > 0;
   $("leave-box").hidden = !state.status?.group;
   $("leave-title").textContent = $("settings-leave").textContent = closes ? t("Close the group") : t("Leave the group");
@@ -1184,9 +1184,9 @@ function renderSettings() {
 let versionTaps = 0;
 
 // The group's settings, as the phones have them (docs/apps.md, Settings):
-// how long a copy and a secret live (D-129), on the root and the admins,
+// how long a copy and a secret live, on the root and the admins,
 // and whether the group requires attestation of its main device's and
-// admins' keys, on the root (D-151). Each choice signs a record.
+// admins' keys, on the root. Each choice signs a record.
 export const ttlChoices = [60000, 300000, 900000, 1800000, 3600000];
 export const secretTtlChoices = [5000, 15000, 30000, 60000];
 export function lifetime(ms) {
@@ -1496,7 +1496,7 @@ async function recovery() {
   if (secret) await act("Recover", secret, leave, card);
 }
 
-// Before joining, what this computer allows once it joins (D-152): a
+// Before joining, what this computer allows once it joins: a
 // notice, not a list of consents, until Don't show again is ticked. It
 // resolves whether to go on.
 async function joinNotice() {

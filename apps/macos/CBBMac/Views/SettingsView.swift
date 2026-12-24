@@ -55,7 +55,7 @@ struct SettingsView: View {
         .sheet(isPresented: $recovering) { RecoverySheet().environmentObject(model).modifier(Themed()) }
     }
 
-    /// The choices of a lifetime, as on the phones (D-129).
+    /// The choices of a lifetime, as on the phones.
     static let ttlChoices: [Int64] = [60_000, 300_000, 900_000, 1_800_000, 3_600_000]
     static let secretTTLChoices: [Int64] = [5_000, 15_000, 30_000, 60_000]
 
@@ -81,7 +81,7 @@ struct SettingsView: View {
                 ForEach(Self.choices(Self.secretTTLChoices, secret), id: \.self) { ms in Text(verbatim: Self.lifetime(ms)).tag(ms) }
             } label: { Text("Secret lifetime") }
             if model.isRoot {
-                // D-151: an admin's key is always in hardware; the root may
+                // An admin's key is always in hardware; the root may
                 // require its maker's proof of it too.
                 Toggle(isOn: Binding(get: { model.status?.keyLevel == .keyProven }, set: { on in
                     Task { await model.setKeyLevel(on ? .keyProven : .keyHardware) }
