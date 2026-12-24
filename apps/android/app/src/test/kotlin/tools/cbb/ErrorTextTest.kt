@@ -22,6 +22,18 @@ class ErrorTextTest {
         assertEquals(R.string.error_generic, text("group/unheard", Error.Kind.REFUSED))
     }
 
+    /** Every error of a device that joins has its own words. */
+    @Test
+    fun aDeviceThatJoins() {
+        val codes = listOf(
+            "not_code", "newer", "digits", "own_code", "group_code", "digits_wrong", "digits_late", "digits_tried", "wrong_digits",
+            "refused", "lost", "late", "tried", "not_saved", "unfinished", "no_network",
+        )
+        val texts = codes.map { text("join/$it", Error.Kind.FAILED) }
+        assertEquals(codes.size, (texts - R.string.error_generic).toSet().size)
+        assertEquals(R.string.error_not_finished, text("process/closed", Error.Kind.FAILED))
+    }
+
     @Test
     fun codesWithTheirOwnWords() {
         assertEquals(R.string.error_device_not_connected, text("commands/not_done", Error.Kind.FAILED))

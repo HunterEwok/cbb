@@ -212,11 +212,11 @@ private fun StartScreen(model: AppModel) {
             else -> null
         }?.let { Text(stringResource(it), textAlign = TextAlign.Center, color = palette.textDim) }
         if (model.isTv) {
-            // A TV has no camera to scan a code: it types the six digits a
-            // pairing window shows.
+            // A TV has no camera to scan a code: it shows its own and eight
+            // digits.
             Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
             AccentButton(stringResource(R.string.join_tv), onClick = { join(JoinWay.CODE) }, modifier = Modifier.widthIn(max = 480.dp))
-            Text(stringResource(R.string.join_tv_hint), textAlign = TextAlign.Center, color = palette.textDim)
+            Text(stringResource(R.string.join_on_main), textAlign = TextAlign.Center, color = palette.textDim)
             model.message?.let { NoteText(it) }
             return@Column
         }
@@ -274,15 +274,14 @@ private fun StartLanguageMenu(model: AppModel) {
 
 // Joining
 
-/** Joining another phone's group: by an accepted invitation, or by the pairing window of a phone of the group. */
+/** Joining another phone's group: by an accepted invitation, or by a code (JoiningSteps.kt). */
 @Composable
 private fun JoinScreen(model: AppModel) {
     if (model.joiningInvite != null) {
         JoinByInviteScreen(model)
         return
     }
-    // The new phone dials a window (docs/protocol.md, section 6).
-    JoinByWindowScreen(model)
+    JoinByCodeScreen(model)
 }
 
 /**
@@ -490,14 +489,6 @@ internal fun Confirm(title: String, body: String, action: String, dismiss: () ->
         titleContentColor = palette.text,
         textContentColor = palette.textDim,
     )
-}
-
-// Adding
-
-/** Add a device: the pairing window (Pairing06.kt). */
-@Composable
-internal fun AddDeviceScreen(model: AppModel, close: () -> Unit) {
-    WindowScreen(model, close)
 }
 
 // Settings

@@ -83,7 +83,6 @@ import okio.ByteString.Companion.toByteString
 import tools.cbb.kit.Arrangement
 import tools.cbb.kit.CardLink
 import tools.cbb.kit.Engine
-import tools.cbb.kit.LocalAddresses
 import tools.cbb.kit.Member
 import tools.cbb.kit.Records as KitRecords
 import tools.cbb.kit.RecoveryCard
@@ -825,90 +824,66 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         Log.i(TAG, "made the group")
     }
 
+    /** What a joining under way holds: the leave for the owner's key to open once the person says yes, and what offers this phone's admin key. */
+    private var joiningKey: Signing? = null
+    private var joiningOffers = false
+
     /**
-     * Opens this phone's home window on a group of 0.6 (docs/protocol.md,
-     * section 6): the engine announces the window, and shown gets the QR
-     * code and the six digits. A device that dials proves the digits; nobody is asked. Returns the name of the
-     * device that joined; the window closes when it does, when its time is
-     * up, after three wrong codes, or when the caller is cancelled.
+     * One call of the process of a device that joins, on this phone or through
+     * it (JoiningRun). The engine opens the owner's key at the person's yes,
+     * after the fingerprint, the face or the screen lock, and signs what the
+     * device gets.
      */
-    suspend fun openWindow(shown: (qr: String, digits: String) -> Unit): String {
-        if (!hasGroup || !isAdmin) throw Failure(Failure.Kind.NO_GROUP)
-        if (activity == null) throw Failure(Failure.Kind.NO_SCREEN)
-        // The device that joins gets its record signed with the group's key, while the window is open.
-        val sign = allow(Signing(R.string.reason_add, null, Prompts(1)))
-        val opened = try {
-            withContext(Dispatchers.IO) {
-                val hosts = LocalAddresses.current()
-                if (hosts.isEmpty()) throw Failure(Failure.Kind.NO_NETWORK)
-                call(Request(process_open = ProcessOpen(add_device = ProcessOpen.AddDevice(addrs = hosts)))).process_open
-                    ?: throw Failure(Failure.Kind.UNREACHABLE)
-            }
-        } catch (e: Exception) {
-            disallow(sign)
-            throw e
+    suspend fun joining(r: Request): Response {
+        val o = r.process_open ?: return withContext(Dispatchers.IO) { call(r) }
+        val join = o.join
+        if (join == null) {
+            if (!hasGroup || !isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
+            if (activity == null) throw Failure(Failure.Kind.NO_SCREEN)
+            if (joiningKey == null) joiningKey = allow(Signing(R.string.reason_add_device, null, Prompts(1)))
+            return withContext(Dispatchers.IO) { call(r) }
         }
-        val p = opened.process
-        var isShown = false
-        try {
-            var st = opened.state ?: throw Failure(Failure.Kind.UNREACHABLE)
-            var version = st.version
-            while (true) {
-                st.show_code?.let { c ->
-                    if (!isShown) {
-                        isShown = true
-                        Log.i(TAG, "the window is open")
-                        shown(c.qr, c.digits)
-                    }
-                }
-                st.done?.let { return it.device?.name ?: "" }
-                st.failed?.let { f ->
-                    if (!f.retry) throw Engine.Failure(f.error ?: cbb.api.v1.Error(message = "the window failed"))
-                    Log.w(TAG, "a device did not join through the window: ${f.error?.code}")
-                }
-                st.closed?.let { throw Failure(Failure.Kind.TIMED_OUT) }
-                st = withContext(Dispatchers.IO) { next(p, version) }
-                version = st.version
+        if (hasGroup) throw Joining.failure("group/already", "this phone is in a group")
+        if (!joiningOffers && offersAdminKey()) {
+            joiningOffers = true
+            joiningKey = allow(Signing(R.string.reason_offer_admin, null, Prompts()))
+        }
+        return withContext(Dispatchers.IO) { call(r.copy(process_open = o.copy(join = join.copy(name = validName(deviceName))))) }
+    }
+
+    /** The joining ended; with joins this phone is in the group now. */
+    suspend fun joiningEnded(joins: Boolean) {
+        joiningKey?.let(::disallow)
+        joiningKey = null
+        val offered = joiningOffers
+        joiningOffers = false
+        withContext(NonCancellable + Dispatchers.IO) {
+            if (joins) {
+                newDeviceMode()
+                joined()
+            } else if (offered) {
+                runCatching { call(Request(host_group_key = HostGroupKey())) }
             }
-        } finally {
-            disallow(sign)
-            withContext(NonCancellable + Dispatchers.IO) { closeProcess(p) }
         }
     }
 
     /**
-     * Joins a group of 0.6 by a home window's QR code, or by the six digits
-     * the person typed (qr empty: the one window the engine finds): it
-     * dials, proves the digits, and the group runs once it is in.
+     * Hands this phone's admin key to the engine, so that the phone offers it
+     * to the group as it joins and the root can make it an admin (D-141). The
+     * person allows the key once first, which covers the join's signatures
+     * (Keys.KEEP_SECONDS); one who declines joins all the same, offering none.
      */
-    suspend fun joinByWindow(qr: String, digits: String = "") {
-        if (hasGroup) return
-        val name = validName(deviceName)
-        val join = if (qr.isEmpty()) ProcessOpen.Join(digits = digits.filter { it.isDigit() }, name = name) else ProcessOpen.Join(qr = qr, name = name)
-        offeringAdminKey {
-            val opened = withContext(Dispatchers.IO) {
-                call(Request(process_open = ProcessOpen(join = join))).process_open
-            } ?: throw Failure(Failure.Kind.UNREACHABLE)
-            follow(opened.process, opened.state, invite = false) {}
-        }
+    private suspend fun offersAdminKey(): Boolean = activity != null && withContext(Dispatchers.IO) {
+        runCatching {
+            val key = authorized(Keys.ADMIN, R.string.reason_offer_admin)
+            key.signDigest(ByteArray(32))
+            call(Request(host_group_key = HostGroupKey(key = point(key.publicKeyDER).toByteString())))
+        }.onFailure { Log.i(TAG, "joining without an admin key", it) }.isSuccess
     }
 
-    /**
-     * Runs a join with this phone's admin key handed to the engine, so that
-     * the phone offers it to the group as it joins and the root can make it
-     * an admin (D-141). The person allows the key once first, which covers
-     * the join's signatures (Keys.KEEP_SECONDS); one who declines joins all
-     * the same, offering none.
-     */
+    /** Runs a join that offers the admin key while it lasts. */
     private suspend fun offeringAdminKey(join: suspend () -> Unit) {
-        val handed = activity != null && withContext(Dispatchers.IO) {
-            runCatching {
-                val key = authorized(Keys.ADMIN, R.string.reason_offer_admin)
-                key.signDigest(ByteArray(32))
-                call(Request(host_group_key = HostGroupKey(key = point(key.publicKeyDER).toByteString())))
-            }.onFailure { Log.i(TAG, "joining without an admin key", it) }.isSuccess
-        }
-        if (!handed) return join()
+        if (!offersAdminKey()) return join()
         val s = allow(Signing(R.string.reason_offer_admin, null, Prompts()))
         try {
             join()
@@ -921,7 +896,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * Joins a group of 0.6 from afar by a remote invitation's text
+     * Joins a group from afar by a remote invitation's text
      * (docs/protocol.md, section 12): this phone dials the group's hub
      * and shows its fingerprint (shown) for the inviting admin to compare; once admitted, the group runs. A hub that
      * never answered is HUB_UNREACHABLE.

@@ -92,6 +92,20 @@ public class ProcessOpen(
     schemaIndex = 6,
   )
   public val watch_sign: WatchSign? = null,
+  /**
+   * The process of the same kind whose place this one takes: the person
+   * typed or scanned the code of the other device while this one showed its
+   * own, or tries again. Who has its ID may do that, so nobody confirms it
+   * again on a computer. What is no code is a state here (failed, retry), not
+   * an error of the call. Only for add_device and join (process/unknown).
+   */
+  @field:WireField(
+    tag = 8,
+    adapter = "com.squareup.wire.ProtoAdapter#STRING",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 7,
+  )
+  public val replaces: String = "",
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ProcessOpen, Nothing>(ADAPTER, unknownFields) {
   init {
@@ -117,6 +131,7 @@ public class ProcessOpen(
     if (create_group != other.create_group) return false
     if (change_root != other.change_root) return false
     if (watch_sign != other.watch_sign) return false
+    if (replaces != other.replaces) return false
     return true
   }
 
@@ -131,6 +146,7 @@ public class ProcessOpen(
       result = result * 37 + (create_group?.hashCode() ?: 0)
       result = result * 37 + (change_root?.hashCode() ?: 0)
       result = result * 37 + (watch_sign?.hashCode() ?: 0)
+      result = result * 37 + replaces.hashCode()
       super.hashCode = result
     }
     return result
@@ -145,6 +161,7 @@ public class ProcessOpen(
     if (create_group != null) result += """create_group=$create_group"""
     if (change_root != null) result += """change_root=$change_root"""
     if (watch_sign != null) result += """watch_sign=$watch_sign"""
+    result += """replaces=${sanitize(replaces)}"""
     return result.joinToString(prefix = "ProcessOpen{", separator = ", ", postfix = "}")
   }
 
@@ -156,8 +173,9 @@ public class ProcessOpen(
     create_group: CreateGroup? = this.create_group,
     change_root: ChangeRoot? = this.change_root,
     watch_sign: WatchSign? = this.watch_sign,
+    replaces: String = this.replaces,
     unknownFields: ByteString = this.unknownFields,
-  ): ProcessOpen = ProcessOpen(add_device, join, invite, admit_request, create_group, change_root, watch_sign, unknownFields)
+  ): ProcessOpen = ProcessOpen(add_device, join, invite, admit_request, create_group, change_root, watch_sign, replaces, unknownFields)
 
   public companion object {
     @JvmField
@@ -178,10 +196,16 @@ public class ProcessOpen(
         size += CreateGroup.ADAPTER.encodedSizeWithTag(5, value.create_group)
         size += ChangeRoot.ADAPTER.encodedSizeWithTag(6, value.change_root)
         size += WatchSign.ADAPTER.encodedSizeWithTag(7, value.watch_sign)
+        if (value.replaces != "") {
+          size += ProtoAdapter.STRING.encodedSizeWithTag(8, value.replaces)
+        }
         return size
       }
 
       override fun encode(writer: ProtoWriter, `value`: ProcessOpen) {
+        if (value.replaces != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 8, value.replaces)
+        }
         AddDevice.ADAPTER.encodeWithTag(writer, 1, value.add_device)
         Join.ADAPTER.encodeWithTag(writer, 2, value.join)
         Invite.ADAPTER.encodeWithTag(writer, 3, value.invite)
@@ -201,6 +225,9 @@ public class ProcessOpen(
         Invite.ADAPTER.encodeWithTag(writer, 3, value.invite)
         Join.ADAPTER.encodeWithTag(writer, 2, value.join)
         AddDevice.ADAPTER.encodeWithTag(writer, 1, value.add_device)
+        if (value.replaces != "") {
+          ProtoAdapter.STRING.encodeWithTag(writer, 8, value.replaces)
+        }
       }
 
       override fun decode(reader: ProtoReader): ProcessOpen {
@@ -211,6 +238,7 @@ public class ProcessOpen(
         var create_group: CreateGroup? = null
         var change_root: ChangeRoot? = null
         var watch_sign: WatchSign? = null
+        var replaces: String = ""
         var kind_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           when (tag) {
@@ -270,6 +298,7 @@ public class ProcessOpen(
               kind_tag = 7
             }
 
+            8 -> replaces = ProtoAdapter.STRING.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -281,6 +310,7 @@ public class ProcessOpen(
           create_group = if (kind_tag == 5) create_group else null,
           change_root = if (kind_tag == 6) change_root else null,
           watch_sign = if (kind_tag == 7) watch_sign else null,
+          replaces = replaces,
           unknownFields = unknownFields
         )
       }

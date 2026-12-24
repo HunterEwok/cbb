@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import cbb.api.v1.Notice
+import cbb.api.v1.ProcessOpen
 import cbb.api.v1.ProcessState
 import tools.cbb.kit.Engine
 import tools.cbb.kit.RecoveryCard
@@ -387,70 +388,54 @@ class AppModel(private val app: Context) {
         }
     }
 
-    /** The open window's QR code and its six digits, while "Add a device" shows them. */
-    var windowQr by mutableStateOf<String?>(null)
+    /** How far a device that joins is, on this phone or through it; [joiningRun] follows it. */
+    internal var joining by mutableStateOf(Joining())
         private set
-    var windowDigits by mutableStateOf<String?>(null)
+
+    /** The line that says what went wrong there. */
+    var joiningWhy by mutableStateOf<Note?>(null)
+        private set
+    internal var joiningRun: JoiningRun? = null
         private set
 
     /**
-     * "Add a device" on 0.6: opens the window until a device joins. "Add a
-     * device" runs it as its effect, so leaving it closes the window. Answers
-     * whether a device joined.
+     * Adds a device to the group of this phone, or joins one, as kind says.
+     * The screen runs it, so leaving it leaves the joining. Answers whether
+     * the device is in the group.
      */
-    suspend fun addByWindow(): Boolean {
+    internal suspend fun join(kind: ProcessOpen): Boolean {
+        // The screen before this one still closes its process.
+        while (joiningRun != null) delay(50)
         message = null
+        val run = JoiningRun(group::joining, ::show)
+        joiningRun = run
+        joining = Joining()
+        joiningWhy = null
+        var joined = false
         try {
-            val name = group.openWindow { qr, digits ->
-                main.post {
-                    windowQr = qr
-                    windowDigits = digits
-                }
-            }
-            message = Note(R.string.window_joined)
-            Log.i(TAG, "$name joined through this phone's window")
+            val name = run.run(kind)
+            joined = true
+            Log.i(TAG, "$name joined")
+            group.joiningEnded(joins = kind.join != null)
+            message = if (kind.join == null) Note(R.string.event_added, args = listOf(name)) else null
             update()
+            if (kind.join != null) phase = Phase.HOME
             return true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            message = describe(e)
+            show(Joining(Joining.Step.Over, why = e))
             return false
         } finally {
-            windowQr = null
-            windowDigits = null
+            if (!joined) group.joiningEnded(joins = false)
+            joiningRun = null
         }
     }
 
-    /**
-     * Joins a group of 0.6 by a window's scanned or pasted QR code, or by
-     * the six digits the person typed from the window's screen (the window
-     * is then found on the local network), then goes Home. The join screen
-     * runs it, so leaving the screen cancels it.
-     */
-    suspend fun joinByWindow(text: String): Boolean {
-        val t = text.trim()
-        val digits = t.filter { !it.isWhitespace() }
-        val typed = digits.length == 6 && digits.all { it in '0'..'9' }
-        if (!typed && !t.startsWith(WINDOW_QR)) {
-            message = Note(R.string.not_a_window_code, error = true)
-            return false
-        }
-        message = null
-        busy = true
-        try {
-            if (typed) group.joinByWindow("", digits) else group.joinByWindow(t)
-            update()
-            phase = Phase.HOME
-            return true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            message = describe(e)
-            return false
-        } finally {
-            busy = false
-        }
+    private fun show(j: Joining) {
+        joining = j
+        // describe writes each one to the log.
+        joiningWhy = j.why?.let { describe(it) }
     }
 
     /** Leaves the join screen without joining. */
@@ -1294,9 +1279,26 @@ class AppModel(private val app: Context) {
         /** How long the user may take to confirm a device that used an invitation (docs/protocol.md, section 12). */
         const val CONFIRM_MS = 5 * 60_000L
 
-        /** How the QR code of a pairing window of 0.6 starts (docs/protocol.md, section 7). */
-        const val WINDOW_QR = "cbb://pair?"
 
+        /** What a device that joins shows for its errors. */
+        private val JOINING = mapOf(
+            "join/not_code" to R.string.join_not_code,
+            "join/newer" to R.string.join_newer,
+            "join/digits" to R.string.join_no_digits,
+            "join/own_code" to R.string.join_own_code,
+            "join/group_code" to R.string.join_group_code,
+            "join/digits_wrong" to R.string.join_digits_wrong,
+            "join/digits_late" to R.string.join_digits_late,
+            "join/digits_tried" to R.string.join_digits_tried,
+            "join/wrong_digits" to R.string.join_wrong_digits,
+            "join/refused" to R.string.join_refused,
+            "join/lost" to R.string.join_lost,
+            "join/late" to R.string.join_late,
+            "join/tried" to R.string.join_tried,
+            "join/not_saved" to R.string.join_not_saved,
+            "join/unfinished" to R.string.join_unfinished,
+            "join/no_network" to R.string.join_no_network,
+        )
 
         @StringRes
         fun summary(e: Exception): Int = when (e) {
@@ -1344,7 +1346,8 @@ class AppModel(private val app: Context) {
                 e.code == "clip/too_long" -> R.string.error_too_long
                 e.code == "records/newer" -> R.string.error_saved_newer
                 e.code == "records/key_lost" -> R.string.why_key_lost_t
-                e.code == "process/unknown" -> R.string.error_not_finished
+                e.code == "process/unknown" || e.code == "process/closed" -> R.string.error_not_finished
+                e.code in JOINING -> JOINING.getValue(e.code)
                 e.code == "records/key" -> R.string.error_chip
                 e.code == "owner/declined" -> R.string.error_not_authenticated
                 e.code == "group/already" -> R.string.error_in_group

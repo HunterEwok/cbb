@@ -54,8 +54,8 @@ class SecureScreensTest {
     }
 
     @Test
-    fun joiningByAWindowStaysOutOfScreenshots() {
+    fun joiningByACodeStaysOutOfScreenshots() {
         val model = AppModel(context)
-        assertTrue(secure { JoinByWindowScreen(model) })
+        assertTrue(secure { JoinByCodeScreen(model) })
     }
 }

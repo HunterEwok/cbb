@@ -26,6 +26,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.FutureTask
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -110,9 +112,8 @@ class GroupTest {
 
     /**
      * A1: Start, "Create a group": the phone makes its group once its
-     * recovery key is kept, and the computer joins through the pairing window
-     * with the six digits it shows (D-119): the phone's own group with the
-     * computer in it.
+     * recovery key is kept, and the computer joins by the code that
+     * Add a device shows: the phone's own group with the computer in it.
      */
     @Test
     fun a1_admitComputer() {
@@ -304,34 +305,40 @@ class GroupTest {
     }
 
     /**
-     * Joins dev, a member in no group, through the window the phone opened:
-     * dev is given the text
-     * of the window's QR code (Bench.joinWindow). Fails with what cbb pair printed and the app's state.
+     * Joins dev, a member in no group, by the code that the phone's Add a device
+     * shows after Show QR Code (Bench.join), and adds it there. Fails with what
+     * cbb pair printed and the app's state.
      */
-    private fun joinWindow(dev: String) {
+    private fun joinShown(dev: String) {
+        if (model.joining.step == Joining.Step.Begins) compose.onNodeWithText(str(R.string.show_qr)).performClick()
         try {
-            until(60, "the phone's pairing window open") { model.windowQr != null }
+            until(60, "the phone's code") { model.joining.step == Joining.Step.Shows }
         } catch (e: AssertionError) {
             throw AssertionError("${e.message}\n${appState()}")
         }
+        val code = model.joining.qr
+        val joins = FutureTask { Bench.join(dev, code) }
+        Thread(joins).start()
+        until(60, "$dev asks to join: ${model.joining}") { model.joining.step is Joining.Step.Asks }
+        compose.onNodeWithText(str(R.string.add)).performClick()
         val out = try {
-            Bench.joinWindow(dev, model.windowQr!!)
-        } catch (e: AssertionError) {
-            throw AssertionError("${e.message}\n${appState()}\n$dev's log:\n${Bench.logs(dev)}")
+            joins.get()
+        } catch (e: ExecutionException) {
+            throw AssertionError("${e.cause?.message}\n${appState()}\n$dev's log:\n${Bench.logs(dev)}")
         }
-        assertTrue("cbb pair -code on $dev did not join:\n$out\n${appState()}", out.contains("Joined the group"))
-        until(30, "the window says $dev joined: ${model.message}") { model.message?.text == R.string.window_joined }
+        assertTrue("cbb pair on $dev did not join:\n$out\n${appState()}", out.contains("Joined the group"))
+        until(30, "the phone says $dev joined: ${model.message}") { model.message?.text == R.string.event_added }
         // The emulator's network passes no mDNS: the phone is told where dev
         // listens, as the engine would find it on the local network.
         until(30, "$dev in the phone's devices: ${model.group.devices.map { it.name }}") { model.group.devices.any { it.name == dev } }
         model.group.dialInTests(idOf(dev), Bench.addr(dev))
     }
 
-    /** Admits a member in no group from Home's + menu, through the phone's pairing window. */
+    /** Admits a member in no group from Home's + menu, by the code the phone shows. */
     private fun admit(dev: String) {
         compose.onNodeWithContentDescription(str(R.string.add_device)).performClick()
         compose.onNodeWithText(str(R.string.add_device)).performClick()
-        joinWindow(dev)
+        joinShown(dev)
         until(30, "$dev in the phone's devices") { model.group.devices.any { it.name == dev } }
     }
 
