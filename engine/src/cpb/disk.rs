@@ -214,7 +214,7 @@ pub struct Disk {
     /// There while the group is only begun.
     begun: Option<Begun>,
     /// Held as long as the records are.
-    _lock: Option<File>,
+    _lock: Option<Held>,
 }
 
 fn file_name(name: RecordName) -> String {
@@ -295,8 +295,19 @@ fn read(path: &Path) -> Result<Option<Zeroizing<Vec<u8>>>, api::Error> {
     }
 }
 
+/// The folder is this program's as long as this value lives.
+struct Held(File);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        // Closing the file is not enough: a program that this one is starting
+        // just now has it open too, until its own code runs.
+        let _ = self.0.unlock();
+    }
+}
+
 /// Takes the folder for this program.
-fn lock(folder: &Path) -> Result<Option<File>, api::Error> {
+fn lock(folder: &Path) -> Result<Option<Held>, api::Error> {
     // The system runs an app of a phone of Apple's once, and ends one that
     // goes to the background with a lock on a file its extensions share.
     if cfg!(any(target_os = "ios", target_os = "watchos")) {
@@ -306,7 +317,7 @@ fn lock(folder: &Path) -> Result<Option<File>, api::Error> {
     let f = File::options().create(true).truncate(false).write(true).open(&path);
     let f = f.map_err(|e| files_error("open", &path, &e))?;
     match f.try_lock() {
-        Ok(()) => Ok(Some(f)),
+        Ok(()) => Ok(Some(Held(f))),
         Err(TryLockError::WouldBlock) => Err(error::refused("records/in_use", "CBB runs on this device already.")
             .details(format!(
                 "another program holds {}: two with one device key would look like a copied key",
@@ -756,6 +767,18 @@ mod tests {
         drop(first);
         assert!(dir.open().unwrap().is_some());
         assert_eq!(Disk::create(&dir.0, &Nothing).err().unwrap().code, "group/already");
+    }
+
+    #[test]
+    fn a_program_that_is_just_starting_does_not_keep_the_folder() {
+        let dir = Dir::new("starting");
+        dir.group();
+        let first = dir.open().unwrap().unwrap();
+        // What a new process has of this one before its own code runs.
+        let started = first._lock.as_ref().unwrap().0.try_clone().unwrap();
+        drop(first);
+        assert!(dir.open().unwrap().is_some());
+        drop(started);
     }
 
     #[test]

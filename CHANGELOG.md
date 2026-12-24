@@ -587,6 +587,8 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone's rights, after its own passcode; the watches of Wear OS and HarmonyOS show the group.
 
 ### Fixed
+- A group that was made or joined right after another one was left or erased could be refused with "CBB
+  runs on this device already.", when CBB was starting another program at that moment.
 - Of two copies made within one second of each other, the later one stays on every device of a group on
   the bus. When two devices met just then, the earlier one could win on one of them, and the two
   showed different copies.
