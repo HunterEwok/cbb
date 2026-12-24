@@ -17,15 +17,14 @@ use sim::{Done, Failure, run};
 const RUNS: u64 = 40;
 
 /// The first number that fails without the fix of a bug the simulation found.
-const FOUND: [(u64, &str); 8] = [
+const FOUND: [(u64, &str); 7] = [
     (3, "a removed device did not start"),
     (4, "no new session after a refused signature"),
     (6, "a busy loop for a stalled message"),
     (7, "no word to a device that slept through more than 16 owner keys"),
-    (17, "no new session after a record that was not written"),
     (24, "the news of a new epoch lost, and a device left behind that said it was well"),
+    (49, "no new session after a record that was not written"),
     (137, "a busy loop on a host with a full disk"),
-    (293, "a device that did not know its host for want of its certificate"),
 ];
 
 fn number(name: &str) -> Option<u64> {

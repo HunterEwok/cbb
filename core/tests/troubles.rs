@@ -65,7 +65,7 @@ fn a_session_whose_record_is_not_written_begins_a_little_later() {
     g.records[ONE].fail(Some(28));
     g.pass(10 * MINUTE);
     g.records[ONE].fail(None);
-    g.pass(2 * MINUTE);
+    g.pass(5 * MINUTE);
     assert_eq!(g.member(ONE).waiting(), None, "{}", g.log(ONE));
     reaches(&mut g, ONE, TWO);
 }
@@ -78,24 +78,87 @@ fn a_session_whose_announcement_is_not_signed_begins_a_little_later() {
     *g.element.lock().unwrap() = Says::No;
     g.pass(10 * MINUTE);
     *g.element.lock().unwrap() = Says::Yes;
-    g.pass(2 * MINUTE);
+    g.pass(5 * MINUTE);
     assert_eq!(g.member(OUTSIDE).waiting(), None, "{}", g.log(OUTSIDE));
     reaches(&mut g, OUTSIDE, ONE);
 }
 
 /// The device key signs the announcement and then refuses the answer to
-/// another device: the two hear each other in a session that begins a little
-/// later.
+/// another device. Once the platform says that the key signs again, the two
+/// hear each other in a session that begins a little later.
 #[test]
 fn an_answer_that_is_not_signed_is_made_a_little_later() {
     let mut g = Group::with(&[HOST, OUTSIDE]);
     *g.element.lock().unwrap() = Says::No;
     g.start(ONE).unwrap();
     g.pass(10_000);
-    *g.element.lock().unwrap() = Says::Yes;
+    *g.element.lock().unwrap() = Says::Again;
     g.pass(2 * MINUTE);
     reaches(&mut g, ONE, OUTSIDE);
     reaches(&mut g, OUTSIDE, ONE);
+}
+
+/// The platform says nothing: that the key signs the answer to one more
+/// device says as much.
+#[test]
+fn a_key_that_signs_another_answer_makes_up_for_the_one_it_refused() {
+    let mut g = Group::with(&[HOST, OUTSIDE]);
+    *g.element.lock().unwrap() = Says::No;
+    g.start(ONE).unwrap();
+    g.pass(10_000);
+    *g.element.lock().unwrap() = Says::Yes;
+    g.pass(5 * MINUTE);
+    let boots = g.member(OUTSIDE).standing().boots;
+    g.start(TWO).unwrap();
+    g.pass(2 * MINUTE);
+    assert_eq!(g.member(OUTSIDE).standing().boots, boots + 1);
+    reaches(&mut g, ONE, OUTSIDE);
+    reaches(&mut g, OUTSIDE, ONE);
+}
+
+/// A key that refuses for long costs the devices nothing that hear each
+/// other: the session stays, and a message on its way arrives.
+#[test]
+fn a_key_that_refuses_for_long_ends_no_session() {
+    let mut g = Group::with(&[HOST, TWO, OUTSIDE]);
+    let boots = g.member(OUTSIDE).standing().boots;
+    *g.element.lock().unwrap() = Says::No;
+    g.start(ONE).unwrap();
+    g.pass(10_000);
+    g.net.hold();
+    let long = "0123456789abcdef".repeat(4_000);
+    g.copy(TWO, &long);
+    let parts = taken(&mut g, TWO, OUTSIDE);
+    assert!(parts.len() > 10, "{} parts", parts.len());
+    for m in &parts {
+        g.net.deliver(m);
+        g.now += 20_000;
+        let now = g.now;
+        g.member(OUTSIDE).drive(now).unwrap();
+    }
+    assert_eq!(g.shown(OUTSIDE), Some(long), "{}", g.log(OUTSIDE));
+    g.net.release(true);
+    // Within the hour in which nobody begins a new session.
+    for _ in 0..3 {
+        g.pass(5 * MINUTE);
+        reaches(&mut g, TWO, OUTSIDE);
+        reaches(&mut g, OUTSIDE, HOST);
+    }
+    assert_eq!(g.member(OUTSIDE).standing().boots, boots);
+}
+
+/// Without a session the device tries again, more and more seldom.
+#[test]
+fn a_key_that_refuses_the_announcement_is_asked_more_and_more_seldom() {
+    let mut g = Group::with(&[HOST, OUTSIDE]);
+    g.pass(HOUR - 5 * MINUTE);
+    *g.element.lock().unwrap() = Says::No;
+    g.pass(3 * HOUR);
+    let asked = g.log(OUTSIDE).matches("CPB_STATUS_SIGNATURE_CANCELLED").count();
+    assert!((15..25).contains(&asked), "asked {asked} times: {}", g.log(OUTSIDE));
+    *g.element.lock().unwrap() = Says::Yes;
+    g.pass(11 * MINUTE);
+    reaches(&mut g, HOST, OUTSIDE);
 }
 
 /// The person confirms a signature long after the session it was for.
@@ -111,14 +174,16 @@ fn a_signature_that_comes_too_late_does_no_harm() {
     reaches(&mut g, ONE, OUTSIDE);
 }
 
-/// The device key refuses, and the group is over for the device before it
-/// tries again.
+/// The device key refused and signs again, and the group is over for the
+/// device before its new session.
 #[test]
 fn a_device_of_a_closed_group_begins_no_session_again() {
     let mut g = Group::with(&[HOST, OUTSIDE]);
     *g.element.lock().unwrap() = Says::No;
     g.start(ONE).unwrap();
     g.pass(10_000);
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(1_000);
     let closure = g.closure();
     g.give(OUTSIDE, &closure);
     g.pass(2 * MINUTE);
@@ -272,7 +337,8 @@ fn a_copy_number_that_was_not_written_is_not_said() {
 }
 
 /// Somebody sends the host an old announcement of a device, and it answers
-/// with the later one it holds. What it keeps to repeat to the device stays.
+/// with the later one it holds, which the device made for it. The answer of
+/// the host that is kept to be repeated stays.
 #[test]
 fn an_announcement_sent_back_takes_no_place_of_an_answer() {
     let mut g = Group::with(&[HOST, ONE]);
@@ -280,29 +346,30 @@ fn an_announcement_sent_back_takes_no_place_of_an_answer() {
     g.net.hold();
     g.start(TWO).unwrap();
     let old = taken(&mut g, TWO, HOST);
-    g.net.release(true);
     g.start(TWO).unwrap();
-    g.net.hold();
-    let new = taken(&mut g, TWO, HOST);
-    for m in &new {
-        g.net.deliver(m);
+    // The host hears of the new session only by the answer to its own.
+    taken(&mut g, TWO, HOST);
+    g.now += MINUTE;
+    for m in taken(&mut g, HOST, TWO) {
+        g.net.deliver(&m);
     }
-    let now = g.now;
-    // The answer of the host is lost.
-    g.member(HOST).drive(now).unwrap();
-    g.net.take_held();
+    for m in taken(&mut g, TWO, HOST) {
+        g.net.deliver(&m);
+    }
+    // What the host answers is lost.
+    taken(&mut g, HOST, TWO);
     for m in &old {
         g.net.deliver(m);
     }
-    g.member(HOST).drive(now).unwrap();
-    g.net.take_held();
+    assert_eq!(taken(&mut g, HOST, TWO).len(), 1, "the later announcement of the device");
     g.net.release(true);
-    g.pass(2 * MINUTE);
+    g.pass(3 * MINUTE);
     assert_eq!(g.member(TWO).waiting(), None, "{}", g.log(TWO));
 }
 
-/// The closure is lost on its way to the others, and the owner changed the
-/// key many times while a device slept: the host brings it all.
+/// The closure and the first answer of the host are lost on their way, and
+/// the owner changed the key many times while a device slept: the host
+/// brings it all.
 #[test]
 fn the_host_of_a_closed_group_repeats_that_it_is_closed() {
     for keys in [0, 16] {
@@ -313,8 +380,9 @@ fn the_host_of_a_closed_group_repeats_that_it_is_closed() {
         let closure = g.closure_in(EPOCH + keys);
         g.start(ONE).unwrap();
         g.give(HOST, &closure);
-        g.net.lose(6);
-        g.settle();
+        g.net.lose(usize::MAX);
+        g.pass(3 * MINUTE);
+        g.net.lose(0);
         g.pass(5 * MINUTE);
         let closed = Some(Waiting::Stopped(StopReason::GroupClosed));
         assert_eq!(g.member(ONE).waiting(), closed, "after {keys} keys: {}", g.log(ONE));
@@ -342,7 +410,9 @@ fn an_answer_to_the_host_is_repeated_after_the_group_changed() {
         g.net.deliver(m);
     }
     let host = g.ids[HOST];
-    for _ in 0..10 {
+    // The device says it once more before that state comes.
+    for _ in 0..20 {
+        g.now += 5_000;
         let now = g.now;
         for d in [HOST, ONE] {
             g.member(d).drive(now).unwrap();
