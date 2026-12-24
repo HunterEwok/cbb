@@ -498,10 +498,13 @@ final class AppModelTests: XCTestCase {
         var left = await m.leave()
         XCTAssertFalse(left)
         XCTAssertEqual(m.closesFor, ["pi", "tv"])
-        g.unclosed = Engine.Failure(code: "group/unfinished", kind: .unavailable, message: "")
+        let unfinished = Engine.Failure(code: "group/unfinished", kind: .unavailable, message: "")
+        g.unclosed = unfinished
         left = await m.leave(.close)
         XCTAssertFalse(left)
-        XCTAssertEqual(m.message, String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app))
+        XCTAssertEqual(m.message, AppModel.describe(unfinished, log: false))
+        XCTAssertEqual(AppModel.describe(unfinished, details: false, log: false),
+                       String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app))
         g.unclosed = nil
         XCTAssertTrue(m.closes)
         left = await m.leave(.close)

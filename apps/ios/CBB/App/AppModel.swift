@@ -1182,6 +1182,8 @@ final class AppModel: ObservableObject {
         keep(\.waitingFor, group.pendingActions)
         keep(\.computers, group.computers)
         keep(\.devices, group.devices)
+        // They change without the devices too, as when the group is closed.
+        keep(\.warnings, group.hasGroup ? (try? group.view(nil)).map(Self.warned) ?? [] : [])
         // The role, as the group's last state says it: at the start the
         // engine may not have told it yet, and a role changes later too.
         keep(\.isAdmin, group.isAdmin)
@@ -1925,7 +1927,12 @@ final class AppModel: ObservableObject {
             }
         }
         customOrder = v.custom
-        warnings = v.warnings.filter { $0.level != "info" }
+        warnings = Self.warned(v)
+    }
+
+    /// What of the member's view stops or warns.
+    private nonisolated static func warned(_ v: Arrangement.View<String>) -> [WhyReason] {
+        v.warnings.filter { $0.level != "info" }
     }
 
     /// Makes a change to the tiles, which the member keeps; one that does
