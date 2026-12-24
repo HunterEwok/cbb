@@ -113,6 +113,10 @@ fn bus() {
         fn delete(&mut self, _: RecordName) -> Result<(), RecordError> {
             Ok(())
         }
+        // A board never becomes the host.
+        fn replace(&mut self, _: &[Stored]) -> Result<(), RecordError> {
+            Err(RecordError { code: 0, doing: "replace" })
+        }
     }
 
     struct Wire;

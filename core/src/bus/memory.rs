@@ -8,7 +8,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use cpb::codec::{CipherSuite, RefHashInput, RefHashValue, label};
+use cpb::codec::{CipherSuite, Element as _, FullGroupState, GroupCopy, Reader, RefHashInput, RefHashValue, label};
 use cpb::crypto::schedule::ref_hash;
 use cpb::crypto::suite_crypto;
 use cpb::device::bootstrap_admission::RequestSlot;
@@ -53,7 +53,20 @@ impl Room {
     /// Room for the group of a phone or a computer that starts with
     /// `records`, and for as many devices more.
     pub fn of(records: &[Stored]) -> Room {
-        Room::group(devices(records).saturating_mul(2).clamp(LEAST, MOST))
+        Room::for_devices(devices(records))
+    }
+
+    /// Room for a group of `devices` on a phone or a computer, and for as many
+    /// more.
+    pub(crate) const fn for_devices(devices: u32) -> Room {
+        let twice = devices.saturating_mul(2);
+        Room::group(if twice < LEAST {
+            LEAST
+        } else if twice > MOST {
+            MOST
+        } else {
+            twice
+        })
     }
 
     /// Room for a group of `devices` on a phone or a computer: four
@@ -108,6 +121,17 @@ pub(crate) fn hosted(name: RecordName, bytes: &[u8]) -> Option<Hosted> {
     }
     let Plan { config, .. } = Plan::new(Room::group(LEAST), KeyLocation::InLibrary).ok()?;
     let (suite, full, _) = decode_full_group_state(bytes, &config).ok()?;
+    listed(suite, &full)
+}
+
+/// The group in a copy of it, whose signatures nobody checked here; None when
+/// it does not read.
+pub(crate) fn copied(copy: &[u8]) -> Option<Hosted> {
+    let copy = GroupCopy::read(&mut Reader::new(copy), SUITE).ok()?;
+    listed(copy.cipher_suite, &copy.full_group_state)
+}
+
+fn listed(suite: CipherSuite, full: &FullGroupState<'_>) -> Option<Hosted> {
     let crypto = suite_crypto(suite)?;
     let id = |key: &[u8]| {
         let mut id = [0; 32];

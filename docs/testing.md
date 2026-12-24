@@ -161,6 +161,13 @@ person is asked about one device at a time, and no secret of a code, no digits a
 a message. When it is quiet, every device that is in gets the next copy, and three new ones join,
 each by another way.
 
+A fourth kind is the first one with a group that [moves](bus-owner.md#moving-the-group), up to six times,
+to a member or to a device that was removed and comes in anew, while the former host runs or is off. The person
+takes out devices, gives the move up, uses a recovery key from before or does not sign; the power or
+the disk fails at the write, which leaves all the old records or has all the new ones. When it is quiet, there is
+one host. A device it cannot bring over the changes of the owner key it missed is counted as left behind; every other
+one follows the host, and a former host that follows has no owner key and no copy of the group any more.
+
 `cargo test` makes 40 runs of each kind and those that found a bug before. A longer series:
 
 ```sh
@@ -173,12 +180,14 @@ A failure names its number, prints what happened in the run, and how to repeat i
 CBB_SIM_RUN=1359 cargo test -p cbb-core --test simulation -- --nocapture
 CBB_SIM_MADE=26 cargo test -p cbb-core --test simulation -- --nocapture   # of a new group
 CBB_SIM_JOINED=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices that join
+CBB_SIM_MOVED=30 cargo test -p cbb-core --test simulation -- --nocapture  # of a group that moves
 ```
 
 A run repeated by its number shows each message and the log lines between them as well. A bug it finds
-gets two tests: its shortest form in `core/tests/troubles.rs`, and its number in `FOUND` in
-`core/tests/simulation.rs`. When the simulation learns something new, the numbers mean other runs. Then
-undo each fix for a moment, find the first number that fails without it, and write that one down.
+gets two tests: its shortest form in `core/tests/troubles.rs` or `moving.rs`, and its number in `FOUND`
+or `FOUND_MOVED` in `core/tests/simulation.rs`. When the simulation learns something new, the numbers
+mean other runs. Then undo each fix for a moment, find the first number that fails without it, and write
+that one down.
 
 ## Running tests in parallel
 

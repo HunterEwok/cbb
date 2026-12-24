@@ -15,6 +15,10 @@
 //! What was cut short before that is not in the index, and the next start
 //! removes it.
 //!
+//! All records change in one step ([`Records::replace`]) by a set of files of
+//! its own: the index names the set, and the files of the one before go once
+//! it does.
+//!
 //! A group that is only begun ([`Disk::create`]) has its key in memory alone,
 //! until it stands ([`Disk::stand`]): the next start erases one that does not.
 
@@ -44,6 +48,9 @@ const KEY: &str = "key.json";
 const INDEX: &str = "index";
 const LOCK: &str = "lock";
 const RECORD: &str = ".record";
+/// Before the number of the set in the first line of the index; the first set
+/// has none.
+const SET: &str = "set ";
 /// The version of [`KeyFile`].
 const VERSION: u32 = 1;
 const MODE: u32 = 0o600;
@@ -209,6 +216,12 @@ pub struct Disk {
     folder: PathBuf,
     key: StoreKey,
     names: BTreeSet<String>,
+    /// The set of files the records lie in: a new one each time all of them
+    /// are replaced.
+    set: u32,
+    /// An index that failed may be on the disk all the same: this one is read
+    /// back before the next step.
+    unsure: bool,
     /// What the vault has the key under.
     by: Option<String>,
     /// What the start read, until the bus takes it.
@@ -231,6 +244,23 @@ fn file_name(name: RecordName) -> String {
         RecordName::GroupCopy => "group-copy".into(),
         RecordName::Owner => "owner".into(),
     }
+}
+
+/// How the file of the record `name` is sealed and called in `set`, without
+/// its ending.
+fn in_set(set: u32, name: &str) -> String {
+    if set == 0 { name.into() } else { format!("{set}.{name}") }
+}
+
+/// The set and the names that the text of an index has.
+fn read_index(text: &str) -> Result<(u32, BTreeSet<String>), api::Error> {
+    let mut lines = text.lines().peekable();
+    let set = match lines.next_if(|l| l.starts_with(SET)).map(|l| l.trim_start_matches(SET).parse()) {
+        None => 0,
+        Some(Ok(n)) => n,
+        Some(Err(e)) => return Err(damaged(format!("the set of the index: {e}"))),
+    };
+    Ok((set, lines.map(str::to_owned).collect()))
 }
 
 /// The record `name` of the index is; None for one a later CBB keeps.
@@ -381,19 +411,27 @@ impl Disk {
             return Ok(None);
         }
         let Some((key, by)) = file.key.key(vault)? else { return Ok(None) };
-        let mut disk =
-            Disk { folder, key, names: BTreeSet::new(), by, loaded: None, begun: Arc::default(), _lock: held };
-        let index = disk.sealed(INDEX, &disk.folder.join(INDEX))?;
-        let index = std::str::from_utf8(&index).map_err(|e| damaged(format!("the index: {e}")))?;
-        disk.names = index.lines().map(str::to_owned).collect();
+        let mut disk = Disk::of(folder, key, by, Arc::default(), held);
+        (disk.set, disk.names) = disk.index()?;
         if disk.names.is_empty() {
             // A group that was never there: its first record was cut short.
             erase(&disk.folder, None)?;
             return Ok(None);
         }
         disk.loaded = Some(disk.read_all()?);
-        sweep(&disk.folder, |n| n == INDEX || n.strip_suffix(RECORD).is_some_and(|n| disk.names.contains(n)))?;
+        let files = disk.files();
+        sweep(&disk.folder, |n| n == INDEX || files.contains(n))?;
         Ok(Some(disk))
+    }
+
+    fn of(
+        folder: PathBuf,
+        key: StoreKey,
+        by: Option<String>,
+        begun: Arc<Mutex<Option<Begun>>>,
+        lock: Option<Held>,
+    ) -> Disk {
+        Disk { folder, key, names: BTreeSet::new(), set: 0, unsure: false, by, loaded: None, begun, _lock: lock }
     }
 
     /// An empty folder in `dir` for the records of a device that comes into a
@@ -420,8 +458,8 @@ impl Disk {
         let over = Disk::over(dir);
         write_key(&folder, &How::Erased { over })?;
         let begun = Arc::new(Mutex::new(Some(Begun { how, over })));
-        let disk = Disk { folder, key, names: BTreeSet::new(), by, loaded: None, begun, _lock: held };
-        disk.write_index(&disk.names).map_err(|e| unsaved(e.to_string()))?;
+        let disk = Disk::of(folder, key, by, begun, held);
+        disk.write_index(disk.set, &disk.names).map_err(|e| unsaved(e.to_string()))?;
         Ok(disk)
     }
 
@@ -501,14 +539,53 @@ impl Disk {
         whole::write(&self.folder.join(file), &sealed, MODE).map_err(|e| failed("write", &e))
     }
 
-    fn write_index(&self, names: &BTreeSet<String>) -> Result<(), RecordError> {
+    fn write_index(&self, set: u32, names: &BTreeSet<String>) -> Result<(), RecordError> {
+        let first = if set == 0 { String::new() } else { format!("{SET}{set}\n") };
         let lines: String = names.iter().flat_map(|n| [n, "\n"]).collect();
-        self.write_sealed(INDEX, INDEX, lines.as_bytes())
+        self.write_sealed(INDEX, INDEX, (first + &lines).as_bytes())
+    }
+
+    /// The set and the names of the index on the disk.
+    fn index(&self) -> Result<(u32, BTreeSet<String>), api::Error> {
+        let index = self.sealed(INDEX, &self.folder.join(INDEX))?;
+        read_index(std::str::from_utf8(&index).map_err(|e| damaged(format!("the index: {e}")))?)
+    }
+
+    /// Takes the index that is on the disk after one failed, and has it stay.
+    fn settle(&mut self) -> Result<(), RecordError> {
+        if self.unsure {
+            let (set, names) = self.index().map_err(|_| RecordError { code: 0, doing: "read" })?;
+            self.write_index(set, &names)?;
+            (self.set, self.names, self.unsure) = (set, names, false);
+            self.drop_other_sets();
+        }
+        Ok(())
+    }
+
+    /// Where the record `name` of `set` lies.
+    fn file(set: u32, name: &str) -> String {
+        in_set(set, name) + RECORD
+    }
+
+    fn write_record(&self, set: u32, name: &str, bytes: &[u8]) -> Result<(), RecordError> {
+        self.write_sealed(&in_set(set, name), &Disk::file(set, name), bytes)
+    }
+
+    /// The files of the records in the index.
+    fn files(&self) -> BTreeSet<String> {
+        self.names.iter().map(|n| Disk::file(self.set, n)).collect()
+    }
+
+    /// Removes the files of records that the index does not have. One that
+    /// stays goes at the next start.
+    fn drop_other_sets(&self) {
+        let files = self.files();
+        let _ = sweep(&self.folder, |n| !n.ends_with(RECORD) || files.contains(n));
     }
 
     fn read_all(&self) -> Result<Vec<Stored>, api::Error> {
         let one = |n: &String| {
-            let bytes = self.sealed(n, &self.folder.join(format!("{n}{RECORD}")))?;
+            let bytes = self.sealed(&in_set(self.set, n), &self.folder.join(Disk::file(self.set, n)))?;
             let name = record_name(n).ok_or_else(|| newer(format!("the index names the record {n}")))?;
             Ok((name, bytes))
         };
@@ -611,6 +688,10 @@ impl Records for Shared {
     fn delete(&mut self, name: RecordName) -> Result<(), RecordError> {
         super::lock(&self.0).delete(name)
     }
+
+    fn replace(&mut self, all: &[Stored]) -> Result<(), RecordError> {
+        super::lock(&self.0).replace(all)
+    }
 }
 
 impl Drop for Disk {
@@ -625,6 +706,7 @@ impl Drop for Disk {
 
 impl Records for Disk {
     fn load(&mut self) -> Result<Vec<Stored>, RecordError> {
+        self.settle()?;
         match self.loaded.take() {
             Some(read) => Ok(read),
             None => self.read_all().map_err(|_| RecordError { code: 0, doing: "read" }),
@@ -632,34 +714,56 @@ impl Records for Disk {
     }
 
     fn write(&mut self, name: RecordName, _secret: bool, bytes: &[u8]) -> Result<(), RecordError> {
+        self.settle()?;
         let name = file_name(name);
-        self.write_sealed(&name, &format!("{name}{RECORD}"), bytes)?;
+        self.write_record(self.set, &name, bytes)?;
         if self.names.contains(&name) {
             return Ok(());
         }
         let mut names = self.names.clone();
         names.insert(name);
-        self.write_index(&names)?;
+        self.write_index(self.set, &names)?;
         self.names = names;
         Ok(())
     }
 
     fn delete(&mut self, name: RecordName) -> Result<(), RecordError> {
+        self.settle()?;
         let name = file_name(name);
         if !self.names.contains(&name) {
             return Ok(());
         }
         let mut names = self.names.clone();
         names.remove(&name);
-        self.write_index(&names)?;
+        self.write_index(self.set, &names)?;
         self.names = names;
-        whole::remove(&self.folder.join(format!("{name}{RECORD}"))).map_err(|e| failed("delete", &e))
+        whole::remove(&self.folder.join(Disk::file(self.set, &name))).map_err(|e| failed("delete", &e))
+    }
+
+    fn replace(&mut self, all: &[Stored]) -> Result<(), RecordError> {
+        self.settle()?;
+        let set = self.set.checked_add(1).ok_or(RecordError { code: 0, doing: "replace" })?;
+        let mut names = BTreeSet::new();
+        for (name, bytes) in all {
+            let name = file_name(*name);
+            if let Err(e) = self.write_record(set, &name, bytes) {
+                self.drop_other_sets();
+                return Err(e);
+            }
+            names.insert(name);
+        }
+        self.unsure = true;
+        self.write_index(set, &names)?;
+        (self.set, self.names, self.unsure, self.loaded) = (set, names, false, None);
+        self.drop_other_sets();
+        Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::whole::faults::{self, How as Cut};
     use std::sync::Mutex;
 
     /// A key store of a system: it opens what it wrapped, until it is gone.
@@ -889,7 +993,7 @@ mod tests {
         dir.group();
         let d = dir.open().unwrap().unwrap();
         d.write_sealed("pairs", "pairs.record", b"x").unwrap();
-        d.write_index(&d.names.iter().cloned().chain(["pairs".into()]).collect()).unwrap();
+        d.write_index(0, &d.names.iter().cloned().chain(["pairs".into()]).collect()).unwrap();
         drop(d);
         assert_eq!(dir.code(), "records/newer");
     }
@@ -1006,5 +1110,122 @@ mod tests {
         assert!(d.write(RecordName::Bus { kind: 9, index: 0 }, false, b"x").is_err());
         assert!(d.delete(STATE).is_err());
         assert!(!d.names.contains("9-0") && d.names.contains("4-7"));
+    }
+
+    /// The records of a host in the place of those of [`Dir::group`].
+    fn others() -> Vec<Stored> {
+        let of = |name, bytes: &[u8]| (name, Zeroizing::new(bytes.to_vec()));
+        vec![
+            of(BOOTS, b"boots 9"),
+            of(RecordName::Local, b"secrets"),
+            of(RecordName::GroupCopy, b"the group"),
+            of(RecordName::Owner, b"the keys"),
+        ]
+    }
+
+    fn plain(records: &[Stored]) -> Vec<(RecordName, Vec<u8>)> {
+        let mut all: Vec<_> = records.iter().map(|(n, b)| (*n, b.to_vec())).collect();
+        all.sort();
+        all
+    }
+
+    #[test]
+    fn all_records_are_replaced_at_once_and_again() {
+        let dir = Dir::new("replace");
+        dir.group();
+        let mut d = dir.open().unwrap().unwrap();
+        d.replace(&others()).unwrap();
+        assert_eq!(kept(&mut d), plain(&others()));
+        let files = ["1.2-0.record", "1.group-copy.record", "1.local.record", "1.owner.record", INDEX, KEY, LOCK];
+        assert_eq!(dir.files(), files);
+        // The device goes on in the new files, and after a start.
+        d.write(BOOTS, true, b"boots 10").unwrap();
+        d.write(STATE, false, b"a state").unwrap();
+        d.delete(RecordName::Owner).unwrap();
+        drop(d);
+        let mut d = dir.open().unwrap().unwrap();
+        let mut want = others();
+        want.retain(|(n, _)| *n != RecordName::Owner);
+        want[0].1 = Zeroizing::new(b"boots 10".to_vec());
+        want.push((STATE, Zeroizing::new(b"a state".to_vec())));
+        assert_eq!(kept(&mut d), plain(&want));
+        // A record of one set is none of another.
+        let old = fs::read(dir.at("1.2-0.record")).unwrap();
+        d.replace(&others()).unwrap();
+        drop(d);
+        fs::write(dir.at("2.2-0.record"), old).unwrap();
+        assert_eq!(dir.code(), "records/damaged");
+    }
+
+    /// The power goes, or the disk fails, at every step of the replacing: the
+    /// folder has all the records of before, or all of the new ones.
+    #[test]
+    fn a_replacing_cut_short_gives_all_the_old_records_or_all_the_new_ones() {
+        let dir = Dir::new("replace-cut");
+        for how in [Cut::Dies, Cut::Fails] {
+            let (mut before, mut after) = (0, 0);
+            for step in 0.. {
+                let _ = fs::remove_dir_all(dir.0.join(FOLDER));
+                dir.group();
+                let mut d = dir.open().unwrap().unwrap();
+                let old = kept(&mut d);
+                faults::at(step, how);
+                let done = d.replace(&others());
+                let never = faults::off();
+                let at = format!("step {step} ({how:?}): {done:?}");
+                if how == Cut::Fails {
+                    // The program goes on: it learns what is there, and can write.
+                    let now = kept(&mut d);
+                    assert!(now == old && done.is_err() || now == plain(&others()), "{at}");
+                    d.write(RecordName::Away, true, b"the way").unwrap();
+                    assert_eq!(kept(&mut d).len(), now.len() + 1, "{at}");
+                    d.delete(RecordName::Away).unwrap();
+                    let names = dir.files();
+                    assert_eq!(names.iter().filter(|n| n.ends_with(RECORD)).count(), now.len(), "{at}: {names:?}");
+                }
+                drop(d);
+                let now = kept(&mut dir.open().unwrap_or_else(|e| panic!("{at}: {e:?}")).unwrap());
+                if now == old {
+                    assert!(done.is_err(), "{at}");
+                    before += 1;
+                } else {
+                    assert_eq!(now, plain(&others()), "{at}");
+                    after += 1;
+                }
+                assert_eq!(dir.files().len(), now.len() + 3, "{at}: {:?}", dir.files());
+                if never {
+                    assert!(done.is_ok(), "{at}");
+                    break;
+                }
+            }
+            assert!(before > 100 && after > 1, "{how:?}: {before} times the old ones, {after} times the new ones");
+        }
+    }
+
+    /// A device that is in no group takes one: its records come in one step into
+    /// a group that is only begun, and stay when that one stands.
+    #[test]
+    fn a_begun_group_whose_records_are_replaced_stays_when_it_stands() {
+        let dir = Dir::new("replace-begun");
+        let mut d = Disk::create(&dir.0, &Nothing).unwrap();
+        d.replace(&others()).unwrap();
+        drop(d);
+        assert!(dir.open().unwrap().is_none(), "it did not stand");
+        let mut d = Disk::create(&dir.0, &Nothing).unwrap();
+        d.replace(&others()).unwrap();
+        d.stand().unwrap();
+        drop(d);
+        let mut d = dir.open().unwrap().unwrap();
+        assert_eq!(kept(&mut d), plain(&others()));
+    }
+
+    #[test]
+    fn a_set_that_does_not_read_is_damage() {
+        for text in ["set x\n2-0", "set -1", "set 99999999999"] {
+            assert_eq!(read_index(text).unwrap_err().code, "records/damaged", "{text}");
+        }
+        let names = |n: &[&str]| n.iter().map(|n| (*n).to_owned()).collect();
+        assert_eq!(read_index("set 3\n2-0\naway\n").unwrap(), (3, names(&["2-0", "away"])));
+        assert_eq!(read_index("away\n").unwrap(), (0, names(&["away"])));
     }
 }

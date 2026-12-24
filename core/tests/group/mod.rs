@@ -180,6 +180,8 @@ pub struct Group<'m> {
     /// How far the clock of each device is ahead of `now`.
     pub ahead: [u64; 4],
     pub ids: [DeviceId; 4],
+    /// The device that is the host.
+    pub host: usize,
     pub records: [MemoryRecords; 4],
     pub logs: [Arc<Mutex<Vec<String>>>; 4],
     pub members: [Option<Member<'m>>; 4],
@@ -223,6 +225,7 @@ impl<'m> Group<'m> {
             now: 1_000,
             ahead: [0; 4],
             ids,
+            host: HOST,
             records,
             logs: Default::default(),
             members: Default::default(),
@@ -398,7 +401,7 @@ impl<'m> Group<'m> {
     /// the host is off for the others, and approves the same group again in
     /// each epoch.
     pub fn change_owner_key(&mut self, times: u16) {
-        self.stop(HOST);
+        self.stop(self.host);
         self.settle();
         let epoch = EPOCH + times;
         self.owner(Change::Keys(epoch)).unwrap();
@@ -407,7 +410,7 @@ impl<'m> Group<'m> {
     /// The group owner changes the group on the host, which is off. False
     /// when the power went before it was done.
     pub fn owner(&mut self, change: Change) -> Result<bool, String> {
-        self.desk.change(&self.records[HOST], self.now + self.ahead[HOST], change)
+        self.desk.change(&self.records[self.host], self.now + self.ahead[self.host], change)
     }
 
     /// The person removes a device on the host, which is on and has an epoch
@@ -419,31 +422,33 @@ impl<'m> Group<'m> {
 
     /// The owner key of the present epoch.
     pub fn hand(&mut self, refuses: bool) -> Hand {
-        Hand::of(self.member(HOST).standing().group.0, refuses)
+        Hand::of(self.member(self.host).standing().group.0, refuses)
     }
 
     /// The same as [`Group::remove`] with this key.
     pub fn remove_by(&mut self, owner: Hand, device: usize) -> Result<(), Error> {
-        let (now, device) = (self.now + self.ahead[HOST], self.ids[device]);
-        self.member(HOST).remove(now, Box::new(owner), device)
+        let (now, device) = (self.now + self.ahead[self.host], self.ids[device]);
+        self.member(self.host).remove(now, Box::new(owner), device)
     }
 
     /// The person closes the group on the host, which is on.
     pub fn close(&mut self, closure: &[u8]) -> Result<(), Error> {
-        let now = self.now + self.ahead[HOST];
-        self.member(HOST).close(now, closure)
+        let now = self.now + self.ahead[self.host];
+        self.member(self.host).close(now, closure)
     }
 
     /// Whether the group in force on the host, which is on, has `device`.
     pub fn listed(&mut self, device: usize) -> bool {
         let id = self.ids[device];
-        self.member(HOST).devices().iter().any(|d| d.peer.id == id)
+        self.member(self.host).devices().iter().any(|d| d.peer.id == id)
     }
 
     /// Somebody on the network gives `message` to a device.
     pub fn give(&mut self, device: usize, message: &[u8]) {
         let nobody = DeviceId([9; 32]);
-        self.net.join(nobody).send(To::Device(self.ids[device], None), message).unwrap();
+        let mut way = self.net.join(nobody);
+        self.net.set(nobody, true);
+        way.send(To::Device(self.ids[device], None), message).unwrap();
         self.net.set(nobody, false);
     }
 

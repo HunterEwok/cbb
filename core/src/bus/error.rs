@@ -16,6 +16,7 @@ use cpb::device::log::LogRecord;
 use cpb::device::names::StopReason;
 use cpb::status::{ErrorClass, Status};
 
+use crate::bus::moving::Refused;
 use crate::bus::records::{RecordError, RecordName};
 
 /// What an error lets the caller do.
@@ -76,6 +77,14 @@ pub enum Error {
     /// and this device could not save all of it: for this reason. It goes on
     /// with that change by itself.
     Unfinished(Box<Error>),
+    /// This device does not take the group with the recovery key, and nothing
+    /// changed.
+    NotMoved {
+        /// Why.
+        why: Refused,
+        /// The check that failed; empty when there is no more to say.
+        cause: String,
+    },
     /// A change of the group's settings that a rule forbids.
     Rule {
         /// Its code.
@@ -128,6 +137,7 @@ impl Error {
             Error::Unsaved => "clip/names".into(),
             Error::Unsigned => "group/unsigned".into(),
             Error::Unfinished(_) => "group/unfinished".into(),
+            Error::NotMoved { why, .. } => why.code().into(),
             Error::Rule { code, .. } => (*code).into(),
         }
     }
@@ -141,9 +151,12 @@ impl Error {
                 ErrorClass::NeedsPerson => Kind::Refused,
                 ErrorClass::Unrecoverable => Kind::Bug,
             },
-            Error::Stopped(_) | Error::TooLong { .. } | Error::Unsaved | Error::Unsigned | Error::Rule { .. } => {
-                Kind::Refused
-            }
+            Error::Stopped(_)
+            | Error::TooLong { .. }
+            | Error::Unsaved
+            | Error::Unsigned
+            | Error::NotMoved { .. }
+            | Error::Rule { .. } => Kind::Refused,
             Error::Record { .. }
             | Error::Random(_)
             | Error::Away
@@ -170,6 +183,7 @@ impl Error {
             Error::Unsaved => "Files with these names cannot be sent.".into(),
             Error::Unsigned => "The change of the group was not confirmed.".into(),
             Error::Unfinished(_) => "The change is not saved yet. CBB will finish it by itself.".into(),
+            Error::NotMoved { why, .. } => why.message().into(),
             Error::Rule { message, .. } => (*message).into(),
         }
     }
@@ -192,6 +206,7 @@ impl Error {
             Error::Unsaved => "the list breaks the rules of a manifest (docs/bus.md, \"Images and files\")".into(),
             Error::Unsigned => "the owner key gave no signature that holds".into(),
             Error::Unfinished(e) => format!("the change waits for its record; {}: {}", e.code(), e.details()),
+            Error::NotMoved { cause, .. } => format!("move the group: {cause}"),
             Error::Rule { .. } => "a rule of the group's settings (docs/bus-group.md)".into(),
         }
     }

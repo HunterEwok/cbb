@@ -10,10 +10,14 @@
 //! starts from older records looks to the group like a copied key, and
 //! stops (docs/bus.md).
 
+use alloc::collections::BTreeMap;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::fmt;
 
 use zeroize::Zeroizing;
+
+use crate::sync::Mutex;
 
 /// The name of a record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -96,6 +100,50 @@ pub trait Records: Send {
 
     /// Deletes a record; one that is not there is no error.
     fn delete(&mut self, name: RecordName) -> Result<(), RecordError>;
+
+    /// Puts `all` in the place of every record there is, in one step: whatever
+    /// fails and whenever the power goes, the device has all the records of
+    /// before or all of these. After an error [`Records::load`] says which.
+    /// Each of these is sealed as a secret one.
+    fn replace(&mut self, all: &[Stored]) -> Result<(), RecordError>;
+}
+
+/// The records of a core that works aside: they are in memory alone and go
+/// with it. Every clone holds the same ones.
+#[derive(Clone, Default)]
+pub(crate) struct Aside(Arc<Mutex<BTreeMap<RecordName, Zeroizing<Vec<u8>>>>>);
+
+impl Aside {
+    /// These records.
+    pub(crate) fn of(records: &[Stored]) -> Aside {
+        Aside(Arc::new(Mutex::new(records.iter().cloned().collect())))
+    }
+
+    /// What there is now, by name.
+    pub(crate) fn all(&self) -> Vec<Stored> {
+        self.0.lock().iter().map(|(name, bytes)| (*name, bytes.clone())).collect()
+    }
+}
+
+impl Records for Aside {
+    fn load(&mut self) -> Result<Vec<Stored>, RecordError> {
+        Ok(self.all())
+    }
+
+    fn write(&mut self, name: RecordName, _: bool, bytes: &[u8]) -> Result<(), RecordError> {
+        self.0.lock().insert(name, Zeroizing::new(bytes.to_vec()));
+        Ok(())
+    }
+
+    fn delete(&mut self, name: RecordName) -> Result<(), RecordError> {
+        self.0.lock().remove(&name);
+        Ok(())
+    }
+
+    fn replace(&mut self, all: &[Stored]) -> Result<(), RecordError> {
+        *self.0.lock() = all.iter().cloned().collect();
+        Ok(())
+    }
 }
 
 #[cfg(feature = "std")]
@@ -206,6 +254,11 @@ mod in_memory {
             self.state().cut = Some(Cut { after, kept, tell: Box::new(tell) });
         }
 
+        /// Whether the change of [`MemoryRecords::cut`] is still to come.
+        pub fn cuts(&self) -> bool {
+            self.state().cut.is_some()
+        }
+
         /// Whether the power went.
         pub fn dark(&self) -> bool {
             self.state().dark
@@ -233,8 +286,10 @@ mod in_memory {
             let mut s = self.state();
             let (made, told) = s.change("write");
             if made && s.loses != Some(name) {
-                let kept = if secret { &mut s.secret } else { &mut s.open };
+                let State { open, secret: sealed, .. } = &mut *s;
+                let (kept, other) = if secret { (sealed, open) } else { (open, sealed) };
                 kept.insert(name, Zeroizing::new(bytes.to_vec()));
+                other.remove(&name);
             }
             told
         }
@@ -245,6 +300,17 @@ mod in_memory {
             if made {
                 s.open.remove(&name);
                 s.secret.remove(&name);
+            }
+            told
+        }
+
+        fn replace(&mut self, all: &[Stored]) -> Result<(), RecordError> {
+            let mut s = self.state();
+            let (made, told) = s.change("replace");
+            if made {
+                let lost = s.loses;
+                s.open.clear();
+                s.secret = all.iter().filter(|(name, _)| lost != Some(*name)).cloned().collect();
             }
             told
         }

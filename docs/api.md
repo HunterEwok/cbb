@@ -126,7 +126,7 @@ what this device can do.
 | Code | When |
 |---|---|
 | `group/none` | The operation is about a group, and this device is in none. |
-| `bus/not_built` | CBB cannot do it yet: renaming and moving the group. `details` names the function of the bus it will call. |
+| `bus/not_built` | CBB cannot do it yet: renaming a device and moving the group. `details` says why. |
 | `group/unfinished` | The owner's change of the group is signed, and a record of it is not written yet: the host goes on by itself. |
 | `group/root_leaves` | `group.leave` without `close` on the host while other devices are in the group: `details` names them, one a line. Also with `without_closing`, unless the engine finds the [key for closing gone](bus-group.md#when-the-key-for-closing-is-gone). |
 | `group/closed` | A change of a group that is [closed](bus-group.md#closing-the-group). |

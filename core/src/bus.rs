@@ -26,7 +26,8 @@
 //! - [`command`] is what one device tells another to do;
 //! - [`member`] puts them together: one device of the group;
 //! - [`group`] makes and changes the group, and is the one place that says
-//!   what CBB cannot do yet.
+//!   what CBB cannot do yet;
+//! - [`moving`] makes another device the host with the recovery key.
 //!
 //! Every error of the bus reaches the caller with its code and its cause
 //! ([`error`]).
@@ -43,6 +44,7 @@ pub mod local;
 pub mod member;
 pub mod memory;
 pub mod message;
+pub mod moving;
 pub mod node;
 pub mod owner;
 pub mod recognition;

@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Making and changing a group. CBB makes one; every other call here has the
-//! form its callers keep and answers the error `bus/not_built`, whose cause
-//! names the function of the bus it will call, and changes nothing. This
-//! module is the only place that knows it: a call CBB has learned loses its
-//! [`Missing`] and gets its body here (docs/bus-owner.md, "Not built").
+//! Making and changing a group; another device takes it over in
+//! [`crate::bus::moving`]. What CBB cannot do yet answers the error
+//! `bus/not_built` with the cause, and changes nothing. This module is the
+//! only place that knows it: a call CBB has learned loses its [`Missing`]
+//! (docs/bus-owner.md, "Not built").
 
 use alloc::boxed::Box;
-use alloc::format;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -38,7 +37,8 @@ use crate::sheet::yubikey::TAG_LEN;
 pub enum Missing {
     /// The group owner cannot give a device another name.
     Rename,
-    /// The group cannot go to another host with the recovery key.
+    /// The core moves a group to another host with the recovery key
+    /// ([`crate::bus::moving`]); the service and the apps do not yet.
     Move,
 }
 
@@ -46,23 +46,13 @@ impl Missing {
     /// All of them.
     pub const ALL: [Missing; 2] = [Missing::Rename, Missing::Move];
 
-    /// What was asked for, and the function of the bus it will call; None
-    /// where the bus has none.
-    fn words(self) -> (&'static str, Option<&'static str>) {
-        match self {
-            Missing::Rename => ("rename a device", None),
-            Missing::Move => ("move the group to this device", Some("cpb_core_take_group_copy")),
-        }
-    }
-
-    /// The error a caller gets.
+    /// The error a caller gets: what was asked for, and why it is not there.
     pub fn error(self) -> Error {
-        let (doing, function) = self.words();
-        let cause = match function {
-            Some(f) => format!("CBB does not call {f} yet"),
-            None => "the bus has no function for it".into(),
+        let (doing, cause) = match self {
+            Missing::Rename => ("rename a device", "the bus has no function for it"),
+            Missing::Move => ("move the group to this device", "the core has it, the service and the apps do not yet"),
         };
-        Error::Bus { doing, status: Status::NotBuilt, cause }
+        Error::Bus { doing, status: Status::NotBuilt, cause: cause.into() }
     }
 }
 
@@ -77,6 +67,14 @@ pub struct Recovery {
 }
 
 impl Recovery {
+    /// A new recovery key, and the key it opens.
+    pub fn random() -> Result<(Recovery, OwnerKey), Error> {
+        let key = OwnerKey::random()?;
+        let seed = key.seed().ok_or(Error::Broken("group/recovery"))?;
+        let mark = mark(key.public_key())?;
+        Ok((Recovery { seed, mark }, key))
+    }
+
     /// How a YubiKey names the group whose recovery key it holds: the first
     /// half of [`Recovery::mark`] in hex. Phones and computers find each
     /// other's key by it.
@@ -128,30 +126,26 @@ pub enum Came<'a> {
 /// key. The caller drops its records, also after a power cut, unless the
 /// person got the key.
 pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str) -> Result<Made, Error> {
-    let recovery = OwnerKey::random()?;
-    let seed = recovery.seed().ok_or(Error::Broken("group/recovery"))?;
-    let (this, next) = (owner.public_key().to_vec(), recovery.public_key().to_vec());
-    let mark = mark(&next)?;
-    let again = OwnerKey::of(recovery.private(), &next).ok_or(Error::Broken("group/recovery"))?;
+    let (recovery, key) = Recovery::random()?;
+    let (this, next) = (owner.public_key().to_vec(), key.public_key().to_vec());
+    let mut keys: Vec<Box<dyn Signer>> = vec![owner, Box::new(key)];
 
     let mut memory = parts.memory(Room::of(&[]))?;
     let mut node = Node::fresh(&mut memory, parts, &[])?;
-    node.owner_does(now, vec![Box::new(recovery)], "create the group", |bus| {
-        bus.create_group(SUITE.value().into(), &this, &next)
-    })?;
-    node.owner_does(now, vec![owner], "approve the new group", |bus| {
+    node.owner_does(now, &mut keys, "create the group", |bus| bus.create_group(SUITE.value().into(), &this, &next))?;
+    node.owner_does(now, &mut keys, "approve the new group", |bus| {
         bus.draft_begin()?;
         bus.draft_add_member(None, name.as_bytes())?;
         bus.draft_set_session_lifetime(SESSION)?;
         bus.draft_set_group_name(NAME)?;
         bus.approve_draft(now)
     })?;
-    node.owner_does(now, vec![Box::new(again)], "sign the closure", |bus| bus.sign_group_closure(&next))?;
+    node.owner_does(now, &mut keys, "sign the closure", |bus| bus.sign_group_closure(&next))?;
     let closure = node.made().ok_or(Error::Broken("group/closure"))?;
     if node.hosted().is_none() {
         return Err(Error::Broken("group/state"));
     }
-    Ok(Made { recovery: Recovery { seed, mark }, closure })
+    Ok(Made { recovery, closure })
 }
 
 /// The mark of the recovery key `public` ([`Recovery::mark`]).
@@ -175,19 +169,6 @@ impl Sink for Bytes {
         self.0.extend_from_slice(bytes);
         Ok(())
     }
-}
-
-/// Moves the group of `copy`, the copy of the group its host gave out, to
-/// this device: it becomes the host under the new key `owner`, and the
-/// devices of `without` leave. The answer is the new recovery key.
-pub fn move_here(
-    _parts: &mut Parts,
-    _owner: &mut dyn Signer,
-    _copy: &[u8],
-    _recovery: &Recovery,
-    _without: &[DeviceId],
-) -> Result<Recovery, Error> {
-    Err(Missing::Move.error())
 }
 
 /// What the group owner does on the host.
@@ -249,7 +230,7 @@ impl Member<'_> {
             let Some(number) = self.node.request_of(device) else {
                 return Err(Error::Rule { code: "join/gone", message: "The device no longer asks to join." });
             };
-            let done = self.node.owner_does(now, vec![owner], "admit a device", |bus| {
+            let done = self.node.owner_does(now, &mut vec![owner], "admit a device", |bus| {
                 bus.draft_begin()?;
                 let line = bus.draft_add_member(Some(&number), name.as_bytes())?;
                 bus.draft_set_permissions(line, 0, line, true)?;
@@ -314,7 +295,7 @@ impl Member<'_> {
         if let Some(e) = late.take_if(|_| self.node.cleans_up()) {
             return Err(e);
         }
-        let done = self.node.owner_does(now, vec![owner], "remove a device", |bus| {
+        let done = self.node.owner_does(now, &mut vec![owner], "remove a device", |bus| {
             bus.draft_begin()?;
             bus.draft_remove_member(&device.0)?;
             bus.approve_draft(now)
@@ -399,7 +380,7 @@ mod tests {
             let mut other = Node::fresh(&mut memory, parts, &[]).unwrap();
             let mut tried = None;
             other
-                .owner_does(1, Vec::new(), "take the copy", |bus| {
+                .owner_does(1, &mut Vec::new(), "take the copy", |bus| {
                     tried = Some(bus.take_group_copy(1, length, 0, copy, &key));
                     Ok(())
                 })

@@ -206,7 +206,8 @@ pub struct Recognition {
     /// The local secret, and the one before while it is taken.
     current: Option<Keys>,
     before: Option<Keys>,
-    /// The return key of this device; the host has none.
+    /// The return key of this device. That of the host is of its own return
+    /// secret, which only the host after it has too.
     own: Option<Keys>,
     /// On the host the return keys of the devices that are not up to date:
     /// after a move of the host one for each host they may still know.
@@ -298,9 +299,10 @@ impl Recognition {
     }
 
     /// What this device sends first over a connection it made; `returns` is
-    /// the device whose third mark the host found, and which of its keys fits.
+    /// the device whose third mark the host found, and which of its keys fits:
+    /// that key goes before the one of this device.
     pub fn dial(&self, exported: &Exported, returns: Option<(DeviceId, usize)>) -> [u8; DIAL] {
-        let returns = self.own.as_ref().or_else(|| returns.and_then(|(d, at)| self.key(d, at)));
+        let returns = returns.and_then(|(d, at)| self.key(d, at)).or(self.own.as_ref());
         let mut all = [0u8; DIAL];
         let (parts, _) = all.as_chunks_mut::<PROOF>();
         for (part, keys) in parts.iter_mut().zip([self.current.as_ref(), self.before.as_ref(), returns]) {

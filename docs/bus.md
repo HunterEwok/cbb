@@ -73,7 +73,7 @@ the state folder of the service or the folder of the app.
 | File | Holds |
 |---|---|
 | `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record`, `away.record`, `owner.record`, `group-copy.record` | One record each. |
-| `index` | The names of the records there are. |
+| `index` | The names of the records there are, and the number of their set. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |
 
@@ -91,6 +91,9 @@ the state folder of the service or the folder of the app.
 - **A write** goes to a new file, which is synced and takes the place of the old one; then the folder
   is synced. Only then the bus hears that the record is kept. After a power cut the folder has the
   old record or the new one.
+- **All records at once** change when the group [moves here](bus-owner.md#moving-the-group). The new
+  ones go to a set of files of their own, `SET.NAME.record`; the new index names that set, and only
+  then the files of the old one go. The number of the set is sealed with each record.
 - **One program** opens the folder. A second one would look to the group like a copied key.
 - **A folder that does not open whole** opens not at all, and its files stay as they are. The device
   is in its group still and answers everything about it with the error; the service and the app go on.

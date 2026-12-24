@@ -11,7 +11,7 @@ mod sim;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use sim::{Done, Failure, Joined, Life, joined, made, run};
+use sim::{Done, Failure, Joined, Life, joined, made, moved, run};
 
 /// The runs of an ordinary `cargo test`.
 const RUNS: u64 = 40;
@@ -26,6 +26,12 @@ const FOUND: [(u64, &str); 8] = [
     (46, "a device left behind that said it was well"),
     (74, "the news of a new epoch lost"),
     (465, "a busy loop on a host with a full disk"),
+];
+
+/// The same of a group that moves.
+const FOUND_MOVED: [(u64, &str); 2] = [
+    (128, "the word that brings a device to the new host lost"),
+    (1116, "the closure lost on the way from a host whose device key is outside"),
 ];
 
 fn number(name: &str) -> Option<u64> {
@@ -65,6 +71,15 @@ fn numbers() -> Vec<u64> {
     (first..first + number("CBB_SIM_RUNS").unwrap_or(RUNS)).collect()
 }
 
+/// The same, and in an ordinary `cargo test` those that `found` a bug.
+fn numbers_and(found: &[(u64, &str)]) -> Vec<u64> {
+    let mut numbers = numbers();
+    if number("CBB_SIM_FIRST").or(number("CBB_SIM_RUNS")).is_none() {
+        numbers.extend(found.iter().map(|(n, _)| *n).filter(|n| *n > RUNS));
+    }
+    numbers
+}
+
 /// Whatever happens to the devices, the network, the disks and the owner's
 /// work, once it is quiet the group is as its owner left it.
 #[test]
@@ -73,10 +88,7 @@ fn a_group_in_any_trouble_ends_as_its_owner_left_it() {
         println!("run {n}: {:?}", runs(&[n], |n| run(n, true)));
         return;
     }
-    let mut numbers = numbers();
-    if number("CBB_SIM_FIRST").or(number("CBB_SIM_RUNS")).is_none() {
-        numbers.extend(FOUND.iter().map(|(n, _)| *n).filter(|n| *n > RUNS));
-    }
+    let numbers = numbers_and(&FOUND);
     let done = runs(&numbers, |n| run(n, false));
     let sum = |of: fn(&Done) -> usize| done.iter().map(of).sum::<usize>();
     println!(
@@ -91,6 +103,34 @@ fn a_group_in_any_trouble_ends_as_its_owner_left_it() {
         sum(|d| d.closed),
         sum(|d| d.behind),
         sum(|d| d.lost_signatures),
+        sum(|d| d.met_late),
+        sum(|d| d.defects),
+    );
+}
+
+/// The same while other devices take the group with the recovery key: it has
+/// one host, the last one, and the one before is a member.
+#[test]
+fn a_group_that_moves_in_any_trouble_has_one_host() {
+    if let Some(n) = number("CBB_SIM_MOVED") {
+        println!("run {n}: {:?}", runs(&[n], |n| moved(n, true)));
+        return;
+    }
+    let numbers = numbers_and(&FOUND_MOVED);
+    let done = runs(&numbers, |n| moved(n, false));
+    let sum = |of: fn(&Done) -> usize| done.iter().map(of).sum::<usize>();
+    println!(
+        "{} groups that move: {} moves, {} times it stayed, {} messages, {} power cuts, {} devices removed, \
+         {} groups closed, {} devices left behind, {} times devices that met in their next session, \
+         {} times a device that the bus stopped without a session",
+        numbers.len(),
+        sum(|d| d.moves),
+        sum(|d| d.stays),
+        sum(|d| d.messages),
+        sum(|d| d.cuts),
+        sum(|d| d.removed),
+        sum(|d| d.closed),
+        sum(|d| d.behind),
         sum(|d| d.met_late),
         sum(|d| d.defects),
     );
@@ -153,6 +193,8 @@ fn a_number_repeats_its_run() {
     for n in [1, 2, 3] {
         let [a, b] = [0; 2].map(|_| run(n, false).unwrap_or_else(|f| panic!("{f}")));
         assert_eq!(a, b, "run {n}");
+        let [a, b] = [0; 2].map(|_| moved(n, false).unwrap_or_else(|f| panic!("{f}")));
+        assert_eq!(a, b, "run {n} of a group that moves");
         let [a, b] = [0; 2].map(|_| made(n).unwrap_or_else(|f| panic!("{f}")));
         assert_eq!(a, b, "run {n} of a new group");
         let [a, b] = [0; 2].map(|_| joined(n, false).unwrap_or_else(|f| panic!("{f}")));

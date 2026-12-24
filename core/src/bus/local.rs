@@ -116,7 +116,8 @@ pub struct Local {
     shared: Shared,
     current: Option<(Number, Secret)>,
     before: Option<Before>,
-    /// The return key of this device, from the host.
+    /// The return key of this device, from the host. The host has one of its
+    /// own return secret: the host after it finds it by that.
     own: Option<Secret>,
     /// The return secret of this host, and those of the hosts before it that
     /// a device may still know.
@@ -147,10 +148,18 @@ pub fn first(m: &LocalSecret) -> Zeroizing<Vec<u8>> {
     encode(Some((m.number, &m.secret)), None, Some(&m.return_key), &[], None)
 }
 
-/// The record of a new host with the return secrets the copy of the group
-/// holds, the newest first.
-pub fn inherited(returns: &[Secret]) -> Zeroizing<Vec<u8>> {
-    encode(None, None, None, returns, None)
+/// The return secrets in the record of a host, the newest first.
+pub fn returns(kept: Option<&[u8]>) -> Result<Vec<Secret>, Error> {
+    Ok(Local::restore(kept, None)?.returns)
+}
+
+/// The record of a device that becomes the host after another one: what it
+/// `kept` as a member, if it was one, and the return secrets of the host
+/// before it, the newest first.
+pub fn inherited(kept: Option<&[u8]>, returns: &[Secret]) -> Result<Zeroizing<Vec<u8>>, Error> {
+    let local = Local::restore(kept, None)?;
+    let current = local.current.as_ref().map(|(n, s)| (*n, s));
+    Ok(encode(current, local.before.as_ref(), local.own.as_ref(), returns, local.met))
 }
 
 const VERSION: u64 = 1;
@@ -351,14 +360,15 @@ impl Local {
         self.keep(records)
     }
 
-    /// This device is the host of the group, in the group state `state` with
-    /// the other devices `devices`. A new secret is made when one of them
+    /// This device, `me`, is the host of the group, in the group state `state`
+    /// with the other devices `devices`. A new secret is made when one of them
     /// left, when the owner key changed, and when it is the host for the
     /// first time; so it is when a power cut left open whether one was made.
     /// True when this device recognizes by others now.
     pub fn hosts(
         &mut self,
         t: Time,
+        me: DeviceId,
         state: (u16, u32),
         devices: &[DeviceId],
         records: &mut dyn Records,
@@ -381,11 +391,11 @@ impl Local {
             let next = number.map_or(0, |n| n.count.saturating_add(1));
             let (secret, first) = (random()?, random()?);
             let back = self.turn(t, Number { epoch: state.0, count: next }, secret);
-            self.own = None;
             if is_new {
                 self.returns.insert(0, first);
                 self.returns.truncate(MAX_RETURNS);
             }
+            self.own = self.returns.first().map(|r| return_key(r, me));
             if let Err(e) = self.keep(records) {
                 back(self);
                 return Err(e);

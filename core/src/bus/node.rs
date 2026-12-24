@@ -38,6 +38,7 @@ use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
 use crate::bus::joining::Step;
 use crate::bus::memory::{Hosted, KEPT_EPOCHS, Memory, Plan, Room, SUITE, hosted};
+use crate::bus::moving::refused;
 use crate::bus::recognition::Shared;
 use crate::bus::records::{RecordName, Records};
 use crate::bus::transport::{Address, Path, To, Transport, announces};
@@ -272,6 +273,9 @@ pub struct Peer {
 /// The messages of the bus itself that a device may not have.
 #[derive(Default)]
 struct Kept {
+    /// What brings the device into the group state of this host. It goes
+    /// before the answer, which the device takes only then.
+    line: Option<Vec<u8>>,
     /// Its answer to the session of the device.
     answer: Option<Vec<u8>>,
     /// What came after it, mostly packets under the keys it made.
@@ -509,21 +513,21 @@ impl<'m> Node<'m> {
     }
 
     /// Does what the group owner decided: `change` calls the bus, which asks
-    /// `owners` for its signatures. They end with this call, so a key signs
-    /// in [`Signer::begin`]. An error leaves the group as it was, unless the
+    /// `owners` for its signatures. It is over with this call, so a key signs in
+    /// [`Signer::begin`]. An error leaves the group as it was, unless the
     /// power or the disk failed after the change was approved: then the next
     /// start goes on with it.
     pub(crate) fn owner_does(
         &mut self,
         now: u64,
-        owners: Vec<Box<dyn Signer>>,
+        owners: &mut Vec<Box<dyn Signer>>,
         doing: &'static str,
         change: impl FnOnce(&mut Core<'_>) -> Result<(), Status>,
     ) -> Result<(), Error> {
-        (self.owners, self.unsigned) = (owners, false);
+        (self.owners, self.unsigned) = (core::mem::take(owners), false);
         let done = change(&mut self.core);
         let mut done = self.check(doing, done).and_then(|()| self.pump(now));
-        self.owners.clear();
+        *owners = core::mem::take(&mut self.owners);
         // The bus takes no other change while it waits for a signature.
         while let Some(request) = self.asked.pop() {
             done = done.and_then(|()| self.unsigned(request)).and_then(|()| self.pump(now));
@@ -540,6 +544,16 @@ impl<'m> Node<'m> {
             return Ok(());
         }
         self.finish_left(now)?;
+        self.pump(now)?;
+        self.record_error.take().map_or(Ok(()), Err)
+    }
+
+    /// Gives the bus the copy of a group that this device is to host, with
+    /// `key`, the public recovery key.
+    pub(crate) fn take_copy(&mut self, now: u64, copy: &[u8], key: &[u8]) -> Result<(), Error> {
+        let length = u64::try_from(copy.len()).unwrap_or(u64::MAX);
+        let taken = self.core.take_group_copy(now, length, 0, copy, key);
+        taken.map_err(|s| refused(s, self.core.last_error()))?;
         self.pump(now)?;
         self.record_error.take().map_or(Ok(()), Err)
     }
@@ -665,9 +679,9 @@ impl<'m> Node<'m> {
     /// bus takes each of them once, however often it comes.
     pub fn repeat(&mut self, device: DeviceId) {
         let kept = self.kept.get(&device);
-        let answer = kept.and_then(|k| k.answer.as_ref());
+        let first = kept.into_iter().flat_map(|k| k.line.iter().chain(&k.answer));
         let rest = kept.into_iter().flat_map(|k| &k.rest);
-        for m in self.announced.iter().map(|(_, m)| m).chain(answer).chain(rest) {
+        for m in self.announced.iter().map(|(_, m)| m).chain(first).chain(rest) {
             // The next repetition is the answer to a failure.
             let _ = self.parts.transport.send(To::Device(device, None), m);
         }
@@ -706,14 +720,21 @@ impl<'m> Node<'m> {
             {
                 let kept = self.kept.entry(d).or_default();
                 // Another answer makes other keys; the packets go with them.
+                // What is in the clear may come before the answer, which
+                // waits for a key outside the bus.
                 if kept.answer.as_deref() != Some(message) {
-                    *kept = Kept { answer: Some(message.to_owned()), rest: VecDeque::new() };
+                    kept.answer = Some(message.to_owned());
+                    kept.rest.retain(|m| m.get(2) != Some(&MessageKind::Packet.value()));
                 }
+            }
+            To::Device(d, _) if is(MessageKind::HostLine) => {
+                self.kept.entry(d).or_default().line = Some(message.to_owned());
             }
             // What the layer above sends it repeats itself.
             To::Device(..) if is(MessageKind::Packet) && self.fed => {}
             To::Device(d, _) => {
                 let rest = &mut self.kept.entry(d).or_default().rest;
+                rest.retain(|m| m != message);
                 if rest.len() >= MAX_KEPT {
                     rest.pop_front();
                 }

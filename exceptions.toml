@@ -717,6 +717,13 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/src/bus/moving.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument of Offer::take is of another kind, and it has one caller"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/src/bus/recognition.rs"
 what = "clippy::expect_used"
 count = 2
@@ -811,6 +818,13 @@ review = 2027-06-01
 [[exception]]
 kind = "rust-allow"
 file = "core/tests/content.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/moving.rs"
 what = "dead_code"
 reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
 review = 2027-06-01
