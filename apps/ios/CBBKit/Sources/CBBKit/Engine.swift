@@ -59,7 +59,9 @@ public final class Engine: @unchecked Sendable {
         // The engine may call the host for the rest of the process.
         let ctx = Unmanaged.passRetained(Box(host)).toOpaque()
         var h = cbb_host(ctx: ctx, event: engineEvent, log: engineLog, transmit: engineTransmit,
-                         owner: host is OwnerHost ? engineOwner : nil)
+                         owner: nil)
+        // Xcode takes a C function only by its name, not out of a condition.
+        if host is OwnerHost { h.owner = engineOwner }
         let bytes = try config.serializedData()
         var answer: UnsafeMutablePointer<UInt8>?
         var count = 0
