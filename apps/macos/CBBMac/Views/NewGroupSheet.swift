@@ -6,14 +6,16 @@ import CBBAPI
 import CBBModel
 import SwiftUI
 
-/// The recovery sheet of a group made here (MacModel.createGroup): its four
-/// lines and its QR code, shown only this once, to print or save as a PDF.
-/// The group runs once the user says the sheet is kept (MacModel.sheetKept).
+/// The recovery sheet of a group being made here (MacModel.createGroup): its
+/// four lines and its QR code, shown only this once, to print or save as a
+/// PDF. The group is made once the user says the sheet is kept, or leaves
+/// without it after a warning (MacModel.sheetKept).
 struct NewGroupSheet: View {
     let sheet: MacModel.NewSheet
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
     @State private var askingDone = false
+    @State private var askingUnsaved = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
@@ -26,19 +28,33 @@ struct NewGroupSheet: View {
             Text("Print this sheet or save it as a PDF now. It shows only this once.")
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
+            // What went wrong when the group could not be made.
+            if let message = model.message {
+                Text(verbatim: message)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Button { print() } label: { Label { Text("Print") } icon: { Image(systemName: "printer") } }
                 Spacer()
+                Button { askingUnsaved = true } label: { Text("Leave without saving") }
                 Button { askingDone = true } label: { Text("I kept it") }.keyboardShortcut(.defaultAction)
             }
+            .disabled(model.busy)
         }
         .padding(Tokens.spacingLarge)
         .frame(width: 480)
         .background(AppBackground())
         .interactiveDismissDisabled()
         .alert(Text("Did you keep the sheet?"), isPresented: $askingDone) {
-            Button { Task { await model.sheetKept() } } label: { Text("I kept it") }
+            Button { Task { await model.sheetKept(true) } } label: { Text("I kept it") }
             Button(role: .cancel) {} label: { Text("Back") }
+        }
+        .alert(Text("Leave without saving the recovery key?"), isPresented: $askingUnsaved) {
+            Button(role: .destructive) { Task { await model.sheetKept(false) } } label: { Text("Leave without saving") }
+            Button(role: .cancel) {} label: { Text("Back") }
+        } message: {
+            Text("Without it, losing this device means making a new group and joining every device to it again.")
         }
     }
 

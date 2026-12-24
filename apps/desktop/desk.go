@@ -626,6 +626,8 @@ func (d *Desk) engineText(details string) string {
 		return d.T("CBB cannot do this yet.")
 	case "clip/too_long":
 		return d.T("This text is too long.")
+	case "process/unknown":
+		return d.T("This was not finished. Start it again.")
 	case "records/newer":
 		return d.T("A newer version of CBB saved this group. Update CBB on this device.")
 	case "records/key_lost":
@@ -650,15 +652,15 @@ func (d *Desk) summary(err error) (string, string) {
 	case errors.As(err, &dial):
 		return d.T("The CBB service is not running on this computer."), fmt.Sprint(dial.Err)
 	case errors.As(err, &req):
-		// The service answers in English: a text the window's catalog has
-		// shows translated, any other as the window's own general text,
-		// with the service's English in the details (docs/api.md, "Errors
-		// and logs").
-		if t, ok := d.translated(req.Msg); ok {
-			return t, req.Detail
-		}
+		// The service answers in English: an error the window has words of
+		// its own for shows as these, a text its catalog has shows
+		// translated, any other as the window's own general text, with the
+		// service's English in the details (docs/api.md, "Errors and logs").
 		if t := d.engineText(req.Detail); t != "" {
 			return t, strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
+		}
+		if t, ok := d.translated(req.Msg); ok {
+			return t, req.Detail
 		}
 		return d.T("The service could not do it. Try again."), strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
 	case errors.As(err, &adm):

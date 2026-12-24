@@ -746,9 +746,14 @@ func (w *window) newGroup(t *testing.T) {
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.wait(made)
 
-	// Closed without keeping it: a warning first.
+	// Left without keeping it, by the button or the Escape key: a warning
+	// first.
 	begin()
 	w.eval(`$q("#new-group-dialog").close(); true`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.startsWith("Without it, losing this device")`)
+	w.eval(`$click('#confirm button[value="cancel"]')`, nil)
+	w.wait(`!$q("#confirm").open && $q("#new-group-dialog").open`)
+	w.eval(`$clickText("#new-group-dialog menu button", "Leave without saving")`, nil)
 	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.startsWith("Without it, losing this device")`)
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.wait(made)
@@ -773,7 +778,7 @@ func (w *window) newGroup(t *testing.T) {
 	w.wait(`$q("#confirm").open`)
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.eval(`$settled()`, nil)
-	w.wait(`!$q("dialog[open]") && $q("#message").textContent !== "" && !$q("#message").textContent.startsWith("The group is made")`)
+	w.wait(`!$q("dialog[open]") && $q("#message").textContent.startsWith("This was not finished. Start it again.")`)
 
 	want := "show saved show skip show saved show saved show"
 	if got := strings.TrimSpace(strings.TrimPrefix(answers(), before)); got != want {
@@ -1404,7 +1409,7 @@ func (s *fakeService) serve(c net.Conn) {
 		s.mu.Lock()
 		s.asked = append(s.asked, *m)
 		if m.Code != s.making {
-			a.Error = "there is no such process"
+			a.Error, a.Detail = "there is no such process", "process/unknown: there is no such process"
 		} else if m.Name == control.RecoveryShow {
 			a.Payload = []byte(`{"sheet":"AAAA BBBB\nCCCC DDDD\nEEEE FFFF\nGGGG HHHH","qr":"CBBR1XYZ"}`)
 		} else if s.finish != "" {

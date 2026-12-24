@@ -342,16 +342,16 @@ final class MacModel: ObservableObject {
         pasteAllowed = Injector.allowed
     }
 
-    /// The recovery sheet of a group made here, which the user keeps on
-    /// paper before the window goes on.
+    /// The recovery sheet of a group being made here, which the user keeps
+    /// on paper before the window goes on.
     struct NewSheet: Equatable, Identifiable {
         var lines: [String]
         var qr: String
         var id: String { qr }
     }
 
-    /// Makes a new group with this Mac as its main device: the window shows
-    /// the recovery sheet (NewGroupSheet) until the user kept it.
+    /// Begins a new group with this Mac as its main device: the window shows
+    /// the recovery sheet (NewGroupSheet) until sheetKept made the group.
     func createGroup() async {
         await act { [self] in
             var c = Cbb_Api_V1_ProcessOpen()
@@ -365,17 +365,30 @@ final class MacModel: ObservableObject {
         }
     }
 
-    /// The user kept the recovery sheet: the process ends, and the group
-    /// runs.
-    func sheetKept() async {
-        newSheet = nil
-        guard let p = processes.removeValue(forKey: .newGroup) else { return }
+    /// The user kept the recovery sheet, or with kept false goes on without
+    /// one, and the group is made. The sheet stays after an error, since
+    /// there is no group yet and the answer can be given again.
+    func sheetKept(_ kept: Bool) async {
+        guard !busy, let p = processes[.newGroup] else { return }
         await act { [self] in
-            try await answer(p, .saved(true))
-            _ = try await follow(p) { _ in }
+            do {
+                try await answer(p, kept ? .saved(true) : .skip(true))
+            } catch let f as ApiFailure where f.code == "process/unknown" {
+                // The service started again meanwhile: the key on the sheet
+                // is no group's.
+                endNewGroup()
+                throw f
+            }
+            endNewGroup()
+            await close(p)
             highlightAdd = true
             return String(localized: "The group is made: this device is its main device. Add a device with the + button.")
         }
+    }
+
+    private func endNewGroup() {
+        processes[.newGroup] = nil
+        newSheet = nil
     }
 
     /// Installs the newest signed release the group passed around, as cbb
@@ -1217,6 +1230,7 @@ final class MacModel: ObservableObject {
         if f.code == "bus/not_built" || f.code == "engine/not_written" { return String(localized: "CBB cannot do this yet.") }
         switch f.code {
         case "clip/too_long": return String(localized: "This text is too long.")
+        case "process/unknown": return String(localized: "This was not finished. Start it again.")
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
         case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.")
         case "group/already": return String(localized: "This device is already in a group.")

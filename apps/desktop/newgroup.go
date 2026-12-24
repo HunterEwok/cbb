@@ -109,8 +109,10 @@ func (d *Desk) FinishGroup(kept bool) bool {
 		code := d.newGroup
 		d.mu.Unlock()
 		if _, _, err := d.answerRecovery(code, answer); err != nil {
+			// A service that does not answer now may have the group still.
 			_, _, gone := d.answerRecovery(code, control.RecoveryShow)
-			over = gone != nil
+			var refused *control.RequestError
+			over = errors.As(gone, &refused)
 			return "", err
 		}
 		d.mu.Lock()
