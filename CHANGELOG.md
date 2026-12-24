@@ -582,6 +582,9 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone's rights, after its own passcode; the watches of Wear OS and HarmonyOS show the group.
 
 ### Fixed
+- Of two copies made within one second of each other, the later one stays on every device of a group on
+  the bus. When two devices met just then, the earlier one could win on one of them, and the two
+  showed different copies.
 - What the simulation found in the exchange over the bus ([docs/testing.md](docs/testing.md)):
   - A device whose disk is full, or whose device key refuses to sign, when its session ends tries again
     after a minute, then more seldom, at least every ten minutes. It waited for a restart.

@@ -189,17 +189,21 @@ impl Meeting {
             (Some(m), Some(t)) if m.id == t.id => return Winner::Both,
             (Some(m), Some(t)) => (m, t),
         };
+        // The one made when its device had the other one already is the last,
+        // whatever the ages say: they count whole seconds.
+        match (mine.after == Some(theirs.id), theirs.after == Some(mine.id)) {
+            (true, false) => return Winner::Mine,
+            (false, true) => return Winner::Theirs,
+            _ => {}
+        }
         let current = |l: &Last| matches!(l.state, State::Live | State::Secret);
-        // The group's copy stays before one that reached nobody, unless its
-        // device had the group's copy already, or had made it itself: then
-        // the group copied nothing meanwhile.
+        // The group's copy stays before one that reached nobody, unless the
+        // same device had made it: then the group copied nothing meanwhile.
         if mine.state == State::Unsent && current(theirs) {
-            let last = mine.after == Some(theirs.id) || self.theirs_of_me;
-            return if last { Winner::Mine } else { Winner::Theirs };
+            return if self.theirs_of_me { Winner::Mine } else { Winner::Theirs };
         }
         if theirs.state == State::Unsent && current(mine) {
-            let last = theirs.after == Some(mine.id) || self.mine_of_them;
-            return if last { Winner::Theirs } else { Winner::Mine };
+            return if self.mine_of_them { Winner::Theirs } else { Winner::Mine };
         }
         // The younger wins; of two of one age, the greater ID.
         let younger = (core::cmp::Reverse(mine.age), mine.id) > (core::cmp::Reverse(theirs.age), theirs.id);
@@ -595,6 +599,25 @@ mod tests {
         assert_eq!(winner(one, None, false, false), Winner::Mine);
         assert_eq!(winner(one, one, false, false), Winner::Both);
         assert_eq!(winner(None, None, false, false), Winner::Both);
+    }
+
+    /// Ages count whole seconds, so a copy and the one made right after it
+    /// say the same one.
+    #[test]
+    fn the_copy_made_after_the_other_wins_whatever_the_ages_say() {
+        let first = |state| Some(last(9, 3, state));
+        for state in [State::Live, State::Secret, State::Gone, State::Unsent] {
+            for age in [3, 4] {
+                let then = Some(Last { after: Some(id(9)), ..last(1, age, state) });
+                for before in [State::Live, State::Secret, State::Gone] {
+                    assert_eq!(winner(then, first(before), false, false), Winner::Mine, "{state:?} after {before:?}");
+                }
+            }
+        }
+        // Each names the other: that says nothing, and the ages decide.
+        let one = Some(Last { after: Some(id(2)), ..last(1, 3, State::Live) });
+        let two = Some(Last { after: Some(id(1)), ..last(2, 4, State::Live) });
+        assert_eq!(winner(one, two, false, false), Winner::Mine);
     }
 
     #[test]

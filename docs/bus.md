@@ -405,10 +405,10 @@ the message.
 same winner:
 
 1. The copy of one side only, or the same copy on both, stands.
-2. An unsent copy, one that reached nobody for 30 seconds, yields to the group's copy. It wins when
-   its device had the group's copy before it made this one, or made the group's copy itself: then
-   the group copied nothing meanwhile.
-3. Of two others the younger wins; of two of one age, the greater ID.
+2. The one made when its device had the other one already wins, whatever the ages say.
+3. An unsent copy, one that reached nobody for 30 seconds, yields to the group's copy. It wins when
+   its device made the group's copy itself: then the group copied nothing meanwhile.
+4. Of two others the younger wins; of two of one age, the greater ID.
 
 The winner goes to the other side under a new number. A device that got a copy in a meeting meets
 the others again, so that the copy comes to all.
