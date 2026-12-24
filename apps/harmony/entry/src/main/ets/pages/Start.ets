@@ -111,7 +111,7 @@ struct Start {
           this.notice()
         } else {
           this.choice($r('app.string.start_join'), $r('app.string.start_join_note'), false, () => {
-            this.join('pages/JoinWindow');
+            this.join('pages/Joining');
           })
           this.choice($r('app.string.start_invitation'), $r('app.string.start_invitation_note'), false, () => {
             this.join('pages/Invitation');

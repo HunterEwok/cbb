@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The app's own logic around the core: what is the local network, the moves
+// The app's own logic around the core: the moves
 // of the tiles, the group's events between two looks, the words of "Why it
 // does not sync", base64, and that the linked core answers.
 
@@ -13,7 +13,6 @@ import { whyAction, whyDetail, whyTitle } from '../../../main/ets/common/Why';
 import { Tile } from '../../../main/ets/model/AppModel';
 import { between, GroupEvent, Seen } from '../../../main/ets/model/Events';
 import { Device, imageFits, MAX_IMAGE_PIXELS } from '../../../main/ets/model/Member';
-import { isHome, netAddress } from '../../../main/ets/model/Net';
 
 function tile(id: string): Tile {
   const d: Device = { id: id, name: id };
@@ -29,24 +28,6 @@ function seen(name: string, admin: boolean, frozen: boolean, root: boolean): See
 
 export default function modelTest() {
   describe('model', () => {
-    it('knows_the_home_network', 0, () => {
-      expect(isHome('192.168.1.5')).assertTrue();
-      expect(isHome('10.0.0.1')).assertTrue();
-      expect(isHome('172.16.4.4')).assertTrue();
-      expect(isHome('172.32.4.4')).assertFalse();
-      expect(isHome('8.8.8.8')).assertFalse();
-      expect(isHome('fd00::1')).assertTrue();
-      expect(isHome('::ffff:192.168.0.2')).assertTrue();
-      expect(isHome('2001:db8::1')).assertFalse();
-      expect(isHome('not an address')).assertFalse();
-    });
-
-    it('reads_addresses', 0, () => {
-      expect(netAddress('192.168.1.5:8764')?.port).assertEqual(8764);
-      expect(netAddress('[fd00::1]:8764')?.address).assertEqual('fd00::1');
-      expect(netAddress('no port')).assertUndefined();
-    });
-
     it('moves_tiles', 0, () => {
       const level = [tile('a'), tile('b'), tile('c')];
       expect(move(level, 0, 'start')).assertUndefined();

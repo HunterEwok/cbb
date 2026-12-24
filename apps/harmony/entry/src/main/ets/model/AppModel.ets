@@ -22,7 +22,7 @@ import { Bugs } from './Bugs';
 import { Events } from './Events';
 import { Invite } from './Invite';
 import { Join } from './Join';
-import { Joiner, PairWindow } from './Pairing06';
+import { Joining } from './Joining';
 import { Keyboard } from './Keyboard';
 import { Device, Leaving, levelOf, Member } from './Member';
 import { dropShare, queuedShares } from './ShareQueue';
@@ -117,9 +117,8 @@ export class AppModel {
 
   readonly member: Member = new Member();
   readonly join: Join = new Join();
-  // Pairing in a group of 0.6: the admin's window and the new phone's joiner.
-  readonly window: PairWindow = new PairWindow();
-  readonly joiner: Joiner = new Joiner();
+  // A device that joins the group by a code: another one, or this phone.
+  readonly joining: Joining = new Joining(this.member);
   readonly invite: Invite = new Invite();
   readonly events: Events = new Events();
   // The bug report the app asks about in release mode (docs/core-api.md, "Bug reports").
@@ -178,7 +177,7 @@ export class AppModel {
       this.events.post(count === 1 ? t('notify_saved_one') : t('notify_saved', count));
     };
     // A phone that joined: the engine runs the group now.
-    this.joiner.onJoined = (group: string, device: string) => {
+    this.joining.onJoined = (group: string, device: string) => {
       this.keep(Membership.of(device, group, false));
       this.startDuties();
     };
@@ -211,27 +210,11 @@ export class AppModel {
     return this.membership !== undefined && this.membership.isAdmin();
   }
 
-  // As an admin of the group: opens the member's pairing window.
-  openWindow(): void {
-    if (this.membership === undefined || !this.membership.isAdmin()) {
-      return;
-    }
-    this.window.open(this.member);
-  }
-
-  // Without a group: joins a group by text, the six digits a window
-  // of the group shows (the window announced on the local network), or a window's QR code
-  // text, scanned or pasted.
-  joinByWindow(text: string): void {
-    if (this.membership !== undefined) {
-      return;
-    }
-    const digits = text.replace(/\s/g, '');
-    if (/^[0-9]{6}$/.test(digits)) {
-      this.joiner.start(this.member, '', digits, phoneName());
-    } else {
-      this.joiner.start(this.member, text, '', phoneName());
-    }
+  // The page of a device that joins opened: whether this phone, the main
+  // device, adds one, or joins a group itself.
+  beginJoining(): boolean {
+    this.joining.adds = this.membership !== undefined;
+    return this.joining.adds;
   }
 
   isRoot(): boolean {

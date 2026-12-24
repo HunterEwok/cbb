@@ -19755,6 +19755,7 @@ ProcessOpen.prototype.admitRequest = null;
 ProcessOpen.prototype.createGroup = null;
 ProcessOpen.prototype.changeRoot = null;
 ProcessOpen.prototype.watchSign = null;
+ProcessOpen.prototype.replaces = "";
 
 let $oneOfFields;
 
@@ -19788,6 +19789,8 @@ if (message.changeRoot != null && Object.hasOwnProperty.call(message, "changeRoo
 $root.cbb.api.v1.ProcessOpen.ChangeRoot.encode(message.changeRoot, writer.uint32(50).fork(), q + 1).ldelim();
 if (message.watchSign != null && Object.hasOwnProperty.call(message, "watchSign"))
 $root.cbb.api.v1.ProcessOpen.WatchSign.encode(message.watchSign, writer.uint32(58).fork(), q + 1).ldelim();
+if (message.replaces != null && Object.hasOwnProperty.call(message, "replaces"))
+writer.uint32(66).string(message.replaces);
 return writer;
 };
 
@@ -19840,6 +19843,10 @@ break;
 }
 case 7: {
 message.watchSign = $root.cbb.api.v1.ProcessOpen.WatchSign.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 8: {
+message.replaces = reader.string();
 break;
 }
 default:

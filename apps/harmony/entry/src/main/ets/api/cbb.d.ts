@@ -3816,6 +3816,7 @@ export namespace cbb {
                 createGroup?: (cbb.api.v1.ProcessOpen.ICreateGroup|null);
                 changeRoot?: (cbb.api.v1.ProcessOpen.IChangeRoot|null);
                 watchSign?: (cbb.api.v1.ProcessOpen.IWatchSign|null);
+                replaces?: (string|null);
             }
 
             class ProcessOpen implements IProcessOpen {
@@ -3827,6 +3828,7 @@ export namespace cbb {
                 public createGroup?: (cbb.api.v1.ProcessOpen.ICreateGroup|null);
                 public changeRoot?: (cbb.api.v1.ProcessOpen.IChangeRoot|null);
                 public watchSign?: (cbb.api.v1.ProcessOpen.IWatchSign|null);
+                public replaces: string;
                 public kind?: ("addDevice"|"join"|"invite"|"admitRequest"|"createGroup"|"changeRoot"|"watchSign");
                 public static create(properties?: cbb.api.v1.IProcessOpen): cbb.api.v1.ProcessOpen;
                 public static encode(message: cbb.api.v1.IProcessOpen, writer?: $protobuf.Writer): $protobuf.Writer;

@@ -400,9 +400,9 @@ struct Main {
     });
   }
 
-  // Adds a device: the new device dials this phone's pairing window.
+  // Adds a device to the group.
   addDevice(): void {
-    router.pushUrl({ url: 'pages/OpenWindow' });
+    router.pushUrl({ url: 'pages/Joining' });
   }
 
   // Saves the files of the last copy where the user picks.

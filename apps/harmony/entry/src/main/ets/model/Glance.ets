@@ -9,6 +9,7 @@ import { common } from '@kit.AbilityKit';
 import { showOnWidgets, WidgetState } from '../common/Widgets';
 import { t } from '../core/Text';
 import { app } from './AppModel';
+import { Step } from './Joining';
 import { Live } from './Live';
 
 const EVERY_MS: number = 2000;
@@ -79,15 +80,14 @@ export class Glance {
       this.shown = text;
       showOnWidgets(this.context, state);
     }
-    // Adding a device, while the pairing window is open until one joined.
-    const s = app.window.state;
-    const adding = s === 'preparing' || s === 'open' || s === 'joining';
+    // Adding a device, until it is in the group or the person leaves.
+    const adding = app.joining.adds && app.joining.runs();
     if (adding && this.admitSince === 0) {
       this.admitSince = Date.now();
       this.live.adding(this.admitSince);
     } else if (!adding && this.admitSince > 0) {
       this.admitSince = 0;
-      this.live.added(s === 'done', app.window.error.split('\n')[0]);
+      this.live.added(app.joining.step === Step.DONE, app.joining.error.split('\n')[0]);
     }
     // Over the internet through the hub.
     const through = app.member.awayOn && app.member.awayStatus === 'connected';

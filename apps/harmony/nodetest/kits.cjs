@@ -141,13 +141,6 @@ const http = {
   }),
 };
 
-// The phone's networks and their addresses, for a pairing window's QR code.
-const nets = { addresses: ['192.168.1.20'], fails: null };
-const connection = {
-  getAllNetsSync: () => { if (nets.fails) throw nets.fails; return [{ netId: 1 }]; },
-  getConnectionPropertiesSync: () => ({ linkAddresses: nets.addresses.map((a) => ({ address: { address: a } })) }),
-};
-
 // Notifications: what was published, or the failure to publish.
 const notes = { posted: [], fails: null };
 const notificationManager = {
@@ -175,7 +168,7 @@ globalThis.cbbKits = {
   '@kit.ImageKit': { image },
   '@kit.CoreFileKit': { fileIo },
   '@kit.CryptoArchitectureKit': { cryptoFramework },
-  '@kit.NetworkKit': { http, connection },
+  '@kit.NetworkKit': { http },
   '@kit.NotificationKit': { notificationManager },
 };
 
@@ -192,8 +185,6 @@ function reset() {
   web.asked = [];
   notes.posted = [];
   notes.fails = null;
-  nets.addresses = ['192.168.1.20'];
-  nets.fails = null;
 }
 
 // Waits until cond holds: the model reads the group again on the engine's
@@ -202,4 +193,4 @@ async function until(cond) {
   while (!cond()) await new Promise((r) => later(r, 5));
 }
 
-module.exports = { later, pasteData, board, pasteboard, images, fileIo, web, nets, notes, prefs, reset, until };
+module.exports = { later, pasteData, board, pasteboard, images, fileIo, web, notes, prefs, reset, until };

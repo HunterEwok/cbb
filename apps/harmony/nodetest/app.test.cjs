@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // What the pages show and do (model/AppModel.ets) and the processes beside
-// it (joining, inviting, a pairing window, the notifications of the
+// it (joining, adding, inviting, the notifications of the
 // group's changes, bug reports, what the Share menu kept), under Node with
 // shim.cjs (run.sh): on the core's fake engine (docs/api.md, "The fake
 // engine") and on a scripted engine for the answers the fake never gives,
@@ -17,7 +17,7 @@ const path = require('node:path');
 const { describe, it, afterEach } = require('node:test');
 
 const kits = require('./kits.cjs');
-const { web, nets, notes, prefs, reset, until } = kits;
+const { web, notes, prefs, reset, until } = kits;
 
 const { napi, out } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
@@ -27,6 +27,7 @@ const { Leaving } = require(path.join(ets, 'model/Member.js'));
 const { cbb } = require(path.join(ets, 'api/cbb.js'));
 const { Result } = require(path.join(ets, 'core/Core.js'));
 const { Failure } = require(path.join(ets, 'core/Errors.js'));
+const { shownDigits } = require(path.join(ets, 'model/Joining.js'));
 const { Shared } = require(path.join(ets, 'common/Share.js'));
 const { queueShared, queuedShares, dropShare } = require(path.join(ets, 'model/ShareQueue.js'));
 const { Events, seenOf, between } = require(path.join(ets, 'model/Events.js'));
@@ -123,19 +124,20 @@ describe('the app on the fake engine', () => {
     // Not an admin: an admin's change is refused at once.
     assert.strictEqual(await a.manage('remove', MAC), false);
     assert.match(a.error, /^error_not_admin/);
-    a.openWindow();
-    assert.strictEqual(a.window.state, 'idle');
     a.startInvite(60);
     assert.strictEqual(a.invite.state, 'idle');
   });
 
-  it('joins by the six digits of a window on the local network', async () => {
+  it('joins by its own code and digits', async () => {
     const a = await started('no_group');
-    a.joinByWindow('123 456');
-    await until(() => a.joiner.state === 'dialing' && a.joiner.process.length > 0);
-    await steps(a.member, a.joiner.process);
-    await until(() => a.joiner.state === 'done');
-    assert.strictEqual(a.joiner.memberName, 'Mac');
+    const j = a.joining;
+    assert.strictEqual(a.beginJoining(), false);
+    assert.strictEqual(j.step, 'idle');
+    await j.show();
+    assert.deepStrictEqual([j.step, j.qr, j.digits], ['shows', 'cbb://joiner?fake', '12345678']);
+    assert.strictEqual(shownDigits(j.digits), '1234 5678');
+    await steps(a.member, j.process);
+    await until(() => j.step === 'done');
     await until(() => a.membership !== undefined && a.member.running);
     assert.strictEqual(a.membership.member.device, ME);
     assert.strictEqual(a.membership.member.group, GROUP);
@@ -143,18 +145,30 @@ describe('the app on the fake engine', () => {
     // member.json keeps it.
     const kept = Membership.load(a.dirUsed);
     assert.strictEqual(kept.member.device, ME);
-    // In a group: a window's code joins nothing more.
-    a.joinByWindow('654321');
-    assert.strictEqual(a.joiner.state, 'done');
+    // In the group it adds others.
+    assert.strictEqual(a.beginJoining(), true);
   });
 
-  it('joins by a window\'s QR code, and stops', async () => {
+  it('joins by the code of the main device, and stops', async () => {
     const a = await started('no_group');
-    a.joinByWindow('cbb://pair?fake');
-    await until(() => a.joiner.process.length > 0);
-    await a.joiner.stop();
-    assert.strictEqual(a.joiner.state, 'idle');
-    assert.strictEqual(a.joiner.process, '');
+    const j = a.joining;
+    a.beginJoining();
+    for (const [code, why] of [['cbb://joiner?x', 'join_own_code'], ['https://cbb.tools', 'join_not_code']]) {
+      await j.scanned(code);
+      assert.strictEqual(j.step, 'idle', 'the camera reads on');
+      assert.ok(j.error.startsWith(why), j.error);
+    }
+    await j.scanned(' cbb://pair?fake ');
+    assert.deepStrictEqual([j.step, j.error], ['looks', '']);
+    const name = j.process;
+    assert.ok(name.length > 0);
+    // Another code takes the place of the process.
+    await j.show();
+    assert.strictEqual(j.step, 'shows');
+    assert.notStrictEqual(j.process, name);
+    assert.match((await a.member.req({ processClose: { process: name } }, 'close')).failure.code, /^process\/unknown$/);
+    await j.stop();
+    assert.deepStrictEqual([j.step, j.process, j.qr, j.digits], ['idle', '', '', '']);
   });
 
   it('joins by an invitation from afar', async () => {
@@ -343,29 +357,97 @@ describe('the app on the fake engine', () => {
     assert.match(a.invite.error, /^error_invite_failed/);
   });
 
-  it('opens a pairing window on the local network', async () => {
+  it('adds a device after the person said yes', async () => {
     const a = await started('root', Membership.of(ME, GROUP, true));
-    a.openWindow();
-    await until(() => a.window.state === 'open');
-    assert.strictEqual(a.window.qr, 'cbb://pair?fake');
-    assert.strictEqual(a.window.digits, '123456');
-    await a.member.req({ processNext: { process: a.window.process, version: 1 } }, 'next');
-    await until(() => a.window.state === 'joining');
-    await a.member.req({ processNext: { process: a.window.process, version: 2 } }, 'next');
-    await a.member.answer({ process: a.window.process, confirm: true, version: 3 }, 'confirm');
-    await until(() => a.window.state === 'done');
-    assert.strictEqual(a.window.joined, 'Pixel');
-    assert.strictEqual(a.window.qr, '');
-    await a.window.close();
-    assert.strictEqual(a.window.state, 'idle');
-    // No private address: no window.
-    nets.addresses = ['8.8.8.8', '169.254.1.1', 'fd00::1'];
-    a.openWindow();
-    await until(() => a.window.state === 'failed');
-    assert.match(a.window.error, /^error_window_wifi/);
-    nets.fails = new Error('no nets');
-    a.openWindow();
-    await until(() => a.window.state === 'failed');
+    const j = a.joining;
+    assert.strictEqual(a.beginJoining(), true);
+    await j.scanned('cbb://pair?x');
+    assert.match(j.error, /^join_group_code/);
+    await j.typed('0000 0000');
+    assert.strictEqual(j.step, 'failed', 'the person types them once more');
+    assert.match(j.error, /^join_wrong_digits/);
+    await j.typed('12345678');
+    assert.deepStrictEqual([j.step, j.error], ['looks', '']);
+    await a.member.req({ processNext: { process: j.process, version: 1 } }, 'next');
+    await until(() => j.step === 'asks');
+    assert.strictEqual(j.name, 'Pixel');
+    // The person does not confirm it to the system, then does.
+    const answer = a.member.answer;
+    a.member.answer = async () => new Failure('error_not_confirmed_here', 'x', 'owner/declined', '');
+    await j.confirm();
+    assert.strictEqual(j.step, 'asks');
+    assert.match(j.error, /^error_not_confirmed_here/);
+    a.member.answer = answer;
+    await j.confirm();
+    assert.deepStrictEqual([j.step, j.error], ['adds', '']);
+    assert.ok(j.runs());
+    await a.member.req({ processNext: { process: j.process, version: 3 } }, 'next');
+    await until(() => j.step === 'done');
+    assert.strictEqual(j.name, 'Pixel');
+    assert.ok(!j.runs());
+    await j.stop();
+  });
+
+  it('a device that waits for a yes hears no when the person leaves', async () => {
+    const a = await started('root', Membership.of(ME, GROUP, true));
+    const j = a.joining;
+    a.beginJoining();
+    await j.show();
+    assert.deepStrictEqual([j.step, j.qr, j.digits], ['shows', 'cbb://pair?fake', '']);
+    await a.member.req({ processNext: { process: j.process, version: 1 } }, 'next');
+    await until(() => j.step === 'asks');
+    const said = [];
+    const answer = a.member.answer.bind(a.member);
+    a.member.answer = async (p, what) => { said.push([p.confirm, p.version]); return answer(p, what); };
+    await j.stop();
+    assert.deepStrictEqual(said, [[false, 2]]);
+    assert.strictEqual(j.step, 'idle');
+  });
+
+  it('new digits, an end and an engine that does not run', async () => {
+    const a = await started('no_group');
+    const j = a.joining;
+    a.beginJoining();
+    let follow;
+    const asked = [];
+    a.member.openProcess = async (open, what, f) => {
+      asked.push(open.replaces);
+      if (open.replaces === 'p1') return Result.failed(new Failure('x', 'x', 'process/unknown', ''));
+      follow = f;
+      const n = `p${asked.length}`;
+      f({ process: n, version: 1, showCode: { qr: 'q', digits: '87654321', modules: ['1'] } });
+      return Result.of(n);
+    };
+    a.member.answer = async (p) => { asked.push(p); return undefined; };
+    await j.show();
+    const late = { code: 'join/digits_late', kind: 1, message: 'over' };
+    follow({ process: 'p1', version: 2, showCode: { qr: 'q', digits: '87654321', digitsError: late } });
+    assert.match(j.error, /^join_digits_late/);
+    await j.newDigits();
+    assert.deepStrictEqual(asked.pop(), { digits: true, process: 'p1', version: 2 });
+    follow({ process: 'p1', version: 1, sentToRoot: {} });
+    assert.strictEqual(j.step, 'shows', 'an old state is nothing');
+    follow({ process: 'p1', version: 3, sentToRoot: {} });
+    assert.deepStrictEqual([j.step, j.error], ['waits', '']);
+    const before = follow;
+    // The process before is gone already.
+    await j.show();
+    assert.deepStrictEqual(asked, ['', 'p1', '']);
+    before({ process: 'p1', version: 9, sentToRoot: {} });
+    assert.strictEqual(j.step, 'shows', 'the one left behind says nothing');
+    follow({ process: 'p3', version: 2, closed: { reason: 'replaced' } });
+    assert.deepStrictEqual([j.step, j.process], ['over', '']);
+    assert.ok(j.error.length > 0);
+    // One that takes the place of another and does not open ends that too.
+    await j.show();
+    const closed = [];
+    a.member.closeProcess = async (n) => { closed.push(n); };
+    a.member.openProcess = async () => Result.failed(new Failure('no lan', 'x', 'engine/lan', ''));
+    const name = j.process;
+    await j.show();
+    assert.deepStrictEqual([j.step, j.process], ['over', '']);
+    assert.match(j.error, /^no lan/);
+    assert.deepStrictEqual(closed, [name]);
   });
 
   it('a new group shows its recovery sheet and runs once it is kept', async () => {

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The app's plumbing under Node with shim.cjs (run.sh): the local network
-// and the connections the app dials (model/Net.ets), bug reports
+// The app's plumbing under Node with shim.cjs (run.sh): bug reports
 // (model/Bugs.ets, docs/api.md, "Bug reports"), the group's file
 // (core/Membership.ets) and the engine's handle (core/Engine.ets, docs/api.md,
 // "The engine inside the app"), on stand-ins that fail where the real
@@ -16,22 +15,7 @@ const path = require('node:path');
 const { describe, it, afterEach } = require('node:test');
 
 const kits = require('./kits.cjs');
-const { nets, web, until } = kits;
-
-// The phone's TCP sockets: what each did, and what the test makes fail.
-const sockets = { made: [], connectFails: null, sendFails: null };
-globalThis.cbbKits['@kit.NetworkKit'].socket = {
-  constructTCPSocketInstance: () => {
-    const s = { bound: null, connected: null, sent: [], closes: 0, on: {} };
-    s.bind = async (a) => { s.bound = a; };
-    s.connect = async (o) => { if (sockets.connectFails) throw sockets.connectFails; s.connected = o; };
-    s.send = (o) => (sockets.sendFails ? Promise.reject(sockets.sendFails) : (s.sent.push(o.data), Promise.resolve()));
-    s.close = () => { s.closes++; return Promise.reject(new Error('closed already')); };
-    s.on = (e, f) => { s.on[e] = f; };
-    sockets.made.push(s);
-    return s;
-  },
-};
+const { web, until } = kits;
 
 const logged = [];
 globalThis.cbbKits['@kit.PerformanceAnalysisKit'] = { hilog: { info: (_d, _t, _f, line) => logged.push(line) } };
@@ -39,7 +23,6 @@ const logs = () => logged.join('\n');
 
 const { out, napi } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
-const N = require(path.join(ets, 'model/Net.js'));
 const { Bugs } = require(path.join(ets, 'model/Bugs.js'));
 const { Membership, leaveFiles } = require(path.join(ets, 'core/Membership.js'));
 const E = require(path.join(ets, 'core/Engine.js'));
@@ -54,80 +37,7 @@ const ab = (u8) => u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength)
 
 afterEach(() => {
   logged.length = 0;
-  Object.assign(sockets, { made: [], connectFails: null, sendFails: null });
   kits.reset();
-});
-
-describe('the local network', () => {
-  it('takes private IPv4, unique-local and link-local addresses as home', () => {
-    for (const a of ['10.0.0.1', '172.16.0.1', '172.31.255.1', '192.168.1.20', '169.254.3.4', 'fd00::1', 'FC12::1', 'fe80::1', 'feb0::1', '::ffff:192.168.1.2']) {
-      assert.strictEqual(N.isHome(a), true, a);
-    }
-    for (const a of ['8.8.8.8', '172.15.0.1', '172.32.0.1', '192.169.0.1', '2001:db8::1', '::ffff:8.8.8.8', '1.2.3', 'a.b.c.d', '::ffff:fd00::1']) {
-      assert.strictEqual(N.isHome(a), false, a);
-    }
-  });
-
-  it('puts this phone\'s home IPv4 addresses in the QR code, at most four, with the member port', () => {
-    nets.addresses = ['192.168.1.20', '8.8.8.8', 'fd00::5', '169.254.1.1', '192.168.1.20', '10.0.0.2', '10.0.0.3', '10.0.0.4', '10.0.0.5'];
-    assert.deepStrictEqual(N.qrAddresses(), ['192.168.1.20:8764', '10.0.0.2:8764', '10.0.0.3:8764', '10.0.0.4:8764']);
-    nets.addresses = ['10.1.1.1'];
-    assert.deepStrictEqual(N.qrAddresses(), ['10.1.1.1:8764']);
-    nets.fails = new Error('no permission');
-    assert.deepStrictEqual(N.qrAddresses(), []);
-    assert.match(logs(), /net: the phone's addresses: Error: no permission/);
-  });
-
-  it('reads "ip:port" and "[ip6]:port", and nothing else', () => {
-    assert.deepStrictEqual(N.netAddress('192.168.1.20:8764'), { address: '192.168.1.20', port: 8764, family: 1 });
-    assert.deepStrictEqual(N.netAddress('[fd00::1]:443'), { address: 'fd00::1', port: 443, family: 2 });
-    for (const bad of ['[fd00::1', 'host', ':80', 'h:0', 'h:65536', 'h:x']) assert.strictEqual(N.netAddress(bad), undefined, bad);
-  });
-
-  it('dials, passes on what comes and ends once', async () => {
-    const d = new N.Dialed();
-    const got = [];
-    const ends = [];
-    d.onData = (b) => got.push(b);
-    d.onClose = (why) => ends.push(why);
-    await d.dial({ address: 'fd00::1', port: 8764, family: 2 }, 5000);
-    const s = sockets.made[0];
-    assert.deepStrictEqual(s.bound, { address: '::', port: 0, family: 2 });
-    assert.deepStrictEqual(s.connected, { address: { address: 'fd00::1', port: 8764, family: 2 }, timeout: 5000 });
-    s.on.message({ message: new Uint8Array([1, 2]).buffer });
-    assert.deepStrictEqual(got.map((b) => [...new Uint8Array(b)]), [[1, 2]]);
-    d.send(new ArrayBuffer(0));
-    d.send(new Uint8Array([3]).buffer);
-    assert.strictEqual(s.sent.length, 1, 'nothing sent for no bytes');
-    s.on.error(new Error('reset'));
-    s.on.close();
-    assert.deepStrictEqual(ends, ['reset'], 'once');
-    d.send(new Uint8Array([4]).buffer);
-    assert.strictEqual(s.sent.length, 1, 'nothing after the end');
-    d.close();
-    assert.strictEqual(s.closes, 1);
-  });
-
-  it('ends with why a send failed, and closes quietly when the app closes it', async () => {
-    const d = new N.Dialed();
-    const ends = [];
-    d.onClose = (why) => ends.push(why);
-    await d.dial({ address: '10.0.0.1', port: 1, family: 1 }, 1);
-    assert.deepStrictEqual(sockets.made[0].bound, { address: '0.0.0.0', port: 0, family: 1 });
-    sockets.sendFails = new Error('broken pipe');
-    d.send(new Uint8Array([1]).buffer);
-    await until(() => ends.length === 1);
-    assert.deepStrictEqual(ends, ['send: broken pipe']);
-    const q = new N.Dialed();
-    q.onClose = () => assert.fail('the app closed it');
-    await q.dial({ address: '10.0.0.1', port: 1, family: 1 }, 1);
-    q.close();
-    q.close();
-    sockets.made[1].on.close();
-    assert.strictEqual(sockets.made[1].closes, 1);
-    sockets.connectFails = new Error('refused');
-    await assert.rejects(new N.Dialed().dial({ address: '10.0.0.1', port: 1, family: 1 }, 1), /refused/);
-  });
 });
 
 describe('bug reports', () => {

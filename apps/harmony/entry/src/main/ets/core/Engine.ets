@@ -23,12 +23,36 @@ export interface EngineHost {
   log: (line: string) => void;
 }
 
+// What a device that joins says went wrong (docs/reference/errors.md).
+const JOINING: Map<string, string> = new Map<string, string>([
+  ['join/not_code', 'join_not_code'],
+  ['join/newer', 'join_newer'],
+  ['join/digits', 'join_no_digits'],
+  ['join/own_code', 'join_own_code'],
+  ['join/group_code', 'join_group_code'],
+  ['join/digits_wrong', 'join_digits_wrong'],
+  ['join/digits_late', 'join_digits_late'],
+  ['join/digits_tried', 'join_digits_tried'],
+  ['join/wrong_digits', 'join_wrong_digits'],
+  ['join/refused', 'join_refused'],
+  ['join/lost', 'join_lost'],
+  ['join/late', 'join_late'],
+  ['join/tried', 'join_tried'],
+  ['join/not_saved', 'join_not_saved'],
+  ['join/unfinished', 'join_unfinished'],
+  ['join/no_network', 'join_no_network']
+]);
+
 // The app's own text for an engine's error, by its code and kind
 // (docs/api.md, "Errors and logs"), as the iPhone's and Android's: the
 // engine's message is an English fallback, which goes to the details.
 function ownText(code: string, kind: number, words: string): string {
   if (code === 'commands/not_done') {
     return t('error_device_not_connected');
+  }
+  const joining = JOINING.get(code);
+  if (joining !== undefined) {
+    return t(joining);
   }
   if (code === 'join/not_invite') {
     return t('error_invite_not');
@@ -49,7 +73,7 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'records/newer') {
     return t('error_saved_newer');
   }
-  if (code === 'process/unknown') {
+  if (code === 'process/unknown' || code === 'process/closed') {
     return t('error_not_finished');
   }
   if (code === 'owner/declined') {
