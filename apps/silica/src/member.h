@@ -40,10 +40,10 @@ class Member : public QObject
     // halted, update_needed, and offers_admin, the devices that offered this
     // phone an admin key when it paired and are no admins yet.
     Q_PROPERTY(QVariantMap groupState READ groupState NOTIFY devicesChanged)
-    // The group removed this phone: its records, once it has some, no
-    // longer list it. The app then leaves the group by itself (D-141); Home
-    // offers Leave only when that failed.
-    Q_PROPERTY(bool removed READ removed NOTIFY devicesChanged)
+    // Why the last group is over for this phone, once the engine erased it
+    // (docs/bus-group.md, "When the group is over"): the reason's code, removed
+    // or group_closed; empty in a group, and when the phone left by itself.
+    Q_PROPERTY(QString over READ over NOTIFY groupChanged)
     // The notices about the group (group.notices, docs/apps.md, "Notices"):
     // maps with id, kind, args and dismissable.
     Q_PROPERTY(QVariantList notices READ notices NOTIFY devicesChanged)
@@ -98,7 +98,7 @@ public:
     QVariantList devices() const { return m_devices; }
     QVariantList why() const { return m_why; }
     QVariantMap groupState() const { return m_groupState; }
-    bool removed() const { return m_removed; }
+    QString over() const { return m_over; }
     QVariantList notices() const { return m_notices; }
     QVariantMap rootChanged() const { return m_rootChanged; }
     // What the clipboard got or sent last, shortened, for the main page.
@@ -192,10 +192,8 @@ signals:
     // Something in the engine broke (engine.bug): details say what and
     // where. The engine starts its member again by itself.
     void panicked(const QString &details);
-    // Two reads in a row saw this phone removed (one is not enough to
-    // delete its keys, as a list read in the middle of a change could lack
-    // it for a moment): the app leaves the group.
-    void leaveDue();
+    // The engine erased a group that is over: the app forgets the rest of it.
+    void groupOver();
 
 public:
     // Brings the devices up to date now, as after an admin's change.
@@ -209,6 +207,11 @@ private:
     void onEvent(const QByteArray &bytes);
     // Reads the group, this phone's ID and role from the engine again.
     void readStatus();
+    // Why the last group is over, as the engine says it in no group; empty
+    // otherwise.
+    QString readOver() const;
+    // Shows no group any more.
+    void clearGroup();
     // Hands the engine the admin key, found off the GUI thread, while the
     // phone is an admin; none otherwise.
     void handGroupKey();
@@ -248,8 +251,7 @@ private:
     QString m_last;
     QString m_error;
     bool m_showcase = false;
-    bool m_removed = false;
-    int m_removedReads = 0;
+    QString m_over;
     QString m_lastId, m_lastFrom, m_lastText;
     // The image this phone put into the clipboard from the group: its key
     // as the clipboard gives it back, encoded anew, and the key the core

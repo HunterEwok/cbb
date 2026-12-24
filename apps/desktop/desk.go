@@ -188,7 +188,7 @@ func (d *Desk) snapshot() State {
 	if st.Devices == nil {
 		st.Devices = []control.Device{} // the window takes null for no list
 	}
-	if d.status != nil && d.status.Group != "" && !d.status.Removed {
+	if d.status != nil && d.status.Group != "" {
 		st.Arranged, st.Custom = d.arranged, d.custom
 	}
 	return st
@@ -232,7 +232,7 @@ func (d *Desk) refresh() {
 	m, _, err := d.request(control.OpStatus, nil)
 	if err == nil {
 		st = m.Status
-		if st != nil && st.Group != "" && !st.Removed {
+		if st != nil && st.Group != "" {
 			var vm *control.Message
 			if vm, _, err = d.request(control.OpView, nil); err == nil {
 				devices, items, custom, err = readView(vm.View)
@@ -733,7 +733,7 @@ func (d *Desk) trayMenu(s State) *application.Menu {
 	if s.Message != "" {
 		menu.Add(s.Message).SetEnabled(false)
 	}
-	inGroup := s.Problem == "" && s.Status != nil && s.Status.Group != "" && !s.Status.Removed
+	inGroup := s.Problem == "" && s.Status != nil && s.Status.Group != ""
 	if inGroup {
 		menu.AddSeparator()
 		on := s.Status.Mode != "own"

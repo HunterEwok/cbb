@@ -723,6 +723,26 @@ func (w *window) joinGroup(t *testing.T) {
 		t.Error("the switches or + show on the start window")
 	}
 
+	// After a group that is over the start window says why, until the next
+	// one; a computer that left by itself has nothing to read here.
+	var line bool
+	w.eval(`!!$q("#over")`, &line)
+	if line {
+		t.Error("the start window speaks of a group that is over in no such case")
+	}
+	why := func(code string) {
+		w.svc.mu.Lock()
+		w.svc.status.Why = []control.WhyReason{{Code: code, Level: "stop"}}
+		w.svc.mu.Unlock()
+		w.open("en")
+	}
+	why("removed")
+	w.wait(`$q("#over")?.textContent === "This device was removed from the group. It can join a group again." && !$q("#join").disabled`)
+	why("group_closed")
+	w.wait(`$q("#over")?.textContent === "The group was closed. This device can join a group again." && !$q("#join").disabled`)
+	why("not_in_group")
+	w.wait(`$q("#join") && !$q("#join").disabled && !$q("#over")`)
+
 	// The notice of what the computer allows once it joins comes first
 	// (D-152); cancelled there, nothing more is asked.
 	w.eval(`$click("#join")`, nil)

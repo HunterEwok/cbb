@@ -434,9 +434,6 @@
     <string name="remove_body">لن يتزامن بعد الآن مع أجهزتك. لإضافته مرة أخرى، امسح رمز QR الخاص به من جديد.</string>
     <string name="remove_title">إزالة %1$s؟</string>
     <string name="removed">أُزيل. ترفضه الأجهزة الأخرى من الآن فصاعدًا.</string>
-    <string name="removed_self_left">أُزيل هذا الهاتف من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</string>
-    <string name="removed_self_text">ترفضه أجهزة المجموعة الآن. غادر المجموعة لحذف مفاتيحه هنا؛ ثم يمكنه الانضمام إلى مجموعة مرة أخرى.</string>
-    <string name="removed_self_title">أُزيل هذا الهاتف من المجموعة</string>
     <string name="rename">إعادة تسمية</string>
     <string name="rename_body">كل أجهزة المجموعة تعرض الاسم الجديد.</string>
     <string name="rename_invalid">الاسم من 1 إلى 64 حرفًا.</string>
@@ -481,6 +478,8 @@
     <string name="signature_n">التوقيع %1$d</string>
     <string name="signature_of">التوقيع %1$d من %2$d</string>
     <string name="source">الشيفرة المصدرية والترخيص (AGPL-3.0)</string>
+    <string name="start_group_closed">أُغلقت المجموعة. يمكن لهذا الجهاز الانضمام إلى مجموعة مرة أخرى.</string>
+    <string name="start_removed">أُزيل هذا الجهاز من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</string>
     <string name="stop_hub">التوقف عن كونه محورًا</string>
     <string name="stop_hub_body">عندها تمر أجهزتك التي تتصل عبر الإنترنت من خلال المحور التالي في المجموعة، إن وُجد.</string>
     <string name="stop_hub_last_body">ليس للمجموعة محور آخر: تتوقف أجهزتك التي تتصل عبر الإنترنت عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا.</string>
@@ -561,6 +560,7 @@
     <string name="why_devices_muted_t">مكتومة: %1$s.</string>
     <string name="why_devices_offline_t">غير متصل: %1$s.</string>
     <string name="why_devices_sync_off_t">المزامنة متوقفة على: %1$s.</string>
+    <string name="why_group_closed_t">أُغلقت المجموعة.</string>
     <string name="why_host_silent_d">شغّله وصِله بهذه الشبكة.</string>
     <string name="why_host_silent_t">الجهاز الرئيسي للمجموعة %1$s لا يستجيب.</string>
     <string name="why_key_lost_d">غادر المجموعة على هذا الجهاز ثم انضم مجددًا.</string>
@@ -583,7 +583,6 @@
     <string name="why_nothing_here_d">اطلب من مالك المجموعة إعادة صلاحياته.</string>
     <string name="why_nothing_here_t">لا ترسل المجموعة أي شيء إلى هذا الجهاز.</string>
     <string name="why_ok">كل شيء تتم مزامنته.</string>
-    <string name="why_removed_d">غادر المجموعة على هذا الجهاز ثم انضم مجددًا.</string>
     <string name="why_removed_t">أُزيل هذا الجهاز من المجموعة.</string>
     <string name="why_screen">لماذا لا تتم المزامنة</string>
     <string name="why_stopped_d">يقرر مالك المجموعة ذلك في تنبيهاته.</string>

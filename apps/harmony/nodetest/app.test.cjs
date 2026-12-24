@@ -526,6 +526,21 @@ describe('the app on a scripted engine', () => {
     assert.match(no.a.error, /^refused group\/x/);
   });
 
+  it('a group that is over takes its keys and the membership with it, and asks nothing of the engine', async () => {
+    globalThis.cbbScenario = 'no_group';
+    const asked = [];
+    const { a, dir } = onScript({ groupLeave: () => { asked.push('leave'); return refused('group/x'); } });
+    apps.push(a);
+    a.member.over = 'removed';
+    assert.strictEqual(await a.groupOver(), true);
+    assert.strictEqual(a.membership, undefined);
+    assert.strictEqual(fs.existsSync(path.join(dir, 'member.json')), false);
+    assert.deepStrictEqual(asked, []);
+    assert.strictEqual(a.error, '');
+    // Again, as when the page and the event both saw it: nothing is left to do.
+    assert.strictEqual(await a.groupOver(), true);
+  });
+
   it('a new group: the sheet, kept once, ends the creation', async () => {
     globalThis.cbbScenario = 'no_group';
     const a = new AppModel();

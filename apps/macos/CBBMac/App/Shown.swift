@@ -12,9 +12,10 @@ struct Status: Equatable {
     var device = ""
     /// The group's fingerprint; empty in no group.
     var group = ""
-    /// The group removed this Mac; the service keeps its group until it
-    /// leaves.
-    var removed = false
+    /// Why the last group is over for this Mac, by the reason's code
+    /// (docs/apps.md): removed or group_closed; nil in a group, and when the
+    /// Mac left by itself.
+    var over: String?
     var role = Cbb_Api_V1_EngineHelloResult.Role.unspecified
     /// Sync over the internet on this Mac; nil while it is off.
     var away: Away?
@@ -67,7 +68,7 @@ struct Status: Equatable {
         updateCommand = s.updateCommand
         bug = s.bug
         why = s.why.map(WhyReason.init)
-        removed = s.why.contains { $0.code == "removed" }
+        over = s.group.isEmpty ? s.why.first?.code : nil
         newer = s.why.first { $0.code == "newer" }.flatMap { Int($0.value) } ?? 0
         away = a.on ? Away(a) : nil
         stop = g.stop

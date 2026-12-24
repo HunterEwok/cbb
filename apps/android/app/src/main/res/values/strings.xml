@@ -437,9 +437,6 @@
     <string name="remove_body">It will no longer sync with your devices. To add it again, scan its QR code again.</string>
     <string name="remove_title">Remove %1$s?</string>
     <string name="removed">Removed. The other devices refuse it from now on.</string>
-    <string name="removed_self_left">This phone was removed from the group. It can join a group again.</string>
-    <string name="removed_self_text">The group\'s devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</string>
-    <string name="removed_self_title">This phone was removed from the group</string>
     <string name="rename">Rename</string>
     <string name="rename_body">Every device of the group shows the new name.</string>
     <string name="rename_invalid">A name has 1 to 64 characters.</string>
@@ -484,6 +481,8 @@
     <string name="signature_n">Signature %1$d</string>
     <string name="signature_of">Signature %1$d of %2$d</string>
     <string name="source">Source code and license (AGPL-3.0)</string>
+    <string name="start_group_closed">The group was closed. This device can join a group again.</string>
+    <string name="start_removed">This device was removed from the group. It can join a group again.</string>
     <string name="stop_hub">Stop being a hub</string>
     <string name="stop_hub_body">Your devices that connect over the internet then go through the group\'s next hub, if it has one.</string>
     <string name="stop_hub_last_body">The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.</string>
@@ -564,6 +563,7 @@
     <string name="why_devices_muted_t">Muted: %1$s.</string>
     <string name="why_devices_offline_t">Offline: %1$s.</string>
     <string name="why_devices_sync_off_t">Sync is off on: %1$s.</string>
+    <string name="why_group_closed_t">The group was closed.</string>
     <string name="why_host_silent_d">Turn it on and bring it to this network.</string>
     <string name="why_host_silent_t">The group\'s main device %1$s does not answer.</string>
     <string name="why_key_lost_d">Leave the group on this device, then join again.</string>
@@ -586,7 +586,6 @@
     <string name="why_nothing_here_d">Ask the group\'s owner to restore its rights.</string>
     <string name="why_nothing_here_t">The group sends nothing to this device.</string>
     <string name="why_ok">Everything syncs.</string>
-    <string name="why_removed_d">Leave the group on this device, then join again.</string>
     <string name="why_removed_t">This device was removed from the group.</string>
     <string name="why_screen">Why it does not sync</string>
     <string name="why_stopped_d">The group\'s owner decides on its alerts.</string>

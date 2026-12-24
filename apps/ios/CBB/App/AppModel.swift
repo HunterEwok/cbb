@@ -31,8 +31,10 @@ protocol GroupController: AnyObject {
     func prepare() throws
     /// Removes a device from the group.
     func remove(_ id: String) async throws
-    /// Whether the group removed this phone.
-    var removed: Bool { get }
+    /// Why the last group is over for this phone, by the reason's code
+    /// (docs/apps.md): removed or group_closed; nil in a group, and when the
+    /// phone left by itself.
+    var over: String? { get }
     /// Takes this phone out of its group: deletes its keys and the
     /// group's files and keeps the settings. The main device leaves with
     /// others in the group only removingAll; it gives the devices removed
@@ -237,7 +239,7 @@ extension GroupController {
     func makeHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func stopHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
-    var removed: Bool { false }
+    var over: String? { nil }
     func leave(removingAll: Bool) async throws -> [String] { throw LiveGroup.Failure.noGroup }
     var isRoot: Bool { false }
     var keyLevel: String? { nil }
@@ -555,17 +557,9 @@ final class AppModel: ObservableObject {
         var to: String
         var seq: UInt64
     }
-    /// The group removed this phone. The app then leaves the group by
-    /// itself (D-141): it deletes the group's keys and files and goes back
-    /// to Start, ready to join again. The card on Home offers Leave only
-    /// when that failed.
-    @Published private(set) var removed = false
-    /// How many refreshes in a row saw this phone removed: one is not enough
-    /// to delete its keys, as a list read in the middle of a change could
-    /// lack it for a moment.
-    private var removedSeen = 0
-    /// A leave of a removed phone is under way.
-    private var leavingRemoved = false
+    /// Why the last group is over for this phone (GroupController.over):
+    /// Start says it, also after a restart, until the phone is in a group.
+    @Published private(set) var over: String?
 
     /// Sync over the internet as Home shows it: nil without a group.
     struct Away: Equatable {
@@ -640,6 +634,7 @@ final class AppModel: ObservableObject {
         self.defaults = defaults
         self.notifies = notifies
         phase = group.hasGroup ? .home : .start
+        over = group.over
         computers = group.computers
         devices = group.devices
         isAdmin = group.isAdmin
@@ -1253,8 +1248,12 @@ final class AppModel: ObservableObject {
         // engine may not have told it yet, and a role changes later too.
         keep(\.isAdmin, group.isAdmin)
         keep(\.isRoot, group.isRoot)
-        keep(\.removed, group.removed)
-        leaveIfRemoved()
+        keep(\.over, group.over)
+        if over != nil, phase == .home {
+            log.notice("the group is over for this phone: back to Start")
+            phase = .start
+            message = nil
+        }
         keep(\.notices, group.notices)
         keep(\.rootChanged, group.rootChanged)
         keep(\.keyLevel, group.keyLevel)
@@ -1390,22 +1389,6 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
     }
 
-    /// Leaves the group once two refreshes in a row saw this phone removed
-    /// (D-141): the group's devices refuse it, so its keys are of no more
-    /// use, and the phone is ready to join a group again.
-    private func leaveIfRemoved() {
-        removedSeen = removed ? removedSeen + 1 : 0
-        guard removedSeen >= 2, !leavingRemoved, !busy else { return }
-        leavingRemoved = true
-        Task {
-            defer { leavingRemoved = false }
-            log.notice("this phone was removed from its group: it leaves the group")
-            if await leave() {
-                message = String(localized: "This phone was removed from the group. It can join a group again.", bundle: .app)
-            }
-        }
-    }
-
     /// What the main device says once it left by removing every other
     /// device: those that were not connected keep the group.
     static func leftRemoving(_ missed: [String]) -> String {
@@ -1500,8 +1483,6 @@ final class AppModel: ObservableObject {
         message = removingAll ? Self.leftRemoving(missed) : nil
         await refresh()
         isAdmin = group.isAdmin
-        removed = false
-        removedSeen = 0
         if notifies { WatchLink.shared.update(self) }
         return true
     }

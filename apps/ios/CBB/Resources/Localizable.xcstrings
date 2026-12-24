@@ -19416,48 +19416,94 @@
         }
       }
     },
-    "The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again.": {
+    "The group was closed.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "ترفضه أجهزة المجموعة الآن. غادر المجموعة لحذف مفاتيحه هنا؛ ثم يمكنه الانضمام إلى مجموعة مرة أخرى."
+            "value": "أُغلقت المجموعة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los dispositivos del grupo lo rechazan ahora. Abandona el grupo para borrar sus claves aquí; después podrá unirse de nuevo a un grupo."
+            "value": "El grupo se cerró."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מכשירי הקבוצה דוחים אותו עכשיו. עזבו את הקבוצה כדי למחוק את המפתחות שלו כאן; אחר כך הוא יוכל להצטרף שוב לקבוצה."
+            "value": "הקבוצה נסגרה."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "समूह के डिवाइस अब इसे ठुकराते हैं। यहाँ इसकी कुंजियाँ मिटाने के लिए समूह छोड़ें; फिर यह फिर से किसी समूह से जुड़ सकता है।"
+            "value": "समूह बंद कर दिया गया।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Устройства группы его больше не принимают. Выйдите из группы, чтобы удалить его ключи; потом он сможет снова вступить в группу."
+            "value": "Группа закрыта."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vifaa vya kikundi vinakikataa sasa. Ondoka kwenye kikundi ili kufuta funguo zake hapa; kisha kinaweza kujiunga na kikundi tena."
+            "value": "Kikundi kimefungwa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "群组的设备现在拒绝它。退出群组即可删除这里的密钥；之后它可以重新加入群组。"
+            "value": "群组已关闭。"
+          }
+        }
+      }
+    },
+    "The group was closed. This device can join a group again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُغلقت المجموعة. يمكن لهذا الجهاز الانضمام إلى مجموعة مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo se cerró. Este dispositivo puede unirse a un grupo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה נסגרה. המכשיר הזה יכול להצטרף שוב לקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बंद कर दिया गया। यह डिवाइस फिर से किसी समूह से जुड़ सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа закрыта. Это устройство может снова вступить в группу."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kimefungwa. Kifaa hiki kinaweza kujiunga na kikundi tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组已关闭。此设备可以再次加入群组。"
           }
         }
       }
@@ -21624,6 +21670,52 @@
         }
       }
     },
+    "This device was removed from the group. It can join a group again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُزيل هذا الجهاز من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo se quitó del grupo. Puede unirse a un grupo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה הוסר מהקבוצה. הוא יכול להצטרף שוב לקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство удалено из группы. Оно может снова вступить в группу."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki kiliondolewa kwenye kikundi. Kinaweza kujiunga na kikundi tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备已被移出群组。它可以再次加入群组。"
+          }
+        }
+      }
+    },
     "This device's security chip does not have the key to its group.": {
       "localizations": {
         "ar": {
@@ -22356,98 +22448,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这部手机现在是群组的主设备。其他设备一连接就会得知。"
-          }
-        }
-      }
-    },
-    "This phone was removed from the group": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أُزيل هذا الهاتف من المجموعة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este teléfono se quitó del grupo"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הטלפון הזה הוסר מהקבוצה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह फ़ोन समूह से हटा दिया गया"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот телефон удалён из группы"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Simu hii imeondolewa kwenye kikundi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这部手机已从群组中移除"
-          }
-        }
-      }
-    },
-    "This phone was removed from the group. It can join a group again.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أُزيل هذا الهاتف من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este teléfono se quitó del grupo. Puede unirse a un grupo de nuevo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הטלפון הזה הוסר מהקבוצה. הוא יכול להצטרף שוב לקבוצה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह फ़ोन समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот телефон удалён из группы. Он может снова вступить в группу."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Simu hii imeondolewa kwenye kikundi. Inaweza kujiunga na kikundi tena."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这部手机已从群组中移除。它可以再次加入群组。"
           }
         }
       }

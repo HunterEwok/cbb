@@ -254,6 +254,19 @@ Page {
                     text: "Connect Beyond Borders"
                     color: Theme.secondaryHighlightColor
                 }
+                // Why the phone is here again.
+                Label {
+                    textFormat: Text.PlainText
+                    visible: text !== ""
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    horizontalAlignment: Text.AlignHCenter
+                    text: app.member.over === "removed"
+                        ? qsTr("This device was removed from the group. It can join a group again.")
+                        : app.member.over === "group_closed" ? qsTr("The group was closed. This device can join a group again.") : ""
+                    wrapMode: Text.Wrap
+                    color: Theme.highlightColor
+                }
                 Item { width: 1; height: Theme.paddingLarge }
                 Button {
                     visible: app.keyLevel !== "none"

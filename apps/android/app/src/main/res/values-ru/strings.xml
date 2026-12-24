@@ -434,9 +434,6 @@
     <string name="remove_body">Он больше не будет синхронизироваться с вашими устройствами. Чтобы вернуть его, отсканируйте его QR-код снова.</string>
     <string name="remove_title">Удалить %1$s?</string>
     <string name="removed">Удалено. Остальные устройства больше его не принимают.</string>
-    <string name="removed_self_left">Этот телефон удалён из группы. Он может снова вступить в группу.</string>
-    <string name="removed_self_text">Устройства группы его больше не принимают. Выйдите из группы, чтобы удалить его ключи; потом он сможет снова вступить в группу.</string>
-    <string name="removed_self_title">Этот телефон удалён из группы</string>
     <string name="rename">Переименовать</string>
     <string name="rename_body">Все устройства группы покажут новое имя.</string>
     <string name="rename_invalid">В имени от 1 до 64 символов.</string>
@@ -481,6 +478,8 @@
     <string name="signature_n">Подпись %1$d</string>
     <string name="signature_of">Подпись %1$d из %2$d</string>
     <string name="source">Исходный код и лицензия (AGPL-3.0)</string>
+    <string name="start_group_closed">Группа закрыта. Это устройство может снова вступить в группу.</string>
+    <string name="start_removed">Это устройство удалено из группы. Оно может снова вступить в группу.</string>
     <string name="stop_hub">Перестать быть хабом</string>
     <string name="stop_hub_body">Устройства, которые подключаются через интернет, пойдут через следующий хаб группы, если он есть.</string>
     <string name="stop_hub_last_body">Другого хаба в группе нет: устройства, которые подключаются через интернет, перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер.</string>
@@ -561,6 +560,7 @@
     <string name="why_devices_muted_t">Заглушены: %1$s.</string>
     <string name="why_devices_offline_t">Не в сети: %1$s.</string>
     <string name="why_devices_sync_off_t">Синхронизация выключена на: %1$s.</string>
+    <string name="why_group_closed_t">Группа закрыта.</string>
     <string name="why_host_silent_d">Включите его и подключите к этой сети.</string>
     <string name="why_host_silent_t">Главное устройство группы, %1$s, не отвечает.</string>
     <string name="why_key_lost_d">Выйдите из группы на этом устройстве и вступите снова.</string>
@@ -583,7 +583,6 @@
     <string name="why_nothing_here_d">Попросите владельца группы вернуть ему права.</string>
     <string name="why_nothing_here_t">Группа ничего не пересылает этому устройству.</string>
     <string name="why_ok">Всё синхронизируется.</string>
-    <string name="why_removed_d">Выйдите из группы на этом устройстве и вступите снова.</string>
     <string name="why_removed_t">Это устройство удалено из группы.</string>
     <string name="why_screen">Почему не синхронизируется</string>
     <string name="why_stopped_d">Владелец группы решает это в своих оповещениях.</string>

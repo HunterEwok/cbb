@@ -108,7 +108,7 @@ final class MacModel: ObservableObject {
         self.defaults = defaults
     }
 
-    var inGroup: Bool { status?.group.isEmpty == false && status?.removed != true }
+    var inGroup: Bool { status?.group.isEmpty == false }
     var this: Device? { devices.first { $0.isSelf } }
     var others: [Device] { devices.filter { !$0.isSelf } }
     var isAdmin: Bool { this?.admin == true || this?.root == true }
@@ -170,8 +170,7 @@ final class MacModel: ObservableObject {
         var st = s.engine
         st.why = s.why
         st.standing = s.standing
-        let removed = st.why.contains { $0.code == "removed" }
-        let inGroup = !st.group.isEmpty && !removed
+        let inGroup = !st.group.isEmpty
         let list = inGroup ? s.devices : []
         let notices = inGroup ? s.notices : []
         show(status: Status(hello: hello, status: st, group: inGroup ? s.group : .init(), away: inGroup ? s.internet : .init(), notices: notices),

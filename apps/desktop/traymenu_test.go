@@ -69,8 +69,8 @@ func TestTrayMenu(t *testing.T) {
 			"Turn sync off > For 15 minutes (off) | For an hour (off) | For 8 hours (off) | Until I turn it on (off)",
 			"[x] Internet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
 		// A removed device is in no group any more: no switches.
-		{"removed", State{Status: &control.Status{Group: "g", Removed: true}, Devices: devices}, []string{
-			"2 of 3 online (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
+		{"removed", State{Status: &control.Status{Why: []control.WhyReason{{Code: "removed"}}}}, []string{
+			"This computer is in no group yet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
 		{"update", State{Status: &control.Status{Group: "g", Mode: "own", Update: "0.6.4"}, Devices: devices}, []string{
 			"2 of 3 online (off)", "-", "[ ] Sync", "[ ] Internet (off)", "-", "Open CBB", "Settings", "Update to 0.6.4", "-", "Quit"}},
 		// While another action runs the update waits, but a package

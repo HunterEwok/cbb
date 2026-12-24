@@ -17,6 +17,7 @@ Column {
         switch (r.code) {
         case "not_in_group": return qsTr("This device is in no group.")
         case "removed": return qsTr("This device was removed from the group.")
+        case "group_closed": return qsTr("The group was closed.")
         case "stopped": return qsTr("The group's records stop the exchange.")
         case "sync_off": return r.until_ms ? qsTr("Sync is off on this device until %1.").arg(date) : qsTr("Sync is off on this device.")
         case "away_off": return qsTr("No device of the group is on this network.")
@@ -42,8 +43,9 @@ Column {
 
     function action(r) {
         switch (r.code) {
-        case "not_in_group": return qsTr("Start a group or join one.")
-        case "removed": return qsTr("Leave the group on this device, then join again.")
+        case "not_in_group":
+        case "removed":
+        case "group_closed": return qsTr("Start a group or join one.")
         case "stopped": return qsTr("The group's owner decides on its alerts.")
         case "sync_off": return qsTr("Turn sync on.")
         case "away_off": return qsTr("Turn on Internet.")

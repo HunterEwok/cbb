@@ -839,6 +839,27 @@ export class AppModel {
       this.show(Errors.shown(left.failure));
       return false;
     }
+    if (!await this.forgetGroup()) {
+      return false;
+    }
+    if (left.missed.length > 0) {
+      this.show(t('left_removing_missed', left.missed.join(', ')));
+    }
+    return true;
+  }
+
+  // The engine erased a group that is over for this phone (Member.over): the
+  // rest of it goes too. True once the phone is in no group.
+  async groupOver(): Promise<boolean> {
+    if (this.membership === undefined) {
+      return true;
+    }
+    Errors.log(`group: over for this phone (${this.member.over})`);
+    return this.forgetGroup();
+  }
+
+  // Forgets the membership and the keys of a group the engine has erased.
+  private async forgetGroup(): Promise<boolean> {
     await this.stopMember();
     const failure = Membership.remove(this.dir);
     if (failure !== undefined) {
@@ -862,9 +883,6 @@ export class AppModel {
     Errors.log('key: deleted the member and admin keys');
     // The engine opens again with the next member key, for the next join.
     await this.startMember();
-    if (left.missed.length > 0) {
-      this.show(t('left_removing_missed', left.missed.join(', ')));
-    }
     return true;
   }
 

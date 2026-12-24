@@ -434,9 +434,6 @@
     <string name="remove_body">它将不再与你的设备同步。要再次添加，请重新扫描它的二维码。</string>
     <string name="remove_title">移除 %1$s？</string>
     <string name="removed">已移除。从现在起其他设备会拒绝它。</string>
-    <string name="removed_self_left">这部手机已从群组中移除。它可以再次加入群组。</string>
-    <string name="removed_self_text">群组的设备现在拒绝它。退出群组即可删除这里的密钥；之后它可以重新加入群组。</string>
-    <string name="removed_self_title">这部手机已从群组中移除</string>
     <string name="rename">重命名</string>
     <string name="rename_body">群组中的每台设备都会显示新名称。</string>
     <string name="rename_invalid">名称为 1 到 64 个字符。</string>
@@ -481,6 +478,8 @@
     <string name="signature_n">签名 %1$d</string>
     <string name="signature_of">签名 %1$d/%2$d</string>
     <string name="source">源代码和许可证 (AGPL-3.0)</string>
+    <string name="start_group_closed">群组已关闭。此设备可以再次加入群组。</string>
+    <string name="start_removed">此设备已被移出群组。它可以再次加入群组。</string>
     <string name="stop_hub">不再作为中心节点</string>
     <string name="stop_hub_body">之后你通过互联网连接的设备会经由群组的下一个中心节点（如果有）。</string>
     <string name="stop_hub_last_body">群组没有其他中心节点：你通过互联网连接的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。</string>
@@ -561,6 +560,7 @@
     <string name="why_devices_muted_t">已静音：%1$s。</string>
     <string name="why_devices_offline_t">离线：%1$s。</string>
     <string name="why_devices_sync_off_t">以下设备已关闭同步：%1$s。</string>
+    <string name="why_group_closed_t">群组已关闭。</string>
     <string name="why_host_silent_d">请打开它并将其连接到此网络。</string>
     <string name="why_host_silent_t">群组的主设备 %1$s 没有响应。</string>
     <string name="why_key_lost_d">在此设备上退出群组，然后重新加入。</string>
@@ -583,7 +583,6 @@
     <string name="why_nothing_here_d">请群组的所有者恢复它的权限。</string>
     <string name="why_nothing_here_t">群组不会向此设备发送任何内容。</string>
     <string name="why_ok">一切都在同步。</string>
-    <string name="why_removed_d">在此设备上退出群组，然后重新加入。</string>
     <string name="why_removed_t">此设备已被移出群组。</string>
     <string name="why_screen">为什么不同步</string>
     <string name="why_stopped_d">由群组的所有者决定其提醒。</string>

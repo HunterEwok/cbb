@@ -280,6 +280,11 @@ private:
     void show(const QString &error);
     // The leave itself, under the cover leave() put up.
     void leaveHere(bool removingAll);
+    // The engine erased a group that is over for this phone.
+    void groupOver();
+    // Forgets the keys of a group the engine has erased; the engine opens
+    // again with a new one.
+    void forgetGroup();
     // Sends an admin's request (request's op set), signed with the admin
     // key off the GUI thread, after the PIN; done gets the answer when it
     // worked, and managed(action, device, ok) tells either way.

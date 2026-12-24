@@ -410,7 +410,6 @@ struct WhySheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
     @AppStorage("ShowErrorDetails") private var errorDetails = MacModel.showsErrorDetails
-    @State private var leaving = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -439,11 +438,10 @@ struct WhySheet: View {
         }
         .frame(width: 460, height: 420)
         .navigationTitle(Text("Why it does not sync"))
-        .leaveDialog(isPresented: $leaving)
     }
 
     /// What a reason's button does: sync on (WH1), Internet on, asked the
-    /// first time in the window (WH2, HM8), leave the group (WH5).
+    /// first time in the window (WH2, HM8).
     private func button(_ r: WhyReason) -> AnyView? {
         switch r.code {
         case "sync_off":
@@ -457,8 +455,6 @@ struct WhySheet: View {
                     model.askingAway = true
                 }
             } label: { Text("Turn on Internet") })
-        case "removed":
-            AnyView(Button(role: .destructive) { leaving = true } label: { Text("Leave the group") })
         default:
             nil
         }

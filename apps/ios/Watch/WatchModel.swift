@@ -74,6 +74,7 @@ final class WatchModel: NSObject, ObservableObject {
         let engine = WatchEngine.shared
         let was = onOwn
         onOwn = engine.running
+        if admission != nil, WatchKey.admission == nil { admission = nil }
         if let app = engine.app, engine.running {
             var own = Self.own(app)
             (own.details, own.theme, own.dark) = (state.details, state.theme, state.dark)

@@ -18,10 +18,6 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>Hakuna cha kutuma: hakuna faili iliyoweza kusomwa.</translation>
     </message>
-    <message>
-        <source>This phone was removed from the group. It can join a group again.</source>
-        <translation>Simu hii imeondolewa kwenye kikundi. Inaweza kujiunga na kikundi tena.</translation>
-    </message>
 </context>
 <context>
     <name>ArrangePage</name>
@@ -899,10 +895,6 @@
         <translation>Msimamizi aliyegandishwa %1 anazuia uondoaji: kiyeyushe au kiondoe.</translation>
     </message>
     <message>
-        <source>The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</source>
-        <translation>Vifaa vya kikundi vinakikataa sasa. Ondoka kwenye kikundi ili kufuta funguo zake hapa; kisha kinaweza kujiunga na kikundi tena.</translation>
-    </message>
-    <message>
         <source>The group's main device changed</source>
         <translation>Kifaa kikuu cha kikundi kimebadilika</translation>
     </message>
@@ -917,10 +909,6 @@
     <message>
         <source>This phone has a removal to confirm; it does so with your next admin action.</source>
         <translation>Simu hii ina uondoaji wa kuthibitisha; itafanya hivyo kwa hatua yako ijayo ya msimamizi.</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group</source>
-        <translation>Simu hii imeondolewa kwenye kikundi</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1295,6 +1283,10 @@
         <translation>Usawazishaji umewashwa</translation>
     </message>
     <message>
+        <source>The group was closed. This device can join a group again.</source>
+        <translation>Kikundi kimefungwa. Kifaa hiki kinaweza kujiunga na kikundi tena.</translation>
+    </message>
+    <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>Simu bado haina ufunguo. Vuta chini ili kuangalia tena.</translation>
     </message>
@@ -1305,6 +1297,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</translation>
+    </message>
+    <message>
+        <source>This device was removed from the group. It can join a group again.</source>
+        <translation>Kifaa hiki kiliondolewa kwenye kikundi. Kinaweza kujiunga na kikundi tena.</translation>
     </message>
     <message>
         <source>Through the hub %1.</source>
@@ -1970,6 +1966,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>Kikundi hakitumi chochote kwa kifaa hiki.</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>Kikundi kimefungwa.</translation>
     </message>
     <message>
         <source>The group's main device %1 does not answer.</source>
