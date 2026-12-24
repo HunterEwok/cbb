@@ -21,5 +21,3 @@ PB_BIND(cbb_api_v1_Standing, cbb_api_v1_Standing, AUTO)
 
 
 
-
-

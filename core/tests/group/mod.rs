@@ -27,8 +27,10 @@ use cpb::codec::{
 };
 use cpb::crypto::schedule::ref_hash;
 use cpb::crypto::{Signer as Whose, suite_crypto};
+use cpb::device::names::RecordKind;
+use cpb::device::records::{LOCATION_EXTERNAL, RECORD_HEADER_LENGTH};
 use owner::Written;
-pub use owner::{Change, Desk, Owner};
+pub use owner::{Change, Desk, Hand, Owner};
 use zeroize::Zeroizing;
 
 const FILE: &[u8] = include_bytes!("../../../testdata/bus/group-of-four.bin");
@@ -45,6 +47,15 @@ const SECRET_KINDS: [u32; 2] = [1, 2];
 const OUTSIDE_KEY: u8 = 0x44;
 /// What the bus says of a signature of an answer to another device.
 const ANSWER: &str = "answer the session of another device";
+
+/// The record of the device key, and its byte that says where the key is.
+const KEY_RECORD: RecordName = RecordName::Bus { kind: RecordKind::DeviceKey.value(), index: 0 };
+const LOCATION: usize = RECORD_HEADER_LENGTH + 2;
+
+/// Bytes a device key is made from.
+fn candidate_length() -> usize {
+    suite_crypto(SUITE).unwrap().private_lengths().signature(Whose::Device).candidate
+}
 
 struct Entry {
     device: usize,
@@ -66,6 +77,12 @@ fn entries() -> Vec<Entry> {
         rest = after;
     }
     all
+}
+
+/// The public key of a device, which ends the record of its key.
+fn public_key(all: &[Entry], device: usize) -> &'static [u8] {
+    let of = all.iter().find(|e| e.device == device).unwrap().bytes;
+    &of[of.len() - SUITE.lengths().device_key..]
 }
 
 /// A device key held outside: signs as a secure element would, from the
@@ -96,18 +113,18 @@ pub enum Says {
     Again,
     /// The person or the system refuses.
     No,
+    /// It refuses, and the platform says so: the phone is locked.
+    Locked,
     /// Nothing yet: it waits for the person.
     Nothing,
 }
 
 impl Element {
-    fn new(public: &[u8], says: Arc<Mutex<Says>>, owes: Arc<AtomicBool>) -> Element {
+    fn new(candidate: &[u8], public: &[u8], says: Arc<Mutex<Says>>, owes: Arc<AtomicBool>) -> Element {
         let crypto = suite_crypto(SUITE).unwrap();
         let lengths = crypto.private_lengths().signature(Whose::Device);
         let (mut private, mut made) = (vec![0; lengths.private_key], vec![0; public.len()]);
-        crypto
-            .signature_key_pair(Whose::Device, &vec![OUTSIDE_KEY; lengths.candidate], &mut private, &mut made)
-            .unwrap();
+        crypto.signature_key_pair(Whose::Device, candidate, &mut private, &mut made).unwrap();
         assert_eq!(made, public, "the key of the test group");
         Element { private, public: made, ready: Vec::new(), says, owes }
     }
@@ -136,7 +153,7 @@ impl Signer for Element {
                 self.owes.store(false, Relaxed);
                 (a.request, Some(a.signature))
             }),
-            Says::No => self.ready.pop().map(|a| {
+            Says::No | Says::Locked => self.ready.pop().map(|a| {
                 self.owes.fetch_or(a.answer, Relaxed);
                 (a.request, None)
             }),
@@ -144,8 +161,12 @@ impl Signer for Element {
         }
     }
 
-    fn back(&mut self) -> bool {
-        *self.says.lock().unwrap() == Says::Again
+    fn signs(&mut self) -> Option<bool> {
+        match *self.says.lock().unwrap() {
+            Says::Again => Some(true),
+            Says::Locked => Some(false),
+            _ => None,
+        }
     }
 }
 
@@ -164,6 +185,8 @@ pub struct Group<'m> {
     pub members: [Option<Member<'m>>; 4],
     pub events: [Vec<Event>; 4],
     pub times: Times,
+    /// What the keys of the devices that hold theirs outside are made from.
+    outside: [Option<Vec<u8>>; 4],
     /// What the device key held outside says.
     pub element: Arc<Mutex<Says>>,
     /// Whether it refused an answer to another device in this session and
@@ -183,14 +206,10 @@ impl<'m> Group<'m> {
     pub fn new() -> Group<'m> {
         let keys = entries();
         let crypto = suite_crypto(SUITE).unwrap();
-        let key = |device: usize| {
-            // The public key ends the record of the device key.
-            let e = keys.iter().find(|e| e.device == device).unwrap();
-            &e.bytes[e.bytes.len() - SUITE.lengths().device_key..]
-        };
         let ids = std::array::from_fn(|device| {
             let mut id = [0; 32];
-            let input = RefHashInput { label: label::KEY_REFERENCE, value: RefHashValue::Bytes(key(device)) };
+            let input =
+                RefHashInput { label: label::KEY_REFERENCE, value: RefHashValue::Bytes(public_key(&keys, device)) };
             ref_hash(crypto, &input, &mut id).unwrap();
             DeviceId(id)
         });
@@ -209,6 +228,7 @@ impl<'m> Group<'m> {
             members: Default::default(),
             events: Default::default(),
             times: Times::default(),
+            outside: [None, None, None, Some(vec![OUTSIDE_KEY; candidate_length()])],
             element: Arc::default(),
             owes: Arc::default(),
             about: About {
@@ -235,9 +255,9 @@ impl<'m> Group<'m> {
 
     /// What a device runs with.
     pub fn parts(&self, device: usize) -> Parts {
-        let key = match device {
-            OUTSIDE => DeviceKey::Outside(Box::new(self.element())),
-            _ => DeviceKey::InRecords,
+        let key = match &self.outside[device] {
+            Some(candidate) => DeviceKey::Outside(Box::new(self.held(device, candidate))),
+            None => DeviceKey::InRecords,
         };
         let log = self.logs[device].clone();
         Parts {
@@ -251,8 +271,28 @@ impl<'m> Group<'m> {
 
     /// A key held outside.
     pub fn element(&self) -> impl Signer + use<> {
-        let public = entries().into_iter().find(|e| e.device == OUTSIDE && e.what != RECORD).unwrap().bytes;
-        Element::new(public, self.element.clone(), self.owes.clone())
+        self.held(OUTSIDE, self.outside[OUTSIDE].as_ref().unwrap())
+    }
+
+    /// The key of a device, held outside and made from `candidate`.
+    fn held(&self, device: usize, candidate: &[u8]) -> Element {
+        Element::new(candidate, public_key(&entries(), device), self.element.clone(), self.owes.clone())
+    }
+
+    /// A device that is on keeps its key outside from its next start: what the
+    /// key is made from leaves its record.
+    pub fn hold_outside(&mut self, device: usize) {
+        self.stop(device);
+        let all = self.records[device].load().unwrap();
+        let (_, mut record) = all.into_iter().find(|(name, _)| *name == KEY_RECORD).unwrap();
+        let candidate = LOCATION + 1..LOCATION + 1 + candidate_length();
+        self.outside[device] = Some(record[candidate.clone()].to_vec());
+        record[LOCATION] = LOCATION_EXTERNAL;
+        record.drain(candidate);
+        // It is no secret one any longer, which is another place.
+        self.records[device].delete(KEY_RECORD).unwrap();
+        self.records[device].write(KEY_RECORD, false, &record).unwrap();
+        self.start(device).unwrap();
     }
 
     /// Turns a device on; one that is on starts again.
@@ -370,6 +410,36 @@ impl<'m> Group<'m> {
         self.desk.change(&self.records[HOST], self.now + self.ahead[HOST], change)
     }
 
+    /// The person removes a device on the host, which is on and has an epoch
+    /// of [`Group::change_owner_key`]: the first one has no key to sign with.
+    pub fn remove(&mut self, device: usize) -> Result<(), Error> {
+        let owner = self.hand(false);
+        self.remove_by(owner, device)
+    }
+
+    /// The owner key of the present epoch.
+    pub fn hand(&mut self, refuses: bool) -> Hand {
+        Hand::of(self.member(HOST).standing().group.0, refuses)
+    }
+
+    /// The same as [`Group::remove`] with this key.
+    pub fn remove_by(&mut self, owner: Hand, device: usize) -> Result<(), Error> {
+        let (now, device) = (self.now + self.ahead[HOST], self.ids[device]);
+        self.member(HOST).remove(now, Box::new(owner), device)
+    }
+
+    /// The person closes the group on the host, which is on.
+    pub fn close(&mut self, closure: &[u8]) -> Result<(), Error> {
+        let now = self.now + self.ahead[HOST];
+        self.member(HOST).close(now, closure)
+    }
+
+    /// Whether the group in force on the host, which is on, has `device`.
+    pub fn listed(&mut self, device: usize) -> bool {
+        let id = self.ids[device];
+        self.member(HOST).devices().iter().any(|d| d.peer.id == id)
+    }
+
     /// Somebody on the network gives `message` to a device.
     pub fn give(&mut self, device: usize, message: &[u8]) {
         let nobody = DeviceId([9; 32]);
@@ -377,7 +447,8 @@ impl<'m> Group<'m> {
         self.net.set(nobody, false);
     }
 
-    /// Drives every device until nothing more goes between them.
+    /// Drives every device until nothing more goes between them. A connection
+    /// that one of them closed is there again before that.
     pub fn settle(&mut self) {
         for _ in 0..100 {
             let before = self.net.sent();
@@ -387,7 +458,7 @@ impl<'m> Group<'m> {
                     events.extend(std::iter::from_fn(|| m.event()));
                 }
             }
-            if self.net.sent() == before {
+            if self.net.sent() == before && !self.net.connect_again() {
                 return;
             }
         }

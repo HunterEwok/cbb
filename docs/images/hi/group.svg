@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Drawn by tools/diagrams/diagrams.py; edit it there. -->
-<svg xmlns="http://www.w3.org/2000/svg" lang="hi" width="720" height="300" viewBox="0 0 720 300" role="img" aria-label="फ़ोन हर कंप्यूटर को छह अंकों के कोड से जोड़ता है; फिर कंप्यूटर एक ही क्लिपबोर्ड साझा करते हैं">
-<title>फ़ोन हर कंप्यूटर को छह अंकों के कोड से जोड़ता है; फिर कंप्यूटर एक ही क्लिपबोर्ड साझा करते हैं</title>
+<svg xmlns="http://www.w3.org/2000/svg" lang="hi" width="720" height="300" viewBox="0 0 720 300" role="img" aria-label="फ़ोन हर कंप्यूटर को QR कोड से जोड़ता है; फिर कंप्यूटर एक ही क्लिपबोर्ड साझा करते हैं">
+<title>फ़ोन हर कंप्यूटर को QR कोड से जोड़ता है; फिर कंप्यूटर एक ही क्लिपबोर्ड साझा करते हैं</title>
 <style>
   .bg { fill: none; }
   .zone { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1; }
@@ -62,12 +62,12 @@
 <path class="a-home" d="M635.0,230 L643.0,234.4 L643.0,225.6z"/>
 <path class="a-home" d="M635.0,50 L643.0,54.4 L643.0,45.6z"/>
 <text class="note" x="360" y="288" text-anchor="middle">हर डिवाइस लोकल नेटवर्क पर सीधे हर दूसरे डिवाइस से सिंक होता है।</text>
-<rect class="lbl-bg" x="317.1" y="39.0" width="118.9" height="22" rx="11.0"/>
-<text class="lbl pair" x="376.55" y="54.0" text-anchor="middle">छह अंकों का कोड</text>
-<rect class="lbl-bg" x="317.1" y="129.0" width="118.9" height="22" rx="11.0"/>
-<text class="lbl pair" x="376.55" y="144.0" text-anchor="middle">छह अंकों का कोड</text>
-<rect class="lbl-bg" x="317.1" y="219.0" width="118.9" height="22" rx="11.0"/>
-<text class="lbl pair" x="376.55" y="234.0" text-anchor="middle">छह अंकों का कोड</text>
+<rect class="lbl-bg" x="348.6" y="39.0" width="55.9" height="22" rx="11.0"/>
+<text class="lbl pair" x="376.55" y="54.0" text-anchor="middle">QR कोड</text>
+<rect class="lbl-bg" x="348.6" y="129.0" width="55.9" height="22" rx="11.0"/>
+<text class="lbl pair" x="376.55" y="144.0" text-anchor="middle">QR कोड</text>
+<rect class="lbl-bg" x="348.6" y="219.0" width="55.9" height="22" rx="11.0"/>
+<text class="lbl pair" x="376.55" y="234.0" text-anchor="middle">QR कोड</text>
 <rect class="lbl-bg" x="630.0" y="129.0" width="86.0" height="22" rx="11.0"/>
 <text class="lbl home" x="673.0" y="144.0" text-anchor="middle">क्लिपबोर्ड</text>
 </svg>

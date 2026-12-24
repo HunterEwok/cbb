@@ -77,7 +77,8 @@ fn an_enclave_that_fails_never_puts_the_key_into_a_file() {
         ..crate::sekey::tests::SOFT
     };
     let h = Hardware { enclave: Some(broken), ..h };
-    assert!(h.wrap(&[7; 32]).unwrap_err().contains("making the key"));
+    let failed = Unopened::Now("the Secure Enclave: making the key".into());
+    assert_eq!(h.wrap(&[7; 32]).unwrap_err(), failed);
     assert!(lines.lock().unwrap().is_empty(), "no word of a file");
 
     // The folder gets no key, so no group is saved, and the error says why.
@@ -115,12 +116,16 @@ fn the_tpm_keeps_the_key_and_gives_it_back() {
 
     let dir = std::env::temp_dir().join(format!("cbb-tpm-folder-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let written = Disk::create(&dir, &h).unwrap().write(RecordName::Local, true, b"a record");
+    let mut disk = Disk::create(&dir, &h).unwrap();
+    let written = disk.write(RecordName::Local, true, b"a record");
+    let stands = disk.stand();
+    drop(disk);
     let opens = Disk::open(&dir, &h).map(|d| d.is_some());
     let moved = Disk::open(&dir, &hardware(other.tpm()).0).map(|_| ());
     let stays = dir.join(FOLDER).join("key.json").exists();
     let _ = std::fs::remove_dir_all(&dir);
     written.unwrap();
+    stands.unwrap();
     assert!(opens.unwrap());
     assert_eq!(moved.unwrap_err().code, "records/key_lost");
     assert!(stays, "nothing is erased by itself: the disk may go back");
@@ -142,7 +147,7 @@ fn a_computer_without_hardware_keeps_the_key_in_a_file_and_says_why() {
 fn a_tpm_that_fails_never_puts_the_key_into_a_file() {
     let (h, lines) = hardware(fake(|_| Ok(refusal(0x101))));
     let failure = "the TPM refused TPM2_CreatePrimary: TPM_RC_FAILURE (0x101)";
-    assert_eq!(h.wrap(&[7; 32]).unwrap_err(), failure);
+    assert_eq!(h.wrap(&[7; 32]).unwrap_err(), Unopened::Now(failure.into()));
     assert!(lines.lock().unwrap().is_empty(), "no word of a file");
     let kept = br#"{"tpm":{"root":"AAsB","password":"AQ==","public":"AQ==","private":"AQ=="}}"#;
     let kept = Wrapped { by: "tpm".into(), key: kept.to_vec() };

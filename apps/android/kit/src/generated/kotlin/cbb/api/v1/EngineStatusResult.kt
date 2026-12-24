@@ -132,7 +132,9 @@ public class EngineStatusResult(
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<EngineStatusResult, Nothing>(ADAPTER, unknownFields) {
   /**
-   * Why copies do not flow, most severe first; empty when all is well.
+   * Why copies do not flow, most severe first; empty when all is well. In
+   * no group: why the last one was over for this device (removed,
+   * group_closed), else empty.
    */
   @field:WireField(
     tag = 6,

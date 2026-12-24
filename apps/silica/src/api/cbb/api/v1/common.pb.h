@@ -20,17 +20,6 @@ typedef enum _cbb_api_v1_ErrorMode {
     cbb_api_v1_ErrorMode_RELEASE = 2
 } cbb_api_v1_ErrorMode;
 
-/* The outcome of a command sent to another device. */
-typedef enum _cbb_api_v1_CommandStatus {
-    cbb_api_v1_CommandStatus_COMMAND_STATUS_UNSPECIFIED = 0,
-    cbb_api_v1_CommandStatus_DONE = 1,
-    cbb_api_v1_CommandStatus_REFUSED_BY_TARGET = 2,
-    cbb_api_v1_CommandStatus_FAILED_TO_REACH = 3,
-    /* The target may or may not have run it: the reply was lost. A command
- that needs a person is never repeated on its own. */
-    cbb_api_v1_CommandStatus_UNKNOWN = 4
-} cbb_api_v1_CommandStatus;
-
 typedef enum _cbb_api_v1_Error_Kind {
     cbb_api_v1_Error_Kind_KIND_UNSPECIFIED = 0,
     /* A rule forbade it; repeating does not help. */
@@ -91,10 +80,6 @@ extern "C" {
 #define _cbb_api_v1_ErrorMode_MIN cbb_api_v1_ErrorMode_ERROR_MODE_UNSPECIFIED
 #define _cbb_api_v1_ErrorMode_MAX cbb_api_v1_ErrorMode_RELEASE
 #define _cbb_api_v1_ErrorMode_ARRAYSIZE ((cbb_api_v1_ErrorMode)(cbb_api_v1_ErrorMode_RELEASE+1))
-
-#define _cbb_api_v1_CommandStatus_MIN cbb_api_v1_CommandStatus_COMMAND_STATUS_UNSPECIFIED
-#define _cbb_api_v1_CommandStatus_MAX cbb_api_v1_CommandStatus_UNKNOWN
-#define _cbb_api_v1_CommandStatus_ARRAYSIZE ((cbb_api_v1_CommandStatus)(cbb_api_v1_CommandStatus_UNKNOWN+1))
 
 #define _cbb_api_v1_Error_Kind_MIN cbb_api_v1_Error_Kind_KIND_UNSPECIFIED
 #define _cbb_api_v1_Error_Kind_MAX cbb_api_v1_Error_Kind_BUG

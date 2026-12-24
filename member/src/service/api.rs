@@ -260,7 +260,8 @@ fn done() -> Answer {
 }
 
 /// Whether the engine answers `op`, about the group or its clipboard, to
-/// anybody of the socket's group: it changes nothing for the group.
+/// anybody of the socket's group: it changes nothing for the group, or goes
+/// on with a process whose ID only who began it knows.
 fn is_open(op: &Op) -> bool {
     matches!(
         op,
@@ -281,7 +282,7 @@ fn is_open(op: &Op) -> bool {
             | Op::ProcessAnswer(_)
             | Op::ProcessNext(_)
             | Op::ProcessClose(_)
-    )
+    ) || matches!(op, Op::ProcessOpen(o) if !o.replaces.is_empty())
 }
 
 /// Whether the engine answers `op` once it passed the gate; the others run
@@ -333,7 +334,9 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::DevicesArrange(_) => (header("arrange", json!({}))?, none()),
         Op::GroupDismiss(d) => (header("dismiss", json!({ "value": d.id }))?, none()),
-        Op::GroupLeave(l) => (header(control::op::LEAVE, json!({ "force": l.remove_all }))?, none()),
+        Op::GroupLeave(l) => {
+            (header(control::op::LEAVE, json!({ "close": l.close, "without_closing": l.without_closing }))?, none())
+        }
         Op::GroupLifetimes(l) => {
             let ms = |v: Option<u64>| v.map_or_else(|| "-".to_string(), |ms| format!("{ms}ms"));
             (header("ttl", json!({ "value": format!("{} {}", ms(l.copy_ms), ms(l.secret_ms)) }))?, none())
@@ -487,8 +490,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                 }
                 Pk::CreateGroup(_) => (header(control::op::NEW, json!({}))?, none()),
                 Pk::ChangeRoot(_) => (header(control::op::RECOVER, json!({}))?, none()),
-                // A watch signs through its phone, never a computer's service.
-                Pk::AdmitRequest(_) | Pk::WatchSign(_) => return Ok(None),
+                Pk::AdmitRequest(_) => return Ok(None),
             }
         }
         _ => return Ok(None),

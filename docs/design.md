@@ -33,7 +33,7 @@ In order of priority, when two of them conflict:
 3. **Reliability.** Any device may be off at any time; the others keep syncing, and a device
    that comes back converges on the group's newest copy.
 4. **Ease.** A copy arrives on the others within seconds (the bench's rule is 10 s), with
-   each system's usual copy and paste; adding a device takes a QR code or a six-digit code.
+   each system's usual copy and paste; adding a device takes a QR code or eight digits.
 5. **Portability.** The same protocol from a Raspberry Pi Zero W, a router or an ESP32 to a
    workstation, a phone and a watch.
 
@@ -745,8 +745,8 @@ sync over the internet, the admins, and remote paste.
   belongs to the group, so that it can join one again ([Leaving](bus-group.md#leaving)). On a
   computer remote paste and the quick actions turn off; sync on or off, the limits, the TVs and the
   update settings stay. A group that does not open, for example with a damaged file, is left the same
-  way. The main device does not leave: it closes the group, which CBB cannot do yet
-  ([Not built](bus.md#not-built)).
+  way. The main device of a group with other devices does not leave it: it closes the group for all of
+  them, and leaves later ([Closing the group](bus-group.md#closing-the-group)).
 
 ### Discovery
 
@@ -2271,8 +2271,8 @@ What the image needs:
   the firewall question with No (as `--no-firewall` does): it
   prints the exact rules for the host and says in `cbb status` whether a member on the local network could
   reach it. Its own limit (`engine/src/cpb/lan.rs`) works inside the container as everywhere.
-- **Joining without a screen.** `docker exec -it cbb cbb pair -code` takes the six digits
-  of a pairing window in the terminal, as on any server.
+- **Joining without a screen.** `docker exec -it cbb cbb pair` shows a QR code and eight digits
+  in the terminal, as on any server.
 
 ### SteamOS
 

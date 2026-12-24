@@ -1,11 +1,38 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import CBBKit
 import SwiftUI
 import VisionKit
 
-/// "Add a device": the pairing window (WindowView).
+/// "Add a device" (docs/scenario.md, AD): a sheet on the group's main
+/// device. A phone without a group makes one first and shows its recovery
+/// sheet. Leaving the sheet leaves the joining.
 struct AddDeviceView: View {
-    var body: some View { WindowView() }
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                JoiningSteps(adds: true) { dismiss() }
+                    .padding(Tokens.spacingLarge)
+            }
+            .sheetBackground()
+            .navigationTitle(Text("Add a device"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+            .fullScreenCover(item: Binding(get: { model.newSheet.map(ShownSheet.init) }, set: { _ in })) { s in
+                RecoverySheetView(sheet: s.sheet, made: Date()) { kept in await model.sheetKept(kept) }
+            }
+        }
+    }
+
+    private struct ShownSheet: Identifiable {
+        let sheet: RecoverySheet
+        var id: String { sheet.qr }
+    }
 }
 
 /// VisionKit's live QR code scanner.

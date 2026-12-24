@@ -36,6 +36,7 @@ const mock: Record<string, Object> = {
   'setAuth': (): void => {},
   'keyEnsure': answer,
   'keyForget': answer,
+  'keyDropAdmin': answer,
   'folderKey': answer,
   'setCard': (): void => {},
   'qrRead': (): string => NO_CORE,

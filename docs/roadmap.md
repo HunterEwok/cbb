@@ -230,7 +230,7 @@ documentation describes them.
   1. Offer the iPad app in compatibility mode through TestFlight and the App Store (no build
      changes required).
   2. Add a native `visionOS` target for `CBBKit` and the app, omitting unavailable features (QR
-     scanner—use the six-digit code instead—Watch link, and Live Activities); clipboard, Secure
+     scanner—use the eight digits instead—Watch link, and Live Activities); clipboard, Secure
      Enclave, and Optic ID work as on iPhone.
   3. Build the Rust core and phone tunnel (`ffi/bind.sh`) for `visionOS` to support sync over
      the internet.

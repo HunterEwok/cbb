@@ -204,7 +204,7 @@ def bottom(c): x, y, w, h = c; return (x + w/2, y + h)
 
 def draw():
     # 1. The group: the phone adds each computer.
-    d = D(720, 300, "The phone adds each computer by a six-digit code; then the computers share one clipboard")
+    d = D(720, 300, "The phone adds each computer by a QR code; then the computers share one clipboard")
     p = d.card(120, 140, 'phone', 'Phone', 'holds the group\'s key', w=190, cls='key', badge='MAIN DEVICE')
     cs = []
     for i, (k, t) in enumerate([('laptop', 'Linux'), ('laptop', 'Mac'), ('desktop', 'Windows')]):
@@ -214,7 +214,7 @@ def draw():
     for i, c in enumerate(cs):
         x0, y0 = right(p); x1, y1 = left(c)
         d.edge([(x0, y0), (bx, y0), (bx, y1), (x1, y1)] if y1 != y0 else [(x0, y0), (x1, y1)], 'pair')
-        d.labels.append(((lx, y1), 'six-digit code', 'pair'))
+        d.labels.append(((lx, y1), 'QR code', 'pair'))
     for a, b in [(cs[0], cs[1]), (cs[1], cs[2])]:
         d.edge([bottom(a), top(b)], 'home', start=True)
     d.edge([(right(cs[0])[0], 50), (680, 50), (680, 230), (right(cs[2])[0], 230)], 'home', start=True, label='clipboard', at=(680, 140))
@@ -309,9 +309,9 @@ def draw():
     lx = (bx + left(wn)[0]) / 2
     d.edge([right(rt), (bx, 95)], 'pair', end=False)
     d.edge([(bx, 95), (bx, 50), left(mc)], 'pair')
-    d.labels.append(((lx, 50), 'six-digit code', 'pair'))
+    d.labels.append(((lx, 50), 'eight digits', 'pair'))
     d.edge([(bx, 95), (bx, 140), left(wn)], 'pair')
-    d.labels.append(((lx, 140), 'six-digit code', 'pair'))
+    d.labels.append(((lx, 140), 'eight digits', 'pair'))
     d.note(360, 215, 'Then every device syncs with every other one, as in a group made on a phone.')
     d.save('without-app')
 

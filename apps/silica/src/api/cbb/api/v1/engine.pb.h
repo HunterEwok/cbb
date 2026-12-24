@@ -73,7 +73,9 @@ typedef struct _cbb_api_v1_EngineStatusResult {
     bool has_standing;
     cbb_api_v1_Standing standing;
     bool away_on;
-    /* Why copies do not flow, most severe first; empty when all is well. */
+    /* Why copies do not flow, most severe first; empty when all is well. In
+ no group: why the last one was over for this device (removed,
+ group_closed), else empty. */
     pb_size_t why_count;
     struct _cbb_api_v1_Why *why;
     /* The newest signed release the group passed around, when this device
@@ -203,12 +205,6 @@ typedef struct _cbb_api_v1_EngineConfig {
     /* The app's own switch (docs/reference/errors.md); unspecified follows
  the build. */
     cbb_api_v1_ErrorMode errors;
-    /* This device's key, as its 65-byte uncompressed SEC1 point. The host
- keeps the key and signs with it (cbb_host.sign). */
-    pb_bytes_array_t *device_key;
-    /* The key this device signs the group's changes with, when it has one:
- the main device's key, or (core 0.6) an admin key. */
-    pb_bytes_array_t *group_key;
     /* What the host itself provides: "push", "attest", "recovery.card",
  "presence". The engine adds them to its capabilities. */
     pb_size_t host_count;
@@ -284,7 +280,7 @@ extern "C" {
 #define cbb_api_v1_SettingsGet_init_default      {0}
 #define cbb_api_v1_SettingsSet_init_default      {false, 0, false, 0}
 #define cbb_api_v1_Settings_init_default         {0, 0}
-#define cbb_api_v1_EngineConfig_init_default     {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, NULL, NULL, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_default, 0, NULL}
+#define cbb_api_v1_EngineConfig_init_default     {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_default, 0, NULL}
 #define cbb_api_v1_EngineConfig_Fake_init_default {NULL, 0}
 #define cbb_api_v1_EngineHello_init_zero         {NULL, NULL, NULL}
 #define cbb_api_v1_EngineHelloResult_init_zero   {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
@@ -300,7 +296,7 @@ extern "C" {
 #define cbb_api_v1_SettingsGet_init_zero         {0}
 #define cbb_api_v1_SettingsSet_init_zero         {false, 0, false, 0}
 #define cbb_api_v1_Settings_init_zero            {0, 0}
-#define cbb_api_v1_EngineConfig_init_zero        {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, NULL, NULL, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_zero, 0, NULL}
+#define cbb_api_v1_EngineConfig_init_zero        {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_zero, 0, NULL}
 #define cbb_api_v1_EngineConfig_Fake_init_zero   {NULL, 0}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -361,8 +357,6 @@ extern "C" {
 #define cbb_api_v1_EngineConfig_os_version_tag   4
 #define cbb_api_v1_EngineConfig_version_tag      5
 #define cbb_api_v1_EngineConfig_errors_tag       6
-#define cbb_api_v1_EngineConfig_device_key_tag   7
-#define cbb_api_v1_EngineConfig_group_key_tag    8
 #define cbb_api_v1_EngineConfig_host_tag         9
 #define cbb_api_v1_EngineConfig_peers_tag        10
 #define cbb_api_v1_EngineConfig_no_mdns_tag      11
@@ -494,8 +488,6 @@ X(a, POINTER,  SINGULAR, STRING,   os,                3) \
 X(a, POINTER,  SINGULAR, STRING,   os_version,        4) \
 X(a, POINTER,  SINGULAR, STRING,   version,           5) \
 X(a, STATIC,   SINGULAR, UENUM,    errors,            6) \
-X(a, POINTER,  SINGULAR, BYTES,    device_key,        7) \
-X(a, POINTER,  SINGULAR, BYTES,    group_key,         8) \
 X(a, POINTER,  REPEATED, STRING,   host,              9) \
 X(a, POINTER,  REPEATED, STRING,   peers,            10) \
 X(a, STATIC,   SINGULAR, BOOL,     no_mdns,          11) \

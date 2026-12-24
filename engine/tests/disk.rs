@@ -16,7 +16,7 @@ use cbb_core::bus::member::{About, Member, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::records::Records as _;
 use cbb_engine::cpb::content::Shelf;
-use cbb_engine::cpb::disk::{Disk, Unopened, Vault, Wrapped};
+use cbb_engine::cpb::disk::{Disk, Over, Unopened, Vault, Wrapped};
 use cbb_engine::whole::faults::{self, How};
 use group::{Group, HOST, ONE, TWO};
 use zeroize::Zeroizing;
@@ -24,7 +24,7 @@ use zeroize::Zeroizing;
 struct File;
 
 impl Vault for File {
-    fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, String> {
+    fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, Unopened> {
         Ok(None)
     }
 
@@ -49,6 +49,7 @@ impl Dir {
         for (name, bytes) in g.records[device].clone().load().unwrap() {
             disk.write(name, true, &bytes).unwrap();
         }
+        disk.stand().unwrap();
     }
 }
 
@@ -182,4 +183,44 @@ fn a_hard_stop_leaves_no_content() {
     after.sort();
     assert_eq!((left, after), (vec![], records), "the content is gone, and nothing else");
     drop(disk);
+}
+
+/// The group is over for the device, and the power goes, or the disk refuses,
+/// at any step of erasing it. Either every record is still there, or none
+/// opens any more and the device says why.
+#[test]
+fn a_power_cut_at_any_step_of_erasing_leaves_no_half_group() {
+    let dir = Dir::new("erase");
+    let g = Group::new();
+    let whole = g.records[ONE].clone().load().unwrap().len();
+    let (mut kept, mut gone) = (0, 0);
+    for how in [How::Dies, How::Fails] {
+        for step in 0.. {
+            let _ = std::fs::remove_dir_all(dir.0.join("bus"));
+            dir.fill(&g, ONE);
+            faults::at(step, how);
+            let erased = Disk::erase(&dir.0, Some(Over::Removed));
+            let never = faults::off();
+            match Disk::open(&dir.0, &File).unwrap_or_else(|e| panic!("step {step} ({how:?}): {e:?}")) {
+                Some(mut disk) => {
+                    assert!(erased.is_err(), "step {step} ({how:?}): it says that it is erased");
+                    assert_eq!(disk.load().unwrap().len(), whole, "step {step} ({how:?})");
+                    assert_eq!(Disk::over(&dir.0), None);
+                    kept += 1;
+                }
+                None => {
+                    assert_eq!(Disk::over(&dir.0), Some(Over::Removed), "step {step} ({how:?})");
+                    let left = std::fs::read_dir(dir.0.join("bus")).unwrap().map(|f| f.unwrap().file_name());
+                    let mut left: Vec<_> = left.collect();
+                    left.sort();
+                    assert_eq!(left, ["key.json", "lock"], "step {step} ({how:?})");
+                    gone += 1;
+                }
+            }
+            if never {
+                break;
+            }
+        }
+    }
+    assert!(kept > 1 && gone > 1, "{kept} kept, {gone} gone");
 }

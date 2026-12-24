@@ -1,5 +1,5 @@
 {
-  "The phone adds each computer by a six-digit code; then the computers share one clipboard": "Телефон добавляет каждый компьютер по шестизначному коду; затем компьютеры используют один общий буфер обмена",
+  "The phone adds each computer by a QR code; then the computers share one clipboard": "Телефон добавляет каждый компьютер по QR-коду; затем компьютеры используют один общий буфер обмена",
   "On the local network every device talks to every other one directly": "В локальной сети каждое устройство общается с каждым другим напрямую",
   "Over the internet, devices reach the hub through the group's WireGuard tunnel": "Через интернет устройства подключаются к хабу через WireGuard-туннель группы",
   "When the internet cannot reach the hub, it registers with a forwarder": "Если хаб недоступен из интернета, он регистрируется на форвардере",
@@ -41,7 +41,8 @@
   "end-to-end encryption: the relay cannot read it": "сквозное шифрование: релей не может это прочитать",
   "It sees which of your devices talk, and when: your own server, or cbb.tools.": "Он видит, какие из ваших устройств общаются и когда: ваш собственный сервер или cbb.tools.",
   "Linux computer": "Компьютер с Linux",
-  "six-digit code": "шестизначный код",
+  "eight digits": "восемь цифр",
   "iPhone": "iPhone",
-  "Then every device syncs with every other one, as in a group made on a phone.": "Дальше каждое устройство синхронизируется с каждым другим, как в группе, созданной на телефоне."
+  "Then every device syncs with every other one, as in a group made on a phone.": "Дальше каждое устройство синхронизируется с каждым другим, как в группе, созданной на телефоне.",
+  "QR code": "QR-код"
 }

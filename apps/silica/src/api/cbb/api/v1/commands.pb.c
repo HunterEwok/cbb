@@ -24,9 +24,6 @@ PB_BIND(cbb_api_v1_CommandSend_Action, cbb_api_v1_CommandSend_Action, AUTO)
 PB_BIND(cbb_api_v1_CommandSend_Relay, cbb_api_v1_CommandSend_Relay, AUTO)
 
 
-PB_BIND(cbb_api_v1_CommandSendResult, cbb_api_v1_CommandSendResult, AUTO)
-
-
 PB_BIND(cbb_api_v1_ActionInfo, cbb_api_v1_ActionInfo, AUTO)
 
 

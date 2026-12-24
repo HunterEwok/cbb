@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>Вы вышли из группы. Эти устройства не были на связи и сохраняют группу, пока каждое из них не выйдет из неё: %1.</translation>
+        <source>Closing the group…</source>
+        <translation>Закрываем группу…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>Выходим из группы…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -17,10 +21,6 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>Нечего отправлять: ни один файл не удалось прочитать.</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group. It can join a group again.</source>
-        <translation>Этот телефон удалён из группы. Он может снова вступить в группу.</translation>
     </message>
 </context>
 <context>
@@ -513,6 +513,10 @@
         <source>Turn sync on</source>
         <translation>Включить синхронизацию</translation>
     </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Снять заглушение</translation>
+    </message>
 </context>
 <context>
     <name>Errors</name>
@@ -577,10 +581,6 @@
         <translation>Выберите PIN не короче шести цифр, который трудно угадать.</translation>
     </message>
     <message>
-        <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>Подключите телефон к той же локальной сети, что и компьютеры, чтобы добавить устройство.</translation>
-    </message>
-    <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
         <translation>Все места для ключей на этом YubiKey заняты. Используйте другой YubiKey или лист.</translation>
     </message>
@@ -591,6 +591,10 @@
     <message>
         <source>No answer from %1. It may have done it: look before you try again.</source>
         <translation>Нет ответа от %1. Возможно, действие выполнено: проверьте, прежде чем повторять.</translation>
+    </message>
+    <message>
+        <source>No device joined in time. Add the device again.</source>
+        <translation>Ни одно устройство не вступило вовремя. Добавьте устройство ещё раз.</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -609,16 +613,16 @@
         <translation>Приглашение делает только администратор: телефон-администратор здесь или cbb invite на компьютере-администраторе.</translation>
     </message>
     <message>
-        <source>Only an admin of the group adds devices.</source>
-        <translation>Добавлять устройства может только администратор группы.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Менять устройства группы может только её администратор.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>Откройте приложение CBB на %1. На Mac также разрешите его в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ».</translation>
+    </message>
+    <message>
+        <source>Other digits were typed on the main device. Show new digits here.</source>
+        <translation>На главном устройстве ввели другие цифры. Покажите здесь новые цифры.</translation>
     </message>
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
@@ -629,8 +633,8 @@
         <translation>Секреты в группе приостановлены, пока главное устройство не решит.</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
-        <translation>Семь неверных PIN навсегда заблокировали ключ администратора; телефон остаётся в группе участником.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
+        <translation>Семь неверных PIN навсегда заблокировали ключ группы: этот телефон больше не может менять группу.</translation>
     </message>
     <message>
         <source>Something in CBB broke. It starts again.</source>
@@ -657,12 +661,20 @@
         <translation>Приложение не может использовать ключ управления этого YubiKey. Используйте распечатанный лист.</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>Изменение ещё не сохранено. CBB завершит его автоматически.</translation>
+    </message>
+    <message>
+        <source>The code was wrong too often. Add the device again.</source>
+        <translation>Код был неверным слишком много раз. Добавьте устройство ещё раз.</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>Устройство</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>Устройство не приняло команду.</translation>
+        <source>The device is in the group, but it did not get all it needs. Remove it, and add it again.</source>
+        <translation>Устройство в группе, но получило не всё, что ему нужно. Удалите его и добавьте снова.</translation>
     </message>
     <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
@@ -673,12 +685,24 @@
         <translation>Группа сейчас этого не разрешает.</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>Группа закрыта.</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Изображения или файлы не дошли до %1. Попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>The main device is out of reach. Add this device once more.</source>
+        <translation>Главное устройство недоступно. Добавьте это устройство ещё раз.</translation>
+    </message>
+    <message>
+        <source>The person at the main device did not let this device in.</source>
+        <translation>Человек у главного устройства не принял это устройство.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -725,16 +749,24 @@
         <translation>Защищённый элемент телефона не создал ключ.</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>Защищённый элемент телефона не подписал данные.</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>Защищённый элемент телефона не принял PIN.</translation>
     </message>
     <message>
         <source>The phone's secure element holds a broken key.</source>
         <translation>В защищённом элементе телефона повреждённый ключ.</translation>
+    </message>
+    <message>
+        <source>These are not the digits of a new device. Type all that it shows.</source>
+        <translation>Это не цифры нового устройства. Введите все, которые оно показывает.</translation>
+    </message>
+    <message>
+        <source>These are not the digits of the new device. Show new digits on it, and type them here.</source>
+        <translation>Это не цифры нового устройства. Покажите на нём новые и введите их здесь.</translation>
+    </message>
+    <message>
+        <source>These digits are over. Show new digits here.</source>
+        <translation>Время цифр истекло. Покажите здесь новые цифры.</translation>
     </message>
     <message>
         <source>This YubiKey holds no recovery key.</source>
@@ -757,8 +789,16 @@
         <translation>Эта сборка CBB повреждена.</translation>
     </message>
     <message>
+        <source>This code is of a newer version of CBB. Update CBB on this device.</source>
+        <translation>Этот код от более новой версии CBB. Обновите CBB на этом устройстве.</translation>
+    </message>
+    <message>
         <source>This device cannot do this yet.</source>
         <translation>Это устройство пока не умеет это делать.</translation>
+    </message>
+    <message>
+        <source>This device could not save the request of the new one. Check its disk, then add the device again.</source>
+        <translation>Это устройство не смогло сохранить запрос нового. Проверьте его диск и добавьте устройство ещё раз.</translation>
     </message>
     <message>
         <source>This device is already in a group.</source>
@@ -769,12 +809,32 @@
         <translation>Это устройство не в группе.</translation>
     </message>
     <message>
+        <source>This device is on no local network where others reach it. Connect it to the network of the other device.</source>
+        <translation>Это устройство не подключено к локальной сети, где его видят другие. Подключите его к сети другого устройства.</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>Это устройство хранит ключи в файле, поэтому создать группу на нём нельзя.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>В чипе безопасности этого устройства нет ключа к его группе.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
         <translation>Это не приглашение CBB.</translation>
+    </message>
+    <message>
+        <source>This is not a code of CBB.</source>
+        <translation>Это не код CBB.</translation>
+    </message>
+    <message>
+        <source>This is the code of a group. Scan it with the new device.</source>
+        <translation>Это код группы. Отсканируйте его новым устройством.</translation>
+    </message>
+    <message>
+        <source>This is the code of a new device. Scan it with a device that is in the group.</source>
+        <translation>Это код нового устройства. Отсканируйте его устройством, которое уже в группе.</translation>
     </message>
     <message>
         <source>This phone has no secure element for keys.</source>
@@ -789,8 +849,8 @@
         <translation>Этот телефон не хранит ключи приложений.</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>Ключ администратора на этом телефоне старше PIN администратора. Выйдите из группы и вступите в неё снова.</translation>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>Чип безопасности этого телефона не ответил. Попробуйте снова.</translation>
     </message>
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
@@ -799,6 +859,10 @@
     <message>
         <source>This text is too long.</source>
         <translation>Этот текст слишком длинный.</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>Это действие не завершилось. Начните его снова.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -811,6 +875,14 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>Неверный PIN. После трёх неверных попыток YubiKey блокирует PIN.</translation>
+    </message>
+    <message>
+        <source>Wrong digits were typed too often. Show new digits here.</source>
+        <translation>Неверные цифры вводили слишком много раз. Покажите здесь новые цифры.</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>Вы не подтвердили, поэтому ничего не изменилось.</translation>
     </message>
 </context>
 <context>
@@ -859,12 +931,8 @@
         <translation>Смена главного устройства группы уже в пути.</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>Выйти из группы</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Выход из группы</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь.</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -899,8 +967,8 @@
         <translation>Замороженный администратор %1 задерживает удаления: разморозьте его или удалите.</translation>
     </message>
     <message>
-        <source>The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</source>
-        <translation>Устройства группы его больше не принимают. Выйдите из группы, чтобы удалить его ключи; потом он сможет снова вступить в группу.</translation>
+        <source>The group was closed.</source>
+        <translation>Группа закрыта.</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -917,10 +985,6 @@
     <message>
         <source>This phone has a removal to confirm; it does so with your next admin action.</source>
         <translation>Этому телефону нужно подтвердить удаление; он сделает это при вашем следующем действии администратора.</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group</source>
-        <translation>Этот телефон удалён из группы</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1052,30 +1116,66 @@
     </message>
 </context>
 <context>
-    <name>JoinWindowPage</name>
+    <name>JoiningPage</name>
+    <message>
+        <source>Add</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <source>Add %1?</source>
+        <translation>Добавить %1?</translation>
+    </message>
+    <message>
+        <source>Add a device</source>
+        <translation>Добавить устройство</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Confirm on the main device.</source>
+        <translation>Подтвердите на главном устройстве.</translation>
+    </message>
     <message>
         <source>Join a group</source>
         <translation>Вступить в группу</translation>
     </message>
     <message>
-        <source>Looking for the group's phone on this network…</source>
-        <translation>Поиск телефона группы в этой сети…</translation>
+        <source>Looking for the device…</source>
+        <translation>Ищу устройство…</translation>
     </message>
     <message>
-        <source>On a phone of the group, tap Add a device and type the six digits it shows. Keep both phones on the same Wi-Fi.</source>
-        <translation>На телефоне группы нажмите «Добавить устройство» и введите шесть цифр, которые он покажет. Оба телефона должны быть в одной сети Wi-Fi.</translation>
+        <source>On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.</source>
+        <translation>На главном устройстве группы выберите «Добавить устройство» и отсканируйте этот код или введите эти цифры. Не закрывайте этот экран.</translation>
     </message>
     <message>
-        <source>Six digits or the code's text</source>
-        <translation>Шесть цифр или текст кода</translation>
+        <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
+        <translation>На новом устройстве выберите «Вступить в группу» и отсканируйте там этот код. Если оно показывает цифры, введите их здесь.</translation>
     </message>
     <message>
-        <source>The phone is in the group now.</source>
-        <translation>Телефон теперь в группе.</translation>
+        <source>Show QR Code</source>
+        <translation>Показать QR-код</translation>
+    </message>
+    <message>
+        <source>Show new digits</source>
+        <translation>Показать новые цифры</translation>
+    </message>
+    <message>
+        <source>The code of the main device</source>
+        <translation>Код главного устройства</translation>
+    </message>
+    <message>
+        <source>The digits or the code of the new device</source>
+        <translation>Цифры или код нового устройства</translation>
     </message>
     <message>
         <source>Try again</source>
         <translation>Попробовать снова</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>Ждём %1…</translation>
     </message>
 </context>
 <context>
@@ -1154,18 +1254,69 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>Закрыть группу</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>Выйти из группы</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>Выход из группы</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>Выход из группы и удаление ключа главного устройства</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>Удалить все и выйти</translation>
+        <source>Close the group</source>
+        <translation>Закрыть группу</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>Удалить все устройства и выйти?</translation>
+        <source>Close the group?</source>
+        <translation>Закрыть группу?</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>Это устройство — главное устройство группы, поэтому при выходе оно сначала удаляет все остальные устройства: %1. Устройства, которые включены и на связи, узнают об этом сразу и перестают синхронизироваться. Выключенные устройства сохраняют группу, пока каждое из них не выйдет из неё. Это нельзя отменить.</translation>
+        <source>If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1.</source>
+        <translation>Если это устройство выйдет сейчас, остальные об этом не узнают. У них останется группа без главного устройства, пока вы не выйдете из неё на каждом: %1.</translation>
+    </message>
+    <message>
+        <source>If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.</source>
+        <translation>Если у вас есть ключ восстановления группы, сначала используйте его: с ним главным станет другое устройство группы, и группа продолжит работать.</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>Выйти из группы</translation>
+    </message>
+    <message>
+        <source>Leave the group without closing it?</source>
+        <translation>Выйти из группы, не закрывая её?</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>Выйти из группы?</translation>
+    </message>
+    <message>
+        <source>Leave without closing</source>
+        <translation>Выйти без закрытия</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>Группа закрыта. Устройства, которые были выключены, узнают об этом только от этого устройства: после его выхода они не узнают. Ключи и данные группы на этом устройстве удаляются, настройки остаются.</translation>
+    </message>
+    <message>
+        <source>The key that closes the group is gone from this device for good, so the group cannot be closed.</source>
+        <translation>Ключ, которым закрывают группу, пропал с этого устройства навсегда, поэтому закрыть группу нельзя.</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>Это главное устройство группы, поэтому группа заканчивается для всех устройств: %1. Включённые устройства стирают её сейчас, выключенные — когда снова свяжутся с этим устройством. Это нельзя отменить. Это устройство остаётся в закрытой группе, пока вы не выйдете из неё.</translation>
     </message>
 </context>
 <context>
@@ -1227,12 +1378,8 @@
         <translation>Последнее пришедшее, с устройства %1</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>Выйти из группы</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Выход из группы</translation>
+        <source>Local network: syncing directly.</source>
+        <translation>Локальная сеть: синхронизация напрямую.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1295,6 +1442,10 @@
         <translation>Синхронизация включена</translation>
     </message>
     <message>
+        <source>The group was closed. This device can join a group again.</source>
+        <translation>Группа закрыта. Это устройство может снова вступить в группу.</translation>
+    </message>
+    <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>У телефона ещё нет ключа. Потяните вниз, чтобы проверить снова.</translation>
     </message>
@@ -1305,6 +1456,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>Это устройство заглушено: его копии не доходят до группы.</translation>
+    </message>
+    <message>
+        <source>This device was removed from the group. It can join a group again.</source>
+        <translation>Это устройство удалено из группы. Оно может снова вступить в группу.</translation>
     </message>
     <message>
         <source>Through the hub %1.</source>
@@ -1424,10 +1579,6 @@
         <translation>Не откладывая, сохраните ключ восстановления группы: если этот телефон потеряется, другой телефон перенесёт группу на себя с его помощью.</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>Ключ главного устройства хранится в файле на телефоне: любой, кто его скопирует, сможет действовать как главное устройство группы.</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>Ключ главного устройства создаётся в защищённом элементе телефона и никогда его не покидает.</translation>
     </message>
@@ -1436,8 +1587,12 @@
         <translation>У этого устройства нет защищённого чипа для ключей или надёжного датчика отпечатка или лица: главным устройством группы оно защищает её хуже, чем телефон, у которого есть и то и другое.</translation>
     </message>
     <message>
-        <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>
-        <translation>Этот телефон станет главным устройством группы: он добавляет остальные устройства по их QR-кодам и делает администраторами телефоны, которые об этом просят.</translation>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>Это устройство хранит ключи в файле, поэтому создать группу на нём нельзя.</translation>
+    </message>
+    <message>
+        <source>This phone becomes the group's main device: it adds the other devices by their QR codes.</source>
+        <translation>Этот телефон станет главным устройством группы: он добавляет остальные устройства по их QR-кодам.</translation>
     </message>
 </context>
 <context>
@@ -1509,8 +1664,8 @@
         <translation>Не короче шести цифр и не простой, вроде 123456 или 111111.</translation>
     </message>
     <message>
-        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.</source>
-        <translation>Собственный PIN CBB, не короче шести цифр и не простой вроде 123456. Не используйте код разблокировки телефона. Защищённый элемент телефона проверяет его перед каждым действием администратора; семь неверных PIN навсегда блокируют ключ администратора, и разблокировать его нельзя.</translation>
+        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.</source>
+        <translation>Собственный PIN CBB, не короче шести цифр и не простой вроде 123456. Не используйте код разблокировки телефона. Защищённый элемент телефона проверяет его перед каждым изменением группы; семь неверных PIN навсегда блокируют ключ группы, и разблокировать его нельзя.</translation>
     </message>
     <message>
         <source>Choose the admin PIN</source>
@@ -1533,16 +1688,16 @@
         <translation>PIN ещё раз</translation>
     </message>
     <message>
-        <source>The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN проверяет защищённый элемент телефона; семь неверных PIN навсегда блокируют ключ администратора.</translation>
+        <source>The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN проверяет защищённый элемент телефона; семь неверных PIN навсегда блокируют ключ группы.</translation>
     </message>
     <message>
-        <source>Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.</source>
-        <translation>Неверный PIN. Осталась одна попытка: следующий неверный PIN навсегда заблокирует ключ администратора.</translation>
+        <source>Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.</source>
+        <translation>Неверный PIN. Осталась одна попытка: следующий неверный PIN навсегда заблокирует ключ группы.</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>Неверный PIN. Часть попыток уже потрачена; семь неверных PIN навсегда блокируют ключ администратора.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>Неверный PIN. Часть попыток уже потрачена; семь неверных PIN навсегда блокируют ключ группы.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1773,18 +1928,6 @@
         <translation>Язык</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>Выйти из группы</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Выход из группы</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>Выход из группы и удаление ключа главного устройства</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>Создан</translation>
     </message>
@@ -1837,8 +1980,8 @@
         <translation>Настройки</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.</source>
-        <translation>Семь неверных PIN навсегда заблокировали ключ администратора. Телефон остаётся в группе участником; чтобы снова стать администратором, переустановите CBB и вступите как новое устройство.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.</source>
+        <translation>Семь неверных PIN навсегда заблокировали ключ группы: этот телефон больше не может менять группу. Чтобы он снова мог стать главным устройством, переустановите CBB.</translation>
     </message>
     <message>
         <source>Show error details</source>
@@ -1861,8 +2004,8 @@
         <translation>Версия</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>Неверный PIN. Часть попыток уже потрачена; семь неверных PIN навсегда блокируют ключ администратора.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>Неверный PIN. Часть попыток уже потрачена; семь неверных PIN навсегда блокируют ключ группы.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1904,6 +2047,10 @@
         <translation>Дней с тех пор, как это устройство встречалось со своей группой: %1.</translation>
     </message>
     <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь.</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>Всё синхронизируется.</translation>
     </message>
@@ -1914,6 +2061,10 @@
     <message>
         <source>Internet is on, but the group has no hub.</source>
         <translation>«Интернет» включён, но в группе нет хаба.</translation>
+    </message>
+    <message>
+        <source>Leave the group here, and add this device again.</source>
+        <translation>Выйдите здесь из группы и добавьте это устройство заново.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -1972,6 +2123,10 @@
         <translation>Группа ничего не пересылает этому устройству.</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>Группа закрыта.</translation>
+    </message>
+    <message>
         <source>The group's main device %1 does not answer.</source>
         <translation>Главное устройство группы, %1, не отвечает.</translation>
     </message>
@@ -1998,6 +2153,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>Это устройство заглушено: его копии не доходят до группы.</translation>
+    </message>
+    <message>
+        <source>This device was away for too long.</source>
+        <translation>Это устройство слишком долго не было на связи.</translation>
     </message>
     <message>
         <source>This device was removed from the group.</source>
@@ -2038,37 +2197,6 @@
     <message>
         <source>Why it does not sync</source>
         <translation>Почему не синхронизируется</translation>
-    </message>
-</context>
-<context>
-    <name>WindowPage</name>
-    <message>
-        <source>%1 is in the group now.</source>
-        <translation>%1 теперь в группе.</translation>
-    </message>
-    <message>
-        <source>Add a device</source>
-        <translation>Добавить устройство</translation>
-    </message>
-    <message>
-        <source>Connecting to the device…</source>
-        <translation>Подключаюсь к устройству…</translation>
-    </message>
-    <message>
-        <source>On the new phone, open CBB, tap Join a group and scan this code. A device without a camera, such as a computer, asks for these six digits. Keep this screen open.</source>
-        <translation>На новом телефоне откройте CBB, нажмите «Вступить в группу» и отсканируйте этот код. Устройство без камеры, например компьютер, попросит ввести эти шесть цифр. Не закрывайте этот экран.</translation>
-    </message>
-    <message>
-        <source>The time to add a device is up.</source>
-        <translation>Время на добавление устройства истекло.</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>Попробовать снова</translation>
-    </message>
-    <message>
-        <source>Waiting for the new device…</source>
-        <translation>Ожидание нового устройства…</translation>
     </message>
 </context>
 <context>
@@ -2156,13 +2284,6 @@
     <message>
         <source>this phone</source>
         <translation>этот телефон</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>Выходим из группы…</translation>
     </message>
 </context>
 </TS>

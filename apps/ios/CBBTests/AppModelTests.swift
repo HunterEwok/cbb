@@ -9,37 +9,39 @@ import XCTest
 
 @MainActor
 final class AppModelTests: XCTestCase {
-    /// A home window's QR code (docs/protocol.md, section 6).
-    let qr = "cbb://pair?addr=192.168.1.20:8764&fp=" + String(repeating: "ab", count: 32) + "&i=" + String(repeating: "11", count: 16)
-        + "&c=123456"
+    /// The code of a group's main device.
+    let qr = "cbb://pair?" + String(repeating: "aB3_", count: 30)
 
-    /// Only a window's code or six digits are dialed; anything else says
-    /// why, with nothing joined.
-    func testJoinByWindowRefusesOtherCodes() async {
-        let g = FakeGroup()
-        let m = AppModel(group: g)
-        for text in ["", "https://example.com", "cbb://join?code=246802&addr=192.168.1.20:8767&fp=x", "cbb://invite#x", "12345", "1234567",
-                     "12a456", "١٢٣٤٥٦"] {
-            let ok = await m.joinByWindow(text)
-            XCTAssertFalse(ok, text)
-            XCTAssertNotNil(m.message, text)
-        }
-        XCTAssertTrue(g.windows.isEmpty)
-        XCTAssertFalse(g.hasGroup)
-        // Pasted from a terminal, spaces and newline included.
-        let ok = await m.joinByWindow(" " + qr + "\n")
+    /// Joins by qr; the fake group lets the phone in.
+    private func joined(_ m: AppModel) async {
+        let ok = await m.join(Joining.join(qr))
         XCTAssertTrue(ok)
-        XCTAssertEqual(g.windows, [qr])
     }
 
-    /// A joining device's code (D-154) names the device for "Add …?";
-    /// anything else is no such code.
-    func testJoinerName() {
-        let s = String(repeating: "ab", count: 32), fp = String(repeating: "cd", count: 32)
-        XCTAssertEqual(AppModel.joinerName("cbb://joiner?s=\(s)&fp=\(fp)&n=Mac%20mini"), "Mac mini")
-        XCTAssertEqual(AppModel.joinerName(" CBB://JOINER?s=\(s)&fp=\(fp)\n"), "")
-        for text in ["", qr, "cbb://joiner?n=x", "cbb://joiner?s=\(s)&n=x", "https://cbb.tools/joiner?s=\(s)&fp=\(fp)"] {
-            XCTAssertNil(AppModel.joinerName(text), text)
+    /// What keeps the phone out is told once the joining ends, and the
+    /// person may try again until they leave the screen.
+    func testAJoinThatFails() async {
+        let g = FakeGroup()
+        g.joinFails = "join/refused"
+        let m = AppModel(group: g)
+        let screen = Task { await m.join(Joining.join(self.qr)) }
+        for _ in 0 ..< 500 where m.joining.step != .over { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(m.joiningWhy, AppModel.describe(Engine.Failure(code: "join/refused", kind: .failed, message: "no"), log: false))
+        XCTAssertFalse(g.hasGroup)
+        g.joinFails = nil
+        m.joiningRun?.go(Joining.join())
+        let ok = await screen.value
+        XCTAssertTrue(ok)
+        XCTAssertEqual(g.codes, [qr, ""])
+        XCTAssertEqual(m.phase, .home)
+    }
+
+    /// Every error of a device that joins has the app's own words.
+    func testJoiningErrors() {
+        let text = { AppModel.describe(Engine.Failure(code: $0, kind: .failed, message: "no"), details: false, log: false) }
+        for code in ["not_code", "newer", "digits", "own_code", "group_code", "digits_wrong", "digits_late", "digits_tried", "wrong_digits",
+                     "refused", "lost", "late", "tried", "not_saved", "unfinished", "no_network"] {
+            XCTAssertNotEqual(text("join/" + code), text("join/other"), code)
         }
     }
 
@@ -57,29 +59,25 @@ final class AppModelTests: XCTestCase {
         }
     }
 
-    /// Links the system opens: a window's link goes to the join screen on a
-    /// phone in no group, a joining device's code to Add a device.
+    /// Links the system opens: the code of a main device goes to the join
+    /// screen on a phone in no group, that of a device that joins to Add a
+    /// device.
     func testLinksOpen() {
         let g = FakeGroup()
         let m = AppModel(group: g)
         m.open(URL(string: qr)!)
-        XCTAssertEqual(m.linkedWindow, qr)
-        let code = "cbb://joiner?s=" + String(repeating: "ab", count: 32) + "&fp=" + String(repeating: "cd", count: 32) + "&n=Pi"
+        XCTAssertEqual(m.linkedMain, qr)
+        let code = "cbb://joiner?aB3_"
         m.open(URL(string: code)!)
         XCTAssertEqual(m.linkedJoiner, code)
         m.open(URL(string: "cbb://other?x")!)
         XCTAssertEqual(m.linkedJoiner, code)
-    }
-
-    /// Six digits typed from a window's screen, spaces aside, go to the
-    /// window found on the local network.
-    func testJoinByWindowTakesSixDigits() async {
-        let g = FakeGroup()
-        let m = AppModel(group: g)
-        let ok = await m.joinByWindow(" 123 456 ")
-        XCTAssertTrue(ok)
-        XCTAssertEqual(g.windows, [""])
-        XCTAssertEqual(g.digits, ["123456"])
+        XCTAssertNil(m.message)
+        // A device that is not the group's main one adds none.
+        (m.linkedJoiner, g.hasGroup) = (nil, true)
+        m.open(URL(string: code)!)
+        XCTAssertNil(m.linkedJoiner)
+        XCTAssertNotNil(m.message)
     }
 
     func testSyncFromShortcut() async {
@@ -228,11 +226,6 @@ final class AppModelTests: XCTestCase {
         XCTAssertLessThan(ContinuousClock.now - started, .seconds(4))
     }
 
-    func testIPv4AddressesFirst() {
-        XCTAssertEqual(LocalAddresses.ordered(["[fd00::5]:8767", "192.168.1.20:8767", "[fe80::1]:8767", "10.0.0.2:8767"]),
-                       ["192.168.1.20:8767", "10.0.0.2:8767", "[fd00::5]:8767", "[fe80::1]:8767"])
-    }
-
     /// A group that admits and syncs as told.
     @MainActor
     final class FakeGroup: GroupController {
@@ -253,13 +246,25 @@ final class AppModelTests: XCTestCase {
         var prepared = 0
         func prepare() throws { prepared += 1 }
         var computers: [AppModel.Computer] = []
-        /// The windows' codes dialed and the digits typed: joining one puts
-        /// the phone in its group, as a member.
-        var windows: [String] = []
-        var digits: [String] = []
-        func joinByWindow(_ qr: String, digits typed: String) async throws {
-            windows.append(qr)
-            if !typed.isEmpty { digits.append(typed) }
+        /// The codes the phone joined by, empty for its own, and the error
+        /// that keeps it out; without one it is in the group at once, as a
+        /// member.
+        var codes: [String] = []
+        var joinFails: String?
+        func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
+            guard case let .processOpen(o) = op else { return .done(.init()) }
+            codes.append(o.join.qr)
+            var r = Cbb_Api_V1_ProcessOpenResult()
+            (r.process, r.state.version) = ("p", 1)
+            if let joinFails {
+                r.state.failed.error = Engine.Failure(code: joinFails, kind: .failed, message: "no").error
+            } else {
+                r.state.done.device.name = "pi"
+            }
+            return .processOpen(r)
+        }
+        func joiningEnded(joins: Bool) async throws {
+            guard joins else { return }
             hasGroup = true
             isAdmin = false
             computers = [.init(id: "a", name: "pi", online: true)]
@@ -295,17 +300,42 @@ final class AppModelTests: XCTestCase {
             if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].name = name }
         }
         func makeAdmin(_ id: String) async throws {
-            guard let i = computers.firstIndex(where: { $0.id == id && $0.canMakeAdmin }) else { throw LiveGroup.Failure.notRoot }
-            (computers[i].admin, computers[i].canMakeAdmin) = (true, false)
+            guard let i = computers.firstIndex(where: { $0.id == id && $0.may.contains("make_admin") }) else { throw LiveGroup.Failure.notRoot }
+            (computers[i].admin, computers[i].may) = (true, ["take_admin"])
         }
-        var removed = false
+        var over: String?
         var isRoot = false
-        func leave(removingAll: Bool) async throws -> [String] {
+        /// What the person did with the recovery key of a group being made,
+        /// and why making it fails.
+        var kept: [Bool] = []
+        var makingFails: Error?
+        func newGroup() async throws -> RecoverySheet {
+            if let makingFails { throw makingFails }
+            return RecoverySheet(qr: "CBBR", text: "ABCD")
+        }
+        func sheetKept(_ k: Bool) async throws {
+            if let makingFails { throw makingFails }
+            kept.append(k)
+            (hasGroup, isRoot) = (true, true)
+        }
+        /// The group is closed and this phone still in it.
+        var closed = false
+        /// What the next close fails with.
+        var unclosed: Error?
+        /// How the phone was asked to leave.
+        var leaves: [Leaving] = []
+        func leave(_ how: Leaving) async throws -> Bool {
+            leaves.append(how)
             guard hasGroup else { throw LiveGroup.Failure.noGroup }
-            if isRoot, !computers.isEmpty, !removingAll { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
-            let missed = removingAll ? computers.filter { !$0.online }.map(\.name) : []
-            (hasGroup, computers, removed, isAdmin) = (false, [], false, true)
-            return missed
+            if isRoot, !computers.isEmpty, !closed, how != .withoutClosing {
+                guard how == .close else { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
+                if let e = unclosed { throw e }
+                closed = true
+                tiles = .init(warnings: [WhyReason(code: "group_closed", level: "stop")])
+                return true
+            }
+            (hasGroup, computers, isAdmin, closed) = (false, [], true, false)
+            return false
         }
     }
 
@@ -315,8 +345,7 @@ final class AppModelTests: XCTestCase {
     func testRefreshWithoutChangeChangesNothing() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertTrue(ok)
+        await joined(m)
         await m.refresh()
         var changes = 0
         let watch = m.objectWillChange.sink { changes += 1 }
@@ -349,27 +378,84 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(m.isAdmin)
     }
 
-    /// A removed phone leaves and is back on Start with a new key; the
-    /// root leaves only alone; a phone in no group has nothing to leave.
+    /// Create a group: the phone is in the group and goes Home once the
+    /// person kept the recovery key or went on without it. An error at that
+    /// step leaves the key on the screen, since there is no group yet.
+    func testCreatingAGroup() async {
+        for keep in [true, false] {
+            let g = FakeGroup()
+            let m = AppModel(group: g)
+            let making = Task { await m.createGroup() }
+            while m.newSheet == nil { await Task.yield() }
+            XCTAssertEqual(m.phase, .start)
+            g.makingFails = Engine.Failure(code: "records/files", kind: .failed, message: "no room")
+            await m.sheetKept(keep)
+            XCTAssertNotNil(m.newSheet)
+            XCTAssertNotNil(m.message)
+            XCTAssertFalse(g.hasGroup)
+            g.makingFails = nil
+            await m.sheetKept(keep)
+            await making.value
+            XCTAssertNil(m.newSheet)
+            XCTAssertNil(m.message)
+            XCTAssertEqual(g.kept, [keep])
+            XCTAssertEqual(m.phase, .home)
+            XCTAssertTrue(m.isRoot)
+            XCTAssertTrue(m.highlightAdd)
+        }
+    }
+
+    /// The engine that made the group started again while the key showed: the
+    /// key is no group's, so it goes, and Start says so.
+    func testCreationThatIsGoneTakesTheSheetAway() async {
+        let g = FakeGroup()
+        let m = AppModel(group: g)
+        let making = Task { await m.createGroup() }
+        while m.newSheet == nil { await Task.yield() }
+        g.makingFails = Engine.Failure(code: "process/unknown", kind: .refused, message: "no such process")
+        await m.sheetKept(true)
+        await making.value
+        XCTAssertNil(m.newSheet)
+        XCTAssertFalse(g.hasGroup)
+        XCTAssertEqual(m.phase, .start)
+        let said = String(localized: "This was not finished. Start it again.", bundle: .app)
+        XCTAssertTrue(m.message?.hasPrefix(said) ?? false, m.message ?? "")
+    }
+
+    /// A person who does not confirm is back on Start and reads that nothing
+    /// changed, whoever noticed it: iOS or the engine.
+    func testNotConfirmingMakesNoGroup() async {
+        let errors: [Error] = [LAError(.userCancel), Engine.Failure(code: "owner/declined", kind: .refused, message: "no")]
+        for error in errors {
+            let g = FakeGroup()
+            g.makingFails = error
+            let m = AppModel(group: g)
+            await m.createGroup()
+            XCTAssertNil(m.newSheet)
+            XCTAssertFalse(m.busy)
+            XCTAssertEqual(m.phase, .start)
+            let said = String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
+            XCTAssertTrue(m.message?.hasPrefix(said) ?? false, m.message ?? "")
+        }
+    }
+
+    /// A phone that leaves is back on Start with a new key; the root leaves
+    /// only alone; a phone in no group has nothing to leave.
     func testLeave() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertTrue(ok)
+        await joined(m)
         g.isRoot = true
         var left = await m.leave()
         XCTAssertFalse(left)
         XCTAssertEqual(m.phase, .home)
         XCTAssertTrue(m.message?.contains("pi") ?? false, m.message ?? "")
         g.isRoot = false
-        g.removed = true
-        await m.refresh()
-        XCTAssertTrue(m.removed)
         let prepared = g.prepared
         left = await m.leave()
         XCTAssertTrue(left)
         XCTAssertEqual(m.phase, .start)
-        XCTAssertFalse(m.removed)
+        XCTAssertNil(m.over)
         XCTAssertEqual(g.prepared, prepared + 1)
         XCTAssertNil(m.message)
         left = await m.leave()
@@ -377,24 +463,87 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(m.message, AppModel.describe(LiveGroup.Failure.noGroup, log: false))
     }
 
-    /// The main device of a group with other devices leaves only after
-    /// the person saw them, by removing them all; it says which were not
-    /// connected.
-    func testRootLeavesRemovingEveryDevice() async {
+    /// Once the engine erased a group that is over, the phone is back on
+    /// Start, which says why, also after a restart and until the next group.
+    func testAGroupThatIsOver() async {
+        for why in ["removed", "group_closed"] {
+            let g = FakeGroup()
+            let m = AppModel(group: g)
+            await joined(m)
+            XCTAssertNil(m.over)
+            (g.hasGroup, g.computers, g.over) = (false, [], why)
+            await m.refresh()
+            XCTAssertEqual(m.phase, .start)
+            XCTAssertEqual(m.over, why)
+            let next = AppModel(group: g)
+            XCTAssertEqual(next.phase, .start)
+            XCTAssertEqual(next.over, why)
+            g.over = nil
+            await joined(m)
+            XCTAssertNil(m.over)
+            XCTAssertEqual(m.phase, .home)
+        }
+    }
+
+    /// The main device of a group with other devices closes it after the
+    /// person saw them, and stays in it; what goes wrong leaves everything as
+    /// it was, to be tried again. It leaves the closed group as any device.
+    func testRootClosesTheGroupThenLeaves() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertTrue(ok)
+        await joined(m)
         g.isRoot = true
         g.computers = [.init(id: "a", name: "pi", online: true), .init(id: "b", name: "tv", online: false)]
+        await m.refresh()
         var left = await m.leave()
         XCTAssertFalse(left)
-        XCTAssertEqual(m.leaveRemoves, ["pi", "tv"])
-        left = await m.leave(removingAll: true)
+        XCTAssertEqual(m.closesFor, ["pi", "tv"])
+        let unfinished = Engine.Failure(code: "group/unfinished", kind: .unavailable, message: "")
+        g.unclosed = unfinished
+        left = await m.leave(.close)
+        XCTAssertFalse(left)
+        XCTAssertEqual(m.message, AppModel.describe(unfinished, log: false))
+        XCTAssertEqual(AppModel.describe(unfinished, details: false, log: false),
+                       String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app))
+        g.unclosed = nil
+        XCTAssertTrue(m.closes)
+        left = await m.leave(.close)
+        XCTAssertTrue(left)
+        XCTAssertEqual(m.phase, .home)
+        XCTAssertTrue(m.groupClosed)
+        XCTAssertFalse(m.closes, "it only leaves from now on")
+        XCTAssertTrue(m.closesFor.isEmpty)
+        XCTAssertEqual(m.message, String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.", bundle: .app))
+        left = await m.leave()
         XCTAssertTrue(left)
         XCTAssertEqual(m.phase, .start)
-        XCTAssertTrue(m.leaveRemoves.isEmpty)
-        XCTAssertEqual(m.message, AppModel.leftRemoving(["tv"]))
+        XCTAssertNil(m.message)
+    }
+
+    /// The main device whose key for closing is gone is asked once more, and
+    /// leaves the group to the others only after that; another failure to
+    /// close asks nothing.
+    func testRootWithoutItsKeyLeavesTheGroupToTheOthers() async {
+        let g = FakeGroup()
+        let m = AppModel(group: g)
+        await joined(m)
+        g.isRoot = true
+        g.computers = [.init(id: "a", name: "pi", online: true)]
+        await m.refresh()
+        g.unclosed = Engine.Failure(code: "records/key", kind: .unavailable, message: "")
+        var left = await m.leave(.close)
+        XCTAssertFalse(left)
+        XCTAssertFalse(m.keysGone, "the key may open later")
+        g.unclosed = Engine.Failure(code: "records/key_lost", kind: .unavailable, message: "")
+        left = await m.leave(.close)
+        XCTAssertFalse(left)
+        XCTAssertTrue(m.keysGone)
+        XCTAssertEqual(m.phase, .home)
+        left = await m.leave(.withoutClosing)
+        XCTAssertTrue(left)
+        XCTAssertFalse(m.keysGone)
+        XCTAssertEqual(m.phase, .start)
+        XCTAssertEqual(g.leaves, [.close, .close, .withoutClosing])
     }
 
     func testRename() async {
@@ -443,11 +592,11 @@ final class AppModelTests: XCTestCase {
 
     func testMakeAdmin() async {
         let g = FakeGroup()
-        g.computers = [.init(id: "a", name: "pi", online: true, canMakeAdmin: true), .init(id: "b", name: "deck", online: true)]
+        g.computers = [.init(id: "a", name: "pi", online: true, may: ["make_admin"]), .init(id: "b", name: "deck", online: true)]
         let m = AppModel(group: g)
         await m.makeAdmin("a")
         XCTAssertEqual(m.devices.first { $0.id == "a" }?.admin, true)
-        XCTAssertEqual(m.devices.first { $0.id == "a" }?.canMakeAdmin, false)
+        XCTAssertEqual(m.devices.first { $0.id == "a" }?.may, ["take_admin"])
         XCTAssertNotNil(m.message)
         m.message = nil
         await m.makeAdmin("b")
@@ -485,15 +634,11 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(m.arranged.map(\.id), ["d:me", "c:c1", "d:b"])
     }
 
-    func testJoinByWindowGoesHome() async {
+    func testJoinGoesHome() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
         XCTAssertEqual(m.phase, .start)
-        let bad = await m.joinByWindow("not a code")
-        XCTAssertFalse(bad)
-        XCTAssertNotNil(m.message)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertTrue(ok)
+        await joined(m)
         XCTAssertEqual(m.phase, .home)
         XCTAssertEqual(m.computers.map(\.name), ["pi"])
         XCTAssertNil(m.message)
@@ -510,35 +655,23 @@ final class AppModelTests: XCTestCase {
         let m = AppModel(group: g)
         m.startJoining()
         XCTAssertEqual(m.phase, .joining)
-        _ = await m.joinByWindow(qr)
-        XCTAssertEqual(g.windows, [qr])
+        await joined(m)
+        XCTAssertEqual(g.codes, [qr])
         XCTAssertEqual(m.phase, .home)
         XCTAssertFalse(m.isAdmin)
 
         let pending = AppModel()
         pending.startJoining()
-        _ = await pending.joinByWindow(qr)
+        let screen = Task { await pending.join(Joining.join(self.qr)) }
+        for _ in 0 ..< 500 where pending.joiningWhy == nil { try? await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(pending.phase, .joining, "the screen stays, with the error")
-        XCTAssertNotNil(pending.message)
+        XCTAssertEqual(pending.joiningWhy, AppModel.describe(PendingGroup.Failure.notReady, log: false))
+        screen.cancel()
+        let ok = await screen.value
+        XCTAssertFalse(ok)
         pending.cancelJoin()
         XCTAssertEqual(pending.phase, .start)
         XCTAssertNil(pending.message)
-    }
-
-    func testPendingGroup() async {
-        let m = AppModel()
-        XCTAssertEqual(m.phase, .start)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertFalse(ok)
-        XCTAssertEqual(m.message, AppModel.describe(PendingGroup.Failure.notReady))
-    }
-
-    func testSplit() {
-        XCTAssertEqual(LocalAddresses.split("192.168.1.20:8767")?.0, "192.168.1.20")
-        XCTAssertEqual(LocalAddresses.split("192.168.1.20:8767")?.1, 8767)
-        XCTAssertEqual(LocalAddresses.split("[fd00::5]:8767")?.0, "fd00::5")
-        XCTAssertNil(LocalAddresses.split("host"))
-        XCTAssertNil(LocalAddresses.split(":80"))
     }
 
     func testDescribe() {
@@ -559,8 +692,11 @@ final class AppModelTests: XCTestCase {
         let own = [
             "clip/too_long": String(localized: "This text is too long.", bundle: .app),
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app),
+            "commands/not_done": String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app),
             "records/key_lost": String(localized: "This device's security chip does not have the key to its group.", bundle: .app),
             "group/already": String(localized: "This device is already in a group.", bundle: .app),
+            "group/closed": String(localized: "The group is closed.", bundle: .app),
+            "group/unfinished": String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app),
             "group/none": String(localized: "This device is in no group.", bundle: .app),
             "away/consent": String(localized: "Allow sync over the internet first.", bundle: .app),
         ]

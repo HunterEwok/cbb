@@ -368,8 +368,8 @@ YubiKey, `nodetest/phone-watch.test.cjs` the phone's side of its watch,
 `nodetest/pieces.test.cjs` the smaller pieces (devices, widgets, keys, sharing, errors in debug
 and release) and `nodetest/plumbing.test.cjs` the network, the bug reports, the group's file and
 the engine. `nodetest/watch.test.cjs` tests the watch's link to its phone, with a
-fake Wear Engine and admin key, and `nodetest/wear.test.cjs` the pieces below it (Wear Engine's
-P2P link, the HUKS admin key, the watch's messages and errors). The stand-in kits of
+fake Wear Engine, and `nodetest/wear.test.cjs` the pieces below it (Wear Engine's
+P2P link, the watch's messages and errors). The stand-in kits of
 `nodetest/kits.cjs` (the pasteboard, files, crypto, HTTP, networks, notifications, preferences)
 go in `globalThis.cbbKits` for `shim.cjs`, and `shim.cjs` lets a test swap the native module's
 functions and the build's DEBUG flag. CI runs them in its `Aurora and HarmonyOS apps' code on the computer` job.

@@ -90,12 +90,17 @@ func TestDescribe(t *testing.T) {
 	}
 	// The other codes of the engine that have words of their own.
 	for code, text := range map[string]string{
-		"clip/too_long":    "This text is too long.",
-		"records/newer":    "A newer version of CBB saved this group. Update CBB on this device.",
-		"records/key_lost": "This device's security chip does not have the key to its group.",
-		"group/already":    "This device is already in a group.",
-		"group/none":       "This device is in no group.",
-		"away/consent":     "Allow sync over the internet first.",
+		"commands/not_done": "The device is not connected. Try again when it shows as connected.",
+		"clip/too_long":     "This text is too long.",
+		"process/unknown":   "This was not finished. Start it again.",
+		"records/newer":     "A newer version of CBB saved this group. Update CBB on this device.",
+		"records/key_lost":  "This device's security chip does not have the key to its group.",
+		"group/already":     "This device is already in a group.",
+		"group/root_leaves": "This is the group's main device: close the group instead of leaving it.",
+		"group/closed":      "The group is closed.",
+		"group/unfinished":  "The change is not saved yet. CBB will finish it by itself.",
+		"group/none":        "This device is in no group.",
+		"away/consent":      "Allow sync over the internet first.",
 	} {
 		d.tr[text] = "T:" + text
 		req := &control.RequestError{Msg: "no", Detail: code + ": x"}
@@ -127,7 +132,7 @@ func TestTranslations(t *testing.T) {
 		"desk.go":             regexp.MustCompile(`d\.T\("([^"]+)"\)|false, "([^"]+)"\)|true, "([^"]+)"\)`),
 		"join.go":             regexp.MustCompile(`d\.T\("([^"]+)"\)`),
 		"invite.go":           regexp.MustCompile(`d\.T\("([^"]+)"\)`),
-		"admit.go":            regexp.MustCompile(`"([A-Z][^"]+\.)"`),
+		"pairing.go":          regexp.MustCompile(`"([A-Z][^"]+\.)"`),
 		"admin_linux.go":      regexp.MustCompile(`deniedText = "([^"]+)"|msg: "([^"]+)"`),
 		"admin_windows.go":    regexp.MustCompile(`deniedText = "([^"]+)"|msg: "([^"]+)"`),
 	} {
@@ -246,9 +251,9 @@ func TestDeskActions(t *testing.T) {
 		input string
 		says  string
 	}{
-		{d.CreateGroup, "new", "", "The group is made: this computer is its main device. Add a device with the + button."},
 		{func() { d.Leave(false) }, "leave -yes", "", "Left the group. This computer can join a group again."},
-		{func() { d.Leave(true) }, "leave -force -yes", "", "Left the group. Devices that were not connected keep the group until each one leaves it."},
+		{func() { d.Leave(true) }, "leave -close -yes", "", "The group is closed. Keep this device on until the others have all been on, then leave the group."},
+		{d.LeaveWithoutClosing, "leave -without-closing -yes", "", "Left the group. This computer can join a group again."},
 		{func() { d.Freeze("mac") }, "freeze mac", "", "Frozen."},
 		{func() { d.Unfreeze("mac") }, "unfreeze mac", "", "Unfrozen."},
 		{func() { d.MakeHub("mac", false, true) }, "global hub -on mac -forward-only", "", "It is a hub now that only passes the copies on, and reads none of them."},

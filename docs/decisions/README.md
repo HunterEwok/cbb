@@ -156,7 +156,6 @@ among the replaced decisions and names a decision that exists.
 | [D-135](0135-apps-use-app-api-only.md) | Apps use the app API only | accepted |
 | [D-136](0136-small-device-first-grant-risk.md) | Small device first grant risk | accepted |
 | [D-137](0137-admin-confirmation-lasts-30-seconds.md) | Admin confirmation lasts 30 seconds | accepted |
-| [D-138](0138-root-leaves-removing-other-devices.md) | Root leaves after removing other devices | accepted |
 | [D-139](0139-refused-command-reason-catalogue.md) | Refused command reason catalogue | accepted |
 | [D-140](0140-watch-as-device-signing-on-wrist.md) | Watch as device signing on the wrist | partly replaced by [D-160](0160-the-core-stands-on-the-bus.md) |
 | [D-141](0141-new-admin-key-and-removed-leave.md) | New admin key and removed device leaves | accepted |
@@ -181,6 +180,7 @@ among the replaced decisions and names a decision that exists.
 | [D-160](0160-the-core-stands-on-the-bus.md) | The core stands on the Ciphered Private Bus | accepted |
 | [D-161](0161-first-start-erases-a-group-of-0-6.md) | The first start erases a group of 0.6 | accepted |
 | [D-162](0162-cbb-helper-moves-to-rust.md) | cbb-helper moves to Rust, step by step | accepted |
+| [D-163](0163-main-device-closes-the-group.md) | Main device closes the group and stays in it | accepted |
 
 ## Replaced decisions
 
@@ -200,3 +200,4 @@ Kept so that the code, the changelog and older documents that cite them still ma
 | [D-60](0060-freezing-and-removing-admins.md) | Freezing and removing admins | replaced by [D-148](0148-no-role-in-invitations.md) |
 | [D-64](0064-phone-as-hub-while-app-open.md) | Phone as hub while app is open | replaced by [D-134](0134-hub-is-never-a-phone.md) |
 | [D-124](0124-watch-device-id-without-wrist-signing.md) | Watch device ID without wrist signing | replaced by [D-140](0140-watch-as-device-signing-on-wrist.md) |
+| [D-138](0138-root-leaves-removing-other-devices.md) | Root leaves after removing other devices | replaced by [D-163](0163-main-device-closes-the-group.md) |

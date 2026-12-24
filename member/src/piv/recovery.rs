@@ -452,5 +452,7 @@ pub fn open(c: &mut dyn Card, pin: &str, tag: Option<&str>) -> Result<Zeroizing<
     yk::open(&z, &container.point, &container.object).map_err(|r| Error::msg(r.message()))
 }
 
+#[cfg(any(test, feature = "testkit"))]
+pub mod fake;
 #[cfg(test)]
-pub(crate) mod tests;
+mod tests;

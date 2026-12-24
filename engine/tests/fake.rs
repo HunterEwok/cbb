@@ -55,7 +55,7 @@ impl App {
     }
 
     fn open(&mut self, kind: api::process_open::Kind) -> api::ProcessOpenResult {
-        match self.ok(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) })) {
+        match self.ok(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() })) {
             R::ProcessOpen(p) => p,
             r => panic!("{r:?}"),
         }
@@ -118,19 +118,13 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
     assert_eq!((h.core.as_str(), h.place.as_str(), h.api), ("fake", "fake", API));
     assert_eq!(app.code(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })), "group/none");
 
-    // The group runs from the start, and the recovery sheet comes first
-    // (process.proto, CreateGroup).
+    // The recovery sheet comes first, and there is no group until the person
+    // kept it (process.proto, CreateGroup).
     let p = app.open(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() }));
     let s = p.state.clone().unwrap();
     let Some(Ps::ShowRecovery(sheet)) = &s.state else { panic!("{s:?}") };
     assert_eq!(sheet.text.len(), 4);
-    let h = app.hello();
-    assert!(h.in_group);
-    assert_eq!(h.role, role(Role::Root));
-    let again = app.call(Op::ProcessOpen(api::ProcessOpen {
-        kind: Some(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() })),
-    }));
-    assert_eq!(again.unwrap_err().code, "group/already");
+    assert!(!app.hello().in_group);
     // The sheet waits for the person: next does not move it on.
     assert_eq!(app.next(&p.process, s.version).version, s.version);
     let wrong = app.answer(&p.process, api::process_answer::Answer::Confirm(true)).unwrap_err();
@@ -142,6 +136,11 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
     let h = app.hello();
     assert!(h.in_group);
     assert_eq!(h.role, role(Role::Root));
+    let again = app.call(Op::ProcessOpen(api::ProcessOpen {
+        replaces: String::new(),
+        kind: Some(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() })),
+    }));
+    assert_eq!(again.unwrap_err().code, "group/already");
     // An ended process keeps its last state until the app lets it go.
     let again = app.next(&p.process, 0);
     assert!(matches!(again.state, Some(Ps::Done(_))));
@@ -153,15 +152,16 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
 }
 
 #[test]
-fn a_new_device_joins_and_sees_the_fingerprint_to_compare() {
+fn a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare() {
     use api::process_open::{Join, join::Code};
     let mut app = App::new("no_group");
     let no_code = app.call(Op::ProcessOpen(api::ProcessOpen {
+        replaces: String::new(),
         kind: Some(api::process_open::Kind::Join(Join { code: None, name: "Pixel".into(), consent: false })),
     }));
     assert_eq!(no_code.unwrap_err().code, "api/args");
     let p = app.open(api::process_open::Kind::Join(Join {
-        code: Some(Code::Digits("123456".into())),
+        code: Some(Code::Invite("cbb://join#fake".into())),
         name: "Pixel".into(),
         consent: false,
     }));
@@ -187,10 +187,8 @@ fn the_main_device_adds_a_device_only_after_the_person_confirms() {
     let before = app.devices().len();
     let p = app.open(api::process_open::Kind::AddDevice(Default::default()));
     let Some(Ps::ShowCode(code)) = &p.state.as_ref().unwrap().state else { panic!("{p:?}") };
-    assert_eq!(code.digits.len(), 6);
+    assert!(code.qr.starts_with("cbb://pair?") && code.digits.is_empty());
     let s = app.next(&p.process, 1);
-    assert!(matches!(s.state, Some(Ps::Connecting(_))));
-    let s = app.next(&p.process, s.version);
     let Some(Ps::Confirm(c)) = &s.state else { panic!("{s:?}") };
     assert!(!c.fingerprint.is_empty());
     assert_eq!(app.devices().len(), before);
@@ -199,9 +197,12 @@ fn the_main_device_adds_a_device_only_after_the_person_confirms() {
     assert_eq!(stale.code, "process/stale");
     assert_eq!(app.devices().len(), before);
     app.answer_at(&p.process, s.version, api::process_answer::Answer::Confirm(true)).unwrap();
+    let s = app.next(&p.process, s.version + 1);
+    assert!(matches!(s.state, Some(Ps::Done(_))), "{s:?}");
     assert_eq!(app.devices().len(), before + 1);
-    let changes = app.process_events();
-    assert!(matches!(changes.last().unwrap().state, Some(Ps::Done(_))));
+    let kind = Some(api::process_open::Kind::AddDevice(Default::default()));
+    let again = Op::ProcessOpen(api::ProcessOpen { kind, replaces: p.process });
+    assert_eq!(app.code(again), "process/unknown", "it ended");
 }
 
 #[test]
@@ -214,6 +215,10 @@ fn a_declined_device_stays_out() {
     app.answer(&p.process, api::process_answer::Answer::Confirm(false)).unwrap();
     let last = app.process_events().pop().unwrap();
     assert!(matches!(last.state, Some(Ps::Closed(c)) if c.reason == "declined"));
+    // It is the end: no later step puts the device in after all.
+    for _ in 0..3 {
+        assert_eq!(app.next(&p.process, last.version).version, last.version);
+    }
     assert_eq!(app.devices().len(), before);
 }
 
@@ -241,6 +246,7 @@ fn a_member_may_copy_but_not_manage() {
     );
     assert_eq!(
         app.code(Op::ProcessOpen(api::ProcessOpen {
+            replaces: String::new(),
             kind: Some(api::process_open::Kind::AddDevice(Default::default()))
         })),
         "rights/not_admin"
@@ -262,16 +268,9 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert!(me.root);
 
     let mute = |for_ms| Some(api::command_send::Command::Mute(api::command_send::Mute { for_ms }));
-    let R::CommandSend(r) = app.ok(Op::CommandSend(api::CommandSend { device: mac.id.clone(), command: mute(0) }))
-    else {
-        panic!()
-    };
-    assert_eq!(r.status, api::CommandStatus::Done as i32);
-    let R::CommandSend(r) = app.ok(Op::CommandSend(api::CommandSend { device: office.id.clone(), command: mute(0) }))
-    else {
-        panic!()
-    };
-    assert_eq!(r.status, api::CommandStatus::FailedToReach as i32);
+    app.ok(Op::CommandSend(api::CommandSend { device: mac.id.clone(), command: mute(0) }));
+    let away = Op::CommandSend(api::CommandSend { device: office.id.clone(), command: mute(0) });
+    assert_eq!(app.code(away), "commands/not_done");
     assert_eq!(app.code(Op::CommandSend(api::CommandSend { device: me.id.clone(), command: mute(0) })), "devices/self");
 
     assert_eq!(app.code(Op::AdminsFreeze(api::AdminsFreeze { device: office.id.clone() })), "rights/freeze");
@@ -301,11 +300,32 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert_eq!(*changes.last().unwrap(), 600_000);
 
     let others: Vec<String> = app.devices().iter().filter(|d| !d.self_).map(|d| d.name.clone()).collect();
-    let R::GroupLeave(left) = app.ok(Op::GroupLeave(api::GroupLeave { remove_all: true, ..Default::default() })) else {
-        panic!()
-    };
-    assert_eq!(left.removed, others, "every other device goes");
+    let refused = app.call(Op::GroupLeave(Default::default())).unwrap_err();
+    assert_eq!(refused.details.lines().collect::<Vec<_>>(), others);
+    let close = Op::GroupLeave(api::GroupLeave { close: true, ..Default::default() });
+    let R::GroupLeave(left) = app.ok(close) else { panic!() };
+    assert!(left.closed, "it stays in the closed group");
+    let R::EngineStatus(s) = app.ok(Op::EngineStatus(Default::default())) else { panic!() };
+    assert_eq!((s.why.len(), s.why[0].code.as_str()), (1, "group_closed"));
+    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: mac.id.clone() })), "group/closed");
+    let R::GroupLeave(left) = app.ok(Op::GroupLeave(Default::default())) else { panic!() };
+    assert!(!left.closed);
     assert_eq!(app.code(Op::GroupLeave(Default::default())), "group/none");
+}
+
+#[test]
+fn a_main_device_without_its_key_leaves_when_the_person_agrees() {
+    let leave = |close, without_closing| Op::GroupLeave(api::GroupLeave { close, without_closing });
+    let mut app = App::new("root");
+    assert_eq!(app.code(leave(false, true)), "group/root_leaves", "its key is there");
+    let mut app = App::new("root_key_lost");
+    let mac = app.devices().iter().find(|d| d.name == "Mac").unwrap().id.clone();
+    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: mac })), "records/key_lost");
+    assert_eq!(app.code(leave(false, false)), "group/root_leaves");
+    assert_eq!(app.code(leave(true, false)), "records/key_lost");
+    let R::GroupLeave(left) = app.ok(leave(false, true)) else { panic!() };
+    assert!(!left.closed);
+    assert_eq!(app.code(leave(false, false)), "group/none");
 }
 
 #[test]
@@ -363,10 +383,11 @@ fn processes_step_by_themselves_when_asked() {
         code: Some(api::process_open::join::Code::Qr("cbb://pair?x".into())),
         ..Default::default()
     };
-    let op = Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::Join(join)) });
+    let op =
+        Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::Join(join)), ..Default::default() });
     d.call(api::Request { api: API, id: 1, op: Some(op), ..Default::default() });
     rx.recv_timeout(std::time::Duration::from_secs(30)).expect("the join ends by itself");
-    assert_eq!(events.lock().unwrap().len(), 3);
+    assert_eq!(events.lock().unwrap().len(), 2);
 }
 
 #[test]
@@ -447,25 +468,29 @@ fn a_device_the_apps_own_link_reaches_shows_online_and_near() {
 }
 
 #[test]
-fn a_device_shows_its_own_code_and_a_phone_that_scans_it_opens_its_window() {
+fn a_device_shows_its_own_code_and_the_main_device_takes_it() {
     use api::process_open::{AddDevice, Join, join::Code};
     let mut app = App::new("no_group");
-    let p = app.open(api::process_open::Kind::Join(Join {
-        code: Some(Code::OwnCode(Default::default())),
-        ..Default::default()
-    }));
-    let Some(Ps::ShowCode(own)) = &p.state.as_ref().unwrap().state else { panic!("{p:?}") };
-    assert!(own.qr.starts_with("cbb://joiner?") && own.digits.is_empty());
+    let by = |code| api::process_open::Kind::Join(Join { code: Some(code), ..Default::default() });
+    let p = app.open(by(Code::OwnCode(Default::default())));
+    let Some(Ps::ShowCode(own)) = p.state.unwrap().state else { panic!() };
+    assert!(own.qr.starts_with("cbb://joiner?") && own.digits.len() == 8);
+    let s = app.next(&p.process, 1);
+    assert!(matches!(s.state, Some(Ps::SentToRoot(_))), "{s:?}");
+    let digits = Op::ProcessOpen(api::ProcessOpen {
+        kind: Some(by(Code::Digits(own.digits.clone()))),
+        replaces: p.process.clone(),
+    });
+    assert_eq!(app.code(digits), "join/host_digits");
 
     let mut root = App::new("root");
-    let bad = root.call(Op::ProcessOpen(api::ProcessOpen {
-        kind: Some(api::process_open::Kind::AddDevice(AddDevice {
-            joiner: "cbb://pair?x".into(),
-            ..Default::default()
-        })),
-    }));
-    assert_eq!(bad.unwrap_err().code, "api/args");
-    let w = root.open(api::process_open::Kind::AddDevice(AddDevice { joiner: own.qr.clone(), ..Default::default() }));
-    let Some(Ps::ShowCode(code)) = &w.state.as_ref().unwrap().state else { panic!("{w:?}") };
-    assert!(code.qr.is_empty() && code.digits.is_empty(), "the scanned device dials: nothing to show");
+    let mut first = |joiner: &str, digits: &str| {
+        let a = AddDevice { joiner: joiner.into(), digits: digits.into(), ..Default::default() };
+        let opened = root.open(api::process_open::Kind::AddDevice(a));
+        opened.state.unwrap().state.unwrap()
+    };
+    assert!(matches!(first(&own.qr, ""), Ps::Connecting(_)));
+    assert!(matches!(first("", &own.digits), Ps::Connecting(_)));
+    let Ps::Failed(f) = first("", "00000000") else { panic!() };
+    assert!(f.retry && f.error.unwrap().code == "join/wrong_digits");
 }

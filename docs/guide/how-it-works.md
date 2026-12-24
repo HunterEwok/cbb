@@ -5,8 +5,9 @@ For anyone who wants to understand what happens to their copies and how Connect 
 connects their devices. Connect Beyond Borders shares one clipboard across your own devices
 without an account, a cloud service, or a central server.
 
-**The parts about groups, the hub and the servers describe release 0.6.3.** The version after it does
-not create or join a group or sync over the internet yet; see [On the bus](../bus.md#not-built).
+**The parts about groups, the hub and the servers describe release 0.6.3.** The version after it
+creates a group and adds devices [in its own way](../bus-joining.md), and does not sync over the
+internet yet; see [On the bus](../bus.md#not-built).
 
 For setup steps, see [Quick start](quickstart.md). For engineering details and the wire format,
 see [Design](../design.md) and [Protocol](../protocol.md).
@@ -83,9 +84,9 @@ Where a device keeps its keys determines what a thief can take if the device is 
 
 - **Phones** create their keys inside security hardware—the Secure Enclave on an iPhone, the
   Android Keystore (StrongBox or TEE), the secure element on Aurora OS, or HUKS on
-  HarmonyOS—where the keys stay. Signing an admin change asks for your face, fingerprint,
-  passcode, or (on Aurora OS) the app's own PIN; everyday syncing works without asking.
-- **Computers** keep their member and admin keys in hardware when available: the Secure Enclave
+  HarmonyOS—where the keys stay. Signing a group change on the main device asks for your face,
+  fingerprint, passcode, or (on Aurora OS) the app's own PIN; everyday syncing works without asking.
+- **Computers** keep their member key in hardware when available: the Secure Enclave
   on Macs with Apple silicon or a T2 chip, and the hardware security chip (TPM) on Linux and
   Windows PCs; a computer that is the main device keeps its main key there too. Computers
   without that hardware and small devices keep keys in files that only Connect Beyond Borders

@@ -236,6 +236,8 @@ describe('why it does not sync', () => {
     assert.strictEqual(whyAction({ code: 'later_code' }), '');
     assert.strictEqual(whyTitle({ code: 'host_silent', device: 'Mac' }), 'why_host_silent_t|Mac');
     assert.strictEqual(whyTitle({ code: 'host_silent' }), 'why_host_silent_t|');
+    assert.strictEqual(whyTitle({ code: 'behind' }), 'why_behind_t');
+    assert.strictEqual(whyAction({ code: 'behind' }), 'why_behind_d');
     assert.strictEqual(whyTitle({ code: 'sync_off' }), 'why_sync_off_t');
     const until = 1800000000000;
     assert.strictEqual(whyTitle({ code: 'muted', until_ms: until }), `why_muted_until_t|${new Date(until).toLocaleString()}`);
@@ -244,7 +246,9 @@ describe('why it does not sync', () => {
     assert.strictEqual(whyTitle({ code: 'update', value: '0.7.0' }), 'why_update_t|0.7.0');
     assert.strictEqual(whyTitle({ code: 'update' }), 'why_update_t|');
     assert.strictEqual(whyTitle({ code: 'removed' }), 'why_removed_t');
-    assert.strictEqual(whyAction({ code: 'removed' }), 'why_removed_d');
+    assert.strictEqual(whyAction({ code: 'removed' }), 'why_not_in_group_d');
+    assert.strictEqual(whyTitle({ code: 'group_closed' }), 'why_group_closed_t');
+    assert.strictEqual(whyAction({ code: 'group_closed' }), 'why_group_closed_d');
     for (const code of ['devices_offline', 'devices_sync_off', 'devices_muted', 'update']) {
       assert.strictEqual(whyAction({ code }), '', `${code} has nothing to do`);
     }
@@ -423,8 +427,8 @@ describe('what the app shows outside its window', () => {
     app.member.paused = false;
     app.member.devices = [];
     app.member.awayOn = false;
-    app.window.state = 'idle';
-    app.window.error = '';
+    app.joining.step = 'idle';
+    app.joining.error = '';
   });
 
   it('the widget\'s state, a device being added and sync over the internet', async () => {
@@ -440,11 +444,12 @@ describe('what the app shows outside its window', () => {
     glance.look();
     assert.strictEqual(forms.updates.length, 1);
     // A device being added, then added.
-    app.window.state = 'open';
+    app.joining.adds = true;
+    app.joining.step = 'shows';
     glance.look();
     await until(() => lives.calls.some((c) => c[0] === 'start' && c[1].id === 1));
-    app.window.state = 'failed';
-    app.window.error = 'The code did not match.\n\ndetails';
+    app.joining.step = 'over';
+    app.joining.error = 'The code did not match.\n\ndetails';
     glance.look();
     await until(() => lives.calls.some((c) => c[0] === 'stop' && c[1].id === 1));
     assert.strictEqual(lives.calls.find((c) => c[0] === 'stop')[1].liveViewData.primary.content[0].text, 'The code did not match.',
@@ -642,9 +647,9 @@ describe('the keys', () => {
   });
 
   it('makes, drops and forgets the keys in the phone', async () => {
-    const m = await K.ensure('member');
+    const m = await K.ensure();
     assert.strictEqual(Buffer.from(m.ok.public, 'base64').length, 65);
-    assert.ok((await K.drop('admin')).ok !== undefined);
+    assert.ok((await K.dropAdmin()).ok !== undefined);
     assert.ok((await K.forget()).ok !== undefined);
     assert.strictEqual(Buffer.from((await K.folderKey('/x')).ok.key, 'base64').length, 32);
   });

@@ -17,8 +17,8 @@ rights given before version 0.7 neither remove nor unfreeze admins: do that on t
 
 - **On a phone (main device or admin):**
   1. Open **CBB** and tap the lost device on **Home**.
-  2. Tap **Remove** and confirm with your face, fingerprint, passcode, or (on Aurora OS) your
-     admin PIN.
+  2. Tap **Remove** and confirm with your face, fingerprint, passcode, or (on an Aurora OS 5 main
+     device) your admin PIN.
 - **On a computer (main device or admin, terminal):**
 
   ```sh
@@ -127,8 +127,7 @@ What someone who steals your device can obtain depends on where that device stor
 
 - **Keys in hardware** (phones with a security chip, Macs with Apple silicon or a T2 chip, and
   Linux or Windows PCs with a TPM 2.0): The keys cannot be copied off the device. On phones, the
-  main and admin keys sign only after your face, fingerprint, passcode, or (on Aurora OS) your
-  admin PIN.
+  main key signs only after your face, fingerprint, passcode, or (on Aurora OS 5) your admin PIN.
 - **Keys in files** (Intel Macs without a T2 chip, Linux and Windows PCs without a TPM, FreeBSD,
   small devices, Aurora OS 4 and Sailfish OS phones, and rootless Linux installs): Anyone who can
   read the disk can copy the key files and impersonate that device until you remove it. Keep full-disk

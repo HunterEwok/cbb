@@ -58,6 +58,9 @@ pub const UNAVAILABLE: &str =
 
 pub const CANCELLED_EXIT: i32 = 75;
 pub const NEED_ADMIN_EXIT: i32 = 77;
+/// The exit code of cbb leave -close where the key that closes the group is
+/// gone for good, so that the window asks whether to leave without closing.
+pub const KEYS_GONE_EXIT: i32 = 78;
 
 /// The right, or polkit action, of the everyday changes, which one
 /// confirmation covers for KEEP_SECS.
@@ -127,12 +130,13 @@ pub fn right(op: &str) -> &'static str {
     if each_time(op) { RIGHT_EACH } else { RIGHT_KEPT }
 }
 
-/// The exit code of cbb for an error that comes from confirming.
+/// The exit code of cbb for an error that the window acts on.
 pub fn exit_code(e: &Error) -> Option<i32> {
     match e.message() {
         CANCELLED => Some(CANCELLED_EXIT),
         UNAVAILABLE => Some(NEED_ADMIN_EXIT),
         m if m == crate::awaynet::NEED_ROOT => Some(NEED_ADMIN_EXIT),
+        m if m == crate::group_cli::KEYS_GONE => Some(KEYS_GONE_EXIT),
         _ => None,
     }
 }
@@ -295,7 +299,7 @@ fn _catalog_marks() -> [&'static str; 17] {
         tr!("Confirm a change to your CBB group."),
         tr!("Confirm an important change to your CBB group: it cannot be undone."),
         tr!("CBB: make a new group on this computer."),
-        tr!("CBB: leave the group. It cannot be undone."),
+        tr!("CBB: leave the group or close it. It cannot be undone."),
         tr!("CBB: recover the group with its recovery key. It cannot be undone."),
         tr!("CBB: change where the group's devices must keep their keys."),
         tr!("CBB: make a device an admin of the group."),
@@ -331,7 +335,7 @@ pub fn system_right(op: &str) -> String {
 pub fn op_prompt(op: &str) -> Option<&'static str> {
     Some(match op {
         op::NEW => "CBB: make a new group on this computer.",
-        op::LEAVE => "CBB: leave the group. It cannot be undone.",
+        op::LEAVE => "CBB: leave the group or close it. It cannot be undone.",
         op::RECOVER => "CBB: recover the group with its recovery key. It cannot be undone.",
         op::KEY_LEVEL => "CBB: change where the group's devices must keep their keys.",
         op::MAKE_ADMIN => "CBB: make a device an admin of the group.",
@@ -1799,6 +1803,10 @@ mod tests {
         assert_eq!(exit_code(&Error::msg(CANCELLED)), Some(CANCELLED_EXIT));
         assert_eq!(exit_code(&Error::msg("pkcheck").context(UNAVAILABLE)), Some(NEED_ADMIN_EXIT));
         assert_eq!(exit_code(&Error::msg(crate::awaynet::NEED_ROOT)), Some(NEED_ADMIN_EXIT));
+        assert_eq!(
+            exit_code(&Error::msg("records/key_lost").context(crate::group_cli::KEYS_GONE)),
+            Some(KEYS_GONE_EXIT)
+        );
         assert_eq!(exit_code(&Error::msg("no device")), None);
     }
 

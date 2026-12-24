@@ -17,10 +17,6 @@ public final class Engine: @unchecked Sendable {
     /// What the platform does for the engine; each method may be called on
     /// any of its threads, also briefly after `close`.
     public protocol Host: AnyObject, Sendable {
-        /// Signs the SHA-256 `digest` with the key whose public point is
-        /// `key`: the DER signature, after asking the person when the key
-        /// needs it.
-        func sign(key: Data, digest: Data) throws -> Data
         /// Gets each event of the engine.
         func event(_ event: ApiEvent)
         /// Gets each line the engine logs.
@@ -30,6 +26,15 @@ public final class Engine: @unchecked Sendable {
         /// bytes to write (answering nothing) or, with none, one read of at
         /// most `cap` bytes. Nil without a card.
         func transmit(_ apdu: Data, cap: Int) -> Data?
+    }
+
+    /// A host that can keep the keys of the group owner, so that its device
+    /// can make a group.
+    public protocol OwnerHost: Host {
+        /// Seals `bytes` with the key of the system's hardware that serves
+        /// only after the person, or with `open` opens what it sealed;
+        /// `OwnerKeyFailure` says why it did not.
+        func ownerKey(open: Bool, _ bytes: Data) throws -> Data
     }
 
     /// An error answer (CBBModel's ApiFailure), shared with the Mac app's
@@ -53,7 +58,10 @@ public final class Engine: @unchecked Sendable {
     public static func open(_ config: Cbb_Api_V1_EngineConfig, host: Host) throws -> Engine {
         // The engine may call the host for the rest of the process.
         let ctx = Unmanaged.passRetained(Box(host)).toOpaque()
-        var h = cbb_host(ctx: ctx, sign: engineSign, event: engineEvent, log: engineLog, transmit: engineTransmit)
+        var h = cbb_host(ctx: ctx, event: engineEvent, log: engineLog, transmit: engineTransmit,
+                         owner: nil)
+        // Xcode takes a C function only by its name, not out of a condition.
+        if host is OwnerHost { h.owner = engineOwner }
         let bytes = try config.serializedData()
         var answer: UnsafeMutablePointer<UInt8>?
         var count = 0
@@ -174,10 +182,6 @@ final class ToolsHost: Engine.Host, @unchecked Sendable {
     let line: @Sendable (String) -> Void
     init(log: @escaping @Sendable (String) -> Void) { line = log }
 
-    func sign(key _: Data, digest _: Data) throws -> Data {
-        throw Engine.Failure(code: "engine/bug", message: "An engine of no group signs nothing.")
-    }
-
     func event(_: ApiEvent) {}
     func log(_ line: String) { self.line(line) }
     func transmit(_: Data, cap _: Int) -> Data? { nil }
@@ -190,22 +194,6 @@ private func host(_ ctx: UnsafeMutableRawPointer?) -> Engine.Host? {
 
 // The callbacks the core gets (cbb_host), each with the Box of its host as
 // its context.
-
-func engineSign(_ ctx: UnsafeMutableRawPointer?, _ key: UnsafePointer<UInt8>?, _ keyLen: Int,
-                        _ digest: UnsafePointer<UInt8>?, _ sig: UnsafeMutablePointer<UInt8>?,
-                        _ sigLen: UnsafeMutablePointer<Int>?) -> Int32 {
-    guard let h = host(ctx), let key, let digest, let sig, let sigLen else { return -1 }
-    do {
-        let der = try h.sign(key: Data(bytes: key, count: keyLen), digest: Data(bytes: digest, count: 32))
-        guard der.count <= 72 else { return -1 }
-        der.copyBytes(to: sig, count: der.count)
-        sigLen.pointee = der.count
-        return 0
-    } catch {
-        h.log("engine: signing failed: \(error)")
-        return -1
-    }
-}
 
 func engineEvent(_ ctx: UnsafeMutableRawPointer?, _ bytes: UnsafePointer<UInt8>?, _ len: Int) {
     guard let h = host(ctx), let bytes else { return }
@@ -229,4 +217,26 @@ func engineTransmit(_ ctx: UnsafeMutableRawPointer?, _ apdu: UnsafePointer<UInt8
     answer.copyBytes(to: out, count: answer.count)
     outLen.pointee = answer.count
     return 0
+}
+
+/// The room the core gives the answer of `engineOwner`, in bytes.
+private let ownerRoom = 512
+
+func engineOwner(_ ctx: UnsafeMutableRawPointer?, _ open: Int32, _ bytes: UnsafePointer<UInt8>?, _ len: Int,
+                 _ out: UnsafeMutablePointer<UInt8>?, _ outLen: UnsafeMutablePointer<Int>?) -> Int32 {
+    guard let h = host(ctx) as? Engine.OwnerHost, let bytes, let out, let outLen else { return -1 }
+    do {
+        let answer = try h.ownerKey(open: open == 1, Data(bytes: bytes, count: len))
+        guard answer.count <= ownerRoom else { return -1 }
+        answer.copyBytes(to: out, count: answer.count)
+        outLen.pointee = answer.count
+        return 0
+    } catch {
+        h.log("engine: the key of the group owner did not serve: \(error)")
+        switch error as? OwnerKeyFailure {
+        case .declined?: return 1
+        case .lost?: return 2
+        default: return -1
+        }
+    }
 }

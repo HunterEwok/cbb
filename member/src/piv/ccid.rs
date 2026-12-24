@@ -357,7 +357,7 @@ mod tests {
         // The member's own fake YubiKey behind a fake CCID reader: every
         // command of sealing and opening goes through the framing both ways.
         struct Reader {
-            card: crate::piv::recovery::tests::Yubi,
+            card: crate::piv::recovery::fake::Yubi,
             out: VecDeque<Vec<u8>>,
         }
         #[derive(Clone)]
@@ -384,7 +384,7 @@ mod tests {
             }
         }
         let r = R(Arc::new(Mutex::new(Reader {
-            card: crate::piv::recovery::tests::Yubi::new([5, 4, 3]),
+            card: crate::piv::recovery::fake::Yubi::new([5, 4, 3]),
             out: VecDeque::new(),
         })));
         let mut c = Ccid::new(r);

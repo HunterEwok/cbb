@@ -125,12 +125,16 @@ In a run:
 - **The power** goes at any record, which is then on the disk whole or not at all. A disk is full for a
   while.
 - **The device key** of one device is outside the bus; it signs, refuses, or says nothing for a while.
-- **The group owner** changes the owner key, removes devices and closes the group. The power goes during
+  In half of the runs that device is a phone whose platform says when it is locked, and which is
+  unlocked for some seconds at times.
+- **The group owner** changes the owner key, removes devices, also on the running host, and closes the
+  group. The power goes during
   that too, and the owner refuses a signature and goes on later.
 - **People** copy texts and secrets, change the settings and turn the exchange off.
 - **Sessions** last an hour in most runs, and a day, as in a group of CBB, in the others.
 
-Then the network is quiet, and the simulation checks:
+All the time the simulation checks that a phone locked again keeps its session, and that no copy of
+another device appears where the exchange is off. Then the network is quiet, and it checks:
 
 - Every device of the group is in the same group state with the same settings, and the next copy
   reaches all of them and nobody else. A removed device says that it is removed, and a device of a
@@ -141,7 +145,23 @@ Then the network is quiet, and the simulation checks:
   the owner, the recovery key among them, was in a message or in a record.
 - No device asked for the time that is, over and over.
 
-`cargo test` makes 40 runs and those that found a bug before. A longer series:
+Two faults of the bus are allowed, each in its one form, and the runs count both: two members that the
+group's change kept apart ([Joining the exchange](bus.md#joining-the-exchange)), and a device without a
+session that stops until its next start when the host says it is not in the group.
+
+A second kind of run makes a group from nothing, with the power, the disk, the owner or the device key
+failing. Such a group is whole and has a recovery key, or there is none and the device makes another one.
+Its host then lives alone for days, among messages of another group, until the closure ends the group in
+some runs. No key of the owner and no closure is in a record of the bus or on the network.
+
+A third kind lets devices [join](bus-joining.md) that group: up to 11 of them, by each of the three ways. The person
+types wrong digits, says no, closes the screen or removes a device; a stranger is at the door;
+the power, the network and the disks fail. The group never has a device that nobody let in, the
+person is asked about one device at a time, and no secret of a code, no digits and no owner key is in
+a message. When it is quiet, every device that is in gets the next copy, and three new ones join,
+each by another way.
+
+`cargo test` makes 40 runs of each kind and those that found a bug before. A longer series:
 
 ```sh
 CBB_SIM_FIRST=1000 CBB_SIM_RUNS=1000 cargo test --release -p cbb-core --test simulation -- --nocapture
@@ -151,6 +171,8 @@ A failure names its number, prints what happened in the run, and how to repeat i
 
 ```sh
 CBB_SIM_RUN=1359 cargo test -p cbb-core --test simulation -- --nocapture
+CBB_SIM_MADE=26 cargo test -p cbb-core --test simulation -- --nocapture   # of a new group
+CBB_SIM_JOINED=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices that join
 ```
 
 A run repeated by its number shows each message and the log lines between them as well. A bug it finds
@@ -382,8 +404,9 @@ job's `tray-screenshots` artifact.
 tray screen in all eight languages into a single HTML review sheet with captions: what joining
 allows, this computer's code, invitation fingerprint comparison, removing a device, promoting an
 admin computer, conflict and split-group alerts, voiding conflicting histories, moving the group
-with the recovery key, and lost-group warnings. `DangerousScreensTest` on Android Robolectric
-contributes the Android invitation fingerprint, removing a device, and the recovery sheet's screens.
+with the recovery key, lost-group warnings, closing the group and leaving the closed one. `DangerousScreensTest` on Android Robolectric
+contributes the Android invitation fingerprint, removing a device, closing and leaving the group, and
+the recovery sheet's screens.
 
 This sheet is for human and native-speaker review before a release and is not pixel-compared. CI
 draws both on every run and uploads them as the artifacts `dangerous-screens` and
@@ -569,7 +592,7 @@ Standard (MASVS 2), checked by hand against the code and by the MobSF scan above
 |---|---|
 | STORAGE | The device's key lives in the Android Keystore, in StrongBox where the phone has it, else the TEE (`Keys.kt`); the group's state stays in the app's private storage, and no backup or device transfer takes it (`allowBackup="false"`, `data_extraction_rules.xml`). A copy lives minutes (5 by default, a secret 60 seconds). |
 | CRYPTO | All cryptography is the Rust core's ([cryptography](cryptography.md)): standard algorithms from audited crates, no key in the code, random numbers from the system. |
-| AUTH | Pairing is by the admin's QR code or six digits ([protocol](protocol.md)); the main device's key needs the screen lock, and a phone without one is refused as the main device. |
+| AUTH | A device joins by a QR code or eight digits, and the person at the main device confirms it ([joining](bus-joining.md)); the main device's key needs the screen lock, and a phone without one is refused as the main device. |
 | NETWORK | Every connection is the core's TLS 1.3 to a peer checked by its pinned key, never by the system's certificate authorities alone; the app allows no cleartext traffic (Android's default for its target version), and MobSF finds nothing in its network setup. Push bodies are sealed end to end. |
 | PLATFORM | Exported components: the main activity, Share's activity (which asks before it sends), the Quick Settings tile and the accessibility service (each behind the system's permission), and UnifiedPush's receivers in the F-Droid build. Screens with secrets set `FLAG_SECURE`. |
 | CODE | Dependencies are pinned and verified (Gradle's verification metadata and lock files), watched by Dependabot and OSV-Scanner; Kotlin's warnings are errors; R8 removes the libraries' unused code ([apps](apps.md#shrinking)); the minimum Android version is 10. |

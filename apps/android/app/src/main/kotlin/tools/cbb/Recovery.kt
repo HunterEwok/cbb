@@ -92,11 +92,12 @@ internal fun RecoverySection(model: AppModel) {
  * a YubiKey plugged in or held to the phone, then asks its PIN, and the core
  * seals the key into the card's first empty retired slot (docs/protocol.md,
  * "The recovery key on a YubiKey"). Both are allowed. Leaving without
- * either asks first; afterwards the phone has no copy. Internal for the
- * sheet of the dangerous screens (DangerousScreensTest).
+ * either asks first. done makes the group, with whether the person kept the
+ * key, unless the YubiKey did; afterwards the phone has no copy. Internal for
+ * the sheet of the dangerous screens (DangerousScreensTest).
  */
 @Composable
-internal fun RecoverySheetDialog(sheet: LiveGroup.RecoverySheet, made: Instant, model: AppModel? = null, done: () -> Unit) {
+internal fun RecoverySheetDialog(sheet: LiveGroup.RecoverySheet, made: Instant, model: AppModel? = null, done: suspend (kept: Boolean) -> Unit) {
     val palette = LocalPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -136,8 +137,14 @@ internal fun RecoverySheetDialog(sheet: LiveGroup.RecoverySheet, made: Instant, 
             }
         }
     }
+    fun close(kept: Boolean) {
+        askingDone = false
+        askingUnsaved = false
+        scope.launch { done(kept) }
+    }
     fun leave() = when {
-        sealed || printed -> done()
+        onCard != null -> Unit
+        sealed || printed -> close(kept = true)
         sheetSeen -> askingDone = true
         else -> askingUnsaved = true
     }
@@ -188,8 +195,10 @@ internal fun RecoverySheetDialog(sheet: LiveGroup.RecoverySheet, made: Instant, 
                         modifier = Modifier.fillMaxWidth(),
                     )
                     sealedNote?.let { NoteText(it) }
+                    // Why the group could not be made; the key stays here.
+                    model.message?.let { NoteText(it) }
                 }
-                QuietButton(stringResource(R.string.recovery_done), onClick = { leave() }, modifier = Modifier.fillMaxWidth())
+                QuietButton(stringResource(R.string.recovery_done), onClick = { leave() }, enabled = model?.busy != true, modifier = Modifier.fillMaxWidth())
             }
         }
         if (model != null) {
@@ -207,7 +216,7 @@ internal fun RecoverySheetDialog(sheet: LiveGroup.RecoverySheet, made: Instant, 
                 onDismissRequest = { askingDone = false },
                 title = { Text(stringResource(R.string.recovery_done_title)) },
                 text = { Text(stringResource(R.string.recovery_done_body)) },
-                confirmButton = { TextButton(onClick = done) { Text(stringResource(R.string.recovery_kept), color = palette.accent) } },
+                confirmButton = { TextButton(onClick = { close(kept = true) }) { Text(stringResource(R.string.recovery_kept), color = palette.accent) } },
                 dismissButton = { TextButton(onClick = { askingDone = false }) { Text(stringResource(R.string.back)) } },
                 containerColor = palette.surface,
                 titleContentColor = palette.text,
@@ -219,7 +228,7 @@ internal fun RecoverySheetDialog(sheet: LiveGroup.RecoverySheet, made: Instant, 
                 onDismissRequest = { askingUnsaved = false },
                 title = { Text(stringResource(R.string.recovery_unsaved_title)) },
                 text = { Text(stringResource(R.string.recovery_unsaved_body)) },
-                confirmButton = { TextButton(onClick = done) { Text(stringResource(R.string.recovery_leave_unsaved), color = palette.danger) } },
+                confirmButton = { TextButton(onClick = { close(kept = false) }) { Text(stringResource(R.string.recovery_leave_unsaved), color = palette.danger) } },
                 dismissButton = { TextButton(onClick = { askingUnsaved = false }) { Text(stringResource(R.string.back)) } },
                 containerColor = palette.surface,
                 titleContentColor = palette.text,

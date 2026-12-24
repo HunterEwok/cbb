@@ -27,7 +27,7 @@ func besideAvahi(ctx context.Context, r *Report, f *Fleet, archive string) {
 			if _, err := installArchive(ctx, d, archive, "--no-firewall --auto-update off"); err != nil {
 				return err
 			}
-			if _, err := Run(ctx, d, "cbb new", ""); err != nil {
+			if _, err := Run(ctx, d, "cbb new -yes", ""); err != nil {
 				return err
 			}
 			ds = append(ds, d)

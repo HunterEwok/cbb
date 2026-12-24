@@ -14,11 +14,15 @@
 //! A write is done once the file and its place in the index are on the disk.
 //! What was cut short before that is not in the index, and the next start
 //! removes it.
+//!
+//! A group that is only begun ([`Disk::create`]) has its key in memory alone,
+//! until it stands ([`Disk::stand`]): the next start erases one that does not.
 
 use std::collections::BTreeSet;
 use std::fs::{self, File, TryLockError};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use cbb_api::v1 as api;
 use cbb_core::bus::memory::Room;
@@ -35,7 +39,7 @@ use crate::whole;
 /// The folder, in the folder of the app or the service.
 pub const FOLDER: &str = "bus";
 /// The key of the folder, as the vault keeps it. It goes first when the group
-/// goes, and comes last when a group comes.
+/// goes, and comes last when a group stands.
 const KEY: &str = "key.json";
 const INDEX: &str = "index";
 const LOCK: &str = "lock";
@@ -64,6 +68,8 @@ pub enum Unopened {
     Lost(String),
     /// What the vault made was changed.
     Damaged(String),
+    /// The person did not confirm it.
+    Declined,
 }
 
 impl From<String> for Unopened {
@@ -84,7 +90,7 @@ pub trait Vault: Send + Sync {
     /// Wraps `key`; None on a device that has nothing to wrap it with: its key
     /// lies in a file that only the program and the system's administrator
     /// read.
-    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String>;
+    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened>;
 
     /// Unwraps what [`Vault::wrap`] made on this device.
     fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened>;
@@ -114,7 +120,7 @@ impl KeyStore {
 }
 
 impl Vault for KeyStore {
-    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String> {
+    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
         match &self.key {
             Some(k) => {
                 let sealed = k.seal(KEY_STORE, key).map_err(|e| e.details())?;
@@ -136,23 +142,66 @@ impl Vault for KeyStore {
 /// How a folder's key lies in it.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-enum How {
+pub(super) enum How {
     /// Wrapped by the vault.
     Wrapped(Wrapped),
     /// As it is.
     Open(#[serde(serialize_with = "b64::serialize", deserialize_with = "unwrapped")] Zeroizing<Vec<u8>>),
-    /// The group is being erased.
-    Erased,
+    /// The group is being erased, or is: then the folder has this alone, for
+    /// as long as the device says why. Or the next one is only begun.
+    Erased { over: Option<Over> },
+}
+
+/// Why a group is over for a device that did not leave it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Over {
+    /// The group owner removed the device.
+    Removed,
+    /// The group owner closed the group.
+    Closed,
+}
+
+impl How {
+    /// `key` as `vault` keeps it.
+    pub(super) fn of(key: &StoreKey, vault: &dyn Vault) -> Result<How, api::Error> {
+        let wrapped = vault.wrap(key.as_bytes()).map_err(|e| unopened("", e))?;
+        Ok(wrapped.map_or_else(|| How::Open(Zeroizing::new(key.as_bytes().to_vec())), How::Wrapped))
+    }
+
+    /// The key back from `vault`, and what it was under; None when it is
+    /// erased.
+    pub(super) fn key(&self, vault: &dyn Vault) -> Result<Option<(StoreKey, Option<String>)>, api::Error> {
+        let (key, by) = match self {
+            How::Open(key) => (key.clone(), None),
+            How::Wrapped(w) => {
+                let key = vault.unwrap(w).map_err(|e| unopened(&w.by, e))?;
+                (key, Some(w.by.clone()))
+            }
+            How::Erased { .. } => return Ok(None),
+        };
+        let read = StoreKey::from_bytes(&key);
+        let read = read.ok_or_else(|| vault_error(format!("the key is {} bytes long", key.len())))?;
+        Ok(Some((read, by)))
+    }
 }
 
 fn unwrapped<'de, D: Deserializer<'de>>(d: D) -> Result<Zeroizing<Vec<u8>>, D::Error> {
     b64::deserialize(d).map(Zeroizing::new)
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 struct KeyFile {
     version: u32,
     key: How,
+}
+
+/// A group that is only begun.
+struct Begun {
+    /// Its key, as the vault keeps it.
+    how: How,
+    /// Why the one before is over.
+    over: Option<Over>,
 }
 
 /// The records of a device in a folder.
@@ -164,8 +213,10 @@ pub struct Disk {
     by: Option<String>,
     /// What the start read, until the bus takes it.
     loaded: Option<Vec<Stored>>,
+    /// There while the group is only begun.
+    begun: Arc<Mutex<Option<Begun>>>,
     /// Held as long as the records are.
-    _lock: Option<File>,
+    _lock: Option<Held>,
 }
 
 fn file_name(name: RecordName) -> String {
@@ -177,6 +228,8 @@ fn file_name(name: RecordName) -> String {
         RecordName::Local => "local".into(),
         RecordName::Away => "away".into(),
         RecordName::Devices => "devices".into(),
+        RecordName::GroupCopy => "group-copy".into(),
+        RecordName::Owner => "owner".into(),
     }
 }
 
@@ -189,6 +242,8 @@ fn record_name(name: &str) -> Option<RecordName> {
         "local" => return Some(RecordName::Local),
         "away" => return Some(RecordName::Away),
         "devices" => return Some(RecordName::Devices),
+        "group-copy" => return Some(RecordName::GroupCopy),
+        "owner" => return Some(RecordName::Owner),
         _ => {}
     }
     let (kind, index) = name.split_once('-')?;
@@ -204,15 +259,15 @@ fn files_error(doing: &str, path: &Path, e: &std::io::Error) -> api::Error {
     ))
 }
 
-fn unsaved(what: impl Into<String>) -> api::Error {
+pub(super) fn unsaved(what: impl Into<String>) -> api::Error {
     error::failed("records/files", "This device cannot save its group.").details(what)
 }
 
-fn damaged(what: impl Into<String>) -> api::Error {
+pub(super) fn damaged(what: impl Into<String>) -> api::Error {
     error::failed("records/damaged", "The saved group of this device is damaged.").details(what)
 }
 
-fn newer(what: impl Into<String>) -> api::Error {
+pub(super) fn newer(what: impl Into<String>) -> api::Error {
     error::refused("records/newer", "A newer CBB saved the group of this device. Update CBB.").details(what)
 }
 
@@ -220,18 +275,22 @@ fn vault_error(what: impl Into<String>) -> api::Error {
     error::failed("records/key", "This device cannot open its saved group.").details(what)
 }
 
-/// The error of a vault that has the key `by` something and does not give it
-/// back.
+/// The code of a key that the system lost for good ([`Unopened::Lost`]).
+pub const KEY_LOST: &str = "records/key_lost";
+
+/// The error of a vault that does not take a key, or that has it `by`
+/// something and does not give it back.
 fn unopened(by: &str, why: Unopened) -> api::Error {
     let (e, why) = match why {
         Unopened::Now(why) => (vault_error(""), why),
         Unopened::Lost(why) => {
             let m = "This device's security chip does not have the key to its saved group.";
-            (error::refused("records/key_lost", m), why)
+            (error::refused(KEY_LOST, m), why)
         }
         Unopened::Damaged(why) => (damaged(""), why),
+        Unopened::Declined => return error::refused("owner/declined", "You did not confirm it, so nothing changed."),
     };
-    e.details(format!("the key is under {by}: {why}"))
+    e.details(if by.is_empty() { why } else { format!("the key is under {by}: {why}") })
 }
 
 fn read(path: &Path) -> Result<Option<Zeroizing<Vec<u8>>>, api::Error> {
@@ -242,8 +301,19 @@ fn read(path: &Path) -> Result<Option<Zeroizing<Vec<u8>>>, api::Error> {
     }
 }
 
+/// The folder is this program's as long as this value lives.
+struct Held(File);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        // Closing the file is not enough: a program that this one is starting
+        // just now has it open too, until its own code runs.
+        let _ = self.0.unlock();
+    }
+}
+
 /// Takes the folder for this program.
-fn lock(folder: &Path) -> Result<Option<File>, api::Error> {
+fn lock(folder: &Path) -> Result<Option<Held>, api::Error> {
     // The system runs an app of a phone of Apple's once, and ends one that
     // goes to the background with a lock on a file its extensions share.
     if cfg!(any(target_os = "ios", target_os = "watchos")) {
@@ -253,7 +323,7 @@ fn lock(folder: &Path) -> Result<Option<File>, api::Error> {
     let f = File::options().create(true).truncate(false).write(true).open(&path);
     let f = f.map_err(|e| files_error("open", &path, &e))?;
     match f.try_lock() {
-        Ok(()) => Ok(Some(f)),
+        Ok(()) => Ok(Some(Held(f))),
         Err(TryLockError::WouldBlock) => Err(error::refused("records/in_use", "CBB runs on this device already.")
             .details(format!(
                 "another program holds {}: two with one device key would look like a copied key",
@@ -306,26 +376,19 @@ impl Disk {
         if file.version > VERSION {
             return Err(newer(format!("{} is of version {}", path.display(), file.version)));
         }
-        let (key, by) = match file.key {
-            How::Open(key) => (key, None),
-            How::Wrapped(w) => {
-                let key = vault.unwrap(&w).map_err(|e| unopened(&w.by, e))?;
-                (key, Some(w.by))
-            }
-            How::Erased => {
-                finish(&folder)?;
-                return Ok(None);
-            }
-        };
-        let key =
-            StoreKey::from_bytes(&key).ok_or_else(|| vault_error(format!("the key is {} bytes long", key.len())))?;
-        let mut disk = Disk { folder, key, names: BTreeSet::new(), by, loaded: None, _lock: held };
+        if let How::Erased { over } = file.key {
+            finish(&folder, over)?;
+            return Ok(None);
+        }
+        let Some((key, by)) = file.key.key(vault)? else { return Ok(None) };
+        let mut disk =
+            Disk { folder, key, names: BTreeSet::new(), by, loaded: None, begun: Arc::default(), _lock: held };
         let index = disk.sealed(INDEX, &disk.folder.join(INDEX))?;
         let index = std::str::from_utf8(&index).map_err(|e| damaged(format!("the index: {e}")))?;
         disk.names = index.lines().map(str::to_owned).collect();
         if disk.names.is_empty() {
             // A group that was never there: its first record was cut short.
-            erase(&disk.folder)?;
+            erase(&disk.folder, None)?;
             return Ok(None);
         }
         disk.loaded = Some(disk.read_all()?);
@@ -334,7 +397,9 @@ impl Disk {
     }
 
     /// An empty folder in `dir` for the records of a device that comes into a
-    /// group. One that is in a group already is refused.
+    /// group. One that is in a group already is refused. The group is begun
+    /// and has to [stand](Disk::stand): else it goes with this value, or with
+    /// the next start.
     pub fn create(dir: &Path, vault: &dyn Vault) -> Result<Disk, api::Error> {
         if Disk::open(dir, vault)?.is_some() {
             return Err(error::refused("group/already", "This device is already in a group.")
@@ -349,19 +414,43 @@ impl Disk {
         }
         let held = lock(&folder)?;
         let key = StoreKey::random().map_err(|e| bus_error(&e))?;
-        let wrapped = vault.wrap(key.as_bytes()).map_err(vault_error)?;
-        let by = wrapped.as_ref().map(|w| w.by.clone());
-        let disk = Disk { folder, key, names: BTreeSet::new(), by, loaded: None, _lock: held };
+        let how = How::of(&key, vault)?;
+        let by = if let How::Wrapped(w) = &how { Some(w.by.clone()) } else { None };
+        // Why the last group is over is said until this one stands.
+        let over = Disk::over(dir);
+        write_key(&folder, &How::Erased { over })?;
+        let begun = Arc::new(Mutex::new(Some(Begun { how, over })));
+        let disk = Disk { folder, key, names: BTreeSet::new(), by, loaded: None, begun, _lock: held };
         disk.write_index(&disk.names).map_err(|e| unsaved(e.to_string()))?;
-        let how = wrapped.map_or_else(|| How::Open(Zeroizing::new(disk.key.as_bytes().to_vec())), How::Wrapped);
-        disk.write_key(how)?;
         Ok(disk)
+    }
+
+    /// The group that was begun here stays from now on. After an error it is
+    /// begun still.
+    pub fn stand(&mut self) -> Result<(), api::Error> {
+        let mut begun = super::lock(&self.begun);
+        if let Some(b) = &*begun {
+            self.loaded = Some(self.read_all()?);
+            write_key(&self.folder, &b.how)?;
+            *begun = None;
+        }
+        Ok(())
+    }
+
+    /// Has the group that is begun here stay while a device runs from it.
+    pub(super) fn begins(&self) -> Begins {
+        Begins { folder: self.folder.clone(), begun: self.begun.clone() }
     }
 
     /// What the system keeps the key of the records under, in a word; None for
     /// a file.
     pub fn kept_by(&self) -> Option<&str> {
         self.by.as_deref()
+    }
+
+    /// What the start read as the record `name`, until the bus takes it.
+    pub(super) fn read(&self, name: RecordName) -> Option<&[u8]> {
+        self.loaded.iter().flatten().find(|(n, _)| *n == name).map(|(_, bytes)| bytes.as_slice())
     }
 
     /// The folder. A file in it that is no record goes at the next start.
@@ -376,18 +465,25 @@ impl Disk {
 
     /// Erases the group in `dir`, also one that does not open. Nobody may
     /// have it open: that is `records/in_use`. One cut short goes on at the
-    /// next start.
-    pub fn erase(dir: &Path) -> Result<(), api::Error> {
+    /// next start. `over` stays there for [`Disk::over`] until the device
+    /// comes into another group; None: the device left by itself.
+    pub fn erase(dir: &Path, over: Option<Over>) -> Result<(), api::Error> {
         let folder = dir.join(FOLDER);
         if fs::symlink_metadata(&folder).is_err_and(|e| e.kind() == ErrorKind::NotFound) {
             return Ok(());
         }
         let _held = lock(&folder)?;
-        erase(&folder)
+        erase(&folder, over)
     }
 
-    fn write_key(&self, how: How) -> Result<(), api::Error> {
-        write_key(&self.folder, how)
+    /// Why the last group in `dir` was over for this device; None when it left
+    /// by itself, was in none, or is in one.
+    pub fn over(dir: &Path) -> Option<Over> {
+        let kept = read(&dir.join(FOLDER).join(KEY)).ok()??;
+        match serde_json::from_slice::<KeyFile>(&kept).ok()?.key {
+            How::Erased { over } => over,
+            _ => None,
+        }
     }
 
     fn sealed(&self, name: &str, path: &Path) -> Result<Zeroizing<Vec<u8>>, api::Error> {
@@ -424,33 +520,107 @@ fn is_record(entry: &std::io::Result<fs::DirEntry>) -> bool {
     entry.as_ref().is_ok_and(|e| e.file_name().to_str().is_some_and(|n| n.ends_with(RECORD) && !n.starts_with('.')))
 }
 
-fn write_key(folder: &Path, how: How) -> Result<(), api::Error> {
+fn write_key(folder: &Path, how: &How) -> Result<(), api::Error> {
+    #[derive(Serialize)]
+    struct Written<'a> {
+        version: u32,
+        key: &'a How,
+    }
     let path = folder.join(KEY);
-    let file = serde_json::to_vec(&KeyFile { version: VERSION, key: how });
+    let file = serde_json::to_vec(&Written { version: VERSION, key: how });
     let file = Zeroizing::new(file.map_err(|e| error::bug("records/key", e.to_string()))?);
     whole::write(&path, &file, MODE).map_err(|e| unsaved(format!("write {}: {e} ({:?})", path.display(), e.kind())))
 }
 
 /// Erases the group of `folder`: first the key, without which nothing here
 /// opens.
-fn erase(folder: &Path) -> Result<(), api::Error> {
-    if write_key(folder, How::Erased).is_err() {
+fn erase(folder: &Path, over: Option<Over>) -> Result<(), api::Error> {
+    if write_key(folder, &How::Erased { over }).is_err() {
         // A full disk takes no mark, and lets the key go.
         let key = folder.join(KEY);
         whole::remove(&key).map_err(|e| files_error("remove", &key, &e))?;
+        if over.is_some() {
+            // Now it has room. The group is gone also when only the word
+            // why cannot be kept.
+            sweep(folder, |_| false)?;
+            let _ = write_key(folder, &How::Erased { over });
+        }
     }
-    finish(folder)
+    finish(folder, over)
 }
 
-/// Removes what an erased group left; its mark goes last.
-fn finish(folder: &Path) -> Result<(), api::Error> {
+/// Removes what an erased group left; its mark goes last, and stays when it
+/// has something to say.
+fn finish(folder: &Path, over: Option<Over>) -> Result<(), api::Error> {
     sweep(folder, |_| false)?;
+    if over.is_some() {
+        return Ok(());
+    }
     let mark = folder.join(KEY);
     whole::remove(&mark).map_err(|e| files_error("remove", &mark, &e))
 }
 
 fn failed(doing: &'static str, e: &std::io::Error) -> RecordError {
     RecordError { code: e.raw_os_error().unwrap_or(0), doing }
+}
+
+/// The group that a running device begins in a [`Disk`], for the engine to
+/// have it stay.
+pub(super) struct Begins {
+    folder: PathBuf,
+    begun: Arc<Mutex<Option<Begun>>>,
+}
+
+impl Begins {
+    /// As [`Disk::stand`]. An error when the disk is gone already, and the group
+    /// with it.
+    pub(super) fn stand(&self) -> Result<(), api::Error> {
+        let mut begun = super::lock(&self.begun);
+        let b = begun.as_ref().ok_or_else(|| unsaved("the group that was begun is gone"))?;
+        write_key(&self.folder, &b.how)?;
+        *begun = None;
+        Ok(())
+    }
+}
+
+/// Records that two have: the core that makes a group, and the engine that
+/// then has it stand.
+#[derive(Clone)]
+pub(super) struct Shared(Arc<Mutex<Disk>>);
+
+impl Shared {
+    pub(super) fn new(disk: Disk) -> Shared {
+        Shared(Arc::new(Mutex::new(disk)))
+    }
+
+    /// The records, once nobody else has them.
+    pub(super) fn alone(self) -> Option<Disk> {
+        Arc::try_unwrap(self.0).ok().map(|m| m.into_inner().unwrap_or_else(PoisonError::into_inner))
+    }
+}
+
+impl Records for Shared {
+    fn load(&mut self) -> Result<Vec<Stored>, RecordError> {
+        super::lock(&self.0).load()
+    }
+
+    fn write(&mut self, name: RecordName, secret: bool, bytes: &[u8]) -> Result<(), RecordError> {
+        super::lock(&self.0).write(name, secret, bytes)
+    }
+
+    fn delete(&mut self, name: RecordName) -> Result<(), RecordError> {
+        super::lock(&self.0).delete(name)
+    }
+}
+
+impl Drop for Disk {
+    fn drop(&mut self) {
+        if let Some(b) = super::lock(&self.begun).take() {
+            // The key may be there already: `stand` can fail after it wrote it.
+            // What stays has none, and the next start removes it.
+            let _ = erase(&self.folder, b.over);
+        }
+    }
 }
 
 impl Records for Disk {
@@ -497,7 +667,7 @@ mod tests {
     struct Store(Mutex<Option<Unopened>>);
 
     impl Vault for Store {
-        fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String> {
+        fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
             Ok(Some(Wrapped { by: "tpm".into(), key: key.iter().map(|b| b ^ 0x55).collect() }))
         }
 
@@ -513,7 +683,7 @@ mod tests {
     struct Nothing;
 
     impl Vault for Nothing {
-        fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, String> {
+        fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, Unopened> {
             Ok(None)
         }
 
@@ -531,9 +701,9 @@ mod tests {
         let other = vault(&[8; 32], false).unwrap(&wrapped).unwrap_err();
         assert!(matches!(&other, Unopened::Lost(why) if why.contains("another key")), "{other:?}");
         // A key store that is locked now, and a system without one.
-        assert!(vault(&[], false).wrap(b"a key").unwrap_err().contains("gave no key"));
-        let none = vault(&[], false).unwrap(&wrapped).unwrap_err();
-        assert!(matches!(&none, Unopened::Now(why) if why.contains("gave no key")), "{none:?}");
+        for none in [vault(&[], false).wrap(b"a key").unwrap_err(), vault(&[], false).unwrap(&wrapped).unwrap_err()] {
+            assert!(matches!(&none, Unopened::Now(why) if why.contains("gave no key")), "{none:?}");
+        }
         assert_eq!(vault(&[], true).wrap(b"a key").unwrap(), None);
         assert_eq!(KeyStore::new(&[1; 5], false).err().unwrap().code, "api/args");
     }
@@ -568,6 +738,7 @@ mod tests {
             d.write(BOOTS, true, b"boots 1").unwrap();
             d.write(STATE, false, b"the state").unwrap();
             d.write(RecordName::Copies, false, b"copies").unwrap();
+            d.stand().unwrap();
         }
 
         fn open(&self) -> Result<Option<Disk>, api::Error> {
@@ -604,6 +775,7 @@ mod tests {
         d.write(BOOTS, true, b"boots 2").unwrap();
         d.delete(STATE).unwrap();
         d.delete(STATE).unwrap();
+        d.stand().unwrap();
         let want = vec![(BOOTS, b"boots 2".to_vec()), (RecordName::Copies, b"copies".to_vec())];
         assert_eq!(kept(&mut d), want);
         drop(d);
@@ -631,10 +803,25 @@ mod tests {
     }
 
     #[test]
+    fn a_program_that_is_just_starting_does_not_keep_the_folder() {
+        let dir = Dir::new("starting");
+        dir.group();
+        let first = dir.open().unwrap().unwrap();
+        // What a new process has of this one before its own code runs.
+        let started = first._lock.as_ref().unwrap().0.try_clone().unwrap();
+        drop(first);
+        assert!(dir.open().unwrap().is_some());
+        drop(started);
+    }
+
+    #[test]
     fn a_key_the_system_does_not_give_back_opens_nothing() {
         let dir = Dir::new("vault");
         let store = Store::default();
-        Disk::create(&dir.0, &store).unwrap().write(BOOTS, true, b"boots").unwrap();
+        let mut d = Disk::create(&dir.0, &store).unwrap();
+        d.write(BOOTS, true, b"boots").unwrap();
+        d.stand().unwrap();
+        drop(d);
         let cases = [
             (Unopened::Now as fn(String) -> Unopened, "records/key"),
             (Unopened::Lost, "records/key_lost"),
@@ -723,24 +910,83 @@ mod tests {
 
     #[test]
     fn a_group_that_came_or_went_halfway_is_none() {
-        // The key came, the first record did not.
+        // The key came, no record did.
         let dir = Dir::new("half");
-        drop(Disk::create(&dir.0, &Nothing).unwrap());
+        Disk::create(&dir.0, &Nothing).unwrap().stand().unwrap();
         assert!(dir.open().unwrap().is_none());
         assert_eq!(dir.files(), ["lock"]);
-        // The index came, the key did not.
-        drop(Disk::create(&dir.0, &Nothing).unwrap());
+        // The index came, no key did.
+        Disk::create(&dir.0, &Nothing).unwrap().stand().unwrap();
         fs::remove_file(dir.at("key.json")).unwrap();
         assert!(dir.open().unwrap().is_none());
         // The mark of the erasing came, the rest did not.
         dir.group();
-        dir.open().unwrap().unwrap().write_key(How::Erased).unwrap();
+        write_key(&dir.0.join(FOLDER), &How::Erased { over: None }).unwrap();
         assert!(dir.open().unwrap().is_none());
         assert_eq!(dir.files(), ["lock"]);
         dir.group();
-        Disk::erase(&dir.0).unwrap();
+        Disk::erase(&dir.0, None).unwrap();
         assert_eq!(dir.files(), ["lock"]);
         assert!(dir.open().unwrap().is_none());
+    }
+
+    /// The disk refuses at any step, the last one after the key is there: the
+    /// group goes with its owner, and why the one before ended stays.
+    #[test]
+    fn a_group_that_did_not_come_to_stand_goes() {
+        let dir = Dir::new("unstood");
+        for over in [None, Some(Over::Removed)] {
+            for step in 0.. {
+                dir.group();
+                Disk::erase(&dir.0, over).unwrap();
+                let mut d = Disk::create(&dir.0, &Nothing).unwrap();
+                d.write(BOOTS, true, b"boots 1").unwrap();
+                whole::faults::at(step, whole::faults::How::Fails);
+                let stood = d.stand();
+                let never = whole::faults::off();
+                assert_eq!(stood.is_ok(), never, "step {step}");
+                drop(d);
+                if never {
+                    assert!(dir.open().unwrap().is_some());
+                    break;
+                }
+                assert!(dir.open().unwrap_or_else(|e| panic!("step {step}: {e:?}")).is_none());
+                assert_eq!(Disk::over(&dir.0), over, "step {step}");
+            }
+            Disk::erase(&dir.0, None).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_group_that_is_only_begun_goes() {
+        let dir = Dir::new("begun");
+        let mut d = Disk::create(&dir.0, &Nothing).unwrap();
+        d.write(BOOTS, true, b"boots 1").unwrap();
+        let mark = fs::read_to_string(dir.at("key.json")).unwrap();
+        assert_eq!(mark, r#"{"version":1,"key":{"erased":{"over":null}}}"#, "no key is on the disk");
+        drop(d);
+        assert_eq!(dir.files(), ["lock"], "it goes with its owner");
+
+        // The power went: nobody tidied up.
+        let mut d = Disk::create(&dir.0, &Nothing).unwrap();
+        d.write(BOOTS, true, b"boots 1").unwrap();
+        *d.begun.lock().unwrap() = None;
+        drop(d);
+        assert_eq!(dir.files(), ["2-0.record", "index", "key.json", "lock"]);
+        assert!(dir.open().unwrap().is_none());
+        assert_eq!(dir.files(), ["lock"], "the next start erases it");
+
+        // It stands, or stays begun when the key does not go to the disk.
+        let mut d = Disk::create(&dir.0, &Nothing).unwrap();
+        d.write(BOOTS, true, b"boots 1").unwrap();
+        fs::remove_file(dir.at("key.json")).unwrap();
+        fs::create_dir_all(dir.at("key.json/x")).unwrap();
+        assert_eq!(d.stand().unwrap_err().code, "records/files");
+        fs::remove_dir_all(dir.at("key.json")).unwrap();
+        d.stand().unwrap();
+        assert_eq!(d.room(), Room::of(&[]));
+        drop(d);
+        assert_eq!(kept(&mut dir.open().unwrap().unwrap()), [(BOOTS, b"boots 1".to_vec())]);
     }
 
     #[test]

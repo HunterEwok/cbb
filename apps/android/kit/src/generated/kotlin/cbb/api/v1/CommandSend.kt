@@ -33,7 +33,13 @@ import kotlin.Unit
 import okio.ByteString
 
 /**
- * command.send: the target checks that the sender may send it.
+ * command.send: the target checks that the sender may send it. Done once the
+ * target did it. What it did not do is an error: `command/<word>` with the
+ * word of the message catalogue (cbb_core::refusal, docs/reference/errors.md,
+ * "Refused commands"), from which the app gives its own advice,
+ * `command/refused` when the target gave no word, and `commands/not_done`
+ * when the command did not reach it. The target's own reason is in the
+ * details.
  */
 public class CommandSend(
   @field:WireField(

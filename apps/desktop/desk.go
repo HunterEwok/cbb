@@ -55,13 +55,10 @@ type Desk struct {
 	notes    notifier
 	notified map[string]bool
 
-	// windowPath is the file of the pairing window open now (admit.go),
-	// "" when none; windowCancelled whether the window closed it;
-	// windowSeen the one whose end windowEndsMs is.
-	windowPath      string
-	windowCancelled bool
-	windowSeen      string
-	windowEndsMs    int64
+	// pairing is the code of the joining under way (pairing.go), "" when
+	// none; pairingAdds whether it adds a device, not this computer.
+	pairing     string
+	pairingAdds bool
 
 	// invitePath and answersPath are the files of the invitation open now
 	// (invite.go), "" when none; inviteCancelled whether the window
@@ -78,11 +75,9 @@ type Desk struct {
 	// "" when none; joinCancelled whether the window gave it up.
 	joinPath      string
 	joinCancelled bool
-	// ownPath is the file of a join by this computer's own code under way
-	// (join.go, D-154), "" when none; ownCancelled whether the window gave
-	// it up.
-	ownPath      string
-	ownCancelled bool
+	// newGroup is the code of the group being made (newgroup.go), "" when
+	// none.
+	newGroup string
 
 	// ask is what the window asks for next, once it reads it (TakeAsk):
 	// the tray's Settings, or the question before sync over the internet.
@@ -188,7 +183,7 @@ func (d *Desk) snapshot() State {
 	if st.Devices == nil {
 		st.Devices = []control.Device{} // the window takes null for no list
 	}
-	if d.status != nil && d.status.Group != "" && !d.status.Removed {
+	if d.status != nil && d.status.Group != "" {
 		st.Arranged, st.Custom = d.arranged, d.custom
 	}
 	return st
@@ -232,7 +227,7 @@ func (d *Desk) refresh() {
 	m, _, err := d.request(control.OpStatus, nil)
 	if err == nil {
 		st = m.Status
-		if st != nil && st.Group != "" && !st.Removed {
+		if st != nil && st.Group != "" {
 			var vm *control.Message
 			if vm, _, err = d.request(control.OpView, nil); err == nil {
 				devices, items, custom, err = readView(vm.View)
@@ -275,12 +270,6 @@ func (d *Desk) requestHeader(h control.Header, payload []byte) (*control.Message
 	return m, m.Payload, nil
 }
 
-// CreateGroup makes a new group with this computer as its root, as cbb
-// new does as the administrator.
-func (d *Desk) CreateGroup() {
-	d.admin([]string{"new"}, false, "The group is made: this computer is its main device. Add a device with the + button.")
-}
-
 // Rename, Remove, MakeAdmin, Freeze, Unfreeze, MakeHub, StopHub, SetAway and SetSync change the group:
 // cbb does them as the administrator (admin_*.go), after the system asks.
 func (d *Desk) Rename(id, name string) { d.admin([]string{"rename", id, name}, false, "Renamed.") }
@@ -291,17 +280,35 @@ func (d *Desk) MakeAdmin(id string) {
 
 // Leave takes this computer out of its group (cbb leave, D-83): its keys
 // and the group's files go, its settings stay, and it may join again. The
-// main device of a group with other devices leaves only with removeAll
-// (cbb leave -force), after the window named them: it removes them all
-// first, and those not connected keep the group until each one leaves it.
-func (d *Desk) Leave(removeAll bool) {
-	if removeAll {
-		d.admin([]string{"leave", "-force", "-yes"}, false,
-			"Left the group. Devices that were not connected keep the group until each one leaves it.")
-		return
+// main device of a group with other devices closes the group instead
+// (cbb leave -close), after the window named them, and stays in it so that
+// those that were off learn it. It answers true when the key that closes the
+// group is gone from this computer for good, and nothing changed: the window
+// then asks about LeaveWithoutClosing.
+func (d *Desk) Leave(closing bool) (keysGone bool) {
+	if !closing {
+		d.admin([]string{"leave", "-yes"}, false, leftGroup)
+		return false
 	}
-	d.admin([]string{"leave", "-yes"}, false, "Left the group. This computer can join a group again.")
+	details := d.showDetails()
+	d.act(func() (string, error) {
+		err := adminRun([]string{"leave", "-close", "-yes"}, "", details)
+		if keysGone = errors.Is(err, errKeysGone); keysGone {
+			return "", nil
+		}
+		return d.T("The group is closed. Keep this device on until the others have all been on, then leave the group."), err
+	})
+	return keysGone
 }
+
+// LeaveWithoutClosing takes this computer, the group's main device whose key
+// for closing it is gone, out of the group, which stays with the others
+// (cbb leave -without-closing).
+func (d *Desk) LeaveWithoutClosing() {
+	d.admin([]string{"leave", "-without-closing", "-yes"}, false, leftGroup)
+}
+
+const leftGroup = "Left the group. This computer can join a group again."
 
 // SetTTL sets how long a copy and a secret live in the group (cbb ttl,
 // D-129), in milliseconds; 0 keeps one as it is.
@@ -612,6 +619,10 @@ func (d *Desk) showDetails() bool {
 func (d *Desk) describe(err error) string {
 	text, detail := d.summary(err)
 	log.Printf("%s: %s", text, detail)
+	return d.withDetail(text, detail)
+}
+
+func (d *Desk) withDetail(text, detail string) string {
 	if d.showDetails() && detail != "" && detail != text {
 		return text + "\n\n" + detail
 	}
@@ -627,16 +638,58 @@ func (d *Desk) engineText(details string) string {
 		// Not built on the bus, or not written in CBB (docs/bus.md, "Not
 		// built").
 		return d.T("CBB cannot do this yet.")
+	case "commands/not_done":
+		return d.T("The device is not connected. Try again when it shows as connected.")
 	case "clip/too_long":
 		return d.T("This text is too long.")
+	case "process/unknown":
+		return d.T("This was not finished. Start it again.")
 	case "records/newer":
 		return d.T("A newer version of CBB saved this group. Update CBB on this device.")
 	case "records/key_lost":
 		return d.T("This device's security chip does not have the key to its group.")
 	case "group/already":
 		return d.T("This device is already in a group.")
+	case "group/root_leaves":
+		return d.T("This is the group's main device: close the group instead of leaving it.")
+	case "group/closed":
+		return d.T("The group is closed.")
+	case "group/unfinished":
+		return d.T("The change is not saved yet. CBB will finish it by itself.")
 	case "group/none":
 		return d.T("This device is in no group.")
+	case "join/not_code":
+		return d.T("This is not a code of CBB.")
+	case "join/newer":
+		return d.T("This code is of a newer version of CBB. Update CBB on this device.")
+	case "join/digits":
+		return d.T("These are not the digits of a new device. Type all that it shows.")
+	case "join/own_code":
+		return d.T("This is the code of a new device. Scan it with a device that is in the group.")
+	case "join/group_code":
+		return d.T("This is the code of a group. Scan it with the new device.")
+	case "join/digits_wrong":
+		return d.T("Other digits were typed on the main device. Show new digits here.")
+	case "join/digits_late":
+		return d.T("These digits are over. Show new digits here.")
+	case "join/digits_tried":
+		return d.T("Wrong digits were typed too often. Show new digits here.")
+	case "join/wrong_digits":
+		return d.T("These are not the digits of the new device. Show new digits on it, and type them here.")
+	case "join/refused":
+		return d.T("The person at the main device did not let this device in.")
+	case "join/lost":
+		return d.T("The main device is out of reach. Add this device once more.")
+	case "join/late":
+		return d.T("No device joined in time. Add the device again.")
+	case "join/tried":
+		return d.T("The code was wrong too often. Add the device again.")
+	case "join/not_saved":
+		return d.T("This device could not save the request of the new one. Check its disk, then add the device again.")
+	case "join/unfinished":
+		return d.T("The device is in the group, but it did not get all it needs. Remove it, and add it again.")
+	case "join/no_network":
+		return d.T("This device is on no local network where others reach it. Connect it to the network of the other device.")
 	case "away/consent":
 		return d.T("Allow sync over the internet first.")
 	}
@@ -653,15 +706,15 @@ func (d *Desk) summary(err error) (string, string) {
 	case errors.As(err, &dial):
 		return d.T("The CBB service is not running on this computer."), fmt.Sprint(dial.Err)
 	case errors.As(err, &req):
-		// The service answers in English: a text the window's catalog has
-		// shows translated, any other as the window's own general text,
-		// with the service's English in the details (docs/api.md, "Errors
-		// and logs").
-		if t, ok := d.translated(req.Msg); ok {
-			return t, req.Detail
-		}
+		// The service answers in English: an error the window has words of
+		// its own for shows as these, a text its catalog has shows
+		// translated, any other as the window's own general text, with the
+		// service's English in the details (docs/api.md, "Errors and logs").
 		if t := d.engineText(req.Detail); t != "" {
 			return t, strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
+		}
+		if t, ok := d.translated(req.Msg); ok {
+			return t, req.Detail
 		}
 		return d.T("The service could not do it. Try again."), strings.TrimSuffix(req.Msg+": "+req.Detail, ": ")
 	case errors.As(err, &adm):
@@ -733,7 +786,7 @@ func (d *Desk) trayMenu(s State) *application.Menu {
 	if s.Message != "" {
 		menu.Add(s.Message).SetEnabled(false)
 	}
-	inGroup := s.Problem == "" && s.Status != nil && s.Status.Group != "" && !s.Status.Removed
+	inGroup := s.Problem == "" && s.Status != nil && s.Status.Group != ""
 	if inGroup {
 		menu.AddSeparator()
 		on := s.Status.Mode != "own"

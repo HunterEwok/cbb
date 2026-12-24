@@ -200,6 +200,42 @@ fn a_new_secret_comes_when_a_device_left() {
     assert_eq!(l.number(), Some(Number { epoch: 3, count: 0 }));
 }
 
+/// A removed device may come by its return key as long as the secret before is
+/// taken: once another one was removed too, it knows neither secret.
+#[test]
+fn a_removed_device_is_found_for_a_day() {
+    let known = |l: &Local, d: usize| {
+        let (shared, key) = (l.shared(), return_key(l.returns.first().unwrap(), HERE[d]));
+        let device = Shared::default();
+        device.lock().know(None, None, Some(&key));
+        let exported = Zeroizing::new([4; 32]);
+        let dial = device.lock().dial(&exported, None);
+        shared.lock().finds(&dial, &exported, HERE[d]).is_some()
+    };
+    let (mut l, mut records) = host();
+    all_answer(&mut l, &mut records);
+    assert!(!known(&l, 0));
+    l.hosts(at(1), (2, 5), &HERE[1..], &mut records).unwrap();
+    assert!(l.has(HERE[1], l.number().unwrap()));
+    assert!(known(&l, 0) && !known(&l, 1));
+    l.hosts(at(2), (2, 6), &HERE[2..], &mut records).unwrap();
+    assert!(known(&l, 0) && known(&l, 1));
+    // It waits for the time of day after a start, as the secret before does.
+    let mut l = again(&records);
+    assert!(!known(&l, 0) && known(&l, 2));
+    l.tick(at(HOUR_MS), &mut records).unwrap();
+    assert!(known(&l, 0) && known(&l, 1));
+    // One that is in the group again is no removed one.
+    let mut back = again(&records);
+    back.hosts(at(HOUR_MS), (2, 7), &[HERE[0], HERE[2]], &mut records.clone()).unwrap();
+    assert_eq!(back.host.as_ref().unwrap().gone, BTreeSet::from([HERE[1]]));
+    assert_eq!(l.tick(at(2 + BEFORE_MS), &mut records), Ok(true));
+    assert!(!known(&l, 0) && !known(&l, 1) && known(&l, 2));
+    // A start forgets them by itself: what is on the disk is read here.
+    let kept = records.load().unwrap().into_iter().find(|(n, _)| *n == RecordName::Devices).unwrap().1;
+    assert!(read_devices(&kept).unwrap().gone.is_empty(), "it is gone from the disk");
+}
+
 /// The device admitted and removed again before anything else was written had
 /// the secret: it counts as known from the moment it could get it.
 #[test]
@@ -273,5 +309,8 @@ fn the_records_read_back_or_say_what_is_broken() {
     };
     assert_eq!(list(&[1; 33], &[1]), "local/devices");
     assert_eq!(list(&[1; 32], &[]), "local/devices");
+    let gone = [(0, 1), (1, 1), (2, 1)].map(|(k, n)| (k, Value::Uint(n)));
+    let gone = [gone.to_vec(), vec![(3, Value::Bytes(&[])), (4, Value::Bytes(&[])), (5, short.clone())]].concat();
+    assert_eq!(broken(None, Some(&map(gone))), "local/devices");
     assert_eq!(broken(None, Some(b"\xff")), "local/devices");
 }

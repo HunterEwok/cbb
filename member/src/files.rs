@@ -196,7 +196,9 @@ mod tests {
                 faults::off();
                 let got = fs::read(&path).unwrap();
                 if step == new.len() + 3 {
-                    assert!(r.is_ok());
+                    // The file is there; a system that refused to sync the
+                    // folder says so still.
+                    assert_eq!(r.is_ok(), how == How::Dies);
                     assert_eq!(got, new);
                 } else {
                     assert!(r.is_err(), "step {step}");

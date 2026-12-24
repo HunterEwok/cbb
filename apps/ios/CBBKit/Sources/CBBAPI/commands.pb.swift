@@ -30,7 +30,13 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
-/// command.send: the target checks that the sender may send it.
+/// command.send: the target checks that the sender may send it. Done once the
+/// target did it. What it did not do is an error: `command/<word>` with the
+/// word of the message catalogue (cbb_core::refusal, docs/reference/errors.md,
+/// "Refused commands"), from which the app gives its own advice,
+/// `command/refused` when the target gave no word, and `commands/not_done`
+/// when the command did not reach it. The target's own reason is in the
+/// details.
 public nonisolated struct Cbb_Api_V1_CommandSend: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -245,39 +251,6 @@ public nonisolated struct Cbb_Api_V1_CommandSend: Sendable {
   }
 
   public init() {}
-}
-
-public nonisolated struct Cbb_Api_V1_CommandSendResult: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var device: Cbb_Api_V1_DeviceRef {
-    get {_device ?? Cbb_Api_V1_DeviceRef()}
-    set {_device = newValue}
-  }
-  /// Returns true if `device` has been explicitly set.
-  public var hasDevice: Bool {self._device != nil}
-  /// Clears the value of `device`. Subsequent reads from it will return its default value.
-  public mutating func clearDevice() {self._device = nil}
-
-  public var status: Cbb_Api_V1_CommandStatus = .unspecified
-
-  /// Why the target refused or could not be reached; never the target's
-  /// rule (it stays in the target's log).
-  public var reason: String = String()
-
-  /// For a refusal, the word of the message catalogue (cbb_core::refusal,
-  /// docs/reference/errors.md, "Refused commands"), from which the app gives
-  /// its own advice and keeps the reason for the log and the details; empty
-  /// when the target gave none, and the app shows the reason.
-  public var why: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _device: Cbb_Api_V1_DeviceRef? = nil
 }
 
 /// A quick action of a computer.
@@ -773,55 +746,6 @@ nonisolated extension Cbb_Api_V1_CommandSend.Relay: SwiftProtobuf.Message, Swift
 
   public static func ==(lhs: Cbb_Api_V1_CommandSend.Relay, rhs: Cbb_Api_V1_CommandSend.Relay) -> Bool {
     if lhs.on != rhs.on {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Cbb_Api_V1_CommandSendResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".CommandSendResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}status\0\u{1}reason\0\u{1}why\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._device) }()
-      case 2: try { try decoder.decodeSingularEnumField(value: &self.status) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.reason) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.why) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._device {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    if self.status != .unspecified {
-      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 2)
-    }
-    if !self.reason.isEmpty {
-      try visitor.visitSingularStringField(value: self.reason, fieldNumber: 3)
-    }
-    if !self.why.isEmpty {
-      try visitor.visitSingularStringField(value: self.why, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_CommandSendResult, rhs: Cbb_Api_V1_CommandSendResult) -> Bool {
-    if lhs._device != rhs._device {return false}
-    if lhs.status != rhs.status {return false}
-    if lhs.reason != rhs.reason {return false}
-    if lhs.why != rhs.why {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

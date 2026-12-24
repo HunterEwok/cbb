@@ -7,8 +7,7 @@ first, with the protocol or CLI term in parentheses. Entries are in alphabetical
 
 | Term | Meaning |
 |---|---|
-| **admin** | A device chosen by the main device to admit, remove, rename, or freeze devices and send signed commands. Phones and computers can be admins; the protocol also defines limited admin rights for a paired watch. |
-| **admin key** | The signing key an admin uses to sign group records and commands, authorized by a record signed by the main device. |
+| **admin** | A device marked as an admin in the group's settings by the main device, which sets and takes back the mark. An admin holds no further key beyond its own device key. The apps show the button for remote paste on the main device and on admins. Only the main device holds the keys of the group's owner, which alone sign changes of the group. A device that keeps its keys in a file cannot be an admin. |
 | **Require attestation** (*key level*) | Group setting: with it on (`proven`), only devices whose keys hardware attestation proves can be the main device or an admin; off (`hardware`, default), any key in hardware can be an admin's. A key in a file never is. See [Keys and attestation](../guide/keys.md#require-attestation). |
 | **admin socket** | Local Unix domain socket used for administrative commands that modify the group or device privileges. Accessible only by root (or administrators on Windows). |
 | **agent** | Per-session desktop process (`cbb agent`, also called the desktop connector on Linux) that links the graphical clipboard to the background service. |

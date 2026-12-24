@@ -12,9 +12,10 @@ struct Status: Equatable {
     var device = ""
     /// The group's fingerprint; empty in no group.
     var group = ""
-    /// The group removed this Mac; the service keeps its group until it
-    /// leaves.
-    var removed = false
+    /// Why the last group is over for this Mac, by the reason's code
+    /// (docs/apps.md): removed or group_closed; nil in a group, and when the
+    /// Mac left by itself.
+    var over: String?
     var role = Cbb_Api_V1_EngineHelloResult.Role.unspecified
     /// Sync over the internet on this Mac; nil while it is off.
     var away: Away?
@@ -67,7 +68,7 @@ struct Status: Equatable {
         updateCommand = s.updateCommand
         bug = s.bug
         why = s.why.map(WhyReason.init)
-        removed = s.why.contains { $0.code == "removed" }
+        over = s.group.isEmpty ? s.why.first?.code : nil
         newer = s.why.first { $0.code == "newer" }.flatMap { Int($0.value) } ?? 0
         away = a.on ? Away(a) : nil
         stop = g.stop
@@ -158,8 +159,6 @@ struct Device: Equatable, Identifiable, Sendable {
     var forwardOnly = false
     /// One of the group's hubs, as the service knows.
     var hub = false
-    /// It offered an admin key when it joined and is no admin yet.
-    var offersAdmin = false
     /// Its sync mode, as its hello says; nil when it says none.
     var mode: String?
     /// It is muted, until mutedUntilMS, 0 for until it is
@@ -199,7 +198,6 @@ struct Device: Equatable, Identifiable, Sendable {
         mayHub = d.mayHub
         forwardOnly = d.forwardOnly
         hub = d.relay
-        offersAdmin = d.offersAdmin
         mode = text(d.mode)
         muted = d.standing.muted
         mutedUntilMS = Int64(clamping: d.standing.mutedUntilMs)

@@ -51,7 +51,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Detect unknown blocking firewall via home check | yes | yes | yes | `cbb status` warns when home peers cannot connect inbound |
 | Act as a Bluetooth LE keyboard | yes (`cbb keyboard`, BlueZ) | **OS** | **OS** | macOS and Windows reserve the Bluetooth HID service for the OS |
 | Network TV remote (Android TV, Google TV, Apple TV, Roku) | yes (`cbb remote`) | yes | yes | Shared Go helper implementation |
-| Group settings in desktop apps (lifetimes, admin keys, recovery key on YubiKey) | yes (tray app) | yes (Mac app) | yes (tray app) | Invokes `cbb ttl`, `cbb keys`, and `cbb recovery -leave … -yubikey` |
+| Group settings in desktop apps (lifetimes, key level, recovery key on YubiKey) | yes (tray app) | yes (Mac app) | yes (tray app) | Invokes `cbb ttl`, `cbb keys`, and `cbb recovery -leave … -yubikey` |
 | Group notices and remote invitation join in desktop apps | yes (tray app) | yes (Mac app) | yes (tray app) | Displays `cbb status` notices; runs `cbb pair -invite - -app FILE` |
 | Tested on physical hardware | yes | yes | not yet | Windows tested in an Arm Windows 11 VM |
 
@@ -59,7 +59,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 
 | Capability | Android | iPhone | Aurora OS | HarmonyOS | Notes |
 |---|---|---|---|---|---|
-| Create group with hardware-backed root key | yes (StrongBox or TEE behind biometrics/lock) | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5, D-94; file key on Aurora 4 / Sailfish OS) | yes (HUKS behind User Authentication Kit) | Not built yet ([On the bus](bus.md), "Not built"); Aurora 5.1.5 exposes no OS biometric API to regular apps |
+| Create a group, its keys behind the hardware | yes (StrongBox or TEE behind biometrics/lock); no where the Keystore has no such hardware | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5, D-94); no on Aurora 4 / Sailfish OS, whose keys are in a file | yes (HUKS behind User Authentication Kit) | Not tried on real phones yet ([On a phone](bus-owner.md#on-a-phone)); Aurora 5.1.5 exposes no OS biometric API to regular apps |
 | Add a computer or small device by QR code | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); core QR reader used on Aurora OS |
 | Join another group as a member | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); every phone joins as a member; main device promotes admins afterward (D-95) |
 | Manage devices (make admin, remove, freeze/unfreeze, make hub) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
@@ -114,7 +114,7 @@ physical hardware.
 | OpenWrt service and installer | Built and tested in CI (OpenWrt in QEMU) | Not yet |
 | iPhone app (main device, admin, device list) | Built and tested in CI (iOS Simulator) | Yes (iPhone 12 Pro Max): root key in Secure Enclave with Face ID, admitting computers, promoting an admin computer, two-way sync; second phone and recovery not yet tried |
 | Android app (full and reproducible F-Droid APKs) | Built and tested in CI (unit tests, emulator, reproducibility) | Not yet |
-| Aurora OS and Sailfish OS app (`apps/silica`) | Built (unsigned RPMs for Aurora 5, Aurora 4, Sailfish OS) and Qt host tests in CI | Yes (F+ R570E on Aurora OS 5.1.5); group creation, YubiKey over `pcscd`, and sync over the internet not yet tried on the phone |
+| Aurora OS and Sailfish OS app (`apps/silica`) | Built (unsigned RPMs for Aurora 5, Aurora 4, Sailfish OS) and Qt host tests in CI | Yes (F+ R570E on Aurora OS 5.1.5); group creation, YubiKey over `pcscd`, a token that seven wrong PINs locked, and sync over the internet not yet tried on the phone |
 | HarmonyOS app (`apps/harmony`) | Rust core, N-API module, ArkTS compiler/linter, and Node logic tests in CI (HAP requires HarmonyOS CLI / DevEco Studio) | Not yet |
 | Mac app (menu bar) and Linux/Windows tray app | Built and tested in CI | Mac app on macOS; tray app in Windows 11 VM; Linux tray app not yet |
 | Apple Watch, Wear OS, and HarmonyOS watch apps | Built and tested in CI (Apple Watch, Wear OS, HarmonyOS watch Node tests) | Apple Watch Ultra (device list); Wear OS and HarmonyOS watch not yet |

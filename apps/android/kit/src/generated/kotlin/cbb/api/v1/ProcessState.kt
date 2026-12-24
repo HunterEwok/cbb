@@ -150,19 +150,11 @@ public class ProcessState(
     schemaIndex = 14,
   )
   public val closed: Closed? = null,
-  @field:WireField(
-    tag = 16,
-    adapter = "cbb.api.v1.ProcessState${'$'}NeedSignature#ADAPTER",
-    jsonName = "needSignature",
-    oneofName = "state",
-    schemaIndex = 15,
-  )
-  public val need_signature: NeedSignature? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ProcessState, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed, need_signature) <= 1) {
-      "At most one of starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed, need_signature may be non-null"
+    require(countNonNull(starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed) <= 1) {
+      "At most one of starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed may be non-null"
     }
   }
 
@@ -191,7 +183,6 @@ public class ProcessState(
     if (done != other.done) return false
     if (failed != other.failed) return false
     if (closed != other.closed) return false
-    if (need_signature != other.need_signature) return false
     return true
   }
 
@@ -214,7 +205,6 @@ public class ProcessState(
       result = result * 37 + (done?.hashCode() ?: 0)
       result = result * 37 + (failed?.hashCode() ?: 0)
       result = result * 37 + (closed?.hashCode() ?: 0)
-      result = result * 37 + (need_signature?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -237,7 +227,6 @@ public class ProcessState(
     if (done != null) result += """done=$done"""
     if (failed != null) result += """failed=$failed"""
     if (closed != null) result += """closed=$closed"""
-    if (need_signature != null) result += """need_signature=$need_signature"""
     return result.joinToString(prefix = "ProcessState{", separator = ", ", postfix = "}")
   }
 
@@ -257,9 +246,8 @@ public class ProcessState(
     done: Done? = this.done,
     failed: Failed? = this.failed,
     closed: Closed? = this.closed,
-    need_signature: NeedSignature? = this.need_signature,
     unknownFields: ByteString = this.unknownFields,
-  ): ProcessState = ProcessState(process, version, starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed, need_signature, unknownFields)
+  ): ProcessState = ProcessState(process, version, starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed, unknownFields)
 
   public companion object {
     @JvmField
@@ -292,7 +280,6 @@ public class ProcessState(
         size += Done.ADAPTER.encodedSizeWithTag(13, value.done)
         size += Failed.ADAPTER.encodedSizeWithTag(14, value.failed)
         size += Closed.ADAPTER.encodedSizeWithTag(15, value.closed)
-        size += NeedSignature.ADAPTER.encodedSizeWithTag(16, value.need_signature)
         return size
       }
 
@@ -316,13 +303,11 @@ public class ProcessState(
         Done.ADAPTER.encodeWithTag(writer, 13, value.done)
         Failed.ADAPTER.encodeWithTag(writer, 14, value.failed)
         Closed.ADAPTER.encodeWithTag(writer, 15, value.closed)
-        NeedSignature.ADAPTER.encodeWithTag(writer, 16, value.need_signature)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ProcessState) {
         writer.writeBytes(value.unknownFields)
-        NeedSignature.ADAPTER.encodeWithTag(writer, 16, value.need_signature)
         Closed.ADAPTER.encodeWithTag(writer, 15, value.closed)
         Failed.ADAPTER.encodeWithTag(writer, 14, value.failed)
         Done.ADAPTER.encodeWithTag(writer, 13, value.done)
@@ -360,7 +345,6 @@ public class ProcessState(
         var done: Done? = null
         var failed: Failed? = null
         var closed: Closed? = null
-        var need_signature: NeedSignature? = null
         var state_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
@@ -478,14 +462,6 @@ public class ProcessState(
               state_tag = 15
             }
 
-            16 -> run {
-              if (state_tag != 16) {
-                need_signature = null
-              }
-              need_signature = decodeMessageOrMerge(NeedSignature.ADAPTER, reader, need_signature)
-              state_tag = 16
-            }
-
             else -> reader.readUnknownField(tag)
           }
         }
@@ -505,7 +481,6 @@ public class ProcessState(
           done = if (state_tag == 13) done else null,
           failed = if (state_tag == 14) failed else null,
           closed = if (state_tag == 15) closed else null,
-          need_signature = if (state_tag == 16) need_signature else null,
           unknownFields = unknownFields
         )
       }
@@ -524,7 +499,6 @@ public class ProcessState(
         done = value.done?.let(Done.ADAPTER::redact),
         failed = value.failed?.let(Failed.ADAPTER::redact),
         closed = value.closed?.let(Closed.ADAPTER::redact),
-        need_signature = value.need_signature?.let(NeedSignature.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -638,6 +612,19 @@ public class ProcessState(
       schemaIndex = 5,
     )
     public val announce: Announce? = null,
+    /**
+     * Of a join: why the digits are of no use, join/digits_wrong,
+     * join/digits_late or join/digits_tried. The person has the device show
+     * other ones (the answer digits); the QR code is still good.
+     */
+    @field:WireField(
+      tag = 7,
+      adapter = "cbb.api.v1.Error#ADAPTER",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "digitsError",
+      schemaIndex = 6,
+    )
+    public val digits_error: Error? = null,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<ShowCode, Nothing>(ADAPTER, unknownFields) {
     /**
@@ -667,6 +654,7 @@ public class ProcessState(
       if (expires_ms != other.expires_ms) return false
       if (modules != other.modules) return false
       if (announce != other.announce) return false
+      if (digits_error != other.digits_error) return false
       return true
     }
 
@@ -680,6 +668,7 @@ public class ProcessState(
         result = result * 37 + expires_ms.hashCode()
         result = result * 37 + modules.hashCode()
         result = result * 37 + (announce?.hashCode() ?: 0)
+        result = result * 37 + (digits_error?.hashCode() ?: 0)
         super.hashCode = result
       }
       return result
@@ -693,6 +682,7 @@ public class ProcessState(
       result += """expires_ms=$expires_ms"""
       if (modules.isNotEmpty()) result += """modules=${sanitize(modules)}"""
       if (announce != null) result += """announce=$announce"""
+      if (digits_error != null) result += """digits_error=$digits_error"""
       return result.joinToString(prefix = "ShowCode{", separator = ", ", postfix = "}")
     }
 
@@ -703,8 +693,9 @@ public class ProcessState(
       expires_ms: Long = this.expires_ms,
       modules: List<String> = this.modules,
       announce: Announce? = this.announce,
+      digits_error: Error? = this.digits_error,
       unknownFields: ByteString = this.unknownFields,
-    ): ShowCode = ShowCode(qr, digits, invite, expires_ms, modules, announce, unknownFields)
+    ): ShowCode = ShowCode(qr, digits, invite, expires_ms, modules, announce, digits_error, unknownFields)
 
     public companion object {
       @JvmField
@@ -734,6 +725,9 @@ public class ProcessState(
           if (value.announce != null) {
             size += Announce.ADAPTER.encodedSizeWithTag(6, value.announce)
           }
+          if (value.digits_error != null) {
+            size += Error.ADAPTER.encodedSizeWithTag(7, value.digits_error)
+          }
           return size
         }
 
@@ -754,11 +748,17 @@ public class ProcessState(
           if (value.announce != null) {
             Announce.ADAPTER.encodeWithTag(writer, 6, value.announce)
           }
+          if (value.digits_error != null) {
+            Error.ADAPTER.encodeWithTag(writer, 7, value.digits_error)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: ShowCode) {
           writer.writeBytes(value.unknownFields)
+          if (value.digits_error != null) {
+            Error.ADAPTER.encodeWithTag(writer, 7, value.digits_error)
+          }
           if (value.announce != null) {
             Announce.ADAPTER.encodeWithTag(writer, 6, value.announce)
           }
@@ -784,6 +784,7 @@ public class ProcessState(
           var expires_ms: Long = 0L
           val modules = mutableListOf<String>()
           var announce: Announce? = null
+          var digits_error: Error? = null
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
@@ -800,6 +801,7 @@ public class ProcessState(
               4 -> expires_ms = ProtoAdapter.UINT64.decode(reader)
               5 -> modules.add(ProtoAdapter.STRING.decode(reader))
               6 -> announce = decodeMessageOrMerge(Announce.ADAPTER, reader, announce)
+              7 -> digits_error = decodeMessageOrMerge(Error.ADAPTER, reader, digits_error)
               else -> reader.readUnknownField(tag)
             }
           }
@@ -810,12 +812,14 @@ public class ProcessState(
             expires_ms = expires_ms,
             modules = modules,
             announce = announce,
+            digits_error = digits_error,
             unknownFields = unknownFields
           )
         }
 
         override fun redact(`value`: ShowCode): ShowCode = value.copy(
           announce = value.announce?.let(Announce.ADAPTER::redact),
+          digits_error = value.digits_error?.let(Error.ADAPTER::redact),
           unknownFields = ByteString.EMPTY
         )
       }
@@ -1385,7 +1389,8 @@ public class ProcessState(
   }
 
   /**
-   * Core cpb: the request went to the main device.
+   * Of a join: the main device knows this one, and the person there decides
+   * about it.
    */
   public class SentToRoot(
     @field:WireField(
@@ -1779,140 +1784,6 @@ public class ProcessState(
         }
 
         override fun redact(`value`: NeedKey): NeedKey = value.copy(
-          unknownFields = ByteString.EMPTY
-        )
-      }
-
-      private const val serialVersionUID: Long = 0L
-    }
-  }
-
-  /**
-   * A watch signs the message on the wrist (process.open watch_sign): the
-   * phone hands it to the watch, which shows what it says before it
-   * signs, and gives back the signature as the answer.
-   */
-  public class NeedSignature(
-    /**
-     * The watch's device ID.
-     */
-    @field:WireField(
-      tag = 1,
-      adapter = "com.squareup.wire.ProtoAdapter#BYTES",
-      label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 0,
-    )
-    public val watch: ByteString = ByteString.EMPTY,
-    /**
-     * The signed message: the label, a zero byte and the body.
-     */
-    @field:WireField(
-      tag = 2,
-      adapter = "com.squareup.wire.ProtoAdapter#BYTES",
-      label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 1,
-    )
-    public val message: ByteString = ByteString.EMPTY,
-    unknownFields: ByteString = ByteString.EMPTY,
-  ) : Message<NeedSignature, Nothing>(ADAPTER, unknownFields) {
-    @Deprecated(
-      message = "Shouldn't be used in Kotlin",
-      level = DeprecationLevel.HIDDEN,
-    )
-    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
-
-    override fun equals(other: Any?): Boolean {
-      if (other === this) return true
-      if (other !is NeedSignature) return false
-      if (unknownFields != other.unknownFields) return false
-      if (watch != other.watch) return false
-      if (message != other.message) return false
-      return true
-    }
-
-    override fun hashCode(): Int {
-      var result = super.hashCode
-      if (result == 0) {
-        result = unknownFields.hashCode()
-        result = result * 37 + watch.hashCode()
-        result = result * 37 + message.hashCode()
-        super.hashCode = result
-      }
-      return result
-    }
-
-    override fun toString(): String {
-      val result = mutableListOf<String>()
-      result += """watch=$watch"""
-      result += """message=$message"""
-      return result.joinToString(prefix = "NeedSignature{", separator = ", ", postfix = "}")
-    }
-
-    public fun copy(
-      watch: ByteString = this.watch,
-      message: ByteString = this.message,
-      unknownFields: ByteString = this.unknownFields,
-    ): NeedSignature = NeedSignature(watch, message, unknownFields)
-
-    public companion object {
-      @JvmField
-      public val ADAPTER: ProtoAdapter<NeedSignature> = object : ProtoAdapter<NeedSignature>(
-        FieldEncoding.LENGTH_DELIMITED,
-        NeedSignature::class,
-        "type.googleapis.com/cbb.api.v1.ProcessState.NeedSignature",
-        PROTO_3,
-        null,
-        "cbb/api/v1/process.proto"
-      ) {
-        override fun encodedSize(`value`: NeedSignature): Int {
-          var size = value.unknownFields.size
-          if (value.watch != okio.ByteString.EMPTY) {
-            size += ProtoAdapter.BYTES.encodedSizeWithTag(1, value.watch)
-          }
-          if (value.message != okio.ByteString.EMPTY) {
-            size += ProtoAdapter.BYTES.encodedSizeWithTag(2, value.message)
-          }
-          return size
-        }
-
-        override fun encode(writer: ProtoWriter, `value`: NeedSignature) {
-          if (value.watch != okio.ByteString.EMPTY) {
-            ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.watch)
-          }
-          if (value.message != okio.ByteString.EMPTY) {
-            ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.message)
-          }
-          writer.writeBytes(value.unknownFields)
-        }
-
-        override fun encode(writer: ReverseProtoWriter, `value`: NeedSignature) {
-          writer.writeBytes(value.unknownFields)
-          if (value.message != okio.ByteString.EMPTY) {
-            ProtoAdapter.BYTES.encodeWithTag(writer, 2, value.message)
-          }
-          if (value.watch != okio.ByteString.EMPTY) {
-            ProtoAdapter.BYTES.encodeWithTag(writer, 1, value.watch)
-          }
-        }
-
-        override fun decode(reader: ProtoReader): NeedSignature {
-          var watch: ByteString = ByteString.EMPTY
-          var message: ByteString = ByteString.EMPTY
-          val unknownFields = reader.forEachTag { tag ->
-            when (tag) {
-              1 -> watch = ProtoAdapter.BYTES.decode(reader)
-              2 -> message = ProtoAdapter.BYTES.decode(reader)
-              else -> reader.readUnknownField(tag)
-            }
-          }
-          return NeedSignature(
-            watch = watch,
-            message = message,
-            unknownFields = unknownFields
-          )
-        }
-
-        override fun redact(`value`: NeedSignature): NeedSignature = value.copy(
           unknownFields = ByteString.EMPTY
         )
       }

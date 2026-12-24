@@ -4,19 +4,36 @@ import CBBKit
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
-/// Joining another phone's group: by the pairing window of a phone of the
-/// group (JoinByWindowView); or, with an accepted invitation, the
-/// fingerprint the inviting admin compares while the phone joins from afar.
+/// Joining a group (docs/scenario.md, JN); or, with an accepted invitation,
+/// the fingerprint the inviting admin compares while the phone joins from
+/// afar.
 struct JoinView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
 
     var body: some View {
-        // On 0.6 the new phone dials a window (docs/protocol.md, section 6).
         if model.joiningInvite == nil {
-            JoinByWindowView()
+            byCode
         } else {
             byInvite
+        }
+    }
+
+    /// Joining by a code, this phone's or the main device's.
+    private var byCode: some View {
+        ScrollView {
+            VStack(spacing: Tokens.spacingLarge) {
+                Text("Join a group")
+                    .font(.system(.title, design: .monospaced).weight(.bold))
+                    .foregroundStyle(palette.accent)
+                // The model takes the phone Home once it joined.
+                JoiningSteps(adds: false) {}
+                Button("Cancel") { model.cancelJoin() }
+                    .buttonStyle(GlassButtonStyle())
+            }
+            .frame(maxWidth: Tokens.readableWidth)
+            .padding(Tokens.spacingLarge)
+            .frame(maxWidth: .infinity)
         }
     }
 

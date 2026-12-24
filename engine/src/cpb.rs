@@ -15,6 +15,7 @@
 //! for what this device never does.
 
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak};
@@ -25,10 +26,10 @@ use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result 
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
 use cbb_core::bus::error::{Error as BusError, Kind};
-use cbb_core::bus::group::Missing;
-use cbb_core::bus::member::{About, Event, Member};
+use cbb_core::bus::group::{Missing, Recovery};
+use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::message::{Carries, Id};
-use cbb_core::bus::node::Role as BusRole;
+use cbb_core::bus::node::{Role as BusRole, StopReason};
 use cbb_core::bus::switch::Off;
 use cbb_core::mailbox::address::{Address, Host};
 use zeroize::Zeroizing;
@@ -41,20 +42,33 @@ mod away;
 mod button;
 pub mod content;
 pub mod disk;
+mod joining;
 pub mod lan;
 mod orders;
+pub mod owner;
+mod process;
 mod running;
 mod show;
 mod tiles;
 
 use away::{Mail, Want};
 use content::{Fetched, Outgoing, Shelf};
+use disk::{Disk, Over, Vault};
 use lan::Lan;
+use owner::Safe;
 use running::Running;
 pub use running::{Clock, Door, Start, Waker};
 
 /// How long a device that leaves its group waits until the others know it.
 const FAREWELL: Duration = Duration::from_secs(3);
+
+/// Where a device that comes into a group keeps it.
+pub struct Home {
+    /// The folder of the app or the service.
+    pub dir: PathBuf,
+    /// What keeps the key of its records, which opens without the person.
+    pub vault: Box<dyn Vault>,
+}
 
 /// What the program around the engine does for it: the app's `ffi`, or the
 /// service.
@@ -95,9 +109,51 @@ pub trait Place: Send + Sync {
     /// Keeps the arrangement of the tiles.
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error>;
 
-    /// This device left its group: what is kept for the group goes, its
-    /// records first ([`disk::Disk::erase`]). The group no longer runs.
-    fn forget_group(&self) -> Result<(), api::Error>;
+    /// The rows of the QR code of `text`, a '1' for a dark module and a '0'
+    /// for a light one, where the app cannot draw one itself.
+    fn qr_rows(&self, _text: &str) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// Where a group goes that this device comes into.
+    fn home(&self) -> Result<Home, api::Error> {
+        Err(error::unavailable("a new group"))
+    }
+
+    /// What keeps the keys of the group owner, or why this device may not have
+    /// them. On a phone it asks the person each time it opens them.
+    fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
+        Err(error::unavailable("a new group"))
+    }
+
+    /// What the group on `disk` starts with.
+    fn start(&self, _disk: Disk) -> Result<Start, api::Error> {
+        Err(error::unavailable("a new group"))
+    }
+
+    /// The group this device came into runs, or one that it joins does: the
+    /// device is on the local network for it.
+    fn runs(&self) {}
+
+    /// Where a device that is in no group yet reaches this one on the local
+    /// network, the best address first; it opens the port of `lan` for that.
+    /// Empty when there is no such network.
+    fn reached(&self, _lan: &Lan) -> Vec<SocketAddr> {
+        Vec::new()
+    }
+
+    /// Keeps the recovery key on a YubiKey, which asks for a touch.
+    fn seal(&self, _: &api::process_answer::Card, _: &Recovery) -> Result<(), api::Error> {
+        Err(error::unavailable("a YubiKey"))
+    }
+
+    /// This device left its group, or the group is over for it as `over`
+    /// says: what is kept for the group goes, its records first
+    /// ([`disk::Disk::erase`]). The group no longer runs.
+    fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error>;
+
+    /// Why the last group was over for this device ([`disk::Disk::over`]).
+    fn over(&self) -> Option<Over>;
 
     /// Its own notices for the person, beside those of the group. After a
     /// change it calls [`Cpb::notices_changed`].
@@ -181,6 +237,10 @@ pub fn bus_error(e: &BusError) -> api::Error {
     api::Error { code: e.code(), kind: kind as i32, message: e.message(), details: e.details() }
 }
 
+fn device_id(bytes: &[u8]) -> Result<DeviceId, api::Error> {
+    DeviceId::from_reference(bytes).ok_or_else(|| args("This is no ID of a device."))
+}
+
 pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -190,9 +250,12 @@ struct Inner {
     place: Box<dyn Place>,
     group: Mutex<Option<Arc<Running>>>,
     /// The way over the local network, once the group runs.
-    lan: Option<Lan>,
+    lan: Mutex<Option<Lan>>,
     /// The images and files of the copies, once the group runs.
-    shelf: Option<Shelf>,
+    shelf: Mutex<Option<Shelf>>,
+    /// On the host, the keys of the group owner.
+    owner: Mutex<Option<Arc<Safe>>>,
+    processes: process::Processes,
     /// The mailbox of this device.
     mail: Mail,
     /// Held from a question to the place whether the connections go on until
@@ -200,6 +263,8 @@ struct Inner {
     linking: Mutex<()>,
     /// Held while the device leaves its group.
     leaving: Mutex<()>,
+    /// Held while it erases the group, which the end of the engine waits for.
+    erasing: Mutex<()>,
     own: button::Own,
     tiles: Mutex<()>,
     /// The devices the app reaches now over a link of its own (host.near).
@@ -236,18 +301,18 @@ impl Cpb {
     /// answers every question about it with the error, and the app or the
     /// service goes on.
     pub fn open(setup: Setup, place: Box<dyn Place>, start: Option<Result<Start, api::Error>>) -> Cpb {
-        let starts = start.as_ref().and_then(|s| s.as_ref().ok());
-        let lan = starts.and_then(|s| s.lan.clone());
-        let shelf = starts.map(|s| Shelf::new(s.content.clone()));
         let inner = Arc::new_cyclic(|engine: &Weak<Inner>| Inner {
             mail: Mail::new(Box::new(changed(engine.clone())), setup.log.clone()),
             setup,
             place,
             group: Mutex::default(),
-            lan,
-            shelf: shelf.clone(),
+            lan: Mutex::default(),
+            shelf: Mutex::default(),
+            owner: Mutex::default(),
+            processes: process::Processes::default(),
             linking: Mutex::default(),
             leaving: Mutex::default(),
+            erasing: Mutex::default(),
             own: button::Own::default(),
             tiles: Mutex::default(),
             near: Mutex::default(),
@@ -257,39 +322,12 @@ impl Cpb {
             news: Condvar::new(),
             closed: AtomicBool::new(false),
         });
+        // A group that is over from its start is erased once it is here.
+        let leaving = lock(&inner.leaving);
         if let Some(start) = start {
-            let engine: Weak<Inner> = Arc::downgrade(&inner);
-            let told = move |m: &Member<'_>, now: u64, e: Event| {
-                if let Some(inner) = engine.upgrade() {
-                    inner.told(m, now, e);
-                }
-            };
-            let engine = Arc::downgrade(&inner);
-            let broke = move |e: &api::Error| {
-                if let Some(inner) = engine.upgrade() {
-                    inner.broke(e);
-                }
-            };
-            let about = inner.setup.about.clone();
-            let shelf = shelf.unwrap_or_else(|| Shelf::new(Default::default()));
-            let running = start.and_then(|s| Running::start(s, about, shelf, Box::new(told), Box::new(broke)));
-            let running = running.unwrap_or_else(|e| {
-                let line = cbb_core::said!("the group did not start: {}: {} ({})", e.code, e.message, e.details);
-                (inner.setup.log)(&line);
-                inner.lan.iter().for_each(Lan::close);
-                Running::failed(e)
-            });
-            *lock(&inner.group) = Some(Arc::new(running));
-            // One that did not start says why by itself.
-            if let Ok(off) = inner.ask(|m, _, _| m.off()) {
-                inner.exchanges(off.is_none());
-            }
-            inner.carries();
-            inner.hub();
-            // Err: as above.
-            let me = inner.clone();
-            let _ = inner.ask(move |m, _, _| me.away_came(m));
+            inner.run(start);
         }
+        drop(leaving);
         Cpb { inner }
     }
 }
@@ -304,6 +342,72 @@ fn changed(engine: Weak<Inner>) -> impl Fn() + Send + Sync {
 }
 
 impl Inner {
+    /// Runs the group of `start` on its thread. One that does not start is
+    /// there still, and answers with the error.
+    fn run(self: &Arc<Self>, start: Result<Start, api::Error>) {
+        let engine = Arc::downgrade(self);
+        let told = move |m: &Member<'_>, now: u64, e: Event| {
+            if let Some(inner) = engine.upgrade() {
+                inner.told(m, now, e);
+            }
+        };
+        let engine = Arc::downgrade(self);
+        let broke = move |e: &api::Error| {
+            if let Some(inner) = engine.upgrade() {
+                inner.broke(e);
+            }
+        };
+        let about = self.setup.about.clone();
+        let running = start.and_then(|mut s| {
+            let shelf = Shelf::new(s.content.clone());
+            *lock(&self.lan) = s.lan.clone();
+            *lock(&self.shelf) = Some(shelf.clone());
+            *lock(&self.owner) = s.owner.take().map(Arc::new);
+            Running::start(s, about, shelf, Box::new(told), Box::new(broke))
+        });
+        let running = running.unwrap_or_else(|e| {
+            let line = cbb_core::said!("the group did not start: {}: {} ({})", e.code, e.message, e.details);
+            (self.setup.log)(&line);
+            self.way(Lan::close);
+            Running::failed(e)
+        });
+        *lock(&self.group) = Some(Arc::new(running));
+        self.greet();
+    }
+
+    /// What a group that runs from now on is told and asked first.
+    fn greet(self: &Arc<Self>) {
+        // One that did not start says why by itself.
+        if let Ok(off) = self.ask(|m, _, _| m.off()) {
+            self.exchanges(off.is_none());
+        }
+        self.carries();
+        self.hub();
+        // Err: as above.
+        let me = self.clone();
+        let _ = self.ask(move |m, _, _| me.away_came(m));
+    }
+
+    /// Stops the group, if one runs.
+    fn stop(&self) {
+        let _erasing = lock(&self.erasing);
+        let group = lock(&self.group).take();
+        if let Some(g) = group {
+            // The port is free before the records are, which the next service
+            // waits for.
+            self.way(Lan::close);
+            self.no_away();
+            g.stop();
+            self.count();
+        }
+    }
+
+    /// Does `f` with the way over the local network, where there is one.
+    fn way(&self, f: impl Fn(&Lan)) {
+        let lan = lock(&self.lan).clone();
+        lan.iter().for_each(f);
+    }
+
     fn emit(&self, e: E) {
         if !self.closed.load(Ordering::Relaxed) {
             (self.setup.events)(api::Event { event: Some(e) });
@@ -313,7 +417,7 @@ impl Inner {
     /// Err once the engine is closed.
     fn open(&self) -> Result<(), api::Error> {
         if self.closed.load(Ordering::Relaxed) {
-            return Err(error::refused("engine/closed", "The engine stopped."));
+            return Err(error::closed());
         }
         Ok(())
     }
@@ -343,6 +447,8 @@ impl Inner {
                 self.emit(E::ClipStanding(show::standing(m, &self.names(m))));
             }
             Event::Away | Event::Entry => self.away_came(m),
+            Event::Over(_) => self.over(),
+            Event::Joining(step) => self.lets_in(m, step),
             Event::Order { from, id, order } => self.asked(m, from, id, order),
             Event::Problem(e) => {
                 let e = bus_error(&e);
@@ -352,6 +458,66 @@ impl Inner {
         }
         self.poke();
         self.count();
+    }
+
+    /// The group is over for this device: it erases it, on a thread of its
+    /// own, since the group's thread ends with it.
+    fn over(self: &Arc<Self>) {
+        let me = self.clone();
+        let erase = std::thread::Builder::new().name("cbb-over".into());
+        let begun = erase.spawn(move || {
+            let _held = lock(&me.leaving);
+            let over = me.ask(|m, _, _| match m.waiting() {
+                Some(Waiting::Stopped(StopReason::Removed)) => Some(Over::Removed),
+                Some(Waiting::Stopped(StopReason::GroupClosed)) => Some(Over::Closed),
+                _ => None,
+            });
+            // Err: the person left it meanwhile, or the engine is closed: the
+            // next start says it again. An error of the erasing is told.
+            if let Ok(over @ Some(_)) = over {
+                let _ = me.forget(over);
+            }
+        });
+        if let Err(e) = begun {
+            (self.setup.log)(&cbb_core::said!(
+                "the group is over, and stays on this device until its next start: {}",
+                e
+            ));
+        }
+    }
+
+    /// Stops the group and erases what this device keeps of it. Whoever calls
+    /// holds `leaving`.
+    fn forget(&self, over: Option<Over>) -> Result<(), api::Error> {
+        let erasing = lock(&self.erasing);
+        let group = lock(&self.group).take().ok_or_else(error::no_group)?;
+        self.way(Lan::close);
+        self.no_away();
+        group.stop();
+        drop(group);
+        let gone = self.place.forget_group(over);
+        drop(erasing);
+        if let Err(e) = gone {
+            // It is in the group still, and may leave again.
+            *lock(&self.group) = Some(Arc::new(Running::failed(e.clone())));
+            self.broke(&e);
+            return Err(e);
+        }
+        (self.setup.log)(match over {
+            None => "this device left its group",
+            Some(Over::Removed) => "this device was removed from its group, and erased it",
+            Some(Over::Closed) => "the group was closed, and this device erased it",
+        });
+        *lock(&self.lan) = None;
+        *lock(&self.shelf) = None;
+        *lock(&self.owner) = None;
+        lock(&self.near).clear();
+        self.lets_nobody_in(&error::no_group());
+        self.exchanges(false);
+        self.emit(E::GroupChanged(api::GroupSnapshotResult::default()));
+        self.poke();
+        self.count();
+        Ok(())
     }
 
     /// Tells the devices this one reaches that it leaves, and waits a moment
@@ -410,7 +576,7 @@ impl Inner {
     fn link(&self, asks: impl FnOnce(&dyn Place) -> Option<bool>) {
         let _held = lock(&self.linking);
         if let Some(on) = asks(&*self.place) {
-            self.lan.iter().for_each(if on { Lan::resume } else { Lan::pause });
+            self.way(if on { Lan::resume } else { Lan::pause });
             self.mail.quiet(!on);
         }
     }
@@ -448,8 +614,9 @@ impl Inner {
     /// error, and `devices.why` says so.
     fn broke(&self, e: &api::Error) {
         (self.setup.log)(&cbb_core::said!("the group stopped: {}: {} ({})", e.code, e.message, e.details));
-        self.lan.iter().for_each(Lan::close);
+        self.way(Lan::close);
         self.no_away();
+        self.lets_nobody_in(e);
         self.emit(E::EngineBug(e.clone()));
         self.poke();
         self.count();
@@ -469,20 +636,25 @@ impl Inner {
         lock(&self.group).clone().ok_or_else(error::no_group)
     }
 
+    /// The thread of the group, or of the device that joins one.
+    fn thread(&self) -> Result<Arc<Running>, api::Error> {
+        self.group().or_else(|e| self.processes.joins().ok_or(e))
+    }
+
     /// The way over the local network, or why there is none.
-    fn lan(&self) -> Result<&Lan, api::Error> {
-        if let Some(e) = self.group()?.broken() {
+    fn lan(&self) -> Result<Lan, api::Error> {
+        if let Some(e) = self.thread()?.broken() {
             return Err(e);
         }
-        self.lan.as_ref().ok_or_else(|| error::bug("engine/lan", "the group has no way over the local network"))
+        lock(&self.lan).clone().ok_or_else(|| error::bug("engine/lan", "the group has no way over the local network"))
     }
 
     /// The images and files of the copies, or why there are none.
-    fn shelf(&self) -> Result<&Shelf, api::Error> {
+    fn shelf(&self) -> Result<Shelf, api::Error> {
         if let Some(e) = self.group()?.broken() {
             return Err(e);
         }
-        self.shelf.as_ref().ok_or_else(|| error::bug("engine/content", "the group has no folder for content"))
+        lock(&self.shelf).clone().ok_or_else(|| error::bug("engine/content", "the group has no folder for content"))
     }
 
     fn in_group(&self) -> bool {
@@ -496,15 +668,37 @@ impl Inner {
         f: impl FnOnce(&mut Member<'_>, u64, &show::Names) -> T + Send + 'static,
     ) -> Result<T, api::Error> {
         let me = self.clone();
-        self.group()?.ask(move |m, now| {
+        let answer = self.group()?.ask(move |m, now| {
             let names = me.names(m);
             f(m, now, &names)
+        });
+        // A group that ended while the engine goes on was over.
+        answer.map_err(|e| match self.open() {
+            Ok(()) if e.code == error::CLOSED => error::no_group(),
+            _ => e,
         })
+    }
+
+    /// What the group owner keeps here, open for one thing that they do. The
+    /// person may take a while to confirm it, and the app asks for other
+    /// things meanwhile.
+    fn opened(&self) -> Result<owner::Open, api::Error> {
+        let vault = self.place.owner()?;
+        let safe = lock(&self.owner).clone();
+        let safe = safe.ok_or_else(|| disk::damaged("the keys of the group owner: there is no record of them"))?;
+        safe.open(&*vault)
     }
 
     /// What the group tells the person, but what they closed.
     fn notices(self: &Arc<Self>) -> Result<Vec<api::Notice>, api::Error> {
-        let mut notices = self.ask(|m, _, _| show::notices(m))?;
+        let unkept = lock(&self.owner).as_ref().is_some_and(|s| s.unkept());
+        let mut notices = self.ask(move |m, _, _| {
+            let mut notices = show::notices(m);
+            // A group that is closed has nothing to recover.
+            let kept = !unkept || m.standing().role != BusRole::Host;
+            notices.extend((!kept).then(|| show::recovery_not_saved(m)));
+            notices
+        })?;
         let closed = lock(&self.closed_notices);
         notices.retain(|n| !closed.contains(&n.id));
         Ok(notices)
@@ -523,7 +717,7 @@ impl Inner {
     fn why(self: &Arc<Self>) -> Result<Vec<api::Why>, api::Error> {
         let group = match self.group() {
             Ok(g) => g,
-            Err(_) => return Ok(vec![show::not_in_group()]),
+            Err(_) => return Ok(self.place.over().map(show::over).into_iter().collect()),
         };
         if let Some(e) = group.broken() {
             return Ok(vec![show::broken(&e)]);
@@ -604,10 +798,10 @@ impl Engine for Cpb {
                 Err(not_written("the way over the internet"))
             }
             Op::ProcessOpen(o) => self.process(o),
-            Op::ProcessReadInvite(_) => Err(bus_error(&Missing::Join.error())),
-            Op::ProcessAnswer(_) | Op::ProcessNext(_) | Op::ProcessClose(_) => {
-                Err(error::refused("process/unknown", "There is no such process."))
-            }
+            Op::ProcessReadInvite(_) => Err(not_written("invitations")),
+            Op::ProcessAnswer(a) => self.answer(a),
+            Op::ProcessNext(n) => self.next(&n),
+            Op::ProcessClose(c) => self.end(&c.process),
             Op::HostNear(n) => {
                 let changed = {
                     let mut near = lock(&s.near);
@@ -625,7 +819,7 @@ impl Engine for Cpb {
             }
             // The app sleeps or wakes: the group's thread looks what is due.
             op @ (Op::HostPause(_) | Op::HostResume(_)) => {
-                let group = s.group()?;
+                let group = s.thread()?;
                 let on = matches!(op, Op::HostResume(_));
                 s.link(|place| Some(place.on_screen(on)));
                 group.wake();
@@ -674,38 +868,49 @@ impl Engine for Cpb {
     }
 
     fn close(&self) {
-        if !self.inner.closed.swap(true, Ordering::SeqCst)
-            && let Some(g) = lock(&self.inner.group).take()
-        {
-            // The port is free before the records are, which the next service
-            // waits for.
-            self.inner.lan.iter().for_each(Lan::close);
-            self.inner.no_away();
-            g.stop();
-            self.inner.count();
+        if self.inner.closed.swap(true, Ordering::SeqCst) {
+            return;
         }
+        // A group that was only begun goes, and a joining ends.
+        self.inner.end_process();
+        self.inner.stop();
     }
 }
 
 impl Cpb {
+    /// A group that ends or begins between its questions has them asked anew.
     fn status(&self) -> Answer {
+        loop {
+            let inside = self.inner.in_group();
+            let status = self.status_once(inside);
+            if self.inner.in_group() == inside {
+                return status;
+            }
+        }
+    }
+
+    fn status_once(&self, inside: bool) -> Answer {
         let s = &self.inner;
         let bug = s.place.bug_waits();
+        if !inside {
+            // Why it is over is there once it is erased.
+            drop(lock(&s.erasing));
+        }
         let why = s.why()?;
         let known = s.ask(|m, _, names| (names.me(), show::role(m), show::group(m, names), show::standing(m, names)));
         let me = || api::DeviceRef { id: Vec::new(), name: s.setup.name.clone() };
         // A group that stopped by an error is a group still.
-        let left = || if s.in_group() { "…".to_owned() } else { String::new() };
+        let left = || if inside { "…".to_owned() } else { String::new() };
         let unknown = |_| (me(), Default::default(), left(), Default::default());
         let (device, role, group, standing) = known.unwrap_or_else(unknown);
         Ok(R::EngineStatus(api::EngineStatusResult {
             device: Some(device),
             role: role as i32,
             group,
-            standing: s.in_group().then_some(standing),
-            why: if s.in_group() { why } else { Vec::new() },
+            standing: inside.then_some(standing),
+            why,
             bug,
-            away_on: s.in_group() && s.ask(|m, _, _| m.away().on()).unwrap_or_default(),
+            away_on: inside && s.ask(|m, _, _| m.away().on()).unwrap_or_default(),
             ..Default::default()
         }))
     }
@@ -881,7 +1086,7 @@ impl Cpb {
             }
             Op::DevicesAddWatch(_) => {
                 self.host()?;
-                return Err(bus_error(&Missing::Code.error()));
+                return Err(not_written("adding a watch"));
             }
             _ => return Err(route("the devices")),
         })
@@ -898,8 +1103,11 @@ impl Cpb {
 
     /// Only the host changes the group, by the group owner's hand.
     fn host(&self) -> Result<(), api::Error> {
-        let role = self.inner.ask(|m, _, _| show::role(m))?;
-        if role == api::engine_hello_result::Role::Root { Ok(()) } else { Err(error::not_root()) }
+        match self.inner.ask(|m, _, _| m.standing().role)? {
+            BusRole::Host => Ok(()),
+            BusRole::HostAfterClosure => Err(error::group_closed()),
+            _ => Err(error::not_root()),
+        }
     }
 
     /// Changes the group's settings.
@@ -913,41 +1121,72 @@ impl Cpb {
     /// Makes a device an admin, or takes that back.
     fn admin(&self, device: &[u8], on: bool) -> Result<api::DeviceRef, api::Error> {
         self.host()?;
-        let id = DeviceId::from_reference(device).ok_or_else(|| args("This is no ID of a device."))?;
+        let id = device_id(device)?;
         self.set(move |m, now, names| m.set_admin(now, id, on).map(|()| names.device(id)))
+    }
+
+    /// Removes a device from the group. The person confirmed it to the program
+    /// around the engine, so the keys of the group owner open for it.
+    fn remove(&self, device: &[u8]) -> Result<api::DeviceRef, api::Error> {
+        self.host()?;
+        let id = device_id(device)?;
+        let open = self.inner.opened()?;
+        self.set(move |m, now, names| m.remove(now, Box::new(open.key), id).map(|()| names.device(id)))
     }
 
     /// This device leaves its group: it tells the devices it reaches, stops,
     /// and erases its keys and records. A group that does not run is erased
     /// without a word.
-    fn leave(&self) -> Result<(), api::Error> {
+    ///
+    /// The host of a group with other devices only closes it, when the person
+    /// says so with `close`: it stays to tell the others, and the answer is
+    /// true. It leaves the closed group when it is asked again.
+    ///
+    /// A host whose system lost the keys of the group owner for good can never
+    /// close the group. It leaves without that, when the person says so with
+    /// `without_closing`, and the others keep the group.
+    fn leave(&self, api::GroupLeave { close, without_closing }: api::GroupLeave) -> Result<bool, api::Error> {
+        if close && without_closing {
+            return Err(args("Close the group or leave it without that, not both."));
+        }
         let s = &self.inner;
         let _held = lock(&s.leaving);
         let group = s.group()?;
-        if group.broken().is_none() {
-            if s.ask(|m, _, _| m.standing().role)? == BusRole::Host {
-                return Err(bus_error(&Missing::Close.error()));
+        if let Some(e) = group.broken() {
+            // It cannot say to the others that the group is closed.
+            if close {
+                return Err(e);
             }
-            s.farewell()?;
+        } else {
+            let (role, others) = s.ask(|m, _, names| {
+                let others = m.devices().iter().map(|d| names.device(d.peer.id).name).collect::<Vec<_>>();
+                (m.standing().role, others)
+            })?;
+            match role {
+                BusRole::HostAfterClosure if close => return Ok(true),
+                BusRole::HostAfterClosure => {}
+                BusRole::Host if others.is_empty() => {}
+                BusRole::Host if close => {
+                    let open = s.opened()?;
+                    self.set(move |m, now, _| m.close(now, &open.closure))?;
+                    s.lets_nobody_in(&error::group_closed());
+                    (s.setup.log)("the group is closed; this device stays in it to tell the others");
+                    return Ok(true);
+                }
+                BusRole::Host if without_closing => match s.opened() {
+                    Err(e) if e.code == disk::KEY_LOST => {
+                        (s.setup.log)("the keys of the group owner are gone; the group goes on without this device")
+                    }
+                    Err(e) => return Err(e),
+                    Ok(_) => return Err(error::root_leaves(&others)),
+                },
+                BusRole::Host => return Err(error::root_leaves(&others)),
+                _ if close => return Err(error::not_root()),
+                _ => s.farewell()?,
+            }
         }
-        s.lan.iter().for_each(Lan::close);
-        s.no_away();
-        group.stop();
-        drop(group);
-        if let Err(e) = s.place.forget_group() {
-            // It is in the group still, and may leave again.
-            *lock(&s.group) = Some(Arc::new(Running::failed(e.clone())));
-            s.broke(&e);
-            return Err(e);
-        }
-        *lock(&s.group) = None;
-        (s.setup.log)("this device left its group");
-        lock(&s.near).clear();
-        s.exchanges(false);
-        s.emit(E::GroupChanged(api::GroupSnapshotResult::default()));
-        s.poke();
-        s.count();
-        Ok(())
+        s.forget(None)?;
+        Ok(false)
     }
 
     fn group(&self, op: Op) -> Answer {
@@ -974,10 +1213,7 @@ impl Cpb {
                 s.group()?;
                 R::Done(api::Done {})
             }
-            Op::GroupLeave(_) => {
-                self.leave()?;
-                R::GroupLeave(api::GroupLeaveResult::default())
-            }
+            Op::GroupLeave(l) => R::GroupLeave(api::GroupLeaveResult { closed: self.leave(l)? }),
             Op::GroupLifetimes(l) => {
                 self.host()?;
                 R::GroupLifetimes(self.set(move |m, now, _| {
@@ -989,9 +1225,8 @@ impl Cpb {
                 self.host()?;
                 return Err(not_written("the proof that a device's key is in its hardware"));
             }
-            Op::MembersRemove(_) => {
-                self.host()?;
-                return Err(bus_error(&Missing::Change.error()));
+            Op::MembersRemove(r) => {
+                R::MembersRemove(api::MembersRemoveResult { device: Some(self.remove(&r.device)?) })
             }
             Op::AdminsMake(a) => R::AdminsMake(api::AdminsMakeResult { device: Some(self.admin(&a.device, true)?) }),
             Op::AdminsTake(a) => R::AdminsTake(api::AdminsTakeResult { device: Some(self.admin(&a.device, false)?) }),
@@ -1008,28 +1243,42 @@ impl Cpb {
         })
     }
 
-    /// Every process of the API makes or changes the group.
+    /// Every process of the API makes or changes the group, or lets a device
+    /// into it.
     fn process(&self, o: api::ProcessOpen) -> Answer {
-        use api::process_open::Kind as K;
         let kind = o.kind.ok_or_else(|| error::refused("api/args", "Say what to begin."))?;
-        let missing = match kind {
+        let again = if o.replaces.is_empty() { None } else { Some(self.again(&o.replaces, &kind)?) };
+        let begun = self.begin(kind);
+        match (begun, again) {
+            // The person goes on: the reason is a state of the new process.
+            (Err(e), Some(doing)) if e.code.starts_with("join/") => self.not_begun(e, doing),
+            (begun, _) => begun,
+        }
+    }
+
+    fn begin(&self, kind: api::process_open::Kind) -> Answer {
+        use api::process_open::Kind as K;
+        match kind {
             K::CreateGroup(_) | K::Join(_) if self.inner.in_group() => {
-                return Err(error::refused("group/already", "This device is already in a group."));
+                Err(error::refused("group/already", "This device is already in a group."))
             }
-            K::CreateGroup(_) => Missing::Create,
-            K::Join(_) => Missing::Join,
+            K::CreateGroup(c) => self.create(c),
+            K::Join(j) => self.join(j),
+            K::AddDevice(a) => {
+                self.host()?;
+                self.add_device(a)
+            }
             // The recovery key moves the group to a device of the group, or
             // to one that is in none.
-            K::ChangeRoot(_) => Missing::Move,
-            K::AddDevice(_) | K::Invite(_) => {
+            K::ChangeRoot(_) => Err(bus_error(&Missing::Move.error())),
+            K::Invite(_) => {
                 self.host()?;
-                Missing::Code
+                Err(not_written("invitations"))
             }
-            K::AdmitRequest(_) | K::WatchSign(_) => {
+            K::AdmitRequest(_) => {
                 self.host()?;
-                Missing::Change
+                Err(not_written("a confirmation on a watch"))
             }
-        };
-        Err(bus_error(&missing.error()))
+        }
     }
 }

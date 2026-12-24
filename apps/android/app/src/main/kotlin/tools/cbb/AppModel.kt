@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import cbb.api.v1.Notice
+import cbb.api.v1.ProcessOpen
 import cbb.api.v1.ProcessState
 import tools.cbb.kit.Engine
 import tools.cbb.kit.RecoveryCard
@@ -42,7 +43,7 @@ class AppModel(private val app: Context) {
 
     val settings = Settings(app)
 
-    /** On a TV: it joins a phone's group, as a member without an admin key, and takes the D-pad (Tv). */
+    /** On a TV: it joins a phone's group, as an ordinary member, and takes the D-pad (Tv). */
     val isTv = Tv.isTv(app)
     val notifier = Notifier(app).also { n ->
         // From the thread that saw the event: the watch hears of it on the main thread.
@@ -55,6 +56,10 @@ class AppModel(private val app: Context) {
         // In the background too: the service keeps the connections that bring the records.
         // Off the node's thread, which may hold its own lock while it hands records over.
         g.onRecords = { Thread({ notifier.observe(g.devices) }, "events").start() }
+        // With the app in the background too.
+        g.onOver = { Handler(Looper.getMainLooper()).post { groupOver() } }
+        // A group that was over while the app was not here.
+        if (g.over != null) notifier.forget()
         // The Bluetooth keyboard, when its user turned it on.
         g.keyboard.apply()
     }
@@ -134,25 +139,15 @@ class AppModel(private val app: Context) {
         private set
 
     /**
-     * The group removed this phone. The app then leaves the group by itself
-     * (D-141): it deletes the group's keys and files and goes back to Start,
-     * ready to join again. The card on Home offers Leave only when that failed.
+     * Why the last group is over for this phone ([LiveGroup.over]): Start says
+     * it, also after a restart, until the phone is in a group.
      */
-    var removed by mutableStateOf(false)
-        private set
-
-    /**
-     * How many refreshes in a row saw this phone removed: one is not enough
-     * to delete its keys, as a list read in the middle of a change could lack it for a moment.
-     */
-    private var removedSeen = 0
-
-    /** A leave of a removed phone is under way. */
-    private var leavingRemoved = false
+    var over by mutableStateOf(group.over)
+        internal set
 
     /** The member's notices about the group (docs/apps.md, "Notices"), on Home. */
     var notices by mutableStateOf<List<Notice>>(emptyList())
-        private set
+        internal set
 
     /** The group's root changed, until the person saw it (docs/apps.md, "Changing the main device"). */
     var rootChanged by mutableStateOf<LiveGroup.RootChange?>(null)
@@ -344,95 +339,103 @@ class AppModel(private val app: Context) {
 
     // Pairing on 0.6: the window and the joiner
 
-    /** The recovery sheet of the group of 0.6 this phone just made, shown once until the person says it is kept. */
+    /** The recovery sheet of the group this phone is making, shown once until the person says it is kept. */
     var newSheet by mutableStateOf<LiveGroup.RecoverySheet?>(null)
         private set
 
-    /** The person kept the new group's recovery sheet, or chose to keep no copy: the group's creation ends. */
-    fun sheetDone() {
-        newSheet = null
-        Thread({ group.sheetKept() }, "sheet").start()
-    }
-
-    /** The open window's QR code and its six digits, while "Add a device" shows them. */
-    var windowQr by mutableStateOf<String?>(null)
-        private set
-    var windowDigits by mutableStateOf<String?>(null)
-        private set
-
     /**
-     * "Add a device" on 0.6: makes the group first on a phone without one
-     * (its recovery sheet shows over the window), then opens the window
-     * until a device joins. "Add a device" runs it as its effect, so leaving
-     * it closes the window. Answers whether a device joined.
-     *
-     * A group made here takes the phone Home only once the window ends:
-     * Start shows this window, and leaving Start while it is open would
-     * close it the moment it opened.
+     * Start's Create a group: begins to make the group and shows its recovery
+     * sheet (docs/apps.md, Start); [sheetDone] makes the group.
      */
-    suspend fun addByWindow(): Boolean {
-        message = null
-        var made = false
-        try {
-            if (!group.hasGroup) {
-                busy = true
-                newSheet = group.newGroup06()
-                made = true
-                busy = false
-                update()
-            }
-            val name = group.openWindow { qr, digits ->
-                main.post {
-                    windowQr = qr
-                    windowDigits = digits
-                }
-            }
-            message = Note(R.string.window_joined)
-            Log.i(TAG, "$name joined through this phone's window")
-            update()
-            return true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            message = describe(e)
-            return false
-        } finally {
-            busy = false
-            windowQr = null
-            windowDigits = null
-            if (made && phase == Phase.START) phase = Phase.HOME
-        }
-    }
-
-    /**
-     * Joins a group of 0.6 by a window's scanned or pasted QR code, or by
-     * the six digits the person typed from the window's screen (the window
-     * is then found on the local network), then goes Home. The join screen
-     * runs it, so leaving the screen cancels it.
-     */
-    suspend fun joinByWindow(text: String): Boolean {
-        val t = text.trim()
-        val digits = t.filter { !it.isWhitespace() }
-        val typed = digits.length == 6 && digits.all { it in '0'..'9' }
-        if (!typed && !t.startsWith(WINDOW_QR)) {
-            message = Note(R.string.not_a_window_code, error = true)
-            return false
-        }
+    suspend fun createGroup() {
+        if (group.hasGroup || busy) return
         message = null
         busy = true
         try {
-            if (typed) group.joinByWindow("", digits) else group.joinByWindow(t)
-            update()
-            phase = Phase.HOME
-            return true
+            newSheet = group.newGroup()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             message = describe(e)
-            return false
         } finally {
             busy = false
         }
+    }
+
+    /**
+     * The person kept the new group's recovery sheet, or with kept false
+     * chose to keep no copy: the phone is in the group and goes Home. The
+     * sheet stays after an error, since no group was made and the answer can
+     * be given again; unless the engine started again meanwhile, when the key
+     * on the sheet is no group's.
+     */
+    suspend fun sheetDone(kept: Boolean) {
+        if (busy) return
+        message = null
+        busy = true
+        try {
+            withContext(Dispatchers.IO) { group.sheetKept(kept) }
+            newSheet = null
+            update()
+            phase = Phase.HOME
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if ((e as? Engine.Failure)?.code == "process/unknown") newSheet = null
+            message = describe(e)
+        } finally {
+            busy = false
+        }
+    }
+
+    /** How far a device that joins is, on this phone or through it; [joiningRun] follows it. */
+    internal var joining by mutableStateOf(Joining())
+        private set
+
+    /** The line that says what went wrong there. */
+    var joiningWhy by mutableStateOf<Note?>(null)
+        private set
+    internal var joiningRun: JoiningRun? = null
+        private set
+
+    /**
+     * Adds a device to the group of this phone, or joins one, as kind says.
+     * The screen runs it, so leaving it leaves the joining. Answers whether
+     * the device is in the group.
+     */
+    internal suspend fun join(kind: ProcessOpen): Boolean {
+        // The screen before this one still closes its process.
+        while (joiningRun != null) delay(50)
+        message = null
+        val run = JoiningRun(group::joining, ::show)
+        joiningRun = run
+        joining = Joining()
+        joiningWhy = null
+        var joined = false
+        try {
+            val name = run.run(kind)
+            joined = true
+            Log.i(TAG, "$name joined")
+            group.joiningEnded(joins = kind.join != null)
+            message = if (kind.join == null) Note(R.string.event_added, args = listOf(name)) else null
+            update()
+            if (kind.join != null) phase = Phase.HOME
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            show(Joining(Joining.Step.Over, why = e))
+            return false
+        } finally {
+            if (!joined) group.joiningEnded(joins = false)
+            joiningRun = null
+        }
+    }
+
+    private fun show(j: Joining) {
+        joining = j
+        // describe writes each one to the log.
+        joiningWhy = j.why?.let { describe(it) }
     }
 
     /** Leaves the join screen without joining. */
@@ -584,27 +587,6 @@ class AppModel(private val app: Context) {
     suspend fun refresh() {
         if (showcasing) return
         update()
-        leaveIfRemoved()
-    }
-
-    /**
-     * Leaves the group once two refreshes in a row saw this phone removed
-     * (D-141): the group's devices refuse it, so its keys are of no more use,
-     * and the phone is ready to join a group again.
-     */
-    private suspend fun leaveIfRemoved() {
-        removedSeen = if (removed) removedSeen + 1 else 0
-        if (removedSeen < 2 || leavingRemoved || busy) return
-        leavingRemoved = true
-        try {
-            Log.i(TAG, "this phone was removed from its group: it leaves the group")
-            if (leave()) {
-                removedSeen = 0
-                message = Note(R.string.removed_self_left)
-            }
-        } finally {
-            leavingRemoved = false
-        }
     }
 
     /** Home shows a made-up group (showcase), and the live group is not read. */
@@ -625,15 +607,29 @@ class AppModel(private val app: Context) {
         phase = Phase.HOME
     }
 
+    /** The group is over for this phone: Start says why, and the service of the group stops. On the main thread. */
+    private fun groupOver() {
+        over = group.over ?: return
+        SyncService.stop(app)
+        notifier.forget()
+        if (phase == Phase.HOME) {
+            message = null
+            phase = Phase.START
+        }
+        WatchLink.update(app, this)
+    }
+
     private suspend fun update() {
         val (d, admin) = withContext(Dispatchers.IO) { group.devices to group.isAdmin }
         devices = d
         isAdmin = admin
         val root = withContext(Dispatchers.IO) { group.isRoot }
         isRoot = root
+        // Only the main device stays in a group that is closed.
+        groupClosed = root && withContext(Dispatchers.IO) { group.why() }.any { it.code == "group_closed" }
         notices = withContext(Dispatchers.IO) { group.notices }
         rootChanged = group.rootChanged
-        removed = withContext(Dispatchers.IO) { group.removed }
+        if (group.over != null && phase == Phase.HOME) groupOver() else over = group.over
         keyLevel = withContext(Dispatchers.IO) { group.keyLevel }
         ttlMS = if (admin) withContext(Dispatchers.IO) { group.ttlMS } else null
         notifier.observe(d)
@@ -731,44 +727,64 @@ class AppModel(private val app: Context) {
         update()
     }
 
+    /** The other devices for which the group ends when this phone closes it, as the engine named them when it refused to leave; LeaveButton asks about them. */
+    var closesFor by mutableStateOf(emptyList<String>())
+
+    /** The key that closes the group is gone from this phone for good: LeaveButton asks whether to leave the group to the others. */
+    var keysGone by mutableStateOf(false)
+
+    /** The group is closed and this phone still in it, so that the devices that were off learn it. */
+    var groupClosed by mutableStateOf(false)
+        internal set
+
+    /** Leaving means closing the group: this phone is the main device of a group with other devices. */
+    val closes get() = isRoot && !groupClosed && computers.isNotEmpty()
+
+    /** What runs while the phone leaves or closes the group, as "Leaving the group…": Root shows it over everything instead of the old screen. */
+    var covering by mutableStateOf<Int?>(null)
+        private set
+
     /**
      * Takes this phone out of its group (D-83) and goes back to the Start
      * screen, with a new key of its own for the next group. True when it
-     * left.
+     * left. The main device of a group with other devices closes the group
+     * instead, after the person saw them ([closesFor]): true once it is
+     * closed, with the phone still in it. Where the key for that is gone,
+     * [keysGone] asks once more.
      */
-    /** The other devices that the main device's leave removes first, as the engine named them when it refused a leave without removingAll; LeaveButton asks about them. */
-    var leaveRemoves by mutableStateOf(emptyList<String>())
-
-    /** True while the phone leaves: Root shows "Leaving the group…" over everything instead of the old screen. */
-    var leavingNow by mutableStateOf(false)
-        private set
-
-    suspend fun leave(removingAll: Boolean = false): Boolean {
-        leavingNow = true
+    suspend fun leave(how: LiveGroup.Leaving = LiveGroup.Leaving.LEAVE): Boolean {
+        covering = if (how == LiveGroup.Leaving.CLOSE) R.string.closing_now else R.string.leaving_now
         try {
-            return leaveHere(removingAll)
+            return leaveHere(how)
         } finally {
-            leavingNow = false
+            covering = null
         }
     }
 
-    private suspend fun leaveHere(removingAll: Boolean): Boolean {
+    private suspend fun leaveHere(how: LiveGroup.Leaving): Boolean {
         busy = true
-        leaveRemoves = emptyList()
-        val missed: List<String>
+        closesFor = emptyList()
+        keysGone = false
+        val closed: Boolean
         try {
-            missed = group.leave(removingAll)
+            closed = group.leave(how)
         } catch (e: CancellationException) {
             throw e
         } catch (e: LiveGroup.RootLeaves) {
-            leaveRemoves = e.others
-            message = Note(R.string.error_root_leaves, error = true, args = listOf(e.others.joinToString(", ")))
+            closesFor = e.others
+            message = Note(R.string.error_root_leaves, error = true)
             return false
         } catch (e: Exception) {
             message = describe(e)
+            keysGone = how == LiveGroup.Leaving.CLOSE && (e as? Engine.Failure)?.code == "records/key_lost"
             return false
         } finally {
             busy = false
+        }
+        if (closed) {
+            message = Note(R.string.group_closed_done)
+            update()
+            return true
         }
         SyncService.stop(app)
         notifier.forget()
@@ -781,11 +797,7 @@ class AppModel(private val app: Context) {
             Log.e(TAG, "no new key after leaving", e)
         }
         phase = Phase.START
-        message = when {
-            !removingAll -> null
-            missed.isEmpty() -> Note(R.string.left_removing_all)
-            else -> Note(R.string.left_removing_missed, args = listOf(missed.joinToString(", ")))
-        }
+        message = null
         update()
         WatchLink.update(app, this)
         return true
@@ -823,8 +835,6 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(refused), e)
             refusal(e)
-        } catch (e: LiveGroup.NotConnected) {
-            describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
             describe(e)
         }
@@ -844,8 +854,6 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_paste_refused), e)
             refusal(e)
-        } catch (e: LiveGroup.NotConnected) {
-            describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
             describe(e)
         }
@@ -865,8 +873,6 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_paste_refused), e)
             refusal(e)
-        } catch (e: LiveGroup.NotConnected) {
-            describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
             describe(e)
         }
@@ -1052,8 +1058,6 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_command_refused), e)
             refusal(e)
-        } catch (e: LiveGroup.NotConnected) {
-            describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
             describe(e)
         }
@@ -1071,8 +1075,6 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_command_refused), e)
             refusal(e)
-        } catch (e: LiveGroup.NotConnected) {
-            describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
             describe(e)
         }
@@ -1277,9 +1279,26 @@ class AppModel(private val app: Context) {
         /** How long the user may take to confirm a device that used an invitation (docs/protocol.md, section 12). */
         const val CONFIRM_MS = 5 * 60_000L
 
-        /** How the QR code of a pairing window of 0.6 starts (docs/protocol.md, section 7). */
-        const val WINDOW_QR = "cbb://pair?"
 
+        /** What a device that joins shows for its errors. */
+        private val JOINING = mapOf(
+            "join/not_code" to R.string.join_not_code,
+            "join/newer" to R.string.join_newer,
+            "join/digits" to R.string.join_no_digits,
+            "join/own_code" to R.string.join_own_code,
+            "join/group_code" to R.string.join_group_code,
+            "join/digits_wrong" to R.string.join_digits_wrong,
+            "join/digits_late" to R.string.join_digits_late,
+            "join/digits_tried" to R.string.join_digits_tried,
+            "join/wrong_digits" to R.string.join_wrong_digits,
+            "join/refused" to R.string.join_refused,
+            "join/lost" to R.string.join_lost,
+            "join/late" to R.string.join_late,
+            "join/tried" to R.string.join_tried,
+            "join/not_saved" to R.string.join_not_saved,
+            "join/unfinished" to R.string.join_unfinished,
+            "join/no_network" to R.string.join_no_network,
+        )
 
         @StringRes
         fun summary(e: Exception): Int = when (e) {
@@ -1315,10 +1334,9 @@ class AppModel(private val app: Context) {
             is Content.TooLarge -> R.string.error_image_too_large
             is Content.Unread -> R.string.error_copy_unread
             is LiveGroup.Muted -> R.string.error_muted
-            is LiveGroup.Unavailable, is LiveGroup.NotConnected -> R.string.error_image_unavailable
+            is LiveGroup.Unavailable -> R.string.error_image_unavailable
             is Engine.Failure -> when {
-                // The core tells this one in words only.
-                e.error.message.contains("the device is not connected") -> R.string.error_device_not_connected
+                e.code == "commands/not_done" -> R.string.error_device_not_connected
                 e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code.startsWith("rights/") -> R.string.error_not_admin
                 e.code == "group/refused" -> R.string.error_group_refused
@@ -1328,7 +1346,14 @@ class AppModel(private val app: Context) {
                 e.code == "clip/too_long" -> R.string.error_too_long
                 e.code == "records/newer" -> R.string.error_saved_newer
                 e.code == "records/key_lost" -> R.string.why_key_lost_t
+                e.code == "process/unknown" || e.code == "process/closed" -> R.string.error_not_finished
+                e.code in JOINING -> JOINING.getValue(e.code)
+                e.code == "records/key" -> R.string.error_chip
+                e.code == "owner/declined" -> R.string.error_not_authenticated
                 e.code == "group/already" -> R.string.error_in_group
+                e.code == "group/keys" -> R.string.error_group_keys
+                e.code == "group/closed" -> R.string.error_group_closed
+                e.code == "group/unfinished" -> R.string.error_unfinished
                 e.code == "group/none" -> R.string.why_not_in_group_t
                 e.code == "away/consent" -> R.string.error_consent
                 // The engine cannot do it on this phone (engine/unavailable):
@@ -1340,7 +1365,6 @@ class AppModel(private val app: Context) {
             is LiveGroup.BelowKeyLevel -> R.string.key_level_own_key
             is LiveGroup.Rootless -> R.string.error_rootless
             is Keys.NoScreenLock -> R.string.error_no_screen_lock
-            is Keys.NoBiometric -> R.string.error_no_biometric
             is Keys.OldKey -> R.string.error_old_key
             is Authenticator.Cancelled -> R.string.error_not_authenticated
             is java.io.IOException -> R.string.error_unreachable

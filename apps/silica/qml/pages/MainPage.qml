@@ -137,20 +137,28 @@ Page {
         color: Theme.rgba(Theme.primaryColor, 0.2)
     }
 
-    // A group just made: its recovery sheet, shown once (RecoveryPage).
+    // A group being made: its recovery sheet, shown once (RecoveryPage).
     Connections {
         target: app
-        onGroupMade: {
+        onRecoveryReady: {
             pageStack.completeAnimation()
             pageStack.push(Qt.resolvedUrl("RecoveryPage.qml"))
         }
         // The main device's leave was refused for the other devices: the
-        // person says whether all go.
-        onLeaveRemovesChanged: {
-            if (app.leaveRemoves.length === 0)
+        // person says whether the group ends for all of them.
+        onClosesForChanged: {
+            if (app.closesFor.length === 0)
                 return
             pageStack.completeAnimation()
-            pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { others: app.leaveRemoves })
+            pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { others: app.closesFor })
+        }
+        // The key that closes the group is gone from this phone for good.
+        onKeysGoneChanged: {
+            if (!app.keysGone)
+                return
+            pageStack.completeAnimation()
+            pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { behind: true,
+                others: app.member.devices.filter(function(d) { return !d.self }).map(function(d) { return d.name }) })
         }
     }
 
@@ -215,7 +223,7 @@ Page {
             MenuItem {
                 visible: app.admin && app.member.running
                 text: qsTr("Add a device")
-                onClicked: pageStack.push(Qt.resolvedUrl("WindowPage.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("JoiningPage.qml"))
             }
         }
 
@@ -254,6 +262,19 @@ Page {
                     text: "Connect Beyond Borders"
                     color: Theme.secondaryHighlightColor
                 }
+                // Why the phone is here again.
+                Label {
+                    textFormat: Text.PlainText
+                    visible: text !== ""
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2 * Theme.horizontalPageMargin
+                    horizontalAlignment: Text.AlignHCenter
+                    text: app.member.over === "removed"
+                        ? qsTr("This device was removed from the group. It can join a group again.")
+                        : app.member.over === "group_closed" ? qsTr("The group was closed. This device can join a group again.") : ""
+                    wrapMode: Text.Wrap
+                    color: Theme.highlightColor
+                }
                 Item { width: 1; height: Theme.paddingLarge }
                 Button {
                     visible: app.keyLevel !== "none"
@@ -269,8 +290,8 @@ Page {
                     preferredWidth: Theme.buttonWidthLarge
                     text: qsTr("Join a group")
                     onClicked: app.tipClosed("join_notice")
-                        ? pageStack.push(Qt.resolvedUrl("JoinWindowPage.qml"))
-                        : pageStack.push(Qt.resolvedUrl("JoinNoticeDialog.qml"), { next: "JoinWindowPage.qml" })
+                        ? pageStack.push(Qt.resolvedUrl("JoiningPage.qml"))
+                        : pageStack.push(Qt.resolvedUrl("JoinNoticeDialog.qml"), { next: "JoiningPage.qml" })
                 }
                 Button {
                     visible: app.keyLevel !== "none"

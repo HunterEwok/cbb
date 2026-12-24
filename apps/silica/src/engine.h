@@ -111,7 +111,7 @@ Failure failure(const cbb_api_v1_Error &e);
 
 // The device as the screens read it (Member::devices): id, name, role,
 // os, os_version, version, online, root, admin, frozen, hub, self, listed,
-// muted, mode, store and offers_admin.
+// muted, mode and store.
 QVariantMap device(const cbb_api_v1_Device &d);
 // A reason why the phone does not sync: code, level, until_ms, device,
 // devices (their names), value and detail.
@@ -129,9 +129,6 @@ public:
     struct Config
     {
         QString dir, name, os, osVersion, version;
-        // The member key's and the admin key's public points, 65 bytes;
-        // none for an engine without a group (tools).
-        QByteArray deviceKey, groupKey;
         // The key that wraps the folder's local key (EngineConfig.folder_key),
         // 32 bytes, or none.
         QByteArray folderKey;
@@ -169,16 +166,8 @@ public:
     QByteArray encode(cbb_api_v1_Request &request);
     bool send(const QByteArray &request, Api::Response &response, Failure *failure);
 
-    // The admin key's point, which the engine signs a group's changes with;
-    // empty for none (host.group.key). Any thread.
-    // With offer, the engine offers point to the group's root as this
-    // phone's admin key (D-141).
-    bool setGroupKey(const QByteArray &point, Failure *failure, bool offer = false);
-    QByteArray deviceKey() const { return m_deviceKey; }
-    QByteArray groupKey() const;
-
-    // Whether the admin key waited for its PIN since the last reset: the
-    // step that signed with it asks for the PIN and tries again.
+    // Whether a key waited for its PIN since the last reset: the step that
+    // the key serves asks for the PIN and tries again.
     void resetPinNeeded() { m_pinNeeded.store(false); }
     bool pinNeeded() const { return m_pinNeeded.load(); }
 
@@ -191,13 +180,12 @@ private:
     // The tests call the host's callbacks as the engine would.
     friend class SilicaTest;
     explicit Engine(QObject *parent);
-    static int32_t sign(void *ctx, const uint8_t *key, size_t keyLen, const uint8_t *digest, uint8_t *sig, size_t *sigLen);
+    static int32_t owner(void *ctx, int32_t open, const uint8_t *bytes, size_t len, uint8_t *out, size_t *outLen);
     static void onEvent(void *ctx, const uint8_t *bytes, size_t len);
     static void onLog(void *ctx, const uint8_t *bytes, size_t len);
     static int32_t transmit(void *ctx, const uint8_t *apdu, size_t len, uint8_t *out, size_t cap, size_t *outLen);
 
     cbb_engine *m_engine = nullptr;
-    QByteArray m_deviceKey;
     std::atomic<bool> m_pinNeeded{false};
     std::atomic<quint64> m_ids{0};
     // The host's context the engine calls back with: it outlives the engine,
@@ -213,14 +201,18 @@ EngineRef share(Engine *engine);
 
 // One call off the GUI thread, where the engine waits for the network, the
 // TEE or a YubiKey's touch: the request is encoded on the caller's thread,
-// and when the thread finishes, response and failure are filled. With
-// admin, the admin key is found first (KeyStore::ensure) and handed to the
-// engine as the group's key; pinNeeded then says whether it waited for its
-// PIN.
+// and when the thread finishes, response and failure are filled. A request
+// that a key behind the PIN serves names it; pinNeeded then says whether the
+// key waited for its PIN.
 class EngineThread : public QThread
 {
 public:
-    EngineThread(const EngineRef &engine, cbb_api_v1_Request &request, bool admin = false);
+    enum class Key {
+        None,
+        Owner, // of the group's owner, which the engine asks for (KeyStore::owner)
+    };
+
+    EngineThread(const EngineRef &engine, cbb_api_v1_Request &request, Key key = Key::None);
 
     Api::Response response;
     Failure failure;
@@ -229,7 +221,7 @@ public:
     // Starts one, which runs done with itself on context's thread when it
     // ends, and then goes; done does not run once context is gone.
     static void launch(const EngineRef &engine, cbb_api_v1_Request &request, QObject *context,
-                      std::function<void(EngineThread &)> done, bool admin = false);
+                      std::function<void(EngineThread &)> done, Key key = Key::None);
 
 protected:
     void run() override;
@@ -237,7 +229,7 @@ protected:
 private:
     EngineRef m_engine;
     QByteArray m_request;
-    bool m_admin;
+    Key m_key;
 };
 
 // A process of the engine (docs/api.md, "Processes": pairing, joining,
@@ -254,24 +246,33 @@ public:
     // Opening or open, until it ended or was closed.
     bool active() const { return m_opening || !m_id.isEmpty(); }
 
-    // Opens it with request (process_open), off the GUI thread; admin as
+    // Opens it with request (process_open), off the GUI thread; key as
     // EngineThread's. A process still open is closed first.
-    void open(const EngineRef &engine, cbb_api_v1_Request &request, bool admin = false);
-    // Answers it (process_answer, its process filled in here), off the GUI
-    // thread.
-    void answer(cbb_api_v1_Request &request, bool admin = false);
+    void open(const EngineRef &engine, cbb_api_v1_Request &request, EngineThread::Key key = EngineThread::Key::None);
+    // The same, but request takes the place of a process still open on the
+    // engine (ProcessOpen.replaces).
+    void replace(const EngineRef &engine, cbb_api_v1_Request &request);
+    // Answers it (process_answer, its process and the version of its state
+    // filled in here), off the GUI thread.
+    void answer(cbb_api_v1_Request &request, EngineThread::Key key = EngineThread::Key::None);
     // Ends it on the engine; no state comes after.
     void close();
+    // Ends it once the engine took request, the last answer.
+    void close(cbb_api_v1_Request &request);
 
 signals:
     // A new state; st lives for the call only. done, closed and a failure
     // without retry end the process.
     void state(const cbb_api_v1_ProcessState &st);
-    // The engine refused to open or to take an answer; pinNeeded: the admin
-    // key waited for its PIN.
+    // The engine refused to open or to take an answer; pinNeeded: the key
+    // waited for its PIN.
     void refused(const Failure &failure, bool pinNeeded);
 
 private:
+    void begin(const EngineRef &engine, cbb_api_v1_Request &request, EngineThread::Key key, const QString &before);
+    // Lets go of the process here: its name, for the engine.
+    QString forget();
+    static void end(const EngineRef &engine, const QString &id);
     void onEvent(const QByteArray &bytes);
     void take(const cbb_api_v1_ProcessState &st);
 

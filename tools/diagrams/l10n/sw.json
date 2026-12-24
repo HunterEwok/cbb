@@ -1,5 +1,5 @@
 {
-  "The phone adds each computer by a six-digit code; then the computers share one clipboard": "Simu huongeza kila kompyuta kwa msimbo wa tarakimu sita; kisha kompyuta zinashiriki ubao mmoja wa kunakili",
+  "The phone adds each computer by a QR code; then the computers share one clipboard": "Simu huongeza kila kompyuta kwa msimbo wa QR; kisha kompyuta zinashiriki ubao mmoja wa kunakili",
   "On the local network every device talks to every other one directly": "Kwenye mtandao wa karibu kila kifaa huzungumza moja kwa moja na kila kifaa kingine",
   "Over the internet, devices reach the hub through the group's WireGuard tunnel": "Kupitia intaneti, vifaa hufikia kitovu kupitia handaki la WireGuard la kikundi",
   "When the internet cannot reach the hub, it registers with a forwarder": "Intaneti isipoweza kufikia kitovu, hujisajili kwenye kisambazaji",
@@ -41,7 +41,8 @@
   "end-to-end encryption: the relay cannot read it": "usimbaji wa mwisho hadi mwisho: relei haiwezi kuusoma",
   "It sees which of your devices talk, and when: your own server, or cbb.tools.": "Huona ni vifaa vipi vyako vinavyozungumza, na lini: seva yako mwenyewe, au cbb.tools.",
   "Linux computer": "Kompyuta ya Linux",
-  "six-digit code": "msimbo wa tarakimu sita",
+  "eight digits": "tarakimu nane",
   "iPhone": "iPhone",
-  "Then every device syncs with every other one, as in a group made on a phone.": "Kisha kila kifaa husawazisha na kila kifaa kingine, kama kwenye kikundi kilichoundwa kwenye simu."
+  "Then every device syncs with every other one, as in a group made on a phone.": "Kisha kila kifaa husawazisha na kila kifaa kingine, kama kwenye kikundi kilichoundwa kwenye simu.",
+  "QR code": "msimbo wa QR"
 }

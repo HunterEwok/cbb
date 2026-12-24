@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9959c6c3cd8a -->
+<!-- source: 676a3ad7ea4b -->
 # Bila programu
 
-Kwa yeyote anayetaka kuunda na kusimamia kikundi cha Connect Beyond Borders kwa kutumia kompyuta pekee, bila programu ya simu. Kwenye ukurasa huu, unaunda kikundi kwenye kompyuta moja, unaongeza kompyuta zaidi kwenye mtandao wako wa karibu, unaweka msimamizi wa pili, na unaongeza kompyuta kutoka mtandao mwingine kupitia SSH au VPN.
+Kwa yeyote anayetaka kuunda na kusimamia kikundi cha Connect Beyond Borders kwa kutumia kompyuta pekee, bila programu ya simu. Kwenye ukurasa huu, unaunda kikundi kwenye kompyuta moja, unaongeza kompyuta zaidi kwenye mtandao wako wa karibu, na unaweka msimamizi wa pili.
 
-![Kompyuta ya Linux inashikilia kikundi na kuongeza Mac na Windows kwa msimbo wa tarakimu sita](../images/without-app.svg)
+![Kompyuta ya Linux inashikilia kikundi na kuongeza Mac na Windows kwa tarakimu nane](../images/without-app.svg)
 
 Kompyuta inayounda kikundi inakuwa **kifaa kikuu** chake (kinachoitwa *root* katika zana za mstari wa amri na michoro). [Usakinishaji wa Linux bila root](install.md#without-sudo-rootless) hauwezi kamwe kuwa kifaa kikuu wala msimamizi, na kontena ya Docker inahitaji `CBB_KEYS_IN_FILE=yes` katika mazingira yake kabla ya kushikilia funguo za kikundi.
 
@@ -24,21 +24,21 @@ Chagua kompyuta inayowashwa mara kwa mara (Linux, macOS, Windows, au FreeBSD) na
 
 ## 2. Ongeza kompyuta kwenye mtandao wa karibu
 
-Sakinisha Connect Beyond Borders kwenye kila kompyuta ya ziada kwenye mtandao mmoja wa karibu, kisha ioanishe:
+Sakinisha Connect Beyond Borders kwenye kila kompyuta ya ziada kwenye mtandao mmoja wa karibu, kisha uiongeze:
 
-1. Kwenye kifaa kikuu (au kompyuta yoyote ya msimamizi), fungua dirisha la kuoanisha:
+1. Kwenye kompyuta mpya, onyesha tarakimu zake:
+   - **Terminal:** Endesha `sudo cbb pair` (acha `sudo` kwenye terminal ya msimamizi wa mfumo kwenye Windows).
+   - **Programu ya kompyuta:** Fungua **CBB** na uchague **Jiunge na kikundi**.
 
-   ```sh
-   sudo cbb pair
-   ```
+   **Matokeo:** Kompyuta mpya inaonyesha msimbo wa QR na tarakimu nane, ambazo ni halali kwa dakika 5.
 
-   **Matokeo:** Terminal inaonyesha msimbo wa kuoanisha wa tarakimu 6 na msimbo wa QR, na inasubiri kwa dakika 5. Unaweza pia kufungua dirisha la kuoanisha kutoka kitufe cha **+** katika programu ya Mac au programu ya trei.
+2. Kwenye kifaa kikuu, ziandike:
+   - **Terminal:** Endesha `sudo cbb pair` na uandike tarakimu nane.
+   - **Programu ya kompyuta:** Bofya **+**, chagua **Ongeza kifaa** na uandike tarakimu nane.
 
-2. Kwenye kompyuta mpya, jiunge na kikundi:
-   - **Terminal:** Endesha `sudo cbb pair -code` (acha `sudo` kwenye terminal ya msimamizi wa mfumo kwenye Windows) na uandike tarakimu 6 unapoulizwa.
-   - **Programu ya kompyuta:** Fungua **CBB**, chagua **Jiunge na kikundi**, na uandike tarakimu 6.
+3. Kifaa kikuu kinauliza kuhusu kompyuta mpya kwa jina lake. Ithibitishe.
 
-   Kila msimbo usio sahihi hutumia mojawapo ya majaribio 3; dirisha hufungwa baada ya majaribio 3 yasiyofanikiwa au mara tu kifaa kinapojiunga.
+Ikiwa tarakimu hazikuwa sahihi, kompyuta zote mbili zinasema hivyo. Onyesha mpya kwenye kompyuta mpya (Enter kwenye terminal, **Onyesha tarakimu mpya** kwenye programu ya kompyuta) na uziandike.
 
 **Matokeo:** Kompyuta zote mbili zinathibitisha kujiunga, na mbao zako za kunakili husawazisha kiotomatiki. Nakili maandishi kwenye kompyuta moja na uyabandike kwenye nyingine ili kuhakikisha (tazama [Kuanza haraka: nakili kwenye kimoja, bandika kwenye kingine](quickstart.md#4-copy-on-one-paste-on-another)).
 
@@ -67,42 +67,4 @@ Kisha andika ufunguo wa urejeshaji kutoka kwenye karatasi unapoulizwa (au pitish
 
 ## Kujiunga kutoka mtandao mwingine
 
-Ili kuongeza kompyuta ambayo haiko kwenye mtandao wa karibu, unaweza kutuma [mwaliko kupitia kitovu](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation), au kuoanisha kupitia handaki la SSH au VPN yako mwenyewe.
-
-### Kupitia SSH
-
-1. Kwenye kompyuta mpya, elekeza mlango wa ndani kwenda kwenye mlango wa mwanachama wa kifaa kikuu au msimamizi (8764 kwa chaguo-msingi):
-
-   ```sh
-   ssh -N -L 18764:localhost:8764 user@admin-machine
-   ```
-
-2. Katika kipindi kingine cha SSH kwenye kifaa kikuu au kompyuta ya msimamizi, fungua dirisha la kuoanisha:
-
-   ```sh
-   sudo cbb pair
-   ```
-
-   Nakili mstari mzima wa `cbb://pair?...` uliochapishwa chini ya tarakimu 6. (Bila ugunduzi wa mtandao wa karibu, tarakimu 6 peke yake haziwezi kutambua dirisha; mstari wa `cbb://pair?...` hubeba maelezo ya dirisha na msimbo vyote viwili.)
-
-3. Kwenye kompyuta mpya, jiunge kupitia mlango ulioelekezwa na ubandike mstari wa `cbb://pair?...` unapoulizwa:
-
-   ```sh
-   sudo cbb pair -code 127.0.0.1:18764
-   ```
-
-**Matokeo:** Kompyuta mpya inajiunga na kikundi kupitia handaki la SSH ndani ya TLS 1.3.
-
-### Kupitia VPN yako mwenyewe
-
-1. Kwenye Linux, ikiwa uliweka VPN baada ya kusakinisha Connect Beyond Borders, endesha kisakinishi tena ili kanuni za ngome ziruhusu subnet yako ya VPN.
-2. Kwenye kifaa kikuu au kompyuta ya msimamizi, endesha `sudo cbb pair` na unakili mstari wa `cbb://pair?...` uliochapishwa chini ya tarakimu 6.
-3. Kwenye kompyuta mpya, jiunge kwa kutumia anwani ya VPN na mlango wa kompyuta ya msimamizi, na ubandike mstari wa `cbb://pair?...` unapoulizwa:
-
-   ```sh
-   sudo cbb pair -code ADMIN-VPN-ADDRESS:8764
-   ```
-
-**Matokeo:** Kompyuta mpya inajiunga na kikundi chako kupitia VPN ndani ya TLS 1.3.
-
-Siri ya kuoanisha haisafiri kamwe bila usimbaji: kompyuta zote mbili hutengeneza uthibitisho wa kipindi ndani ya TLS 1.3. Kompyuta mpya huendelea kusawazisha kupitia njia hiyo ya muda ya kuoanisha hadi huduma yake ianzishwe upya; ili kuendelea kusawazisha kwa kudumu baada ya kufunga SSH au VPN yako, sanidi [kusawazisha kupitia intaneti](over-the-internet.md) kwenye vifaa vyote viwili kwanza.
+[Mwaliko kupitia kitovu](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation) huongeza kompyuta ambayo haiko kwenye mtandao wa karibu. Toleo linalofuata 0.6.3 [bado haliwezi kufanya hivyo](../bus-joining.md#not-built): kwa toleo hilo, ongeza kompyuta ikiwa kwenye mtandao wa karibu.

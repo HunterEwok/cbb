@@ -27,7 +27,7 @@ import { app, Tile } from '../model/AppModel';
 import { Device, Member } from '../model/Member';
 import { BugCard } from '../components/BugCard';
 import { GroupCards } from '../components/GroupCards';
-import { BusyLine, ErrorText, LeavingCover, NORMAL_BUTTON } from '../components/Common';
+import { BusyLine, Cover, ErrorText, NORMAL_BUTTON } from '../components/Common';
 import { DeviceDetail, isMuted, muteMenu, takesPastes } from '../components/DeviceDetail';
 import { Orbit } from '../components/Orbit';
 import { SettingsBody } from '../components/SettingsBody';
@@ -110,6 +110,8 @@ struct Main {
     this.lostTipClosed = app.tipClosed(LOST_PHONE_TIP);
     app.startMember();
     this.rearrange();
+    // The engine may have said it before this page was there.
+    this.groupOver();
   }
 
   onPageShow(): void {
@@ -125,16 +127,13 @@ struct Main {
     this.rearrange();
   }
 
-  // The group removed this phone: it leaves the group by itself (D-141),
-  // deleting the group's keys and files, and is ready to join again.
-  @Monitor('member.leaveDue')
-  async leaveRemoved(): Promise<void> {
-    if (!app.member.leaveDue || app.busy) {
+  // The group is over for this phone: Start says why.
+  @Monitor('member.over')
+  async groupOver(): Promise<void> {
+    if (app.member.over.length === 0) {
       return;
     }
-    Errors.log('group: this phone was removed from its group; it leaves the group');
-    if (await app.leave(false)) {
-      app.show(t('removed_self_left'));
+    if (await app.groupOver()) {
       router.clear();
       router.replaceUrl({ url: 'pages/Start' });
     }
@@ -401,9 +400,9 @@ struct Main {
     });
   }
 
-  // Adds a device: the new device dials this phone's pairing window.
+  // Adds a device to the group.
   addDevice(): void {
-    router.pushUrl({ url: 'pages/OpenWindow' });
+    router.pushUrl({ url: 'pages/Joining' });
   }
 
   // Saves the files of the last copy where the user picks.
@@ -940,7 +939,7 @@ struct Main {
       } else {
         this.content()
       }
-      LeavingCover({ shown: app.leavingNow })
+      Cover({ text: app.covering })
     }
     .width('100%')
     .height('100%')

@@ -5,6 +5,7 @@
 //! its limits how much it needs. The memory lives as long as the core that
 //! borrows it, and the core erases it when it ends.
 
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use cpb::codec::{CipherSuite, RefHashInput, RefHashValue, label};
@@ -95,6 +96,8 @@ pub struct Hosted {
     pub state: (u16, u32),
     /// Its devices, the host among them.
     pub devices: Vec<DeviceId>,
+    /// The name the group owner gave each of them.
+    pub names: Vec<String>,
 }
 
 /// The group a host has, from the record of its whole state; None for any
@@ -113,7 +116,10 @@ pub(crate) fn hosted(name: RecordName, bytes: &[u8]) -> Option<Hosted> {
         Some(DeviceId(id))
     };
     let devices = full.lines.iter().map(|l| id(l.ok()?.member_key)).collect::<Option<_>>()?;
-    Some(Hosted { state: (full.group_state.group.epoch, full.group_state.group_state_number), devices })
+    let name = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
+    let names = full.display_names.member_names.iter().map(|n| Some(name(n.ok()?.name.0))).collect::<Option<_>>()?;
+    let state = (full.group_state.group.epoch, full.group_state.group_state_number);
+    Some(Hosted { state, devices, names })
 }
 
 /// Packet numbers a core remembers per transfer: a message of any protocol
@@ -161,8 +167,10 @@ impl Plan {
             // A device that may become the host keeps them before it is.
             kept_owner_key_updates: if room.host { KEPT_EPOCHS } else { 0 },
             max_hosted_epochs: if room.host { TOLD_EPOCHS } else { 0 },
-            // Admitting a device is not built yet.
-            ..Limits::default()
+            // One new device at a time; the second place is of one that was
+            // refused, until its record is gone.
+            max_admission_requests: if room.host { 2 } else { 0 },
+            max_bootstrapping_codes: if room.host { 1 } else { 0 },
         };
         Config::new(&[SUITE], limits, key, 0)
             .map(|config| Plan { config })

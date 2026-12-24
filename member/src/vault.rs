@@ -66,7 +66,7 @@ impl Hardware {
 }
 
 impl Vault for Hardware {
-    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String> {
+    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
         match self.seal(key)? {
             Ok((by, sealed)) => {
                 let key = serde_json::to_vec(&sealed).map_err(|e| e.to_string())?;

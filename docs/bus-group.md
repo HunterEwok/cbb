@@ -129,6 +129,29 @@ network. `cbb global`, as root or an administrator, adds to that the addresses o
 is, and it holds no key. `cbb global` says when the limit no longer
 fits the hubs, and `cbb global allow` brings it up to date.
 
+## Removing a device
+
+Only the host removes a device (`Member::remove` in the core): any other one gets `rights/not_root`. The
+person confirms it, the keys of the group owner open for this one change, and the owner key signs it.
+
+1. The bus writes what the owner approved, the copy of the group and the new group state. Only then it
+   tells anyone. Until the first record is there nothing has changed, and the person gets the error.
+2. The device goes from the list, the others get a new [local secret](bus.md#the-local-secret), and the
+   host closes the connections to the removed device. The bus answers a removed device only when it
+   announces itself again, which it does over the next connection, within seconds.
+3. The removed device erases the group ([When the group is over](#when-the-group-is-over)).
+
+- **A device that is off** can be removed as well: the host lists every device of the group, also one that
+  it has not met since it started (`last_seen_ms` 0).
+- **A message that is lost.** The host says a removal in two answers. It gives each once in a session of its
+  own, the second one also once in a session of the device, and the bus repeats none. Without one of them
+  the device learns of the removal once both began a new session, up to 48 hours later. Nobody of the
+  group hears it meanwhile.
+- **A record that is not written** after the first one: the error `group/unfinished` says so once, and the
+  host goes on by itself, first a minute later, then after twice the time, up to 10 minutes. So it does
+  with a certificate of the new group state that it could not write. A power cut in the middle leaves the
+  group as it was, or the start goes on with the change.
+
 ## Leaving
 
 A device leaves by itself (`Cpb::leave` in the engine).
@@ -143,11 +166,60 @@ A device leaves by itself (`Cpb::leave` in the engine).
 
 - **The others** give a device that left nothing more, show the notice `device_left`, and do not
   count it as away. It is gone from their lists. The host keeps it in its list with
-  `leaving`: only the host can take it out of the group, which CBB
-  [cannot do yet](bus.md#not-built). When the device starts anew in the group, it is back.
+  `leaving`: only the host can take it out of the group, by [removing it](#removing-a-device). When the device starts anew in the group, it is back.
 - **Those who were away** see it as away: nobody tells them.
-- **The host does not leave.** The group would have nobody to change it, so it ends the group, and CBB
-  cannot do that yet. `leave` from the host is refused with `host`.
+- **The host** of a group with other devices does not leave it, because nobody could change the group
+  any more: `group/root_leaves` names the others, and the person [closes the group](#closing-the-group).
+  Alone in its group it erases it at once. One that cannot close it any more
+  [leaves without that](#when-the-key-for-closing-is-gone).
 - **Records that do not open** are erased without a word to the others, whatever the device was.
 - **When erasing fails** the group stays stopped on the device, the error says why, and the person can try
   again.
+
+## Closing the group
+
+Only the host closes the group (`Member::close` in the core, `group.leave` with `close`), once its
+person confirmed it. The recovery key signed the closure [at the creation](bus-owner.md#the-keys-of-the-group-owner), so
+nobody is asked for that key.
+
+1. The bus writes the record that the group is closed. Every device that is connected hears it then and
+   erases the group ([When the group is over](#when-the-group-is-over)).
+2. The host stays in the closed group, also after a start, and tells each other device that comes. The
+   group exchanges nothing and changes no more: a change is refused with `group/closed`.
+3. The person leaves the closed group on the host with `leave`, which erases it as on any other device.
+
+- **Who knows it.** The bus does not say which devices heard of the closure, so CBB does not either: the
+  person decides when the others have all been on. A device that comes after the host left hears of it
+  from nobody and keeps the group until somebody leaves it there.
+- **A record that is not written:** the error `group/unfinished`. The host takes the closure again a
+  minute later, then after twice the time, up to 10 minutes. A start before that finds the group as it was.
+- **Records that do not open:** the group cannot be closed, only left on this device.
+
+## When the key for closing is gone
+
+The hardware of a host can lose the key of the owner's keys for good
+([On a phone](bus-owner.md#on-a-phone)). Closing then answers `records/key_lost`, and there is no other
+way to close: the host leaves with `group.leave` and `without_closing`, and the group goes on without it.
+
+- **The engine finds it out itself**, in the call that leaves: it asks the hardware for the key, and only
+  `records/key_lost` lets the host go. With a key that opens the answer is `group/root_leaves`; a key that
+  does not open now, one the person did not confirm and a damaged record answer with their own errors.
+- **The person is asked after closing failed**, never before. The question says that the group cannot be
+  closed, that the others do not hear of it, and names them: they keep the group, without a main device,
+  until it is left on each.
+- **The recovery key comes first** in that question: it moves the group to another device. The question
+  leaves it out where the notice `recovery_not_saved` says that nobody kept one.
+- The others see the host as away, as after a device that was lost.
+
+## When the group is over
+
+A device that was removed, or whose group was closed, erases the group by itself (`Cpb` in the engine).
+The host of a closed group stays in it.
+
+1. The bus writes the record that says so and stops. The core reads this record back from the disk and
+   says `Over` only then; one that is not there is looked for again a minute later.
+2. The engine erases the group as after a leave, the key of its folder first. The write that erases the
+   key keeps why the group is over in its place, until the device comes into another group. After a power
+   cut the next start goes on: with the erasing, or before that with step 1.
+3. `engine.status` of a device in no group has this reason, `removed` or `group_closed`, in `why`; the
+   start screens and `cbb status` say it, also after a restart.

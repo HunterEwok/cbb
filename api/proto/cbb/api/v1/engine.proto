@@ -57,7 +57,9 @@ message EngineStatusResult {
   string group = 3;
   Standing standing = 4;
   bool away_on = 5;
-  // Why copies do not flow, most severe first; empty when all is well.
+  // Why copies do not flow, most severe first; empty when all is well. In
+  // no group: why the last one was over for this device (removed,
+  // group_closed), else empty.
   repeated Why why = 6;
   // The newest signed release the group passed around, when this device
   // runs an older one; empty otherwise.
@@ -184,12 +186,8 @@ message EngineConfig {
   // The app's own switch (docs/reference/errors.md); unspecified follows
   // the build.
   ErrorMode errors = 6;
-  // This device's key, as its 65-byte uncompressed SEC1 point. The host
-  // keeps the key and signs with it (cbb_host.sign).
-  bytes device_key = 7;
-  // The key this device signs the group's changes with, when it has one:
-  // the main device's key, or (core 0.6) an admin key.
-  bytes group_key = 8;
+  reserved 7, 8;
+  reserved "device_key", "group_key";
   // What the host itself provides: "push", "attest", "recovery.card",
   // "presence". The engine adds them to its capabilities.
   repeated string host = 9;

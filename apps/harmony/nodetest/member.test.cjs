@@ -21,7 +21,7 @@ const { later, pasteData, board, pasteboard, images, fileIo, web, reset, until }
 const { out } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
 const M = require(path.join(ets, 'model/Member.js'));
-const { Member, Left } = M;
+const { Member, Leaving, Left } = M;
 const { cbb } = require(path.join(ets, 'api/cbb.js'));
 const { Result } = require(path.join(ets, 'core/Core.js'));
 const { Errors, Failure } = require(path.join(ets, 'core/Errors.js'));
@@ -58,7 +58,6 @@ function scripted(answers) {
   const calls = [];
   const e = {
     calls,
-    keysSet: [],
     call: async (request, what) => {
       const op = Object.keys(request).find((k) => request[k] !== undefined && k !== 'api' && k !== 'id');
       calls.push(op);
@@ -68,7 +67,6 @@ function scripted(answers) {
       if (r instanceof Failure) return Result.failed(r);
       return Result.of(V1.Response.create(r));
     },
-    keys: (d, g) => { e.keysSet.push([d, g]); },
     close: async () => {},
   };
   return e;
@@ -129,7 +127,7 @@ describe('the phone in the fake group', () => {
     assert.deepStrictEqual(m.devices, []);
     assert.strictEqual(await m.sendPasteboard(), false);
     assert.strictEqual(await m.sendDropped('text', [], []), false);
-    const left = await m.leave(false);
+    const left = await m.leave(Leaving.LEAVE);
     assert.ok(left instanceof Left);
     assert.strictEqual(left.failure, undefined);
     const paste = await m.copyForPaste(['a'], ['text/plain']);
@@ -167,24 +165,53 @@ describe('the phone in the fake group', () => {
     assert.strictEqual(self.failure.code, 'devices/self');
   });
 
-  it('the root leaves only by removing every other device first', async () => {
+  it('the root closes the group for the others, stays in it and leaves later', async () => {
     const m = await opened('root');
-    const alone = await m.leave(false);
+    const alone = await m.leave(Leaving.LEAVE);
     assert.strictEqual(alone.failure.code, 'group/root_leaves');
     assert.deepStrictEqual(alone.others, ['Mac', 'Office PC']);
     assert.strictEqual(m.running, true);
-    const all = await m.leave(true);
-    assert.strictEqual(all.failure, undefined);
-    // The fake's devices are always connected: none is missed.
-    assert.deepStrictEqual(all.missed, []);
+    assert.strictEqual(m.groupClosed(), false);
+    const closed = await m.leave(Leaving.CLOSE);
+    assert.strictEqual(closed.failure, undefined);
+    assert.strictEqual(closed.closed, true);
+    assert.strictEqual(m.running, true);
+    await until(() => m.groupClosed());
+    assert.strictEqual(m.devices.length, 3);
+    const refused = await m.manage({ membersRemove: { device: Buffer.from(OFFICE, 'hex') } }, 'remove');
+    assert.strictEqual(refused.failure.code, 'group/closed');
+    const left = await m.leave(Leaving.LEAVE);
+    assert.strictEqual(left.failure, undefined);
+    assert.strictEqual(left.closed, false);
+    assert.strictEqual(m.groupClosed(), false);
     assert.strictEqual(m.isOpen(), false);
     assert.strictEqual(m.running, false);
     assert.deepStrictEqual(m.devices, []);
   });
 
+  it('the root whose key for closing is gone leaves the group to the others, and only it', async () => {
+    const m = await opened('root_key_lost');
+    const unclosed = await m.leave(Leaving.CLOSE);
+    assert.strictEqual(unclosed.failure.code, 'records/key_lost');
+    assert.strictEqual(unclosed.keysGone, true);
+    const alone = await m.leave(Leaving.LEAVE);
+    assert.strictEqual(alone.failure.code, 'group/root_leaves');
+    assert.strictEqual(alone.keysGone, false);
+    assert.strictEqual(m.running, true);
+    const left = await m.leave(Leaving.WITHOUT_CLOSING);
+    assert.strictEqual(left.failure, undefined);
+    assert.strictEqual(left.closed, false);
+    assert.strictEqual(m.running, false);
+    const keyed = await opened('root');
+    const refused = await keyed.leave(Leaving.WITHOUT_CLOSING);
+    assert.strictEqual(refused.failure.code, 'group/root_leaves');
+    assert.strictEqual(refused.keysGone, false);
+    assert.strictEqual(keyed.running, true);
+  });
+
   it('a member leaves alone', async () => {
     const m = await opened('member');
-    const left = await m.leave(false);
+    const left = await m.leave(Leaving.LEAVE);
     assert.strictEqual(left.failure, undefined);
     assert.deepStrictEqual(left.others, []);
     assert.strictEqual(m.running, false);
@@ -317,7 +344,6 @@ describe('the phone in the fake group', () => {
     await m.stop();
     const r = await m.req({ engineStatus: {} }, 'status');
     assert.strictEqual(r.failure.message, 'error_not_running');
-    assert.strictEqual((await m.setGroupKey(new Uint8Array(0))).message, 'error_not_running');
     m.setForeground(true);
     m.setForeground(false);
   });
@@ -327,11 +353,11 @@ const id = (h) => Buffer.from(h, 'hex');
 const done = () => ({ done: {} });
 
 describe('the phone on a scripted engine', () => {
-  it('reads the group: removal, offers, notices, mutes and why', async () => {
-    let listed = [
+  it('reads the group: offers, notices, mutes and why', async () => {
+    const listed = [
       { id: id(ME), name: 'Phone', self: true, online: true, kind: V1.DeviceKind.PHONE },
       { id: id(MAC), name: 'Mac', displayName: 'Desk', online: true, standing: { muted: true }, hubRank: 1, key: V1.KeyLevel.KEY_PROVEN },
-      { id: id(OFFICE), name: '', online: true, offersAdmin: true, kind: V1.DeviceKind.WATCH, key: V1.KeyLevel.KEY_FILES },
+      { id: id(OFFICE), name: '', online: true, actions: ['make_admin'], kind: V1.DeviceKind.WATCH, key: V1.KeyLevel.KEY_FILES },
     ];
     const { m } = onScript({
       engineStatus: () => ({ engineStatus: { device: { id: id(ME) }, group: 'g', standing: { muted: true, mutedUntilMs: 9 } } }),
@@ -358,7 +384,7 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(m.mutedUntil, 9);
     assert.deepStrictEqual(m.peers, ['Desk', '03030303']);
     assert.deepStrictEqual(m.mutedPeers, [MAC]);
-    assert.deepStrictEqual(m.offersAdmin, [OFFICE]);
+    assert.deepStrictEqual(m.devices[2].may, ['make_admin']);
     assert.strictEqual(m.devices[1].name, 'Desk');
     assert.strictEqual(m.devices[1].hub, true);
     assert.strictEqual(m.devices[1].keys, 'proven');
@@ -371,18 +397,31 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(m.view.custom, true);
     assert.strictEqual(m.view.tiles[1].collection.name, 'Home');
     assert.deepStrictEqual(m.view.tiles[1].collection.devices.map((d) => d.name), ['', '']);
-    assert.strictEqual(m.removed, false);
     assert.strictEqual(changed, 1);
     // The same list again changes nothing.
     await m.pollDevices();
     assert.strictEqual(changed, 1);
-    // A list without this phone: removed, and two reads in a row make the leave due.
-    listed = listed.slice(1);
-    await m.pollDevices();
-    assert.strictEqual(m.removed, true);
-    assert.strictEqual(m.leaveDue, false);
-    await m.pollDevices();
-    assert.strictEqual(m.leaveDue, true);
+  });
+
+  it('says why its group is over once the engine erased it, never for a leave of its own', async () => {
+    let status = { group: 'g' };
+    const { m, e } = onScript({ engineStatus: () => ({ engineStatus: status }) });
+    const gone = async () => {
+      const asked = e.calls.length;
+      m.event(V1.Event.create({ groupChanged: {} }));
+      await until(() => e.calls.length > asked);
+      await new Promise((r) => later(r, 5));
+      return m.over;
+    };
+    // An event of the group before: the engine has a group now.
+    assert.strictEqual(await gone(), '');
+    // Left by itself: no group, and no reason but that.
+    status = { group: '' };
+    assert.strictEqual(await gone(), '');
+    status = { group: '', why: [{ code: 'group_closed' }] };
+    assert.strictEqual(await gone(), 'group_closed');
+    status = { group: '', why: [{ code: 'removed' }] };
+    assert.strictEqual(await gone(), 'removed');
   });
 
   it('keeps what it read when a read fails', async () => {
@@ -419,33 +458,8 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(reads, 2);
   });
 
-  it('hands the group key by role, and a new one when the root took it back', async () => {
-    const offers = [];
-    let answer = refused('admin/taken_back');
-    const { m, e } = onScript({
-      hostGroupKey: (r) => { offers.push(r.offer); const a = answer; answer = done(); return a; },
-    }, { role: 'member' });
-    await m.handGroupKey();
-    // The first offer was refused as taken back: a second with a new key.
-    assert.deepStrictEqual(offers, [true, true]);
-    assert.strictEqual(e.keysSet.length, 2);
-    // Locked and other refusals only log.
-    answer = refused('admin/locked');
-    await m.handGroupKey();
-    answer = refused('admin/not_offered');
-    await m.handGroupKey();
-    // In no role: no key at all.
-    m.role = '';
-    await m.handGroupKey();
-    assert.strictEqual(e.keysSet.at(-1)[1].length, 0);
-    // The root hands its key and offers nothing.
-    m.role = 'root';
-    await m.handGroupKey();
-    assert.strictEqual(offers.at(-1), false);
-  });
-
-  it('a role that changes hands the key again and tells the pages', async () => {
-    const { m, e } = onScript({ hostGroupKey: () => done() }, { role: 'member' });
+  it('a role that changes tells the pages', async () => {
+    const { m } = onScript({}, { role: 'member' });
     let group = 0;
     m.onGroup = () => group++;
     m.readSnapshot({ role: V1.EngineHelloResult.Role.ROOT });
@@ -456,8 +470,6 @@ describe('the phone on a scripted engine', () => {
     m.readSnapshot({ role: V1.EngineHelloResult.Role.ROOT, copyTtlMs: 0 });
     assert.strictEqual(m.ttlMs, 300000);
     assert.strictEqual(group, 1);
-    await new Promise((r) => later(r, 5));
-    assert.ok(e.calls.includes('hostGroupKey'));
   });
 
   it('the engine hears whether the app is on the screen, in a group only', async () => {
@@ -510,7 +522,6 @@ describe('the phone on a scripted engine', () => {
     const { m } = onScript({
       engineStatus: () => ({ engineStatus: { group: 'g' } }),
       awayStatus: () => ({ away: {} }),
-      hostGroupKey: () => done(),
     });
     m.running = false;
     let group = 0;
@@ -855,10 +866,6 @@ describe('the phone on a scripted engine', () => {
     assert.deepStrictEqual(Buffer.from(asked[0].out.device).toString('hex'), MAC);
   });
 
-  it('a group key the engine refuses is said', async () => {
-    const { m } = onScript({ hostGroupKey: () => refused('host/key') });
-    assert.strictEqual((await m.setGroupKey(new Uint8Array([1]), true)).code, 'host/key');
-  });
 });
 
 describe('the model\'s pieces', () => {

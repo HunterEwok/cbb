@@ -88,13 +88,12 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     set {kind = .changeRoot(newValue)}
   }
 
-  public var watchSign: Cbb_Api_V1_ProcessOpen.WatchSign {
-    get {
-      if case .watchSign(let v)? = kind {return v}
-      return Cbb_Api_V1_ProcessOpen.WatchSign()
-    }
-    set {kind = .watchSign(newValue)}
-  }
+  /// The process of the same kind whose place this one takes: the person
+  /// typed or scanned the code of the other device while this one showed its
+  /// own, or tries again. Who has its ID may do that, so nobody confirms it
+  /// again on a computer. What is no code is a state here (failed, retry), not
+  /// an error of the call. Only for an add_device or join that goes on (process/unknown).
+  public var replaces: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -105,12 +104,15 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     case admitRequest(Cbb_Api_V1_ProcessOpen.AdmitRequest)
     case createGroup(Cbb_Api_V1_ProcessOpen.CreateGroup)
     case changeRoot(Cbb_Api_V1_ProcessOpen.ChangeRoot)
-    case watchSign(Cbb_Api_V1_ProcessOpen.WatchSign)
 
   }
 
-  /// Add a device on the local network (the main device; with core 0.6 also an admin).
-  /// The device joins as a plain member; the root makes it an admin later.
+  /// Add a device on the local network (the main device alone). The device
+  /// joins as a plain member; the main device makes it an admin later. With
+  /// the code or the digits of the new device this one looks for it
+  /// (connecting); with neither it shows a code of its own (show_code).
+  /// confirm asks about the device that came. done: it is in the group and
+  /// has all it needs.
   public nonisolated struct AddDevice: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -119,15 +121,17 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     /// 0 for the default (5 minutes); at most an hour.
     public var expiresS: UInt32 = 0
 
-    /// This device's home addresses without a port, best first, which the
-    /// QR code names with the member port's: a phone's app knows them, and
-    /// opens the port first (host.listen).
+    /// The addresses of this device for its QR code, without a port, best
+    /// first, where the app looks for the devices itself
+    /// (EngineConfig.no_mdns) and opened the port (host.listen).
     public var addrs: [String] = []
 
     /// The code a joining device shows, which this device scanned
-    /// (cbb://joiner?…, D-154): the window takes that device's key alone,
-    /// and show_code then carries no code of its own.
+    /// (cbb://joiner?…).
     public var joiner: String = String()
+
+    /// The digits a joining device shows, as the person typed them.
+    public var digits: String = String()
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -142,6 +146,7 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
 
     public var code: Cbb_Api_V1_ProcessOpen.Join.OneOf_Code? = nil
 
+    /// The code that the main device shows (cbb://pair?…).
     public var qr: String {
       get {
         if case .qr(let v)? = code {return v}
@@ -150,6 +155,8 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
       set {code = .qr(newValue)}
     }
 
+    /// Refused (join/host_digits): the digits are those of the new device,
+    /// and a person types them on the main device.
     public var digits: String {
       get {
         if case .digits(let v)? = code {return v}
@@ -166,11 +173,8 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
       set {code = .invite(newValue)}
     }
 
-    /// Show this device's own code (D-154): show_code carries it in qr
-    /// with its modules, for a device with a camera to scan; the device
-    /// then dials the window that one opens for it. A host that browses
-    /// itself (EngineConfig.no_mdns) finds that window, whose ID
-    /// show_code.announce.window names, and answers with found.
+    /// Show this device's own code and digits (show_code), for the main
+    /// device to scan or for a person to type there.
     public var ownCode: Cbb_Api_V1_ProcessOpen.Join.OwnCode {
       get {
         if case .ownCode(let v)? = code {return v}
@@ -187,14 +191,14 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public nonisolated enum OneOf_Code: Equatable, Sendable {
+      /// The code that the main device shows (cbb://pair?…).
       case qr(String)
+      /// Refused (join/host_digits): the digits are those of the new device,
+      /// and a person types them on the main device.
       case digits(String)
       case invite(String)
-      /// Show this device's own code (D-154): show_code carries it in qr
-      /// with its modules, for a device with a camera to scan; the device
-      /// then dials the window that one opens for it. A host that browses
-      /// itself (EngineConfig.no_mdns) finds that window, whose ID
-      /// show_code.announce.window names, and answers with found.
+      /// Show this device's own code and digits (show_code), for the main
+      /// device to scan or for a person to type there.
       case ownCode(Cbb_Api_V1_ProcessOpen.Join.OwnCode)
 
     }
@@ -242,9 +246,10 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     public init() {}
   }
 
-  /// Create a group with this device as the main device. The group runs
-  /// from the start; the process ends once the person kept the recovery
-  /// sheet (saved, a YubiKey, or skip).
+  /// Create a group with this device as the main device. The group stays
+  /// and runs once the person kept the recovery sheet (saved, a YubiKey)
+  /// or goes on without it (skip); before that a closed process leaves no
+  /// group.
   public nonisolated struct CreateGroup: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -258,9 +263,8 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
   }
 
   /// Make this device the main device with the recovery key. On a device
-  /// in no group it restores the group: the app gives the key of the main
-  /// device first (host.group_key), answers need_key with the sheet, and
-  /// the engine takes the group from a device of it on the local network (connecting,
+  /// in no group it restores the group: the app answers need_key with the
+  /// sheet, and the engine takes the group from a device of it on the local network (connecting,
   /// with browse); done when this device is the group's main device.
   public nonisolated struct ChangeRoot: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -268,97 +272,6 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     // methods supported on all messages.
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-    public init() {}
-  }
-
-  /// An admin operation signed on the wrist by a watch that is an admin of
-  /// the group (core 0.6 on a phone, the watch's phone): the engine makes
-  /// the record or the command, the state need_signature gives the message
-  /// the watch's key signs, and the answer signature carries the watch's
-  /// signature; done when the operation is.
-  public nonisolated struct WatchSign: Sendable {
-    // SwiftProtobuf.Message conformance is added in an extension below. See the
-    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-    // methods supported on all messages.
-
-    /// The watch's device ID.
-    public var watch: Data = Data()
-
-    /// The watch's key, the SEC1 point of 65 bytes: the admin key the
-    /// group's records name for the watch.
-    public var key: Data = Data()
-
-    public var op: Cbb_Api_V1_ProcessOpen.WatchSign.OneOf_Op? = nil
-
-    public var adminsMake: Cbb_Api_V1_AdminsMake {
-      get {
-        if case .adminsMake(let v)? = op {return v}
-        return Cbb_Api_V1_AdminsMake()
-      }
-      set {op = .adminsMake(newValue)}
-    }
-
-    public var adminsTake: Cbb_Api_V1_AdminsTake {
-      get {
-        if case .adminsTake(let v)? = op {return v}
-        return Cbb_Api_V1_AdminsTake()
-      }
-      set {op = .adminsTake(newValue)}
-    }
-
-    public var adminsFreeze: Cbb_Api_V1_AdminsFreeze {
-      get {
-        if case .adminsFreeze(let v)? = op {return v}
-        return Cbb_Api_V1_AdminsFreeze()
-      }
-      set {op = .adminsFreeze(newValue)}
-    }
-
-    public var adminsThaw: Cbb_Api_V1_AdminsThaw {
-      get {
-        if case .adminsThaw(let v)? = op {return v}
-        return Cbb_Api_V1_AdminsThaw()
-      }
-      set {op = .adminsThaw(newValue)}
-    }
-
-    public var membersRemove: Cbb_Api_V1_MembersRemove {
-      get {
-        if case .membersRemove(let v)? = op {return v}
-        return Cbb_Api_V1_MembersRemove()
-      }
-      set {op = .membersRemove(newValue)}
-    }
-
-    public var awayServe: Cbb_Api_V1_AwayServe {
-      get {
-        if case .awayServe(let v)? = op {return v}
-        return Cbb_Api_V1_AwayServe()
-      }
-      set {op = .awayServe(newValue)}
-    }
-
-    public var commandSend: Cbb_Api_V1_CommandSend {
-      get {
-        if case .commandSend(let v)? = op {return v}
-        return Cbb_Api_V1_CommandSend()
-      }
-      set {op = .commandSend(newValue)}
-    }
-
-    public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-    public nonisolated enum OneOf_Op: Equatable, Sendable {
-      case adminsMake(Cbb_Api_V1_AdminsMake)
-      case adminsTake(Cbb_Api_V1_AdminsTake)
-      case adminsFreeze(Cbb_Api_V1_AdminsFreeze)
-      case adminsThaw(Cbb_Api_V1_AdminsThaw)
-      case membersRemove(Cbb_Api_V1_MembersRemove)
-      case awayServe(Cbb_Api_V1_AwayServe)
-      case commandSend(Cbb_Api_V1_CommandSend)
-
-    }
 
     public init() {}
   }
@@ -484,16 +397,6 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     set {answer = .leaveOut(newValue)}
   }
 
-  /// need_signature: the watch's signature of the message, ECDSA P-256
-  /// with SHA-256 in DER.
-  public var signature: Data {
-    get {
-      if case .signature(let v)? = answer {return v}
-      return Data()
-    }
-    set {answer = .signature(newValue)}
-  }
-
   /// show_code of a join by this device's own code, on a host that
   /// browses itself: the window it found.
   public var found: Cbb_Api_V1_ProcessAnswer.Found {
@@ -502,6 +405,15 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
       return Cbb_Api_V1_ProcessAnswer.Found()
     }
     set {answer = .found(newValue)}
+  }
+
+  /// show_code of a join: the person has this device show other digits.
+  public var digits: Bool {
+    get {
+      if case .digits(let v)? = answer {return v}
+      return false
+    }
+    set {answer = .digits(newValue)}
   }
 
   /// The version of the state the answer is to (ProcessState.version). A
@@ -530,12 +442,11 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     /// leave with the change once the key comes, replacing the earlier
     /// list.
     case leaveOut(Cbb_Api_V1_ProcessAnswer.LeaveOut)
-    /// need_signature: the watch's signature of the message, ECDSA P-256
-    /// with SHA-256 in DER.
-    case signature(Data)
     /// show_code of a join by this device's own code, on a host that
     /// browses itself: the window it found.
     case found(Cbb_Api_V1_ProcessAnswer.Found)
+    /// show_code of a join: the person has this device show other digits.
+    case digits(Bool)
 
   }
 
@@ -790,14 +701,6 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     set {state = .closed(newValue)}
   }
 
-  public var needSignature: Cbb_Api_V1_ProcessState.NeedSignature {
-    get {
-      if case .needSignature(let v)? = state {return v}
-      return Cbb_Api_V1_ProcessState.NeedSignature()
-    }
-    set {state = .needSignature(newValue)}
-  }
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_State: Equatable, Sendable {
@@ -814,7 +717,6 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     case done(Cbb_Api_V1_ProcessState.Done)
     case failed(Cbb_Api_V1_ProcessState.Failed)
     case closed(Cbb_Api_V1_ProcessState.Closed)
-    case needSignature(Cbb_Api_V1_ProcessState.NeedSignature)
 
   }
 
@@ -856,6 +758,18 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     /// Clears the value of `announce`. Subsequent reads from it will return its default value.
     public mutating func clearAnnounce() {self._announce = nil}
 
+    /// Of a join: why the digits are of no use, join/digits_wrong,
+    /// join/digits_late or join/digits_tried. The person has the device show
+    /// other ones (the answer digits); the QR code is still good.
+    public var digitsError: Cbb_Api_V1_Error {
+      get {_digitsError ?? Cbb_Api_V1_Error()}
+      set {_digitsError = newValue}
+    }
+    /// Returns true if `digitsError` has been explicitly set.
+    public var hasDigitsError: Bool {self._digitsError != nil}
+    /// Clears the value of `digitsError`. Subsequent reads from it will return its default value.
+    public mutating func clearDigitsError() {self._digitsError = nil}
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public nonisolated struct Announce: Sendable {
@@ -877,6 +791,7 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     public init() {}
 
     fileprivate var _announce: Cbb_Api_V1_ProcessState.ShowCode.Announce? = nil
+    fileprivate var _digitsError: Cbb_Api_V1_Error? = nil
   }
 
   public nonisolated struct Connecting: Sendable {
@@ -949,7 +864,8 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     fileprivate var _acceptedBy: Cbb_Api_V1_DeviceRef? = nil
   }
 
-  /// Core cpb: the request went to the main device.
+  /// Of a join: the main device knows this one, and the person there decides
+  /// about it.
   public nonisolated struct SentToRoot: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -997,25 +913,6 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
     // methods supported on all messages.
-
-    public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-    public init() {}
-  }
-
-  /// A watch signs the message on the wrist (process.open watch_sign): the
-  /// phone hands it to the watch, which shows what it says before it
-  /// signs, and gives back the signature as the answer.
-  public nonisolated struct NeedSignature: Sendable {
-    // SwiftProtobuf.Message conformance is added in an extension below. See the
-    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-    // methods supported on all messages.
-
-    /// The watch's device ID.
-    public var watch: Data = Data()
-
-    /// The signed message: the label, a zero byte and the body.
-    public var message: Data = Data()
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1154,7 +1051,7 @@ fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
 nonisolated extension Cbb_Api_V1_ProcessOpen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProcessOpen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}add_device\0\u{1}join\0\u{1}invite\0\u{3}admit_request\0\u{3}create_group\0\u{3}change_root\0\u{3}watch_sign\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}add_device\0\u{1}join\0\u{1}invite\0\u{3}admit_request\0\u{3}create_group\0\u{3}change_root\0\u{2}\u{2}replaces\0\u{b}watch_sign\0\u{c}\u{7}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1240,19 +1137,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen: SwiftProtobuf.Message, SwiftProtob
           self.kind = .changeRoot(v)
         }
       }()
-      case 7: try {
-        var v: Cbb_Api_V1_ProcessOpen.WatchSign?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .watchSign(let m) = current {v = m; self.kind = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .watchSign(v)
-        }
-      }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.replaces) }()
       default: break
       }
     }
@@ -1288,17 +1173,17 @@ nonisolated extension Cbb_Api_V1_ProcessOpen: SwiftProtobuf.Message, SwiftProtob
       guard case .changeRoot(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     }()
-    case .watchSign?: try {
-      guard case .watchSign(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    }()
     case nil: break
+    }
+    if !self.replaces.isEmpty {
+      try visitor.visitSingularStringField(value: self.replaces, fieldNumber: 8)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessOpen, rhs: Cbb_Api_V1_ProcessOpen) -> Bool {
     if lhs.kind != rhs.kind {return false}
+    if lhs.replaces != rhs.replaces {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1306,7 +1191,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".AddDevice"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}addrs\0\u{2}\u{2}joiner\0\u{b}admin\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}addrs\0\u{2}\u{2}joiner\0\u{1}digits\0\u{b}admin\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1317,6 +1202,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
       case 1: try { try decoder.decodeSingularUInt32Field(value: &self.expiresS) }()
       case 2: try { try decoder.decodeRepeatedStringField(value: &self.addrs) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.joiner) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.digits) }()
       default: break
       }
     }
@@ -1332,6 +1218,9 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
     if !self.joiner.isEmpty {
       try visitor.visitSingularStringField(value: self.joiner, fieldNumber: 4)
     }
+    if !self.digits.isEmpty {
+      try visitor.visitSingularStringField(value: self.digits, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1339,6 +1228,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
     if lhs.expiresS != rhs.expiresS {return false}
     if lhs.addrs != rhs.addrs {return false}
     if lhs.joiner != rhs.joiner {return false}
+    if lhs.digits != rhs.digits {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1572,168 +1462,6 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.ChangeRoot: SwiftProtobuf.Message, 
   }
 }
 
-nonisolated extension Cbb_Api_V1_ProcessOpen.WatchSign: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".WatchSign"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}watch\0\u{3}admins_make\0\u{3}admins_take\0\u{3}admins_freeze\0\u{3}admins_thaw\0\u{3}members_remove\0\u{3}away_serve\0\u{3}command_send\0\u{1}key\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.watch) }()
-      case 2: try {
-        var v: Cbb_Api_V1_AdminsMake?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .adminsMake(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .adminsMake(v)
-        }
-      }()
-      case 3: try {
-        var v: Cbb_Api_V1_AdminsTake?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .adminsTake(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .adminsTake(v)
-        }
-      }()
-      case 4: try {
-        var v: Cbb_Api_V1_AdminsFreeze?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .adminsFreeze(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .adminsFreeze(v)
-        }
-      }()
-      case 5: try {
-        var v: Cbb_Api_V1_AdminsThaw?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .adminsThaw(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .adminsThaw(v)
-        }
-      }()
-      case 6: try {
-        var v: Cbb_Api_V1_MembersRemove?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .membersRemove(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .membersRemove(v)
-        }
-      }()
-      case 7: try {
-        var v: Cbb_Api_V1_AwayServe?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .awayServe(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .awayServe(v)
-        }
-      }()
-      case 8: try {
-        var v: Cbb_Api_V1_CommandSend?
-        var hadOneofValue = false
-        if let current = self.op {
-          hadOneofValue = true
-          if case .commandSend(let m) = current {v = m; self.op = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.op = .commandSend(v)
-        }
-      }()
-      case 9: try { try decoder.decodeSingularBytesField(value: &self.key) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.watch.isEmpty {
-      try visitor.visitSingularBytesField(value: self.watch, fieldNumber: 1)
-    }
-    switch self.op {
-    case .adminsMake?: try {
-      guard case .adminsMake(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    }()
-    case .adminsTake?: try {
-      guard case .adminsTake(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    }()
-    case .adminsFreeze?: try {
-      guard case .adminsFreeze(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    }()
-    case .adminsThaw?: try {
-      guard case .adminsThaw(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-    }()
-    case .membersRemove?: try {
-      guard case .membersRemove(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-    }()
-    case .awayServe?: try {
-      guard case .awayServe(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    }()
-    case .commandSend?: try {
-      guard case .commandSend(let v)? = self.op else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-    }()
-    case nil: break
-    }
-    if !self.key.isEmpty {
-      try visitor.visitSingularBytesField(value: self.key, fieldNumber: 9)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_ProcessOpen.WatchSign, rhs: Cbb_Api_V1_ProcessOpen.WatchSign) -> Bool {
-    if lhs.watch != rhs.watch {return false}
-    if lhs.key != rhs.key {return false}
-    if lhs.op != rhs.op {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 nonisolated extension Cbb_Api_V1_ProcessOpenResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProcessOpenResult"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}state\0")
@@ -1824,7 +1552,7 @@ nonisolated extension Cbb_Api_V1_ProcessReadInviteResult: SwiftProtobuf.Message,
 
 nonisolated extension Cbb_Api_V1_ProcessAnswer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProcessAnswer"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}confirm\0\u{1}saved\0\u{1}sheet\0\u{1}card\0\u{1}skip\0\u{3}leave_out\0\u{1}version\0\u{1}signature\0\u{1}found\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}confirm\0\u{1}saved\0\u{1}sheet\0\u{1}card\0\u{1}skip\0\u{3}leave_out\0\u{1}version\0\u{2}\u{2}found\0\u{1}digits\0\u{b}signature\0\u{c}\u{9}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1897,14 +1625,6 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer: SwiftProtobuf.Message, SwiftProt
         }
       }()
       case 8: try { try decoder.decodeSingularUInt64Field(value: &self.version) }()
-      case 9: try {
-        var v: Data?
-        try decoder.decodeSingularBytesField(value: &v)
-        if let v = v {
-          if self.answer != nil {try decoder.handleConflictingOneOf()}
-          self.answer = .signature(v)
-        }
-      }()
       case 10: try {
         var v: Cbb_Api_V1_ProcessAnswer.Found?
         var hadOneofValue = false
@@ -1916,6 +1636,14 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer: SwiftProtobuf.Message, SwiftProt
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.answer = .found(v)
+        }
+      }()
+      case 11: try {
+        var v: Bool?
+        try decoder.decodeSingularBoolField(value: &v)
+        if let v = v {
+          if self.answer != nil {try decoder.handleConflictingOneOf()}
+          self.answer = .digits(v)
         }
       }()
       default: break
@@ -1962,13 +1690,13 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer: SwiftProtobuf.Message, SwiftProt
       try visitor.visitSingularUInt64Field(value: self.version, fieldNumber: 8)
     }
     switch self.answer {
-    case .signature?: try {
-      guard case .signature(let v)? = self.answer else { preconditionFailure() }
-      try visitor.visitSingularBytesField(value: v, fieldNumber: 9)
-    }()
     case .found?: try {
       guard case .found(let v)? = self.answer else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .digits?: try {
+      guard case .digits(let v)? = self.answer else { preconditionFailure() }
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 11)
     }()
     default: break
     }
@@ -2256,7 +1984,7 @@ nonisolated extension Cbb_Api_V1_ProcessCloseResult: SwiftProtobuf.Message, Swif
 
 nonisolated extension Cbb_Api_V1_ProcessState: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProcessState"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}version\0\u{1}starting\0\u{3}show_code\0\u{1}connecting\0\u{1}confirm\0\u{3}sent_to_root\0\u{3}show_fingerprint\0\u{3}show_recovery\0\u{3}need_key\0\u{3}touch_card\0\u{1}preview\0\u{1}done\0\u{1}failed\0\u{1}closed\0\u{3}need_signature\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}version\0\u{1}starting\0\u{3}show_code\0\u{1}connecting\0\u{1}confirm\0\u{3}sent_to_root\0\u{3}show_fingerprint\0\u{3}show_recovery\0\u{3}need_key\0\u{3}touch_card\0\u{1}preview\0\u{1}done\0\u{1}failed\0\u{1}closed\0\u{b}need_signature\0\u{c}\u{10}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2435,19 +2163,6 @@ nonisolated extension Cbb_Api_V1_ProcessState: SwiftProtobuf.Message, SwiftProto
           self.state = .closed(v)
         }
       }()
-      case 16: try {
-        var v: Cbb_Api_V1_ProcessState.NeedSignature?
-        var hadOneofValue = false
-        if let current = self.state {
-          hadOneofValue = true
-          if case .needSignature(let m) = current {v = m; self.state = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.state = .needSignature(v)
-        }
-      }()
       default: break
       }
     }
@@ -2517,10 +2232,6 @@ nonisolated extension Cbb_Api_V1_ProcessState: SwiftProtobuf.Message, SwiftProto
       guard case .closed(let v)? = self.state else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
     }()
-    case .needSignature?: try {
-      guard case .needSignature(let v)? = self.state else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
-    }()
     case nil: break
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -2556,7 +2267,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Starting: SwiftProtobuf.Message, S
 
 nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".ShowCode"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}qr\0\u{1}digits\0\u{1}invite\0\u{3}expires_ms\0\u{1}modules\0\u{1}announce\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}qr\0\u{1}digits\0\u{1}invite\0\u{3}expires_ms\0\u{1}modules\0\u{1}announce\0\u{3}digits_error\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2570,6 +2281,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, S
       case 4: try { try decoder.decodeSingularUInt64Field(value: &self.expiresMs) }()
       case 5: try { try decoder.decodeRepeatedStringField(value: &self.modules) }()
       case 6: try { try decoder.decodeSingularMessageField(value: &self._announce) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._digitsError) }()
       default: break
       }
     }
@@ -2598,6 +2310,9 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, S
     try { if let v = self._announce {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     } }()
+    try { if let v = self._digitsError {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2608,6 +2323,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, S
     if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.modules != rhs.modules {return false}
     if lhs._announce != rhs._announce {return false}
+    if lhs._digitsError != rhs._digitsError {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2885,41 +2601,6 @@ nonisolated extension Cbb_Api_V1_ProcessState.NeedKey: SwiftProtobuf.Message, Sw
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessState.NeedKey, rhs: Cbb_Api_V1_ProcessState.NeedKey) -> Bool {
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Cbb_Api_V1_ProcessState.NeedSignature: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".NeedSignature"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}watch\0\u{1}message\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.watch) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.message) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.watch.isEmpty {
-      try visitor.visitSingularBytesField(value: self.watch, fieldNumber: 1)
-    }
-    if !self.message.isEmpty {
-      try visitor.visitSingularBytesField(value: self.message, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_ProcessState.NeedSignature, rhs: Cbb_Api_V1_ProcessState.NeedSignature) -> Bool {
-    if lhs.watch != rhs.watch {return false}
-    if lhs.message != rhs.message {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

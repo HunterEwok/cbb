@@ -10,13 +10,14 @@ mod group;
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::away::Hub;
 use cbb_core::bus::error::{Error, Kind};
-use cbb_core::bus::group::{self as making, Came, Meet, Missing, Recovery};
-use cbb_core::bus::member::{About, Event, Met, Waiting};
+use cbb_core::bus::group::{self as making, Came, Missing, Recovery};
+use cbb_core::bus::member::{About, Event, Member, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::message::{Carries, MAX_TEXT};
 use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cbb_core::bus::settings::Settings;
 use cbb_core::bus::switch::Off;
+use cbb_core::bus::transport::{Address as Place, Path, SendError, To, Transport};
 use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::names::hash;
 use cpb::device::names::{KeyLocation, Role, StopReason};
@@ -47,7 +48,12 @@ fn two_members_and_the_host_start_and_a_copy_reaches_both_others() {
         assert!(standing.ready, "the host's certificate came to device {d}");
         assert_eq!(standing.boots, 1);
         assert_eq!(g.member(d).waiting(), None);
-        let devices = g.member(d).devices();
+        let mut devices = g.member(d).devices();
+        if d == HOST {
+            // The host knows of the one that is off as well.
+            let off = devices.pop().unwrap();
+            assert_eq!((off.peer.id, off.near, off.peer.heard), (g.ids[OUTSIDE], false, None));
+        }
         assert_eq!(devices.len(), 2);
         assert!(devices.iter().all(|d| d.near && d.peer.host == (d.peer.id == g.ids[HOST])));
         assert!(devices.iter().all(|d| d.about.as_ref() == Some(&g.about)), "each said what it is");
@@ -277,6 +283,26 @@ fn a_copy_made_without_a_path_goes_later_only_when_the_group_copied_nothing_new(
     g.settle();
     for d in [HOST, ONE, TWO] {
         assert_eq!(g.shown(d).as_deref(), Some("the group's"), "device {d}");
+    }
+}
+
+/// Nobody sends a copy to a device whose exchange is off, nor the mark of a
+/// secret, and it does not have to refuse one.
+#[test]
+fn a_device_whose_exchange_is_off_is_sent_no_copy() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let now = g.now;
+    g.member(ONE).turn(now, Some(Off::default())).unwrap();
+    g.pass(1_000);
+    g.net.hold();
+    for secret in [false, true] {
+        g.now += 1_000;
+        let _ = if secret { g.secret_copy(TWO, "a secret") } else { g.copy(TWO, "a text") };
+        let now = g.now;
+        g.member(TWO).drive(now).unwrap();
+        let sent = g.net.take_held();
+        assert!(sent.iter().any(|m| m.to == g.ids[HOST]), "secret: {secret}");
+        assert!(sent.iter().all(|m| m.to != g.ids[ONE]), "secret: {secret}");
     }
 }
 
@@ -615,25 +641,14 @@ fn the_memory_follows_the_devices_and_the_host_takes_more() {
 #[test]
 fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
     let mut g = Group::with(&[HOST, ONE]);
-    let (now, one) = (g.now, g.ids[ONE]);
+    let one = g.ids[ONE];
     let mut parts = g.parts(ONE);
     let mut owner = g.element();
     let kept = g.records[ONE].load().unwrap();
-    let recovery = Recovery([7; 32].into());
-    let mut errors = vec![
-        making::create(&mut parts, &mut owner, "phone").err(),
-        making::join(&mut parts, now, "phone", Meet::ShowDigits).err(),
-        making::move_here(&mut parts, &mut owner, b"copy", &recovery, &[one]).err(),
-    ];
+    let recovery = Recovery { seed: [7; 32].into(), mark: [7; 16] };
+    let mut errors = vec![making::move_here(&mut parts, &mut owner, b"copy", &recovery, &[one]).err()];
     let host = g.member(HOST);
-    errors.extend([
-        host.make_code(now, 300).err(),
-        host.take_code(now, 300, Came::Digits("12345678")).err(),
-        host.admit(&mut owner, one, "phone").err(),
-        host.remove(&mut owner, one).err(),
-        host.rename(&mut owner, one, "laptop").err(),
-        host.close(now).err(),
-    ]);
+    errors.extend([host.rename(&mut owner, one, "laptop").err()]);
     for e in errors {
         let e = e.expect("CBB cannot do it");
         assert_eq!((e.code().as_str(), e.kind()), ("bus/not_built", Kind::Refused));
@@ -647,6 +662,22 @@ fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
     g.copy(ONE, "still in the group");
     g.settle();
     assert_eq!(g.shown(HOST).as_deref(), Some("still in the group"));
+}
+
+/// Any other device than the host lets nobody in, and says so.
+#[test]
+fn only_the_host_lets_a_device_in() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let (now, two, owner) = (g.now, g.ids[TWO], Box::new(g.element()));
+    let one = g.member(ONE);
+    let errors = [
+        one.make_code(now, 300, Vec::new()).err(),
+        one.take_code(now, 300, Came::Digits("12345678")).err(),
+        one.admit(now, owner, two, "phone").err(),
+    ];
+    for e in errors {
+        assert_eq!(e.expect("it is not the host").code(), "rights/not_root");
+    }
 }
 
 #[test]
@@ -1022,6 +1053,60 @@ fn a_lost_message_of_the_bus_goes_again() {
             assert_eq!(g.shown(d).as_deref(), Some("after the loss"), "{lost} lost, device {d}");
         }
     }
+}
+
+/// A network none of whose paths is proven: nobody knows yet whether the end
+/// is the device or somebody who repeats what it once said. So it looks while
+/// two devices have a second connection that brings what the first one did.
+struct Unproven {
+    net: Box<dyn Transport>,
+    known: Vec<Place>,
+}
+
+impl Transport for Unproven {
+    fn send(&mut self, to: To, message: &[u8]) -> Result<(), SendError> {
+        self.net.send(to, message)
+    }
+
+    fn receive(&mut self) -> Option<(Place, Vec<u8>)> {
+        self.net.receive()
+    }
+
+    fn reached(&self) -> Vec<Path> {
+        self.net.reached().into_iter().map(|p| Path { proven: false, ..p }).collect()
+    }
+
+    fn asks(&self, _: &Place) -> bool {
+        true
+    }
+
+    fn whose(&mut self, from: &Place, _: DeviceId, _: bool) -> bool {
+        let new = !self.known.contains(from);
+        if new {
+            self.known.push(*from);
+        }
+        new
+    }
+}
+
+/// Each of two devices says again what it said when it learns whose an
+/// unproven path is. They do it once, not at every message of the other.
+#[test]
+fn devices_on_unproven_paths_come_to_rest() {
+    let mut g = Group::new();
+    for d in [HOST, ONE, TWO] {
+        let mut parts = g.parts(d);
+        parts.transport = Box::new(Unproven { net: parts.transport, known: Vec::new() });
+        let memory = Box::leak(Box::new(parts.memory(Room::group(4)).unwrap()));
+        g.members[d] = Some(Member::start(g.time(d), memory, parts, g.about.clone(), g.times).unwrap());
+    }
+    g.settle();
+    g.copy(ONE, "x");
+    g.settle();
+    assert_eq!([HOST, TWO].map(|d| g.shown(d).unwrap()), ["x", "x"]);
+    let sent = g.net.sent();
+    g.pass(600_000);
+    assert_eq!(g.net.sent(), sent, "{}", g.log(ONE));
 }
 
 /// Loss, separations, starts and copies in any order: nothing breaks, the

@@ -217,7 +217,7 @@ final class WatchLink: NSObject {
 extension WatchLink {
     /// What the phone does to a device for its watch (D-145): what its
     /// card offers, of WatchState.nearActions, while the watch keeps the
-    /// password of its root or admin key; never to itself or to a watch,
+    /// password of its group key; never to itself or to a watch,
     /// which the phone's own card handles with the watch's link.
     static func nearCan(_ d: AppModel.Computer, _ model: AppModel) -> [String]? {
         guard model.group.watchActsNear, !d.isSelf, d.role != "watch" else { return nil }
@@ -275,18 +275,18 @@ extension WatchLink {
         }
     }
 
-    /// Opens a window for the watch with the phone's own key (D-155), as
+    /// Adds a device for the watch with the phone's own key (D-155), as
     /// near opens the key for an action: the person confirmed it on the
     /// wrist and the password the watch sent opens the key in place of Face
-    /// ID. The answer is the window's code once it is open; the window stays
-    /// open until a device joins, the watch closes it or its time is up, and
-    /// the end goes to the watch with windowEndKey.
+    /// ID. The answer is this phone's code once it shows; the watch then
+    /// hears who came (windowAskKey) and says whether to add it, and how it
+    /// ended (windowEndKey).
     func openWindow(_ data: Data) async -> [String: Any] {
         do {
             let ask = try JSONDecoder().decode(WatchState.Near.self, from: data)
             let model = AppModel.shared
             let seen = UInt64(UserDefaults.standard.string(forKey: Self.counterKey) ?? "") ?? 0
-            guard ask.counter > seen, ask.action == WatchState.addDevice, model.group.watchActsNear, model.isAdmin else {
+            guard ask.counter > seen, ask.action == WatchState.addDevice, model.group.watchActsNear, model.isRoot else {
                 return [WatchState.refusedKey: String(localized: "The iPhone cannot do that now.", bundle: .app)]
             }
             UserDefaults.standard.set(String(ask.counter), forKey: Self.counterKey)
@@ -298,23 +298,30 @@ extension WatchLink {
                         Task { @MainActor in WatchLink.shared.windowTask?.cancel() }
                     }
                     defer { UIApplication.shared.endBackgroundTask(task) }
-                    do {
-                        let name = try await LiveGroup.$watchPassword.withValue(ask.password) {
-                            try await model.group.openWindow(joiner: "") { qr, digits in
-                                if once.take() { c.resume(returning: WatchState.Window(qr: qr, digits: digits)) }
+                    let joined = await LiveGroup.$watchPassword.withValue(ask.password) {
+                        await model.join(Joining.add()) { j in
+                            switch j.step {
+                            case .shows:
+                                if once.take() { c.resume(returning: WatchState.Window(qr: j.qr)) }
+                            case let .asks(name):
+                                self.tell([WatchState.windowAskKey: name])
+                            case .failed, .over:
+                                // The watch gives no code: it asks again.
+                                let why = j.why ?? Engine.Failure(code: "process/closed", kind: .failed, message: "it ended")
+                                if once.take() {
+                                    c.resume(throwing: why)
+                                } else {
+                                    self.tell([WatchState.windowEndKey: "", WatchState.refusedKey: AppModel.describe(why)])
+                                }
+                                self.windowTask?.cancel()
+                            default: break
                             }
                         }
-                        log.info("\(name, privacy: .public) joined through the window the watch asked for")
-                        await model.refresh()
+                    }
+                    if once.take() { c.resume(throwing: CancellationError()) }
+                    if joined, case let .done(name) = model.joining.step {
                         self.update(model)
                         self.tell([WatchState.windowEndKey: name])
-                    } catch {
-                        if once.take() {
-                            c.resume(throwing: error)
-                        } else if !(error is CancellationError) {
-                            log.error("watch's window ended: \(String(reflecting: error), privacy: .public)")
-                            self.tell([WatchState.windowEndKey: "", WatchState.refusedKey: AppModel.describe(error)])
-                        }
                     }
                 }
             }
@@ -372,7 +379,7 @@ extension WatchLink {
     }
 
     /// Hands the watch, whose app must be open, the password of the phone's
-    /// root or admin key after Face ID, or asks it to forget it (D-145).
+    /// group key after Face ID, or asks it to forget it (D-145).
     func handPassword(_ on: Bool, _ model: AppModel) async throws {
         if on {
             guard let group = model.group.groupID else { throw Failure.refused("") }
@@ -500,6 +507,13 @@ extension WatchLink: WCSessionDelegate {
         }
         if let d = message[WatchState.leaveKey] as? Data {
             Task { @MainActor in reply(await self.leave(d)) }
+            return
+        }
+        if message[WatchState.windowYesKey] != nil {
+            Task { @MainActor in
+                if self.windowTask != nil { AppModel.shared.joiningRun?.answer(true) }
+                reply([:])
+            }
             return
         }
         if message[WatchState.closeWindowKey] != nil {

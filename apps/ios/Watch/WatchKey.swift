@@ -78,7 +78,7 @@ enum WatchKey {
         UserDefaults.standard.removeObject(forKey: admissionKey)
     }
 
-    /// The password of the phone's root or admin key (D-145), which the
+    /// The password of the phone's group key (D-145), which the
     /// phone handed the watch: kept while the watch is unlocked, on this
     /// watch only, with the group it is for.
     private static let passwordAccount = "phone-key-password", passwordGroupKey = "watchPasswordGroup"

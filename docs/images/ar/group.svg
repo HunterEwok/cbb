@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Drawn by tools/diagrams/diagrams.py; edit it there. -->
-<svg xmlns="http://www.w3.org/2000/svg" lang="ar" width="720" height="300" viewBox="0 0 720 300" role="img" aria-label="يضيف الهاتف كل حاسوب برمز من ستة أرقام؛ ثم تتشارك الحواسيب حافظة واحدة">
-<title>يضيف الهاتف كل حاسوب برمز من ستة أرقام؛ ثم تتشارك الحواسيب حافظة واحدة</title>
+<svg xmlns="http://www.w3.org/2000/svg" lang="ar" width="720" height="300" viewBox="0 0 720 300" role="img" aria-label="يضيف الهاتف كل حاسوب برمز QR؛ ثم تتشارك الحواسيب حافظة واحدة">
+<title>يضيف الهاتف كل حاسوب برمز QR؛ ثم تتشارك الحواسيب حافظة واحدة</title>
 <style>
   .bg { fill: none; }
   .zone { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1; }
@@ -62,12 +62,12 @@
 <path class="a-home" d="M635.0,230 L643.0,234.4 L643.0,225.6z"/>
 <path class="a-home" d="M635.0,50 L643.0,54.4 L643.0,45.6z"/>
 <text class="note" x="360" y="288" text-anchor="middle" direction="rtl">يتزامن كل جهاز مباشرةً مع كل جهاز آخر، عبر الشبكة المحلية.</text>
-<rect class="lbl-bg" x="310.4" y="39.0" width="125.9" height="22" rx="11.0"/>
-<text class="lbl pair" x="373.4" y="54.0" text-anchor="middle" direction="rtl">رمز من ستة أرقام</text>
-<rect class="lbl-bg" x="310.4" y="129.0" width="125.9" height="22" rx="11.0"/>
-<text class="lbl pair" x="373.4" y="144.0" text-anchor="middle" direction="rtl">رمز من ستة أرقام</text>
-<rect class="lbl-bg" x="310.4" y="219.0" width="125.9" height="22" rx="11.0"/>
-<text class="lbl pair" x="373.4" y="234.0" text-anchor="middle" direction="rtl">رمز من ستة أرقام</text>
+<rect class="lbl-bg" x="345.4" y="39.0" width="55.9" height="22" rx="11.0"/>
+<text class="lbl pair" x="373.4" y="54.0" text-anchor="middle" direction="rtl">رمز QR</text>
+<rect class="lbl-bg" x="345.4" y="129.0" width="55.9" height="22" rx="11.0"/>
+<text class="lbl pair" x="373.4" y="144.0" text-anchor="middle" direction="rtl">رمز QR</text>
+<rect class="lbl-bg" x="345.4" y="219.0" width="55.9" height="22" rx="11.0"/>
+<text class="lbl pair" x="373.4" y="234.0" text-anchor="middle" direction="rtl">رمز QR</text>
 <rect class="lbl-bg" x="647.5" y="129.0" width="65.0" height="22" rx="11.0"/>
 <text class="lbl home" x="680" y="144.0" text-anchor="middle" direction="rtl">الحافظة</text>
 </svg>

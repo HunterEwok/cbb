@@ -19,7 +19,7 @@ window and menu icon over the background service running on that computer.
 | **iPhone and iPad** (iOS 17 or later) | Comes in version 0.7; until then, built from `apps/ios` with Xcode | Control Center switch requires iOS 18 or later |
 | **Apple Watch** (watchOS 10 or later) | Bundled with the iPhone app | Works through the paired iPhone |
 | **Wear OS** (Wear OS 3 or later) | `cbb-wear-X.Y.Z.apk` in each [GitHub release](https://github.com/HunterEwok/cbb/releases) (install with `adb install`) | Works through the paired Android phone (full build) |
-| **Aurora OS and Sailfish OS** | Built from `apps/silica` (signed RPMs for Aurora OS 5.1.5) | Stores admin keys in OP-TEE behind an app PIN on Aurora 5; file keys on Aurora 4 and Sailfish OS |
+| **Aurora OS and Sailfish OS** | Built from `apps/silica` (signed RPMs for Aurora OS 5.1.5) | Stores keys in OP-TEE (the main key behind an app PIN) on Aurora 5; file keys on Aurora 4 and Sailfish OS |
 | **HarmonyOS** (HarmonyOS 5 or later, phone, tablet, and watch) | Waits for AppGallery; until then, built from `apps/harmony` | Stores keys in HUKS; watch app works through the paired HarmonyOS phone |
 | **Mac app** (macOS 14 or later) | `cbb-X.Y.Z.pkg` in each [GitHub release](https://github.com/HunterEwok/cbb/releases) | Menu bar app installed together with the background service |
 | **Tray app for Linux and Windows** | Included in the Windows and Linux (x86-64, ARM64) release archives | Installed automatically with the service (requires GTK 4 and WebKitGTK 6.0 on Linux) |
@@ -38,21 +38,17 @@ When you open the app with no group configured, you have three choices:
   and asks you to confirm with your face, fingerprint, passcode, or (on Aurora OS) the app's own
   PIN. It then shows the group's **recovery key** once and offers **Write on a sheet**, **Write
   to YubiKey** (over NFC or USB-C where supported), or both. After you save it, the app opens
-  the **Add a device** pairing window; an iPhone opens **Home**, where **+** opens the
-  camera.
-- **Join a group:** On an iPhone, shows this phone's code for a phone of the group to scan with
-  **Add a device**; **Scan QR Code** scans the QR code an admin
-  computer shows, and you can type its six digits. On Android, HarmonyOS and Aurora OS, scans the
-  QR code shown by **Add a device** on an existing phone or admin computer on the local network,
-  or lets you type its six digits. A phone always joins as a
-  member; the main device can promote it to an admin afterward.
+  **Home**, where **+** adds a device.
+- **Join a group:** Opens the camera to scan the code that **Add a device** shows on the group's
+  main device. **Show QR Code** shows this phone's own QR code and eight digits instead, for the main
+  device to scan or type. A phone always joins as a member; the main device can promote it to an admin afterward.
 - **Join with an invitation:** Scans an invitation QR code, pastes its text, or opens an
   invitation file to join a group over the internet through the group's hub.
 
-To add a device from **Home** on the main device or an admin phone, tap **+** and choose
-**Add a device** (on an iPhone it opens the camera to scan the new device's code, and **Show QR
-Code** shows a QR code and six digits instead; on other phones it shows them for five minutes) or **Send an invitation** (for
-a device over the internet).
+To add a device from **Home** on the main device, tap **+** and choose **Add a device** or **Send an
+invitation** (for a device over the internet). **Add a device** opens the camera to scan the new
+device's code. You can also type the eight digits the new device shows, or let a new device with a
+camera scan this phone's code (**Show QR Code**). The app then asks about the new device by its name.
 
 ### Everyday syncing
 
@@ -152,7 +148,7 @@ If your phone is the main device or an admin, a device's page lets you:
   ([Quick actions](quick-actions.md)).
 - **Rename:** Change the device's name across the whole group.
 - **Make it an admin** (main device only): Let another phone or computer add and remove devices.
-  Macs with Apple silicon or a T2 chip keep admin keys in the Secure Enclave, and Linux and
+  Macs with Apple silicon or a T2 chip keep their keys in the Secure Enclave, and Linux and
   Windows PCs with a TPM keep them in the TPM. A computer that keeps its keys in a file is never
   an admin; it can still be a hub ([Keys and attestation](keys.md#admins-and-attestation)).
 - **Make it a hub:** Turn an admin computer into a hub for syncing over the internet (a phone is
@@ -161,16 +157,18 @@ If your phone is the main device or an admin, a device's page lets you:
   device unfreezes or removes it.
 - **Remove:** Remove a device from the group immediately.
 
-Every action that changes the group asks for your face, fingerprint, passcode, or (on Aurora OS)
-your admin PIN. On Aurora OS 5, the phone's secure element enforces the PIN, and seven wrong PINs
-lock the admin key permanently (the phone remains in the group as a member). On the main device,
-the app also asks to renew the group's server credentials for sync over the internet every 30 days.
+Every action that changes the group asks for your face, fingerprint, passcode, or (on an Aurora OS
+5 main device) your admin PIN. On Aurora OS 5, only the main device asks for the admin PIN; an
+admin phone that is not the main device does not. The phone's secure element enforces the PIN, and
+seven wrong PINs permanently lock the key storage behind it. The phone cannot change the group any
+more. Because the lock outlives leaving the group, the phone can be a main device again only after
+**CBB** is reinstalled. On the main device, the app also asks to renew the group's server
+credentials for sync over the internet every 30 days.
 
 ### A second phone and a lost phone
 
-- **Add a second phone:** Tap **Join a group** on the second phone, then tap **+** on your main
-  phone and scan the code the second phone shows (with an Android, HarmonyOS or Aurora OS main
-  phone, the second phone scans the main phone's code instead). The second phone joins as a member. Open it on **Home** on your
+- **Add a second phone:** On the second phone tap **Join a group**, then **Show QR Code**. On your
+  main phone tap **+**, choose **Add a device** and scan that code. The second phone joins as a member. Open it on **Home** on your
   main phone and tap **Make it an admin** so you have a second admin phone.
 - **If a phone is lost:** Remove it from **Home** on another admin phone. Your other devices stay
   in the group. If the lost phone was the **main device**, open **Settings > Move the group to
@@ -199,9 +197,10 @@ Basic settings appear first on the **Settings** screen:
 - **Recovery key** (on the main device), or on other phones **Move the group to this phone**
   under **Advanced settings**.
 - **Leave the group:** Deletes this phone's keys and group data while keeping your preferences. Devices of the group that are on drop this phone from their lists at once.
-  If this phone is the main device and other devices remain, it asks again and names them, then
-  removes them all and leaves. Devices that are on learn it at once; devices that are off keep
-  the group until you leave it on each one.
+  If this phone is the main device and other devices remain, the button is **Close the group**: it
+  names them, and the group ends for all of them. Devices that are on erase it at once, those that are
+  off when they next reach this phone. So this phone stays in the closed group; leave it there once
+  the others have all been on.
 - **About and error details:** Tap the **Version** row seven times to reveal **Show error
   details**, which displays the underlying cause beneath short error messages when reporting a
   problem. On Android (full release APK), **About** also includes update checks and automatic
@@ -229,8 +228,8 @@ as split-screen mode, it switches back to the phone layout.
 ### Android TV
 
 Installing the Android APK on Android TV, Google TV, or Fire OS gives a D-pad-navigable
-interface. A TV joins a group by typing the six-digit pairing code from an admin phone or
-computer and runs as a receive-only member.
+interface. A TV that joins a group shows a QR code and eight digits, which the group's main device
+scans or types, and runs as a receive-only member.
 
 ## Watches
 
@@ -251,8 +250,7 @@ admin or a hub, or take that back) ask your iPhone to do them; open CBB on the i
 so.
 
 To add an Apple Watch, open CBB on the watch and tap **Join a group**: it shows a code, which you
-scan on its own iPhone with **Add a device**. Once the watch approves your iPhone's actions, its
-**Add a device** shows a code and six digits for a new device, while your iPhone keeps them valid.
+scan on its own iPhone with **Add a device**.
 
 ## Desktop apps
 
@@ -269,8 +267,8 @@ Both desktop apps provide:
   the list.
 - **Onboarding and pairing:** When not in a group, offers **Create a group**, **Join a group**,
   **Join with an invitation**, and **Move the group to this computer** (using a recovery key).
-  When in a group as an admin, **+** opens a pairing window (QR code and six digits) or sends an
-  invitation.
+  On the group's main device, **+** adds a device by the eight digits it shows, or shows a QR
+  code for a phone to scan, or sends an invitation.
 - **Admin and hub controls:** Lets you rename, mute, freeze, remove, promote admins, configure
   the computer as a hub, and adjust group
   lifetimes and attestation. Actions that change the group ask for your administrator password or

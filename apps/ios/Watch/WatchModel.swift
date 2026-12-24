@@ -74,6 +74,7 @@ final class WatchModel: NSObject, ObservableObject {
         let engine = WatchEngine.shared
         let was = onOwn
         onOwn = engine.running
+        if admission != nil, WatchKey.admission == nil { admission = nil }
         if let app = engine.app, engine.running {
             var own = Self.own(app)
             (own.details, own.theme, own.dark) = (state.details, state.theme, state.dark)
@@ -231,6 +232,9 @@ final class WatchModel: NSObject, ObservableObject {
         } catch WatchEngine.Failure.refused(let why) {
             let name = state.devices.first { $0.id == device }?.name ?? ""
             actionNote = detailed(String(localized: "\(name) refused it."), ActionFailure.refused(why))
+        } catch WatchEngine.Failure.notReached {
+            actionNote = detailed(
+                String(localized: "The device is not connected. Try again when it shows as connected."), WatchEngine.Failure.notReached)
         } catch {
             log.error("action on the watch's own engine failed: \(String(reflecting: error), privacy: .public)")
             actionNote = detailed(String(localized: "The action was not approved. Keep the watch on your wrist, then try again."), error)
@@ -339,6 +343,8 @@ final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var opening = false
     @Published private(set) var windowNote: String?
     @Published private(set) var windowJoined = false
+    /// The device that came, until the person answers.
+    @Published private(set) var windowAsks: String?
     /// Whether the Add a device screen is still open: a window the phone
     /// opens after it closed is closed at once.
     private var windowWanted = false
@@ -376,10 +382,22 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
+    /// Lets the device that came into the group.
+    func letIn() {
+        guard windowAsks != nil else { return }
+        windowAsks = nil
+        opening = true
+        WCSession.default.sendMessage([WatchState.windowYesKey: true], replyHandler: nil) { e in
+            log.error("the yes did not reach the iPhone: \(String(reflecting: e), privacy: .public)")
+            Task { @MainActor in self.windowNote = self.detailed(String(localized: "The iPhone did not answer. Try again."), e) }
+        }
+    }
+
     /// Closes the window when the screen closes; the phone closes it too
     /// when its time is up.
     func closeWindow() {
         windowWanted = false
+        windowAsks = nil
         guard window != nil else { return }
         window = nil
         WCSession.default.sendMessage([WatchState.closeWindowKey: true], replyHandler: nil) { e in
@@ -440,8 +458,9 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// What the phone tells without asking: the end of the window.
     fileprivate func told(_ message: [String: Any]) {
+        if let name = message[WatchState.windowAskKey] as? String { windowAsks = name }
         guard let name = message[WatchState.windowEndKey] as? String else { return }
-        window = nil
+        (window, windowAsks, opening) = (nil, nil, false)
         if name.isEmpty {
             windowNote = message[WatchState.refusedKey] as? String ?? String(localized: "The iPhone did not do it. Try again.")
         } else {

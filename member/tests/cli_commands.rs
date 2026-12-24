@@ -967,23 +967,93 @@ fn copy() {
     );
 }
 
+/// The service while a group is made: `new` gives the recovery key and the
+/// code of the group, and what the person does with the key ends it.
+fn making() -> Handler {
+    group_then("", |s| {
+        let made = |h: Value| {
+            let (h, _) = done(h);
+            vec![(h, json!({"sheet": SHEET, "qr": "CBBR1XYZ"}).to_string().into_bytes())]
+        };
+        match (s.op(), s.h["name"].as_str()) {
+            ("new", _) => made(json!({"code": "c0de"})),
+            (_, Some("close")) => vec![done(json!({}))],
+            (_, Some("yubikey")) if s.payload != b"123456" => vec![(json!({"error": "wrong PIN"}), Vec::new())],
+            _ => vec![done(status(json!({"group": "g1"})))],
+        }
+    })
+}
+
+const SHEET: &str = "AAAA BBBB CCCC DDDD\nEEEE FFFF GGGG HHHH";
+
+/// What was done with the recovery key, and that it was about that group.
+fn answers(r: &Run) -> Vec<&str> {
+    let of = r.sent.iter().filter(|s| s.op() == "recovery_key");
+    of.inspect(|s| assert_eq!(s.h["code"], "c0de")).map(|s| s.h["name"].as_str().unwrap()).collect()
+}
+
 #[test]
 fn new_group() {
     let dir = tempdir("new");
-    let r = run_with(&dir, &["new"], "", group_then("g1", |_| vec![done(status(json!({"group": "g1"})))]), &[]);
-    want("new", &r, 0, "group g1", "");
-    assert!(ops(&r).contains(&"new"), "new sent {:?}", ops(&r));
-    // The recovery sheet shows, once, as the service gives it.
-    let sheet = json!({"sheet": "AAAA BBBB CCCC DDDD\nEEEE FFFF GGGG HHHH", "qr": "CBBR1XYZ"}).to_string();
-    let with_sheet = group_then("g1", move |_| {
-        let (h, _) = done(status(json!({"group": "g1", "key_level": "hardware"})));
-        vec![(h, sheet.clone().into_bytes())]
-    });
-    let r = run_with(&dir, &["new"], "", with_sheet, &[]);
-    want("new with its sheet", &r, 0, "EEEE FFFF GGGG HHHH", "");
-    assert!(r.stdout.contains("recovery key") && !r.stdout.contains("root key is a file"), "{:?}", r.stdout);
-    let r = run_in(&dir, &["new", "x"], "", json!({}), b"");
-    want("new with an argument", &r, 2, "", "");
+    // The group is there once the person kept the key, or does without it.
+    for (args, typed, code, out, did) in [
+        (&["new"][..], "y\n", 0, "group g1", &["saved"][..]),
+        (&["new"], "n\nyes\n", 0, "group g1", &["skip"]),
+        (&["new"], "n\nn\n", 1, "No group was made", &["close"]),
+        (&["new"], "", 1, "No group was made", &["close"]),
+        (&["new", "-yes"], "", 0, "group g1", &["saved"]),
+        (&["new", "-yubikey"], "123456\n", 0, "on the YubiKey", &["yubikey"]),
+        // The card did not take it: the sheet is there still.
+        (&["new", "-yubikey"], "000000\ny\n", 0, "group g1", &["yubikey", "saved"]),
+    ] {
+        let r = run_with(&dir, args, typed, making(), &[]);
+        want(&format!("{args:?} {typed:?}"), &r, code, out, "");
+        assert_eq!(answers(&r), did, "{args:?} {typed:?}");
+        let shown = r.stdout.contains("EEEE FFFF GGGG HHHH") && r.stdout.contains("recovery key");
+        assert_eq!(shown, did != ["yubikey"], "{:?}", r.stdout);
+        assert!(!r.stdout.contains("root key is a file"), "{:?}", r.stdout);
+    }
+    // A window shows the key itself.
+    let file = dir.join("code");
+    std::fs::write(&file, "what was in it before").unwrap();
+    let r = run_with(&dir, &["new", "-app", file.to_str().unwrap()], "", making(), &[]);
+    want("new for a window", &r, 0, "", "");
+    assert_eq!((std::fs::read_to_string(&file).unwrap().as_str(), answers(&r).len()), ("c0de", 0));
+    assert!(!r.stdout.contains("AAAA"), "{:?}", r.stdout);
+    // The window makes the file. cbb makes none, and follows no link: it runs
+    // as the administrator in a folder of everybody.
+    let (missing, link, aim) = (dir.join("missing"), dir.join("link"), dir.join("aim"));
+    std::os::unix::fs::symlink(&aim, &link).unwrap();
+    let there = dir.join("link to a file");
+    std::fs::write(dir.join("a file"), "mine").unwrap();
+    std::os::unix::fs::symlink(dir.join("a file"), &there).unwrap();
+    for (at, why) in [(&missing, "missing"), (&link, "regular file"), (&there, "regular file"), (&dir, "regular file")]
+    {
+        let r = run_with(&dir, &["new", "-app", at.to_str().unwrap()], "", making(), &[]);
+        want(&format!("new for a window at {at:?}"), &r, 1, "", why);
+        assert!(r.sent.is_empty(), "no group is begun: {:?}", r.sent);
+    }
+    assert!(!missing.exists() && !aim.exists());
+    assert_eq!(std::fs::read_to_string(dir.join("a file")).unwrap(), "mine");
+    // The disk takes nothing: the group that was begun goes.
+    let (full, got) = (dir.join("full"), Arc::new(Mutex::new(Vec::new())));
+    std::fs::create_dir(&full).unwrap();
+    let sock = full.join("control.sock");
+    for at in [&sock, &full.join("admin.sock")] {
+        serve(UnixListener::bind(at).unwrap(), making(), got.clone());
+    }
+    let mut full = Command::new("sh");
+    full.args(["-c", "trap '' XFSZ; ulimit -f 0; exec \"$0\" new -app \"$1\""]).arg(bin::cbb()).arg(&file);
+    let out = full.env("CBB_LANG", "en").env("CBB_SOCKET", &sock).env("CBB_STATE", dir.join("state")).output().unwrap();
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.code() == Some(1) && said.contains("cannot write"), "{said}");
+    let answers: Vec<String> =
+        got.lock().unwrap().iter().map(|s: &Sent| s.s("name").into()).filter(|n: &String| !n.is_empty()).collect();
+    assert_eq!(answers, ["close"]);
+    for args in [&["new", "x"][..], &["new", "-app"], &["new", "-yes", "-yubikey"], &["new", "-yes", "-app", "x"]] {
+        let r = run_in(&dir, args, "", json!({}), b"");
+        want(&format!("{args:?}"), &r, 2, "", "cbb new [-yes | -yubikey]");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -995,8 +1065,8 @@ fn status_lines() {
         (json!({"os": "macos"}), "Run cbb new here to start one"),
         (json!({"os": "windows", "device": "d1", "group": "g1"}), "Device d1 (Windows, full), group g1"),
         (
-            json!({"os": "macos", "device": "d2", "group": "g1", "removed": true}),
-            "This device was removed from the group",
+            json!({"os": "macos", "why": [{"code": "removed", "level": "stop"}]}),
+            "This device was removed from the group.\nNot in a group.",
         ),
         (json!({"os": "linux", "device": "d2", "group": "g1", "frozen": true}), "froze this computer's admin key"),
         (json!({"os": "linux", "group": "g1", "mode": "shared"}), "the group's copies come here."),
@@ -2611,8 +2681,8 @@ fn update_from_a_mirror_that_does_not_answer() {
 }
 
 /// cbb leave asks first and says what it deletes; a no, or no answer,
-/// changes nothing, and -force asks the service to remove the group's other
-/// devices as well.
+/// changes nothing. On the main device it asks whether to close the group for
+/// the others, and then the group is closed and the device still in it.
 #[test]
 fn leave() {
     let dir = tempdir("leave");
@@ -2620,7 +2690,7 @@ fn leave() {
     want("in no group", &r, 1, "", "this device is in no group");
     assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
     let r = run_in(&dir, &["leave", "-now"], "", json!({}), b"");
-    want("usage", &r, 2, "", "usage: cbb leave [-force] [-yes]");
+    want("usage", &r, 2, "", "usage: cbb leave [-close | -without-closing] [-yes]");
     let member = || in_group(json!({}));
     let r = run_in(&dir, &["leave"], "n\n", member(), b"");
     want("no", &r, 1, "Leave the group? [y/N] Nothing changed.", "");
@@ -2630,10 +2700,81 @@ fn leave() {
     assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
     let r = run_in(&dir, &["leave"], "y\n", member(), b"");
     want("yes", &r, 0, "Left the group: cbb pair joins one.", "");
-    assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("force")));
-    let r = run_in(&dir, &["leave", "-force", "-yes"], "", member(), b"");
-    want("with the other devices", &r, 0, "Left the group: cbb pair joins one.", "");
-    assert!(r.sent.iter().any(|s| s.op() == "leave" && s.b("force")));
+    assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("close")));
+
+    // The main device: the devices it names, and the answer that the group
+    // is closed. One flag closes it without the question.
+    let main = |closed: bool| {
+        let mut h = in_group(json!({}));
+        h["devices"] = json!([{"id": "a", "name": "desk", "self": true, "root": true}, {"id": "b", "name": "nas"}]);
+        if closed {
+            h["close"] = json!(true);
+        }
+        h
+    };
+    let r = run_in(&dir, &["leave"], "n\n", main(false), b"");
+    want("the main device, no", &r, 1, "ends for every device: nas.", "");
+    want("the main device, no", &r, 1, "Close the group? [y/N] Nothing changed.", "");
+    assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
+    for (args, input) in [(&["leave"][..], "y\n"), (&["leave", "-close"], "y\n"), (&["leave", "-close", "-yes"], "")] {
+        let r = run_in(&dir, args, input, main(true), b"");
+        want("closed", &r, 0, "The group is closed. Keep this device on", "");
+        assert!(r.sent.iter().any(|s| s.op() == "leave" && s.b("close")), "{args:?}");
+    }
+    let r = run_in(&dir, &["leave", "-yes"], "", main(false), b"");
+    assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("close")), "-yes alone never closes the group");
+
+    // In the closed group: who learns nothing more once it leaves.
+    let over = in_group(json!({"why": [{"code": "group_closed", "level": "stop"}]}));
+    let r = run_in(&dir, &["leave"], "y\n", over, b"");
+    want("a closed group", &r, 0, "learn it only from this device", "");
+    want("a closed group", &r, 0, "Left the group: cbb pair joins one.", "");
+    assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("close")));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A main device whose key for closing the group is gone: cbb leave says so,
+/// names the recovery key where somebody may have kept one, and asks whether
+/// to leave the group to the others.
+#[test]
+fn leave_without_closing() {
+    let dir = tempdir("leave-behind");
+    let service = |kept: bool| -> Handler {
+        let unsaved = json!([{"id": "n", "kind": "recovery_not_saved", "dismissable": true}]);
+        let mut h = in_group(json!({ "notices": if kept { json!([]) } else { unsaved } }));
+        h["devices"] = json!([{"id": "a", "name": "desk", "self": true, "root": true}, {"id": "b", "name": "nas"}]);
+        Arc::new(move |s: &Sent| {
+            let gone = json!({"error": "no key", "details": "records/key_lost: the chip has none (EngineError)"});
+            vec![(if s.op() == "leave" && s.b("close") { gone } else { h.clone() }, Vec::new())]
+        })
+    };
+    let leaves = |r: &Run| -> Vec<(bool, bool)> {
+        r.sent.iter().filter(|s| s.op() == "leave").map(|s| (s.b("close"), s.b("without_closing"))).collect()
+    };
+    let run = |args: &[&str], input, kept| run_with(&dir, args, input, service(kept), &[]);
+
+    let r = run(&["leave"], "y\ny\n", true);
+    want("both answers yes", &r, 0, "gone from this device for good.", "");
+    want("both answers yes", &r, 0, "(cbb recovery), and the group goes on.", "");
+    want("both answers yes", &r, 0, "until you leave it on each of them: nas.", "");
+    want("both answers yes", &r, 0, "Left the group: cbb pair joins one.", "");
+    assert_eq!(leaves(&r), [(true, false), (false, true)]);
+    let r = run(&["leave"], "y\nn\n", false);
+    want("no at the second", &r, 1, "without closing it? [y/N] Nothing changed.", "");
+    assert!(!r.stdout.contains("recovery key"), "nobody kept one: {}", r.stdout);
+    assert_eq!(leaves(&r), [(true, false)]);
+
+    // The window: exit code 78 has it ask, then it leaves with the flag.
+    let r = run(&["leave", "-close", "-yes"], "", true);
+    want("the window closes", &r, 78, "", "cbb leave -without-closing");
+    assert_eq!(leaves(&r), [(true, false)]);
+    let r = run(&["leave", "-without-closing", "-yes"], "", true);
+    want("the window leaves", &r, 0, "Left the group", "");
+    assert_eq!(leaves(&r), [(false, true)]);
+    let r = run(&["leave", "-without-closing"], "n\n", true);
+    want("the flag alone asks", &r, 1, "without closing it? [y/N] Nothing changed.", "");
+    assert_eq!(leaves(&r), []);
+    want("one of the two", &run(&["leave", "-close", "-without-closing"], "", true), 2, "", "usage: cbb leave");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2860,7 +3001,7 @@ fn usage_and_refusals() {
                 name: "leave, an unknown flag",
                 args: &["leave", "-now"],
                 code: 2,
-                stderr: "cbb leave [-force] [-yes]",
+                stderr: "cbb leave [-close | -without-closing] [-yes]",
                 ..Case::default()
             },
             Case {

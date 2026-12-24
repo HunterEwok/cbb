@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>已退出群组。这些设备当时未连接，会保留群组，直到它们各自退出：%1。</translation>
+        <source>Closing the group…</source>
+        <translation>正在关闭群组…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>正在退出群组…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -17,10 +21,6 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>没有可发送的内容：无法读取任何文件。</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group. It can join a group again.</source>
-        <translation>这部手机已从群组中移除。它可以再次加入群组。</translation>
     </message>
 </context>
 <context>
@@ -513,6 +513,10 @@
         <source>Turn sync on</source>
         <translation>开启同步</translation>
     </message>
+    <message>
+        <source>Unmute</source>
+        <translation>取消静音</translation>
+    </message>
 </context>
 <context>
     <name>Errors</name>
@@ -577,10 +581,6 @@
         <translation>请选择至少六位、不易被猜到的 PIN。</translation>
     </message>
     <message>
-        <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>请将手机连接到与你的电脑相同的本地网络以添加设备。</translation>
-    </message>
-    <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
         <translation>这个 YubiKey 上存放密钥的位置都已占用。请换一个 YubiKey 或使用恢复单。</translation>
     </message>
@@ -591,6 +591,10 @@
     <message>
         <source>No answer from %1. It may have done it: look before you try again.</source>
         <translation>%1 没有回应。它可能已经执行：重试前请先查看。</translation>
+    </message>
+    <message>
+        <source>No device joined in time. Add the device again.</source>
+        <translation>没有设备及时加入。请重新添加设备。</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -609,16 +613,16 @@
         <translation>只有管理员可以创建邀请：这里的管理员手机，或管理员电脑上的 cbb invite。</translation>
     </message>
     <message>
-        <source>Only an admin of the group adds devices.</source>
-        <translation>只有群组管理员才能添加设备。</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>只有群组管理员可以更改其设备。</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>请在 %1 上打开 CBB 应用。如果是 Mac，还要在“系统设置”&gt;“隐私与安全性”&gt;“辅助功能”中允许它。</translation>
+    </message>
+    <message>
+        <source>Other digits were typed on the main device. Show new digits here.</source>
+        <translation>主设备上输入的是其他数字。请在此处显示新的数字。</translation>
     </message>
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
@@ -629,8 +633,8 @@
         <translation>群组中的机密已暂停，等待主设备决定。</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
-        <translation>连续七次输错 PIN，管理员密钥已被永久锁定；手机仍作为成员留在群组中。</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
+        <translation>连续七次输错 PIN，群组密钥已被永久锁定：这部手机不能再更改群组。</translation>
     </message>
     <message>
         <source>Something in CBB broke. It starts again.</source>
@@ -657,12 +661,20 @@
         <translation>应用无法使用此 YubiKey 的管理密钥。请改用打印的恢复单。</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>更改尚未保存。CBB 会自动完成。</translation>
+    </message>
+    <message>
+        <source>The code was wrong too often. Add the device again.</source>
+        <translation>代码错误次数过多。请重新添加设备。</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>该设备</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>设备未接受该命令。</translation>
+        <source>The device is in the group, but it did not get all it needs. Remove it, and add it again.</source>
+        <translation>该设备已在群组中，但没有收到所需的全部内容。请将其移除，然后重新添加。</translation>
     </message>
     <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
@@ -673,12 +685,24 @@
         <translation>群组目前不允许此操作。</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>群组已关闭。</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>群组的中心节点没有响应。请确认邀请仍然有效且中心节点已开启，然后重试。</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>图片或文件没有送达 %1。请重试。</translation>
+    </message>
+    <message>
+        <source>The main device is out of reach. Add this device once more.</source>
+        <translation>无法连接主设备。请重新添加此设备。</translation>
+    </message>
+    <message>
+        <source>The person at the main device did not let this device in.</source>
+        <translation>主设备的使用者没有允许此设备加入。</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -725,16 +749,24 @@
         <translation>手机的安全元件未能生成密钥。</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>手机的安全元件未能签名。</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>手机的安全元件未接受该 PIN。</translation>
     </message>
     <message>
         <source>The phone's secure element holds a broken key.</source>
         <translation>手机的安全元件中有一个损坏的密钥。</translation>
+    </message>
+    <message>
+        <source>These are not the digits of a new device. Type all that it shows.</source>
+        <translation>这不是新设备的数字。请输入它显示的全部数字。</translation>
+    </message>
+    <message>
+        <source>These are not the digits of the new device. Show new digits on it, and type them here.</source>
+        <translation>这不是该新设备的数字。请在新设备上显示新的数字，并在此输入。</translation>
+    </message>
+    <message>
+        <source>These digits are over. Show new digits here.</source>
+        <translation>这些数字已过期。请在此处显示新的数字。</translation>
     </message>
     <message>
         <source>This YubiKey holds no recovery key.</source>
@@ -757,8 +789,16 @@
         <translation>此 CBB 版本已损坏。</translation>
     </message>
     <message>
+        <source>This code is of a newer version of CBB. Update CBB on this device.</source>
+        <translation>此代码来自更新版本的 CBB。请在此设备上更新 CBB。</translation>
+    </message>
+    <message>
         <source>This device cannot do this yet.</source>
         <translation>此设备暂时无法执行此操作。</translation>
+    </message>
+    <message>
+        <source>This device could not save the request of the new one. Check its disk, then add the device again.</source>
+        <translation>此设备无法保存新设备的请求。请检查其磁盘，然后重新添加设备。</translation>
     </message>
     <message>
         <source>This device is already in a group.</source>
@@ -769,12 +809,32 @@
         <translation>此设备不在任何群组中。</translation>
     </message>
     <message>
+        <source>This device is on no local network where others reach it. Connect it to the network of the other device.</source>
+        <translation>此设备未连接到其他设备可以访问它的本地网络。请将其连接到另一台设备所在的网络。</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>此设备将密钥保存在文件中，因此无法创建群组。</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>此设备的安全芯片中没有其群组的密钥。</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
         <translation>这不是 CBB 邀请。</translation>
+    </message>
+    <message>
+        <source>This is not a code of CBB.</source>
+        <translation>这不是 CBB 的代码。</translation>
+    </message>
+    <message>
+        <source>This is the code of a group. Scan it with the new device.</source>
+        <translation>这是群组的代码。请用新设备扫描。</translation>
+    </message>
+    <message>
+        <source>This is the code of a new device. Scan it with a device that is in the group.</source>
+        <translation>这是新设备的代码。请用已在群组中的设备扫描。</translation>
     </message>
     <message>
         <source>This phone has no secure element for keys.</source>
@@ -789,8 +849,8 @@
         <translation>此手机不为应用保存密钥。</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>此手机的管理员密钥早于管理员 PIN。请退出群组，然后重新加入。</translation>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>此手机的安全芯片没有回应。请重试。</translation>
     </message>
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
@@ -799,6 +859,10 @@
     <message>
         <source>This text is too long.</source>
         <translation>此文本过长。</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>操作未完成。请重新开始。</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -811,6 +875,14 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>PIN 错误。连续三次错误后 YubiKey 会锁定其 PIN。</translation>
+    </message>
+    <message>
+        <source>Wrong digits were typed too often. Show new digits here.</source>
+        <translation>输入错误数字的次数过多。请在此处显示新的数字。</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>你没有确认，因此没有任何更改。</translation>
     </message>
 </context>
 <context>
@@ -859,12 +931,8 @@
         <translation>群组主设备的更换即将生效。</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>退出群组</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>正在退出群组</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>当时关机的设备会从本设备得知此事。等它们都开过机后，请在此退出群组。</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -899,8 +967,8 @@
         <translation>被冻结的管理员 %1 阻碍了移除操作：请解冻或移除它。</translation>
     </message>
     <message>
-        <source>The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</source>
-        <translation>群组的设备现在拒绝它。退出群组即可删除这里的密钥；之后它可以重新加入群组。</translation>
+        <source>The group was closed.</source>
+        <translation>群组已关闭。</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -917,10 +985,6 @@
     <message>
         <source>This phone has a removal to confirm; it does so with your next admin action.</source>
         <translation>这部手机有一项移除待确认；它会在你下一次管理操作时确认。</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group</source>
-        <translation>这部手机已从群组中移除</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1052,30 +1116,66 @@
     </message>
 </context>
 <context>
-    <name>JoinWindowPage</name>
+    <name>JoiningPage</name>
+    <message>
+        <source>Add</source>
+        <translation>添加</translation>
+    </message>
+    <message>
+        <source>Add %1?</source>
+        <translation>添加 %1？</translation>
+    </message>
+    <message>
+        <source>Add a device</source>
+        <translation>添加设备</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Confirm on the main device.</source>
+        <translation>请在主设备上确认。</translation>
+    </message>
     <message>
         <source>Join a group</source>
         <translation>加入群组</translation>
     </message>
     <message>
-        <source>Looking for the group's phone on this network…</source>
-        <translation>正在此网络中查找群组的手机…</translation>
+        <source>Looking for the device…</source>
+        <translation>正在查找设备…</translation>
     </message>
     <message>
-        <source>On a phone of the group, tap Add a device and type the six digits it shows. Keep both phones on the same Wi-Fi.</source>
-        <translation>在群组中的一部手机上点按“添加设备”，然后输入它显示的六位数字。请让两部手机连接同一 Wi-Fi。</translation>
+        <source>On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.</source>
+        <translation>在群组的主设备上选择“添加设备”，然后扫描此代码或输入这些数字。请保持此屏幕打开。</translation>
     </message>
     <message>
-        <source>Six digits or the code's text</source>
-        <translation>六位数字或码的文本</translation>
+        <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
+        <translation>在新设备上选择“加入群组”，然后在那里扫描此代码。如果它显示数字，请在此输入。</translation>
     </message>
     <message>
-        <source>The phone is in the group now.</source>
-        <translation>手机现已加入群组。</translation>
+        <source>Show QR Code</source>
+        <translation>显示二维码</translation>
+    </message>
+    <message>
+        <source>Show new digits</source>
+        <translation>显示新的数字</translation>
+    </message>
+    <message>
+        <source>The code of the main device</source>
+        <translation>主设备的代码</translation>
+    </message>
+    <message>
+        <source>The digits or the code of the new device</source>
+        <translation>新设备的数字或代码</translation>
     </message>
     <message>
         <source>Try again</source>
         <translation>重试</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>正在等待 %1…</translation>
     </message>
 </context>
 <context>
@@ -1154,18 +1254,69 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>关闭群组</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>退出群组</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>正在退出群组</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>正在退出群组并删除主设备密钥</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>全部移除并退出</translation>
+        <source>Close the group</source>
+        <translation>关闭群组</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>移除所有设备并退出？</translation>
+        <source>Close the group?</source>
+        <translation>关闭群组？</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>这台设备是群组的主设备，所以退出时会先移除所有其他设备：%1。已开机并连接的设备会立即得知并停止同步。关机的设备会保留群组，直到它们各自退出。此操作无法撤销。</translation>
+        <source>If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1.</source>
+        <translation>如果本设备现在退出，其他设备不会得知。它们会保留没有主设备的群组，直到你在每台设备上退出：%1。</translation>
+    </message>
+    <message>
+        <source>If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.</source>
+        <translation>如果你有群组的恢复密钥，请先使用它：凭它可以让群组中的另一台设备成为主设备，群组会继续存在。</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>退出群组</translation>
+    </message>
+    <message>
+        <source>Leave the group without closing it?</source>
+        <translation>不关闭群组就退出？</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>退出群组？</translation>
+    </message>
+    <message>
+        <source>Leave without closing</source>
+        <translation>不关闭直接退出</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>群组已关闭。当时关机的设备只能从本设备得知此事：本设备退出后，它们就无法得知了。本设备上的密钥和群组数据会被删除，设置保留。</translation>
+    </message>
+    <message>
+        <source>The key that closes the group is gone from this device for good, so the group cannot be closed.</source>
+        <translation>用于关闭群组的密钥已从本设备上永久消失，因此无法关闭群组。</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>这是群组的主设备，因此群组对所有设备都会结束：%1。开机的设备现在就会删除群组，关机的设备下次连接到本设备时删除。此操作无法撤销。在你退出之前，本设备会留在已关闭的群组中。</translation>
     </message>
 </context>
 <context>
@@ -1227,12 +1378,8 @@
         <translation>最近收到，来自 %1</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>退出群组</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>正在退出群组</translation>
+        <source>Local network: syncing directly.</source>
+        <translation>本地网络：直接同步。</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1295,6 +1442,10 @@
         <translation>同步已开启</translation>
     </message>
     <message>
+        <source>The group was closed. This device can join a group again.</source>
+        <translation>群组已关闭。此设备可以再次加入群组。</translation>
+    </message>
+    <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>手机还没有密钥。下拉可再次检查。</translation>
     </message>
@@ -1305,6 +1456,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>此设备已静音：它的副本不会到达群组。</translation>
+    </message>
+    <message>
+        <source>This device was removed from the group. It can join a group again.</source>
+        <translation>此设备已被移出群组。它可以再次加入群组。</translation>
     </message>
     <message>
         <source>Through the hub %1.</source>
@@ -1424,10 +1579,6 @@
         <translation>请尽快保存群组的恢复密钥：如果这台手机丢失，另一台手机可以用它把群组移到自己这里。</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>主设备密钥保存在手机上的一个文件中：任何复制它的人都可以充当群组的主设备。</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>主设备密钥在手机的安全元件中生成，永不离开。</translation>
     </message>
@@ -1436,8 +1587,12 @@
         <translation>此设备没有安全密钥芯片，或没有可靠的指纹或面部传感器：作为群组的主设备，它对群组的保护不如同时具备两者的手机。</translation>
     </message>
     <message>
-        <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>
-        <translation>这台手机将成为群组的主设备：它通过二维码添加其他设备，并将提出请求的手机设为管理员。</translation>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>此设备将密钥保存在文件中，因此无法创建群组。</translation>
+    </message>
+    <message>
+        <source>This phone becomes the group's main device: it adds the other devices by their QR codes.</source>
+        <translation>这台手机将成为群组的主设备：它通过二维码添加其他设备。</translation>
     </message>
 </context>
 <context>
@@ -1509,8 +1664,8 @@
         <translation>至少六位数字，且不能是 123456 或 111111 这样简单的数字。</translation>
     </message>
     <message>
-        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.</source>
-        <translation>CBB 自己的 PIN，至少六位数字，且不能是 123456 这样简单的数字。请勿使用手机的解锁密码。每次管理员操作前由手机的安全元件验证；七次输错将永久锁定管理员密钥，任何人都无法解锁。</translation>
+        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.</source>
+        <translation>CBB 自己的 PIN，至少六位数字，且不能是 123456 这样简单的数字。请勿使用手机的解锁密码。每次更改群组前由手机的安全元件验证；七次输错将永久锁定群组密钥，任何人都无法解锁。</translation>
     </message>
     <message>
         <source>Choose the admin PIN</source>
@@ -1533,16 +1688,16 @@
         <translation>再次输入 PIN</translation>
     </message>
     <message>
-        <source>The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN 由手机的安全元件验证；七次输错将永久锁定管理员密钥。</translation>
+        <source>The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN 由手机的安全元件验证；七次输错将永久锁定群组密钥。</translation>
     </message>
     <message>
-        <source>Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.</source>
-        <translation>PIN 错误。只剩一次机会：再输错一次将永久锁定管理员密钥。</translation>
+        <source>Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.</source>
+        <translation>PIN 错误。只剩一次机会：再输错一次将永久锁定群组密钥。</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN 错误。已用掉部分尝试次数；七次输错将永久锁定管理员密钥。</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN 错误。已用掉部分尝试次数；七次输错将永久锁定群组密钥。</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1773,18 +1928,6 @@
         <translation>语言</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>退出群组</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>正在退出群组</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>正在退出群组并删除主设备密钥</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>已创建</translation>
     </message>
@@ -1837,8 +1980,8 @@
         <translation>设置</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.</source>
-        <translation>连续七次输错 PIN，管理员密钥已被永久锁定。手机仍作为成员留在群组中；若要重新成为管理员，请重新安装 CBB 并作为新设备加入。</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.</source>
+        <translation>连续七次输错 PIN，群组密钥已被永久锁定：这部手机不能再更改群组。重新安装 CBB 后，它才能再次成为主设备。</translation>
     </message>
     <message>
         <source>Show error details</source>
@@ -1861,8 +2004,8 @@
         <translation>版本</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN 错误。已用掉部分尝试次数；七次输错将永久锁定管理员密钥。</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN 错误。已用掉部分尝试次数；七次输错将永久锁定群组密钥。</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1904,6 +2047,10 @@
         <translation>此设备已有 %1 天没有遇到它的群组。</translation>
     </message>
     <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>当时关机的设备会从本设备得知此事。等它们都开过机后，请在此退出群组。</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>一切都在同步。</translation>
     </message>
@@ -1914,6 +2061,10 @@
     <message>
         <source>Internet is on, but the group has no hub.</source>
         <translation>“互联网”已打开，但群组没有中心节点。</translation>
+    </message>
+    <message>
+        <source>Leave the group here, and add this device again.</source>
+        <translation>请在此处退出群组，然后重新添加此设备。</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -1972,6 +2123,10 @@
         <translation>群组不会向此设备发送任何内容。</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>群组已关闭。</translation>
+    </message>
+    <message>
         <source>The group's main device %1 does not answer.</source>
         <translation>群组的主设备 %1 没有响应。</translation>
     </message>
@@ -1998,6 +2153,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>此设备已静音：它的副本不会到达群组。</translation>
+    </message>
+    <message>
+        <source>This device was away for too long.</source>
+        <translation>此设备离线时间过长。</translation>
     </message>
     <message>
         <source>This device was removed from the group.</source>
@@ -2038,37 +2197,6 @@
     <message>
         <source>Why it does not sync</source>
         <translation>为什么不同步</translation>
-    </message>
-</context>
-<context>
-    <name>WindowPage</name>
-    <message>
-        <source>%1 is in the group now.</source>
-        <translation>%1 已加入群组。</translation>
-    </message>
-    <message>
-        <source>Add a device</source>
-        <translation>添加设备</translation>
-    </message>
-    <message>
-        <source>Connecting to the device…</source>
-        <translation>正在连接设备…</translation>
-    </message>
-    <message>
-        <source>On the new phone, open CBB, tap Join a group and scan this code. A device without a camera, such as a computer, asks for these six digits. Keep this screen open.</source>
-        <translation>在新手机上打开 CBB，点按“加入群组”并扫描此码。没有摄像头的设备（例如电脑）会要求输入这六位数字。请保持此屏幕打开。</translation>
-    </message>
-    <message>
-        <source>The time to add a device is up.</source>
-        <translation>添加设备的时间已到。</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>重试</translation>
-    </message>
-    <message>
-        <source>Waiting for the new device…</source>
-        <translation>正在等待新设备…</translation>
     </message>
 </context>
 <context>
@@ -2156,13 +2284,6 @@
     <message>
         <source>this phone</source>
         <translation>本机</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>正在退出群组…</translation>
     </message>
 </context>
 </TS>

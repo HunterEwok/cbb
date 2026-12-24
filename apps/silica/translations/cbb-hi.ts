@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>समूह छोड़ दिया। ये डिवाइस जुड़े हुए नहीं थे और समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे: %1।</translation>
+        <source>Closing the group…</source>
+        <translation>समूह बंद किया जा रहा है…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>समूह छोड़ा जा रहा है…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -17,10 +21,6 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>भेजने को कुछ नहीं: कोई फ़ाइल पढ़ी नहीं जा सकी।</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group. It can join a group again.</source>
-        <translation>यह फ़ोन समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</translation>
     </message>
 </context>
 <context>
@@ -513,6 +513,10 @@
         <source>Turn sync on</source>
         <translation>सिंक चालू करें</translation>
     </message>
+    <message>
+        <source>Unmute</source>
+        <translation>अनम्यूट करें</translation>
+    </message>
 </context>
 <context>
     <name>Errors</name>
@@ -577,10 +581,6 @@
         <translation>कम से कम छह अंकों का ऐसा PIN चुनें जिसका अनुमान लगाना आसान न हो।</translation>
     </message>
     <message>
-        <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>डिवाइस जोड़ने के लिए फ़ोन को उसी लोकल नेटवर्क से जोड़ें जिस पर आपके कंप्यूटर हैं।</translation>
-    </message>
-    <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
         <translation>इस YubiKey पर कुंजियों की सभी जगहें भरी हैं। दूसरी YubiKey या शीट इस्तेमाल करें।</translation>
     </message>
@@ -591,6 +591,10 @@
     <message>
         <source>No answer from %1. It may have done it: look before you try again.</source>
         <translation>%1 से कोई जवाब नहीं आया। हो सकता है यह हो गया हो: फिर से कोशिश करने से पहले देख लें।</translation>
+    </message>
+    <message>
+        <source>No device joined in time. Add the device again.</source>
+        <translation>कोई डिवाइस समय पर नहीं जुड़ा। डिवाइस को फिर से जोड़ें।</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -609,16 +613,16 @@
         <translation>निमंत्रण केवल एडमिन बनाता है: यहाँ एक एडमिन फ़ोन, या एडमिन कंप्यूटर पर cbb invite।</translation>
     </message>
     <message>
-        <source>Only an admin of the group adds devices.</source>
-        <translation>केवल समूह का एडमिन ही डिवाइस जोड़ता है।</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>समूह के डिवाइस केवल उसका एडमिन बदलता है।</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>%1 पर CBB ऐप खोलें। Mac पर उसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में अनुमति भी दें।</translation>
+    </message>
+    <message>
+        <source>Other digits were typed on the main device. Show new digits here.</source>
+        <translation>मुख्य डिवाइस पर दूसरे अंक टाइप किए गए। यहाँ नए अंक दिखाएँ।</translation>
     </message>
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
@@ -629,8 +633,8 @@
         <translation>मुख्य डिवाइस के फ़ैसला करने तक समूह में सीक्रेट रुके हुए हैं।</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
-        <translation>सात गलत PIN ने एडमिन कुंजी को हमेशा के लिए लॉक कर दिया; फ़ोन समूह में सदस्य के रूप में रहता है।</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
+        <translation>सात गलत PIN ने समूह कुंजी को हमेशा के लिए लॉक कर दिया: यह फ़ोन अब समूह में बदलाव नहीं कर सकता।</translation>
     </message>
     <message>
         <source>Something in CBB broke. It starts again.</source>
@@ -657,12 +661,20 @@
         <translation>ऐप इस YubiKey की प्रबंधन कुंजी का उपयोग नहीं कर सकता। इसके बजाय छपी हुई शीट का उपयोग करें।</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>बदलाव अभी सहेजा नहीं गया है। CBB इसे अपने-आप पूरा कर देगा।</translation>
+    </message>
+    <message>
+        <source>The code was wrong too often. Add the device again.</source>
+        <translation>कोड बहुत ज़्यादा बार गलत था। डिवाइस को फिर से जोड़ें।</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>डिवाइस</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>डिवाइस ने आदेश स्वीकार नहीं किया।</translation>
+        <source>The device is in the group, but it did not get all it needs. Remove it, and add it again.</source>
+        <translation>डिवाइस समूह में है, लेकिन उसे ज़रूरत की सभी चीज़ें नहीं मिलीं। उसे हटाएँ और फिर से जोड़ें।</translation>
     </message>
     <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
@@ -673,12 +685,24 @@
         <translation>समूह अभी इसकी अनुमति नहीं देता।</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>समूह बंद है।</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>चित्र या फ़ाइलें %1 तक नहीं पहुँचीं। फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>The main device is out of reach. Add this device once more.</source>
+        <translation>मुख्य डिवाइस तक पहुँचा नहीं जा सकता। इस डिवाइस को फिर से जोड़ें।</translation>
+    </message>
+    <message>
+        <source>The person at the main device did not let this device in.</source>
+        <translation>मुख्य डिवाइस पर मौजूद व्यक्ति ने इस डिवाइस को अनुमति नहीं दी।</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -725,16 +749,24 @@
         <translation>फ़ोन के सुरक्षित तत्व ने कुंजी नहीं बनाई।</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>फ़ोन के सुरक्षित तत्व ने हस्ताक्षर नहीं किए।</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>फ़ोन के सुरक्षित तत्व ने PIN स्वीकार नहीं किया।</translation>
     </message>
     <message>
         <source>The phone's secure element holds a broken key.</source>
         <translation>फ़ोन के सुरक्षित तत्व में एक खराब कुंजी है।</translation>
+    </message>
+    <message>
+        <source>These are not the digits of a new device. Type all that it shows.</source>
+        <translation>ये किसी नए डिवाइस के अंक नहीं हैं। उस पर दिखने वाले सभी अंक टाइप करें।</translation>
+    </message>
+    <message>
+        <source>These are not the digits of the new device. Show new digits on it, and type them here.</source>
+        <translation>ये नए डिवाइस के अंक नहीं हैं। उस पर नए अंक दिखाएँ और उन्हें यहाँ टाइप करें।</translation>
+    </message>
+    <message>
+        <source>These digits are over. Show new digits here.</source>
+        <translation>अंकों का समय समाप्त हो गया। यहाँ नए अंक दिखाएँ।</translation>
     </message>
     <message>
         <source>This YubiKey holds no recovery key.</source>
@@ -757,8 +789,16 @@
         <translation>CBB का यह बिल्ड खराब है।</translation>
     </message>
     <message>
+        <source>This code is of a newer version of CBB. Update CBB on this device.</source>
+        <translation>यह कोड CBB के नए वर्शन का है। इस डिवाइस पर CBB अपडेट करें।</translation>
+    </message>
+    <message>
         <source>This device cannot do this yet.</source>
         <translation>यह डिवाइस अभी यह नहीं कर सकता।</translation>
+    </message>
+    <message>
+        <source>This device could not save the request of the new one. Check its disk, then add the device again.</source>
+        <translation>यह डिवाइस नए डिवाइस का अनुरोध सहेज नहीं सका। इसकी डिस्क जाँचें, फिर डिवाइस को दोबारा जोड़ें।</translation>
     </message>
     <message>
         <source>This device is already in a group.</source>
@@ -769,12 +809,32 @@
         <translation>यह डिवाइस किसी समूह में नहीं है।</translation>
     </message>
     <message>
+        <source>This device is on no local network where others reach it. Connect it to the network of the other device.</source>
+        <translation>यह डिवाइस ऐसे किसी स्थानीय नेटवर्क पर नहीं है जहाँ दूसरे डिवाइस इस तक पहुँच सकें। इसे दूसरे डिवाइस के नेटवर्क से कनेक्ट करें।</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>यह डिवाइस अपनी कुंजियाँ फ़ाइल में रखता है, इसलिए यह समूह नहीं बना सकता।</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
         <translation>यह CBB निमंत्रण नहीं है।</translation>
+    </message>
+    <message>
+        <source>This is not a code of CBB.</source>
+        <translation>यह CBB का कोड नहीं है।</translation>
+    </message>
+    <message>
+        <source>This is the code of a group. Scan it with the new device.</source>
+        <translation>यह समूह का कोड है। इसे नए डिवाइस से स्कैन करें।</translation>
+    </message>
+    <message>
+        <source>This is the code of a new device. Scan it with a device that is in the group.</source>
+        <translation>यह नए डिवाइस का कोड है। इसे समूह में मौजूद डिवाइस से स्कैन करें।</translation>
     </message>
     <message>
         <source>This phone has no secure element for keys.</source>
@@ -789,8 +849,8 @@
         <translation>यह फ़ोन ऐप्स के लिए कुंजियाँ नहीं रखता।</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>इस फ़ोन की एडमिन कुंजी एडमिन PIN से पुरानी है। समूह छोड़ें और फिर से जुड़ें।</translation>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>इस फ़ोन की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।</translation>
     </message>
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
@@ -799,6 +859,10 @@
     <message>
         <source>This text is too long.</source>
         <translation>यह टेक्स्ट बहुत लंबा है।</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>यह काम पूरा नहीं हुआ। इसे फिर से शुरू करें।</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -811,6 +875,14 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>ग़लत PIN। तीन ग़लत कोशिशों के बाद YubiKey अपना PIN ब्लॉक कर देती है।</translation>
+    </message>
+    <message>
+        <source>Wrong digits were typed too often. Show new digits here.</source>
+        <translation>गलत अंक बहुत ज़्यादा बार टाइप किए गए। यहाँ नए अंक दिखाएँ।</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>आपने पुष्टि नहीं की, इसलिए कुछ नहीं बदला।</translation>
     </message>
 </context>
 <context>
@@ -859,12 +931,8 @@
         <translation>समूह के मुख्य डिवाइस का बदलाव आ रहा है।</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>समूह छोड़ें</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>समूह छोड़ा जा रहा है</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>जो डिवाइस बंद थे, उन्हें यह इसी डिवाइस से पता चलता है। जब वे सभी एक बार चालू हो जाएँ, तो यहाँ समूह छोड़ें।</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -899,8 +967,8 @@
         <translation>फ़्रीज़ किया गया एडमिन %1 हटाने को रोक रहा है: उसे अनफ़्रीज़ करें या हटाएँ।</translation>
     </message>
     <message>
-        <source>The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</source>
-        <translation>समूह के डिवाइस अब इसे ठुकराते हैं। यहाँ इसकी कुंजियाँ मिटाने के लिए समूह छोड़ें; फिर यह फिर से किसी समूह से जुड़ सकता है।</translation>
+        <source>The group was closed.</source>
+        <translation>समूह बंद कर दिया गया।</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -917,10 +985,6 @@
     <message>
         <source>This phone has a removal to confirm; it does so with your next admin action.</source>
         <translation>इस फ़ोन को एक हटाने की पुष्टि करनी है; यह आपकी अगली एडमिन कार्रवाई के साथ होगी।</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group</source>
-        <translation>यह फ़ोन समूह से हटा दिया गया</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1052,30 +1116,66 @@
     </message>
 </context>
 <context>
-    <name>JoinWindowPage</name>
+    <name>JoiningPage</name>
+    <message>
+        <source>Add</source>
+        <translation>जोड़ें</translation>
+    </message>
+    <message>
+        <source>Add %1?</source>
+        <translation>%1 जोड़ें?</translation>
+    </message>
+    <message>
+        <source>Add a device</source>
+        <translation>डिवाइस जोड़ें</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>रद्द करें</translation>
+    </message>
+    <message>
+        <source>Confirm on the main device.</source>
+        <translation>मुख्य डिवाइस पर पुष्टि करें।</translation>
+    </message>
     <message>
         <source>Join a group</source>
-        <translation>समूह में शामिल हों</translation>
+        <translation>समूह से जुड़ें</translation>
     </message>
     <message>
-        <source>Looking for the group's phone on this network…</source>
-        <translation>इस नेटवर्क पर समूह का फ़ोन खोजा जा रहा है…</translation>
+        <source>Looking for the device…</source>
+        <translation>डिवाइस खोजा जा रहा है…</translation>
     </message>
     <message>
-        <source>On a phone of the group, tap Add a device and type the six digits it shows. Keep both phones on the same Wi-Fi.</source>
-        <translation>समूह के किसी फ़ोन पर डिवाइस जोड़ें टैप करें और वह जो छह अंक दिखाए, उन्हें लिखें। दोनों फ़ोन एक ही Wi-Fi पर रखें।</translation>
+        <source>On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.</source>
+        <translation>समूह के मुख्य डिवाइस पर ‘डिवाइस जोड़ें’ चुनें, फिर यह कोड स्कैन करें या ये अंक टाइप करें। यह स्क्रीन खुली रखें।</translation>
     </message>
     <message>
-        <source>Six digits or the code's text</source>
-        <translation>छह अंक या कोड का टेक्स्ट</translation>
+        <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
+        <translation>नए डिवाइस पर ‘समूह में शामिल हों’ चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।</translation>
     </message>
     <message>
-        <source>The phone is in the group now.</source>
-        <translation>फ़ोन अब समूह में है।</translation>
+        <source>Show QR Code</source>
+        <translation>QR कोड दिखाएँ</translation>
+    </message>
+    <message>
+        <source>Show new digits</source>
+        <translation>नए अंक दिखाएँ</translation>
+    </message>
+    <message>
+        <source>The code of the main device</source>
+        <translation>मुख्य डिवाइस का कोड</translation>
+    </message>
+    <message>
+        <source>The digits or the code of the new device</source>
+        <translation>नए डिवाइस के अंक या कोड</translation>
     </message>
     <message>
         <source>Try again</source>
         <translation>फिर से कोशिश करें</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>%1 की प्रतीक्षा…</translation>
     </message>
 </context>
 <context>
@@ -1154,18 +1254,69 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>समूह बंद करें</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>समूह छोड़ें</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>समूह छोड़ा जा रहा है</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>समूह छोड़ रहा है और मुख्य डिवाइस की कुंजी मिटा रहा है</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>सब हटाएँ और छोड़ें</translation>
+        <source>Close the group</source>
+        <translation>समूह बंद करें</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>सभी डिवाइस हटाकर छोड़ें?</translation>
+        <source>Close the group?</source>
+        <translation>समूह बंद करें?</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>यह डिवाइस समूह का मुख्य डिवाइस है, इसलिए छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं: %1। जो डिवाइस चालू और जुड़े हुए हैं, उन्हें अभी पता चल जाता है और वे सिंक करना बंद कर देते हैं। बंद डिवाइस समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे। इसे पलटा नहीं जा सकता।</translation>
+        <source>If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1.</source>
+        <translation>यदि यह डिवाइस अभी समूह छोड़ता है, तो बाकी डिवाइसों को पता नहीं चलेगा। उनके पास समूह बिना मुख्य डिवाइस के बना रहेगा, जब तक आप उसे हर एक पर नहीं छोड़ते: %1।</translation>
+    </message>
+    <message>
+        <source>If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.</source>
+        <translation>यदि आपके पास समूह की रिकवरी कुंजी है, तो पहले उसका उपयोग करें: उससे समूह का कोई दूसरा डिवाइस मुख्य बन जाता है और समूह चलता रहता है।</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>समूह छोड़ें</translation>
+    </message>
+    <message>
+        <source>Leave the group without closing it?</source>
+        <translation>समूह को बंद किए बिना छोड़ें?</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>समूह छोड़ें?</translation>
+    </message>
+    <message>
+        <source>Leave without closing</source>
+        <translation>बंद किए बिना छोड़ें</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>समूह बंद है। जो डिवाइस बंद थे, उन्हें यह केवल इसी डिवाइस से पता चलता है: इसके छोड़ने के बाद उन्हें पता नहीं चलेगा। इस डिवाइस पर कुंजियाँ और समूह का डेटा मिटा दिया जाता है; सेटिंग्स बनी रहती हैं।</translation>
+    </message>
+    <message>
+        <source>The key that closes the group is gone from this device for good, so the group cannot be closed.</source>
+        <translation>समूह बंद करने वाली कुंजी इस डिवाइस से हमेशा के लिए चली गई है, इसलिए समूह बंद नहीं किया जा सकता।</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>यह समूह का मुख्य डिवाइस है, इसलिए समूह सभी डिवाइसों के लिए खत्म हो जाता है: %1। चालू डिवाइस इसे अभी मिटाते हैं, बंद डिवाइस तब, जब वे फिर इस डिवाइस से जुड़ेंगे। इसे पलटा नहीं जा सकता। जब तक आप समूह नहीं छोड़ते, यह डिवाइस बंद समूह में रहता है।</translation>
     </message>
 </context>
 <context>
@@ -1227,12 +1378,8 @@
         <translation>आख़िरी बार मिला, %1 से</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>समूह छोड़ें</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>समूह छोड़ा जा रहा है</translation>
+        <source>Local network: syncing directly.</source>
+        <translation>लोकल नेटवर्क: सीधे सिंक हो रहा है।</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1295,6 +1442,10 @@
         <translation>सिंक चालू है</translation>
     </message>
     <message>
+        <source>The group was closed. This device can join a group again.</source>
+        <translation>समूह बंद कर दिया गया। यह डिवाइस फिर से किसी समूह से जुड़ सकता है।</translation>
+    </message>
+    <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>फ़ोन के पास अभी कोई कुंजी नहीं है। फिर से जाँचने के लिए नीचे खींचें।</translation>
     </message>
@@ -1305,6 +1456,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
+    </message>
+    <message>
+        <source>This device was removed from the group. It can join a group again.</source>
+        <translation>यह डिवाइस समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</translation>
     </message>
     <message>
         <source>Through the hub %1.</source>
@@ -1424,10 +1579,6 @@
         <translation>जल्द ही समूह की रिकवरी कुंजी सहेजें: अगर यह फ़ोन खो जाए, तो कोई दूसरा फ़ोन इससे समूह को अपने पास ले आएगा।</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>मुख्य डिवाइस की कुंजी फ़ोन पर एक फ़ाइल में रखी जाती है: जो भी इसे कॉपी करे, वह समूह के मुख्य डिवाइस की तरह काम कर सकता है।</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>मुख्य डिवाइस की कुंजी फ़ोन के सुरक्षित तत्व में बनती है और कभी उससे बाहर नहीं जाती।</translation>
     </message>
@@ -1436,8 +1587,12 @@
         <translation>इस डिवाइस में कुंजियों के लिए सुरक्षित चिप या भरोसेमंद फ़िंगरप्रिंट या चेहरा सेंसर नहीं है: समूह के मुख्य डिवाइस के रूप में यह समूह की रक्षा उस फ़ोन से कम करता है जिसमें दोनों हों।</translation>
     </message>
     <message>
-        <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>
-        <translation>यह फ़ोन समूह का मुख्य डिवाइस बनेगा: यह बाकी डिवाइसों को उनके QR कोड से जोड़ता है और माँगने वाले फ़ोनों को एडमिन बनाता है।</translation>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>यह डिवाइस अपनी कुंजियाँ फ़ाइल में रखता है, इसलिए यह समूह नहीं बना सकता।</translation>
+    </message>
+    <message>
+        <source>This phone becomes the group's main device: it adds the other devices by their QR codes.</source>
+        <translation>यह फ़ोन समूह का मुख्य डिवाइस बनेगा: यह बाकी डिवाइसों को उनके QR कोड से जोड़ता है।</translation>
     </message>
 </context>
 <context>
@@ -1509,8 +1664,8 @@
         <translation>कम से कम छह अंक, और 123456 या 111111 जैसा आसान नहीं।</translation>
     </message>
     <message>
-        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.</source>
-        <translation>CBB का अपना PIN, कम से कम छह अंक और 123456 जैसा आसान नहीं। फ़ोन का अनलॉक कोड इस्तेमाल न करें। फ़ोन का सुरक्षित तत्व हर एडमिन कार्य से पहले इसे जाँचता है; सात गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देते हैं, और कोई इसे अनलॉक नहीं कर सकता।</translation>
+        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.</source>
+        <translation>CBB का अपना PIN, कम से कम छह अंक और 123456 जैसा आसान नहीं। फ़ोन का अनलॉक कोड इस्तेमाल न करें। फ़ोन का सुरक्षित तत्व समूह के हर बदलाव से पहले इसे जाँचता है; सात गलत PIN समूह कुंजी को हमेशा के लिए लॉक कर देते हैं, और कोई इसे अनलॉक नहीं कर सकता।</translation>
     </message>
     <message>
         <source>Choose the admin PIN</source>
@@ -1533,16 +1688,16 @@
         <translation>PIN फिर से</translation>
     </message>
     <message>
-        <source>The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.</source>
-        <translation>फ़ोन का सुरक्षित तत्व PIN जाँचता है; सात गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
+        <source>The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.</source>
+        <translation>फ़ोन का सुरक्षित तत्व PIN जाँचता है; सात गलत PIN समूह कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
     </message>
     <message>
-        <source>Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.</source>
-        <translation>गलत PIN। एक प्रयास बचा है: अगला गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देगा।</translation>
+        <source>Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.</source>
+        <translation>गलत PIN। एक प्रयास बचा है: अगला गलत PIN समूह कुंजी को हमेशा के लिए लॉक कर देगा।</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>गलत PIN। कुछ प्रयास पहले ही खर्च हो चुके हैं; सात गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>गलत PIN। कुछ प्रयास पहले ही खर्च हो चुके हैं; सात गलत PIN समूह कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1773,18 +1928,6 @@
         <translation>भाषा</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>समूह छोड़ें</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>समूह छोड़ा जा रहा है</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>समूह छोड़ रहा है और मुख्य डिवाइस की कुंजी मिटा रहा है</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>बनाई गई</translation>
     </message>
@@ -1837,8 +1980,8 @@
         <translation>सेटिंग्स</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.</source>
-        <translation>सात गलत PIN ने एडमिन कुंजी को हमेशा के लिए लॉक कर दिया। फ़ोन समूह में सदस्य के रूप में रहता है; फिर से एडमिन बनने के लिए CBB दोबारा इंस्टॉल करें और नए डिवाइस के रूप में जुड़ें।</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.</source>
+        <translation>सात गलत PIN ने समूह कुंजी को हमेशा के लिए लॉक कर दिया: यह फ़ोन अब समूह में बदलाव नहीं कर सकता। CBB दोबारा इंस्टॉल करने के बाद ही यह फिर से मुख्य डिवाइस बन सकता है।</translation>
     </message>
     <message>
         <source>Show error details</source>
@@ -1861,8 +2004,8 @@
         <translation>संस्करण</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>गलत PIN। कुछ प्रयास पहले ही खर्च हो चुके हैं; सात गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>गलत PIN। कुछ प्रयास पहले ही खर्च हो चुके हैं; सात गलत PIN समूह कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1904,6 +2047,10 @@
         <translation>इस डिवाइस को अपने समूह से मिले इतने दिन हुए: %1।</translation>
     </message>
     <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>जो डिवाइस बंद थे, उन्हें यह इसी डिवाइस से पता चलता है। जब वे सभी एक बार चालू हो जाएँ, तो यहाँ समूह छोड़ें।</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>सब कुछ सिंक हो रहा है।</translation>
     </message>
@@ -1914,6 +2061,10 @@
     <message>
         <source>Internet is on, but the group has no hub.</source>
         <translation>इंटरनेट चालू है, पर समूह में कोई हब नहीं है।</translation>
+    </message>
+    <message>
+        <source>Leave the group here, and add this device again.</source>
+        <translation>यहाँ समूह छोड़ें और इस डिवाइस को फिर से जोड़ें।</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -1972,6 +2123,10 @@
         <translation>समूह इस डिवाइस को कुछ नहीं भेजता।</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>समूह बंद कर दिया गया।</translation>
+    </message>
+    <message>
         <source>The group's main device %1 does not answer.</source>
         <translation>समूह का मुख्य डिवाइस %1 जवाब नहीं दे रहा।</translation>
     </message>
@@ -1998,6 +2153,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
+    </message>
+    <message>
+        <source>This device was away for too long.</source>
+        <translation>यह डिवाइस बहुत लंबे समय तक ऑफ़लाइन रहा।</translation>
     </message>
     <message>
         <source>This device was removed from the group.</source>
@@ -2038,37 +2197,6 @@
     <message>
         <source>Why it does not sync</source>
         <translation>सिंक क्यों नहीं हो रहा</translation>
-    </message>
-</context>
-<context>
-    <name>WindowPage</name>
-    <message>
-        <source>%1 is in the group now.</source>
-        <translation>%1 अब समूह में है।</translation>
-    </message>
-    <message>
-        <source>Add a device</source>
-        <translation>डिवाइस जोड़ें</translation>
-    </message>
-    <message>
-        <source>Connecting to the device…</source>
-        <translation>डिवाइस से जुड़ रहा है…</translation>
-    </message>
-    <message>
-        <source>On the new phone, open CBB, tap Join a group and scan this code. A device without a camera, such as a computer, asks for these six digits. Keep this screen open.</source>
-        <translation>नए फ़ोन पर CBB खोलें, समूह से जुड़ें पर टैप करें और यह कोड स्कैन करें। बिना कैमरे वाला डिवाइस, जैसे कंप्यूटर, ये छह अंक माँगता है। यह स्क्रीन खुली रखें।</translation>
-    </message>
-    <message>
-        <source>The time to add a device is up.</source>
-        <translation>डिवाइस जोड़ने का समय खत्म हो गया।</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>फिर से कोशिश करें</translation>
-    </message>
-    <message>
-        <source>Waiting for the new device…</source>
-        <translation>नए डिवाइस का इंतज़ार…</translation>
     </message>
 </context>
 <context>
@@ -2156,13 +2284,6 @@
     <message>
         <source>this phone</source>
         <translation>यह फ़ोन</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>समूह छोड़ा जा रहा है…</translation>
     </message>
 </context>
 </TS>

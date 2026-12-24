@@ -11,16 +11,20 @@
 #include "../../src/errors.h"
 #include "../../src/events.h"
 #include "../../src/imagefit.h"
+#include "../../src/joining.h"
 #include "../../src/membership.h"
+#include "../../src/ownerseal.h"
 #include "../../src/platform/keystore.h"
 
 #include <cbb_core.h>
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
 #include <QImage>
+#include <QMessageAuthenticationCode>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -228,31 +232,22 @@ private slots:
 
     }
 
-    // The key in a file: made once, read back, signing a digest, and
-    // forgotten.
-    void fileKeySigns()
+    // The key in a file: made once, read back, and forgotten.
+    void fileKeyStays()
     {
         QCOMPARE(KeyStore::store(), QStringLiteral("file"));
-        const QByteArray digest(32, 1);
         Failure failure;
-        QVERIFY(KeyStore::sign(digest, &failure).isEmpty());
-        QCOMPARE(failure.details, QStringLiteral("key: sign before ensure"));
-
         const KeyStore::Key made = KeyStore::ensure();
         QVERIFY2(made.state == KeyStore::State::Ready, qPrintable(made.failure.details));
         QVERIFY(made.created);
         QCOMPARE(made.publicKey.size(), 65);
         const KeyStore::Key again = KeyStore::ensure();
         QVERIFY(!again.created && again.publicKey == made.publicKey);
-        const QByteArray sig = KeyStore::sign(digest, &failure);
-        QVERIFY(sig.size() > 8 && sig.size() <= 72 && sig.at(0) == 0x30);
-
-        bool pinNeeded = false;
-        QVERIFY(KeyStore::sign(digest, &failure, KeyStore::Which::Admin, &pinNeeded).isEmpty()); // no admin key yet
-        QVERIFY(KeyStore::ensure(KeyStore::Which::Admin).state == KeyStore::State::Ready);
-        failure = Failure();
-        QVERIFY(!KeyStore::sign(digest, &failure, KeyStore::Which::Admin, &pinNeeded).isEmpty());
-        QVERIFY(!pinNeeded);
+        // The key of an admin that an earlier version made goes.
+        QFile old(dataFile(QStringLiteral("admin.key")));
+        QVERIFY(old.open(QIODevice::WriteOnly));
+        old.close();
+        QVERIFY(KeyStore::ensure().publicKey == made.publicKey && !old.exists());
 
         KeyStore::PinStatus after;
         QVERIFY(KeyStore::adminPin().state == KeyStore::PinState::None);
@@ -261,16 +256,69 @@ private slots:
         QVERIFY(KeyStore::adminPinHeld());
         KeyStore::dropAdminPin();
 
-        QFile damaged(dataFile(QStringLiteral("admin.key")));
+        QFile damaged(dataFile(QStringLiteral("device.key")));
         QVERIFY(damaged.open(QIODevice::WriteOnly | QIODevice::Truncate));
         damaged.write("{}");
         damaged.close();
-        QCOMPARE(KeyStore::ensure(KeyStore::Which::Admin).failure.message, QStringLiteral("The phone's key file is damaged."));
+        QCOMPARE(KeyStore::ensure().failure.message, QStringLiteral("The phone's key file is damaged."));
 
         failure = Failure();
         QVERIFY(KeyStore::forget(&failure));
         QVERIFY(!QFileInfo::exists(dataFile(QStringLiteral("device.key"))));
-        QVERIFY(KeyStore::sign(digest, &failure).isEmpty());
+        QVERIFY(KeyStore::ensure().created);
+        QVERIFY(KeyStore::forget(&failure));
+    }
+
+    // The owner's key: what one key sealed, only it opens, whole and
+    // unchanged; twice the same is not the same bytes. A file has none.
+    void ownerKeySeals()
+    {
+        const auto mac = [](const QByteArray &secret) {
+            return [secret](const QByteArray &data) {
+                return QMessageAuthenticationCode::hash(data, secret, QCryptographicHash::Sha256);
+            };
+        };
+        const auto chip = mac(QByteArray(32, 5)), other = mac(QByteArray(32, 6));
+        const auto dead = [](const QByteArray &) { return QByteArray(); };
+        const QByteArray key = QByteArray::fromHex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1eff");
+        const QByteArray sealed = OwnerSeal::seal(chip, QByteArray(32, 1), key);
+        QCOMPARE(sealed.size(), 96);
+        // The bytes as Python's hmac makes them of the same formula.
+        QCOMPARE(sealed.toHex(), QByteArray("0101010101010101010101010101010101010101010101010101010101010101"
+                                            "fc351067b15cfaff3e4194d5125c9052fae6ba512e7b8cf388a7d069dfc8eea3"
+                                            "0b4b2ecf573684f28e340ae59194fa60d6009463006cbaf386dd7bc6ab5cbcac"));
+        QVERIFY(!sealed.contains(key.left(8)));
+        QVERIFY(sealed.mid(32) != OwnerSeal::seal(chip, QByteArray(32, 2), key).mid(32));
+        QByteArray out;
+        QVERIFY(OwnerSeal::open(chip, sealed, &out) == OwnerSeal::Opened::Yes);
+        QCOMPARE(out, key);
+
+        QVERIFY(OwnerSeal::open(other, sealed, &out) == OwnerSeal::Opened::No);
+        QVERIFY(out.isEmpty());
+        for (int i = 0; i < sealed.size(); ++i) {
+            QByteArray changed = sealed;
+            changed[i] = char(changed.at(i) ^ 1);
+            QVERIFY(OwnerSeal::open(chip, changed, &out) == OwnerSeal::Opened::No);
+        }
+        QVERIFY(OwnerSeal::open(chip, sealed.left(95), &out) == OwnerSeal::Opened::No);
+        QVERIFY(OwnerSeal::open(chip, QByteArray(), &out) == OwnerSeal::Opened::No);
+        QVERIFY(OwnerSeal::open(dead, sealed, &out) == OwnerSeal::Opened::Failed);
+        // The chip stops between the two calls.
+        int calls = 0;
+        const auto dying = [&](const QByteArray &data) { return calls++ == 0 ? chip(data) : QByteArray(); };
+        QVERIFY(OwnerSeal::open(dying, sealed, &out) == OwnerSeal::Opened::Failed);
+        QVERIFY(out.isEmpty());
+        calls = 0;
+        QVERIFY(OwnerSeal::seal(dying, QByteArray(32, 1), key).isEmpty());
+        QVERIFY(OwnerSeal::seal(dead, QByteArray(32, 1), key).isEmpty());
+        QVERIFY(OwnerSeal::seal(chip, QByteArray(), key).isEmpty()); // no random bytes
+        QVERIFY(OwnerSeal::seal(chip, QByteArray(32, 1), key.left(31)).isEmpty());
+
+        Failure failure;
+        bool pinNeeded = false;
+        QVERIFY(KeyStore::owner(false, key, &out, &failure, &pinNeeded) == KeyStore::Owner::Lost);
+        QCOMPARE(failure.message, QStringLiteral("This device keeps its keys in a file, so it cannot make a group."));
+        QVERIFY(out.isEmpty() && !pinNeeded);
     }
 
     // The schema's messages as the app builds and reads them: strings and
@@ -319,8 +367,15 @@ private slots:
         const QList<QPair<QString, QString>> own = {
             {QStringLiteral("clip/too_long"), QStringLiteral("This text is too long.")},
             {QStringLiteral("records/newer"), QStringLiteral("A newer version of CBB saved this group. Update CBB on this device.")},
+            {QStringLiteral("commands/not_done"), QStringLiteral("The device is not connected. Try again when it shows as connected.")},
             {QStringLiteral("records/key_lost"), QStringLiteral("This device's security chip does not have the key to its group.")},
+            {QStringLiteral("records/key"), QStringLiteral("This phone's security chip did not answer. Try again.")},
+            {QStringLiteral("owner/declined"), QStringLiteral("You did not confirm it, so nothing changed.")},
+            {QStringLiteral("group/keys"), QStringLiteral("This device keeps its keys in a file, so it cannot make a group.")},
+            {QStringLiteral("process/unknown"), QStringLiteral("This was not finished. Start it again.")},
             {QStringLiteral("group/already"), QStringLiteral("This device is already in a group.")},
+            {QStringLiteral("group/closed"), QStringLiteral("The group is closed.")},
+            {QStringLiteral("group/unfinished"), QStringLiteral("The change is not saved yet. CBB will finish it by itself.")},
             {QStringLiteral("group/none"), QStringLiteral("This device is in no group.")},
             {QStringLiteral("away/consent"), QStringLiteral("Allow sync over the internet first.")},
         };
@@ -440,7 +495,6 @@ private slots:
         failure = Failure();
         QScopedPointer<Engine> member(fake(QStringLiteral("member")));
         QVERIFY(member);
-        QVERIFY(member->deviceKey().isEmpty() && member->groupKey().isEmpty());
         cbb_api_v1_Request hello = Api::request(cbb_api_v1_Request_engine_hello_tag);
         Api::Response hi(cbb_api_v1_Response_fields);
         QVERIFY2(member->call(hello, hi, &failure), qPrintable(failure.details));
@@ -463,8 +517,6 @@ private slots:
         QVERIFY(!failure.isNull());
 
         failure = Failure();
-        QVERIFY(member->setGroupKey(QByteArray(65, 4), &failure));
-        QCOMPARE(member->groupKey(), QByteArray(65, 4));
         member->resetPinNeeded();
         QVERIFY(!member->pinNeeded());
 
@@ -474,9 +526,9 @@ private slots:
     }
 
     // The main device's leave: refused while the group has other devices,
-    // which the engine names in the failure's code and details; with
-    // remove_all it removes them and says which it removed.
-    void rootLeaves()
+    // which the engine names in the failure's code and details; with close it
+    // closes the group, stays in it, and leaves then as any device.
+    void rootCloses()
     {
         QScopedPointer<Engine> root(fake(QStringLiteral("root")));
         QVERIFY(root);
@@ -486,18 +538,42 @@ private slots:
         QVERIFY(!root->call(leave, refused, &failure));
         QCOMPARE(failure.code, QStringLiteral("group/root_leaves"));
         QVERIFY2(!failure.engineDetails.isEmpty(), qPrintable(failure.details));
-        const int others = failure.engineDetails.split(QLatin1Char('\n')).size();
 
         failure = Failure();
-        leave.op.group_leave.remove_all = true;
+        leave.op.group_leave.close = true;
         Api::Response left(cbb_api_v1_Response_fields);
         QVERIFY2(root->call(leave, left, &failure), qPrintable(failure.details));
         QCOMPARE(int(left->which_result), int(cbb_api_v1_Response_group_leave_tag));
-        QCOMPARE(int(left->result.group_leave.removed_count), others);
+        QVERIFY(left->result.group_leave.closed);
+        leave.op.group_leave.close = false;
+        Api::Response gone(cbb_api_v1_Response_fields);
+        QVERIFY2(root->call(leave, gone, &failure), qPrintable(failure.details));
+        QVERIFY(!gone->result.group_leave.closed);
     }
 
-    // One call off the GUI thread, also with the admin key handed to the
-    // engine first, and without an engine; done runs on the context's
+    // The main device whose key for closing is gone: closing says so, and only
+    // then the leave without closing works; where the key opens, it is refused.
+    void rootWithoutItsKey()
+    {
+        const auto code = [](Engine *e, bool close, bool withoutClosing) {
+            cbb_api_v1_Request leave = Api::request(cbb_api_v1_Request_group_leave_tag);
+            leave.op.group_leave.close = close;
+            leave.op.group_leave.without_closing = withoutClosing;
+            Api::Response a(cbb_api_v1_Response_fields);
+            Failure failure;
+            return e->call(leave, a, &failure) ? QString() : failure.code;
+        };
+        QScopedPointer<Engine> root(fake(QStringLiteral("root_key_lost")));
+        QVERIFY(root);
+        QCOMPARE(code(root.data(), true, false), QStringLiteral("records/key_lost"));
+        QCOMPARE(code(root.data(), false, false), QStringLiteral("group/root_leaves"));
+        QCOMPARE(code(root.data(), false, true), QString());
+        QScopedPointer<Engine> keyed(fake(QStringLiteral("root")));
+        QVERIFY(keyed);
+        QCOMPARE(code(keyed.data(), false, true), QStringLiteral("group/root_leaves"));
+    }
+
+    // One call off the GUI thread, also without an engine; done runs on the context's
     // thread.
     void engineThreadCalls()
     {
@@ -520,10 +596,9 @@ private slots:
         EngineThread::launch(e, hello, &context, [&](EngineThread &t) {
             ran = t.failure.isNull() && !t.pinNeeded;
             loop.quit();
-        }, true);
+        }, EngineThread::Key::Owner);
         loop.exec();
         QVERIFY(ran);
-        QCOMPARE(e->groupKey(), KeyStore::ensure(KeyStore::Which::Admin).publicKey);
 
         ran = false;
         EngineThread::launch(EngineRef(), hello, &context, [&](EngineThread &t) {
@@ -546,8 +621,8 @@ private slots:
         connect(&p, &Process::state, this, [&](const cbb_api_v1_ProcessState &st) { states.append(int(st.which_state)); });
         QSignalSpy refused(&p, &Process::refused);
 
-        // Making a group: it runs from the start, and the recovery sheet
-        // comes first (process.proto, CreateGroup).
+        // Making a group: the recovery sheet comes first, and the group
+        // stays once it is kept (process.proto, CreateGroup).
         Api::Arena a;
         cbb_api_v1_Request open = Api::request(cbb_api_v1_Request_process_open_tag);
         open.op.process_open.which_kind = cbb_api_v1_ProcessOpen_create_group_tag;
@@ -574,8 +649,7 @@ private slots:
         // Now in the group, joining is refused.
         cbb_api_v1_Request join = Api::request(cbb_api_v1_Request_process_open_tag);
         join.op.process_open.which_kind = cbb_api_v1_ProcessOpen_join_tag;
-        join.op.process_open.kind.join.which_code = cbb_api_v1_ProcessOpen_Join_digits_tag;
-        join.op.process_open.kind.join.code.digits = a.str(QStringLiteral("123456"));
+        join.op.process_open.kind.join.which_code = cbb_api_v1_ProcessOpen_Join_own_code_tag;
         refused.clear();
         p.open(e, join);
         QVERIFY(next(refused));
@@ -586,6 +660,110 @@ private slots:
         refused.clear();
         p.open(EngineRef(), join);
         QCOMPARE(refused.size(), 1);
+    }
+
+    // An engine whose keys are in files has no key for a group's owner, so it
+    // begins no group.
+    void keysInAFileMakeNoGroup()
+    {
+        QTemporaryDir dir;
+        Engine::Config c;
+        c.dir = dir.path();
+        c.name = QStringLiteral("Phone");
+        c.os = QStringLiteral("sailfish");
+        c.keysInFile = true;
+        Failure failure;
+        const EngineRef e = share(Engine::open(c, &failure));
+        QVERIFY2(e, qPrintable(failure.details));
+        Process p;
+        QSignalSpy refused(&p, &Process::refused);
+        connect(&p, &Process::refused, this, [&](const Failure &f) { failure = f; });
+        cbb_api_v1_Request open = Api::request(cbb_api_v1_Request_process_open_tag);
+        open.op.process_open.which_kind = cbb_api_v1_ProcessOpen_create_group_tag;
+        p.open(e, open);
+        QVERIFY(next(refused));
+        QCOMPARE(failure.message,
+                 QStringLiteral("This device keeps its keys in a file, so it cannot make a group."));
+        QVERIFY(!p.active());
+    }
+
+    // A new phone shows its code and digits, and is in the group once the
+    // main device let it in; another code takes the place of what runs.
+    void joinsAGroup()
+    {
+        const EngineRef e = share(fake(QStringLiteral("no_group"), 300));
+        QVERIFY(e);
+        Joining j;
+        QSignalSpy joined(&j, &Joining::joined);
+        // The steps in order, each with what it shows.
+        QStringList steps;
+        connect(&j, &Joining::changed, this, [&]() {
+            const QString now = (j.stepName() + QLatin1Char(' ') + j.qr() + QLatin1Char(' ') + j.digits()).trimmed();
+            if (steps.isEmpty() || steps.last() != now)
+                steps.append(now);
+        });
+        QCOMPARE(j.stepName(), QStringLiteral("idle"));
+        j.begin(e, false, QString());
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Waits, 2000);
+        QCOMPARE(steps, (QStringList{QStringLiteral("begins"),
+                                     QStringLiteral("shows cbb://joiner?fake 12345678"), QStringLiteral("waits")}));
+        steps.clear();
+        j.begin(e, false, QStringLiteral(" cbb://pair?fake "));
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Done, 2000);
+        QCOMPARE(steps, (QStringList{QStringLiteral("begins"), QStringLiteral("looks"), QStringLiteral("waits"), QStringLiteral("done")}));
+        QCOMPARE(joined.size(), 1);
+        QVERIFY(!j.adds());
+
+        // Without an engine it ends at once, and says so.
+        Joining none;
+        none.begin(EngineRef(), false, QString());
+        QCOMPARE(none.step(), Joining::Over);
+        QVERIFY(!none.error().isEmpty());
+        none.stop();
+        QCOMPARE(none.step(), Joining::Idle);
+        QCOMPARE(none.error(), QString());
+    }
+
+    // The main device adds a device after the person's yes.
+    void addsADevice()
+    {
+        const EngineRef e = share(fake(QStringLiteral("root"), 50));
+        QVERIFY(e);
+        Joining j;
+        QSignalSpy added(&j, &Joining::added);
+        j.begin(e, true, QStringLiteral("0000 0000"));
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Failed, 2000);
+        QVERIFY(j.error().startsWith(QStringLiteral("These are not the digits of the new device.")));
+        j.begin(e, true, QStringLiteral("12345678"));
+        QCOMPARE(j.error(), QString());
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Asks, 2000);
+        QCOMPARE(j.name(), QStringLiteral("Pixel"));
+        // No PIN: the question stays, with the reason.
+        j.refused({QStringLiteral("no PIN"), QStringLiteral("test")});
+        QCOMPARE(j.step(), Joining::Asks);
+        QVERIFY(j.error().startsWith(QStringLiteral("no PIN")));
+        j.confirm();
+        QCOMPARE(j.step(), Joining::Adds);
+        QCOMPARE(j.error(), QString());
+        j.confirm(); // once
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Done, 2000);
+        QCOMPARE(added.size(), 1);
+        QCOMPARE(j.name(), QStringLiteral("Pixel"));
+
+        // One who leaves the question said no, and the process is gone.
+        j.begin(e, true, QStringLiteral("cbb://joiner?fake"));
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Asks, 2000);
+        QList<QString> closed;
+        connect(e.data(), &Engine::arrived, this, [&](const QByteArray &bytes) {
+            Api::Event ev(cbb_api_v1_Event_fields);
+            if (Api::decode(bytes, cbb_api_v1_Event_fields, &ev.m) && ev->which_event == cbb_api_v1_Event_process_tag
+                && ev->event.process.which_state == cbb_api_v1_ProcessState_closed_tag)
+                closed.append(Api::text(ev->event.process.state.closed.reason));
+        });
+        j.stop();
+        QCOMPARE(j.step(), Joining::Idle);
+        QTRY_COMPARE_WITH_TIMEOUT(closed, QList<QString>{QStringLiteral("declined")}, 2000);
+        QCOMPARE(added.size(), 1);
     }
 
     // A joiner's process steps itself; its states come as the engine's
@@ -619,37 +797,24 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!states.isEmpty(), 2000);
     }
 
-    // The host's callbacks as the engine calls them: signing with the
-    // member key or the admin key, a key it does not know, a log line, an
-    // event, and a YubiKey's APDU, which the app never carries.
+    // The host's callbacks as the engine calls them: the owner's keys, which a
+    // key in a file does not keep, a log line, an event, and a YubiKey's APDU,
+    // which the app never carries.
     void engineHost()
     {
-        const KeyStore::Key member = KeyStore::ensure();
-        const KeyStore::Key admin = KeyStore::ensure(KeyStore::Which::Admin);
-        QVERIFY(member.state == KeyStore::State::Ready && admin.state == KeyStore::State::Ready);
         Engine::Config c;
         c.dir = Membership::directory() + QStringLiteral("/fake");
         c.name = QStringLiteral("Phone");
         c.os = QStringLiteral("aurora");
         c.fakeScenario = QStringLiteral("member");
-        c.deviceKey = member.publicKey;
-        c.groupKey = admin.publicKey;
         Failure failure;
         QScopedPointer<Engine> e(Engine::open(c, &failure));
         QVERIFY(e);
-        QCOMPARE(e->deviceKey(), member.publicKey);
-        const auto sign = [&](const QByteArray &key, size_t *len) {
-            static uint8_t sig[72];
-            const uint8_t digest[32] = {7};
-            return Engine::sign(e->m_host, reinterpret_cast<const uint8_t *>(key.constData()), size_t(key.size()), digest, sig, len);
-        };
+        uint8_t room[512];
         size_t len = 0;
-        QCOMPARE(sign(member.publicKey, &len), 0);
-        QVERIFY(len > 8 && len <= 72);
-        QCOMPARE(sign(admin.publicKey, &len), 0);
-        QCOMPARE(sign(QByteArray(65, 9), &len), 2);
-        QVERIFY(KeyStore::forget(&failure));
-        QCOMPARE(sign(member.publicKey, &len), 1); // the key is gone
+        for (const int32_t open : {0, 1})
+            QCOMPARE(Engine::owner(e->m_host, open, reinterpret_cast<const uint8_t *>("key"), 3, room, &len), 2);
+        QCOMPARE(len, size_t(0));
         QVERIFY(!e->pinNeeded());
 
         Engine::onLog(e->m_host, reinterpret_cast<const uint8_t *>("hello"), 5);

@@ -3,6 +3,7 @@
 
 #include "keystore.h"
 
+#include "../ownerseal.h"
 #include "../pinrule.h"
 
 #include "pkcs11.h"
@@ -28,13 +29,15 @@ namespace KeyStore {
 
 namespace {
 
-// The labels of each key's two halves.
-QByteArray labelOf(Which which)
-{
-    return which == Which::Admin ? QByteArrayLiteral("cbb-admin") : QByteArrayLiteral("cbb-member");
-}
+// The label of the member key's two halves.
+const char memberLabel[] = "cbb-member";
+// The label of the key of an admin that an earlier version made.
+const char adminLabel[] = "cbb-admin";
 
-// The admin key's token: the slot Aurora's TA names "APP", the app's own
+// The label of the secret key that seals the keys of a group's owner.
+const char ownerLabel[] = "cbb-owner";
+
+// The owner's key's token: the slot Aurora's TA names "APP", the app's own
 // as the QCA token "USERAPP" is (measured on the R570E, 2026-11-09: another
 // app sees it uninitialized), which the app initializes itself.
 const char adminSerial[] = "APP";
@@ -45,7 +48,6 @@ const char adminTokenLabel[] = "CBB admin";
 // wrong PINs since the last right one (the TEE counts its own; the app
 // keeps this one only to say how many are left).
 const QString soRandomKey = QStringLiteral("keys/admin_so_random");
-const QString staleKey = QStringLiteral("keys/admin_stale");
 const QString wrongKey = QStringLiteral("keys/admin_wrong");
 // Set once the member key's token was seen: from then on it is never made
 // again, since making it wipes the member key in it.
@@ -93,13 +95,19 @@ void *libHandle = nullptr;
 CK_FUNCTION_LIST *libList = nullptr;
 int libUsers = 0;
 
-QByteArray randomPin()
+// n random bytes, or none.
+QByteArray randomBytes(int n)
 {
     QFile f(QStringLiteral("/dev/urandom"));
     if (!f.open(QIODevice::ReadOnly))
         return QByteArray();
-    const QByteArray raw = f.read(24);
-    return raw.size() == 24 ? raw.toBase64() : QByteArray();
+    const QByteArray raw = f.read(n);
+    return raw.size() == n ? raw : QByteArray();
+}
+
+QByteArray randomPin()
+{
+    return randomBytes(24).toBase64();
 }
 
 const unsigned char *bytes(const QByteArray &b) { return reinterpret_cast<const unsigned char *>(b.constData()); }
@@ -234,7 +242,7 @@ public:
         return State::Ready;
     }
 
-    // Finds the admin key's token, initialized or not, and opens a session
+    // Finds the owner's key's token, initialized or not, and opens a session
     // in it, logged out. info is its state.
     State openAdmin(CK_TOKEN_INFO *info, Failure *failure)
     {
@@ -443,17 +451,6 @@ public:
         return p.size() == 65 && p.at(0) == 0x04 ? p : QByteArray();
     }
 
-    QByteArray sign(CK_OBJECT_HANDLE priv, const QByteArray &digest, CK_RV *rv)
-    {
-        CK_MECHANISM m = {CKM_ECDSA, nullptr, 0};
-        unsigned char sig[72];
-        CK_ULONG len = sizeof sig;
-        *rv = m_f->C_SignInit(m_session, &m, priv);
-        if (*rv == CKR_OK)
-            *rv = m_f->C_Sign(m_session, reinterpret_cast<const unsigned char *>(digest.constData()), CK_ULONG(digest.size()), sig, &len);
-        return *rv == CKR_OK ? QByteArray(reinterpret_cast<const char *>(sig), int(len)) : QByteArray();
-    }
-
     State fail(Failure *failure, const QString &why)
     {
         *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."), QStringLiteral("tee: ") + why};
@@ -588,122 +585,62 @@ Failure pinMissing()
     return {QCoreApplication::translate("Errors", "The admin PIN is needed first."), QStringLiteral("tee: the admin PIN is not held")};
 }
 
-// Makes the admin key in the logged-in token, replacing a left one.
-Key makeAdmin(Token &token)
+// Deletes both halves of the key pair labelled label; a missing one is no
+// failure.
+bool destroyPair(Token &token, const char *label, Failure *failure)
 {
-    Key key;
-    const QByteArray keyLabel = labelOf(Which::Admin);
-    for (const CK_ULONG cls : {CKO_PRIVATE_KEY, CKO_PUBLIC_KEY})
-        for (const CK_OBJECT_HANDLE h : token.find(cls, keyLabel))
-            token.destroy(h);
-    CK_OBJECT_HANDLE pub = 0, priv = 0;
-    const CK_RV rv = token.generate(&pub, &priv, keyLabel);
-    if (rv != CKR_OK) {
-        key.failure = {QCoreApplication::translate("Errors", "The phone's secure element did not make a key."), QStringLiteral("tee: C_GenerateKeyPair admin: %1").arg(hex(rv))};
-        return key;
-    }
-    if (!token.flag(priv, CKA_TOKEN) || !token.flag(priv, CKA_NEVER_EXTRACTABLE) || !token.flag(priv, CKA_ALWAYS_SENSITIVE)) {
-        key.failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
-                       QStringLiteral("tee: the admin key is not a token key that is never extractable and always sensitive")};
-        return key;
-    }
-    key.publicKey = token.point(pub);
-    if (key.publicKey.isEmpty()) {
-        key.failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."), QStringLiteral("tee: the admin key's point does not read")};
-        return key;
-    }
-    QSettings().remove(staleKey);
-    key.created = true;
-    key.state = State::Ready;
-    return key;
-}
-
-// Whether an admin key of a version before the PIN is left in the member
-// key's token: the group's root certified that key, so a new one behind the
-// PIN would not match the phone's admin CA.
-bool legacyAdmin()
-{
-    Token token;
-    Failure ignored;
-    return token.openMember(&ignored) == State::Ready && !token.find(CKO_PRIVATE_KEY, labelOf(Which::Admin)).isEmpty();
-}
-
-Key ensureAdmin()
-{
-    Key key;
-    if (legacyAdmin()) {
-        // Leaving the group deletes it (forget), and joining again as an
-        // admin makes the key behind the PIN.
-        key.state = State::Failed;
-        key.failure = {QCoreApplication::translate("Errors", "This phone's admin key predates the admin PIN. Leave the group and join it again."),
-                       QStringLiteral("tee: an admin key is left in the QCA token")};
-        return key;
-    }
-    Token token;
-    CK_TOKEN_INFO info;
-    key.state = token.openAdmin(&info, &key.failure);
-    if (key.state != State::Ready)
-        return key;
-    key.state = State::Failed;
-    if (statusOf(info).state == PinState::NotSet) {
-        key.pinNeeded = true;
-        key.failure = pinMissing();
-        return key;
-    }
-    const QByteArray keyLabel = labelOf(Which::Admin);
-    const bool stale = QSettings().value(staleKey).toBool();
-    // The public half reads without the PIN.
-    const QVector<CK_OBJECT_HANDLE> pubs = token.find(CKO_PUBLIC_KEY, keyLabel);
-    if (pubs.size() == 1 && !stale) {
-        key.publicKey = token.point(pubs.first());
-        if (!key.publicKey.isEmpty()) {
-            key.state = State::Ready;
-            return key;
-        }
-    }
-    const bool logged = withLogin([&](Token &in) {
-        // A key the token hid from the session logged out, kept unless the
-        // phone left its group since.
-        const QVector<CK_OBJECT_HANDLE> privs = in.find(CKO_PRIVATE_KEY, keyLabel), pubs2 = in.find(CKO_PUBLIC_KEY, keyLabel);
-        if (!stale && privs.size() == 1 && pubs2.size() == 1) {
-            key.publicKey = in.point(pubs2.first());
-            if (!key.publicKey.isEmpty()) {
-                key.state = State::Ready;
-                return;
+    for (const CK_ULONG cls : {CKO_PRIVATE_KEY, CKO_PUBLIC_KEY}) {
+        for (const CK_OBJECT_HANDLE h : token.find(cls, label)) {
+            const CK_RV rv = token.destroy(h);
+            if (rv != CKR_OK) {
+                *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."),
+                            QStringLiteral("tee: C_DestroyObject %1: %2").arg(QLatin1String(label), hex(rv))};
+                return false;
             }
         }
-        key = makeAdmin(in);
-    });
-    if (!logged) {
-        key.pinNeeded = true;
-        key.failure = pinMissing();
     }
-    return key;
+    return true;
 }
 
-QByteArray signAdmin(const QByteArray &digest, Failure *failure, bool *pinNeeded)
+// Deletes the key of an admin that an earlier version left in token.
+void destroyAdmin(Token &token)
 {
-    QByteArray out;
-    const bool logged = withLogin([&](Token &in) {
-        const QVector<CK_OBJECT_HANDLE> privs = in.find(CKO_PRIVATE_KEY, labelOf(Which::Admin));
-        if (privs.size() != 1) {
-            *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."), QStringLiteral("tee: %1 private admin keys").arg(privs.size())};
-            return;
-        }
-        CK_RV rv = CKR_OK;
-        const QByteArray raw = in.sign(privs.first(), digest, &rv);
-        if (raw.size() != 64) {
-            *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not sign."), QStringLiteral("tee: C_Sign admin: %1, %2 bytes").arg(hex(rv)).arg(raw.size())};
-            return;
-        }
-        out = derSignature(raw);
-    });
-    if (!logged) {
-        if (pinNeeded)
-            *pinNeeded = true;
-        *failure = pinMissing();
+    Failure failure;
+    if (!destroyPair(token, adminLabel, &failure))
+        Errors::log(failure.details);
+}
+
+// Whether the secret key at h never leaves the token.
+bool staysInToken(Token &token, CK_OBJECT_HANDLE h)
+{
+    return token.flag(h, CKA_TOKEN) && token.flag(h, CKA_NEVER_EXTRACTABLE) && token.flag(h, CKA_ALWAYS_SENSITIVE);
+}
+
+// Makes the secret of the group owner's keys in place of those there are.
+bool makeOwner(Token &token, Failure *failure)
+{
+    const QVector<CK_OBJECT_HANDLE> old = token.find(CKO_SECRET_KEY, ownerLabel);
+    CK_OBJECT_HANDLE h = 0;
+    const CK_RV rv = token.generateSecret(&h, ownerLabel);
+    if (rv != CKR_OK) {
+        *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not make a key."), QStringLiteral("tee: C_GenerateKey owner: %1").arg(hex(rv))};
+        return false;
     }
-    return out;
+    if (!staysInToken(token, h)) {
+        token.destroy(h);
+        *failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
+                    QStringLiteral("tee: the owner's key is not a token key that is never extractable and always sensitive")};
+        return false;
+    }
+    for (const CK_OBJECT_HANDLE before : old) {
+        const CK_RV gone = token.destroy(before);
+        if (gone != CKR_OK) {
+            token.destroy(h);
+            *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."), QStringLiteral("tee: C_DestroyObject owner: %1").arg(hex(gone))};
+            return false;
+        }
+    }
+    return true;
 }
 
 } // namespace
@@ -713,17 +650,16 @@ QString store()
     return QStringLiteral("hardware");
 }
 
-Key ensure(Which which)
+Key ensure()
 {
-    if (which == Which::Admin)
-        return ensureAdmin();
     Key key;
     Token token;
     key.state = token.openMember(&key.failure);
     if (key.state != State::Ready)
         return key;
 
-    const QByteArray keyLabel = labelOf(which);
+    destroyAdmin(token);
+    const QByteArray keyLabel = memberLabel;
     const QVector<CK_OBJECT_HANDLE> privs = token.find(CKO_PRIVATE_KEY, keyLabel), pubs = token.find(CKO_PUBLIC_KEY, keyLabel);
     CK_OBJECT_HANDLE priv = 0, pub = 0;
     if (privs.size() == 1 && pubs.size() == 1) {
@@ -758,26 +694,46 @@ Key ensure(Which which)
     return key;
 }
 
-QByteArray sign(const QByteArray &digest, Failure *failure, Which which, bool *pinNeeded)
+Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, bool *pinNeeded)
 {
-    if (which == Which::Admin)
-        return signAdmin(digest, failure, pinNeeded);
-    Token token;
-    if (token.openMember(failure) != State::Ready)
-        return QByteArray();
-    const QByteArray keyLabel = labelOf(which);
-    const QVector<CK_OBJECT_HANDLE> privs = token.find(CKO_PRIVATE_KEY, keyLabel);
-    if (privs.size() != 1) {
-        *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."), QStringLiteral("tee: %1 private keys labelled %2").arg(privs.size()).arg(QLatin1String(keyLabel))};
-        return QByteArray();
+    Owner did = Owner::Failed;
+    out->clear();
+    const bool logged = withLogin([&](Token &token) {
+        if (!open && !makeOwner(token, failure))
+            return;
+        const QVector<CK_OBJECT_HANDLE> keys = token.find(CKO_SECRET_KEY, ownerLabel);
+        if (keys.size() != 1) {
+            *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."), QStringLiteral("tee: %1 owner's keys").arg(keys.size())};
+            did = keys.isEmpty() ? Owner::Lost : Owner::Failed;
+            return;
+        }
+        CK_RV rv = CKR_OK;
+        const auto mac = [&](const QByteArray &data) { return token.hmac(keys.first(), data, &rv); };
+        if (!open) {
+            *out = OwnerSeal::seal(mac, randomBytes(OwnerSeal::part), in);
+            did = out->isEmpty() ? Owner::Failed : Owner::Done;
+        } else {
+            const OwnerSeal::Opened opened = OwnerSeal::open(mac, in, out);
+            // Sealed by a key that another one replaced.
+            did = opened == OwnerSeal::Opened::Yes ? Owner::Done : opened == OwnerSeal::Opened::No ? Owner::Lost : Owner::Failed;
+        }
+        if (did != Owner::Done)
+            *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."),
+                        QStringLiteral("tee: the owner's key did not %1: %2").arg(open ? QStringLiteral("open") : QStringLiteral("seal"), hex(rv))};
+    });
+    if (!logged) {
+        // No PIN opens a token that is locked for good, or that was emptied,
+        // its PIN with it: the key in it is gone.
+        const PinState pin = open ? adminPin().state : PinState::Set;
+        if (pin == PinState::Locked || pin == PinState::NotSet) {
+            *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."),
+                        pin == PinState::Locked ? QStringLiteral("tee: the PIN is locked") : QStringLiteral("tee: the token has no PIN")};
+            return Owner::Lost;
+        }
+        *pinNeeded = true;
+        *failure = pinMissing();
     }
-    CK_RV rv = 0;
-    const QByteArray raw = token.sign(privs.first(), digest, &rv);
-    if (raw.size() != 64) {
-        *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not sign."), QStringLiteral("tee: C_Sign: %1, %2 bytes").arg(hex(rv)).arg(raw.size())};
-        return QByteArray();
-    }
-    return derSignature(raw);
+    return did;
 }
 
 PinStatus adminPin()
@@ -857,7 +813,7 @@ PinResult enterAdminPin(const QByteArray &pin, PinStatus *after, Failure *failur
         // An SO PIN that is not the user PIN (wrong, or locked by such
         // tries) was made random already, so it is noted and never tried
         // again; one that still is the user PIN is made random now, and
-        // until that works the admin key is not used.
+        // until that works the owner's key is not used.
         token.logout();
         bool notSo = false;
         rv = token.randomizeSo(pin, &notSo);
@@ -873,6 +829,7 @@ PinResult enterAdminPin(const QByteArray &pin, PinStatus *after, Failure *failur
     }
     token.refresh(&info);
     *after = statusOf(info);
+    destroyAdmin(token);
     keep(std::move(held));
     return PinResult::Right;
 }
@@ -926,6 +883,7 @@ PinResult changeAdminPin(const QByteArray &old, const QByteArray &pin, PinStatus
         return pinFailed(failure, after, QStringLiteral("C_SetPIN admin: %1").arg(hex(rv)));
     token.refresh(&info);
     *after = statusOf(info);
+    destroyAdmin(token);
     keep(std::move(held));
     return PinResult::Right;
 }
@@ -967,7 +925,7 @@ QByteArray folderKey(Failure *failure)
                     QStringLiteral("tee: %1 secret keys labelled %2").arg(keys.size()).arg(QLatin1String(label))};
         return QByteArray();
     }
-    if (!token.flag(keys.first(), CKA_TOKEN) || !token.flag(keys.first(), CKA_NEVER_EXTRACTABLE) || !token.flag(keys.first(), CKA_ALWAYS_SENSITIVE)) {
+    if (!staysInToken(token, keys.first())) {
         *failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
                     QStringLiteral("tee: the folder's key is not a token key that is never extractable and always sensitive")};
         return QByteArray();
@@ -985,47 +943,17 @@ bool forget(Failure *failure)
         Token token;
         if (token.openMember(failure) != State::Ready)
             return false;
-        // The admin key of an older version sat in this token too.
-        for (const Which which : {Which::Member, Which::Admin}) {
-            const QByteArray keyLabel = labelOf(which);
-            for (const CK_ULONG cls : {CKO_PRIVATE_KEY, CKO_PUBLIC_KEY}) {
-                for (const CK_OBJECT_HANDLE h : token.find(cls, keyLabel)) {
-                    const CK_RV rv = token.destroy(h);
-                    if (rv != CKR_OK) {
-                        *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."),
-                                    QStringLiteral("tee: C_DestroyObject %1: %2").arg(QLatin1String(keyLabel), hex(rv))};
-                        return false;
-                    }
-                }
-            }
-        }
+        destroyAdmin(token);
+        if (!destroyPair(token, memberLabel, failure))
+            return false;
     }
-    // The admin key goes while its login lasts; otherwise the next admin
-    // key replaces it, and until then it signs nothing without the PIN.
-    QSettings().setValue(staleKey, true);
+    // The owner's key goes while the login lasts; otherwise the next one
+    // replaces it, and until then it does nothing without the PIN.
     withLogin([](Token &in) {
-        bool all = true;
-        for (const CK_ULONG cls : {CKO_PRIVATE_KEY, CKO_PUBLIC_KEY})
-            for (const CK_OBJECT_HANDLE h : in.find(cls, labelOf(Which::Admin)))
-                all = in.destroy(h) == CKR_OK && all;
-        if (all)
-            QSettings().remove(staleKey);
+        for (const CK_OBJECT_HANDLE h : in.find(CKO_SECRET_KEY, ownerLabel))
+            in.destroy(h);
     });
     return true;
-}
-
-QByteArray derSignature(const QByteArray &raw)
-{
-    auto integer = [](QByteArray v) {
-        while (v.size() > 1 && v.at(0) == 0 && !(v.at(1) & 0x80))
-            v.remove(0, 1);
-        if (v.at(0) & 0x80)
-            v.prepend('\0');
-        return QByteArray(1, 0x02) + char(v.size()) + v;
-    };
-    const int half = raw.size() / 2;
-    const QByteArray body = integer(raw.left(half)) + integer(raw.mid(half));
-    return QByteArray(1, 0x30) + char(body.size()) + body;
 }
 
 } // namespace KeyStore

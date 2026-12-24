@@ -4,6 +4,7 @@
 package service
 
 import (
+	"context"
 	"encoding/base64"
 	"io"
 	"net"
@@ -180,7 +181,7 @@ func TestAvahiFindsTheService(t *testing.T) {
 	random := regexp.MustCompile(`^=;[^;]*;IPv[46];[0-9a-f]{16};_cbb\._tcp;local;[0-9a-f]{16}\.local;[^;]*;` + port + `;(?:"m=[0-9A-Za-z_-]{64}" "v=3"|"v=3" "m=[0-9A-Za-z_-]{64}")$`)
 	var out []byte
 	waitFor(t, "avahi finds the service", func() bool {
-		out, _ = exec.Command("avahi-browse", "-prt", "_cbb._tcp").CombinedOutput()
+		out = avahiBrowse(t)
 		return slices.ContainsFunc(strings.Split(string(out), "\n"), random.MatchString)
 	})
 	if id := host.status(t).Device; strings.Contains(string(out), id[:8]) {
@@ -188,9 +189,22 @@ func TestAvahiFindsTheService(t *testing.T) {
 	}
 	host.stop()
 	waitFor(t, "the service says goodbye", func() bool {
-		out, _ = exec.Command("avahi-browse", "-prt", "_cbb._tcp").CombinedOutput()
+		out = avahiBrowse(t)
 		return !strings.Contains(string(out), ";"+port+";")
 	})
+}
+
+// avahiBrowse asks avahi for the services of CBB. The tool ends by itself
+// within seconds; one that hangs is stopped, and the wait around it asks again
+// and in the end says what it heard.
+func avahiBrowse(t *testing.T) []byte {
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "avahi-browse", "-prt", "_cbb._tcp").CombinedOutput()
+	if err != nil {
+		t.Logf("avahi-browse: %v (%v)", err, ctx.Err())
+	}
+	return out
 }
 
 // TestStrangeNetwork: where a device never met its group it looks for the

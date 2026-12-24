@@ -2,10 +2,14 @@
 // Copyright (C) 2026 HunterEwok
 
 use cbb_core::bus::command::{Order, Outcome, Paste, Set, Switch, What};
+use cbb_core::bus::member;
 use cbb_core::bus::message::Carries;
+use cbb_core::bus::node::StopReason;
 use zeroize::Zeroizing;
 
-use super::super::world::{HOST, ONE, TWO, World, op};
+use cbb_engine::cpb::disk::KEY_LOST;
+
+use super::super::world::{HOST, ONE, OUTSIDE, TWO, World, op};
 use super::*;
 
 fn header(w: &World, h: Header) -> Header {
@@ -31,12 +35,16 @@ fn the_status_says_the_group_and_what_this_computer_has() {
         assert_eq!((s.role.as_str(), s.version.as_str(), s.key_level.as_str()), ("member", VERSION, "hardware"));
         assert_eq!((s.ttl_ms, s.secret_ttl_ms), (300_000, 60_000));
         assert_eq!(s.peers.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), [format!("device {other}")]);
-        assert!(!s.bug && !s.removed && s.stop.is_empty() && s.why.is_empty() && s.update.is_empty());
+        assert!(!s.bug && s.stop.is_empty() && s.update.is_empty());
+        // Only the host knows of the devices that are off.
+        let why = if me == HOST { vec!["devices_offline"] } else { vec![] };
+        assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), why);
         assert!(!s.paste.unwrap().on);
         assert_eq!(s.media.unwrap().max_copy, 100 << 20);
 
         let devices = header(&w, op("devices")).devices;
-        assert_eq!(devices.len(), 2, "this device and the one it exchanged with");
+        let all = if me == HOST { 4 } else { 2 };
+        assert_eq!(devices.len(), all, "this device and the one it exchanged with, and on the host the whole group");
         assert!(devices[0].this && devices[0].name == "desk", "this device goes first");
         // What cbb status prints of it (docs/scenario.md, HM18).
         let text = crate::status_text::write_status(&header(&w, op("status")).status.unwrap(), &devices, 0, "");
@@ -48,8 +56,69 @@ fn the_status_says_the_group_and_what_this_computer_has() {
             assert_eq!(d.online, d.this || d.name == format!("device {other}"), "{d:?}");
         }
         let v = header(&w, op("view")).view.unwrap();
-        assert_eq!((v["tiles"].as_array().unwrap().len(), &v["online"], &v["others"]), (2, &json!(1), &json!(1)));
+        assert_eq!(
+            (v["tiles"].as_array().unwrap().len(), &v["online"], &v["others"]),
+            (all, &json!(1), &json!(all - 1))
+        );
         assert_eq!(v["tiles"][0]["device"]["name"], "desk");
+    }
+}
+
+/// `cbb remove` on the host: the device is out of the group and hears of it,
+/// and so is one that the host has not met since it started.
+#[test]
+fn the_host_removes_devices() {
+    let mut w = World::with("remove", HOST, &[ONE]);
+    let named = |w: &World| header(w, op("devices")).devices.into_iter().map(|d| d.name).collect::<Vec<_>>();
+    assert_eq!(named(&w), ["desk", "device 1", "device 2", "device 3"]);
+    let out = |w: &World, d: &str| header(w, on(d, op("remove"))).name;
+    assert_eq!(out(&w, "device 1"), "device 1");
+    w.until("the removed device hears of it", |w| {
+        (w.group.member(ONE).waiting() == Some(member::Waiting::Stopped(StopReason::Removed))).then_some(())
+    });
+    let lost = hex(&w.id(OUTSIDE));
+    assert_eq!(out(&w, &lost[..12]), "device 3");
+    assert_eq!(named(&w), ["desk", "device 2"]);
+    w.refused(on("device 1", op("remove")), "no device \"device 1\"");
+}
+
+/// `cbb leave -close` on the host: the others erase the group, the host is
+/// still in it and says why nothing syncs, and leaves when its user says so.
+#[test]
+fn the_host_closes_its_group_and_leaves_later() {
+    let mut w = World::with("close", HOST, &[ONE]);
+    assert!(header(&w, Header { close: true, ..op(op::LEAVE) }).close);
+    w.until("the other one hears of it", |w| {
+        (w.group.member(ONE).waiting() == Some(member::Waiting::Stopped(StopReason::GroupClosed))).then_some(())
+    });
+    let s = header(&w, op("status")).status.unwrap();
+    assert!(!s.group.is_empty());
+    let text = crate::status_text::write_status(&s, &[], 0, "");
+    assert!(text.contains("Why it does not sync: The group was closed. Devices that were off learn it"), "{text}");
+    assert!(!text.contains("until its root decides"), "{text}");
+    w.refused(on("device 1", op("remove")), "the group is closed");
+    assert!(!header(&w, op(op::LEAVE)).close);
+    let s = header(&w, op("status")).status.unwrap();
+    assert!(s.group.is_empty());
+    assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["not_in_group"]);
+}
+
+/// `cbb leave -without-closing` reaches the engine as the user's word, which
+/// the engine does not take while the key for closing opens. Where that key is
+/// gone, cbb knows it by the code in the service's answer.
+#[test]
+fn the_host_leaves_without_closing_only_when_its_key_is_gone() {
+    let w = World::with("behind", HOST, &[ONE]);
+    let behind = || Header { without_closing: true, ..op(op::LEAVE) };
+    assert_eq!(w.code(behind()), "group/root_leaves");
+    assert_eq!(w.code(Header { close: true, ..behind() }), "api/args", "the engine hears both words");
+    assert!(!header(&w, op("status")).status.unwrap().group.is_empty());
+
+    for details in ["", "another TPM"] {
+        let (code, message) = (KEY_LOST.into(), "This device does not have the key.".into());
+        let gone = api::Error { code, message, details: details.into(), ..Default::default() };
+        let answer = crate::check(control::failure(&error(gone))).unwrap_err();
+        assert!(answer.details().starts_with(KEY_LOST), "{}", answer.for_log());
     }
 }
 
@@ -131,6 +200,55 @@ fn a_watcher_of_the_control_socket_is_served() {
     served.join().unwrap();
 }
 
+/// cbb pair on the main device: a process goes on while somebody asks about
+/// it, and is left when nobody does.
+#[test]
+fn the_main_device_looks_for_a_new_one_while_somebody_asks() {
+    let w = World::with("pairing", HOST, &[ONE]);
+    let pair = |typed: &str| w.svc.request(&Message::new(op("pair"), typed.into()));
+    let e = pair("12345678").unwrap_err();
+    assert_eq!(e.find::<EngineError>().unwrap().0.code, "join/digits");
+    assert!(e.message().contains("type all that it shows"), "{}", e.for_log());
+    let state = |m: &Message| serde_json::from_slice::<control::Process>(&m.payload).unwrap();
+
+    let begun = pair("5566 7788").unwrap();
+    let (code, first) = (begun.header.code.clone(), state(&begun));
+    assert_eq!((first.state.as_str(), first.qr.as_str()), ("connecting", ""));
+    let asks =
+        |code: &str, name: &str| Header { code: code.into(), name: name.into(), seq: first.version, ..op(op::PROCESS) };
+    let next = w.ask(asks(&code, "next")).unwrap();
+    assert_eq!((next.header.code.as_str(), state(&next).version), (code.as_str(), first.version));
+    assert_eq!(w.code(asks(&code, "yes")), "process/answer");
+    w.refused(asks(&code, "dance"), "no such answer");
+
+    // The code of the other device, typed while this one goes on.
+    let typed = |code: &str, what: &str| w.svc.request(&Message::new(asks(code, "typed"), what.into()));
+    let said = |e: Error| e.find::<EngineError>().unwrap().0.code.clone();
+    for no in ["another", ""] {
+        assert_eq!(said(typed(no, "5566 7788").unwrap_err()), "process/unknown", "{no:?}");
+    }
+    let wrong = typed(&code, "1234").unwrap();
+    let (code, p) = (wrong.header.code.clone(), state(&wrong));
+    assert_eq!((p.state.as_str(), p.reason.as_str()), ("failed", "join/digits"));
+    assert!(p.error.contains("type all"), "{}", p.error);
+    let next = typed(&code, "5566 7788").unwrap().header.code;
+    assert_ne!(next, code);
+    assert_eq!(w.code(asks(&code, "next")), "process/unknown");
+    let code = next;
+
+    let me = Arc::downgrade(&w.svc);
+    let leave = |code: &str| super::pairing::leave_unasked(&me, code, Duration::ZERO);
+    leave("another");
+    w.ask(asks(&code, "next")).unwrap();
+    leave(&code);
+    assert_eq!(w.code(asks(&code, "next")), "process/unknown");
+    assert!(w.said("nobody waits for the device"));
+
+    let code = pair("5566 7788").unwrap().header.code;
+    w.ask(asks(&code, "close")).unwrap();
+    assert_eq!(w.code(asks(&code, "next")), "process/unknown");
+}
+
 /// In a group, the requests that change the group and the others that CBB
 /// has not written yet say which of both they are, and those that say too little or too much
 /// are refused in the service's own words before the engine is asked.
@@ -138,17 +256,12 @@ fn a_watcher_of_the_control_socket_is_served() {
 fn what_cannot_be_done_says_why() {
     let w = World::with("refused", HOST, &[ONE]);
     let one = "device 1";
-    for h in [
-        on(one, op("remove")),
-        on(one, Header { name: "New".into(), ..op("rename") }),
-        op("pair"),
-        op("invite"),
-        op(op::RECOVER),
-        op(op::LEAVE),
-        Header { force: true, ..op(op::LEAVE) },
-    ] {
+    for h in [on(one, Header { name: "New".into(), ..op("rename") }), op(op::RECOVER)] {
         assert_eq!(w.code(h.clone()), "bus/not_built", "{h:?}");
     }
+    let e = w.svc.request(&Message::new(op(op::LEAVE), Vec::new())).unwrap_err();
+    assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/root_leaves");
+    assert!(e.message().contains("cbb leave -close"), "{}", e.for_log());
     for h in [
         on(one, op("freeze")),
         on(one, op("thaw")),
@@ -157,6 +270,7 @@ fn what_cannot_be_done_says_why() {
         Header { hubs: vec![one.into()], ..op("hubs") },
         op("entries"),
         op("update_way"),
+        op("invite"),
     ] {
         assert_eq!(w.code(h.clone()), "engine/not_written", "{h:?}");
     }
@@ -282,7 +396,7 @@ fn a_command_goes_to_another_device_and_its_end_is_said() {
     w.group.stop(TWO);
     w.until("it is away", |w| w.svc.devices().unwrap().iter().any(|d| d.name == two && !d.online).then_some(()));
     let e = w.ask(lock).unwrap_err();
-    assert_eq!(e.find::<EngineError>().unwrap().0.code, "command/failed");
+    assert_eq!(e.find::<EngineError>().unwrap().0.code, "commands/not_done");
     assert!(e.for_log().contains("the device is offline"), "{}", e.for_log());
 }
 
@@ -374,6 +488,27 @@ fn a_computer_leaves_its_group() {
     assert_eq!(w.code(op(op::LEAVE)), "group/none");
 }
 
+/// The group is closed while the service runs: the computer keeps nothing of
+/// it, as after a leave, and its status and `cbb status` say why.
+#[test]
+fn a_computer_whose_group_was_closed_erases_it() {
+    let mut w = World::with("closed", ONE, &[HOST]);
+    remotepaste::save(&w.dir, remotepaste::Settings { on: true, ..Default::default() }).unwrap();
+    std::fs::write(w.dir.join("arrangement.json"), "{}").unwrap();
+    // The folder of its records, which the test group has in the memory.
+    std::fs::create_dir(w.dir.join(cbb_engine::cpb::disk::FOLDER)).unwrap();
+    let closure = w.group.closure();
+    w.group.give(HOST, &closure);
+    let s = w.until("the group is erased", |w| {
+        header(w, op("status")).status.filter(|s| s.group.is_empty() && !w.dir.join("arrangement.json").exists())
+    });
+    assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["group_closed"]);
+    let text = crate::status_text::write_status(&s, &[], 0, "");
+    assert!(text.contains("The group was closed.\nNot in a group."), "{text}");
+    assert_eq!(remotepaste::load(&w.dir).unwrap(), remotepaste::Settings::default());
+    assert_eq!(w.code(op(op::LEAVE)), "group/none");
+}
+
 /// The other devices know what this computer's user lets them do here, from
 /// its start on and after each change.
 #[test]
@@ -454,8 +589,9 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
         assert!(e.message().contains("cbb pair to join one"), "{h:?}: {}", e.for_log());
         assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/none", "{h:?}");
     }
-    for h in [op("join"), op(op::RECOVER)] {
-        assert_eq!(w.code(h.clone()), "bus/not_built", "{h:?}");
+    let invite = Header { kind: "invite".into(), ..op("join") };
+    for (h, code) in [(invite, "engine/not_written"), (op(op::RECOVER), "bus/not_built")] {
+        assert_eq!(w.code(h), code);
     }
     header(&w, op("version"));
     header(&w, Header { name: "max-copy".into(), value: "200MB".into(), ..op("config") });

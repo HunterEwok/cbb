@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>غادرت المجموعة. هذه الأجهزة لم تكن متصلة وتحتفظ بالمجموعة حتى يغادرها كل منها: %1.</translation>
+        <source>Closing the group…</source>
+        <translation>جارٍ إغلاق المجموعة…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>جارٍ مغادرة المجموعة…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -17,10 +21,6 @@
     <message>
         <source>There is nothing to send: no file could be read.</source>
         <translation>لا يوجد ما يُرسل: تعذّرت قراءة أي ملف.</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group. It can join a group again.</source>
-        <translation>أُزيل هذا الهاتف من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</translation>
     </message>
 </context>
 <context>
@@ -513,6 +513,10 @@
         <source>Turn sync on</source>
         <translation>تشغيل المزامنة</translation>
     </message>
+    <message>
+        <source>Unmute</source>
+        <translation>إلغاء الكتم</translation>
+    </message>
 </context>
 <context>
     <name>Errors</name>
@@ -577,10 +581,6 @@
         <translation>اختر رمز PIN من ستة أرقام على الأقل يصعب تخمينه.</translation>
     </message>
     <message>
-        <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>صِل الهاتف بالشبكة المحلية نفسها التي عليها حواسيبك لإضافة جهاز.</translation>
-    </message>
-    <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
         <translation>كل أماكن المفاتيح في هذا الـ YubiKey مستخدمة. استخدم YubiKey آخر أو الورقة.</translation>
     </message>
@@ -591,6 +591,10 @@
     <message>
         <source>No answer from %1. It may have done it: look before you try again.</source>
         <translation>لا رد من %1. ربما نفّذ الأمر: تحقق قبل المحاولة من جديد.</translation>
+    </message>
+    <message>
+        <source>No device joined in time. Add the device again.</source>
+        <translation>لم ينضم أي جهاز في الوقت المحدد. أضف الجهاز مرة أخرى.</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -609,16 +613,16 @@
         <translation>لا ينشئ الدعوة إلا مشرف: هاتف مشرف هنا، أو cbb invite على حاسوب مشرف.</translation>
     </message>
     <message>
-        <source>Only an admin of the group adds devices.</source>
-        <translation>لا يضيف الأجهزة إلا مشرف المجموعة.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>لا يغيّر أجهزة المجموعة إلا مشرفها.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>افتح تطبيق CBB على %1. وعلى Mac، اسمح له أيضًا في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام.</translation>
+    </message>
+    <message>
+        <source>Other digits were typed on the main device. Show new digits here.</source>
+        <translation>كُتبت أرقام أخرى على الجهاز الرئيسي. اعرض أرقامًا جديدة هنا.</translation>
     </message>
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
@@ -629,8 +633,8 @@
         <translation>الأسرار متوقفة مؤقتًا في المجموعة حتى يقرّر الجهاز الرئيسي.</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
-        <translation>قفلت سبعة رموز PIN خاطئة مفتاح المشرف نهائيًا؛ يبقى الهاتف في المجموعة عضوًا.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
+        <translation>قفلت سبعة رموز PIN خاطئة مفتاح المجموعة نهائيًا: لم يعد بإمكان هذا الهاتف تغييرها.</translation>
     </message>
     <message>
         <source>Something in CBB broke. It starts again.</source>
@@ -657,12 +661,20 @@
         <translation>لا يستطيع التطبيق استخدام مفتاح الإدارة لهذا الـ YubiKey. استخدم الورقة المطبوعة بدلًا منه.</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>لم يُحفظ التغيير بعد. سيُكمله CBB تلقائيًا.</translation>
+    </message>
+    <message>
+        <source>The code was wrong too often. Add the device again.</source>
+        <translation>كان الرمز خاطئًا مرات كثيرة جدًا. أضف الجهاز مرة أخرى.</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>الجهاز</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>لم يقبل الجهاز الأمر.</translation>
+        <source>The device is in the group, but it did not get all it needs. Remove it, and add it again.</source>
+        <translation>الجهاز في المجموعة، لكنه لم يتلقَّ كل ما يحتاج إليه. أزله، ثم أضفه مرة أخرى.</translation>
     </message>
     <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
@@ -673,12 +685,24 @@
         <translation>لا تسمح المجموعة بهذا الآن.</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>المجموعة مغلقة.</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</translation>
     </message>
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>لم تصل الصور أو الملفات إلى %1. حاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>The main device is out of reach. Add this device once more.</source>
+        <translation>لا يمكن الوصول إلى الجهاز الرئيسي. أضف هذا الجهاز مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>The person at the main device did not let this device in.</source>
+        <translation>لم يسمح الشخص عند الجهاز الرئيسي بانضمام هذا الجهاز.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -725,16 +749,24 @@
         <translation>لم ينشئ العنصر الآمن في الهاتف مفتاحًا.</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>لم يوقّع العنصر الآمن في الهاتف.</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>لم يقبل العنصر الآمن في الهاتف رمز PIN.</translation>
     </message>
     <message>
         <source>The phone's secure element holds a broken key.</source>
         <translation>يحتوي العنصر الآمن في الهاتف على مفتاح تالف.</translation>
+    </message>
+    <message>
+        <source>These are not the digits of a new device. Type all that it shows.</source>
+        <translation>هذه ليست أرقام جهاز جديد. اكتب كل الأرقام التي يعرضها.</translation>
+    </message>
+    <message>
+        <source>These are not the digits of the new device. Show new digits on it, and type them here.</source>
+        <translation>هذه ليست أرقام الجهاز الجديد. اعرض أرقامًا جديدة عليه، واكتبها هنا.</translation>
+    </message>
+    <message>
+        <source>These digits are over. Show new digits here.</source>
+        <translation>انتهت صلاحية الأرقام. اعرض أرقامًا جديدة هنا.</translation>
     </message>
     <message>
         <source>This YubiKey holds no recovery key.</source>
@@ -757,8 +789,16 @@
         <translation>هذا الإصدار من CBB معطوب.</translation>
     </message>
     <message>
+        <source>This code is of a newer version of CBB. Update CBB on this device.</source>
+        <translation>هذا الرمز من إصدار أحدث من CBB. حدّث CBB على هذا الجهاز.</translation>
+    </message>
+    <message>
         <source>This device cannot do this yet.</source>
         <translation>لا يستطيع هذا الجهاز فعل ذلك بعد.</translation>
+    </message>
+    <message>
+        <source>This device could not save the request of the new one. Check its disk, then add the device again.</source>
+        <translation>تعذّر على هذا الجهاز حفظ طلب الجهاز الجديد. تحقّق من قرصه، ثم أضف الجهاز مرة أخرى.</translation>
     </message>
     <message>
         <source>This device is already in a group.</source>
@@ -769,12 +809,32 @@
         <translation>هذا الجهاز ليس في أي مجموعة.</translation>
     </message>
     <message>
+        <source>This device is on no local network where others reach it. Connect it to the network of the other device.</source>
+        <translation>هذا الجهاز ليس على شبكة محلية يمكن للأجهزة الأخرى الوصول إليه فيها. صِله بشبكة الجهاز الآخر.</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكنه إنشاء مجموعة.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
         <translation>هذه ليست دعوة CBB.</translation>
+    </message>
+    <message>
+        <source>This is not a code of CBB.</source>
+        <translation>هذا ليس رمزًا من CBB.</translation>
+    </message>
+    <message>
+        <source>This is the code of a group. Scan it with the new device.</source>
+        <translation>هذا رمز مجموعة. امسحه بالجهاز الجديد.</translation>
+    </message>
+    <message>
+        <source>This is the code of a new device. Scan it with a device that is in the group.</source>
+        <translation>هذا رمز جهاز جديد. امسحه بجهاز موجود في المجموعة.</translation>
     </message>
     <message>
         <source>This phone has no secure element for keys.</source>
@@ -789,8 +849,8 @@
         <translation>لا يحفظ هذا الهاتف مفاتيح للتطبيقات.</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>مفتاح المشرف في هذا الهاتف أقدم من رمز PIN للمشرف. غادر المجموعة وانضم إليها مجددًا.</translation>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>لم تستجب شريحة الأمان في هذا الهاتف. حاول مرة أخرى.</translation>
     </message>
     <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
@@ -799,6 +859,10 @@
     <message>
         <source>This text is too long.</source>
         <translation>هذا النص طويل جدًا.</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>لم يكتمل هذا الإجراء. ابدأه من جديد.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -811,6 +875,14 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>رمز PIN خاطئ. بعد ثلاث محاولات خاطئة يحظر YubiKey رمز PIN الخاص به.</translation>
+    </message>
+    <message>
+        <source>Wrong digits were typed too often. Show new digits here.</source>
+        <translation>كُتبت أرقام خاطئة مرات كثيرة جدًا. اعرض أرقامًا جديدة هنا.</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>لم تؤكد ذلك، لذا لم يتغير شيء.</translation>
     </message>
 </context>
 <context>
@@ -859,12 +931,8 @@
         <translation>تغيير الجهاز الرئيسي للمجموعة في الطريق.</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>مغادرة المجموعة</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>جارٍ مغادرة المجموعة</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>الأجهزة التي كانت مطفأة تعرف ذلك من هذا الجهاز. بعد أن تعمل كلها مرة، غادر المجموعة هنا.</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -899,8 +967,8 @@
         <translation>المشرف المجمّد %1 يؤخر عمليات الإزالة: ألغِ تجميده أو أزله.</translation>
     </message>
     <message>
-        <source>The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</source>
-        <translation>ترفضه أجهزة المجموعة الآن. غادر المجموعة لحذف مفاتيحه هنا؛ ثم يمكنه الانضمام إلى مجموعة مرة أخرى.</translation>
+        <source>The group was closed.</source>
+        <translation>أُغلقت المجموعة.</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -917,10 +985,6 @@
     <message>
         <source>This phone has a removal to confirm; it does so with your next admin action.</source>
         <translation>لدى هذا الهاتف إزالة ليؤكدها؛ وسيفعل ذلك مع إجرائك التالي كمشرف.</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group</source>
-        <translation>أُزيل هذا الهاتف من المجموعة</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1052,30 +1116,66 @@
     </message>
 </context>
 <context>
-    <name>JoinWindowPage</name>
+    <name>JoiningPage</name>
+    <message>
+        <source>Add</source>
+        <translation>إضافة</translation>
+    </message>
+    <message>
+        <source>Add %1?</source>
+        <translation>هل تريد إضافة %1؟</translation>
+    </message>
+    <message>
+        <source>Add a device</source>
+        <translation>إضافة جهاز</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>إلغاء</translation>
+    </message>
+    <message>
+        <source>Confirm on the main device.</source>
+        <translation>أكِّد على الجهاز الرئيسي.</translation>
+    </message>
     <message>
         <source>Join a group</source>
         <translation>الانضمام إلى مجموعة</translation>
     </message>
     <message>
-        <source>Looking for the group's phone on this network…</source>
-        <translation>جارٍ البحث عن هاتف المجموعة على هذه الشبكة…</translation>
+        <source>Looking for the device…</source>
+        <translation>جارٍ البحث عن الجهاز…</translation>
     </message>
     <message>
-        <source>On a phone of the group, tap Add a device and type the six digits it shows. Keep both phones on the same Wi-Fi.</source>
-        <translation>على هاتف من المجموعة، اضغط «إضافة جهاز» واكتب الأرقام الستة التي يعرضها. أبقِ الهاتفين على شبكة Wi-Fi نفسها.</translation>
+        <source>On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.</source>
+        <translation>على الجهاز الرئيسي للمجموعة، اختر «إضافة جهاز»، ثم امسح هذا الرمز أو اكتب هذه الأرقام. أبقِ هذه الشاشة مفتوحة.</translation>
     </message>
     <message>
-        <source>Six digits or the code's text</source>
-        <translation>ستة أرقام أو نص الرمز</translation>
+        <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
+        <translation>على الجهاز الجديد، اختر «الانضمام إلى مجموعة»، ثم امسح هذا الرمز به. إذا عرض أرقامًا، فاكتبها هنا.</translation>
     </message>
     <message>
-        <source>The phone is in the group now.</source>
-        <translation>أصبح الهاتف في المجموعة الآن.</translation>
+        <source>Show QR Code</source>
+        <translation>إظهار رمز QR</translation>
+    </message>
+    <message>
+        <source>Show new digits</source>
+        <translation>عرض أرقام جديدة</translation>
+    </message>
+    <message>
+        <source>The code of the main device</source>
+        <translation>رمز الجهاز الرئيسي</translation>
+    </message>
+    <message>
+        <source>The digits or the code of the new device</source>
+        <translation>أرقام الجهاز الجديد أو رمزه</translation>
     </message>
     <message>
         <source>Try again</source>
         <translation>حاول مرة أخرى</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>في انتظار %1…</translation>
     </message>
 </context>
 <context>
@@ -1154,18 +1254,69 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>إغلاق المجموعة</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>مغادرة المجموعة</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>جارٍ مغادرة المجموعة</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>مغادرة المجموعة وحذف مفتاح الجهاز الرئيسي</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>إزالة الكل والمغادرة</translation>
+        <source>Close the group</source>
+        <translation>إغلاق المجموعة</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>إزالة كل الأجهزة والمغادرة؟</translation>
+        <source>Close the group?</source>
+        <translation>إغلاق المجموعة؟</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>هذا الجهاز هو الجهاز الرئيسي للمجموعة، لذا تزيل المغادرة أولًا كل الأجهزة الأخرى: %1. الأجهزة المشغّلة والمتصلة تعرف ذلك الآن وتتوقف عن المزامنة. الأجهزة المطفأة تحتفظ بالمجموعة حتى يغادرها كل منها. لا شيء يتراجع عن ذلك.</translation>
+        <source>If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1.</source>
+        <translation>إذا غادر هذا الجهاز الآن فلن تعرف الأجهزة الأخرى بذلك. تبقى المجموعة لديها، من دون جهاز رئيسي، إلى أن تغادرها على كل منها: %1.</translation>
+    </message>
+    <message>
+        <source>If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.</source>
+        <translation>إذا كان لديك مفتاح استرداد المجموعة، فاستخدمه أولًا: به يصبح جهاز آخر في المجموعة هو الرئيسي، وتستمر المجموعة.</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>مغادرة المجموعة</translation>
+    </message>
+    <message>
+        <source>Leave the group without closing it?</source>
+        <translation>مغادرة المجموعة من دون إغلاقها؟</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>مغادرة المجموعة؟</translation>
+    </message>
+    <message>
+        <source>Leave without closing</source>
+        <translation>مغادرة من دون إغلاق</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>المجموعة مغلقة. الأجهزة التي كانت مطفأة لا تعرف ذلك إلا من هذا الجهاز: بعد مغادرته لن تعرف. تُحذف المفاتيح وبيانات المجموعة على هذا الجهاز، وتبقى الإعدادات.</translation>
+    </message>
+    <message>
+        <source>The key that closes the group is gone from this device for good, so the group cannot be closed.</source>
+        <translation>فُقد من هذا الجهاز نهائيًا المفتاح الذي يغلق المجموعة، لذلك لا يمكن إغلاقها.</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>هذا هو الجهاز الرئيسي للمجموعة، لذلك تنتهي المجموعة لكل الأجهزة: %1. الأجهزة العاملة تمحوها الآن، والمطفأة تمحوها عندما تتصل بهذا الجهاز من جديد. لا شيء يتراجع عن ذلك. يبقى هذا الجهاز في المجموعة المغلقة إلى أن تغادرها.</translation>
     </message>
 </context>
 <context>
@@ -1227,12 +1378,8 @@
         <translation>آخر ما وصل، من %1</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>مغادرة المجموعة</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>جارٍ مغادرة المجموعة</translation>
+        <source>Local network: syncing directly.</source>
+        <translation>الشبكة المحلية: مزامنة مباشرة.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1295,6 +1442,10 @@
         <translation>المزامنة تعمل</translation>
     </message>
     <message>
+        <source>The group was closed. This device can join a group again.</source>
+        <translation>أُغلقت المجموعة. يمكن لهذا الجهاز الانضمام إلى مجموعة مرة أخرى.</translation>
+    </message>
+    <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>لا يملك الهاتف مفتاحًا بعد. اسحب للأسفل للتحقق مرة أخرى.</translation>
     </message>
@@ -1305,6 +1456,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</translation>
+    </message>
+    <message>
+        <source>This device was removed from the group. It can join a group again.</source>
+        <translation>أُزيل هذا الجهاز من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</translation>
     </message>
     <message>
         <source>Through the hub %1.</source>
@@ -1424,10 +1579,6 @@
         <translation>احفظ مفتاح الاسترداد للمجموعة قريبًا: إذا فُقد هذا الهاتف، ينقل به هاتف آخر المجموعة إليه.</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>يُحفظ مفتاح الجهاز الرئيسي في ملف على الهاتف: أي شخص ينسخه يمكنه التصرف كالجهاز الرئيسي للمجموعة.</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>يُنشأ مفتاح الجهاز الرئيسي في العنصر الآمن للهاتف ولا يغادره أبدًا.</translation>
     </message>
@@ -1436,8 +1587,12 @@
         <translation>ليس لهذا الجهاز شريحة آمنة للمفاتيح أو مستشعر موثوق للبصمة أو للوجه: فهو كجهاز رئيسي للمجموعة يحميها أقل من هاتف لديه الاثنان.</translation>
     </message>
     <message>
-        <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>
-        <translation>يصبح هذا الهاتف الجهاز الرئيسي للمجموعة: يضيف الأجهزة الأخرى عبر رموز QR الخاصة بها ويجعل الهواتف التي تطلب ذلك مشرفين.</translation>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكنه إنشاء مجموعة.</translation>
+    </message>
+    <message>
+        <source>This phone becomes the group's main device: it adds the other devices by their QR codes.</source>
+        <translation>يصبح هذا الهاتف الجهاز الرئيسي للمجموعة: يضيف الأجهزة الأخرى عبر رموز QR الخاصة بها.</translation>
     </message>
 </context>
 <context>
@@ -1509,8 +1664,8 @@
         <translation>ستة أرقام على الأقل، وليس رمزًا سهلًا مثل 123456 أو 111111.</translation>
     </message>
     <message>
-        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.</source>
-        <translation>رمز PIN خاص بـ CBB، من ستة أرقام على الأقل وليس رمزًا سهلًا مثل 123456. لا تستخدم رمز فتح قفل الهاتف. يتحقق منه العنصر الآمن في الهاتف قبل كل إجراء للمشرف؛ سبعة رموز خاطئة تقفل مفتاح المشرف نهائيًا، ولا يستطيع أحد فتحه.</translation>
+        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.</source>
+        <translation>رمز PIN خاص بـ CBB، من ستة أرقام على الأقل وليس رمزًا سهلًا مثل 123456. لا تستخدم رمز فتح قفل الهاتف. يتحقق منه العنصر الآمن في الهاتف قبل كل تغيير في المجموعة؛ سبعة رموز خاطئة تقفل مفتاح المجموعة نهائيًا، ولا يستطيع أحد فتحه.</translation>
     </message>
     <message>
         <source>Choose the admin PIN</source>
@@ -1533,16 +1688,16 @@
         <translation>رمز PIN مرة أخرى</translation>
     </message>
     <message>
-        <source>The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.</source>
-        <translation>يتحقق العنصر الآمن في الهاتف من رمز PIN؛ سبعة رموز خاطئة تقفل مفتاح المشرف نهائيًا.</translation>
+        <source>The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.</source>
+        <translation>يتحقق العنصر الآمن في الهاتف من رمز PIN؛ سبعة رموز خاطئة تقفل مفتاح المجموعة نهائيًا.</translation>
     </message>
     <message>
-        <source>Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.</source>
-        <translation>رمز PIN خاطئ. بقيت محاولة واحدة: الرمز الخاطئ التالي يقفل مفتاح المشرف نهائيًا.</translation>
+        <source>Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.</source>
+        <translation>رمز PIN خاطئ. بقيت محاولة واحدة: الرمز الخاطئ التالي يقفل مفتاح المجموعة نهائيًا.</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>رمز PIN خاطئ. استُهلكت بعض المحاولات؛ سبعة رموز خاطئة تقفل مفتاح المشرف نهائيًا.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>رمز PIN خاطئ. استُهلكت بعض المحاولات؛ سبعة رموز خاطئة تقفل مفتاح المجموعة نهائيًا.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1773,18 +1928,6 @@
         <translation>اللغة</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>مغادرة المجموعة</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>جارٍ مغادرة المجموعة</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>مغادرة المجموعة وحذف مفتاح الجهاز الرئيسي</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>تم إنشاؤه</translation>
     </message>
@@ -1837,8 +1980,8 @@
         <translation>الإعدادات</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.</source>
-        <translation>قفلت سبعة رموز PIN خاطئة مفتاح المشرف نهائيًا. يبقى الهاتف في المجموعة عضوًا؛ ليصبح مشرفًا مرة أخرى، أعد تثبيت CBB وانضم كجهاز جديد.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.</source>
+        <translation>قفلت سبعة رموز PIN خاطئة مفتاح المجموعة نهائيًا: لم يعد بإمكان هذا الهاتف تغييرها. ليصبح جهازًا رئيسيًا مرة أخرى، أعد تثبيت CBB.</translation>
     </message>
     <message>
         <source>Show error details</source>
@@ -1861,8 +2004,8 @@
         <translation>الإصدار</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>رمز PIN خاطئ. استُهلكت بعض المحاولات؛ سبعة رموز خاطئة تقفل مفتاح المشرف نهائيًا.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>رمز PIN خاطئ. استُهلكت بعض المحاولات؛ سبعة رموز خاطئة تقفل مفتاح المجموعة نهائيًا.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1904,6 +2047,10 @@
         <translation>عدد الأيام منذ آخر لقاء لهذا الجهاز بمجموعته: %1.</translation>
     </message>
     <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>الأجهزة التي كانت مطفأة تعرف ذلك من هذا الجهاز. بعد أن تعمل كلها مرة، غادر المجموعة هنا.</translation>
+    </message>
+    <message>
         <source>Everything syncs.</source>
         <translation>كل شيء تتم مزامنته.</translation>
     </message>
@@ -1914,6 +2061,10 @@
     <message>
         <source>Internet is on, but the group has no hub.</source>
         <translation>«الإنترنت» مفعّل، لكن ليس للمجموعة محور.</translation>
+    </message>
+    <message>
+        <source>Leave the group here, and add this device again.</source>
+        <translation>غادر المجموعة هنا، ثم أضف هذا الجهاز من جديد.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -1972,6 +2123,10 @@
         <translation>لا ترسل المجموعة أي شيء إلى هذا الجهاز.</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>أُغلقت المجموعة.</translation>
+    </message>
+    <message>
         <source>The group's main device %1 does not answer.</source>
         <translation>الجهاز الرئيسي للمجموعة %1 لا يستجيب.</translation>
     </message>
@@ -1998,6 +2153,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</translation>
+    </message>
+    <message>
+        <source>This device was away for too long.</source>
+        <translation>ظل هذا الجهاز غير متصل لفترة طويلة جدًا.</translation>
     </message>
     <message>
         <source>This device was removed from the group.</source>
@@ -2038,37 +2197,6 @@
     <message>
         <source>Why it does not sync</source>
         <translation>لماذا لا تتم المزامنة</translation>
-    </message>
-</context>
-<context>
-    <name>WindowPage</name>
-    <message>
-        <source>%1 is in the group now.</source>
-        <translation>أصبح %1 في المجموعة الآن.</translation>
-    </message>
-    <message>
-        <source>Add a device</source>
-        <translation>إضافة جهاز</translation>
-    </message>
-    <message>
-        <source>Connecting to the device…</source>
-        <translation>جارٍ الاتصال بالجهاز…</translation>
-    </message>
-    <message>
-        <source>On the new phone, open CBB, tap Join a group and scan this code. A device without a camera, such as a computer, asks for these six digits. Keep this screen open.</source>
-        <translation>على الهاتف الجديد، افتح CBB واضغط «الانضمام إلى مجموعة» وامسح هذا الرمز. الجهاز الذي ليس فيه كاميرا، مثل الحاسوب، يطلب هذه الأرقام الستة. أبقِ هذه الشاشة مفتوحة.</translation>
-    </message>
-    <message>
-        <source>The time to add a device is up.</source>
-        <translation>انتهى وقت إضافة جهاز.</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>حاول مرة أخرى</translation>
-    </message>
-    <message>
-        <source>Waiting for the new device…</source>
-        <translation>في انتظار الجهاز الجديد…</translation>
     </message>
 </context>
 <context>
@@ -2156,13 +2284,6 @@
     <message>
         <source>this phone</source>
         <translation>هذا الهاتف</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>جارٍ مغادرة المجموعة…</translation>
     </message>
 </context>
 </TS>

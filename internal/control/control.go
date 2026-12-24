@@ -34,8 +34,10 @@ const (
 	OpPaste       = "paste"         // client → service: ask for the member's own clipboard text
 	OpStatus      = "status"        // client → service: ask for the status
 	OpNew         = "new"           // client → service: create a group with this device as its root
-	OpPair        = "pair"          // client → service: open a pairing window; answers follow
-	OpJoin        = "join"          // client → service: join a group with a code
+	OpRecoveryKey = "recovery_key"  // client → service: what the person does with the recovery key of the group being made, whose code Code is: Name is one of Recovery…
+	OpPair        = "pair"          // client → service: add a device by the payload, its digits or code, or by a code of this one when it is empty
+	OpJoin        = "join"          // client → service: join a group by the payload, the code of the main device, or by a code of this one when it is empty
+	OpProcess     = "process"       // client → service: the person's part in the joining Code: Name is next, yes, no, digits, typed or close
 	OpDevices     = "devices"       // client → service: list the group's devices
 	OpRemove      = "remove"        // client → service: remove the device Device names (a name or a device ID)
 	OpRename      = "rename"        // client → service: give the device Device names the name Name
@@ -95,6 +97,15 @@ const (
 	OpMute        = "mute"          // client → service: mute Device for ForMS, 0 for until unmute: its copies then stay its own
 	OpUnmute      = "unmute"        // client → service: end the mute of Device
 	OpRemote      = "remote"        // client → service: Name "add" (Address, Value the kind, NewName, Consent), "code" (Code), "cancel", "remove", "pastes" (Value on or off), "type" (the payload), for the TV Device, or "" (status): this device as a TV's remote
+)
+
+// What OpRecoveryKey's Name asks: to see the recovery key of the group being
+// made, that the person kept it or goes without it, or that they want no group.
+const (
+	RecoveryShow  = "show"
+	RecoverySaved = "saved"
+	RecoverySkip  = "skip"
+	RecoveryClose = "close"
 )
 
 // RecoveryCard is OpRecover's Name when the recovery key is on a YubiKey.
@@ -178,7 +189,7 @@ type Header struct {
 	NewName string   `json:"new_name,omitempty"` // remote add: the TV's name
 	Device  string   `json:"device,omitempty"`   // remove, rename, freeze, thaw, make_admin, sync: the device, by name or ID; sync without it is this device's; away move: the new hub
 	Consent bool     `json:"consent,omitempty"`  // away on, admin of a device with file keys: the user agreed to what the warning says; answer: yes
-	Force   bool     `json:"force,omitempty"`    // leave on the group's root: remove every other device first; away hub-off: go on although it is the last hub
+	Force   bool     `json:"force,omitempty"`    // away hub-off: go on although it is the last hub
 	Status  *Status  `json:"status,omitempty"`
 	Devices []Device `json:"devices,omitempty"`
 	// View is the answer to view and arrange: the tiles to draw, as the
@@ -287,12 +298,9 @@ type Status struct {
 	// SecretTTLMS is how long a secret lives in the group (a minute by
 	// default).
 	SecretTTLMS int64 `json:"secret_ttl_ms,omitempty"`
-	// Removed says that the group's records revoke this device: its
-	// members refuse it until it pairs again.
-	Removed bool `json:"removed,omitempty"`
 	// Frozen says that the records freeze this admin computer's admin key:
 	// the others refuse it until the group's root or an admin phone
-	// unfreezes it. Removed is false then.
+	// unfreezes it.
 	Frozen bool `json:"frozen,omitempty"`
 	// Stop says how far the group's records stop the exchange: "secrets"
 	// (no member sends a secret) or "full" (the members exchange records

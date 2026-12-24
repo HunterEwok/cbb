@@ -28,8 +28,10 @@ qrcode = { version = "0.15.0", default-features = false }
 rqrr = { version = "0.11.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+zeroize = "1.9"
 
 [dev-dependencies]
+# The YubiKey of the tests (cbb_member::piv::recovery::fake).
+cbb-member = { path = "../member", default-features = false, features = ["testkit"] }
 # The tests' group of four devices (core/tests/group).
 cpb = { workspace = true }
-zeroize = "1.9"

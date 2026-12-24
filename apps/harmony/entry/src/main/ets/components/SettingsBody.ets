@@ -18,6 +18,7 @@ import { t } from '../core/Text';
 import { app } from '../model/AppModel';
 import { EVENT_KINDS } from '../model/Events';
 import { BusyLine, ErrorText, NORMAL_BUTTON } from './Common';
+import { LeaveButton } from './LeaveButton';
 import { WhySection } from './WhySection';
 
 // The languages of the apps (docs/apps.md, Languages), '' for the phone's.
@@ -97,20 +98,6 @@ export struct SettingsBody {
       primaryButton: { value: t('cancel'), action: () => {} },
       secondaryButton: { value: button, fontColor: $r('app.color.error'), action: yes }
     });
-  }
-
-  // Leaves; the main device of a group with other devices named them in
-  // its one question and removes them all; if the engine names devices the
-  // list did not show, it asks about them.
-  async leave(removingAll: boolean = false): Promise<void> {
-    if (await app.leave(removingAll)) {
-      router.clear();
-      router.replaceUrl({ url: 'pages/Start' });
-    } else if (!removingAll && app.leaveRemoves.length > 0) {
-      this.confirm(t('leave_remove_all_text', app.leaveRemoves.join(', ')), t('leave_remove_all'), () => {
-        this.leave(true);
-      });
-    }
   }
 
   @Builder
@@ -250,22 +237,7 @@ export struct SettingsBody {
               })
             }
           }
-          Button($r('app.string.settings_leave'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }).attributeModifier(NORMAL_BUTTON)
-            .width('100%')
-            .fontColor($r('app.color.error'))
-            .enabled(!app.busy)
-            .onClick(() => {
-              const names = app.leaveNames();
-              if (names.length > 0) {
-                this.confirm(t('leave_remove_all_text', names.join(', ')), t('leave_remove_all'), () => {
-                  this.leave(true);
-                });
-              } else {
-                this.confirm(app.isRoot() ? t('settings_leave_root_confirm') : t('settings_leave_confirm'), t('settings_leave'), () => {
-                  this.leave();
-                });
-              }
-            })
+          LeaveButton()
         }
 
         if (this.shows('about')) {

@@ -28,9 +28,6 @@ import java.util.concurrent.atomic.AtomicLong
 class Engine private constructor(private val handle: Pointer, @Suppress("unused") private val keep: HostStruct) : Closeable {
     /** What the platform does for the engine; each method may be called on any of its threads. */
     interface Host {
-        /** Signs the SHA-256 [digest] with the key whose public point is [key]: the DER signature. */
-        fun sign(key: ByteArray, digest: ByteArray): ByteArray
-
         /** Gets each event of the engine. */
         fun event(event: Event)
 
@@ -45,6 +42,21 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
          */
         fun transmit(apdu: ByteArray, cap: Int): ByteArray? = null
     }
+
+    /** A host that can keep the keys of the group owner, so that its device can make a group. */
+    interface OwnerHost : Host {
+        /**
+         * Seals [bytes] with the key of the system's hardware that serves only
+         * after the person, or with [open] opens what it sealed. Throws
+         * [OwnerKeyDeclined] when the person did not confirm and
+         * [OwnerKeyLost] when the system does not have the key any more.
+         */
+        fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray
+    }
+
+    class OwnerKeyDeclined(cause: Throwable? = null) : Exception("the person did not confirm", cause)
+
+    class OwnerKeyLost(cause: Throwable? = null) : Exception("the system has no such key", cause)
 
     /** An error answer: [error] carries its code, kind, message and details (docs/api.md, "Errors and logs"). */
     class Failure(val error: cbb.api.v1.Error) : Exception(error.message) {
@@ -93,10 +105,6 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         fun cbb_free(answer: Pointer?, len: SizeT)
     }
 
-    fun interface SignFn : Callback {
-        fun invoke(ctx: Pointer?, key: Pointer, keyLen: SizeT, digest: Pointer, sig: Pointer, sigLen: Pointer): Int
-    }
-
     fun interface BytesFn : Callback {
         fun invoke(ctx: Pointer?, bytes: Pointer?, len: SizeT)
     }
@@ -105,18 +113,22 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         fun invoke(ctx: Pointer?, apdu: Pointer, len: SizeT, out: Pointer, cap: SizeT, outLen: Pointer): Int
     }
 
+    fun interface OwnerKeyFn : Callback {
+        fun invoke(ctx: Pointer?, open: Int, bytes: Pointer, len: SizeT, out: Pointer, outLen: Pointer): Int
+    }
+
     /** cbb_host, as ffi/include/cbb_core.h declares it. */
-    @Structure.FieldOrder("ctx", "sign", "event", "log", "transmit")
+    @Structure.FieldOrder("ctx", "event", "log", "transmit", "owner")
     class HostStruct : Structure() {
         @JvmField var ctx: Pointer? = null
-
-        @JvmField var sign: SignFn? = null
 
         @JvmField var event: BytesFn? = null
 
         @JvmField var log: BytesFn? = null
 
         @JvmField var transmit: TransmitFn? = null
+
+        @JvmField var owner: OwnerKeyFn? = null
     }
 
     companion object {
@@ -134,14 +146,12 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
          * the operations that need none (docs/api.md, "The engine without a
          * key"): push keys, registrations and bodies, bug reports, release
          * files. Code that runs without the app's group, such as the push
-         * receiver, opens it; it signs nothing.
+         * receiver, opens it.
          */
         fun tools(dir: String, log: (String) -> Unit = {}): Engine =
             open(
                 EngineConfig(dir = dir),
                 object : Host {
-                    override fun sign(key: ByteArray, digest: ByteArray): ByteArray = throw IllegalStateException("an engine of no group signs nothing")
-
                     override fun event(event: Event) {}
 
                     override fun log(line: String) = log(line)
@@ -151,18 +161,6 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         /** Starts the engine [config] asks for; a refusal throws [Failure]. */
         fun open(config: EngineConfig, host: Host): Engine {
             val s = HostStruct()
-            s.sign = SignFn { _, key, keyLen, digest, sig, sigLen ->
-                try {
-                    val der = host.sign(key.getByteArray(0, keyLen.toInt()), digest.getByteArray(0, 32))
-                    if (der.size > 72) return@SignFn -1
-                    sig.write(0, der, 0, der.size)
-                    putSize(sigLen, der.size.toLong())
-                    0
-                } catch (e: Exception) {
-                    host.log("engine: signing failed: $e")
-                    -1
-                }
-            }
             s.event = BytesFn { _, bytes, len ->
                 val b = bytes?.getByteArray(0, len.toInt()) ?: return@BytesFn
                 val e = try {
@@ -189,6 +187,7 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
                 putSize(outLen, answer.size.toLong())
                 0
             }
+            if (host is OwnerHost) s.owner = ownerKeyFn(host)
             s.write()
             hosts.add(s)
             hosts.add(host)
@@ -206,6 +205,27 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
                 throw Failure(cbb.api.v1.Error(code = "engine/unavailable", kind = cbb.api.v1.Error.Kind.BUG, message = "The engine did not start."))
             }
             return Engine(handle, s)
+        }
+
+        /** The room the core gives the answer of cbb_host.owner, in bytes. */
+        private const val OWNER_ROOM = 512
+
+        private fun ownerKeyFn(host: OwnerHost) = OwnerKeyFn { _, open, bytes, len, out, outLen ->
+            try {
+                val answer = host.ownerKey(open == 1, bytes.getByteArray(0, len.toInt()))
+                if (answer.size > OWNER_ROOM) return@OwnerKeyFn -1
+                out.write(0, answer, 0, answer.size)
+                putSize(outLen, answer.size.toLong())
+                answer.fill(0)
+                0
+            } catch (e: Exception) {
+                host.log("engine: the key of the group owner did not serve: ${e.cause ?: e}")
+                when (e) {
+                    is OwnerKeyDeclined -> 1
+                    is OwnerKeyLost -> 2
+                    else -> -1
+                }
+            }
         }
 
         private fun putSize(p: Pointer, v: Long) {

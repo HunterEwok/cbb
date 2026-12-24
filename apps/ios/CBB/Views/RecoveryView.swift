@@ -5,16 +5,17 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// The group's recovery key, shown once after the group is made (docs/apps.md,
-/// "The recovery sheet (0.6)"): the person writes it on a sheet (printed or
-/// saved to Files), onto a YubiKey, or both; leaving with neither asks first.
-/// The phone keeps no copy once the view closes.
+/// The recovery key of a group being made, shown once (docs/apps.md, "The
+/// recovery sheet"): the person writes it on a sheet (printed or saved to
+/// Files), onto a YubiKey, or both; leaving with neither asks first. The
+/// group is made with the key written to a YubiKey or as the view closes, and
+/// the phone keeps no copy of the key then.
 struct RecoverySheetView: View {
     let sheet: RecoverySheet
-    /// The group's tag, which names the YubiKey's slot.
-    let group: String?
     let made: Date
-    let done: () -> Void
+    /// Ends the group's making, with whether the person kept the key; the
+    /// view stays when that failed.
+    let done: (Bool) async -> Void
     @Environment(\.palette) private var palette
     @Environment(\.scenePhase) private var phase
     @Environment(\.themeStyle) private var style
@@ -60,7 +61,7 @@ struct RecoverySheetView: View {
             .toolbar {
                 if step == .choice {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { leave() } label: { Text("Done") }
+                        Button { leave() } label: { Text("Done") }.disabled(model.busy)
                     }
                 } else {
                     ToolbarItem(placement: .cancellationAction) {
@@ -69,13 +70,13 @@ struct RecoverySheetView: View {
                 }
             }
             .alert(Text("Did you keep the sheet?"), isPresented: $askingDone) {
-                Button { close() } label: { Text("I kept it") }
+                Button { close(kept: true) } label: { Text("I kept it") }
                 Button(role: .cancel) {} label: { Text("Back") }
             } message: {
                 Text("This phone forgets the key now. To get a sheet again, make a new recovery key.")
             }
             .alert(Text("Leave without saving the recovery key?"), isPresented: $askingUnsaved) {
-                Button(role: .destructive) { close() } label: { Text("Leave without saving") }
+                Button(role: .destructive) { close(kept: false) } label: { Text("Leave without saving") }
                 Button(role: .cancel) {} label: { Text("Back") }
             } message: {
                 Text("Without it, losing this phone means making a new group and joining every device to it again.")
@@ -116,7 +117,7 @@ struct RecoverySheetView: View {
             .buttonStyle(GlassButtonStyle())
         Button { step = .yubikey; failure = nil; model.message = nil } label: { Label { Text("Write to YubiKey") } icon: { Image(systemName: "key") } }
             .buttonStyle(GlassButtonStyle())
-            .disabled(onCard || model.busy || group == nil)
+            .disabled(onCard || model.busy)
     }
 
     /// The sheet: printing it, or saving it as a PDF to Files.
@@ -180,7 +181,7 @@ struct RecoverySheetView: View {
     /// looked at asks whether it was kept; nothing saved asks first.
     private func leave() {
         if onCard || kept {
-            close()
+            close(kept: true)
         } else if sheetSeen {
             askingDone = true
         } else {
@@ -209,9 +210,10 @@ struct RecoverySheetView: View {
         }
     }
 
-    /// Seals the group's recovery key onto the YubiKey, in the group's slot.
+    /// Seals the group's recovery key onto the YubiKey, in the group's slot,
+    /// which makes the group.
     private func seal() {
-        guard YubiKeyPinField.fits(pin), group != nil else { return }
+        guard YubiKeyPinField.fits(pin) else { return }
         let pin = pin
         self.pin = ""
         failure = nil
@@ -223,11 +225,15 @@ struct RecoverySheetView: View {
         }
     }
 
-    /// Forgets the key: the PDF goes, and the sheet with the view.
-    private func close() {
-        RecoveryPage.removePDF()
-        pdf = nil
-        done()
+    /// Forgets the key once the group is made: the PDF goes, and the sheet
+    /// with the view.
+    private func close(kept: Bool) {
+        Task {
+            await done(kept)
+            guard model.newSheet == nil else { return }
+            RecoveryPage.removePDF()
+            pdf = nil
+        }
     }
 }
 

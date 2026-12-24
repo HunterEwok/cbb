@@ -97,6 +97,9 @@ public class GroupSnapshotResult(
     schemaIndex = 6,
   )
   public val stop: Stop = Stop.STOP_UNSPECIFIED,
+  /**
+   * The group's records stop the exchange, or the group is closed.
+   */
   @field:WireField(
     tag = 8,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
@@ -652,6 +655,9 @@ public class GroupSnapshotResult(
      * Secrets stopped, copies still flow.
      */
     SECRETS(2),
+    /**
+     * Nothing flows until the main device decides.
+     */
     FULL(3),
     ;
 

@@ -11,7 +11,7 @@
 #include "join.h"
 #include "member.h"
 #include "membership.h"
-#include "pairing06.h"
+#include "joining.h"
 #include "platform/osinfo.h"
 
 #include <QJsonObject>
@@ -36,19 +36,17 @@ class App : public QObject
     // not answered yet: its card says whom it waits for (docs/apps.md,
     // "Waiting for a device").
     Q_PROPERTY(QString waitingFor READ waitingFor NOTIFY waitingChanged)
-    // True while the phone leaves: the pages show "Leaving the group…" over
-    // everything instead of the old screen.
-    Q_PROPERTY(bool leavingNow READ leavingNow NOTIFY leavingChanged)
+    // What runs while the phone leaves or closes the group, as "Leaving the
+    // group…": the pages show it over everything instead of the old screen.
+    Q_PROPERTY(QString covering READ covering NOTIFY coveringChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(QString group READ group NOTIFY groupChanged)
     Q_PROPERTY(QString device READ device NOTIFY groupChanged)
     Q_PROPERTY(bool admin READ admin NOTIFY groupChanged)
     Q_PROPERTY(bool root READ root NOTIFY groupChanged)
     Q_PROPERTY(Join *join READ join CONSTANT)
-    // Pairing in a group of 0.6: the admin's window and the new phone's
-    // joiner.
-    Q_PROPERTY(PairWindow *window READ window CONSTANT)
-    Q_PROPERTY(Joiner *joiner READ joiner CONSTANT)
+    // A device that joins the group by a code: another one, or this phone.
+    Q_PROPERTY(Joining *joining READ joining CONSTANT)
     Q_PROPERTY(Member *member READ member CONSTANT)
     Q_PROPERTY(Invite *invite READ invite CONSTANT)
     Q_PROPERTY(Events *events READ events CONSTANT)
@@ -71,7 +69,7 @@ class App : public QObject
     // group's order".
     Q_PROPERTY(bool hasArrangement READ hasArrangement NOTIFY arrangementChanged)
     Q_PROPERTY(bool languagePending READ languagePending NOTIFY settingsChanged)
-    // The admin key's PIN (KeyStore::adminPin): "none" where the store
+    // The admin PIN (KeyStore::adminPin): "none" where the store
     // needs none, "unknown" until the TEE answered, "not_set", "set" or
     // "locked".
     Q_PROPERTY(QString adminPin READ adminPin NOTIFY adminPinChanged)
@@ -82,8 +80,12 @@ class App : public QObject
     Q_PROPERTY(QStringList recoveryModules READ recoveryModules NOTIFY recoveryChanged)
     // The admins and hubs whose keys the key level set last does not let
     // in, by device ID: they stay until the user removes them.
-    // The other devices the main device's leave removes first.
-    Q_PROPERTY(QStringList leaveRemoves READ leaveRemoves NOTIFY leaveRemovesChanged)
+    // The other devices for which the group ends when this phone closes it,
+    // as the engine named them when it refused to leave.
+    Q_PROPERTY(QStringList closesFor READ closesFor NOTIFY closesForChanged)
+    // The key that closes the group is gone from this phone for good: the page
+    // asks whether to leave the group to the others.
+    Q_PROPERTY(bool keysGone READ keysGone NOTIFY keysGoneChanged)
 
 public:
     explicit App(QObject *parent = nullptr);
@@ -97,7 +99,7 @@ public:
     QString keyFingerprint() const { return m_keyFingerprint; }
     bool busy() const { return m_busy; }
     QString waitingFor() const { return m_waitingFor; }
-    bool leavingNow() const { return m_leavingNow; }
+    QString covering() const { return m_covering; }
     // The last error as shown (with its details when Errors::showDetails()).
     QString error() const { return m_error; }
 
@@ -109,8 +111,7 @@ public:
     bool admin() const { return m_node.admin(); }
     bool root() const { return m_node.isRoot(); }
     Join *join() { return &m_join; }
-    PairWindow *window() { return &m_window; }
-    Joiner *joiner() { return &m_joiner; }
+    Joining *joining() { return &m_joining; }
     Member *member() { return &m_node; }
     Invite *invite() { return &m_invite; }
     Events *events() { return &m_events; }
@@ -149,21 +150,20 @@ public:
     Q_INVOKABLE void startInvite(int seconds = 3600);
     // Joins by a remote invitation's text, which the user accepted.
     Q_INVOKABLE void startJoinByInvite(const QString &text);
-    // Makes a group of 0.6 of the phone's own, its root key the admin key
-    // in the TEE (docs/protocol.md, section 3), shows its recovery sheet
-    // (recoveryText, recoveryModules) and starts the member as its root.
+    // Begins to make a group of the phone's own (docs/bus-owner.md, "On a
+    // phone") with a new key in the TEE, behind the PIN: recoveryReady once
+    // its recovery sheet is here (recoveryText, recoveryModules), after
+    // which finishGroup or sealCard makes it.
     Q_INVOKABLE void makeGroup();
-    // As an admin of a group of 0.6: opens the member's pairing window with
-    // the admin key, found off the GUI thread behind the admin PIN.
-    Q_INVOKABLE void openWindow();
-    // Without a group: joins a group of 0.6 by text, the six digits a
-    // window of the group shows (the window announced on the local network), or a
-    // window's QR code text.
-    Q_INVOKABLE void joinByWindow(const QString &text);
+    // On the main device: adds the device of the code or the digits text, or
+    // shows a code of this phone when text is empty. Without a group: joins
+    // the group of the code text, or shows this phone's own code and digits.
+    Q_INVOKABLE void beginJoining(const QString &text = QString());
+    // Lets the device in that joining asks about, behind the admin PIN.
+    Q_INVOKABLE void confirmJoining();
     // An admin's change to a device of the group (remove, rename, freeze,
     // thaw, make_admin as the root, for a computer) or command for it (mute,
-    // unmute, hub for an admin computer), signed with the admin key, or the
-    // root's, off the GUI thread; managed() tells when it is done.
+    // unmute, hub for an admin computer), off the GUI thread; managed() tells when it is done.
     // forMinutes: how long a mute lasts, 0 for until an unmute.
     Q_INVOKABLE void manage(const QString &action, const QString &device, const QString &name = QString(),
                             int forMinutes = 0);
@@ -191,8 +191,8 @@ public:
     // recovery key, the sheet's {qr} or {text} (docs/apps.md, "Changing the
     // main device"), as the engine's change_root process: changePreview
     // asks who stays with leaveOut unticked, signing nothing
-    // (changePreviewed); changeRoot, after the admin PIN, makes the admin
-    // key in the TEE the root key and signs the change (rootChangedHere);
+    // (changePreviewed); changeRoot, after the admin PIN, signs the change,
+    // and a new key in the TEE keeps the owner's keys (rootChangedHere);
     // cancelChangeRoot ends a change the person left. The recovery is the
     // sheet, or a YubiKey on USB-C (openCard).
     Q_INVOKABLE void changePreview(const QVariantMap &recovery, const QStringList &leaveOut);
@@ -202,9 +202,9 @@ public:
     // system's pcscd (the engine's card transport pcsc; docs/apps.md):
     // openCard opens it after the PIN and a touch for a change of the main
     // device, with leaveOut unticked (cardOpened, then changePreviewed);
-    // sealCard seals the sheet just made onto it, in its first empty
+    // sealCard seals the recovery key of the group being made onto it, in its first empty
     // retired slot, with its management key as the card keeps it
-    // (cardSealed), which ends the group's making.
+    // (cardSealed), with which the group is made.
     Q_INVOKABLE void openCard(const QString &pin, const QStringList &leaveOut);
     Q_INVOKABLE void sealCard(const QString &pin);
     // Saves the sheet just made as a PDF in Documents and returns its path,
@@ -212,25 +212,35 @@ public:
     Q_INVOKABLE QString saveSheet();
     // The root's own record, built and signed in the core with the root
     // key, off the GUI thread: which keys may be admins (proven, hardware or
-    // files). forgetRecovery drops the sheet the new group showed
-    // (recoveryText, recoveryModules).
+    // files).
     Q_INVOKABLE void setGroupKeyLevel(const QString &level);
     // How long a copy (ttlMs) or a secret (secretTtlMs) lives for the whole
     // group (D-129), in milliseconds; 0 leaves it as it is.
     Q_INVOKABLE void setGroupTtl(double ttlMs, double secretTtlMs);
-    Q_INVOKABLE void forgetRecovery();
+    // The person kept the recovery key of the group being made, or with kept
+    // false goes on without a copy, which the group then reminds of: the
+    // group is made, and recoveryDone lets the page go. After an error the
+    // sheet stays, since there is no group yet, and the answer can be given
+    // again.
+    Q_INVOKABLE void finishGroup(bool kept);
+    // Forgets the sheet. A group still being made is none.
+    Q_INVOKABLE void dropRecovery();
     QString recoveryText() const { return m_recoveryText; }
     QStringList recoveryModules() const { return m_recoveryModules; }
     // Leaves the group on this phone: the engine deletes its files of the
     // group (group.leave), and the keys go. The group still lists the phone
     // until an admin removes it. The main device of a group with other
-    // devices leaves only removingAll, after the admin PIN: a leave without
-    // it fills leaveRemoves with the devices the engine named, which the page
-    // asks about.
-    Q_INVOKABLE void leave(bool removingAll = false);
-    QStringList leaveRemoves() const { return m_leaveRemoves; }
-    // The admin key's PIN, which the TEE checks (docs/protocol.md, section
-    // 3): pinNeeded asks for it before the admin key signs; enterPin hands
+    // devices closes the group instead (closing), after the admin PIN, and
+    // the phone stays in the closed group: a leave without closing fills
+    // closesFor with the devices the engine named, which the page asks about.
+    // Where the key for that is gone, it sets keysGone, and the page asks
+    // before leaveWithoutClosing.
+    Q_INVOKABLE void leave(bool closing = false);
+    Q_INVOKABLE void leaveWithoutClosing();
+    bool keysGone() const { return m_keysGone; }
+    QStringList closesFor() const { return m_closesFor; }
+    // The PIN of the group owner's key, which the TEE checks (docs/apps.md,
+    // "The admin PIN on Aurora"): pinNeeded asks for it before that key opens; enterPin hands
     // it over, sets it when fresh, and then does what waited for it;
     // cancelPin drops that.
     Q_INVOKABLE void enterPin(const QString &pin);
@@ -250,7 +260,7 @@ signals:
     // ok: the change is in the group's records or the device took the command.
     void managed(const QString &action, const QString &device, bool ok);
     void waitingChanged();
-    void leavingChanged();
+    void coveringChanged();
     void changePreviewed(bool ok, const QVariantList &rows, bool waiting);
     void rootChangedHere(bool ok);
     void cardOpened(bool ok);
@@ -265,21 +275,33 @@ signals:
     void pinAccepted();
     void pinChanged(bool ok, bool locked, int triesLeft);
     void recoveryChanged();
-    // makeGroup made the group; its recovery sheet waits to be shown.
-    void groupMade();
-    void leaveRemovesChanged();
+    // makeGroup has the sheet of the group being made, and the page that
+    // shows it (RecoveryPage) can go.
+    void recoveryReady();
+    void recoveryDone();
+    void closesForChanged();
+    void keysGoneChanged();
 
 private:
-    // Before the admin key signs: true when the PIN is asked first, run
+    // Before the group owner's key opens: true when the PIN is asked first, run
     // then running once it is right and cancel when the user cancels;
     // reason, when given, is shown in the dialog.
     bool askPin(std::function<void()> run, std::function<void()> cancel = std::function<void()>(),
                 const QString &reason = QString());
     void refreshAdminPin();
+    // The state of the admin PIN, asked of the key store before its first
+    // answer came: a short call to the TEE.
+    QString knownAdminPin();
     void setAdminPin(const QString &state);
     void show(const QString &error);
-    // The leave itself, under the cover leave() put up.
-    void leaveHere(bool removingAll);
+    // The PIN when the key needs it, then the leave itself, under the cover leave() put up.
+    void leaveAs(Member::Leaving how);
+    void leaveHere(Member::Leaving how);
+    // The engine erased a group that is over for this phone.
+    void groupOver();
+    // Forgets the keys of a group the engine has erased; the engine opens
+    // again with a new one.
+    void forgetGroup();
     // Sends an admin's request (request's op set), signed with the admin
     // key off the GUI thread, after the PIN; done gets the answer when it
     // worked, and managed(action, device, ok) tells either way.
@@ -310,15 +332,14 @@ private:
     bool m_startFailed = false;
     Member m_node;
     Join m_join;
-    PairWindow m_window;
-    Joiner m_joiner;
+    Joining m_joining;
     Invite m_invite;
     Events m_events;
     Bugs m_bugs;
     BleKeyboard m_keyboard;
     bool m_busy = false;
     QString m_waitingFor;
-    bool m_leavingNow = false;
+    QString m_covering;
     bool m_showcase = false;
     QString m_error;
     QString m_startLanguage;
@@ -327,12 +348,15 @@ private:
     std::function<void()> m_pinRun, m_pinCancel;
     QString m_recoveryText;
     QStringList m_recoveryModules;
-    QStringList m_leaveRemoves;
+    QStringList m_closesFor;
+    bool m_keysGone = false;
     int m_inviteSeconds = 3600;
     // The making of the group: its process, and whether the answer under
     // way seals the sheet on a YubiKey.
     Process m_create;
     bool m_sealing = false;
+    // Whether the answer under way makes the group.
+    bool m_finishing = false;
     // The change of the main device: its process, the recovery key it reads
     // ({qr}, {text} or {card: pin}), the devices to leave out, whether they
     // were sent, and the last preview.

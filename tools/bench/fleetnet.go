@@ -68,7 +68,7 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 					return err
 				}
 			}
-			if _, err := Run(ctx, ds[0], "cbb new", ""); err != nil {
+			if _, err := Run(ctx, ds[0], "cbb new -yes", ""); err != nil {
 				return err
 			}
 			ip, err := fleetIP(ctx, ds[0])

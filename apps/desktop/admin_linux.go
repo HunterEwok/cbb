@@ -55,6 +55,8 @@ func runAdmin(args []string, input string, details bool) error {
 		return errCancelled
 	case errors.As(err, &exit) && exit.ExitCode() == 127 && out.Len() == 0:
 		return &adminError{msg: "Not authorized to run cbb as the administrator.", detail: err.Error()}
+	case errors.As(err, &exit):
+		return cbbExit(exit.ExitCode(), out.String(), err.Error())
 	}
 	return cbbFailed(out.String(), err.Error())
 }

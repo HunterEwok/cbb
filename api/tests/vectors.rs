@@ -187,14 +187,14 @@ fn cases() -> Vec<(&'static str, Case)> {
             ),
         ),
         (
-            "command.send answer unknown",
+            "command.send refused",
             resp(
                 14,
-                response::Result::CommandSend(api::CommandSendResult {
-                    device: Some(dev(1, "Mac")),
-                    status: api::CommandStatus::Unknown as i32,
-                    reason: String::new(),
-                    why: String::new(),
+                response::Result::Error(api::Error {
+                    code: "command/paste_off".into(),
+                    kind: api::error::Kind::Refused as i32,
+                    message: "Remote paste is off there.".into(),
+                    details: "off since 9:00".into(),
                 }),
             ),
         ),
@@ -209,6 +209,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                         name: "Pixel".into(),
                         consent: false,
                     })),
+                    ..Default::default()
                 }),
             ),
         ),

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 72a257814a0f -->
+<!-- source: 1b8a5f370540 -->
 # Por internet
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red local. En esta página configuras un ordenador de la red local como **hub**, activas la sincronización por internet en tus demás dispositivos, configuras opcionalmente un **reenviador** o un **relé ciego** e invitas dispositivos que no están en la red local.
@@ -152,8 +152,6 @@ Cuando la sincronización por internet ya funciona a través de un hub, puedes i
 4. Compara la huella de la clave que muestra el dispositivo que invita con la que muestra el nuevo dispositivo. Escribe `yes` (o toca **Admitir**) solo si coinciden exactamente.
 
 **Resultado:** El nuevo dispositivo se une a tu grupo y empieza a sincronizar a través del hub. `cbb invite` borra el archivo temporal de invitación al terminar.
-
-Para añadir en su lugar un ordenador desde otra red por SSH o mediante tu propia VPN, consulta [Sin la app: unirse desde otra red](without-app.md#joining-from-another-network).
 
 ## Sin ordenador para el hub
 

@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7b9740101c3b -->
+<!-- source: cfb3a38b0ed1 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti, huduma ya wingu, wala seva kuu.
 
-**Sehemu kuhusu vikundi, kitovu na seva zinaeleza toleo la 0.6.3.** Toleo linalofuata bado haliundi kikundi, halijiungi nacho wala halisawazishi kupitia intaneti; tazama [Kwenye basi](../bus.md#not-built).
+**Sehemu kuhusu vikundi, kitovu na seva zinaeleza toleo la 0.6.3.** Toleo linalofuata huunda kikundi na kuongeza vifaa [kwa njia yake](../bus-joining.md), na bado halisawazishi kupitia intaneti; tazama [Kwenye basi](../bus.md#not-built).
 
 Kwa hatua za usanidi, tazama [Kuanza haraka](quickstart.md). Kwa maelezo ya kihandisi na muundo wa data kwenye mtandao, tazama [Muundo](../design.md) na [Itifaki](../protocol.md).
 
@@ -48,8 +48,8 @@ Apple Watch, saa ya Wear OS, au saa ya HarmonyOS iliyooanishwa hufanya kazi kupi
 
 Mahali kifaa kinapohifadhi funguo zake huamua kile mwizi anachoweza kuchukua kifaa kikiibiwa:
 
-- **Simu** huunda funguo zake ndani ya maunzi ya usalama—Secure Enclave kwenye iPhone, Android Keystore (StrongBox au TEE), kipengele salama kwenye Aurora OS, au HUKS kwenye HarmonyOS—ambapo funguo hizo hubaki. Kutia sahihi mabadiliko ya usimamizi huomba uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN ya programu yenyewe; usawazishaji wa kila siku hufanya kazi bila kuuliza.
-- **Kompyuta** huhifadhi funguo zake za mwanachama na msimamizi kwenye maunzi zinapopatikana: Secure Enclave kwenye Mac zenye chipu ya Apple au chipu ya T2, na chipu ya usalama ya maunzi (TPM) kwenye kompyuta za Linux na Windows; kompyuta ambayo ni kifaa kikuu huhifadhi ufunguo wake mkuu humo pia. Kompyuta zisizo na maunzi hayo na vifaa vidogo huhifadhi funguo kwenye faili ambazo Connect Beyond Borders pekee ndiyo inaweza kusoma.
+- **Simu** huunda funguo zake ndani ya maunzi ya usalama—Secure Enclave kwenye iPhone, Android Keystore (StrongBox au TEE), kipengele salama kwenye Aurora OS, au HUKS kwenye HarmonyOS—ambapo funguo hizo hubaki. Kutia sahihi mabadiliko ya kikundi kwenye kifaa kikuu huomba uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN ya programu yenyewe; usawazishaji wa kila siku hufanya kazi bila kuuliza.
+- **Kompyuta** huhifadhi ufunguo wake wa mwanachama kwenye maunzi yanapopatikana: Secure Enclave kwenye Mac zenye chipu ya Apple au chipu ya T2, na chipu ya usalama ya maunzi (TPM) kwenye kompyuta za Linux na Windows; kompyuta ambayo ni kifaa kikuu huhifadhi ufunguo wake mkuu humo pia. Kompyuta zisizo na maunzi hayo na vifaa vidogo huhifadhi funguo kwenye faili ambazo Connect Beyond Borders pekee ndiyo inaweza kusoma.
 
 Kwa maelezo kamili kuhusu uhifadhi na uthibitishaji wa funguo, tazama [Funguo na uthibitisho](keys.md).
 

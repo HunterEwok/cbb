@@ -14,6 +14,7 @@ use cbb_core::bus::message::{Carries, Mac};
 use cbb_core::bus::node::{Role as BusRole, StopReason};
 
 use super::Setup;
+use super::disk::{KEY_LOST, Over};
 
 /// What the devices are called: another device by the name the group owner
 /// gave it, this one by its own.
@@ -122,14 +123,16 @@ pub fn group(m: &Member<'_>, names: &Names) -> String {
 }
 
 pub fn snapshot(m: &Member<'_>, names: &Names) -> api::GroupSnapshotResult {
-    let stopped = matches!(m.waiting(), Some(Waiting::Stopped(_)));
+    let halted = matches!(m.waiting(), Some(Waiting::Stopped(_)));
+    // In a closed group no main device decides any more.
+    let decides = halted && m.waiting() != Some(Waiting::Stopped(StopReason::GroupClosed));
     api::GroupSnapshotResult {
         group: group(m, names),
         root: host(m, names),
         role: role(m) as i32,
         frozen: m.waiting() == Some(Waiting::Suspended),
-        stop: if stopped { Stop::Full } else { Stop::None } as i32,
-        halted: stopped,
+        stop: if decides { Stop::Full } else { Stop::None } as i32,
+        halted,
         copy_ttl_ms: m.settings().copy_ms,
         secret_ttl_ms: m.settings().secret_ms,
         ..Default::default()
@@ -151,7 +154,8 @@ fn mac(m: Option<Mac>) -> String {
     m.map(|m| m.map(|b| cbb_core::bytes::hex(&[b])).join(":")).unwrap_or_default()
 }
 
-/// The devices of the group this one met since its start, itself first.
+/// The devices of the group this one knows of ([`Member::devices`]), itself
+/// first.
 /// `near` are those the app reaches over a link of its own.
 pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[Vec<u8>]) -> Vec<api::Device> {
     let me = api::Device {
@@ -173,7 +177,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     };
     // The bus has the person's changes of the group on its host alone, and
     // no name of its own beside the group owner's.
-    let host = me.root;
+    let host = m.standing().role == BusRole::Host;
     let actions = |admin: bool, near: bool, muted: bool, hub: Option<&str>, carries: Carries| -> Vec<String> {
         let mark = if admin { "take_admin" } else { "make_admin" };
         let owner = ["rename", "remove", mark].into_iter().filter(|_| host);
@@ -212,7 +216,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
             mac: mac(about.mac),
             online: d.near || close,
             near: close,
-            last_seen_ms: wall.saturating_sub(now.saturating_sub(d.peer.heard)),
+            last_seen_ms: d.peer.heard.map_or(0, |at| wall.saturating_sub(now.saturating_sub(at))),
             root: d.peer.host,
             admin,
             relay,
@@ -243,19 +247,35 @@ pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
     left.collect()
 }
 
+/// The person made the group and kept no recovery key: only this device can
+/// change the group, for as long as it lives.
+pub fn recovery_not_saved(m: &Member<'_>) -> api::Notice {
+    let kind = "recovery_not_saved";
+    let device = m.standing().me.map(|d| cbb_core::bytes::hex(&d.0)).unwrap_or_default();
+    api::Notice { id: format!("{kind}/{device}"), kind: kind.into(), args: Default::default(), dismissable: true }
+}
+
 fn reason(code: &str, level: Level) -> api::Why {
     api::Why { code: code.into(), level: level as i32, ..Default::default() }
 }
 
-pub fn not_in_group() -> api::Why {
-    reason("not_in_group", Level::Stop)
+const REMOVED: &str = "removed";
+const CLOSED: &str = "group_closed";
+
+/// Why this device is in its last group no longer.
+pub fn over(over: Over) -> api::Why {
+    let code = match over {
+        Over::Removed => REMOVED,
+        Over::Closed => CLOSED,
+    };
+    reason(code, Level::Stop)
 }
 
 /// The group stopped on this device by an error. A key that is lost has a
 /// reason of its own: the person leaves the group and joins it again.
 pub fn broken(e: &api::Error) -> api::Why {
     let detail = format!("{}: {} ({})", e.code, e.message, e.details);
-    let code = if e.code == "records/key_lost" { "key_lost" } else { "broken" };
+    let code = if e.code == KEY_LOST { "key_lost" } else { "broken" };
     api::Why { value: e.code.clone(), detail, ..reason(code, Level::Stop) }
 }
 
@@ -305,12 +325,13 @@ pub fn why(m: &Member<'_>, now: u64, names: &Names, net: &Network) -> Vec<api::W
     let mut here = if near_any { Vec::new() } else { nobody(m, now, net) };
     here.extend(no_proof(net, Level::Stop).filter(|_| !near_any));
     match m.waiting() {
-        Some(Waiting::Stopped(StopReason::Removed)) => return vec![reason("removed", Level::Stop)],
+        Some(Waiting::Stopped(StopReason::Removed)) => return vec![reason(REMOVED, Level::Stop)],
+        Some(Waiting::Stopped(StopReason::GroupClosed)) => return vec![reason(CLOSED, Level::Stop)],
         Some(Waiting::Stopped(r)) => {
             return vec![api::Why { detail: r.name().to_owned(), ..reason("stopped", Level::Stop) }];
         }
         Some(Waiting::Behind) => {
-            return vec![api::Why { detail: "CPB_EVENT_UPDATE_UNAVAILABLE".into(), ..reason("stopped", Level::Stop) }];
+            return vec![api::Why { detail: "CPB_EVENT_UPDATE_UNAVAILABLE".into(), ..reason("behind", Level::Stop) }];
         }
         Some(Waiting::Suspended) => return vec![reason("nothing_here", Level::Stop)],
         _ if m.off().is_some() => {

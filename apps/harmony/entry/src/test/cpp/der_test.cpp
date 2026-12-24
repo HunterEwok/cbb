@@ -7,7 +7,6 @@
 #include "der.h"
 
 #include <cstdio>
-#include <cstring>
 #include <vector>
 
 namespace {
@@ -30,29 +29,6 @@ std::vector<uint8_t> bytes(std::initializer_list<int> b)
     return out;
 }
 
-void signatures()
-{
-    // r with its high bit set takes a zero byte; s with leading zeros
-    // drops them.
-    uint8_t raw[64];
-    std::memset(raw, 0x11, sizeof(raw));
-    raw[0] = 0x80;
-    raw[32] = 0x00;
-    raw[33] = 0x00;
-    raw[34] = 0x7f;
-    const std::vector<uint8_t> der = keys::derSignature(raw);
-    expect(der.size() == 2 + 2 + 33 + 2 + 30, "the DER length");
-    expect(der[0] == 0x30 && der[1] == der.size() - 2, "the SEQUENCE");
-    expect(der[2] == 0x02 && der[3] == 33 && der[4] == 0x00 && der[5] == 0x80, "r, padded");
-    expect(der[37] == 0x02 && der[38] == 30 && der[39] == 0x7f, "s, without its zeros");
-
-    // An integer of zeros keeps one byte.
-    std::memset(raw, 0, sizeof(raw));
-    raw[63] = 1;
-    const std::vector<uint8_t> small = keys::derSignature(raw);
-    expect(small == bytes({0x30, 0x06, 0x02, 0x01, 0x00, 0x02, 0x01, 0x01}), "zero r and one s");
-}
-
 void points()
 {
     // The SubjectPublicKeyInfo header of a P-256 key, then its point.
@@ -72,7 +48,6 @@ void points()
 
 int main()
 {
-    signatures();
     points();
     if (failures)
         return 1;

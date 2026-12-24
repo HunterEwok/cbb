@@ -27,14 +27,19 @@ var adminRun = runConfirmed
 
 // cbb's exit codes (member/src/confirm.rs): the user cancelled the prompt;
 // nothing here confirms the action for this user, so it takes the
-// administrator.
+// administrator; the key that closes the group is gone for good.
 const (
 	cancelledExit  = 75
 	needsAdminExit = 77
+	keysGoneExit   = 78
 )
 
 // errNeedsAdmin is an action the service could not have confirmed.
 var errNeedsAdmin = errors.New("needs the administrator")
+
+// errKeysGone is a group that this computer, its main device, cannot close
+// any more: the window asks whether to leave it to the others.
+var errKeysGone = errors.New("the key that closes the group is gone")
 
 // runConfirmed runs cbb as the user where the system confirms admin
 // actions, and as the administrator where it does not, or cbb needs root.
@@ -96,8 +101,19 @@ func userResult(err error, output string) error {
 		return errCancelled
 	case errors.As(err, &exit) && exit.ExitCode() == needsAdminExit:
 		return errNeedsAdmin
+	case errors.As(err, &exit):
+		return cbbExit(exit.ExitCode(), output, err.Error())
 	}
 	return cbbFailed(output, err.Error())
+}
+
+// cbbExit is what cbb said with its exit code, as the user or as the
+// administrator.
+func cbbExit(code int, output, fallback string) error {
+	if code == keysGoneExit {
+		return errKeysGone
+	}
+	return cbbFailed(output, fallback)
 }
 
 // errCancelled is a prompt the user closed: nothing changed, and the

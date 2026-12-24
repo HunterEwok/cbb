@@ -88,7 +88,7 @@ app draws its codes with it, since watchOS has no QR code filter (D-155).
 A computer's control socket ([Protocol](protocol.md), section 8) takes these operations. Text and
 binary payloads follow the JSON header according to `len`, and multi-message responses mark the
 final message with `done`. What is about the group and its clipboard, the engine answers
-([The app API](api.md), "The engine on the bus"). An operation that makes or changes the group ends
+([The app API](api.md), "The engine on the bus"). An operation that lets a device in or changes the group ends
 with the error `bus/not_built`, another one that CBB has not written with `engine/not_written`; in no group most end
 with `group/none` ([On the bus](bus.md), "Not built").
 
@@ -97,7 +97,7 @@ socket once the person at the screen confirms it.
 
 | `op` | `args` | `ok` |
 |---|---|---|
-| `status` | none | `{status}` (`control::Status`): `{device, group?, role, os?, peers?, version, left_old_group?, mode?, bug?, paste?, hub_allow?, keyboard?, release?, update?, update_command?, tvs?, actions?, stop?, removed?, media?, key_level?, keys_in?, port?, ttl_ms?, secret_ttl_ms?, why?}`. |
+| `status` | none | `{status}` (`control::Status`): `{device, group?, role, os?, peers?, version, left_old_group?, mode?, bug?, paste?, hub_allow?, keyboard?, release?, update?, update_command?, tvs?, actions?, stop?, media?, key_level?, keys_in?, port?, ttl_ms?, secret_ttl_ms?, why?}`. |
 | `version` | none | `{status}` with `role`, `os`, and `version` set. Works whether or not the computer is in a group. |
 | `devices` | none | `{"devices"}`: this device first, then every device it has exchanged with since it started, `[{id, name, role, os, os_version, form, version, mode, muted, muted_until_ms, admin, root, frozen, online, last_seen_ms, self, listed, actions, forward_only, hub}]` (`control::Device`; empty or zero fields omitted). `root` marks the host of the bus, `actions` what this device may do to it. |
 | `view` | none | `{"view": {"tiles", "online", "others", "custom", "warnings"}}`: ordered tiles and collections (`{"device"}` or `{"collection": {id, name, devices}}`), online and total peer counts, whether a custom order exists, and `warnings` matching `why` when syncing is impaired ([App specification](apps.md)). |
@@ -121,13 +121,15 @@ socket once the person at the screen confirms it.
 | `actions_off` | `device` or `all` | `{status}`. Turns every quick action off here, or on `device` or on `all`. Admin socket only. |
 | `keyboard` | `name`? (`on`, `off`, `pair`, `type`, or empty for status), `keyboard`? (`{layout?, rate?, pastes?}`) + payload for `type` | `{status}`. Manages the Linux BlueZ Bluetooth HID keyboard (`pair` stays discoverable for 2 minutes). Admin socket only. |
 | `remote` | `name`? (`add`, `code`, `cancel`, `remove`, `pastes`, `type`, or empty), `address`?, `value`?, `new_name`?, `consent`?, `code`?, `device`? + payload for `type` | `{status}` with `status.tvs` (`[{name?, kind, host, pastes?, pairing?}]`). Pairs and drives Android TV / Google TV and Roku (`value: "roku"`, requires `consent`) devices on the local network. Admin socket only. |
-| `new` | none | Makes a new group with this computer as its host. Not built yet. |
-| `pair` | none | Adds a device to the group. The host only. Not built yet. |
-| `join` | none | Joins a group. Not built yet. |
+| `new` | none | `{code}` and the payload `{sheet, qr}`: a new group with this computer as its host, which stays once `recovery_key` says so ([The owner of a group](bus-owner.md#making-a-group)). |
+| `recovery_key` | `code`, `name` (`saved`, `skip`, `yubikey` with the PIN as the payload, `show`, `close`) | What the person did with the recovery key of the group `code`: `{status}`. `show` answers like `new`; `close` lets go of the group. |
+| `pair` | payload: the digits or the `cbb://joiner?` line of a new device; or empty | Adds a device to the group: `{code}` and the payload as for `process`. Empty shows a code of this device. The host only. |
+| `join` | payload: the `cbb://pair?` line of the host; or empty | Joins a group: `{code}` and the payload as for `process`. Empty shows this device's own code and digits. |
+| `process` | `code`, `name` (`next`, `yes`, `no`, `digits`, `close`), `seq` (the last version seen) | The person's part in the joining `code`: `{}` and the payload `{version, state, qr?, digits?, expires_ms?, name?, error?}` (`control::Process`). `next` waits up to half a second for a newer version, `yes` and `no` answer about the device `name`, `digits` shows other ones, `close` ends it. A joining nobody asks about for 30 seconds ends. |
 | `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Not built yet. |
-| `leave` | optional `force` (bool) | `{}`. Leaves the group; on the host, with `force`, closes it for everybody. The host's side is not built yet. |
+| `leave` | optional `close`, `without_closing` (bool) | `{close?}`, true when the group is closed and this device still in it. Leaves the group. On the host of a group with other devices only with `close`: it ends the group for everybody and stays in it until the next `leave`. When the key for closing is gone for good, only with `without_closing`: the others keep the group. |
 | `recover` | none | Makes this computer the group's host with the recovery key. Not built yet. |
-| `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. Not built yet. |
+| `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. |
 | `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Not built yet. |
 | `make_admin` | `device` | `{name}`. The host only. |
 | `take_admin` | `device` | `{name}`. The host only; the device stays in the group. |
@@ -138,7 +140,7 @@ socket once the person at the screen confirms it.
 | `ttl` | `value`: `"COPY [SECRET]"` durations (`1m`–`1h` for copies, `5s`–`1m` for secrets, `-` to keep a value) | `{}`. The host only. Not written yet. |
 | `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation. |
 | `network` | none | Marks the networks this computer is on as its group's ([On the bus](bus.md#finding-each-other)). |
-| `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `move` with `device`, `relay` with `relays` and `consent`) | `{status}` with `away`: sync over the internet here, and [the hub](bus-group.md#the-hub). `hub` takes one address in `addrs`. `relay` and `forward_only` are not written yet. |
+| `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `hub-off` of the last hub with `force`, `move` with `device`, `relay` with `relays` and `consent`) | `{status}` with `away`: sync over the internet here, and [the hub](bus-group.md#the-hub). `hub` takes one address in `addrs`. `relay` and `forward_only` are not written yet. |
 | `hub_allow` | `name`? (`on` or `off`; none reads it) | `{status}` with `hub_allow`, the Hub setting of this computer, and `away`. |
 | `hubs` | `hubs`: names or device IDs in priority order | `{}`. Which computers serve the group over the internet. Not written yet. |
 | `config` | `name`? (`max-copy` or `max-copy-away`), `value`? (size string such as `200MiB`) | `{status}` with `status.media` (`{max_copy, max_copy_away, failed?}` in bytes). Saves the setting first when `name` is given. |
@@ -363,7 +365,7 @@ directly:
 
 | Entry | Purpose | Callers |
 |---|---|---|
-| `sheet::text`, `sheet::qr` | Formats a recovery sheet's 4-line text and QR text from the 32-byte recovery secret and group ID ([Protocol](protocol.md), section 9). | None yet: the bus makes no recovery key |
-| `sheet::read` | Parses typed or scanned recovery input (at most `sheet::MAX_INPUT`, 512 characters) into `sheet::Read` or a `sheet::Reason` with `.message()`. | None yet, as above |
+| `sheet::text`, `sheet::qr` | Formats a recovery sheet's 4-line text and QR text from the seed of the recovery key and its mark ([Protocol](protocol.md), section 9). | `engine/src/cpb/process.rs` |
+| `sheet::read` | Parses typed or scanned recovery input (at most `sheet::MAX_INPUT`, 512 characters) into `sheet::Read` or a `sheet::Reason` with `.message()`. | None yet: a group does not move |
 | `sheet::yubikey::seal`, `open`, `read`, `is_ours`, `ecdh`, `container`, `read_container`, `is_tag` | Encodes, seals and opens the recovery secret on a YubiKey with the card's key (card I/O stays in the caller). | `member/src/piv/recovery.rs`, `ffi/src/piv.rs` |
 | `cbor` | Reads and writes the one CBOR profile of CBB ([Protocol](protocol.md#conventions)). | `core/src/bus/message.rs` |

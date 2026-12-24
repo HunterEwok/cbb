@@ -32,7 +32,7 @@ struct CBBMacApp: App {
             TrayLabel().environmentObject(model)
                 // cbb:// links the system opened in the app (MacModel.open).
                 .onReceive(NotificationCenter.default.publisher(for: LaunchDelegate.openedLink)) { n in
-                    if let url = n.object as? URL { Task { await model.open(url) } }
+                    if let url = n.object as? URL { model.open(url) }
                 }
         }
     }
@@ -118,7 +118,7 @@ struct TrayLabel: View {
             .onChange(of: model.status) { _, status in
                 guard !checked, let status else { return }
                 checked = true
-                if status.group.isEmpty, !status.removed {
+                if status.group.isEmpty {
                     openWindow(id: "main")
                     NSApp.activate(ignoringOtherApps: true)
                 }

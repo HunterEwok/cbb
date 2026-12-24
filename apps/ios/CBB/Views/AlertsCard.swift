@@ -3,15 +3,11 @@
 import CBBKit
 import SwiftUI
 
-/// What Home shows above the devices about the group itself: this
-/// phone removed, a change of root, and the member's notices.
+/// What Home shows above the devices about the group itself: that it is closed, a
+/// change of root, and the member's notices.
 struct AlertsCard: View {
-    @EnvironmentObject private var model: AppModel
-
     var body: some View {
-        if model.removed {
-            RemovedCard()
-        }
+        ClosedCard()
         RootChangedCard()
         NoticesCard()
     }

@@ -23,13 +23,36 @@ export interface EngineHost {
   log: (line: string) => void;
 }
 
+// What a device that joins says went wrong (docs/reference/errors.md).
+const JOINING: Map<string, string> = new Map<string, string>([
+  ['join/not_code', 'join_not_code'],
+  ['join/newer', 'join_newer'],
+  ['join/digits', 'join_no_digits'],
+  ['join/own_code', 'join_own_code'],
+  ['join/group_code', 'join_group_code'],
+  ['join/digits_wrong', 'join_digits_wrong'],
+  ['join/digits_late', 'join_digits_late'],
+  ['join/digits_tried', 'join_digits_tried'],
+  ['join/wrong_digits', 'join_wrong_digits'],
+  ['join/refused', 'join_refused'],
+  ['join/lost', 'join_lost'],
+  ['join/late', 'join_late'],
+  ['join/tried', 'join_tried'],
+  ['join/not_saved', 'join_not_saved'],
+  ['join/unfinished', 'join_unfinished'],
+  ['join/no_network', 'join_no_network']
+]);
+
 // The app's own text for an engine's error, by its code and kind
 // (docs/api.md, "Errors and logs"), as the iPhone's and Android's: the
 // engine's message is an English fallback, which goes to the details.
 function ownText(code: string, kind: number, words: string): string {
-  // The core tells some failures in words only.
-  if (words.includes('the device is not connected')) {
+  if (code === 'commands/not_done') {
     return t('error_device_not_connected');
+  }
+  const joining = JOINING.get(code);
+  if (joining !== undefined) {
+    return t(joining);
   }
   if (code === 'join/not_invite') {
     return t('error_invite_not');
@@ -50,11 +73,26 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'records/newer') {
     return t('error_saved_newer');
   }
+  if (code === 'process/unknown' || code === 'process/closed') {
+    return t('error_not_finished');
+  }
+  if (code === 'owner/declined') {
+    return t('error_not_confirmed_here');
+  }
+  if (code === 'records/key') {
+    return t('error_chip');
+  }
   if (code === 'records/key_lost') {
     return t('why_key_lost_t');
   }
   if (code === 'group/already') {
     return t('error_in_group');
+  }
+  if (code === 'group/closed') {
+    return t('error_group_closed');
+  }
+  if (code === 'group/unfinished') {
+    return t('error_unfinished');
   }
   if (code === 'group/none') {
     return t('why_not_in_group_t');
@@ -95,14 +133,12 @@ export class Engine {
     this.handle = handle;
   }
 
-  // Opens the engine over config, with the points of the member key and of
-  // the group's key it signs with (empty for none).
-  static async open(config: cbb.api.v1.IEngineConfig, deviceKey: Uint8Array, groupKey: Uint8Array,
-    host: EngineHost): Promise<Result<Engine>> {
+  // Opens the engine over config.
+  static async open(config: cbb.api.v1.IEngineConfig, host: EngineHost): Promise<Result<Engine>> {
     let opened: Opened;
     try {
-      opened = await native.engineOpen(buffer(cbb.api.v1.EngineConfig.encode(config).finish()), buffer(deviceKey),
-        buffer(groupKey), (bytes: ArrayBuffer) => {
+      opened = await native.engineOpen(buffer(cbb.api.v1.EngineConfig.encode(config).finish()),
+        (bytes: ArrayBuffer) => {
           let e: cbb.api.v1.Event;
           try {
             e = cbb.api.v1.Event.decode(new Uint8Array(bytes));
@@ -140,11 +176,6 @@ export class Engine {
       return Result.failed<cbb.api.v1.Response>(new Failure(BROKEN, `${what}: the answer is to another request`));
     }
     return r;
-  }
-
-  // The points of the keys the engine signs with from now on.
-  keys(deviceKey: Uint8Array, groupKey: Uint8Array): void {
-    native.engineKeys(this.handle, buffer(deviceKey), buffer(groupKey));
   }
 
   // Stops the engine: its threads end and it sends no more events.

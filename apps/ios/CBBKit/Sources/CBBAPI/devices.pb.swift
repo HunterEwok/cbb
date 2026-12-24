@@ -302,13 +302,6 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
     set {_uniqueStorage()._leaving = newValue}
   }
 
-  /// Core 0.6 only: it offered an admin key when it joined and is no admin
-  /// yet, so the main device may make it one (AdminsMake).
-  public var offersAdmin: Bool {
-    get {_storage._offersAdmin}
-    set {_uniqueStorage()._offersAdmin = newValue}
-  }
-
   /// Online only through another connected device that reaches it, a hub as
   /// a rule; online is set with it.
   public var throughHub: Bool {
@@ -786,11 +779,6 @@ public nonisolated struct Cbb_Api_V1_DevicesAddWatch: Sendable {
   /// "watchos", "wearos" or "harmonyos".
   public var os: String = String()
 
-  /// A watch already in the group whose admin key the root took back: its
-  /// device ID. The key becomes that watch's new offer, which "Make admin"
-  /// names, and the watch keeps its place (D-144).
-  public var watch: Data = Data()
-
   /// The member key the watch made for its own network (D-146),
   /// SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
   /// member key nobody keeps, and the watch reaches the group only through
@@ -841,7 +829,7 @@ nonisolated extension Cbb_Api_V1_KeyLevel: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Device"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{1}frozen\0\u{1}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{3}offers_admin\0\u{3}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0\u{1}actions\0\u{1}near\0\u{3}hub_stage\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{1}frozen\0\u{1}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{4}\u{2}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0\u{1}actions\0\u{1}near\0\u{3}hub_stage\0\u{b}offers_admin\0\u{c}\u{15}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: Data = Data()
@@ -864,7 +852,6 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
     var _self_p: Bool = false
     var _unlisted: Bool = false
     var _leaving: Bool = false
-    var _offersAdmin: Bool = false
     var _throughHub: Bool = false
     var _rootless: Bool = false
     var _mayHub: Bool = false
@@ -906,7 +893,6 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       _self_p = source._self_p
       _unlisted = source._unlisted
       _leaving = source._leaving
-      _offersAdmin = source._offersAdmin
       _throughHub = source._throughHub
       _rootless = source._rootless
       _mayHub = source._mayHub
@@ -956,7 +942,6 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._self_p) }()
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._unlisted) }()
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._leaving) }()
-        case 21: try { try decoder.decodeSingularBoolField(value: &_storage._offersAdmin) }()
         case 22: try { try decoder.decodeSingularBoolField(value: &_storage._throughHub) }()
         case 23: try { try decoder.decodeSingularBoolField(value: &_storage._rootless) }()
         case 24: try { try decoder.decodeSingularBoolField(value: &_storage._mayHub) }()
@@ -1040,9 +1025,6 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       if _storage._leaving != false {
         try visitor.visitSingularBoolField(value: _storage._leaving, fieldNumber: 20)
       }
-      if _storage._offersAdmin != false {
-        try visitor.visitSingularBoolField(value: _storage._offersAdmin, fieldNumber: 21)
-      }
       if _storage._throughHub != false {
         try visitor.visitSingularBoolField(value: _storage._throughHub, fieldNumber: 22)
       }
@@ -1105,7 +1087,6 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         if _storage._self_p != rhs_storage._self_p {return false}
         if _storage._unlisted != rhs_storage._unlisted {return false}
         if _storage._leaving != rhs_storage._leaving {return false}
-        if _storage._offersAdmin != rhs_storage._offersAdmin {return false}
         if _storage._throughHub != rhs_storage._throughHub {return false}
         if _storage._rootless != rhs_storage._rootless {return false}
         if _storage._mayHub != rhs_storage._mayHub {return false}
@@ -1893,7 +1874,7 @@ nonisolated extension Cbb_Api_V1_DevicesWhyResult: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Cbb_Api_V1_DevicesAddWatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DevicesAddWatch"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}name\0\u{1}os\0\u{1}watch\0\u{1}member\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}name\0\u{1}os\0\u{2}\u{2}member\0\u{b}watch\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1904,7 +1885,6 @@ nonisolated extension Cbb_Api_V1_DevicesAddWatch: SwiftProtobuf.Message, SwiftPr
       case 1: try { try decoder.decodeSingularBytesField(value: &self.key) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.os) }()
-      case 4: try { try decoder.decodeSingularBytesField(value: &self.watch) }()
       case 5: try { try decoder.decodeSingularBytesField(value: &self.member) }()
       default: break
       }
@@ -1921,9 +1901,6 @@ nonisolated extension Cbb_Api_V1_DevicesAddWatch: SwiftProtobuf.Message, SwiftPr
     if !self.os.isEmpty {
       try visitor.visitSingularStringField(value: self.os, fieldNumber: 3)
     }
-    if !self.watch.isEmpty {
-      try visitor.visitSingularBytesField(value: self.watch, fieldNumber: 4)
-    }
     if !self.member.isEmpty {
       try visitor.visitSingularBytesField(value: self.member, fieldNumber: 5)
     }
@@ -1934,7 +1911,6 @@ nonisolated extension Cbb_Api_V1_DevicesAddWatch: SwiftProtobuf.Message, SwiftPr
     if lhs.key != rhs.key {return false}
     if lhs.name != rhs.name {return false}
     if lhs.os != rhs.os {return false}
-    if lhs.watch != rhs.watch {return false}
     if lhs.member != rhs.member {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

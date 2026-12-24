@@ -87,7 +87,7 @@
       // Keeping the pairing, invitation and recovery pages out of screenshots
       // (common/Private.ets).
       { "name": "ohos.permission.PRIVACY_WINDOW" },
-      // The face, fingerprint or PIN before each signature of the admin key.
+      // The face, fingerprint or PIN before each change of the group.
       {
         "name": "ohos.permission.ACCESS_BIOMETRIC",
         "reason": "$string:reason_biometric",

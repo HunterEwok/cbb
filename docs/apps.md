@@ -15,7 +15,7 @@ system architecture and the core ABI, see [Design](design.md) and
   telemetry.
 - **Minimal interaction.** Everyday syncing runs automatically where the operating system allows it,
   and otherwise takes one tap or gesture (home-screen widgets, Shortcuts, Share sheets, Quick
-  Settings, or Control Center). Adding a device uses a QR scan with a 6-digit fallback when no
+  Settings, or Control Center). Adding a device uses a QR scan, or eight digits when no
   camera is available.
 - **Shared visual system.** Twelve themes defined once in `apps/design/tokens.json` (default:
   **Chalkboard**) with monospaced type for codes, device IDs, and fingerprints, WCAG AA contrast
@@ -38,29 +38,24 @@ In the user interface, the device that holds the group's root key is called the 
      in the pull-down menu, with language inside `SettingsPage.qml`. HarmonyOS (`Start.ets`) places
      language inside **Settings**.
    - **Create a group:** Runs the engine's `create_group` process ([api.md](api.md),
-     "Processes") with a root key in hardware security storage (Secure Enclave on iPhone/iPad,
-     StrongBox or TEE on Android, OP-TEE behind an app PIN on Aurora OS 5, HUKS on HarmonyOS; file
-     keys on Aurora OS 4 and Sailfish OS). It displays the recovery
-     key screen once (**Write on a sheet** and **Write to YubiKey**). On iOS the phone goes
-     **Home** once the sheet is kept, where **+** (**Add a device**, in the accent color, pulsing
-     until its first press while the app stays open, as on the Mac) opens the camera; on Android it opens the home pairing window behind the
-     recovery sheet; on Aurora OS and HarmonyOS the user opens the pairing window from **Add a
-     device**. Because the recovery key is part of the group ID,
+     "Processes") with a new key in hardware security storage for the keys of the group owner
+     ([The owner of a group](bus-owner.md#on-a-phone)); Aurora OS 4 and Sailfish OS keep their keys in
+     a file and say that they cannot make a group. The app displays the recovery
+     key screen once (**Write on a sheet** and **Write to YubiKey**), and the group is made as the
+     person leaves it: **Leave without saving** asks first, and Home then reminds of it. After an
+     error the screen stays with the message, and the same button tries again. The
+     phone goes **Home** then, where **+** (**Add a device**, on iOS in the accent color, pulsing
+     until its first press while the app stays open, as on the Mac) adds the next device. Because the recovery key is part of the group ID,
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
      recovery requires creating a new group (D-126).
    - **Restore a group** (iPhone, iPad and Mac, small under the ways in): the recovery key
      brings the group back on a device in no group, without joining first ("Changing the main
      device").
-   - **Join a group:** The new device always dials the admin's pairing window
-     ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 6, "The window and who dials"; D-119). On iOS **Join a
-     group** opens the camera for a window's QR code, beside a field that takes 6 digits or a
-     pasted `cbb://pair?...` link. **Show QR Code**, or a phone without a camera, shows this
-     phone's own code instead (`cbb://joiner?...`, the engine's `join` with `own_code`; D-154),
-     which a phone of the group scans on **Add a device**; the engine finds the window that phone
-     opens for it. On Android **Join a group** opens the camera to scan the window's QR code and accepts a 6-digit code or
-     pasted `cbb://pair?...` link. When the user types 6 digits, the engine finds the window on the
-     local network. Aurora OS also accepts pasted links and HarmonyOS scans QR codes with Scan Kit. A wrong code joins no device and writes nothing; three failed attempts or
-     one admitted device close the window.
+   - **Join a group** ([Joining a group](bus-joining.md)): opens the camera for the QR code that
+     **Add a device** shows on the group's main device. **Show QR Code** shows this phone's own QR code and
+     eight digits instead, and a device without a camera starts with them. The screen then waits until the
+     person at the main device has answered. **Show new digits** shows other digits, after wrong ones too;
+     the app never does it by itself. A field takes the pasted line of a QR code (`cbb://pair?...`).
    - **Join with an invitation:** For joining over the internet through a group hub
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12). The user scans the invitation QR code, pastes its
      text, or opens an invitation file (up to 4096 bytes). A confirmation screen warns to join only
@@ -70,12 +65,12 @@ In the user interface, the device that holds the group's root key is called the 
      keys and files it kept for that group (`Membership`, `LiveGroup.eraseOldGroup`), without a
      question; the app's settings stay, and it opens on **Start**.
    - **Group state:** The device list, main-device role, and admin roles come from the engine
-     ([The app API](api.md), "The app's state"). Joining phones join as ordinary
-     members and offer their admin key as they join (iOS and Android ask Face ID or the
-     fingerprint once first; a person who declines joins all the same), so that the root can
-     make them admins later (D-142); no screen admits a device as an admin as it joins, and an
-     invitation names no kind of device, so any device joins by it (D-148). A member phone offers its key again after the root took it back, with a new
-     key that asks its person once while the app is in front.
+     ([The app API](api.md), "The app's state"). Joining phones join as ordinary members and offer
+     no admin key. No screen admits a device as an admin as it joins, and an invitation names no
+     kind of device, so any device joins by it (D-148). An admin holds no separate key: the main
+     device sets and takes back the admin mark in the group's settings with its own confirmation
+     alone. An iPhone, Android, or HarmonyOS app that finds an admin key from an earlier version
+     deletes it when it opens the group.
 
 2. **Home.** Displays the online device count, two header switches, any notices or alerts, the last
    received copy, and the group's devices as tiles or a list:
@@ -131,8 +126,8 @@ In the user interface, the device that holds the group's root key is called the 
        press or when not in a group.
      - **Aurora OS and HarmonyOS:** See [Notifications](#notifications) and
        [HarmonyOS](#harmonyos).
-   - **Adding devices and single-admin hint:** On the main device or an admin phone, **+** opens
-     **Add a device** (home pairing window) and its menu offers **Send an invitation**. When a group
+   - **Adding devices and single-admin hint:** On the main device, **+** opens
+     **Add a device** and its menu offers **Send an invitation**. When a group
      has only one admin, Home shows a dismissible **Lost a phone?** reminder card once.
    - **Group stops:** Conditions that halt sync (conflicting admins, two histories from one key,
      unreadable newer records) appear in [Why it does not sync](#why-it-does-not-sync).
@@ -168,16 +163,13 @@ In the user interface, the device that holds the group's root key is called the 
        save through `DocumentViewPicker`. Only the latest copy's files are kept in the app's
        `received/` folder: the next copy, a restart and leaving the group delete them.
 
-3. **Add a device.** Opens a 5-minute pairing window on the main device or an admin phone
-   (`PairingView.swift` / `AddDeviceView.swift`, `Pairing06.kt`, `WindowPage.qml`,
-   `OpenWindow.ets`), showing a QR code and 6 digits while announcing `_cbb._tcp` (`p=1`, `f`, `i`)
-   on the local network. The joining device scans the QR code or enters the 6 digits and joins
-   directly without a second confirmation prompt. On iOS the screen opens the camera first: a
-   joining device's own code (D-154) asks **Add <name>?**, and on yes the window opens for that
-   device alone (`AddDevice.joiner`), showing nothing while it dials; **Show QR Code** opens the
-   window above, which a phone without a camera starts with. A code that is no joining device's
-   says so once, and the camera stays. A window that ends without a device (three wrong codes, or
-   its time ran out) offers **Open again** on the iPhone and the Mac.
+3. **Add a device** ([Joining a group](bus-joining.md)). On the main device only. Opens the camera for the
+   QR code of the new device, beside a field for its eight digits. **Show QR Code** shows this phone's code instead, for a new device with a
+   camera. The app then asks **Add <name>?**, and the owner key opens after the person's yes. Wrong digits and a code
+   of another kind say so, and the camera or the field stays. One screen does both ends: the joining on
+   iOS and the Mac is `CBBModel/Joining.swift` (`JoiningSteps.swift`, `JoiningSheet.swift`), on Android `Joining.kt` and
+   `JoiningSteps.kt`, on Aurora OS `joining.cpp` and `JoiningPage.qml`, on HarmonyOS `Joining.ets`. Another code
+   replaces the joining before it (`ProcessOpen.replaces`), and leaving the screen ends it.
    The window's page, the joining page and an invitation's QR code are kept out of screenshots,
    screen recordings and the recent apps' preview, as the recovery sheet is: `FLAG_SECURE` on
    Android, the window's privacy mode on HarmonyOS (`common/Private.ets`). iOS lets no app refuse
@@ -263,18 +255,24 @@ In the user interface, the device that holds the group's root key is called the 
    - **Leave the group** (D-83; [design.md](design.md), "Leaving the group"): Asks once, tells the
      other devices, deletes the device's keys and records ([Leaving](bus-group.md#leaving)), keeps UI
      preferences, and returns to **Start**. When the phone is the group's main device and other devices remain, its
-     watch among them, the one question names them instead: **Remove every device and leave?**
-     (D-138); one dialog either way, since a second one opened from the first does not show on
-     every system. The phone removes them all with its root key (Face ID, BiometricPrompt, the
-     HarmonyOS prompt or the Aurora admin PIN), the devices connected at that moment learn it, and
-     the app says which devices were off and keep the group until each one leaves it. The Mac app
-     and the tray app ask the same, in their Settings. From the answer until it is done,
-     **Leaving the group…** with a spinner covers the whole window, so the old screen never
-     stays in sight. If leaving fails, the app shows why. When group
-     records revoke this phone, the app leaves the group by itself once two reads in a row show it
-     (D-141), and the start screen says **This phone was removed from the group. It can join a
-     group again.** Only when that leave fails does Home display **This phone was removed from the
-     group** with the same leave button. A computer's service leaves the same way.
+     watch among them, the button is **Close the group** and the one question names them
+     ([D-163](decisions/0163-main-device-closes-the-group.md)); one dialog either way, since a second one opened from the
+     first does not show on every system. A person confirms it (Face ID, BiometricPrompt, the
+     HarmonyOS prompt or the Aurora admin PIN) and the phone stays in the closed group
+     ([Closing the group](bus-group.md#closing-the-group)): Home says **The group was closed.** and
+     what to do, with **Leave the group**, whose question warns that devices that were off learn it
+     from this phone alone. No text says which devices know. When closing fails with
+     `records/key_lost`, the app asks **Leave the group without closing it?**, with the group's recovery key
+     first ([When the key for closing is gone](bus-group.md#when-the-key-for-closing-is-gone)). The Mac app
+     and the tray app do the same; the tray app knows it by exit code `78` of `cbb leave -close -yes`. From the answer until it is done, **Leaving the group…** or **Closing the group…** with
+     a spinner covers the whole window, so the old screen never stays in sight. If it fails, the app
+     shows why and the button stays.
+   - **A group that is over** ([bus-group.md](bus-group.md#when-the-group-is-over)): the engine of a
+     removed device, or of one whose group was closed, erases the group by itself. The app hears that
+     it is in no group, forgets what it kept of the group as after a leave, and shows **Start**. Until
+     it is in a group again, a line there says why, from `engine.status`: **This device was removed
+     from the group. It can join a group again.** or **The group was closed. This device can join a
+     group again.**
 
 Errors appear inline as a single plain-language line with the next step rather than blocking modal
 dialogs.
@@ -298,8 +296,9 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `action_no_answer` | `device`, `action` | yes | From the app's state: the device did not answer an action in 30 seconds (NT8). |
 | `cancel_refused` | `device`, `action`, `code` | yes | From the app's state: the reverse of a cancelled action was refused (DC21). |
 | `root_changed` | `name`, `from` | yes | From the app's state: the main device is now `name`, before it was `from` (NT1). |
+| `recovery_not_saved` | none | yes | On the main device: its group was made and the recovery key not kept (CR5). |
 
-The phone apps also include UI text for `admins_silent` and `recovery_not_saved` if supplied.
+The phone apps also include UI text for `admins_silent` if supplied.
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
 without administrator elevation; non-dismissable notices stay until the condition clears. Unknown
 notice kinds are ignored. The Apple apps show one notice at a time, each with a close button: a
@@ -458,12 +457,12 @@ their screens, words and behaviour. What they share:
 - **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
   color), the language in a row of its own (**Language**), **Turn on notifications** while the
   system does not let the app notify (iPhone), then **Advanced settings**: the switches for each
-  kind of event (**Notify me when**), remote paste (Mac), the group's lifetimes and admin keys,
+  kind of event (**Notify me when**), remote paste (Mac), the group's lifetimes and key level,
   moving the group to this device with the recovery key, then **About**.
 - **iPad.** The sidebar stays, as Apple lays out an iPad app; the content is the iPhone's, with
   tiles chosen by the space beside the card.
-- **Apple Watch.** Every device opens its card; the iPhone's admin and hub actions are there and
-  the watch asks the iPhone to do them ([Apple Watch](#apple-watch)).
+- **Apple Watch.** Every device opens its card; the iPhone's admin and hub actions are in the code,
+  though nothing is approved from the watch yet ([Apple Watch](#apple-watch)).
 
 ## Why it does not sync
 
@@ -478,13 +477,14 @@ list of `{code, level, until_ms?, device?, devices?, value?, detail?}` objects. 
 ([core-api.md](core-api.md)), and `cbb status` prints the first blocking reason. When **Show error
 details** is on, each row also shows its code and `detail` text. In the reference apps a reason
 that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet** for `away_off`
-(the consent question the first time), **Leave the group** for `removed`, and on the Mac **This is
-my local network** for `new_network`.
+(the consent question the first time), and on the Mac **This is my local network** for
+`new_network`.
 
 | Code | Level | Parameters | Meaning |
 |---|---|---|---|
 | `not_in_group` | `stop` | — | Device is not in a group. |
-| `removed` | `stop` | — | Group records removed this device; leave and join again. |
+| `removed` | `stop` | — | Device is in no group: it was removed from its last one. |
+| `group_closed` | `stop` | — | Device is in no group: its last one was closed. On the host: its group is closed. |
 | `nothing_here` | `stop` | — | Group records grant this device no clipboard exchange. |
 | `stopped` | `stop` | — | Group records halted exchange until the main device decides. |
 | `sync_off` | `stop` | `until_ms` | Sync is turned off locally (timed or indefinite). |
@@ -495,6 +495,7 @@ my local network** for `new_network`.
 | `not_met` | `stop` | `value`, `detail` | This device met no other one of its group for `value` days, at least 14; perhaps it was removed. The host never says so. |
 | `no_hub` | `stop` | `detail` | **Internet** is on, but the group has no hub. |
 | `host_silent` | `stop` | `device` | The bus's host did not answer in this session yet, so nothing is exchanged. |
+| `behind` | `stop` | `detail` | This device was away while the owner key changed more often than the host can make up for. It has to leave the group here and be added again. |
 | `broken` | `stop` | `value`, `detail` | An error stopped the group on this device; `value` is its code. |
 | `key_lost` | `stop` | `value`, `detail` | The security chip does not have the key to this device's records: the disk or the app's data came from another device, or the chip was erased. Leave and join again; a computer whose disk was moved gets its group back with the disk in its former place. |
 | `alone` | `stop` | `detail` | Connected to the hub, but no other group device is online. |
@@ -557,7 +558,7 @@ phone-level trust; without both, the device warns before creating a group.
     (**All devices**, **Needs attention**, collections with counts); **Settings** (Appearance,
     Notifications [with auto-send and watch], Recovery key [or Move the group on non-main devices],
     **Send to the computers** [Share allow-list and Lab Bluetooth
-    keyboard], Group [lifetimes, admin keys, leave], Why it does not sync, and About [with updates]).
+    keyboard], Group [lifetimes, key level, leave], Why it does not sync, and About [with updates]).
     The sidebar stays pinned when the window fits sidebar + 360 dp + detail pane; otherwise it opens
     as a drawer behind `☰`. A footer lists keyboard shortcuts.
   - **Devices column and detail pane:** Defaults to **Orbit** (`DeviceLayout.ORBIT`, switchable via
@@ -716,31 +717,23 @@ last may be from before.
 Every device opens its card (`WatchDeviceView`): its name, role and online state, and what the
 watch may do to it, each after a tap that confirms it and the watch's passcode.
 
-Near its iPhone the watch acts with the phone's own rights (D-145). A phone with a Secure Enclave makes its
-root key and its admin key there with an application password (`KeychainIdentity.makeKey` with
-`password`, `LiveGroup.makeGroupKey`): 32 random bytes that the key asks for before each signature,
-kept in the keychain behind Face ID, Touch ID or the passcode (`KeyPassword`). The phone's own
-actions open the password after Face ID and the key with it. Settings, Apple Watch, **Approve with
-Apple Watch** hands the paired watch, whose app must be open, a copy after Face ID
-(`WatchState.Password`), which the watch keeps while unlocked, on that watch only, with the group's
-ID (`WatchKey.keepPassword`); turning it off makes the phone stop taking the watch's asks at once
-and asks the watch to forget the copy (`WatchState.forgetKey`). While the watch keeps it, the phone
-lists for each device what its card offers, of `WatchState.nearActions` (**Make it an admin**,
-**Remove admin rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**,
-**Unfreeze**, **Freeze**, **Remove**), as `WatchState.Device.near`, never for itself or for a watch,
-and never **Make it an admin** for a computer whose keys sit in a file or a rootless one, which the
-phone's card warns of first. While the watch keeps the password, its card offers these too, whether
-the phone answers that moment or not (the watch looks for it for ten seconds): after a tap
-that confirms it and the watch's passcode (`deviceOwnerAuthentication`), the watch sends
-`WatchState.Near` with the action, the device, a counter higher than any before and the password;
-the phone refuses a counter it saw or an older one, runs the action as its own card does with the
-key opened by the password (`LiveGroup.watchPassword`), asking no one, also while it is locked, in a
-background task when the watch woke the app. An action the phone does not offer is not
-on the card. Once the phone took an action, the
-card's buttons wait with "Waiting for … to confirm…" until the phone's state shows it, or for a
-minute, as on the iPhone. A key made before has no password and cannot get one: Settings says so, and the watch can
-approve once the key is made again. The iPad makes its keys the same way, but no watch pairs with
-it.
+Settings, Apple Watch keeps the switch **Approve with Apple Watch** (D-145) and its messages
+between phone and watch in the code. No key of today—including the key that opens the keys of the
+group owner on the [main device](bus-owner.md#on-a-phone)—has a password for a watch. Nothing is
+approved from the watch yet, and Settings says so. In the code, **Approve with Apple Watch** sends
+a password to the paired watch after Face ID (`WatchState.Password`), which the watch keeps while
+unlocked, on that watch only, with the group's ID (`WatchKey.keepPassword`). Turning the switch off
+makes the phone stop taking the watch's asks at once and asks the watch to forget the copy
+(`WatchState.forgetKey`). While the watch keeps a password, the phone lists each device's actions in
+`WatchState.Device.near` from `WatchState.nearActions` (**Make it an admin**, **Remove admin
+rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**, **Unfreeze**, **Freeze**,
+**Remove**). It never lists them for itself or a watch, and never **Make it an admin** for a
+computer whose keys sit in a file or a rootless one. After a tap that confirms it and the watch's
+passcode (`deviceOwnerAuthentication`), the watch sends `WatchState.Near` with the action, the
+device, a counter higher than any before, and the password. The phone refuses a counter it saw or an
+older one and runs the action in a background task when the watch woke the app. An action the phone
+does not offer is not on the card. Once the phone took an action, the card's buttons wait with
+"Waiting for … to confirm…" until the phone's state shows it, or for a minute, as on the iPhone.
 
 The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`,
 `hub`, `frozen` and `near`, `away`, `sync`, `events`, `details` (the phone's error details
@@ -749,7 +742,7 @@ reports when the iPhone is unreachable. Group notifications mirror from the iPho
 
 `WatchKey` (`apps/ios/Watch/WatchKey.swift`) makes one unlocked-only Secure Enclave P-256 key when
 the root phone adds the watch (Settings, **Add Apple Watch**; `devices.add_watch`): the watch's
-device key. It has no admin key of its own. When the phone leaves its group or joins a
+device key. When the phone leaves its group or joins a
 different group, `WatchModel` deletes the watch's key. The watch's **Leave the group** asks for
 its passcode, then sends `WatchState.Leave` (its device ID, a counter higher than any before and,
 while it keeps one, the password); its iPhone, when it is an admin, removes the watch as its card's
@@ -769,16 +762,16 @@ while the code shows carries the code (`WatchState.shownKey`), so the digits typ
 **Add a device** ask as the scanned code would.
 
 A watch that approves its iPhone's actions shows **Add a device** (D-155): after its passcode it
-sends `WatchState.Near` with action `add_device` as `WatchState.windowKey`; the iPhone opens a
-window as its own **Add a device** does, with the key opened by the password the watch sent, and
-answers with the window's QR code and digits (`WatchState.Window`), which the watch shows while the
-iPhone keeps the window open in a background task. The new device scans the code or asks for the
-six digits; the iPhone tells the end with `WatchState.windowEndKey` (the device that joined, or why
-not), and leaving the screen closes the window (`WatchState.closeWindowKey`).
+sends `WatchState.Near` with action `add_device` as `WatchState.windowKey`; the iPhone begins to add
+a device and answers with the QR code
+(`WatchState.Window`), which the watch shows while the iPhone keeps on in a background task. The iPhone
+tells the name of the device that scanned it (`WatchState.windowAskKey`), the watch asks **Add <name>?**
+and sends the yes (`WatchState.windowYesKey`). The iPhone tells the end with `WatchState.windowEndKey` (the device
+that joined, or why not), and leaving the screen gives it up (`WatchState.closeWindowKey`). No key of
+today has a password for a watch, so the watch does not offer this yet.
 
-**Add Apple Watch** is one step for the person: once the watch is in the group, the phone also
-turns on **Approve with Apple Watch** (D-145), which hands the watch the password of the phone's
-key after Face ID; if that fails, the message says to turn it on in Settings. The phone checks
+**Add Apple Watch** adds the watch in one step; while no key has a password for a watch,
+**Approve with Apple Watch** (D-145) does not approve actions from the watch yet. The phone checks
 that the watch answers before it asks for Face ID, and the switch says **Waiting for the watch…**
 until the watch answers. The watch's row in Settings opens its card. Settings shows the message
 of its own changes at its top, as the Mac app's Settings do, rather than only on Home behind it.
@@ -822,10 +815,9 @@ polls status and devices every 4 seconds.
   it in the menu bar. After `cbb update` replaced the app it opens itself anew (`AppUpdate.swift`;
   [design.md](design.md), "Per platform").
 - **Start window:** When not in a group, offers **Create a group** (`cbb new`), **Join a group**
-  (`JoinSheet.swift`: this Mac's own code, the API's `join` with `own_code`, beside a field for a
-  window's 6 digits or its pasted `cbb://pair?...` link, and **Scan QR Code** only on a Mac with a
-  camera, `QRScanner.swift`, which **Add a device** offers the same way for a joining device's
-  code), **Join with an invitation** (`JoinInviteSheet.swift`,
+  (`JoiningSheet.swift`: this Mac's own QR code and eight digits, the API's `join` with `own_code`, beside a field
+  for the pasted `cbb://pair?...` line, and **Scan QR Code** only on a Mac with a
+  camera, `QRScanner.swift`; **Add a device** is the same sheet on the main device, with a field for the eight digits), **Join with an invitation** (`JoinInviteSheet.swift`,
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
   joining), and **Restore a group** (`RecoverySheet` in no group: the recovery key, or a YubiKey).
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
@@ -872,7 +864,7 @@ polls status and devices every 4 seconds.
 - **Privilege confirmation (`Admin.swift`):** Runs `cbb` as the regular user first for group
   operations so the service prompts via Touch ID or macOS password confirmation; invokes `osascript`
   (`do shell script … with administrator privileges`) only for operations that require root
-  (`update`, `pair -code`, `pair -invite`) or when `cbb` exits with code `77` (`needsAdminExit`).
+  (`update`, `pair`) or when `cbb` exits with code `77` (`needsAdminExit`).
   Exit code `75` is treated as user cancellation.
 - **Remote paste (`PasteTarget.swift`):** Because macOS restricts synthetic input to GUI apps with
   Accessibility permission, the Mac app serves as the remote-paste target while open, keeping a
@@ -932,13 +924,11 @@ clipboard agent keep syncing independently.
   or elevated PowerShell via `ShellExecuteExW` `runas` with single-quoted literal arguments and a
   temp output file on Windows—only for commands that require root (`update`, `pair -app`) or when
   `cbb` exits `77` (`needsAdminExit`). A dismissed prompt changes nothing silently.
-- **Pairing and invitations (`admit.go`, `invite.go`, `join.go`):** **Add a device** (`+`) runs
-  `cbb pair -app FILE` and reads the status JSON (`code`, `qr`,
-  `address`, `expires`, `refused`, `done`, `name`); on Linux `cbb` overwrites the pre-created file
-  with `O_NOFOLLOW` without creating files in `/tmp`. **Send an invitation** runs
-  `cbb invite -for 1h -app FILE -answers FILE`. **Join a group** runs `cbb pair -app FILE` in no group, showing this computer's own code from
-  the file's `code` (D-154) beside a field for a window's 6 digits or link, which runs
-  `cbb pair -code`; and
+- **Joining and invitations (`pairing.go`, `invite.go`, `join.go`):** **Add a device** (`+`) and **Join a group**
+  run `cbb pair -app FILE`, which writes the code of the joining into the pre-created file; the window then goes on
+  with it over the service's socket (`process`, [the core's entry point](core-api.md)): the main device takes the eight
+  digits or shows a QR code and asks about the device by its name, and a computer in no group shows its QR
+  code and digits. **Send an invitation** runs `cbb invite -for 1h -app FILE -answers FILE`, and
   **Join with an invitation** runs `cbb pair -invite - -app FILE`.
 
 CI vets, tests, and builds `cbb-desktop` in the `tray app` jobs on Linux and Windows. Windows
@@ -1028,8 +1018,8 @@ Every interactive control supports D-pad navigation with an accent focus ring (`
 
 TV behavior differs from phone behavior:
 
-- **Joining only:** Start offers only **Join a phone's group**, opening the 6-digit pairing window
-  entry screen with no camera. The TV joins as an ordinary member with no admin key. Locally
+- **Joining only:** Start offers only **Join a phone's group**, which shows the TV's QR code and
+  eight digits. The TV joins as an ordinary member. Locally
   `LiveGroup` records `form = "tv"` for UI display; on the wire `CoreMember` and `CorePairing`
   report `os = "android"`.
 - **Receive only:** Starts in `receive` sync mode and hides auto-send, accessibility service setup,
@@ -1126,18 +1116,22 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
 - **Two tokens (`src/platform/keystore_tee.cpp`):** The member key lives in the QCA-initialized
   token (`"CBB"`, PIN `0000`), so everyday sync and keyboard actions never ask for a PIN. Once
   initialized or in a group, an unresponsive TEE returns an error and retries rather than
-  re-initializing the token (which would wipe the member key). The root or admin key lives in a
-  second token in slot `"APP"`, initialized with the user's PIN and an SO PIN that is replaced with
-  an unstored random value once the user's PIN succeeds (verified directly against the token rather
-  than clearable app settings). Other apps cannot access either token.
+  re-initializing the token (which would wipe the member key). The second token in slot `"APP"`
+  holds only the secret that seals the [keys of the group owner](bus-owner.md#on-a-phone). It is
+  initialized with the user's PIN and an SO PIN that is replaced with an unstored random value once
+  the user's PIN succeeds (verified directly against the token rather than clearable app settings).
+  Other apps cannot access either token. If the app finds an admin key from an earlier version, it
+  deletes it from the member token at the next start and from the PIN token after the next right
+  PIN.
 - **Folder key (`KeyStore::folderKey`):** The member token also holds a secret key `cbb-folder`,
   never extractable; HMAC-SHA256 under it of a fixed label is the 32-byte key that wraps the
   engine folder's local key (`EngineConfig.folder_key`), so the folder's files alone open
   nothing. The file store of Sailfish OS and Aurora 4 gives no folder key: a key beside the
   folder would guard it no better than the folder's own permissions.
-- **PIN rules and prompts (`src/pinrule.h`, `tests/pinrule_test.cpp`):** Required before generating
-  or signing with the admin key (creating a group, adding devices, device admin actions, main-device
-  settings, changing the main device). A new or changed PIN must be 6 to 64 digits and pass
+- **PIN rules and prompts (`src/pinrule.h`, `tests/pinrule_test.cpp`):** Required on the main
+  device only, before generating or using the secret in the second token (creating a group, adding
+  devices, changes of devices and settings, closing the group). An admin phone that is not the main
+  device is not asked for it. A new or changed PIN must be 6 to 64 digits and pass
   `pinrule.h` checks rejecting repeats, runs, doubled patterns, 5 or more identical digits, two
   simple segments, palindromes, counting pairs, 6- and 8-digit dates, year-suffix repeats, and 80
   common keypad PINs (existing pre-rule PINs of 4+ characters still unlock their token). The PIN
@@ -1148,14 +1142,15 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   current PIN.
 - **Wrong PIN lockout:** OP-TEE enforces 7 attempts. The dialog reports remaining tries from token
   flags and the app's counter (saying only that some tries were used if the local counter was lost).
-  A seventh wrong PIN locks the admin token permanently; the phone remains in the group as a member,
-  Settings reports the lockout, and restoring admin rights requires reinstalling and joining as a
-  new device (or moving the main device with the recovery key).
-- **Leaving and file-backed targets:** Leaving deletes the admin key if the token is logged in;
-  otherwise the key stays unusable and is marked stale for replacement. Aurora OS 4 and Sailfish OS
-  use `src/platform/keystore_file.cpp` (level `file`) and require no PIN; its keys are made and
-  used through the engine's `host.new_device_key` and `host.sign_digest` on the app's engine for
-  bug reports, which holds no group key.
+  A seventh wrong PIN locks the admin token permanently, with the owner's secret in it. The engine
+  hears that this key is gone, no PIN is asked for it, and the phone cannot change the group.
+  Settings reports the lockout; because the lock outlives leaving the group, the phone can be a
+  main device again only after CBB is reinstalled.
+- **Leaving and file-backed targets:** Leaving deletes the owner's secret if the token is logged
+  in; when the PIN's 30 seconds are over, what lies in that token stays there, useless without the
+  PIN. Aurora OS 4 and Sailfish OS
+  use `src/platform/keystore_file.cpp` (level `file`) and require no PIN; its keys are made through
+  the engine's `host.new_device_key` on the app's engine for bug reports, which holds no group key.
 
 ## Collections and the order of the tiles
 
@@ -1264,8 +1259,8 @@ The app for HarmonyOS 5 and later (`apps/harmony`, native ArkTS/ArkUI without an
 compatibility layer) talks to its group only through the engine inside the app ([api.md](api.md),
 "The engine inside the app"). A Node-API native module (`libcbb_napi.so`,
 `entry/src/main/cpp/napi_init.cpp`) wraps `cbb_engine_open`, `cbb_engine_call` and
-`cbb_engine_close`, running calls on worker threads with Promises, and answers the engine's `sign`
-with the HUKS key whose point it is given, its `transmit` with the YubiKey of `setCard`, and its
+`cbb_engine_close`, running calls on worker threads with Promises, and answers the engine's `owner`
+with the HUKS key of the group owner's keys, its `transmit` with the YubiKey of `setCard`, and its
 events and log lines on the main thread. The messages are protobuf.js's static code
 (`entry/src/main/ets/api`, written by `apps/harmony/api/gen.sh`); `core/Engine.ets` sets each
 request's version and ID and turns an error into a `Failure` with its code and details. Pairing,
@@ -1278,7 +1273,8 @@ Invitations, Recovery key, Change main device, Arrange and collections, Settings
 sync, and Lab.
 
 - **Keys (`cpp/keys.cpp`, `ets/core/Keys.ets`):** P-256 keys in HUKS inside the TEE (level
-  `hardware`). The member key signs silently; the admin/root key requires User Authentication Kit
+  `hardware`), and the AES key of the [group owner's keys](bus-owner.md#on-a-phone). The owner's
+  key requires User Authentication Kit
   (face, fingerprint, or PIN at ATL3) with a 30-second auth timeout (`tokenReuse = 25` s) so
   multi-signature operations prompt once. The key that wraps the engine folder's local key
   (`EngineConfig.folder_key`, `Keys.folderKey`) is 32 random bytes in `${filesDir}/folder-key`,
@@ -1298,7 +1294,7 @@ sync, and Lab.
   swaps the clipboard as the paste button does, its text going as a secret. A copy whose share
   option is not cross-device goes as a secret. Single received images go to the pasteboard; other files wait for saving via
   `DocumentViewPicker`.
-- **QR codes (`common/Scan.ets`, `components/QrView.ets`):** Scan Kit reads pairing windows,
+- **QR codes (`common/Scan.ets`, `components/QrView.ets`):** Scan Kit reads the codes of joining devices,
   invitations, and recovery sheets. `QrView.ets` renders QR codes from core modules for **Add a
   device**, **Send an invitation**, and the recovery sheet.
 - **Remote paste (`pages/Paste.ets`):** Admin phones send pasted or typed text (with optional Enter

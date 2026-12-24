@@ -335,30 +335,29 @@ struct QRModules: View {
     }
 }
 
-/// Add a device (D-155): the watch, which has no camera, shows the code of a
-/// window the iPhone near it opens with its own key after the watch's
-/// passcode; the new device scans the QR code, or a computer asks for the
-/// six digits. Leaving the screen closes the window.
+/// Add a device (D-155): the watch, which has no camera, shows the code of
+/// the iPhone near it, which adds the device with its own key after the
+/// watch's passcode and the person's yes here. Leaving the screen gives it up.
 struct WatchAddView: View {
     @EnvironmentObject private var model: WatchModel
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.palette) private var palette
 
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                if let w = model.window {
+                if let name = model.windowAsks {
+                    Text("Add \(name)?").multilineTextAlignment(.center)
+                    Button { model.letIn() } label: { Text("Add") }
+                    Button(role: .cancel) { dismiss() } label: { Text("Cancel") }
+                } else if let w = model.window, !model.opening {
                     if let rows = WatchCore.qr(w.qr) {
                         QRModules(rows: rows)
                             .frame(maxWidth: .infinity)
                             .aspectRatio(1, contentMode: .fit)
                             .accessibilityLabel(Text("QR code to join the group"))
                     }
-                    if w.digits.count == 6 {
-                        Text(verbatim: "\(w.digits.prefix(3)) \(w.digits.suffix(3))")
-                            .font(.system(.title3, design: .monospaced).weight(.bold))
-                            .accessibilityLabel(Text(verbatim: w.digits.map(String.init).joined(separator: " ")))
-                    }
-                    Text("On the new device, choose Join a group and scan this code, or type these digits. Keep this screen open.")
+                    Text("On the new device, choose Join a group and scan this code. Keep this screen open.")
                         .font(.caption2)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(palette.textDim)

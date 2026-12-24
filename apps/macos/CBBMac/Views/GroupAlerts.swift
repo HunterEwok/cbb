@@ -180,6 +180,8 @@ struct GroupNotices: View {
             return String(localized: "The frozen admin \(device) holds removals back: unfreeze it or remove it.")
         case "checkpoint_stuck":
             return String(localized: "The main device's records wait for records no device has passed on.")
+        case "recovery_not_saved":
+            return String(localized: "The group's recovery key is not saved yet: without it, losing this device means making the group again.")
         case "refused":
             return Refusals.text(n, names: names)
         case "device_left":

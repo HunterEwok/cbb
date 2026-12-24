@@ -22,37 +22,49 @@ message ProcessOpen {
     AdmitRequest admit_request = 4;
     CreateGroup create_group = 5;
     ChangeRoot change_root = 6;
-    WatchSign watch_sign = 7;
   }
+  reserved 7;
+  reserved "watch_sign";
+  // The process of the same kind whose place this one takes: the person
+  // typed or scanned the code of the other device while this one showed its
+  // own, or tries again. Who has its ID may do that, so nobody confirms it
+  // again on a computer. What is no code is a state here (failed, retry), not
+  // an error of the call. Only for an add_device or join that goes on (process/unknown).
+  string replaces = 8;
 
-  // Add a device on the local network (the main device; with core 0.6 also an admin).
-  // The device joins as a plain member; the root makes it an admin later.
+  // Add a device on the local network (the main device alone). The device
+  // joins as a plain member; the main device makes it an admin later. With
+  // the code or the digits of the new device this one looks for it
+  // (connecting); with neither it shows a code of its own (show_code).
+  // confirm asks about the device that came. done: it is in the group and
+  // has all it needs.
   message AddDevice {
     reserved 3;
     reserved "admin";
     // 0 for the default (5 minutes); at most an hour.
     uint32 expires_s = 1;
-    // This device's home addresses without a port, best first, which the
-    // QR code names with the member port's: a phone's app knows them, and
-    // opens the port first (host.listen).
+    // The addresses of this device for its QR code, without a port, best
+    // first, where the app looks for the devices itself
+    // (EngineConfig.no_mdns) and opened the port (host.listen).
     repeated string addrs = 2;
     // The code a joining device shows, which this device scanned
-    // (cbb://joiner?…, D-154): the window takes that device's key alone,
-    // and show_code then carries no code of its own.
+    // (cbb://joiner?…).
     string joiner = 4 [(cbb.api.v1.secret) = true];
+    // The digits a joining device shows, as the person typed them.
+    string digits = 5 [(cbb.api.v1.secret) = true];
   }
 
   // Join a group from this device.
   message Join {
     oneof code {
+      // The code that the main device shows (cbb://pair?…).
       string qr = 1;
+      // Refused (join/host_digits): the digits are those of the new device,
+      // and a person types them on the main device.
       string digits = 2;
       string invite = 3 [(cbb.api.v1.secret) = true];
-      // Show this device's own code (D-154): show_code carries it in qr
-      // with its modules, for a device with a camera to scan; the device
-      // then dials the window that one opens for it. A host that browses
-      // itself (EngineConfig.no_mdns) finds that window, whose ID
-      // show_code.announce.window names, and answers with found.
+      // Show this device's own code and digits (show_code), for the main
+      // device to scan or for a person to type there.
       OwnCode own_code = 6;
     }
     string name = 4;
@@ -77,41 +89,19 @@ message ProcessOpen {
     string request = 1;
   }
 
-  // Create a group with this device as the main device. The group runs
-  // from the start; the process ends once the person kept the recovery
-  // sheet (saved, a YubiKey, or skip).
+  // Create a group with this device as the main device. The group stays
+  // and runs once the person kept the recovery sheet (saved, a YubiKey)
+  // or goes on without it (skip); before that a closed process leaves no
+  // group.
   message CreateGroup {
     string name = 1;
   }
 
   // Make this device the main device with the recovery key. On a device
-  // in no group it restores the group: the app gives the key of the main
-  // device first (host.group_key), answers need_key with the sheet, and
-  // the engine takes the group from a device of it on the local network (connecting,
+  // in no group it restores the group: the app answers need_key with the
+  // sheet, and the engine takes the group from a device of it on the local network (connecting,
   // with browse); done when this device is the group's main device.
   message ChangeRoot {}
-
-  // An admin operation signed on the wrist by a watch that is an admin of
-  // the group (core 0.6 on a phone, the watch's phone): the engine makes
-  // the record or the command, the state need_signature gives the message
-  // the watch's key signs, and the answer signature carries the watch's
-  // signature; done when the operation is.
-  message WatchSign {
-    // The watch's device ID.
-    bytes watch = 1;
-    // The watch's key, the SEC1 point of 65 bytes: the admin key the
-    // group's records name for the watch.
-    bytes key = 9;
-    oneof op {
-      AdminsMake admins_make = 2;
-      AdminsTake admins_take = 3;
-      AdminsFreeze admins_freeze = 4;
-      AdminsThaw admins_thaw = 5;
-      MembersRemove members_remove = 6;
-      AwayServe away_serve = 7;
-      CommandSend command_send = 8;
-    }
-  }
 }
 
 message ProcessOpenResult {
@@ -134,6 +124,8 @@ message ProcessReadInviteResult {
 
 // process.answer: the person's answer to the current state.
 message ProcessAnswer {
+  reserved 9;
+  reserved "signature";
   string process = 1;
   oneof answer {
     // confirm: yes or no; preview: yes writes the change as the last
@@ -153,12 +145,11 @@ message ProcessAnswer {
     // leave with the change once the key comes, replacing the earlier
     // list.
     LeaveOut leave_out = 7;
-    // need_signature: the watch's signature of the message, ECDSA P-256
-    // with SHA-256 in DER.
-    bytes signature = 9;
     // show_code of a join by this device's own code, on a host that
     // browses itself: the window it found.
     Found found = 10;
+    // show_code of a join: the person has this device show other digits.
+    bool digits = 11;
   }
   // The version of the state the answer is to (ProcessState.version). A
   // confirm whose version is not the process's now is refused
@@ -226,8 +217,9 @@ message ProcessState {
     Done done = 13;
     Failed failed = 14;
     Closed closed = 15;
-    NeedSignature need_signature = 16;
   }
+  reserved 16;
+  reserved "need_signature";
 
   message Starting {}
 
@@ -242,6 +234,10 @@ message ProcessState {
     // What a host that announces the window itself (EngineConfig.no_mdns)
     // puts in its announcement (docs/protocol.md, section 3).
     Announce announce = 6;
+    // Of a join: why the digits are of no use, join/digits_wrong,
+    // join/digits_late or join/digits_tried. The person has the device show
+    // other ones (the answer digits); the QR code is still good.
+    Error digits_error = 7;
 
     message Announce {
       uint32 port = 1;
@@ -274,7 +270,8 @@ message ProcessState {
     DeviceRef accepted_by = 4;
   }
 
-  // Core cpb: the request went to the main device.
+  // Of a join: the main device knows this one, and the person there decides
+  // about it.
   message SentToRoot {
     string name = 1;
   }
@@ -293,16 +290,6 @@ message ProcessState {
   }
 
   message NeedKey {}
-
-  // A watch signs the message on the wrist (process.open watch_sign): the
-  // phone hands it to the watch, which shows what it says before it
-  // signs, and gives back the signature as the answer.
-  message NeedSignature {
-    // The watch's device ID.
-    bytes watch = 1;
-    // The signed message: the label, a zero byte and the body.
-    bytes message = 2;
-  }
 
   message TouchCard {}
 

@@ -4,8 +4,8 @@
 // Joining a group of 0.6 from afar by a remote invitation (docs/protocol.md,
 // section 12) as the engine's process join with the invitation's text: the
 // phone dials the group's hub and shows its fingerprint, which the inviting
-// admin compares; once admitted, the engine runs the group. A phone joins on the local network through the pairing window
-// (Pairing06.ets).
+// admin compares; once admitted, the engine runs the group. On the local
+// network a phone joins by a code (Joining.ets).
 
 import { cbb } from '../api/cbb';
 import { failureOf, hex } from '../core/Engine';

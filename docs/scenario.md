@@ -82,7 +82,7 @@ happens".
 ### ST. Start
 
 Shows: the name, three actions, a small "Restore a group", the settings button. If the device was removed from its group,
-one line says so at the top.
+or the group was closed, one line says so at the top, also after a restart.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -120,17 +120,14 @@ allowed on this device, and each permission turns off in Settings.
 | JN1 | Sheet: "Continue" | JN opens |
 | JN2 | Sheet: "Cancel" | Back to ST |
 | JN3 | Sheet: "Don't show again" | The sheet no longer appears on this device |
-| JN4 | The screen opens on a device that is no phone or tablet, or without a camera, or "Show QR Code" | The own code shows (a QR code and eight digits), and from now on the device looks for the window opened for it. On a phone or tablet with a camera, before the press, no code shows and no window is sought |
-| JN5 | A device of the group scanned the code and confirmed | "Joining…", then JN9 |
-| JN6 | "Scan QR Code" | The camera; the group window's code leads to "Joining…" |
-| JN7 | A device of the group had the eight digits typed and confirmed | "Joining…", then JN9 |
-| JN8 | Wrong code | One line with the reason; three mistakes close the window on the other side |
+| JN4 | The screen opens on a device that is no phone or tablet, or without a camera, or "Show QR Code" | The own code shows (a QR code and eight digits), and from now on the main device can find this one. On a phone or tablet with a camera, before the press, no code shows and nobody finds the device |
+| JN5 | The main device scanned the code | "Confirm on the main device", and after "Add" there JN9 |
+| JN6 | "Scan QR Code" | The camera; the main device's code leads to JN5 |
+| JN7 | The eight digits were typed on the main device | As JN5 |
+| JN8 | Other digits were typed on the main device, or their time is over | One line with the reason in place of the digits, and "Show new digits", which alone shows other ones; the QR code stays |
 | JN9 | The join succeeded | HM; the device is a member, everything allowed |
-| JN10 | No window found in time | One line: open "Add a device" on a device of the group; the screen stays |
+| JN10 | The main device said no, or is out of reach for two minutes | One line with the reason; "Try again" shows a new code |
 | JN11 | Back | ST, nothing written |
-
-A device with a hardware key asks once for a face or a finger before JN5 to JN7, to offer its
-admin key; a refusal does not stop the join.
 
 ### JI. Join by invitation
 
@@ -173,7 +170,7 @@ device, admin, hub, frozen, muted); the "+" button for the main device and admin
 | HM16 | Settings | SE |
 | HM17 | Close a group notice | It no longer shows on this device; the next one shows |
 | HM18 | A device comes online or goes | The tile's icon and the count change; "offline" after a delay, without blinking |
-| HM19 | The group stopped, or this device is frozen or removed | One card over the tiles with the reason and one action |
+| HM19 | The group stopped, or this device is frozen | One card over the tiles with the reason and one action |
 | HM20 | Tiles reordered, sets | The order and the sets are kept; this device does not move |
 | HM22 | The exchange changes | The connection symbol is one of four, in this order: CBB is off (Wi-Fi in a red prohibition sign); a reason of WH that stops or warns (Wi-Fi with a red "!"); "Internet" is off (a yellow house); else all is well (green signal bars) |
 
@@ -187,12 +184,12 @@ go only this way, never from the group to the new device. The window lives 5 min
 | Row | Press or event | What happens |
 |---|---|---|
 | AD1 | The screen opens on a phone or tablet with a camera, or "Scan QR Code" | The camera is open |
-| AD2 | The joining device's code is scanned, or its eight digits typed | "Add NAME?" |
+| AD2 | The joining device's code is scanned, or its eight digits typed | "Looking for the device…", then "Add NAME?" |
 | AD3 | "Add" | Human confirmation, then "Waiting for NAME…" |
-| AD4 | "Cancel" in AD2 | The camera again |
+| AD4 | "Cancel" in AD2 | The new device hears that it was refused; the camera again |
 | AD5 | "Show QR Code", or no camera | The window: QR code, time left |
 | AD6 | The device joined | "NAME joined", the screen closes to HM, the tile is there |
-| AD7 | Three wrong codes | The window closes, one line with the reason, "Open again" |
+| AD7 | The digits are not those of the new device | One line: they do not match, press "Show new digits" on the new device; the field takes the next ones |
 | AD8 | The window's time ran out | The window closes, "Open again" |
 | AD9 | Human confirmation refused | One line with the reason; the screen stays |
 | AD10 | Close | The window closes, HM |
@@ -275,9 +272,10 @@ the list and its order. The screen exists only while there is a reason of level 
 | WH2 | Reason "nobody on this network" | "Turn on Internet", then HM8 |
 | WH3 | Reason "no hub" | For an admin: to the devices that may become a hub; for others only the text |
 | WH4 | Reason "a new network" (computer) | "Trust this network", confirmed by the system |
-| WH5 | Reason "this device was removed" | "Leave the group", then LV |
 | WH6 | Reason "the group stopped, the main device decides" | On the main device the action that decides; on others the text |
 | WH7 | Reason "an update is needed" | The update button, where the system allows it |
+| WH12 | Reason "this device was away for too long" | The text: leave the group here, and add this device again |
+| WH11 | Reason "the group was closed" (main device) | The text: leave the group here when the others have all been on |
 | WH8 | A reason went | Its line goes; when the last one goes, the screen closes to HM and the symbol on HM goes |
 | WH9 | "Show error details" is on | Under each reason its code and detail |
 | WH10 | Close | HM |
@@ -337,16 +335,17 @@ ST in no group, it restores the group on this device (MV9).
 
 ### LV. Leave the group
 
-Shows: one question, then "Leaving the group…" over the whole screen.
+Shows: one question, then "Leaving the group…" or "Closing the group…" over the whole screen.
 
 | Row | Press or event | What happens |
 |---|---|---|
 | LV1 | A plain device: "Leave" | The group's keys and files are deleted, the look settings stay; ST |
-| LV2 | The main device, others present | The question names them: "Remove all devices and leave?" |
-| LV3 | "Remove and leave" | Human confirmation; connected devices learn at once; one line naming those that were off and stay with the group; ST |
-| LV4 | Leaving failed | One line with the reason; the group stays |
+| LV2 | The main device, others present: "Close the group" | The question names them and says that the group ends for every device. After it, human confirmation; the devices that are on erase the group at once; this one stays in the closed group, and HM shows "The group was closed." with "Leave the group" |
+| LV3 | The main device of a closed group: "Leave the group" | The question warns that devices that were off learn of the closing only from this device; then as LV1 |
+| LV4 | Leaving or closing failed | One line with the reason; the group stays. When the closing waits only for its record, the line says that CBB finishes it by itself |
 | LV5 | Cancel | SE |
-| LV6 | Another device removed this one | It leaves by itself; ST shows "This device was removed from the group. It may join again" |
+| LV6 | The main device removed this one, or closed the group | This device erases the group by itself; ST shows "This device was removed from the group. It can join a group again." or "The group was closed. This device can join a group again." |
+| LV7 | The main device's key for closing is gone for good | A second question: the group cannot be closed; with the recovery key another device goes on as the main one (left out when nobody kept that key); the others, by name, do not hear of the leaving and keep the group. "Leave without closing", then as LV1 |
 
 ### NT. Group notices
 
@@ -456,7 +455,7 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | Rows | Command |
 |---|---|
 | CR | `cbb new` (the recovery key as the grid, CR3) |
-| JN, AD | `cbb pair` on the joining device and on an admin, `cbb pair -code` |
+| JN, AD | `cbb pair` on the new device and on the main device, `cbb pair -code` |
 | IN | `cbb invite`, `cbb pair -invite` |
 | HM, WH | `cbb status` (devices, online, why it does not sync) |
 | HM switches | `cbb sync on` / `off`, `cbb global on` / `off` |
@@ -470,4 +469,4 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | DC12 | `cbb remove NAME` |
 | SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action` |
 | MV | `cbb recovery` |
-| LV | `cbb leave`, `cbb leave -force` |
+| LV | `cbb leave`, `cbb leave -close`, `cbb leave -without-closing` |

@@ -61,27 +61,23 @@ final class WatchEngine {
     }
 
     private func start() {
-        let member: SecKeySigner
         do {
-            guard let m = try WatchKey.memberKey() else {
+            guard try WatchKey.memberKey() != nil else {
                 log.notice("no member key of its own: the watch was added before it, and reaches the group only through its iPhone")
                 return
             }
-            member = m
             try FileManager.default.createDirectory(at: Self.dir, withIntermediateDirectories: true)
             AppFolder.protect(Self.dir)
         } catch {
             log.error("the watch's member key: \(String(reflecting: error), privacy: .public)")
             return
         }
-        host.member = member
         var c = Cbb_Api_V1_EngineConfig()
         c.dir = Self.dir.path
         c.name = WKInterfaceDevice.current().name
         c.os = "watchos"
         c.osVersion = WKInterfaceDevice.current().systemVersion
         c.version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        c.deviceKey = member.publicKeyDER.suffix(65)
         c.folderKey = AppFolder.key()
         let enclave = KeychainIdentity.inSecureEnclave(label: WatchKey.memberLabel)
         log.info("member key in the Secure Enclave: \(enclave.yes, privacy: .public) (\(enclave.found, privacy: .public))")
@@ -104,6 +100,9 @@ final class WatchEngine {
                 _ = try e.call(.awaySet(away))
                 // The state now; each new revision then comes as an event.
                 if case let .state(st)? = try e.call(.stateWatch(.init())) { take(st) }
+            } else if isOver() {
+                forget()
+                return
             }
             log.notice("the watch's own network is on, in a group: \(h.inGroup, privacy: .public)")
         } catch {
@@ -128,7 +127,28 @@ final class WatchEngine {
         guard engine != nil else { return }
         if let old = app, old.epoch == s.epoch, old.revision >= s.revision { return }
         app = s
+        if running, !s.hasGroup, isOver() {
+            forget()
+            return
+        }
         changed?()
+    }
+
+    /// Whether the last group is over for the watch: it was removed, or the
+    /// group was closed, and the engine erased it (docs/bus-group.md, "When the
+    /// group is over").
+    private func isOver() -> Bool {
+        let s = try? engine?.ask(.engineStatus(.init()), "engine.status") { if case let .engineStatus(s) = $0 { s } else { nil } }
+        return s?.group.isEmpty == true && s?.why.isEmpty == false
+    }
+
+    /// Forgets the watch's keys to a group that is over: no group takes them
+    /// again.
+    private func forget() {
+        WatchKey.forget()
+        WatchKey.forgetPassword()
+        log.notice("the group is over for the watch: its keys are deleted")
+        stop()
     }
 
     /// Runs one of a device's actions with the watch's own rights, as the
@@ -168,13 +188,12 @@ final class WatchEngine {
         default:
             throw Failure.unknown(action)
         }
-        let r = try await Task.detached { try e.call(op) }.value
-        if case let .commandSend(c)? = r {
-            switch c.status {
-            case .done: break
-            case .failedToReach: throw Failure.notReached
-            default: throw Failure.refused(c.reason)
-            }
+        do {
+            _ = try await Task.detached { try e.call(op) }.value
+        } catch let f as Engine.Failure where f.code.hasPrefix("command/") {
+            throw Failure.refused(f.error.details)
+        } catch let f as Engine.Failure where f.code == "commands/not_done" {
+            throw Failure.notReached
         }
     }
 
@@ -209,20 +228,8 @@ final class WatchEngine {
         try? FileManager.default.removeItem(at: Self.dir)
     }
 
-    /// Signs with the watch's key for the engine; the watch has no card.
+    /// What the watch does for the engine; it has no card and owns no group.
     private final class Host: Engine.Host, @unchecked Sendable {
-        private let lock = NSLock()
-        private var _member: SecKeySigner?
-        var member: SecKeySigner? {
-            get { lock.withLock { _member } }
-            set { lock.withLock { _member = newValue } }
-        }
-
-        func sign(key: Data, digest: Data) throws -> Data {
-            guard let m = member, m.publicKeyDER.suffix(65) == key else { throw KeychainIdentity.Failure.noIdentity }
-            return try m.signature(digest: digest)
-        }
-
         /// Hands each revision of the app's state to the screens; the
         /// member broke and the engine started it again: the iPhone offers
         /// the report.

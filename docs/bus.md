@@ -3,10 +3,10 @@
 
 For engineers who work on the core. The core stands on the
 [Ciphered Private Bus](https://github.com/HunterEwok/ciphered-private-bus) (CPB): `cbb-core` (`core/`)
-is the second of three levels, and its module `bus` alone calls the bus. The module holds a
-group that exists already and exchanges texts, secrets, images and files in it. The service and the phones' apps
-run on it ([app API](api.md), "The engine on the bus"). Its settings, commands between devices, turning
-things off and leaving are on [a page of their own](bus-group.md).
+is the second of three levels, and its module `bus` alone calls the bus. The module makes a group and
+exchanges texts, secrets, images and files in it. The service and the phones' apps run on it
+([app API](api.md), "The engine on the bus"). Three more pages: [the owner of a group](bus-owner.md),
+[joining a group](bus-joining.md) and [settings, commands and leaving](bus-group.md).
 
 ## Three levels
 
@@ -37,14 +37,12 @@ Rust interface; no C is built.
 | `content` | Images and files on their way, range after range. |
 | `settings`, `command`, `switch`, `away` | [Settings, commands and what is turned off](bus-group.md). |
 | `member` | One device: its meetings, its copy, what waits for an answer. |
-| `group` | Making and changing the group: the calls CBB cannot do yet are here, and nowhere else. |
+| `group`, `owner` | [Making and changing the group](bus-owner.md), and the keys of its owner. The calls CBB cannot do yet are in `group`, and nowhere else. |
 | `error` | One error, with the cause under it. |
 
-The core needs an allocator and no operating system. Its feature `std` adds a network and a store
-in memory, which the tests use.
-
-At its start a device sets aside the memory the bus works in, for a group of up to twice as many
-devices as it knows, 16 at least. The stack comes on top.
+The core needs an allocator and no operating system. Its feature `std` adds a network and a store in
+memory for the tests. At its start a device sets aside the memory the bus works in, for a group of up to
+twice as many devices as it knows, 16 at least. The stack comes on top.
 
 | Devices of the group | A device that may be the host | Any other |
 |---|---|---|
@@ -54,14 +52,14 @@ devices as it knows, 16 at least. The stack comes on top.
 | 65,535 | 2.7 GiB | 0.6 GiB |
 
 - **Records.** The bus gives a record to write, and sends nothing that depends on it before the
-  store confirms it. Five records are CBB's own: `Copies` has the numbers and the IDs of copies,
-  `Local` [the local secret](#the-local-secret), `Devices`, at the host, who has that secret, and
-  `Settings` and `Switch` [the settings and what is turned off](bus-group.md).
+  store confirms it. Six records are CBB's own: `Copies` has the numbers and the IDs of copies,
+  `Local` [the local secret](#the-local-secret), `Devices`, at the host, who has that secret,
+  `Settings` and `Switch` [the settings and what is turned off](bus-group.md), and `Owner`, at the host,
+  [the keys of the group owner](bus-owner.md).
   The service and the phones keep them [on a disk](#records-on-a-disk).
 - **The device's key** is in the records, or outside behind the trait `Signer`: in a secure element,
   where a signature may wait for a person.
-- **Time** is a monotonic clock in milliseconds that the caller passes in. No two clocks are
-  compared.
+- **Time** is a monotonic clock in milliseconds from the caller. No two clocks are compared.
 - **Errors** carry the status of the bus, the rule, the section of its specification and the place in
   its source ([errors](reference/errors.md)). `Diagnostics` says whether the log has every step of
   the bus or only errors and refused messages. A line of the log holds no key, no text of a copy and
@@ -74,7 +72,7 @@ the state folder of the service or the folder of the app.
 
 | File | Holds |
 |---|---|
-| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record`, `away.record` | One record each. |
+| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record`, `away.record`, `owner.record`, `group-copy.record` | One record each. |
 | `index` | The names of the records there are. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |
@@ -95,8 +93,7 @@ the state folder of the service or the folder of the app.
   old record or the new one.
 - **One program** opens the folder. A second one would look to the group like a copied key.
 - **A folder that does not open whole** opens not at all, and its files stay as they are. The device
-  is in its group still, exchanges nothing, and gives the error for everything about the group; the
-  service and the app go on.
+  is in its group still and answers everything about it with the error; the service and the app go on.
 - **No copy is kept.** The clipboard stays in memory. A copy that did not reach another device
   before this one stopped is lost. Images and files are too large for memory: their content lies in a
   file that nobody can open after the program ends ([Images and files](#images-and-files)).
@@ -131,7 +128,8 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
   all.
 - **Whose a connection is.** An announcement names a device; anybody who heard it can repeat it. The
   first packet that opens under the keys of the session proves the device. Only then is it online.
-  Until then a message to it goes over every connection that names it.
+  Until then a message to it goes over every connection that names it. A connection that names a device for
+  the first time beside one that is not proven brings once more what the bus had to say to it.
 - **Before that packet** a connection has 60 seconds, 64 messages and 512 KiB, whatever keeps it busy.
   Of those that others made there are at most 4 of one device, 8 from one address and 64 in all, and
   as many of its own; the next one takes the place of the oldest one from the address that has the
@@ -177,7 +175,8 @@ the group gets no copy, no name and no key.
   time of day is 24 hours later than at the change, or more than 10 minutes earlier; a device that
   starts without knowing the time does not use it.
 - **A device that slept through a change** is found by its return key. The host tries the keys of the
-  devices that did not answer for the present secret, and of no others. The device has to announce
+  devices that did not answer for the present secret, and of those it removed while the secret before is
+  taken, and of no others. The device has to announce
   itself for that, so on a phone the app has to be open once.
 - **Another host** takes the return secret from the copy of the group (`local::inherited`), finds each
   device by it, and gives it a new return key. It keeps the return secrets of up to 16 hosts until
@@ -217,10 +216,14 @@ derives it from the secret rustls hands to a key log. A test compares it with ru
 
 ### A device that was removed
 
-For 24 hours it can still see that a device of the group is near, by its old secret, and hears from the
-bus that it was removed. After that nobody on the local network answers it. A device that met no other
-one of its group for 14 days says so with the reason `not_met`; the person turns on another device,
-or leaves the group on this one. The host does not say it of itself.
+For 24 hours after the last removal it can still see that a device of the group is near, by its old
+secret or, at the host, by its return key, and hears from the bus that it was removed: at once when it is
+connected ([bus-group.md](bus-group.md#removing-a-device)). After that nobody on the local network
+answers it. A device that met no other one of its group for 14 days says so with the reason `not_met`;
+the person turns on another device, or leaves the group on this one. The host does not say it of itself.
+
+A device that heard it, or that its group is closed, erases the group by itself
+([bus-group.md](bus-group.md#when-the-group-is-over)).
 
 A device that did not meet the host since a removal has the old secret as its present one. Until it does, the
 removed device recognizes it.
@@ -234,7 +237,7 @@ computer in every network, a phone while its app runs
 - **What it announces.** The service `_cbb._tcp`, its port, its private addresses, as its name and its
   host's name 8 random bytes in hex, and in the TXT record `v=3` and the marks, `m`. The name is new at
   each start and after each change of network, port or address. Nothing of the device, its system or
-  its group is in it.
+  its group is in it. A device that [joins a group](bus-joining.md) has `j=1` in place of the marks.
 - **The marks** are three times 16 bytes, 64 characters of base64url: with the present local secret,
   with the one before and with the device's return key, or random bytes for one that is missing. The
   TXT record gets new ones every 10 minutes, under the same name.
@@ -298,12 +301,19 @@ sessions. `member` sends them again when a path to the device comes back. After 
 comes.
 
 A session that cannot begin, because its record is not written or the device key does not sign its
-announcement, begins anew a minute later, then after twice the time, up to 10 minutes.
+announcement, begins anew a minute later, then after twice the time, up to 10 minutes, and at once when
+a locked phone is unlocked.
 
 When the device key refuses to sign the answer to another device, the two do not hear each other: the
 bus makes no other answer in that session. The session goes on for the devices that do. The device
-begins a new one only when the key signs again, which another signature shows or the platform says
-(`Signer::back`): a minute later, then after twice the time, up to an hour.
+begins a new one only while the key signs, which the platform says (`Signer::signs`) or, where it says
+nothing, a signature shows: at once, then not before a minute has passed, then twice the time, up to an
+hour. A phone that is unlocked for some seconds makes up for the answer in them, and one that is locked
+again keeps its session.
+
+A message whose record is not written is given to the bus again each minute until it is; up to 8 wait.
+A record that the bus writes anew by itself takes no place among them. A ninth message takes the place
+of the oldest, and the log says so.
 
 A group that changes just while two members begin a pipe can keep them apart until the next session
 of either: the bus of one discards the answer of the other as one of an earlier group state, and makes
@@ -312,14 +322,15 @@ no new one. The simulation allows this one case (`apart` in `core/tests/sim/mod.
 ## The end of a group and a new owner key
 
 - **A closed group.** Every device says that the group ended (`Stopped`, `GroupClosed`), also after a
-  start, and exchanges nothing more. The bus on the host goes on only to tell the devices that were
-  away.
+  start, and exchanges nothing more. Every device but the host then erases the group
+  ([bus-group.md](bus-group.md#when-the-group-is-over)). The bus on the host goes on only to tell the
+  devices that were away.
 - **A new owner key** begins an epoch of the group. A device in the new epoch waits for its host,
   which gives it the group state of that epoch. The host brings along a device that slept through up
   to 16 of them. A move of the host takes two. One that missed more waits (`Behind`): it exchanges
-  nothing, the person sees the group as stopped, and the log names the cause. Its host tells it so
+  nothing, the person sees the reason `behind`, and the log names the cause. Its host tells it so
   again after each start, for up to 64 missed keys; after more the device hears nothing and waits for
-  its host (`Host`). To exchange again it joins as a new device. Only the host it knows can tell
+  its host (`Host`). To exchange again it [joins as a new device](bus-joining.md). Only the host it knows can tell
   it. If the group has another host by then, the device goes on waiting for the old one (`Host`).
 - **Another host.** A device that is the host no longer goes on as a member.
 
@@ -391,13 +402,14 @@ the message.
 same winner:
 
 1. The copy of one side only, or the same copy on both, stands.
-2. An unsent copy, one that reached nobody for 30 seconds, yields to the group's copy. It wins when
-   its device had the group's copy before it made this one, or made the group's copy itself: then
-   the group copied nothing meanwhile.
-3. Of two others the younger wins; of two of one age, the greater ID.
+2. The one made when its device had the other one already wins, whatever the ages say.
+3. An unsent copy, one that reached nobody for 30 seconds, yields to the group's copy. It wins when
+   its device made the group's copy itself: then the group copied nothing meanwhile.
+4. Of two others the younger wins; of two of one age, the greater ID.
 
 The winner goes to the other side under a new number. A device that got a copy in a meeting meets
-the others again, so that the copy comes to all.
+the others again, so that the copy comes to all. When both copies are over, one that a device had
+already does not come back to it.
 
 After a start a device keeps its numbers and the IDs it saw, not the copy: the group gives it back.
 
@@ -444,24 +456,11 @@ in them comes only when a device asks.
 
 ## Not built
 
-**Making and changing the group.** Each call has its final form in `core/src/bus/group.rs` and answers
-`bus/not_built` ("CBB cannot do this yet."); the cause names the function of the bus it will call.
-CBB does nothing in its place. Once a call has its body, its line leaves this table.
-
-| Call | Function of the bus |
-|---|---|
-| `create`: a group, its owner key and its recovery key | `cpb_core_create_group` |
-| `join`: a new device shows its code or digits, or takes the host's code | `cpb_core_start_bootstrapping` |
-| `make_code`, `take_code`: the host's side of the same | `cpb_core_issue_bootstrapping_code` |
-| `admit`, `remove`: a change that the group owner signs | `cpb_core_approve_draft` |
-| `rename`: another name for a device | none: the bus lets the group owner name a device only when it is admitted |
-| `close`: the group ends for everybody | `cpb_core_sign_group_closure` |
-| `move_here`: another host, with the recovery key and the copy of the group | `cpb_core_take_group_copy` |
-
-**The rest that CBB has not written yet:**
+Changing a group: [the calls that CBB cannot do yet](bus-owner.md#not-built).
+The rest that CBB has not written yet:
 
 - freezing a device;
-- a device's name at joining, and everything allowed on it by default (D-152);
+- everything allowed on a new device by default (D-152);
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;
 - the proof that a device's key is in its hardware;
@@ -472,8 +471,9 @@ CBB does nothing in its place. Once a call has its body, its line leaves this ta
 - the sealed copy for a sleeping device, pushes and waking: the phones hand their push token to the
   core already;
 - the sealed copy of the group, which has the return secret, for the place that the
-  [server](mailbox.md#the-copy-of-the-group) keeps;
-- the window in which a new device finds the group on the local network, and its first local secret.
+  [server](mailbox.md#the-copy-of-the-group) keeps, and the keys that open it, which come from the
+  recovery key. Until then the host alone has the copy ([The owner of a group](bus-owner.md#not-kept-elsewhere-yet)),
+  and CBB is not released.
 
 ## Tests
 

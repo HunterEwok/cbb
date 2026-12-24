@@ -11,7 +11,7 @@
 //! while it was off hears nothing of it later (docs/bus.md, "A device that
 //! was removed").
 
-use alloc::collections::BTreeMap;
+use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::format;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -103,6 +103,10 @@ struct Host {
     /// The other devices of the group, and whether each has the present
     /// secret.
     devices: BTreeMap<DeviceId, bool>,
+    /// The devices removed while the secret before the present one is taken.
+    /// Each may still come by its return key to hear of it: after a second
+    /// removal it knows neither secret.
+    gone: BTreeSet<DeviceId>,
     /// Somebody answered since the list was written.
     changed: bool,
 }
@@ -204,7 +208,11 @@ impl Local {
             local.returns = returns.iter().map(secret).collect::<Result<_, _>>()?;
             local.met = at(9);
         }
+        if let Some(h) = local.host.as_mut().filter(|_| local.before.is_none()) {
+            h.gone.clear();
+        }
         local.publish();
+        local.publish_away();
         Ok(local)
     }
 
@@ -229,9 +237,11 @@ impl Local {
     }
 
     fn publish_away(&self) {
-        let devices = self.host.iter().flat_map(|h| &h.devices).filter(|(_, has)| !**has);
+        let devices = self.host.iter().flat_map(|h| &h.devices).filter(|(_, has)| !**has).map(|(d, _)| d);
+        let gone =
+            self.host.iter().filter(|_| self.before.as_ref().is_some_and(|b| b.at.is_some())).flat_map(|h| &h.gone);
         let keys = |d: DeviceId| self.returns.iter().map(|r| return_key(r, d)).collect();
-        self.shared.lock().wait_for(devices.map(|(d, _)| (*d, keys(*d))));
+        self.shared.lock().wait_for(devices.chain(gone).map(|d| (*d, keys(*d))));
     }
 
     fn keep(&self, records: &mut dyn Records) -> Result<(), Error> {
@@ -270,11 +280,18 @@ impl Local {
             }
             self.before = None;
             self.publish();
-            return self.keep(records).map(|()| true);
+            self.keep(records)?;
+            if let Some(h) = self.host.as_mut().filter(|h| !h.gone.is_empty()) {
+                h.gone.clear();
+                write(records, RecordName::Devices, &encode_devices(h))?;
+                self.publish_away();
+            }
+            return Ok(true);
         }
         let noted = b.note(t);
         if began {
             self.publish();
+            self.publish_away();
         }
         if noted {
             self.keep(records)?;
@@ -355,6 +372,9 @@ impl Local {
         let mut now = BTreeMap::new();
         now.extend(devices.iter().map(|d| (*d, false)));
         let stays = |h: &Host| h.devices.keys().all(|d| now.contains_key(d));
+        let mut gone = known.map(|h| h.gone.clone()).unwrap_or_default();
+        gone.extend(known.iter().flat_map(|h| h.devices.keys()));
+        gone.retain(|d| !now.contains_key(d));
         let is_new = known.is_none();
         let number = self.number().filter(|n| n.epoch == state.0);
         if number.is_none() || !known.is_some_and(stays) {
@@ -377,7 +397,7 @@ impl Local {
         }
         // Until the list is on the disk nobody gets a secret, so that no
         // device has one and is forgotten.
-        let host = Host { state, devices: now, changed: false };
+        let host = Host { state, devices: now, gone, changed: false };
         write(records, RecordName::Devices, &encode_devices(&host))?;
         self.host = Some(host);
         self.publish_away();
@@ -432,15 +452,19 @@ impl Local {
 fn encode_devices(h: &Host) -> Vec<u8> {
     let ids: Vec<u8> = h.devices.keys().flat_map(|d| d.0).collect();
     let up: Vec<u8> = h.devices.values().map(|up| u8::from(*up)).collect();
+    let gone: Vec<u8> = h.gone.iter().flat_map(|d| d.0).collect();
     let up: Vec<u8> = up.chunks(8).map(|c| c.iter().rev().fold(0, |byte, bit| byte << 1 | bit)).collect();
-    Value::Map(vec![
+    let mut m = vec![
         (0, Value::Uint(VERSION)),
         (1, Value::Uint(h.state.0.into())),
         (2, Value::Uint(h.state.1.into())),
         (3, Value::Bytes(&ids)),
         (4, Value::Bytes(&up)),
-    ])
-    .encode()
+    ];
+    if !gone.is_empty() {
+        m.push((5, Value::Bytes(&gone)));
+    }
+    Value::Map(m).encode()
 }
 
 fn read_devices(kept: &[u8]) -> Result<Host, Error> {
@@ -453,13 +477,17 @@ fn read_devices(kept: &[u8]) -> Result<Host, Error> {
         return Err(broken());
     };
     let (ids, rest) = ids.as_chunks::<32>();
-    if !rest.is_empty() || up.len() != ids.len().div_ceil(8) {
+    let (gone, cut) =
+        v.get(5).map(|g| g.as_bytes().ok_or_else(broken)).transpose()?.unwrap_or_default().as_chunks::<32>();
+    if !rest.is_empty() || !cut.is_empty() || up.len() != ids.len().div_ceil(8) {
         return Err(broken());
     }
     let up = up.iter().flat_map(|byte| (0..8u32).map(move |bit| byte >> bit & 1 == 1));
     let mut devices = BTreeMap::new();
     devices.extend(ids.iter().map(|d| DeviceId(*d)).zip(up));
-    Ok(Host { state, devices, changed: false })
+    let mut left = BTreeSet::new();
+    left.extend(gone.iter().map(|d| DeviceId(*d)));
+    Ok(Host { state, devices, gone: left, changed: false })
 }
 
 #[cfg(test)]

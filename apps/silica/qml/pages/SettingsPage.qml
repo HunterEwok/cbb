@@ -22,8 +22,6 @@ Page {
         return s >= 60 && s % 60 === 0 ? qsTr("%1 min").arg(s / 60) : qsTr("%1 s").arg(s)
     }
 
-    RemorsePopup { id: remorse }
-
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height
@@ -173,7 +171,7 @@ Page {
                 enabled: !app.busy
                 onClicked: pageStack.push(Qt.resolvedUrl("ChangeRootPage.qml"))
             }
-            // The admin PIN, which the TEE checks before the admin key signs.
+            // The admin PIN, which the TEE checks before the key of the group owner opens.
             Button {
                 visible: app.adminPin === "set"
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -189,7 +187,7 @@ Page {
                 font.pixelSize: Theme.fontSizeSmall
                 color: app.adminPin === "locked" ? Theme.errorColor : Theme.secondaryHighlightColor
                 text: app.adminPin === "locked"
-                      ? qsTr("Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.")
+                      ? qsTr("Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.")
                       : page.pinNote
             }
             Connections {
@@ -197,7 +195,7 @@ Page {
                 onPinChanged: page.pinNote = ok ? qsTr("The admin PIN is changed.")
                                            : locked ? ""
                                            : triesLeft > 0 ? qsTr("Wrong PIN. Tries left: %1.").arg(triesLeft)
-                                           : triesLeft === 0 ? qsTr("Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.")
+                                           : triesLeft === 0 ? qsTr("Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.")
                                            : qsTr("The admin PIN is not changed.")
             }
             // Room between the PIN and leaving, which is far from undone.
@@ -206,22 +204,9 @@ Page {
                 width: 1
                 height: Theme.paddingLarge * 2
             }
-            // The root's key goes with it: the group then has no root until
-            // its recovery key moves it to another device. With other devices
-            // in the group the main device removes them first, after the one
-            // dialog that names them (LeaveDialog).
-            Button {
+            LeaveButton {
                 visible: app.group !== ""
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Leave the group")
-                onClicked: {
-                    var others = app.root ? app.member.devices.filter(function(d) { return !d.self }).map(function(d) { return d.name }) : []
-                    if (others.length > 0)
-                        pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { others: others })
-                    else
-                        remorse.execute(app.root ? qsTr("Leaving the group and deleting the main device's key")
-                                                 : qsTr("Leaving the group"), function() { app.leave(); pageStack.pop() })
-                }
+                onLeaves: pageStack.pop()
             }
 
             SectionHeader { text: qsTr("About") }

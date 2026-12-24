@@ -39,6 +39,13 @@ pub enum RecordName {
     /// On the host, the devices of the group and who of them has the present
     /// secret.
     Devices,
+    /// On the host, the copy of the group that the group owner's last change
+    /// made. Another device becomes the host with it; the bus takes it back
+    /// from nobody else, so it is none of the bus's records.
+    GroupCopy,
+    /// On the host, the keys of the group owner, which the program around the
+    /// core seals once more: they open for the person alone.
+    Owner,
 }
 
 impl fmt::Display for RecordName {
@@ -51,6 +58,8 @@ impl fmt::Display for RecordName {
             RecordName::Local => f.write_str("record of the local secret"),
             RecordName::Away => f.write_str("record of the way over the internet"),
             RecordName::Devices => f.write_str("record of the devices"),
+            RecordName::GroupCopy => f.write_str("copy of the group"),
+            RecordName::Owner => f.write_str("record of the group owner's keys"),
         }
     }
 }
@@ -108,6 +117,10 @@ mod in_memory {
         open: BTreeMap<RecordName, Zeroizing<Vec<u8>>>,
         secret: BTreeMap<RecordName, Zeroizing<Vec<u8>>>,
         fails: Option<i32>,
+        /// The change that alone fails, after so many more, and its code.
+        slips: Option<(usize, i32)>,
+        /// The record a disk says it wrote, and does not have.
+        loses: Option<RecordName>,
         cut: Option<Cut>,
         dark: bool,
     }
@@ -132,6 +145,11 @@ mod in_memory {
             }
             if let Some(code) = self.fails {
                 return (false, failed(code));
+            }
+            match self.slips.take() {
+                Some((0, code)) => return (false, failed(code)),
+                Some((after, code)) => self.slips = Some((after.saturating_sub(1), code)),
+                None => {}
             }
             match self.cut.take() {
                 Some(Cut { after: 0, kept, tell }) => {
@@ -161,6 +179,23 @@ mod in_memory {
         /// Every write fails with `code` from now on, or works again.
         pub fn fail(&self, code: Option<i32>) {
             self.state().fails = code;
+        }
+
+        /// One change of a record fails with `code`, after `after` more of
+        /// them; the disk takes those behind it again.
+        pub fn slip(&self, after: usize, code: i32) {
+            self.state().slips = Some((after, code));
+        }
+
+        /// The disk says that it wrote the record `name`, and does not have
+        /// it, until this is None again.
+        pub fn lose(&self, name: Option<RecordName>) {
+            self.state().loses = name;
+        }
+
+        /// Whether the change of [`MemoryRecords::slip`] is still to come.
+        pub fn slips(&self) -> bool {
+            self.state().slips.is_some()
         }
 
         /// The power goes at a change of a record, after `after` more of them:
@@ -197,7 +232,7 @@ mod in_memory {
         fn write(&mut self, name: RecordName, secret: bool, bytes: &[u8]) -> Result<(), RecordError> {
             let mut s = self.state();
             let (made, told) = s.change("write");
-            if made {
+            if made && s.loses != Some(name) {
                 let kept = if secret { &mut s.secret } else { &mut s.open };
                 kept.insert(name, Zeroizing::new(bytes.to_vec()));
             }

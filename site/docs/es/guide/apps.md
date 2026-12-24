@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 93f36272ea18 -->
+<!-- source: f42818b194ae -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -16,7 +16,7 @@ Connect Beyond Borders ofrece apps nativas para teléfonos, tabletas, relojes, A
 | **iPhone y iPad** (iOS 17 o posterior) | Llega en la versión 0.7; mientras tanto, compilada desde `apps/ios` con Xcode | El control del Centro de control requiere iOS 18 o posterior |
 | **Apple Watch** (watchOS 10 o posterior) | Incluida con la app del iPhone | Funciona a través del iPhone emparejado |
 | **Wear OS** (Wear OS 3 o posterior) | `cbb-wear-X.Y.Z.apk` en cada [versión en GitHub](https://github.com/HunterEwok/cbb/releases) (instalar con `adb install`) | Funciona a través del teléfono Android emparejado (compilación completa) |
-| **Aurora OS y Sailfish OS** | Compilada desde `apps/silica` (RPM firmados para Aurora OS 5.1.5) | Guarda las claves de administrador en OP-TEE tras un PIN de la app en Aurora 5; claves en archivo en Aurora 4 y Sailfish OS |
+| **Aurora OS y Sailfish OS** | Compilada desde `apps/silica` (RPM firmados para Aurora OS 5.1.5) | Guarda las claves en OP-TEE (la clave principal, tras un PIN de la app) en Aurora 5; claves en archivo en Aurora 4 y Sailfish OS |
 | **HarmonyOS** (HarmonyOS 5 o posterior, teléfono, tableta y reloj) | Espera a AppGallery; mientras tanto, compilada desde `apps/harmony` | Guarda las claves en HUKS; la app del reloj funciona a través del teléfono HarmonyOS emparejado |
 | **App para Mac** (macOS 14 o posterior) | `cbb-X.Y.Z.pkg` en cada [versión en GitHub](https://github.com/HunterEwok/cbb/releases) | App de la barra de menús instalada junto con el servicio en segundo plano |
 | **App de bandeja para Linux y Windows** | Incluida en los archivos de versión de Windows y Linux (x86-64, ARM64) | Se instala automáticamente con el servicio (requiere GTK 4 y WebKitGTK 6.0 en Linux) |
@@ -29,11 +29,11 @@ Para ver qué apps se han probado en hardware real frente a emuladores y CI, con
 
 Cuando abres la app sin ningún grupo configurado, tienes tres opciones:
 
-- **Crear un grupo:** La app crea la clave principal del grupo dentro del hardware de seguridad de tu teléfono (Secure Enclave en iPhone, Keystore en Android, OP-TEE en Aurora OS 5 o HUKS en HarmonyOS) y te pide confirmar con tu cara, huella, código o (en Aurora OS) el PIN propio de la app. Después muestra una sola vez la **clave de recuperación** del grupo y ofrece **Escribir en una hoja**, **Escribir en la YubiKey** (por NFC o USB-C donde sea compatible), o ambas. Cuando la guardes, la app abre la ventana de emparejamiento **Añadir un dispositivo**; un iPhone abre **Inicio**, donde **+** abre la cámara.
-- **Unirse a un grupo:** En un iPhone, muestra el código de este teléfono para que un teléfono del grupo lo escanee con **Añadir un dispositivo**; **Escanear código QR** escanea el código QR que muestra un ordenador administrador, y puedes escribir sus seis dígitos. En Android, HarmonyOS y Aurora OS, escanea el código QR que muestra **Añadir un dispositivo** en un teléfono o un ordenador administrador de la red local, o te deja escribir sus seis dígitos. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
+- **Crear un grupo:** La app crea la clave principal del grupo dentro del hardware de seguridad de tu teléfono (Secure Enclave en iPhone, Keystore en Android, OP-TEE en Aurora OS 5 o HUKS en HarmonyOS) y te pide confirmar con tu cara, huella, código o (en Aurora OS) el PIN propio de la app. Después muestra una sola vez la **clave de recuperación** del grupo y ofrece **Escribir en una hoja**, **Escribir en la YubiKey** (por NFC o USB-C donde sea compatible), o ambas. Cuando la guardes, la app abre **Inicio**, donde **+** añade un dispositivo.
+- **Unirse a un grupo:** Abre la cámara para escanear el código que **Añadir un dispositivo** muestra en el dispositivo principal del grupo. **Mostrar código QR** muestra en su lugar el código QR y los ocho dígitos de este teléfono, para que el dispositivo principal los escanee o los escriba. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
 - **Unirse con una invitación:** Escanea el código QR de una invitación, pega su texto o abre un archivo de invitación para unirte a un grupo por internet a través del hub del grupo.
 
-Para añadir un dispositivo desde **Inicio** en el dispositivo principal o en un teléfono administrador, toca **+** y elige **Añadir un dispositivo** (en un iPhone abre la cámara para escanear el código del dispositivo nuevo, y **Mostrar código QR** muestra en cambio un código QR y seis dígitos; en otros teléfonos los muestra durante cinco minutos) o **Enviar una invitación** (para un dispositivo por internet).
+Para añadir un dispositivo desde **Inicio** en el dispositivo principal, toca **+** y elige **Añadir un dispositivo** o **Enviar una invitación** (para un dispositivo por internet). **Añadir un dispositivo** abre la cámara para escanear el código del dispositivo nuevo. También puedes escribir los ocho dígitos que muestra el dispositivo nuevo, o dejar que un dispositivo nuevo con cámara escanee el código de este teléfono (**Mostrar código QR**). Después, la app pregunta por el dispositivo nuevo por su nombre.
 
 ### Sincronización diaria
 
@@ -90,16 +90,16 @@ Si tu teléfono es el dispositivo principal o un administrador, la página de un
 - **Pegar:** Enviar texto, imágenes o archivos directamente a la app activa de un ordenador que tenga activado el pegado remoto ([Pegado remoto](remote-paste.md)).
 - **Acciones rápidas:** Ejecutar acciones permitidas como bloquear o suspender un ordenador ([Acciones rápidas](quick-actions.md)).
 - **Renombrar:** Cambiar el nombre del dispositivo en todo el grupo.
-- **Hacerlo administrador** (solo dispositivo principal): Permitir que otro teléfono u ordenador añada y quite dispositivos. Los Mac con chip de Apple o chip T2 guardan las claves de administrador en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Un ordenador que guarda sus claves en un archivo nunca es administrador; aun así puede ser hub ([Claves y atestación](keys.md#admins-and-attestation)).
+- **Hacerlo administrador** (solo dispositivo principal): Permitir que otro teléfono u ordenador añada y quite dispositivos. Los Mac con chip de Apple o chip T2 guardan sus claves en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Un ordenador que guarda sus claves en un archivo nunca es administrador; aun así puede ser hub ([Claves y atestación](keys.md#admins-and-attestation)).
 - **Convertirlo en hub:** Convertir un ordenador administrador en un hub para sincronizar por internet (un teléfono nunca es un hub).
 - **Congelar / Descongelar:** Congelar un ordenador administrador robado para que nada de lo que firme cuente hasta que el dispositivo principal lo descongele o lo quite.
 - **Quitar:** Quitar un dispositivo del grupo de inmediato.
 
-Cada acción que cambia el grupo pide tu cara, huella, código o (en Aurora OS) tu PIN de administrador. En Aurora OS 5, el elemento seguro del teléfono verifica el PIN, y siete PIN incorrectos bloquean la clave de administrador de forma permanente (el teléfono sigue en el grupo como miembro). En el dispositivo principal, la app también pide renovar cada 30 días las credenciales de servidor del grupo para la sincronización por internet.
+Cada acción que cambia el grupo pide tu cara, huella, código o (en un dispositivo principal con Aurora OS 5) tu PIN de administrador. En Aurora OS 5, solo el dispositivo principal pide el PIN de administrador; un teléfono administrador que no es el dispositivo principal no lo pide. El elemento seguro del teléfono verifica el PIN, y siete PIN incorrectos bloquean de forma permanente el almacén de claves que protege. El teléfono ya no puede cambiar el grupo. Como el bloqueo se mantiene aunque el teléfono abandone el grupo, este solo puede volver a ser dispositivo principal después de reinstalar **CBB**. En el dispositivo principal, la app también pide renovar cada 30 días las credenciales de servidor del grupo para la sincronización por internet.
 
 ### Un segundo teléfono y un teléfono perdido
 
-- **Añadir un segundo teléfono:** Toca **Unirse a un grupo** en el segundo teléfono, luego toca **+** en tu teléfono principal y escanea el código que muestra el segundo teléfono (con un teléfono principal Android, HarmonyOS o Aurora OS, es el segundo teléfono el que escanea el código del principal). El segundo teléfono se une como miembro. Ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador** para tener un segundo teléfono administrador.
+- **Añadir un segundo teléfono:** En el segundo teléfono, toca **Unirse a un grupo** y luego **Mostrar código QR**. En tu teléfono principal, toca **+**, elige **Añadir un dispositivo** y escanea ese código. El segundo teléfono se une como miembro. Ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador** para tener un segundo teléfono administrador.
 - **Si se pierde un teléfono:** Quítalo desde **Inicio** en otro teléfono administrador. Tus demás dispositivos siguen en el grupo. Si el teléfono perdido era el **dispositivo principal**, abre **Ajustes > Mover el grupo a este teléfono** en otro dispositivo del grupo, aporta tu clave de recuperación (hoja o YubiKey) y deja sin marcar el teléfono perdido para que el grupo lo rechace. Consulta [Si se pierde un dispositivo](lost-device.md).
 
 ### Ajustes
@@ -110,7 +110,7 @@ Los ajustes básicos aparecen primero en la pantalla **Ajustes**:
 - **Idioma:** Seguir el idioma del sistema o elegir entre ocho idiomas: inglés, chino (simplificado), español, ruso, árabe, suajili, hebreo e hindi. El árabe y el hebreo muestran la interfaz de derecha a izquierda.
 - **Notificaciones:** Activa o desactiva interruptores individuales para dispositivos que se unen o salen, cambios de administrador, congelaciones, cambios del dispositivo principal y problemas de conexión del hub (en iPhone, en **Ajustes avanzados**, **Avisarme cuando**). En Android, **Avisarme cuando la app esté cerrada** activa avisos push sellados que despiertan el teléfono sin revelar tus copias; el interruptor indica qué llegan a saber Google y el servicio push del proyecto. En iPhone, **Activar notificaciones** aparece mientras las notificaciones están desactivadas e indica qué llegan a saber Apple y el servicio push del proyecto; cuando las permites, los avisos push sellados llegan solos, y se desactivan en los ajustes de iOS.
 - **Clave de recuperación** (en el dispositivo principal), o en otros teléfonos **Mover el grupo a este teléfono** en **Ajustes avanzados**.
-- **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias. Los dispositivos del grupo que están encendidos quitan este teléfono de sus listas al instante. Si este teléfono es el dispositivo principal y quedan otros dispositivos, vuelve a preguntar y los nombra, luego los quita a todos y abandona el grupo. Los dispositivos encendidos se enteran al momento; los apagados conservan el grupo hasta que lo abandones en cada uno.
+- **Abandonar el grupo:** Borra las claves de este teléfono y los datos del grupo manteniendo tus preferencias. Los dispositivos del grupo que están encendidos quitan este teléfono de sus listas al instante. Si este teléfono es el dispositivo principal y quedan otros dispositivos, el botón es **Cerrar el grupo**: los nombra, y el grupo termina para todos ellos. Los dispositivos encendidos lo borran al instante; los apagados, cuando vuelvan a conectar con este teléfono. Por eso este teléfono sigue en el grupo cerrado; abandónalo en él cuando todos los demás hayan estado encendidos.
 - **Acerca de y detalles de errores:** Toca la fila **Versión** siete veces para mostrar **Mostrar detalles de los errores**, que muestra la causa subyacente debajo de los mensajes de error cortos cuando informas de un problema. En Android (APK completo de la versión), **Acerca de** también incluye comprobación de actualizaciones y ajustes de actualización automática.
 
 Activa **Ajustes avanzados** para acceder a:
@@ -125,7 +125,7 @@ En pantallas anchas —iPads, tabletas Android, tabletas Aurora, tabletas Harmon
 
 ### Android TV
 
-Instalar el APK de Android en Android TV, Google TV o Fire OS ofrece una interfaz navegable con el mando direccional. Un televisor se une a un grupo escribiendo el código de emparejamiento de seis dígitos de un teléfono o un ordenador administrador y funciona como miembro de solo recepción.
+Instalar el APK de Android en Android TV, Google TV o Fire OS ofrece una interfaz navegable con el mando direccional. Un televisor que se une a un grupo muestra un código QR y ocho dígitos, que el dispositivo principal del grupo escanea o escribe, y funciona como miembro de solo recepción.
 
 ## Relojes
 
@@ -139,7 +139,7 @@ Apple Watch usa los colores de tu iPhone y tiene dos páginas. La primera muestr
 
 En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador y de hub del iPhone (convertirlo en administrador o en hub, o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 
-Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**. Cuando el reloj ya aprueba las acciones de tu iPhone, su **Añadir un dispositivo** muestra un código y seis dígitos para un dispositivo nuevo, mientras tu iPhone los mantiene válidos.
+Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**.
 
 ## Apps de escritorio
 
@@ -149,7 +149,7 @@ Ambas apps de escritorio ofrecen:
 
 - **Icono en la bandeja del sistema o en la barra de menús:** Muestra el número de dispositivos en línea, **Sincronizar** (con duraciones de pausa), **Internet**, **Abrir CBB**, **Ajustes**, avisos de actualización y **Salir**.
 - **Ventana principal:** Muestra los dispositivos como **Mosaicos**, **Lista** u **Órbita**, admite orden personalizado y **colecciones**, muestra avisos y alertas del grupo y abre el panel de detalles de un dispositivo junto a la lista.
-- **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). Cuando estás en un grupo como administrador, **+** abre una ventana de emparejamiento (código QR y seis dígitos) o envía una invitación.
+- **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). En el dispositivo principal del grupo, **+** añade un dispositivo por los ocho dígitos que muestra, muestra un código QR para que lo escanee un teléfono, o envía una invitación.
 - **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub y ajustar las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
 - **Ajustes:** Apariencia, los doce temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app para Mac tiene los mismos dos botones redondos y el mismo símbolo de conexión en la parte inferior de su ventana que el iPhone (apunta al símbolo para leer por qué y haz clic para ver más).

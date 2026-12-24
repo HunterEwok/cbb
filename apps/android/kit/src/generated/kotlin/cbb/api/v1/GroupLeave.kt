@@ -30,36 +30,37 @@ import kotlin.Unit
 import okio.ByteString
 
 /**
- * group.leave: forget the group on this device. The main device leaves
- * alone, or with remove_all: it removes every other device first, a watch
- * too, and those connected then take their removal before it goes.
- * Without remove_all, the main device of a group with other devices is
- * refused with group/root_leaves, whose details name them.
+ * group.leave: forget the group on this device. The main device of a group
+ * with other devices is refused with group/root_leaves, whose details name
+ * them, until the group is closed.
  */
 public class GroupLeave(
   /**
-   * With remove_all: how long to wait for the devices connected to take
-   * their removal; 0 for the default, 10 seconds.
+   * The main device: end the group for every device. It stays in the closed
+   * group itself, to tell each other device that connects, and forgets the
+   * group with another group.leave. Alone in the group it forgets it at once.
    */
   @field:WireField(
-    tag = 1,
-    adapter = "com.squareup.wire.ProtoAdapter#UINT64",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "waitMs",
-    schemaIndex = 0,
-  )
-  public val wait_ms: Long = 0L,
-  /**
-   * The main device: remove every other device, then leave.
-   */
-  @field:WireField(
-    tag = 2,
+    tag = 3,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "removeAll",
+    schemaIndex = 0,
+  )
+  public val close: Boolean = false,
+  /**
+   * The main device, when close answered records/key_lost: the person agreed
+   * to forget the group here although it goes on for the others, which do not
+   * hear of it. Only when the engine finds the keys of the group owner gone
+   * for good as it does this; else the refusal is as without it.
+   */
+  @field:WireField(
+    tag = 4,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "withoutClosing",
     schemaIndex = 1,
   )
-  public val remove_all: Boolean = false,
+  public val without_closing: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<GroupLeave, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -72,8 +73,8 @@ public class GroupLeave(
     if (other === this) return true
     if (other !is GroupLeave) return false
     if (unknownFields != other.unknownFields) return false
-    if (wait_ms != other.wait_ms) return false
-    if (remove_all != other.remove_all) return false
+    if (close != other.close) return false
+    if (without_closing != other.without_closing) return false
     return true
   }
 
@@ -81,8 +82,8 @@ public class GroupLeave(
     var result = super.hashCode
     if (result == 0) {
       result = unknownFields.hashCode()
-      result = result * 37 + wait_ms.hashCode()
-      result = result * 37 + remove_all.hashCode()
+      result = result * 37 + close.hashCode()
+      result = result * 37 + without_closing.hashCode()
       super.hashCode = result
     }
     return result
@@ -90,16 +91,16 @@ public class GroupLeave(
 
   override fun toString(): String {
     val result = mutableListOf<String>()
-    result += """wait_ms=$wait_ms"""
-    result += """remove_all=$remove_all"""
+    result += """close=$close"""
+    result += """without_closing=$without_closing"""
     return result.joinToString(prefix = "GroupLeave{", separator = ", ", postfix = "}")
   }
 
   public fun copy(
-    wait_ms: Long = this.wait_ms,
-    remove_all: Boolean = this.remove_all,
+    close: Boolean = this.close,
+    without_closing: Boolean = this.without_closing,
     unknownFields: ByteString = this.unknownFields,
-  ): GroupLeave = GroupLeave(wait_ms, remove_all, unknownFields)
+  ): GroupLeave = GroupLeave(close, without_closing, unknownFields)
 
   public companion object {
     @JvmField
@@ -113,56 +114,56 @@ public class GroupLeave(
     ) {
       override fun encodedSize(`value`: GroupLeave): Int {
         var size = value.unknownFields.size
-        if (value.wait_ms != 0L) {
-          size += ProtoAdapter.UINT64.encodedSizeWithTag(1, value.wait_ms)
+        if (value.close != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.close)
         }
-        if (value.remove_all != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.remove_all)
+        if (value.without_closing != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(4, value.without_closing)
         }
         return size
       }
 
       override fun encode(writer: ProtoWriter, `value`: GroupLeave) {
-        if (value.wait_ms != 0L) {
-          ProtoAdapter.UINT64.encodeWithTag(writer, 1, value.wait_ms)
+        if (value.close != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.close)
         }
-        if (value.remove_all != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.remove_all)
+        if (value.without_closing != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.without_closing)
         }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: GroupLeave) {
         writer.writeBytes(value.unknownFields)
-        if (value.remove_all != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.remove_all)
+        if (value.without_closing != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.without_closing)
         }
-        if (value.wait_ms != 0L) {
-          ProtoAdapter.UINT64.encodeWithTag(writer, 1, value.wait_ms)
+        if (value.close != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.close)
         }
       }
 
       override fun decode(reader: ProtoReader): GroupLeave {
-        var wait_ms: Long = 0L
-        var remove_all: Boolean = false
+        var close: Boolean = false
+        var without_closing: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              1, 2 -> {
+              3, 4 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
             }
           }
           when (tag) {
-            1 -> wait_ms = ProtoAdapter.UINT64.decode(reader)
-            2 -> remove_all = ProtoAdapter.BOOL.decode(reader)
+            3 -> close = ProtoAdapter.BOOL.decode(reader)
+            4 -> without_closing = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
         return GroupLeave(
-          wait_ms = wait_ms,
-          remove_all = remove_all,
+          close = close,
+          without_closing = without_closing,
           unknownFields = unknownFields
         )
       }

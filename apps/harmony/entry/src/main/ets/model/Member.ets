@@ -23,7 +23,7 @@ import { Engine, failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
 import { OS, osVersion } from '../core/Phone';
 import { t } from '../core/Text';
-import { drop, ensure, folderKey } from '../core/Keys';
+import { dropAdmin, ensure, folderKey } from '../core/Keys';
 
 // The most bytes the phone fetches of a copy, or sends of shared files.
 const MAX_FETCH_BYTES: number = 200 * 1024 * 1024;
@@ -181,13 +181,22 @@ export function levelOf(name: string): cbb.api.v1.KeyLevel {
   return cbb.api.v1.KeyLevel.KEY_HARDWARE;
 }
 
-// What a leave did: why it failed, the other devices the main device's
-// leave removes first (when it was refused for them), and the devices it
-// removed that were not connected.
+// How a phone ends its time in a group: as a member, by closing the group as
+// its main device, or as a main device that cannot close it any more.
+export enum Leaving {
+  LEAVE,
+  CLOSE,
+  WITHOUT_CLOSING
+}
+
+// What a leave did: why it failed, the other devices for which the group
+// ends (when it was refused for them), whether the key that closes the group
+// is gone for good, and whether the group is closed and the phone still in it.
 export class Left {
   failure: Failure | undefined = undefined;
   others: string[] = [];
-  missed: string[] = [];
+  keysGone: boolean = false;
+  closed: boolean = false;
 }
 
 @ObservedV2
@@ -206,20 +215,13 @@ export class Member {
   // until the person saw it; empty when there is none.
   @Trace rootChangedFrom: string = '';
   @Trace rootChangedTo: string = '';
-  // The group removed this phone: its records, once it has some, no
-  // longer list it. The app then leaves the group by itself (D-141); Home
-  // offers Leave only when that failed.
-  @Trace removed: boolean = false;
-  // Two reads in a row saw this phone removed: one is not enough to delete
-  // its keys, as a list read in the middle of a change could lack it for a
-  // moment. Main leaves the group when it turns true.
-  @Trace leaveDue: boolean = false;
-  private removedReads: number = 0;
+  // Why the last group is over for this phone, once the engine erased it
+  // (docs/bus-group.md, "When the group is over"): the reason's code, removed
+  // or group_closed; empty in a group, and when the phone left by itself.
+  // Main forgets the rest of the group when it is set.
+  @Trace over: string = '';
   // The group's key level (proven, hardware or files), as its records set it.
   @Trace keyLevel: string = 'hardware';
-  // The devices that offered this phone an admin key at pairing and are no
-  // admins yet: the root may make them admins.
-  @Trace offersAdmin: string[] = [];
   // How long a copy and a secret live, in milliseconds (D-129).
   @Trace ttlMs: number = DEFAULT_TTL_MS;
   @Trace secretTtlMs: number = DEFAULT_SECRET_TTL_MS;
@@ -272,8 +274,6 @@ export class Member {
 
   private engine: Engine | null = null;
   private opening: boolean = false;
-  private deviceKey: Uint8Array = new Uint8Array(0);
-  private groupKey: Uint8Array = new Uint8Array(0);
   private processes: Map<string, ProcessFollower> = new Map<string, ProcessFollower>();
   // The last state of a process nobody follows yet: its events may come
   // before the answer that opened it.
@@ -340,18 +340,21 @@ export class Member {
     this.dir = dir;
     // Nothing reaches the files received before the app started: they go.
     this.dropReceived();
-    const key = await ensure('member');
+    const old = await dropAdmin();
+    if (old.failure !== undefined) {
+      Errors.log(`the key of an admin: ${(old.failure as Failure).message} | ${(old.failure as Failure).details}`);
+    }
+    const key = await ensure();
     if (key.ok === undefined) {
       this.error = Errors.shown(key.failure as Failure);
       return;
     }
-    this.deviceKey = new Uint8Array(fromBase64(key.ok.public));
     const config: cbb.api.v1.IEngineConfig = {
       dir: dir, name: name, os: OS, osVersion: osVersion(), version: AppStorage.get<string>('version') ?? '',
       errors: Errors.showDetails() ? cbb.api.v1.ErrorMode.DEBUG : cbb.api.v1.ErrorMode.RELEASE,
-      deviceKey: this.deviceKey, host: ['recovery.card'], noMdns: false, folderKey: await this.folderKey(dir)
+      host: ['recovery.card'], noMdns: false, folderKey: await this.folderKey(dir)
     };
-    const opened = await Engine.open(config, this.deviceKey, new Uint8Array(0), {
+    const opened = await Engine.open(config, {
       event: (e: cbb.api.v1.Event) => this.event(e),
       log: (line: string) => this.logged(line)
     });
@@ -371,16 +374,41 @@ export class Member {
     Errors.log(`engine: open, in a group: ${hello.ok.engineHello?.inGroup === true}`);
     if (hello.ok.engineHello?.inGroup === true) {
       await this.joined();
+    } else {
+      this.over = await this.readOver();
     }
+  }
+
+  // Why the last group is over, as the engine says it in no group; empty
+  // otherwise.
+  private async readOver(): Promise<string> {
+    const r = await this.req({ engineStatus: {} }, 'engine: status');
+    const s = r.ok?.engineStatus;
+    if (s === undefined || s === null || (s.group ?? '').length > 0) {
+      return '';
+    }
+    return (s.why ?? [])[0]?.code ?? '';
   }
 
   // The engine runs a group now: the phone reads it, hands the engine the
   // group's key it holds, and keeps the group's state up to date.
+  // Whoever asks while it does so waits for the same.
   private async joined(): Promise<void> {
+    if (this.joining === undefined) {
+      this.joining = this.enter().finally(() => {
+        this.joining = undefined;
+      });
+    }
+    await this.joining;
+  }
+
+  private joining: Promise<void> | undefined = undefined;
+
+  private async enter(): Promise<void> {
     this.running = true;
+    this.over = '';
     this.tellScreen();
     await this.refresh();
-    await this.handGroupKey();
     if (this.timer < 0) {
       this.timer = setInterval(() => {
         this.poll();
@@ -388,6 +416,17 @@ export class Member {
     }
     await this.pollAway();
     this.onGroup();
+  }
+
+  // The engine says the group is gone: by this phone's own leave, or because
+  // it is over. An event from before this group came may still arrive in it.
+  private async lookOver(): Promise<void> {
+    const over = await this.readOver();
+    if (over.length > 0) {
+      this.over = over;
+    } else {
+      this.refresh();
+    }
   }
 
   // Stops the engine: its group stays in the app's files for the next open.
@@ -411,9 +450,6 @@ export class Member {
     this.peers = [];
     this.mutedPeers = [];
     this.notices = [];
-    this.removed = false;
-    this.leaveDue = false;
-    this.removedReads = 0;
     this.devices = [];
     this.why = [];
     this.view = { tiles: [] };
@@ -427,27 +463,37 @@ export class Member {
     this.readAway(undefined);
   }
 
+  // The group is closed and this phone still in it, so that the devices that
+  // were off learn it.
+  groupClosed(): boolean {
+    return this.running && this.why.some((r: Why) => r.code === 'group_closed');
+  }
+
   // Takes this phone out of its group (D-83): the engine stops and deletes
-  // the group's files. The main device leaves alone, or with removingAll by
-  // removing every other device first, a watch too, signed with the group's
-  // key; the engine refuses it otherwise and names the others (others).
-  // missed: the devices removed that were not connected.
-  async leave(removingAll: boolean): Promise<Left> {
+  // the group's files. The main device of a group with other devices does not
+  // leave it: CLOSE ends the group for all of them, and the phone stays in
+  // the closed group so that those that were off learn it, until it leaves.
+  // LEAVE the engine refuses and names the others. A main device whose key for
+  // closing is gone leaves the group to them (WITHOUT_CLOSING).
+  async leave(how: Leaving): Promise<Left> {
     const out = new Left();
     if (!this.running) {
       return out;
     }
-    const r = await this.req({ groupLeave: { removeAll: removingAll } }, 'group: leave');
+    const r = await this.req({ groupLeave: { close: how === Leaving.CLOSE, withoutClosing: how === Leaving.WITHOUT_CLOSING } }, 'group: leave');
     if (r.failure !== undefined) {
-      if (r.failure.code === 'group/root_leaves' && !removingAll) {
+      out.keysGone = how === Leaving.CLOSE && r.failure.code === 'records/key_lost';
+      if (r.failure.code === 'group/root_leaves' && how !== Leaving.CLOSE) {
         out.others = r.failure.engineDetails.split('\n').filter((n: string) => n.length > 0);
       }
       out.failure = r.failure;
       return out;
     }
-    const left = r.ok?.groupLeave;
-    const reached = left?.reached ?? [];
-    out.missed = (left?.removed ?? []).filter((n: string) => !reached.includes(n));
+    out.closed = r.ok?.groupLeave?.closed === true;
+    if (out.closed) {
+      await this.refresh();
+      return out;
+    }
     await this.stop();
     return out;
   }
@@ -532,6 +578,10 @@ export class Member {
   // After a process: a group the engine runs now starts here, or is read
   // again.
   async checkGroup(): Promise<void> {
+    if (this.joining !== undefined) {
+      await this.joining;
+      return;
+    }
     if (this.running) {
       await this.refresh();
       return;
@@ -540,49 +590,6 @@ export class Member {
     if (s.ok !== undefined && (s.ok.engineStatus?.group ?? '').length > 0) {
       await this.joined();
     }
-  }
-
-  // Hands the engine the group's key this phone holds by its role: the
-  // admin key in HUKS on the root, an admin and a member, whose key the
-  // engine offers to the root so that the root can make the phone an admin
-  // (D-141). The offer's proof is signed once a key, behind the user's
-  // face, fingerprint or PIN; a key the root took back gives way to a new
-  // one.
-  private async handGroupKey(renewed: boolean = false): Promise<void> {
-    let key = new Uint8Array(0);
-    if (this.role.length > 0) {
-      const k = await ensure('admin');
-      if (k.ok === undefined) {
-        Errors.log(`engine: the group's key: ${(k.failure as Failure).details}`);
-        return;
-      }
-      key = new Uint8Array(fromBase64(k.ok.public));
-    }
-    const f = await this.setGroupKey(key, this.role === 'member');
-    if (f?.code === 'admin/taken_back' && !renewed) {
-      Errors.log('engine: the group\'s root took the admin key back: making a new one');
-      const d = await drop('admin');
-      if (d.failure !== undefined) {
-        Errors.log(`engine: the group's key: ${(d.failure as Failure).details}`);
-        return;
-      }
-      await this.handGroupKey(true);
-    } else if (f !== undefined && f.code !== 'admin/locked') {
-      Errors.log(`engine: the group's key: ${f.details}`);
-    }
-  }
-
-  // The key the engine signs the group's changes with from now on, a new
-  // root key for a new group or a change of root; empty for none. With
-  // offer, the engine offers it to the root as this phone's admin key.
-  async setGroupKey(key: Uint8Array, offer: boolean = false): Promise<Failure | undefined> {
-    const e = this.engine;
-    if (e === null) {
-      return new Failure(t('error_not_running'), 'engine: the group\'s key: no engine');
-    }
-    this.groupKey = key;
-    e.keys(this.deviceKey, key);
-    return (await this.req({ hostGroupKey: { key: key, offer: offer } }, 'engine: the group\'s key')).failure;
   }
 
   // The one button (docs/design.md, "The one button", D-128): reads the
@@ -933,19 +940,6 @@ export class Member {
     if (g.ok !== undefined) {
       this.readSnapshot(g.ok.groupSnapshot);
     }
-    const removed = devices.length > 0 && !devices.some((x: Device) => x.self === true);
-    if (removed !== this.removed) {
-      this.removed = removed;
-    }
-    this.removedReads = removed ? this.removedReads + 1 : 0;
-    if ((this.removedReads >= 2) !== this.leaveDue) {
-      this.leaveDue = this.removedReads >= 2;
-    }
-    const offers = (d.ok.devicesList?.devices ?? []).filter((x: cbb.api.v1.IDevice) => x.offersAdmin === true)
-      .map((x: cbb.api.v1.IDevice) => hex(x.id));
-    if (JSON.stringify(offers) !== JSON.stringify(this.offersAdmin)) {
-      this.offersAdmin = offers;
-    }
     this.readView(await this.req({ devicesView: {} }, 'view'), devices);
     const n = await this.req({ groupNotices: {} }, 'notices');
     if (n.ok !== undefined) {
@@ -1005,7 +999,6 @@ export class Member {
       const before = this.role;
       this.role = role;
       if (before.length > 0) {
-        this.handGroupKey();
         this.onGroup();
       }
     }
@@ -1259,7 +1252,11 @@ export class Member {
       this.readStanding(e.clipStanding);
     } else if (has(e.groupChanged)) {
       this.readSnapshot(e.groupChanged);
-      this.refresh();
+      if (this.running && (e.groupChanged?.group ?? '').length === 0) {
+        this.lookOver();
+      } else {
+        this.refresh();
+      }
     } else if (has(e.groupNotice)) {
       Errors.log(`group: a notice: ${e.groupNotice?.kind ?? ''}`);
       this.refresh();

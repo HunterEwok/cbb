@@ -81,22 +81,32 @@ pub fn look(bytes: &[u8]) -> String {
     format!("{what}, {} bytes", bytes.len())
 }
 
-fn holds(bytes: &[u8], part: &[u8]) -> bool {
+pub fn holds(bytes: &[u8], part: &[u8]) -> bool {
     bytes.windows(part.len()).any(|w| w == part)
 }
 
 impl Watch {
     pub fn new() -> Watch {
-        let mut w = Watch {
+        let mut w = Watch::of(Vec::new());
+        w.owner(EPOCH);
+        w
+    }
+
+    /// Of a group with these private keys of its owner.
+    pub fn of(keys: Vec<Vec<u8>>) -> Watch {
+        Watch {
             sessions: BTreeMap::new(),
             named: BTreeMap::new(),
             answers: BTreeMap::new(),
-            keys: Vec::new(),
+            keys,
             seen: 0,
             sum: 0xcbf2_9ce4_8422_2325,
-        };
-        w.owner(EPOCH);
-        w
+        }
+    }
+
+    /// One more private key of the owner.
+    pub fn secret(&mut self, key: Vec<u8>) {
+        self.keys.push(key);
     }
 
     /// The owner key is that of `epoch`, and the one after it the recovery

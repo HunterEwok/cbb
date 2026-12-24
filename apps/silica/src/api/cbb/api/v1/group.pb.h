@@ -18,6 +18,7 @@ typedef enum _cbb_api_v1_GroupSnapshotResult_Stop {
     cbb_api_v1_GroupSnapshotResult_Stop_NONE = 1,
     /* Secrets stopped, copies still flow. */
     cbb_api_v1_GroupSnapshotResult_Stop_SECRETS = 2,
+    /* Nothing flows until the main device decides. */
     cbb_api_v1_GroupSnapshotResult_Stop_FULL = 3
 } cbb_api_v1_GroupSnapshotResult_Stop;
 
@@ -55,6 +56,7 @@ typedef struct _cbb_api_v1_GroupSnapshotResult {
     /* Core 0.6: an admin's freeze holds this device. */
     bool frozen;
     cbb_api_v1_GroupSnapshotResult_Stop stop;
+    /* The group's records stop the exchange, or the group is closed. */
     bool halted;
     /* This device's rules are older than the group's: update cbb. */
     bool update_needed;
@@ -118,27 +120,24 @@ typedef struct _cbb_api_v1_GroupRootChangeSeen {
     char dummy_field;
 } cbb_api_v1_GroupRootChangeSeen;
 
-/* group.leave: forget the group on this device. The main device leaves
- alone, or with remove_all: it removes every other device first, a watch
- too, and those connected then take their removal before it goes.
- Without remove_all, the main device of a group with other devices is
- refused with group/root_leaves, whose details name them. */
+/* group.leave: forget the group on this device. The main device of a group
+ with other devices is refused with group/root_leaves, whose details name
+ them, until the group is closed. */
 typedef struct _cbb_api_v1_GroupLeave {
-    /* With remove_all: how long to wait for the devices connected to take
- their removal; 0 for the default, 10 seconds. */
-    uint64_t wait_ms;
-    /* The main device: remove every other device, then leave. */
-    bool remove_all;
+    /* The main device: end the group for every device. It stays in the closed
+ group itself, to tell each other device that connects, and forgets the
+ group with another group.leave. Alone in the group it forgets it at once. */
+    bool close;
+    /* The main device, when close answered records/key_lost: the person agreed
+ to forget the group here although it goes on for the others, which do not
+ hear of it. Only when the engine finds the keys of the group owner gone
+ for good as it does this; else the refusal is as without it. */
+    bool without_closing;
 } cbb_api_v1_GroupLeave;
 
 typedef struct _cbb_api_v1_GroupLeaveResult {
-    /* With remove_all: the devices removed, by name. */
-    pb_size_t removed_count;
-    char **removed;
-    /* Of those, the ones connected then that took their removal. The
- others keep the group until each leaves it. */
-    pb_size_t reached_count;
-    char **reached;
+    /* The group is closed, and this device, its main one, is still in it. */
+    bool closed;
 } cbb_api_v1_GroupLeaveResult;
 
 /* group.lifetimes (the main device; with core 0.6 also an admin). */
@@ -227,8 +226,8 @@ typedef struct _cbb_api_v1_MembersCommandsResult {
     char dummy_field;
 } cbb_api_v1_MembersCommandsResult;
 
-/* admins.make (core 0.6, the main device): make a device an admin with
- the admin key it offered when it paired. */
+/* admins.make (the main device): make a device an admin, a mark in the
+ group's settings that needs no key (docs/bus-group.md). */
 typedef struct _cbb_api_v1_AdminsMake {
     /* Never a device whose keys are in a file (D-151). */
     pb_bytes_array_t *device;
@@ -239,8 +238,8 @@ typedef struct _cbb_api_v1_AdminsMakeResult {
     cbb_api_v1_DeviceRef device;
 } cbb_api_v1_AdminsMakeResult;
 
-/* admins.take (core 0.6, the main device): take a device's admin rights
- back; it stays a member, and its admin key signs nothing any more. */
+/* admins.take (the main device): take a device's admin rights back; it
+ stays a member. */
 typedef struct _cbb_api_v1_AdminsTake {
     pb_bytes_array_t *device;
 } cbb_api_v1_AdminsTake;
@@ -349,7 +348,7 @@ extern "C" {
 #define cbb_api_v1_GroupDismiss_init_default     {NULL}
 #define cbb_api_v1_GroupRootChangeSeen_init_default {0}
 #define cbb_api_v1_GroupLeave_init_default       {0, 0}
-#define cbb_api_v1_GroupLeaveResult_init_default {0, NULL, 0, NULL}
+#define cbb_api_v1_GroupLeaveResult_init_default {0}
 #define cbb_api_v1_GroupLifetimes_init_default   {false, 0, false, 0}
 #define cbb_api_v1_GroupLifetimesResult_init_default {0, 0}
 #define cbb_api_v1_GroupKeyLevel_init_default    {_cbb_api_v1_KeyLevel_MIN}
@@ -384,7 +383,7 @@ extern "C" {
 #define cbb_api_v1_GroupDismiss_init_zero        {NULL}
 #define cbb_api_v1_GroupRootChangeSeen_init_zero {0}
 #define cbb_api_v1_GroupLeave_init_zero          {0, 0}
-#define cbb_api_v1_GroupLeaveResult_init_zero    {0, NULL, 0, NULL}
+#define cbb_api_v1_GroupLeaveResult_init_zero    {0}
 #define cbb_api_v1_GroupLifetimes_init_zero      {false, 0, false, 0}
 #define cbb_api_v1_GroupLifetimesResult_init_zero {0, 0}
 #define cbb_api_v1_GroupKeyLevel_init_zero       {_cbb_api_v1_KeyLevel_MIN}
@@ -436,10 +435,9 @@ extern "C" {
 #define cbb_api_v1_Notice_ArgsEntry_key_tag      1
 #define cbb_api_v1_Notice_ArgsEntry_value_tag    2
 #define cbb_api_v1_GroupDismiss_id_tag           1
-#define cbb_api_v1_GroupLeave_wait_ms_tag        1
-#define cbb_api_v1_GroupLeave_remove_all_tag     2
-#define cbb_api_v1_GroupLeaveResult_removed_tag  1
-#define cbb_api_v1_GroupLeaveResult_reached_tag  2
+#define cbb_api_v1_GroupLeave_close_tag          3
+#define cbb_api_v1_GroupLeave_without_closing_tag 4
+#define cbb_api_v1_GroupLeaveResult_closed_tag   3
 #define cbb_api_v1_GroupLifetimes_copy_ms_tag    1
 #define cbb_api_v1_GroupLifetimes_secret_ms_tag  2
 #define cbb_api_v1_GroupLifetimesResult_copy_ms_tag 1
@@ -540,14 +538,13 @@ X(a, POINTER,  SINGULAR, STRING,   id,                1)
 #define cbb_api_v1_GroupRootChangeSeen_DEFAULT NULL
 
 #define cbb_api_v1_GroupLeave_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, UINT64,   wait_ms,           1) \
-X(a, STATIC,   SINGULAR, BOOL,     remove_all,        2)
+X(a, STATIC,   SINGULAR, BOOL,     close,             3) \
+X(a, STATIC,   SINGULAR, BOOL,     without_closing,   4)
 #define cbb_api_v1_GroupLeave_CALLBACK NULL
 #define cbb_api_v1_GroupLeave_DEFAULT NULL
 
 #define cbb_api_v1_GroupLeaveResult_FIELDLIST(X, a) \
-X(a, POINTER,  REPEATED, STRING,   removed,           1) \
-X(a, POINTER,  REPEATED, STRING,   reached,           2)
+X(a, STATIC,   SINGULAR, BOOL,     closed,            3)
 #define cbb_api_v1_GroupLeaveResult_CALLBACK NULL
 #define cbb_api_v1_GroupLeaveResult_DEFAULT NULL
 
@@ -767,7 +764,6 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 /* cbb_api_v1_Notice_size depends on runtime parameters */
 /* cbb_api_v1_Notice_ArgsEntry_size depends on runtime parameters */
 /* cbb_api_v1_GroupDismiss_size depends on runtime parameters */
-/* cbb_api_v1_GroupLeaveResult_size depends on runtime parameters */
 /* cbb_api_v1_GroupHardwareForHelpersResult_size depends on runtime parameters */
 /* cbb_api_v1_MembersRemove_size depends on runtime parameters */
 /* cbb_api_v1_MembersRights_size depends on runtime parameters */
@@ -784,7 +780,8 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 #define cbb_api_v1_GroupHardwareForHelpers_size  2
 #define cbb_api_v1_GroupKeyLevelResult_size      0
 #define cbb_api_v1_GroupKeyLevel_size            2
-#define cbb_api_v1_GroupLeave_size               13
+#define cbb_api_v1_GroupLeaveResult_size         2
+#define cbb_api_v1_GroupLeave_size               4
 #define cbb_api_v1_GroupLifetimesResult_size     22
 #define cbb_api_v1_GroupLifetimes_size           22
 #define cbb_api_v1_GroupNotices_size             0

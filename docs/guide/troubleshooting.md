@@ -92,12 +92,12 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 ## Pairing fails
 
-### Pairing reports "wrong code" or the window closes
+### The digits are wrong, or the code is over
 
-- **Cause:** Each pairing window stays open for 5 minutes and closes automatically after 3 wrong
-  attempts.
-- **Fix:** Open a new pairing window (`sudo cbb pair` on an admin computer, or **+ > Add a
-  device** in an app) and enter the new 6-digit code or scan the new QR code.
+- **Cause:** The code and the digits of a new device are good for 5 minutes, and after one wrong try
+  the digits change.
+- **Fix:** Show new ones on the new device (**Show new digits** in an app, Enter in the terminal of
+  `cbb pair`) and type all eight digits on the group's main device, or scan the QR code there.
 
 ### Phone cannot reach the computer after scanning the QR code
 
@@ -170,11 +170,14 @@ Before changing settings, check what Connect Beyond Borders reports:
 - **Cause:** iOS defaults **Paste from Other Apps** to **Ask**.
 - **Fix:** Open iPhone **Settings > Apps > CBB > Paste from Other Apps** and choose **Allow**.
 
-### Aurora OS 5: admin key is locked
+### Aurora OS 5: admin PIN is locked
 
-- **Cause:** Seven wrong admin PIN attempts permanently lock the admin key in the phone's secure
-  element. The phone stays in the group as an ordinary member.
-- **Fix:** Leave the group, reinstall **CBB**, and join again as a new device.
+- **Cause:** On an Aurora OS 5 main device, seven wrong admin PIN attempts permanently lock the
+  main key's storage in the phone's secure element. The lock outlives leaving the group.
+- **Fix:** This phone cannot change the group any more. If you have the group's recovery key, move
+  the group to another device
+  ([If a device is lost](lost-device.md#3-if-it-was-the-main-device-move-the-group)). This phone
+  can be a main device again only after you reinstall **CBB**.
 
 ## Still stuck
 

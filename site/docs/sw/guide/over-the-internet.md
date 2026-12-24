@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 72a257814a0f -->
+<!-- source: 1b8a5f370540 -->
 # Kupitia intaneti
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa karibu. Kwenye ukurasa huu, unaweka kompyuta kwenye mtandao wa karibu kama **kitovu**, unawasha usawazishaji kupitia intaneti kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko kwenye mtandao wa karibu.
@@ -152,8 +152,6 @@ Mara usawazishaji kupitia intaneti unapofanya kazi kupitia kitovu, unaweza kuali
 4. Linganisha alama ya ufunguo inayoonyeshwa kwenye kifaa kinachoalika na alama inayoonyeshwa kwenye kifaa kipya. Andika `yes` (au gusa **Kubali**) ikiwa tu zinalingana kabisa.
 
 **Matokeo:** Kifaa kipya kinajiunga na kikundi chako na kuanza kusawazisha kupitia kitovu. `cbb invite` hufuta faili ya muda ya mwaliko inapomaliza.
-
-Ili kuongeza kompyuta kutoka mtandao mwingine kupitia SSH au VPN yako mwenyewe badala yake, tazama [Bila programu: kujiunga kutoka mtandao mwingine](without-app.md#joining-from-another-network).
 
 ## Hakuna kompyuta ya kuwa kitovu
 

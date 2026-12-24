@@ -84,7 +84,10 @@ func TestAvahi(t *testing.T) {
 	}()
 
 	run := func(args ...string) string {
-		out, err := exec.Command(args[0], args[1:]...).CombinedOutput()
+		// A tool that hangs is stopped and asked again.
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
+		out, err := exec.CommandContext(ctx, args[0], args[1:]...).CombinedOutput()
 		if err != nil {
 			t.Logf("%v: %v\n%s", args, err, out)
 		}

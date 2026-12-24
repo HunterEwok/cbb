@@ -10,8 +10,8 @@ import "devices.js" as Devices
 // the device pastes, or types where a paste does not go in, with Enter
 // after it if asked; or a picture or files, which go to
 // the group as a copy that the device pastes. The device takes it only
-// when its user turned remote paste on there. Sending signs a paste
-// command with the admin key.
+// when its user turned remote paste on there. Sending is a paste
+// command.
 Page {
     id: page
     property var device

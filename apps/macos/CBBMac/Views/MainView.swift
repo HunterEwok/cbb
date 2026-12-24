@@ -64,9 +64,7 @@ struct MainView: View {
         if let id = chosen, model.devices.contains(where: { $0.id == id }) { return id }
         return model.this?.id
     }
-    @State private var leaving = false
     @State private var recovering = false
-    @State private var joining = false
     @State private var joiningByInvite = false
     @StateObject private var arrange = ArrangeState()
     @State private var query = ""
@@ -85,23 +83,13 @@ struct MainView: View {
                     Notice(symbol: "exclamationmark.triangle", title: "The service does not answer", text: Text(verbatim: problem))
                 } else if model.status == nil {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if model.status?.removed == true {
-                    // The service keeps a removed Mac's group: joining again needs it to leave first.
-                    Notice(symbol: "person.3", title: "This device was removed from the group", text: Text("Its members refuse it. Leave the group here to join this group again or another one.")) {
-                        Button(role: .destructive) { leaving = true } label: { Text("Leave the group") }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(model.busy)
-                            .leaveDialog(isPresented: $leaving)
-                        if let message = model.message {
-                            Text(verbatim: message).foregroundStyle(palette.textDim).multilineTextAlignment(.center).textSelection(.enabled)
-                        }
-                    }
                 } else if !model.inGroup {
-                    StartView(recovering: $recovering, joining: $joining, joiningByInvite: $joiningByInvite)
+                    StartView(recovering: $recovering, joining: $model.joiningShown, joiningByInvite: $joiningByInvite)
                 } else {
                     header
                     UpdateCard()
                     GroupAlerts()
+                    ClosedCard()
                     GroupNotices()
                     LostPhoneCard()
                     VStack(spacing: Tokens.spacingMedium) { devices }
@@ -123,7 +111,7 @@ struct MainView: View {
             }
             .padding(Tokens.spacingLarge)
             .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-            if model.inGroup, model.status?.removed != true, let id = selected {
+            if model.inGroup, let id = selected {
                 DeviceDetail(id: id)
                     .frame(width: 360)
             }
@@ -186,10 +174,10 @@ struct MainView: View {
             // The UI tests keep the Dock icon (-WindowAtLaunch YES).
             if !UserDefaults.standard.bool(forKey: "WindowAtLaunch") { NSApp.setActivationPolicy(.accessory) }
         }
-        .sheet(isPresented: $model.addingShown) { AddDeviceSheet().modifier(Themed()) }
+        .sheet(isPresented: $model.addingShown) { JoiningSheet(adds: true).modifier(Themed()) }
         .sheet(isPresented: Binding(get: { model.inviting }, set: { if !$0 { model.cancelInvite() } })) { InviteSheet().modifier(Themed()) }
         .sheet(isPresented: $recovering) { RecoverySheet().modifier(Themed()) }
-        .sheet(isPresented: $joining) { JoinSheet().modifier(Themed()) }
+        .sheet(isPresented: $model.joiningShown) { JoiningSheet(adds: false).modifier(Themed()) }
         .sheet(isPresented: $joiningByInvite) { JoinInviteSheet().modifier(Themed()) }
         .sheet(isPresented: $model.settingsShown) { SettingsView(maxHeight: windowHeight).environmentObject(model).modifier(Themed()) }
         // The recovery sheet goes only with the user's word that it is kept.
@@ -469,34 +457,86 @@ private struct LeaveDialog: ViewModifier {
     @Binding var isPresented: Bool
     @EnvironmentObject private var model: MacModel
 
-    /// The other devices this leave removes first: the main device of a
-    /// group names them from its list before asking, or the service named
-    /// them when it refused a leave without removingAll. One dialog asks
-    /// either way: a second dialog opened from the first never shows.
-    private var removes: [String] {
-        if !model.leaveRemoves.isEmpty { return model.leaveRemoves }
-        return model.isRoot ? model.others.map(\.name) : []
+    /// The other devices for which the group ends: the main device closes it
+    /// instead of leaving, and names them from its list, or the service named
+    /// them when it refused to leave. One dialog asks in every case, also when
+    /// the key for closing is gone (model.keysGone): a second dialog opened from the first never shows.
+    private var others: [String] {
+        if !model.closesFor.isEmpty { return model.closesFor }
+        return model.closes ? model.others.map(\.name) : []
     }
 
     func body(content: Content) -> some View {
-        let names = removes
-        return content.confirmationDialog(names.isEmpty ? Text("Leave the group?") : Text("Remove every device and leave?"), isPresented: shown) {
-            if names.isEmpty {
-                Button(role: .destructive) { Task { await model.leave() } } label: { Text("Leave") }
-            } else {
-                Button(role: .destructive) { Task { await model.leave(removingAll: true) } } label: { Text("Remove all and leave") }
-            }
+        let names = others
+        let closes = !names.isEmpty
+        let behind = model.keysGone
+        let title = behind ? Text("Leave the group without closing it?") : closes ? Text("Close the group?") : Text("Leave the group?")
+        return content.confirmationDialog(title, isPresented: shown) {
+            Button(role: .destructive) {
+                Task { await model.leave(behind ? .withoutClosing : closes ? .close : .leave) }
+            } label: { behind ? Text("Leave without closing") : closes ? Text("Close the group") : Text("Leave") }
         } message: {
-            if names.isEmpty {
-                Text("This device's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
+            if behind {
+                Text(verbatim: leavesBehind(names))
+            } else if closes {
+                Text("This is the group's main device, so the group ends for every device: \(names.formatted(.list(type: .and))). Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.")
+            } else if model.groupClosed {
+                Text("The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.")
             } else {
-                Text("This device is the group's main device, so leaving removes every other device first: \(names.formatted(.list(type: .and))). Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.")
+                Text("This device's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
             }
         }
     }
 
     private var shown: Binding<Bool> {
-        Binding(get: { isPresented || !model.leaveRemoves.isEmpty }, set: { if !$0 { isPresented = false; model.leaveRemoves = [] } })
+        Binding(get: { isPresented || !model.closesFor.isEmpty || model.keysGone },
+                set: { if !$0 { isPresented = false; model.closesFor = []; model.keysGone = false } })
+    }
+
+    /// What leaving without closing means. The recovery key comes first,
+    /// unless the group says that nobody kept one.
+    private func leavesBehind(_ names: [String]) -> String {
+        var parts = [String(localized: "The key that closes the group is gone from this device for good, so the group cannot be closed.")]
+        if model.status?.notices.contains(where: { $0.kind == "recovery_not_saved" }) != true {
+            parts.append(String(localized: "If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on."))
+        }
+        parts.append(String(localized: "If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: \(names.formatted(.list(type: .and)))."))
+        return parts.joined(separator: "\n\n")
+    }
+}
+
+/// The button that leaves the group, or on the main device of a group with
+/// other devices closes it, and its question.
+struct LeaveButton: View {
+    @EnvironmentObject private var model: MacModel
+    @State private var asking = false
+
+    var body: some View {
+        Button(role: .destructive) { asking = true } label: { model.closes ? Text("Close the group") : Text("Leave the group") }
+            .disabled(model.busy)
+            .leaveDialog(isPresented: $asking)
+    }
+}
+
+/// The group is closed and this Mac still in it: what that means, and the
+/// button to leave (LV3).
+private struct ClosedCard: View {
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        if model.groupClosed {
+            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+                Text("The group was closed.").font(.headline).foregroundStyle(palette.text)
+                Text("Devices that were off learn it from this device. When they have all been on, leave the group here.")
+                    .foregroundStyle(palette.textDim)
+                    .fixedSize(horizontal: false, vertical: true)
+                LeaveButton()
+            }
+            .padding(Tokens.spacingMedium)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard()
+        }
     }
 }
 

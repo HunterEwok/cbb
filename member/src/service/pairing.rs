@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! A device joins a group on the sockets' JSON table: `pair` on the main
+//! device and `join` on the new one begin it, and `process` follows it and
+//! gives the person's answers (docs/core-api.md).
+
+use std::sync::Weak;
+
+use cbb_api::v1::{self as api, process_answer::Answer, process_open, process_state::State, request::Op};
+use cbb_api::v1::{ProcessOpen, response::Result as R};
+use cbb_engine::error::refused;
+
+use super::group::{error, other_answer};
+use super::*;
+use crate::control::{EngineError, Process};
+
+/// A process that nobody asks about for this long is left: who began it is
+/// gone, and this device would let others in, or wait to be let in, unseen.
+const LEFT_AFTER: Duration = Duration::from_secs(30);
+
+/// How long `process` waits for news at most.
+const NEWS: Duration = Duration::from_millis(500);
+
+/// The process that somebody follows on the socket.
+pub(super) struct Followed {
+    me: Weak<Service>,
+    /// Its ID, and when somebody last asked about it.
+    process: Mutex<Option<(String, Instant)>>,
+}
+
+impl Followed {
+    pub fn new(me: Weak<Service>) -> Followed {
+        Followed { me, process: Mutex::default() }
+    }
+
+    /// Somebody asked about `process`, which may not be the one followed.
+    fn asked(&self, process: &str) {
+        if let Some((id, at)) = &mut *self.process.lock().unwrap()
+            && id == process
+        {
+            *at = Instant::now();
+        }
+    }
+
+    fn begin(&self, process: &str) -> Result<()> {
+        *self.process.lock().unwrap() = Some((process.into(), Instant::now()));
+        let (me, id) = (self.me.clone(), process.to_owned());
+        let looks = std::thread::Builder::new().name("cbb-followed".into());
+        looks.spawn(move || leave_unasked(&me, &id, LEFT_AFTER)).context(cbb_core::en!("cannot start a thread"))?;
+        Ok(())
+    }
+}
+
+/// Leaves `process` once nobody asked about it for `patience`.
+pub(super) fn leave_unasked(me: &Weak<Service>, process: &str, patience: Duration) {
+    loop {
+        let Some(svc) = me.upgrade() else { return };
+        let left = match &*svc.followed.process.lock().unwrap() {
+            Some((id, at)) if id == process => patience.saturating_sub(at.elapsed()),
+            _ => return,
+        };
+        if left.is_zero() {
+            if svc.close_process(process).is_ok() {
+                (svc.log)("cbb: nobody waits for the device that joins any more");
+            }
+            return;
+        }
+        drop(svc);
+        std::thread::sleep(left);
+    }
+}
+
+impl Service {
+    /// cbb pair on the main device: with the digits or the code of the new
+    /// device it looks for that one, with neither it shows a code of its own.
+    pub(super) fn pair(&self, typed: &[u8]) -> Result<Message> {
+        self.add(typed, String::new())
+    }
+
+    fn add(&self, typed: &[u8], replaces: String) -> Result<Message> {
+        let mut add = process_open::AddDevice::default();
+        let typed = text(typed)?;
+        if typed.contains("://") {
+            add.joiner = typed;
+        } else {
+            add.digits = typed;
+        }
+        self.begins(process_open::Kind::AddDevice(add), replaces)
+    }
+
+    /// cbb pair on a device in no group: it joins by the code of the main
+    /// device, or shows its own code and digits.
+    pub(super) fn join(&self, h: &Header, code: &[u8]) -> Result<Message> {
+        self.join_by(&h.kind, code, String::new())
+    }
+
+    fn join_by(&self, kind: &str, code: &[u8], replaces: String) -> Result<Message> {
+        use process_open::join::{Code, OwnCode};
+        let code = match (kind, text(code)?) {
+            ("invite", invite) => Code::Invite(invite),
+            (_, code) if code.is_empty() => Code::OwnCode(OwnCode {}),
+            (_, code) => Code::Qr(code),
+        };
+        self.begins(process_open::Kind::Join(process_open::Join { code: Some(code), ..Default::default() }), replaces)
+    }
+
+    /// Begins a process, which goes on while somebody asks about it.
+    pub(super) fn begin(&self, kind: process_open::Kind) -> Result<Message> {
+        self.begins(kind, String::new())
+    }
+
+    fn begins(&self, kind: process_open::Kind, replaces: String) -> Result<Message> {
+        let R::ProcessOpen(p) = self.ask(Op::ProcessOpen(ProcessOpen { kind: Some(kind), replaces }))? else {
+            return Err(other_answer("process.open"));
+        };
+        if let Err(e) = self.followed.begin(&p.process) {
+            let _ = self.close_process(&p.process);
+            return Err(e);
+        }
+        stands(p.process, p.state)
+    }
+
+    /// The process `code`, after what `name` says is done with it: `next` waits
+    /// a little for a state newer than `seq`, `yes` and `no` answer the
+    /// question that `seq` was, `digits` has the device show other digits, and
+    /// `close` ends it. With `typed` another process takes its place, by the
+    /// code of the other device or, with none, by a new one of this device:
+    /// who began this one may do that, so nobody confirms it again.
+    pub(super) fn process(&self, h: &Header, typed: &[u8]) -> Result<Message> {
+        let process = h.code.clone();
+        self.followed.asked(&process);
+        let (answer, mut version) = match h.name.as_str() {
+            "next" => (None, h.seq),
+            "yes" => (Some(Answer::Confirm(true)), h.seq),
+            "no" => (Some(Answer::Confirm(false)), h.seq),
+            "digits" => (Some(Answer::Digits(true)), h.seq),
+            // Without its ID nobody has begun it, and the service would ask nobody.
+            "typed" if process.is_empty() => {
+                return Err(error(refused("process/unknown", "There is no such process.")));
+            }
+            "typed" if self.in_group() => return self.add(typed, process),
+            "typed" => return self.join_by("", typed, process),
+            "close" => {
+                self.close_process(&process)?;
+                return Ok(control::reply(Header::default(), Vec::new()));
+            }
+            n => return Err(Error::msg(cbb_core::en!("no such answer to a process: {}", format!("{n:?}")))),
+        };
+        if answer.is_some() {
+            self.ask(Op::ProcessAnswer(api::ProcessAnswer { process: process.clone(), answer, version }))?;
+            // What the answer changed is there.
+            version = 0;
+        }
+        let timeout_ms = u32::try_from(NEWS.as_millis()).unwrap_or_default();
+        let next = Op::ProcessNext(api::ProcessNext { process: process.clone(), version, timeout_ms });
+        let R::ProcessState(s) = self.ask(next)? else { return Err(other_answer("process.next")) };
+        self.followed.asked(&process);
+        stands(process, Some(s))
+    }
+
+    fn close_process(&self, process: &str) -> Result<()> {
+        self.followed.process.lock().unwrap().take_if(|(id, _)| id == process);
+        self.ask(Op::ProcessClose(api::ProcessClose { process: process.into() })).map(|_| ())
+    }
+}
+
+fn text(typed: &[u8]) -> Result<String> {
+    let text = std::str::from_utf8(typed).context(cbb_core::en!("the code is not UTF-8 text"))?;
+    Ok(text.trim().into())
+}
+
+/// Where the process stands, as the socket says it; what ended it is the
+/// request's own error.
+fn stands(process: String, state: Option<api::ProcessState>) -> Result<Message> {
+    let state = state.unwrap_or_default();
+    let mut p = Process { version: state.version, ..Default::default() };
+    p.state = match state.state {
+        Some(State::Starting(_)) => "connecting",
+        Some(State::Connecting(c)) => {
+            p.name = c.name;
+            "connecting"
+        }
+        Some(State::ShowCode(c)) => {
+            (p.qr, p.digits, p.expires_ms) = (c.qr, c.digits, c.expires_ms);
+            if let Some(e) = c.digits_error {
+                why(&mut p, &error(e));
+            }
+            "show"
+        }
+        Some(State::Confirm(c)) => {
+            p.name = c.name;
+            "confirm"
+        }
+        Some(State::SentToRoot(_)) => "asked",
+        Some(State::Failed(f)) => {
+            let e = error(f.error.unwrap_or_default());
+            if !f.retry {
+                return Err(e);
+            }
+            why(&mut p, &e);
+            "failed"
+        }
+        Some(State::Done(d)) => {
+            p.name = d.device.map(|d| d.name).unwrap_or_default();
+            "done"
+        }
+        Some(State::Closed(_)) => "closed",
+        _ => return Err(other_answer("process.next")),
+    }
+    .into();
+    said(process, &p)
+}
+
+fn why(p: &mut Process, e: &Error) {
+    e.message().clone_into(&mut p.error);
+    p.reason = e.find::<EngineError>().map(|e| e.0.code.clone()).unwrap_or_default();
+}
+
+fn said(process: String, p: &Process) -> Result<Message> {
+    let payload = serde_json::to_vec(p).context(cbb_core::en!("the state does not encode"))?;
+    Ok(control::reply(Header { code: process, ..Default::default() }, payload))
+}

@@ -28,7 +28,7 @@ pub(super) fn fill(dir: &Path, me: usize, vault: &dyn Vault) -> Result<(), api::
         let kept = disk.write(name, true, &bytes);
         kept.map_err(|e| api::Error { code: "records/files".into(), details: e.to_string(), ..Default::default() })?;
     }
-    Ok(())
+    disk.stand()
 }
 
 /// The group CBB_TEST_GROUP asks for. A device that is in it already keeps

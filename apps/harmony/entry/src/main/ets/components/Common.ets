@@ -37,17 +37,17 @@ export struct BusyLine {
   }
 }
 
-// "Leaving the group…" with a spinner over the whole page while the phone
-// leaves: the old screen goes at once (AppModel.leavingNow).
+// What runs, as "Leaving the group…", with a spinner over the whole page: the
+// old screen goes at once (AppModel.covering).
 @ComponentV2
-export struct LeavingCover {
-  @Param shown: boolean = false;
+export struct Cover {
+  @Param text: string = '';
 
   build() {
-    if (this.shown) {
+    if (this.text.length > 0) {
       Column({ space: 12 }) {
         LoadingProgress().width(40).height(40).color($r('app.color.accent'))
-        Text($r('app.string.leaving_now')).fontSize(18).fontWeight(FontWeight.Medium).fontColor($r('app.color.text'))
+        Text(this.text).fontSize(18).fontWeight(FontWeight.Medium).fontColor($r('app.color.text'))
       }
       .width('100%')
       .height('100%')

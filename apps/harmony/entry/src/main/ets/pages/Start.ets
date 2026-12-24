@@ -8,6 +8,7 @@
 
 import { router } from '@kit.ArkUI';
 import { app } from '../model/AppModel';
+import { Member } from '../model/Member';
 import { BusyLine, EMPHASIZED_BUTTON, ErrorText, KeyGuardNote, NORMAL_BUTTON } from '../components/Common';
 
 // The tip's name under which Don't show again is kept.
@@ -16,6 +17,8 @@ const JOIN_NOTICE: string = 'join_notice';
 @Entry
 @ComponentV2
 struct Start {
+  // The model's member, a field so that the page sees its changes.
+  @Local member: Member = app.member;
   // The page the notice waits to open, '' while none is shown.
   @Local noticeFor: string = '';
   @Local hide: boolean = false;
@@ -69,11 +72,8 @@ struct Start {
   }
   async makeGroup(): Promise<void> {
     if (await app.makeGroup()) {
-      router.replaceUrl({ url: 'pages/Main' });
-      // A group of 0.6 shows its recovery sheet once.
-      if (app.recoveryText.length > 0) {
-        router.pushUrl({ url: 'pages/Recovery' });
-      }
+      // The group is made there, and the main page follows.
+      router.pushUrl({ url: 'pages/Recovery' });
     }
   }
 
@@ -96,6 +96,12 @@ struct Start {
       Column({ space: 16 }) {
         Text($r('app.string.start_title')).fontSize(34).fontWeight(FontWeight.Bold).fontColor($r('app.color.text'))
         Text($r('app.string.start_lead')).fontSize(17).fontColor($r('app.color.secondary'))
+        // Why the phone is here again.
+        if (this.member.over === 'removed') {
+          Text($r('app.string.start_removed')).fontSize(15).fontColor($r('app.color.secondary'))
+        } else if (this.member.over === 'group_closed') {
+          Text($r('app.string.start_group_closed')).fontSize(15).fontColor($r('app.color.secondary'))
+        }
         Blank().height(16)
         this.choice($r('app.string.start_new_group'), $r('app.string.start_new_group_note'), true, () => {
           this.makeGroup();
@@ -105,7 +111,7 @@ struct Start {
           this.notice()
         } else {
           this.choice($r('app.string.start_join'), $r('app.string.start_join_note'), false, () => {
-            this.join('pages/JoinWindow');
+            this.join('pages/Joining');
           })
           this.choice($r('app.string.start_invitation'), $r('app.string.start_invitation_note'), false, () => {
             this.join('pages/Invitation');

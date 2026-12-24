@@ -51,7 +51,7 @@ SOURCES += \
     src/join.cpp \
     src/member.cpp \
     src/membership.cpp \
-    src/pairing06.cpp \
+    src/joining.cpp \
     src/platform/osinfo.cpp \
     $$files(src/api/cbb/api/v1/*.pb.c) \
     third_party/nanopb/pb_common.c \
@@ -70,8 +70,9 @@ HEADERS += \
     src/join.h \
     src/member.h \
     src/membership.h \
-    src/pairing06.h \
+    src/joining.h \
     src/platform/keystore.h \
+    src/ownerseal.h \
     src/pinrule.h \
     src/platform/osinfo.h \
     src/platform/shell.h \
@@ -122,8 +123,7 @@ DISTFILES += \
     qml/pages/InvitationPage.qml \
     qml/pages/InvitePage.qml \
     qml/pages/NewGroupPage.qml \
-    qml/pages/WindowPage.qml \
-    qml/pages/JoinWindowPage.qml \
+    qml/pages/JoiningPage.qml \
     qml/pages/DevicePage.qml \
     qml/pages/DeviceCard.qml \
     qml/pages/GroupNotices.qml \

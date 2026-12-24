@@ -1,0 +1,513 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The processes `join` and `add_device` (docs/bus-joining.md): the new device
+//! and the host that lets it in, as their screens see them. What the two say to
+//! each other is the core's ([`cbb_core::bus::joining`]).
+//!
+//! A device that joins runs already, but it is in no group for anybody who asks
+//! until the core says that it has all it needs. Then its records stay
+//! ([`Begins::stand`]) and the same thread goes on as that of its group. A
+//! joining that ends before leaves nothing.
+
+use std::net::{IpAddr, SocketAddr};
+use std::sync::{Arc, Mutex};
+
+use cbb_api::v1::process_open::{AddDevice, Join, join::Code};
+use cbb_api::v1::process_state::{self as state, ShowCode, State};
+use cbb_api::v1::{self as api, event::Event as E};
+use cbb_core::bus::DeviceId;
+use cbb_core::bus::group::Came;
+use cbb_core::bus::joining::{CODE_S, Over, Step};
+use cbb_core::bus::member::{Event, Member};
+use cbb_core::names::device_ok;
+use zeroize::Zeroizing;
+
+use super::content::Shelf;
+use super::disk::{Begins, Disk};
+use super::lan::Lan;
+use super::process::{Doing, Process, random_id, unfit, unknown};
+use super::running::{Joins, Running};
+use super::{Cpb, Inner, args, bus_error, done, lock, show};
+use crate::Answer;
+use crate::error::{self, not_written};
+
+/// The longest a code of the host is good, in seconds.
+const MAX_CODE_S: u32 = 3600;
+
+/// What the host does with a new device.
+#[derive(Default)]
+pub(super) struct LetsIn {
+    /// The device that waits for the person, and its name.
+    asks: Option<(DeviceId, String)>,
+    /// It is in the group: it gets what it needs, also without a screen.
+    admitted: bool,
+}
+
+/// A device that joins.
+pub(super) struct New {
+    pub running: Arc<Running>,
+    /// Has its records stay.
+    begins: Begins,
+    shelf: Shelf,
+    early: Arc<Early>,
+}
+
+/// What happened in the group before the device stood in it, in order; None
+/// from then on.
+struct Early(Mutex<Option<Vec<Event>>>);
+
+fn failed(e: api::Error, retry: bool) -> State {
+    State::Failed(state::Failed { error: Some(e), retry })
+}
+
+fn late(seconds: u32) -> u64 {
+    show::wall_ms().saturating_add(u64::from(seconds).saturating_mul(1000))
+}
+
+fn no_network() -> api::Error {
+    let m = "This device is on no local network where others reach it. Connect it to the network of the other device.";
+    error::refused("join/no_network", m)
+}
+
+/// Why the digits of this new device are of no use, for its person.
+fn digits_error(over: Option<Over>) -> api::Error {
+    match over {
+        None => error::failed("join/digits_wrong", "Other digits were typed on the main device. Show new digits here."),
+        Some(Over::Late) => error::failed("join/digits_late", "These digits are over. Show new digits here."),
+        Some(_) => error::failed("join/digits_tried", "Wrong digits were typed too often. Show new digits here."),
+    }
+}
+
+impl Cpb {
+    /// What a process of `kind` in place of the process `id` does while it has
+    /// no code: `id` does the same. One that ended keeps no place: who
+    /// goes on after it begins anew.
+    pub(super) fn again(&self, id: &str, kind: &api::process_open::Kind) -> Result<Doing, api::Error> {
+        let doing = self.inner.processes.with(
+            |p| p.id == id,
+            |p| match (&p.doing, kind) {
+                (Doing::LetsIn(_), api::process_open::Kind::AddDevice(_)) => Some(Doing::LetsIn(LetsIn::default())),
+                (Doing::Joins(_), api::process_open::Kind::Join(_)) => Some(Doing::Joins(None)),
+                _ => None,
+            },
+        );
+        doing.flatten().ok_or_else(unknown)
+    }
+
+    /// The person may give another code: `e` says why this one began nothing.
+    pub(super) fn not_begun(&self, e: api::Error, doing: Doing) -> Answer {
+        let p = Process::new(random_id()?, failed(e, true), doing);
+        let opened = p.opened();
+        self.inner.processes.begin(p);
+        opened
+    }
+
+    /// This device, which is in no group, joins one.
+    pub(super) fn join(&self, j: Join) -> Answer {
+        let s = &self.inner;
+        let name = if j.name.is_empty() { s.setup.name.clone() } else { j.name };
+        if !device_ok(&name) {
+            return Err(error::refused("devices/name", "A device cannot have this name."));
+        }
+        let link = match j.code {
+            Some(Code::Qr(line)) => Some(Zeroizing::new(line)),
+            Some(Code::OwnCode(_)) => None,
+            Some(Code::Digits(_)) => {
+                let m = "Type the digits of the new device on the main device of the group.";
+                return Err(error::refused("join/host_digits", m));
+            }
+            Some(Code::Invite(_)) => return Err(not_written("invitations")),
+            None => return Err(args("Say how to join.")),
+        };
+        let _held = lock(&s.processes.making);
+        {
+            let _alone = s.processes.alone()?;
+            s.end_process();
+        }
+        if s.in_group() {
+            return Err(error::refused("group/already", "This device is already in a group."));
+        }
+        let home = s.place.home()?;
+        let disk = Disk::create(&home.dir, &*home.vault)?;
+        // Its steps may come before the answer to this call.
+        let first = match &link {
+            Some(_) => State::Connecting(state::Connecting::default()),
+            None => State::Starting(state::Starting {}),
+        };
+        let id = random_id()?;
+        s.processes.begin(Process::new(id.clone(), first, Doing::Joins(None)));
+        let begun = s.begin_joining(&id, disk, name, link).and_then(|()| s.open());
+        if let Err(e) = begun {
+            match s.processes.take(|p| p.id == id).map(|p| p.doing) {
+                Some(Doing::Joins(Some(new))) => s.stop_joining(new),
+                _ => s.leave_door(),
+            }
+            return Err(e);
+        }
+        s.processes.with_any(&id, |p| p.opened()).ok_or_else(unknown)?
+    }
+
+    /// The person has this new device show other digits.
+    pub(super) fn show_digits(&self, process: &str) -> Answer {
+        let s = &self.inner;
+        let _alone = s.processes.alone()?;
+        let find = |p: &Process| p.id == process;
+        let running = s.processes.with(find, |p| match (&p.doing, &p.state) {
+            (Doing::Joins(Some(new)), State::ShowCode(_)) => Ok(new.running.clone()),
+            _ => Err(unfit()),
+        });
+        let (me, id) = (s.clone(), process.to_owned());
+        let shown = running.ok_or_else(unknown)??.ask(move |m, now| {
+            let digits = m.show_digits(now)?;
+            me.shows(&id, |c| {
+                c.digits = digits.to_string();
+                (c.expires_ms, c.digits_error) = (late(CODE_S), None);
+            });
+            Ok(())
+        });
+        shown?.map_err(|e| bus_error(&e))?;
+        done()
+    }
+
+    /// This host lets a new device in.
+    pub(super) fn add_device(&self, a: AddDevice) -> Answer {
+        let s = &self.inner;
+        let _held = lock(&s.processes.making);
+        {
+            let _alone = s.processes.alone()?;
+            s.end_process();
+        }
+        let seconds = if a.expires_s == 0 { CODE_S } else { a.expires_s.min(MAX_CODE_S) };
+        let (link, digits) = (Zeroizing::new(a.joiner), Zeroizing::new(a.digits));
+        let own = link.is_empty() && digits.is_empty();
+        let addrs = if own { s.reached(&a.addrs)? } else { Vec::new() };
+        let (me, id) = (s.clone(), random_id()?);
+        // Begun on the thread of the group, so before the first step.
+        s.ask(move |m, now, _| {
+            let state = if own {
+                m.make_code(now, seconds, addrs).map(|line| {
+                    let (qr, modules) = (line.to_string(), me.place.qr_rows(&line));
+                    State::ShowCode(ShowCode { qr, modules, expires_ms: late(seconds), ..Default::default() })
+                })
+            } else {
+                let came = if link.is_empty() { Came::Digits(&digits) } else { Came::Link(&link) };
+                m.take_code(now, seconds, came).map(|()| State::Connecting(state::Connecting::default()))
+            };
+            let p = Process::new(id, state.map_err(|e| bus_error(&e))?, Doing::LetsIn(LetsIn::default()));
+            let opened = p.opened();
+            me.processes.begin(p);
+            opened
+        })?
+    }
+
+    /// The person decides about the device that asks.
+    pub(super) fn decide(&self, process: &str, version: u64, yes: bool) -> Answer {
+        let s = &self.inner;
+        let _alone = s.processes.alone()?;
+        let asks = s.processes.with(
+            |p| p.id == process,
+            |p| {
+                let (Doing::LetsIn(l), State::Confirm(_)) = (&p.doing, &p.state) else { return Err(unfit()) };
+                if p.version() != version {
+                    let m = "The question this answers has changed: answer the one shown now.";
+                    return Err(error::refused("process/stale", m));
+                }
+                l.asks.clone().ok_or_else(unfit)
+            },
+        );
+        let (device, name) = asks.ok_or_else(unknown)??;
+        if !yes {
+            s.ask(|m, now, _| m.stop_joining(now))?.map_err(|e| bus_error(&e))?;
+            s.end(process, State::Closed(state::Closed { reason: "refused".into() }));
+            return done();
+        }
+        let owner = s.opened()?.key;
+        let (me, id) = (s.clone(), process.to_owned());
+        s.ask(move |m, now, _| {
+            m.admit(now, Box::new(owner), device, &name).map_err(|e| bus_error(&e))?;
+            me.processes.with(
+                |p| p.id == id,
+                |p| {
+                    if let Doing::LetsIn(l) = &mut p.doing {
+                        (l.asks, l.admitted) = (None, true);
+                    }
+                    p.go(State::Connecting(state::Connecting { name, browse: None }));
+                },
+            );
+            done()
+        })?
+    }
+}
+
+impl Inner {
+    /// Where a new device reaches this one: where the app says, or the place.
+    fn reached(&self, addrs: &[String]) -> Result<Vec<SocketAddr>, api::Error> {
+        let lan = self.lan()?;
+        let ips = addrs.iter().filter_map(|a| a.parse::<IpAddr>().ok());
+        let port = lan.port();
+        let mut at: Vec<SocketAddr> = ips.filter_map(|ip| port.map(|p| SocketAddr::new(ip, p))).collect();
+        if at.is_empty() {
+            at = self.place.reached(&lan);
+        }
+        if at.is_empty() { Err(no_network()) } else { Ok(at) }
+    }
+
+    /// Runs the device that joins from `disk`, for the process `id`.
+    fn begin_joining(
+        self: &Arc<Self>,
+        id: &str,
+        disk: Disk,
+        name: String,
+        link: Option<Zeroizing<String>>,
+    ) -> Result<(), api::Error> {
+        let begins = disk.begins();
+        let start = self.place.start(disk)?;
+        let lan = start.lan.clone().ok_or_else(|| error::bug("engine/lan", "no way over the local network"))?;
+        *lock(&self.lan) = Some(lan.clone());
+        self.place.runs();
+        self.exchanges(true);
+        let addrs = if link.is_none() { self.place.reached(&lan) } else { Vec::new() };
+        if link.is_none() && addrs.is_empty() {
+            return Err(no_network());
+        }
+
+        let early = Arc::new(Early(Mutex::new(Some(Vec::new()))));
+        let (engine, of, kept) = (Arc::downgrade(self), id.to_owned(), early.clone());
+        let told = move |m: &Member<'_>, now: u64, e: Event| {
+            if let Some(inner) = engine.upgrade() {
+                inner.joins(m, now, e, &of, &kept);
+            }
+        };
+        let (engine, of, kept) = (Arc::downgrade(self), id.to_owned(), early.clone());
+        let broke = move |e: &api::Error| {
+            let Some(inner) = engine.upgrade() else { return };
+            if lock(&kept.0).is_none() {
+                return inner.broke(e);
+            }
+            (inner.setup.log)(&cbb_core::said!("the joining stopped: {}: {} ({})", e.code, e.message, e.details));
+            inner.settle(of.clone(), Some(e.clone()));
+        };
+        let shelf = Shelf::new(start.content.clone());
+        let joins = Joins { name, link, addrs };
+        let (told, broke) = (Box::new(told), Box::new(broke));
+        let begun = Running::begin(start, Some(joins), self.setup.about.clone(), shelf.clone(), told, broke);
+        let (running, shown) = begun?;
+        let mut new = Some(New { running: Arc::new(running), begins, shelf, early });
+        let modules = shown.as_ref().map(|c| self.place.qr_rows(&c.link)).unwrap_or_default();
+        self.processes.with_any(id, |p| {
+            p.doing = Doing::Joins(new.take());
+            // It may be further already.
+            if let (Some(c), State::Starting(_)) = (shown, &p.state) {
+                p.state = State::ShowCode(ShowCode {
+                    qr: c.link.to_string(),
+                    digits: c.digits.to_string(),
+                    modules,
+                    expires_ms: late(CODE_S),
+                    ..Default::default()
+                });
+            }
+        });
+        if let Some(new) = new {
+            // The engine closed meanwhile.
+            self.stop_joining(new);
+            return Err(error::closed());
+        }
+        Ok(())
+    }
+
+    /// Changes what this new device shows.
+    fn shows(&self, id: &str, f: impl FnOnce(&mut ShowCode)) {
+        self.processes.with(
+            |p| p.id == id,
+            |p| {
+                if let State::ShowCode(c) = &p.state {
+                    let mut c = c.clone();
+                    f(&mut c);
+                    p.go(State::ShowCode(c));
+                }
+            },
+        );
+    }
+
+    /// Something happened on a device that joins, or on one that joined. It runs
+    /// on the device's thread.
+    fn joins(self: &Arc<Self>, m: &Member<'_>, now: u64, e: Event, id: &str, early: &Early) {
+        let step = match e {
+            Event::Joining(step) => step,
+            // The person has no other word of it.
+            e @ Event::Problem(_) => return self.told(m, now, e),
+            e => {
+                let mut kept = lock(&early.0);
+                let Some(events) = &mut *kept else {
+                    drop(kept);
+                    return self.told(m, now, e);
+                };
+                return events.push(e);
+            }
+        };
+        let end = match step {
+            Step::Asks { .. } => return,
+            Step::Wrong => return self.shows(id, |c| c.digits_error = Some(digits_error(None))),
+            Step::Digits(over) => {
+                return self.shows(id, |c| {
+                    c.digits.clear();
+                    (c.expires_ms, c.digits_error) = (0, Some(digits_error(Some(over))));
+                });
+            }
+            Step::Waits => {
+                let waits = |p: &mut Process| p.go(State::SentToRoot(state::SentToRoot::default()));
+                self.processes.with(|p| p.id == id, waits);
+                return;
+            }
+            Step::In(_) => None,
+            Step::Refused => {
+                Some(error::refused("join/refused", "The person at the main device did not let this device in."))
+            }
+            Step::Over(_) => {
+                let m = "The main device is out of reach. Add this device once more.";
+                Some(error::failed("join/lost", m))
+            }
+        };
+        self.settle(id.to_owned(), end);
+    }
+
+    /// Ends the joining of this device: it is in the group, or it failed by
+    /// `error`. The device's thread cannot wait for its own end, so another one
+    /// does this.
+    fn settle(self: &Arc<Self>, id: String, error: Option<api::Error>) {
+        let (me, of) = (self.clone(), id.clone());
+        let settles = std::thread::Builder::new().name("cbb-joined".into());
+        if let Err(e) = settles.spawn(move || me.settled(&of, error)) {
+            (self.setup.log)(&cbb_core::said!("the joining does not end: {}", e));
+            self.end(&id, failed(error::bug("engine/thread", e.to_string()), false));
+        }
+    }
+
+    fn settled(self: &Arc<Self>, id: &str, error: Option<api::Error>) {
+        let _held = lock(&self.processes.making);
+        let erasing = lock(&self.erasing);
+        let new = self.processes.with_any(id, |p| match &mut p.doing {
+            Doing::Joins(new) => new.take(),
+            _ => None,
+        });
+        // The person closed it meanwhile, or the engine is closed.
+        let Some(new) = new.flatten() else { return };
+        if let Err(e) = error.map_or_else(|| new.begins.stand(), Err) {
+            self.stop_new(new);
+            drop(erasing);
+            (self.setup.log)(&cbb_core::said!("this device did not join: {}: {} ({})", e.code, e.message, e.details));
+            return self.end(id, failed(e, false));
+        }
+        let New { running, shelf, early, .. } = new;
+        *lock(&self.shelf) = Some(shelf);
+        *lock(&self.group) = Some(running.clone());
+        drop(erasing);
+        let me = self.clone();
+        let told = self.ask(move |m, now, _| {
+            // What comes from now on goes the usual way, after these.
+            let events = lock(&early.0).take();
+            events.into_iter().flatten().for_each(|e| me.told(m, now, e));
+        });
+        if told.is_err()
+            && let Some(e) = running.broken()
+        {
+            self.broke(&e);
+        }
+        self.greet();
+        // Err: the state of the process says it.
+        let _ = self.came_in(id, "this device joined a group");
+    }
+
+    /// Ends a joining that goes on.
+    pub(super) fn stop_joining(self: &Arc<Self>, new: New) {
+        let _erasing = lock(&self.erasing);
+        self.stop_new(new);
+    }
+
+    /// Stops the device that joins: its records go with it.
+    fn stop_new(&self, new: New) {
+        self.way(Lan::close);
+        new.running.stop();
+        drop(new);
+        self.leave_door();
+    }
+
+    /// Forgets what the place has for a joining that ended.
+    fn leave_door(&self) {
+        self.way(Lan::close);
+        // Why the last group was over is said still.
+        if let Err(e) = self.place.forget_group(self.place.over()) {
+            (self.setup.log)(&cbb_core::said!("what a joining left stays: {}: {}", e.code, e.details));
+        }
+        *lock(&self.lan) = None;
+        self.exchanges(false);
+    }
+
+    /// The host closes the door, unless the device is in the group: that one
+    /// gets what it needs.
+    pub(super) fn stop_letting_in(self: &Arc<Self>, l: &LetsIn) {
+        if l.admitted {
+            return;
+        }
+        // Err: the group stopped, and says why.
+        if let Ok(Err(e)) = self.ask(|m, now, _| m.stop_joining(now)) {
+            let e = bus_error(&e);
+            (self.setup.log)(&cbb_core::said!("the door stays open: {}: {} ({})", e.code, e.message, e.details));
+        }
+    }
+
+    /// The joining of another device got to `step`. It runs on the group's
+    /// thread.
+    pub(super) fn lets_in(&self, m: &Member<'_>, step: Step) {
+        let state = |l: &mut LetsIn, was: &State| match step {
+            Step::Asks { device, name } => {
+                l.asks = Some((device, name.clone()));
+                Some(State::Confirm(state::Confirm { name, ..Default::default() }))
+            }
+            // Any new device nearby may say so, and the right one ask later.
+            Step::Wrong if matches!(was, State::Connecting(_)) => {
+                let m = "These are not the digits of the new device. Show new digits on it, and type them here.";
+                Some(failed(error::failed("join/wrong_digits", m), true))
+            }
+            Step::Over(over) => {
+                let e = match over {
+                    Over::Late => error::failed("join/late", "No device joined in time. Add the device again."),
+                    Over::Unsaved => error::failed(
+                        "join/not_saved",
+                        "This device could not save the request of the new one. Check its disk, then add the device again.",
+                    ),
+                    Over::Tried => error::failed("join/tried", "The code was wrong too often. Add the device again."),
+                    Over::Lost => {
+                        let m =
+                            "The device is in the group, but it did not get all it needs. Remove it, and add it again.";
+                        error::failed("join/unfinished", m)
+                    }
+                };
+                Some(failed(e, false))
+            }
+            Step::In(id) => {
+                let names = self.names(m);
+                let (device, group) = (Some(names.device(id)), show::group(m, &names));
+                Some(State::Done(state::Done { device, group, ..Default::default() }))
+            }
+            Step::Wrong | Step::Waits | Step::Digits(_) | Step::Refused => None,
+        };
+        let ended = self.processes.with(
+            |p| matches!(p.doing, Doing::LetsIn(_)),
+            |p| {
+                let Doing::LetsIn(l) = &mut p.doing else { return None };
+                let next = state(l, &p.state)?;
+                p.go(next);
+                p.ended().then(|| p.shown())
+            },
+        );
+        ended.flatten().into_iter().for_each(|s| self.emit(E::Process(s)));
+    }
+
+    /// The group stopped by `e` or is closed, so it lets nobody in.
+    pub(super) fn lets_nobody_in(&self, e: &api::Error) {
+        let id = self.processes.with(|p| matches!(p.doing, Doing::LetsIn(_)), |p| p.id.clone());
+        id.into_iter().for_each(|id| self.end(&id, failed(e.clone(), false)));
+    }
+}

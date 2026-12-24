@@ -1267,16 +1267,6 @@ return typeUrlPrefix + "/cbb.api.v1.Standing";
 return Standing;
 })();
 
-v1.CommandStatus = (function() {
-const valuesById = {}, values = Object.create(valuesById);
-values[valuesById[0] = "COMMAND_STATUS_UNSPECIFIED"] = 0;
-values[valuesById[1] = "DONE"] = 1;
-values[valuesById[2] = "REFUSED_BY_TARGET"] = 2;
-values[valuesById[3] = "FAILED_TO_REACH"] = 3;
-values[valuesById[4] = "UNKNOWN"] = 4;
-return values;
-})();
-
 v1.Copy = (function() {
 
 function Copy(properties) {
@@ -3291,104 +3281,6 @@ return Relay;
 return CommandSend;
 })();
 
-v1.CommandSendResult = (function() {
-
-function CommandSendResult(properties) {
-if (properties)
-for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-if (properties[keys[i]] != null && keys[i] !== "__proto__")
-this[keys[i]] = properties[keys[i]];
-}
-
-CommandSendResult.prototype.device = null;
-CommandSendResult.prototype.status = 0;
-CommandSendResult.prototype.reason = "";
-CommandSendResult.prototype.why = "";
-
-CommandSendResult.create = function create(properties) {
-return new CommandSendResult(properties);
-};
-
-CommandSendResult.encode = function encode(message, writer, q) {
-if (!writer)
-writer = $Writer.create();
-if (q === undefined)
-q = 0;
-if (q > $util.recursionLimit)
-throw Error("max depth exceeded");
-if (message.device != null && Object.hasOwnProperty.call(message, "device"))
-$root.cbb.api.v1.DeviceRef.encode(message.device, writer.uint32(10).fork(), q + 1).ldelim();
-if (message.status != null && Object.hasOwnProperty.call(message, "status"))
-writer.uint32(16).int32(message.status);
-if (message.reason != null && Object.hasOwnProperty.call(message, "reason"))
-writer.uint32(26).string(message.reason);
-if (message.why != null && Object.hasOwnProperty.call(message, "why"))
-writer.uint32(34).string(message.why);
-return writer;
-};
-
-CommandSendResult.decode = function decode(reader, length, error, long) {
-if (!(reader instanceof $Reader))
-reader = $Reader.create(reader);
-if (long === undefined)
-long = 0;
-if (long > $Reader.recursionLimit)
-throw Error("maximum nesting depth exceeded");
-let end, message;
-if (length === undefined)
-end = reader.len;
-else {
-end = reader.pos + length;
-if (end > reader.len)
-throw RangeError("index out of range");
-length = reader.len;
-reader.len = end;
-}
-message = new $root.cbb.api.v1.CommandSendResult();
-while (reader.pos < end) {
-let tag = reader.uint32();
-if (tag === error)
-break;
-switch (tag >>> 3) {
-case 1: {
-message.device = $root.cbb.api.v1.DeviceRef.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 2: {
-message.status = reader.int32();
-break;
-}
-case 3: {
-message.reason = reader.string();
-break;
-}
-case 4: {
-message.why = reader.string();
-break;
-}
-default:
-reader.skipType(tag & 7, long);
-break;
-}
-}
-if (length !== undefined) {
-if (reader.pos !== end)
-throw RangeError("index out of range");
-reader.len = length;
-}
-return message;
-};
-
-CommandSendResult.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-if (typeUrlPrefix === undefined) {
-typeUrlPrefix = "type.googleapis.com";
-}
-return typeUrlPrefix + "/cbb.api.v1.CommandSendResult";
-};
-
-return CommandSendResult;
-})();
-
 v1.ActionInfo = (function() {
 
 function ActionInfo(properties) {
@@ -5201,7 +5093,6 @@ Device.prototype.key = 0;
 Device.prototype.self = false;
 Device.prototype.unlisted = false;
 Device.prototype.leaving = false;
-Device.prototype.offersAdmin = false;
 Device.prototype.throughHub = false;
 Device.prototype.rootless = false;
 Device.prototype.mayHub = false;
@@ -5265,8 +5156,6 @@ if (message.unlisted != null && Object.hasOwnProperty.call(message, "unlisted"))
 writer.uint32(152).bool(message.unlisted);
 if (message.leaving != null && Object.hasOwnProperty.call(message, "leaving"))
 writer.uint32(160).bool(message.leaving);
-if (message.offersAdmin != null && Object.hasOwnProperty.call(message, "offersAdmin"))
-writer.uint32(168).bool(message.offersAdmin);
 if (message.throughHub != null && Object.hasOwnProperty.call(message, "throughHub"))
 writer.uint32(176).bool(message.throughHub);
 if (message.rootless != null && Object.hasOwnProperty.call(message, "rootless"))
@@ -5395,10 +5284,6 @@ break;
 }
 case 20: {
 message.leaving = reader.bool();
-break;
-}
-case 21: {
-message.offersAdmin = reader.bool();
 break;
 }
 case 22: {
@@ -7137,7 +7022,6 @@ this[keys[i]] = properties[keys[i]];
 DevicesAddWatch.prototype.key = $util.newBuffer([]);
 DevicesAddWatch.prototype.name = "";
 DevicesAddWatch.prototype.os = "";
-DevicesAddWatch.prototype.watch = $util.newBuffer([]);
 DevicesAddWatch.prototype.member = $util.newBuffer([]);
 
 DevicesAddWatch.create = function create(properties) {
@@ -7157,8 +7041,6 @@ if (message.name != null && Object.hasOwnProperty.call(message, "name"))
 writer.uint32(18).string(message.name);
 if (message.os != null && Object.hasOwnProperty.call(message, "os"))
 writer.uint32(26).string(message.os);
-if (message.watch != null && Object.hasOwnProperty.call(message, "watch"))
-writer.uint32(34).bytes(message.watch);
 if (message.member != null && Object.hasOwnProperty.call(message, "member"))
 writer.uint32(42).bytes(message.member);
 return writer;
@@ -7197,10 +7079,6 @@ break;
 }
 case 3: {
 message.os = reader.string();
-break;
-}
-case 4: {
-message.watch = reader.bytes();
 break;
 }
 case 5: {
@@ -8695,8 +8573,6 @@ EngineConfig.prototype.os = "";
 EngineConfig.prototype.osVersion = "";
 EngineConfig.prototype.version = "";
 EngineConfig.prototype.errors = 0;
-EngineConfig.prototype.deviceKey = $util.newBuffer([]);
-EngineConfig.prototype.groupKey = $util.newBuffer([]);
 EngineConfig.prototype.host = $util.emptyArray;
 EngineConfig.prototype.peers = $util.emptyArray;
 EngineConfig.prototype.noMdns = false;
@@ -8727,10 +8603,6 @@ if (message.version != null && Object.hasOwnProperty.call(message, "version"))
 writer.uint32(42).string(message.version);
 if (message.errors != null && Object.hasOwnProperty.call(message, "errors"))
 writer.uint32(48).int32(message.errors);
-if (message.deviceKey != null && Object.hasOwnProperty.call(message, "deviceKey"))
-writer.uint32(58).bytes(message.deviceKey);
-if (message.groupKey != null && Object.hasOwnProperty.call(message, "groupKey"))
-writer.uint32(66).bytes(message.groupKey);
 if (message.host != null && message.host.length)
 for (let i = 0; i < message.host.length; ++i)
 writer.uint32(74).string(message.host[i]);
@@ -8793,14 +8665,6 @@ break;
 }
 case 6: {
 message.errors = reader.int32();
-break;
-}
-case 7: {
-message.deviceKey = reader.bytes();
-break;
-}
-case 8: {
-message.groupKey = reader.bytes();
 break;
 }
 case 9: {
@@ -9025,7 +8889,6 @@ Request.prototype.hostNewDeviceKey = null;
 Request.prototype.hostSignDigest = null;
 Request.prototype.hostQrRead = null;
 Request.prototype.hostCard = null;
-Request.prototype.hostGroupKey = null;
 Request.prototype.hostAttestEvidence = null;
 Request.prototype.hostAttestStatus = null;
 Request.prototype.hostAttestVerify = null;
@@ -9054,7 +8917,7 @@ Request.prototype.hostAdminRegisterKey = null;
 let $oneOfFields;
 
 Object.defineProperty(Request.prototype, "op", {
-get: $util.oneOfGetter($oneOfFields = ["engineHello", "engineStatus", "eventsSubscribe", "settingsGet", "settingsSet", "engineBug", "engineBugAnswer", "engineBugReport", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "clipOpened", "clipTook", "clipSync", "clipStanding", "devicesList", "devicesView", "devicesArrange", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupDismiss", "groupRootChangeSeen", "groupLeave", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "membersRemove", "membersRights", "membersSecrets", "membersCommands", "adminsMake", "adminsFreeze", "adminsThaw", "adminsResolve", "adminsTake", "commandSend", "actionsList", "actionsSet", "actionsRemove", "awayStatus", "awaySet", "awayRelays", "awayHubs", "awayServe", "networkHome", "processOpen", "processAnswer", "processNext", "processClose", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "computerHubAllow", "stateWatch", "stateGet", "intentCancel", "hostFound", "hostLost", "hostListen", "hostPause", "hostResume", "hostWait", "hostNear", "hostAbilities", "hostEntered", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostGroupKey", "hostAttestEvidence", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushSend", "hostPushRenewals", "hostPushOpen", "hostPushOpening", "hostBugOutbox", "hostBugSent", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseOffer", "hostReleaseHeld", "hostReleaseStore", "hostReleaseGet", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm", "hostAdminRegisterKey"]),
+get: $util.oneOfGetter($oneOfFields = ["engineHello", "engineStatus", "eventsSubscribe", "settingsGet", "settingsSet", "engineBug", "engineBugAnswer", "engineBugReport", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "clipOpened", "clipTook", "clipSync", "clipStanding", "devicesList", "devicesView", "devicesArrange", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupDismiss", "groupRootChangeSeen", "groupLeave", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "membersRemove", "membersRights", "membersSecrets", "membersCommands", "adminsMake", "adminsFreeze", "adminsThaw", "adminsResolve", "adminsTake", "commandSend", "actionsList", "actionsSet", "actionsRemove", "awayStatus", "awaySet", "awayRelays", "awayHubs", "awayServe", "networkHome", "processOpen", "processAnswer", "processNext", "processClose", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "computerHubAllow", "stateWatch", "stateGet", "intentCancel", "hostFound", "hostLost", "hostListen", "hostPause", "hostResume", "hostWait", "hostNear", "hostAbilities", "hostEntered", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostAttestEvidence", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushSend", "hostPushRenewals", "hostPushOpen", "hostPushOpening", "hostBugOutbox", "hostBugSent", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseOffer", "hostReleaseHeld", "hostReleaseStore", "hostReleaseGet", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm", "hostAdminRegisterKey"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -9223,8 +9086,6 @@ if (message.hostQrRead != null && Object.hasOwnProperty.call(message, "hostQrRea
 $root.cbb.api.v1.HostQrRead.encode(message.hostQrRead, writer.uint32(1698).fork(), q + 1).ldelim();
 if (message.hostCard != null && Object.hasOwnProperty.call(message, "hostCard"))
 $root.cbb.api.v1.HostCard.encode(message.hostCard, writer.uint32(1706).fork(), q + 1).ldelim();
-if (message.hostGroupKey != null && Object.hasOwnProperty.call(message, "hostGroupKey"))
-$root.cbb.api.v1.HostGroupKey.encode(message.hostGroupKey, writer.uint32(1714).fork(), q + 1).ldelim();
 if (message.hostAttestEvidence != null && Object.hasOwnProperty.call(message, "hostAttestEvidence"))
 $root.cbb.api.v1.HostAttestEvidence.encode(message.hostAttestEvidence, writer.uint32(1762).fork(), q + 1).ldelim();
 if (message.hostAttestStatus != null && Object.hasOwnProperty.call(message, "hostAttestStatus"))
@@ -9613,10 +9474,6 @@ case 213: {
 message.hostCard = $root.cbb.api.v1.HostCard.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
-case 214: {
-message.hostGroupKey = $root.cbb.api.v1.HostGroupKey.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
 case 220: {
 message.hostAttestEvidence = $root.cbb.api.v1.HostAttestEvidence.decode(reader, reader.uint32(), undefined, long + 1);
 break;
@@ -9844,7 +9701,6 @@ Response.prototype.adminsMake = null;
 Response.prototype.adminsFreeze = null;
 Response.prototype.adminsResolve = null;
 Response.prototype.adminsTake = null;
-Response.prototype.commandSend = null;
 Response.prototype.actionsList = null;
 Response.prototype.away = null;
 Response.prototype.awayRelays = null;
@@ -9883,7 +9739,7 @@ Response.prototype.hostAdminConfirm = null;
 let $oneOfFields;
 
 Object.defineProperty(Response.prototype, "result", {
-get: $util.oneOfGetter($oneOfFields = ["error", "done", "engineHello", "engineStatus", "settings", "engineBug", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "standing", "devicesList", "devicesView", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "groupLeave", "membersRemove", "membersRights", "adminsMake", "adminsFreeze", "adminsResolve", "adminsTake", "commandSend", "actionsList", "away", "awayRelays", "processOpen", "processState", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "computerHubAllow", "state", "hostListen", "hostWait", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushRenewals", "hostPushOpen", "hostPushOpening", "hostBugOutbox", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseHeld", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm"]),
+get: $util.oneOfGetter($oneOfFields = ["error", "done", "engineHello", "engineStatus", "settings", "engineBug", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "standing", "devicesList", "devicesView", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "groupLeave", "membersRemove", "membersRights", "adminsMake", "adminsFreeze", "adminsResolve", "adminsTake", "actionsList", "away", "awayRelays", "processOpen", "processState", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "computerHubAllow", "state", "hostListen", "hostWait", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushRenewals", "hostPushOpen", "hostPushOpening", "hostBugOutbox", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseHeld", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -9958,8 +9814,6 @@ if (message.adminsResolve != null && Object.hasOwnProperty.call(message, "admins
 $root.cbb.api.v1.AdminsResolveResult.encode(message.adminsResolve, writer.uint32(658).fork(), q + 1).ldelim();
 if (message.adminsTake != null && Object.hasOwnProperty.call(message, "adminsTake"))
 $root.cbb.api.v1.AdminsTakeResult.encode(message.adminsTake, writer.uint32(666).fork(), q + 1).ldelim();
-if (message.commandSend != null && Object.hasOwnProperty.call(message, "commandSend"))
-$root.cbb.api.v1.CommandSendResult.encode(message.commandSend, writer.uint32(722).fork(), q + 1).ldelim();
 if (message.actionsList != null && Object.hasOwnProperty.call(message, "actionsList"))
 $root.cbb.api.v1.ActionsListResult.encode(message.actionsList, writer.uint32(730).fork(), q + 1).ldelim();
 if (message.away != null && Object.hasOwnProperty.call(message, "away"))
@@ -10172,10 +10026,6 @@ break;
 }
 case 83: {
 message.adminsTake = $root.cbb.api.v1.AdminsTakeResult.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 90: {
-message.commandSend = $root.cbb.api.v1.CommandSendResult.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
 case 91: {
@@ -11622,8 +11472,8 @@ if (properties[keys[i]] != null && keys[i] !== "__proto__")
 this[keys[i]] = properties[keys[i]];
 }
 
-GroupLeave.prototype.waitMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
-GroupLeave.prototype.removeAll = false;
+GroupLeave.prototype.close = false;
+GroupLeave.prototype.withoutClosing = false;
 
 GroupLeave.create = function create(properties) {
 return new GroupLeave(properties);
@@ -11636,10 +11486,10 @@ if (q === undefined)
 q = 0;
 if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
-if (message.waitMs != null && Object.hasOwnProperty.call(message, "waitMs"))
-writer.uint32(8).uint64(message.waitMs);
-if (message.removeAll != null && Object.hasOwnProperty.call(message, "removeAll"))
-writer.uint32(16).bool(message.removeAll);
+if (message.close != null && Object.hasOwnProperty.call(message, "close"))
+writer.uint32(24).bool(message.close);
+if (message.withoutClosing != null && Object.hasOwnProperty.call(message, "withoutClosing"))
+writer.uint32(32).bool(message.withoutClosing);
 return writer;
 };
 
@@ -11666,12 +11516,12 @@ let tag = reader.uint32();
 if (tag === error)
 break;
 switch (tag >>> 3) {
-case 1: {
-message.waitMs = reader.uint64();
+case 3: {
+message.close = reader.bool();
 break;
 }
-case 2: {
-message.removeAll = reader.bool();
+case 4: {
+message.withoutClosing = reader.bool();
 break;
 }
 default:
@@ -11700,16 +11550,13 @@ return GroupLeave;
 v1.GroupLeaveResult = (function() {
 
 function GroupLeaveResult(properties) {
-this.removed = [];
-this.reached = [];
 if (properties)
 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
 if (properties[keys[i]] != null && keys[i] !== "__proto__")
 this[keys[i]] = properties[keys[i]];
 }
 
-GroupLeaveResult.prototype.removed = $util.emptyArray;
-GroupLeaveResult.prototype.reached = $util.emptyArray;
+GroupLeaveResult.prototype.closed = false;
 
 GroupLeaveResult.create = function create(properties) {
 return new GroupLeaveResult(properties);
@@ -11722,12 +11569,8 @@ if (q === undefined)
 q = 0;
 if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
-if (message.removed != null && message.removed.length)
-for (let i = 0; i < message.removed.length; ++i)
-writer.uint32(10).string(message.removed[i]);
-if (message.reached != null && message.reached.length)
-for (let i = 0; i < message.reached.length; ++i)
-writer.uint32(18).string(message.reached[i]);
+if (message.closed != null && Object.hasOwnProperty.call(message, "closed"))
+writer.uint32(24).bool(message.closed);
 return writer;
 };
 
@@ -11754,16 +11597,8 @@ let tag = reader.uint32();
 if (tag === error)
 break;
 switch (tag >>> 3) {
-case 1: {
-if (!(message.removed && message.removed.length))
-message.removed = [];
-message.removed.push(reader.string());
-break;
-}
-case 2: {
-if (!(message.reached && message.reached.length))
-message.reached = [];
-message.reached.push(reader.string());
+case 3: {
+message.closed = reader.bool();
 break;
 }
 default:
@@ -14596,90 +14431,6 @@ return typeUrlPrefix + "/cbb.api.v1.HostNewDeviceKeyResult";
 };
 
 return HostNewDeviceKeyResult;
-})();
-
-v1.HostGroupKey = (function() {
-
-function HostGroupKey(properties) {
-if (properties)
-for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-if (properties[keys[i]] != null && keys[i] !== "__proto__")
-this[keys[i]] = properties[keys[i]];
-}
-
-HostGroupKey.prototype.key = $util.newBuffer([]);
-HostGroupKey.prototype.offer = false;
-
-HostGroupKey.create = function create(properties) {
-return new HostGroupKey(properties);
-};
-
-HostGroupKey.encode = function encode(message, writer, q) {
-if (!writer)
-writer = $Writer.create();
-if (q === undefined)
-q = 0;
-if (q > $util.recursionLimit)
-throw Error("max depth exceeded");
-if (message.key != null && Object.hasOwnProperty.call(message, "key"))
-writer.uint32(10).bytes(message.key);
-if (message.offer != null && Object.hasOwnProperty.call(message, "offer"))
-writer.uint32(16).bool(message.offer);
-return writer;
-};
-
-HostGroupKey.decode = function decode(reader, length, error, long) {
-if (!(reader instanceof $Reader))
-reader = $Reader.create(reader);
-if (long === undefined)
-long = 0;
-if (long > $Reader.recursionLimit)
-throw Error("maximum nesting depth exceeded");
-let end, message;
-if (length === undefined)
-end = reader.len;
-else {
-end = reader.pos + length;
-if (end > reader.len)
-throw RangeError("index out of range");
-length = reader.len;
-reader.len = end;
-}
-message = new $root.cbb.api.v1.HostGroupKey();
-while (reader.pos < end) {
-let tag = reader.uint32();
-if (tag === error)
-break;
-switch (tag >>> 3) {
-case 1: {
-message.key = reader.bytes();
-break;
-}
-case 2: {
-message.offer = reader.bool();
-break;
-}
-default:
-reader.skipType(tag & 7, long);
-break;
-}
-}
-if (length !== undefined) {
-if (reader.pos !== end)
-throw RangeError("index out of range");
-reader.len = length;
-}
-return message;
-};
-
-HostGroupKey.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-if (typeUrlPrefix === undefined) {
-typeUrlPrefix = "type.googleapis.com";
-}
-return typeUrlPrefix + "/cbb.api.v1.HostGroupKey";
-};
-
-return HostGroupKey;
 })();
 
 v1.HostSignDigest = (function() {
@@ -19898,12 +19649,12 @@ ProcessOpen.prototype.invite = null;
 ProcessOpen.prototype.admitRequest = null;
 ProcessOpen.prototype.createGroup = null;
 ProcessOpen.prototype.changeRoot = null;
-ProcessOpen.prototype.watchSign = null;
+ProcessOpen.prototype.replaces = "";
 
 let $oneOfFields;
 
 Object.defineProperty(ProcessOpen.prototype, "kind", {
-get: $util.oneOfGetter($oneOfFields = ["addDevice", "join", "invite", "admitRequest", "createGroup", "changeRoot", "watchSign"]),
+get: $util.oneOfGetter($oneOfFields = ["addDevice", "join", "invite", "admitRequest", "createGroup", "changeRoot"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -19930,8 +19681,8 @@ if (message.createGroup != null && Object.hasOwnProperty.call(message, "createGr
 $root.cbb.api.v1.ProcessOpen.CreateGroup.encode(message.createGroup, writer.uint32(42).fork(), q + 1).ldelim();
 if (message.changeRoot != null && Object.hasOwnProperty.call(message, "changeRoot"))
 $root.cbb.api.v1.ProcessOpen.ChangeRoot.encode(message.changeRoot, writer.uint32(50).fork(), q + 1).ldelim();
-if (message.watchSign != null && Object.hasOwnProperty.call(message, "watchSign"))
-$root.cbb.api.v1.ProcessOpen.WatchSign.encode(message.watchSign, writer.uint32(58).fork(), q + 1).ldelim();
+if (message.replaces != null && Object.hasOwnProperty.call(message, "replaces"))
+writer.uint32(66).string(message.replaces);
 return writer;
 };
 
@@ -19982,8 +19733,8 @@ case 6: {
 message.changeRoot = $root.cbb.api.v1.ProcessOpen.ChangeRoot.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
-case 7: {
-message.watchSign = $root.cbb.api.v1.ProcessOpen.WatchSign.decode(reader, reader.uint32(), undefined, long + 1);
+case 8: {
+message.replaces = reader.string();
 break;
 }
 default:
@@ -20019,6 +19770,7 @@ this[keys[i]] = properties[keys[i]];
 AddDevice.prototype.expiresS = 0;
 AddDevice.prototype.addrs = $util.emptyArray;
 AddDevice.prototype.joiner = "";
+AddDevice.prototype.digits = "";
 
 AddDevice.create = function create(properties) {
 return new AddDevice(properties);
@@ -20038,6 +19790,8 @@ for (let i = 0; i < message.addrs.length; ++i)
 writer.uint32(18).string(message.addrs[i]);
 if (message.joiner != null && Object.hasOwnProperty.call(message, "joiner"))
 writer.uint32(34).string(message.joiner);
+if (message.digits != null && Object.hasOwnProperty.call(message, "digits"))
+writer.uint32(42).string(message.digits);
 return writer;
 };
 
@@ -20076,6 +19830,10 @@ break;
 }
 case 4: {
 message.joiner = reader.string();
+break;
+}
+case 5: {
+message.digits = reader.string();
 break;
 }
 default:
@@ -20596,146 +20354,6 @@ return typeUrlPrefix + "/cbb.api.v1.ProcessOpen.ChangeRoot";
 return ChangeRoot;
 })();
 
-ProcessOpen.WatchSign = (function() {
-
-function WatchSign(properties) {
-if (properties)
-for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-if (properties[keys[i]] != null && keys[i] !== "__proto__")
-this[keys[i]] = properties[keys[i]];
-}
-
-WatchSign.prototype.watch = $util.newBuffer([]);
-WatchSign.prototype.key = $util.newBuffer([]);
-WatchSign.prototype.adminsMake = null;
-WatchSign.prototype.adminsTake = null;
-WatchSign.prototype.adminsFreeze = null;
-WatchSign.prototype.adminsThaw = null;
-WatchSign.prototype.membersRemove = null;
-WatchSign.prototype.awayServe = null;
-WatchSign.prototype.commandSend = null;
-
-let $oneOfFields;
-
-Object.defineProperty(WatchSign.prototype, "op", {
-get: $util.oneOfGetter($oneOfFields = ["adminsMake", "adminsTake", "adminsFreeze", "adminsThaw", "membersRemove", "awayServe", "commandSend"]),
-set: $util.oneOfSetter($oneOfFields)
-});
-
-WatchSign.create = function create(properties) {
-return new WatchSign(properties);
-};
-
-WatchSign.encode = function encode(message, writer, q) {
-if (!writer)
-writer = $Writer.create();
-if (q === undefined)
-q = 0;
-if (q > $util.recursionLimit)
-throw Error("max depth exceeded");
-if (message.watch != null && Object.hasOwnProperty.call(message, "watch"))
-writer.uint32(10).bytes(message.watch);
-if (message.adminsMake != null && Object.hasOwnProperty.call(message, "adminsMake"))
-$root.cbb.api.v1.AdminsMake.encode(message.adminsMake, writer.uint32(18).fork(), q + 1).ldelim();
-if (message.adminsTake != null && Object.hasOwnProperty.call(message, "adminsTake"))
-$root.cbb.api.v1.AdminsTake.encode(message.adminsTake, writer.uint32(26).fork(), q + 1).ldelim();
-if (message.adminsFreeze != null && Object.hasOwnProperty.call(message, "adminsFreeze"))
-$root.cbb.api.v1.AdminsFreeze.encode(message.adminsFreeze, writer.uint32(34).fork(), q + 1).ldelim();
-if (message.adminsThaw != null && Object.hasOwnProperty.call(message, "adminsThaw"))
-$root.cbb.api.v1.AdminsThaw.encode(message.adminsThaw, writer.uint32(42).fork(), q + 1).ldelim();
-if (message.membersRemove != null && Object.hasOwnProperty.call(message, "membersRemove"))
-$root.cbb.api.v1.MembersRemove.encode(message.membersRemove, writer.uint32(50).fork(), q + 1).ldelim();
-if (message.awayServe != null && Object.hasOwnProperty.call(message, "awayServe"))
-$root.cbb.api.v1.AwayServe.encode(message.awayServe, writer.uint32(58).fork(), q + 1).ldelim();
-if (message.commandSend != null && Object.hasOwnProperty.call(message, "commandSend"))
-$root.cbb.api.v1.CommandSend.encode(message.commandSend, writer.uint32(66).fork(), q + 1).ldelim();
-if (message.key != null && Object.hasOwnProperty.call(message, "key"))
-writer.uint32(74).bytes(message.key);
-return writer;
-};
-
-WatchSign.decode = function decode(reader, length, error, long) {
-if (!(reader instanceof $Reader))
-reader = $Reader.create(reader);
-if (long === undefined)
-long = 0;
-if (long > $Reader.recursionLimit)
-throw Error("maximum nesting depth exceeded");
-let end, message;
-if (length === undefined)
-end = reader.len;
-else {
-end = reader.pos + length;
-if (end > reader.len)
-throw RangeError("index out of range");
-length = reader.len;
-reader.len = end;
-}
-message = new $root.cbb.api.v1.ProcessOpen.WatchSign();
-while (reader.pos < end) {
-let tag = reader.uint32();
-if (tag === error)
-break;
-switch (tag >>> 3) {
-case 1: {
-message.watch = reader.bytes();
-break;
-}
-case 9: {
-message.key = reader.bytes();
-break;
-}
-case 2: {
-message.adminsMake = $root.cbb.api.v1.AdminsMake.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 3: {
-message.adminsTake = $root.cbb.api.v1.AdminsTake.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 4: {
-message.adminsFreeze = $root.cbb.api.v1.AdminsFreeze.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 5: {
-message.adminsThaw = $root.cbb.api.v1.AdminsThaw.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 6: {
-message.membersRemove = $root.cbb.api.v1.MembersRemove.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 7: {
-message.awayServe = $root.cbb.api.v1.AwayServe.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 8: {
-message.commandSend = $root.cbb.api.v1.CommandSend.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-default:
-reader.skipType(tag & 7, long);
-break;
-}
-}
-if (length !== undefined) {
-if (reader.pos !== end)
-throw RangeError("index out of range");
-reader.len = length;
-}
-return message;
-};
-
-WatchSign.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-if (typeUrlPrefix === undefined) {
-typeUrlPrefix = "type.googleapis.com";
-}
-return typeUrlPrefix + "/cbb.api.v1.ProcessOpen.WatchSign";
-};
-
-return WatchSign;
-})();
-
 return ProcessOpen;
 })();
 
@@ -20985,14 +20603,14 @@ ProcessAnswer.prototype.sheet = null;
 ProcessAnswer.prototype.card = null;
 ProcessAnswer.prototype.skip = null;
 ProcessAnswer.prototype.leaveOut = null;
-ProcessAnswer.prototype.signature = null;
 ProcessAnswer.prototype.found = null;
+ProcessAnswer.prototype.digits = null;
 ProcessAnswer.prototype.version = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 
 let $oneOfFields;
 
 Object.defineProperty(ProcessAnswer.prototype, "answer", {
-get: $util.oneOfGetter($oneOfFields = ["confirm", "saved", "sheet", "card", "skip", "leaveOut", "signature", "found"]),
+get: $util.oneOfGetter($oneOfFields = ["confirm", "saved", "sheet", "card", "skip", "leaveOut", "found", "digits"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -21023,10 +20641,10 @@ if (message.leaveOut != null && Object.hasOwnProperty.call(message, "leaveOut"))
 $root.cbb.api.v1.ProcessAnswer.LeaveOut.encode(message.leaveOut, writer.uint32(58).fork(), q + 1).ldelim();
 if (message.version != null && Object.hasOwnProperty.call(message, "version"))
 writer.uint32(64).uint64(message.version);
-if (message.signature != null && Object.hasOwnProperty.call(message, "signature"))
-writer.uint32(74).bytes(message.signature);
 if (message.found != null && Object.hasOwnProperty.call(message, "found"))
 $root.cbb.api.v1.ProcessAnswer.Found.encode(message.found, writer.uint32(82).fork(), q + 1).ldelim();
+if (message.digits != null && Object.hasOwnProperty.call(message, "digits"))
+writer.uint32(88).bool(message.digits);
 return writer;
 };
 
@@ -21081,12 +20699,12 @@ case 7: {
 message.leaveOut = $root.cbb.api.v1.ProcessAnswer.LeaveOut.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
-case 9: {
-message.signature = reader.bytes();
-break;
-}
 case 10: {
 message.found = $root.cbb.api.v1.ProcessAnswer.Found.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 11: {
+message.digits = reader.bool();
 break;
 }
 case 8: {
@@ -21797,12 +21415,11 @@ ProcessState.prototype.preview = null;
 ProcessState.prototype.done = null;
 ProcessState.prototype.failed = null;
 ProcessState.prototype.closed = null;
-ProcessState.prototype.needSignature = null;
 
 let $oneOfFields;
 
 Object.defineProperty(ProcessState.prototype, "state", {
-get: $util.oneOfGetter($oneOfFields = ["starting", "showCode", "connecting", "confirm", "sentToRoot", "showFingerprint", "showRecovery", "needKey", "touchCard", "preview", "done", "failed", "closed", "needSignature"]),
+get: $util.oneOfGetter($oneOfFields = ["starting", "showCode", "connecting", "confirm", "sentToRoot", "showFingerprint", "showRecovery", "needKey", "touchCard", "preview", "done", "failed", "closed"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -21847,8 +21464,6 @@ if (message.failed != null && Object.hasOwnProperty.call(message, "failed"))
 $root.cbb.api.v1.ProcessState.Failed.encode(message.failed, writer.uint32(114).fork(), q + 1).ldelim();
 if (message.closed != null && Object.hasOwnProperty.call(message, "closed"))
 $root.cbb.api.v1.ProcessState.Closed.encode(message.closed, writer.uint32(122).fork(), q + 1).ldelim();
-if (message.needSignature != null && Object.hasOwnProperty.call(message, "needSignature"))
-$root.cbb.api.v1.ProcessState.NeedSignature.encode(message.needSignature, writer.uint32(130).fork(), q + 1).ldelim();
 return writer;
 };
 
@@ -21933,10 +21548,6 @@ break;
 }
 case 15: {
 message.closed = $root.cbb.api.v1.ProcessState.Closed.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 16: {
-message.needSignature = $root.cbb.api.v1.ProcessState.NeedSignature.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
 default:
@@ -22044,6 +21655,7 @@ ShowCode.prototype.invite = "";
 ShowCode.prototype.expiresMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 ShowCode.prototype.modules = $util.emptyArray;
 ShowCode.prototype.announce = null;
+ShowCode.prototype.digitsError = null;
 
 ShowCode.create = function create(properties) {
 return new ShowCode(properties);
@@ -22069,6 +21681,8 @@ for (let i = 0; i < message.modules.length; ++i)
 writer.uint32(42).string(message.modules[i]);
 if (message.announce != null && Object.hasOwnProperty.call(message, "announce"))
 $root.cbb.api.v1.ProcessState.ShowCode.Announce.encode(message.announce, writer.uint32(50).fork(), q + 1).ldelim();
+if (message.digitsError != null && Object.hasOwnProperty.call(message, "digitsError"))
+$root.cbb.api.v1.Error.encode(message.digitsError, writer.uint32(58).fork(), q + 1).ldelim();
 return writer;
 };
 
@@ -22119,6 +21733,10 @@ break;
 }
 case 6: {
 message.announce = $root.cbb.api.v1.ProcessState.ShowCode.Announce.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 7: {
+message.digitsError = $root.cbb.api.v1.Error.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
 default:
@@ -22814,90 +22432,6 @@ return typeUrlPrefix + "/cbb.api.v1.ProcessState.NeedKey";
 };
 
 return NeedKey;
-})();
-
-ProcessState.NeedSignature = (function() {
-
-function NeedSignature(properties) {
-if (properties)
-for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-if (properties[keys[i]] != null && keys[i] !== "__proto__")
-this[keys[i]] = properties[keys[i]];
-}
-
-NeedSignature.prototype.watch = $util.newBuffer([]);
-NeedSignature.prototype.message = $util.newBuffer([]);
-
-NeedSignature.create = function create(properties) {
-return new NeedSignature(properties);
-};
-
-NeedSignature.encode = function encode(message, writer, q) {
-if (!writer)
-writer = $Writer.create();
-if (q === undefined)
-q = 0;
-if (q > $util.recursionLimit)
-throw Error("max depth exceeded");
-if (message.watch != null && Object.hasOwnProperty.call(message, "watch"))
-writer.uint32(10).bytes(message.watch);
-if (message.message != null && Object.hasOwnProperty.call(message, "message"))
-writer.uint32(18).bytes(message.message);
-return writer;
-};
-
-NeedSignature.decode = function decode(reader, length, error, long) {
-if (!(reader instanceof $Reader))
-reader = $Reader.create(reader);
-if (long === undefined)
-long = 0;
-if (long > $Reader.recursionLimit)
-throw Error("maximum nesting depth exceeded");
-let end, message;
-if (length === undefined)
-end = reader.len;
-else {
-end = reader.pos + length;
-if (end > reader.len)
-throw RangeError("index out of range");
-length = reader.len;
-reader.len = end;
-}
-message = new $root.cbb.api.v1.ProcessState.NeedSignature();
-while (reader.pos < end) {
-let tag = reader.uint32();
-if (tag === error)
-break;
-switch (tag >>> 3) {
-case 1: {
-message.watch = reader.bytes();
-break;
-}
-case 2: {
-message.message = reader.bytes();
-break;
-}
-default:
-reader.skipType(tag & 7, long);
-break;
-}
-}
-if (length !== undefined) {
-if (reader.pos !== end)
-throw RangeError("index out of range");
-reader.len = length;
-}
-return message;
-};
-
-NeedSignature.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-if (typeUrlPrefix === undefined) {
-typeUrlPrefix = "type.googleapis.com";
-}
-return typeUrlPrefix + "/cbb.api.v1.ProcessState.NeedSignature";
-};
-
-return NeedSignature;
 })();
 
 ProcessState.TouchCard = (function() {

@@ -62,8 +62,8 @@ targets:
         # Lives in the menu bar only, as the tray app on Windows and Linux:
         # no Dock icon; the window opens from the menu.
         LSUIElement: true
-        # cbb:// links open in the app (MacModel.open): a pairing window's
-        # link joins by it, as when pasted in the join sheet.
+        # cbb:// links open in the app (MacModel.open): the code of
+        # a main device joins by it, as when pasted in the join sheet.
         CFBundleURLTypes:
           - CFBundleURLName: tools.cbb.mac.link
             CFBundleURLSchemes: [cbb]

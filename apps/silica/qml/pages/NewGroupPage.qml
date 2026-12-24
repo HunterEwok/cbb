@@ -5,11 +5,12 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // Making a group of the phone's own (docs/apps.md, "Screens", Start): the
-// phone becomes the group's root, its root key in the TEE, and adds the
+// phone becomes the group's root, its owner's keys behind the TEE, and adds the
 // computers and phones by their QR codes.
 Dialog {
     id: dialog
-    canAccept: !app.busy
+    // Keys in a file own no group (docs/bus-owner.md, "On a phone").
+    canAccept: !app.busy && app.keyLevel === "hardware"
 
     onAccepted: app.makeGroup()
 
@@ -32,7 +33,7 @@ Dialog {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
-                text: qsTr("This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.")
+                text: qsTr("This phone becomes the group's main device: it adds the other devices by their QR codes.")
             }
             Label {
                 textFormat: Text.PlainText
@@ -43,7 +44,7 @@ Dialog {
                 color: Theme.secondaryHighlightColor
                 text: app.keyLevel === "hardware"
                       ? qsTr("The main device's key is made in the phone's secure element and never leaves it.")
-                      : qsTr("The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.")
+                      : qsTr("This device keeps its keys in a file, so it cannot make a group.")
             }
             Label {
                 textFormat: Text.PlainText

@@ -71,6 +71,14 @@ pub fn not_admin() -> api::Error {
     refused("rights/not_admin", "Only the main device or an admin can do this.")
 }
 
+/// The code of [`closed`].
+pub const CLOSED: &str = "engine/closed";
+
+/// The engine is closed, and with it the group.
+pub fn closed() -> api::Error {
+    refused(CLOSED, "The engine stopped.")
+}
+
 /// The device is in no group.
 pub fn no_group() -> api::Error {
     refused("group/none", "This device is in no group.")
@@ -88,10 +96,21 @@ pub fn command_refused(word: &str, reason: &str) -> api::Error {
     }
 }
 
-/// The main device's leave without remove_all while the group has other
+/// A command that did not reach the target device, or that it did not take
+/// in time: another try may help.
+pub fn command_not_done(why: &str) -> api::Error {
+    failed("commands/not_done", "The device is not connected.").details(why.to_string())
+}
+
+/// The main device's leave without `close` while the group has other
 /// devices, which the details name, one per line (docs/api.md,
 /// "group.leave").
 pub fn root_leaves(others: &[String]) -> api::Error {
     refused("group/root_leaves", "The main device cannot leave while other devices are in the group.")
         .details(others.join("\n"))
+}
+
+/// A change of a group that is closed.
+pub fn group_closed() -> api::Error {
+    refused("group/closed", "The group is closed.")
 }

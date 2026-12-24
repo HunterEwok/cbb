@@ -31,6 +31,7 @@ pub(crate) mod group;
 mod media;
 mod network;
 mod orders;
+mod pairing;
 #[cfg(any(all(test, unix), feature = "testhooks"))]
 mod testgroup;
 #[cfg(all(test, unix))]
@@ -176,6 +177,8 @@ pub struct Config {
 struct Service {
     /// The engine on the bus, which `run` opens before the sockets.
     engine: OnceLock<cbb_engine::cpb::Cpb>,
+    /// The process that joins a device, which somebody follows (pairing.rs).
+    followed: pairing::Followed,
     /// What this computer's clipboard holds.
     clipboard: clipboard::Clipboard,
     /// The app API's subscribers and the app's state (api.rs).
@@ -208,12 +211,17 @@ struct Service {
     /// This device's name.
     name: String,
     /// Where the key of the group's records is: "tpm", "secure-enclave" or
-    /// "file"; unset in no group.
-    keys_in: OnceLock<String>,
+    /// "file"; empty in no group.
+    keys_in: Mutex<String>,
     /// The open port for the group's other devices, 0 without one.
     port: AtomicU32,
     /// The way over the local network; unset in no group.
-    lan: OnceLock<cbb_engine::cpb::lan::Lan>,
+    lan: Mutex<Option<cbb_engine::cpb::lan::Lan>>,
+    /// The thread that has this computer on the networks of its group.
+    network: Mutex<Option<std::thread::JoinHandle<()>>>,
+    /// The port for the others, whether to search for them, and addresses to
+    /// connect to besides (Config).
+    reach: network::Reach,
     /// The networks where this computer met its group.
     networks: Arc<crate::networks::Networks>,
     /// This computer as a hub of its group.
@@ -299,9 +307,8 @@ pub fn run(cfg: Config) -> Result<()> {
     let _ = std::fs::remove_dir_all(cfg.state_dir.join("tmp"));
     // What a write cut short by a crash or a power cut left behind.
     crate::files::sweep(&cfg.state_dir);
-    let mut network = None;
     if svc.in_group() {
-        network = svc.serve_network(cfg.port, cfg.mdns, &cfg.peers);
+        svc.serve_network();
     } else {
         svc.forget_networks();
         log("cbb: this device is in no group yet; run cbb new or cbb pair");
@@ -328,9 +335,7 @@ pub fn run(cfg: Config) -> Result<()> {
         std::thread::sleep(Duration::from_millis(100));
     }
     log("cbb: stopping");
-    if let Some(network) = network {
-        let _ = network.join();
-    }
+    svc.leave_network();
     cbb_engine::Engine::close(svc.engine());
     // The answers on their way reach their callers.
     std::thread::sleep(Duration::from_millis(200));
@@ -512,6 +517,7 @@ impl Service {
                 )
             },
             engine: OnceLock::new(),
+            followed: pairing::Followed::new(me.clone()),
             clipboard: clipboard::Clipboard::default(),
             watchers: Mutex::new(Vec::new()),
             api: api::Api::default(),
@@ -531,9 +537,11 @@ impl Service {
             state_dir: cfg.state_dir.clone(),
             log: log.clone(),
             helper: crate::helper::shared(),
-            keys_in: OnceLock::new(),
+            keys_in: Mutex::default(),
             port: AtomicU32::new(0),
-            lan: OnceLock::new(),
+            lan: Mutex::default(),
+            network: Mutex::default(),
+            reach: network::Reach { port: cfg.port, mdns: cfg.mdns, peers: cfg.peers.clone() },
             networks: Arc::new(crate::networks::Networks::open(
                 &cfg.state_dir,
                 Box::new(crate::networks::System),

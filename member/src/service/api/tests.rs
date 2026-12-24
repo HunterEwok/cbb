@@ -156,6 +156,53 @@ fn an_app_runs_on_the_service_socket() {
     assert!(matches!(r.result, Some(R::Error(e)) if e.code == "api/decode"));
 }
 
+/// On the control socket a process begins only once the person confirmed it,
+/// and an ID that no process has opens none. The admin socket needs nobody.
+#[test]
+fn a_process_begins_past_the_gate() {
+    use api::process_open::{AddDevice, CreateGroup, Join, Kind, join};
+    let (host, alone) = (World::with("api-open", HOST, &[ONE]), World::alone("api-open-alone"));
+    let add = AddDevice { digits: "55667788".into(), ..Default::default() };
+    let own = Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() };
+    let kinds =
+        [(&host, Kind::AddDevice(add)), (&alone, Kind::Join(own)), (&alone, Kind::CreateGroup(CreateGroup::default()))];
+    for (w, kind) in kinds {
+        let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
+        let open =
+            |replaces: &str| Op::ProcessOpen(api::ProcessOpen { kind: Some(kind.clone()), replaces: replaces.into() });
+        let e = app.error(open(""));
+        assert_eq!(e.code, "core/refused", "{kind:?}: {e:?}");
+        assert_eq!(app.error(open("another")).code, "process/unknown", "{kind:?}");
+        // A computer with no network joins nothing, which the engine says.
+        match admin.send(open("")).result.unwrap() {
+            R::ProcessOpen(p) => drop(admin.ok(Op::ProcessClose(api::ProcessClose { process: p.process }))),
+            R::Error(e) if matches!(kind, Kind::Join(_)) => assert_eq!(e.code, "join/no_network"),
+            r => panic!("{r:?}"),
+        }
+    }
+}
+
+/// On the control socket only who began a process goes on with it, and nobody
+/// once it ended.
+#[test]
+fn another_process_takes_the_place_of_one_that_goes_on() {
+    let w = World::with("api-replaces", HOST, &[ONE]);
+    let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
+    let open = |replaces: &str| {
+        let add = api::process_open::AddDevice { digits: "55667788".into(), ..Default::default() };
+        let kind = Some(api::process_open::Kind::AddDevice(add));
+        Op::ProcessOpen(api::ProcessOpen { kind, replaces: replaces.into() })
+    };
+    let next = |id: &str| Op::ProcessNext(api::ProcessNext { process: id.into(), ..Default::default() });
+    let R::ProcessOpen(p) = admin.ok(open("")) else { panic!() };
+    assert_eq!(app.error(open("another")).code, "process/unknown");
+    let R::ProcessOpen(q) = app.ok(open(&p.process)) else { panic!() };
+    assert_eq!(app.error(open(&p.process)).code, "process/unknown");
+    app.ok(Op::ProcessClose(api::ProcessClose { process: q.process.clone() }));
+    assert_eq!(app.error(open(&q.process)).code, "process/unknown");
+    assert_eq!(admin.error(next(&q.process)).code, "process/unknown");
+}
+
 /// A change of the group needs the person at the screen on the control
 /// socket: the gate refuses it before the engine hears of it; on the admin
 /// socket it goes to the engine. `host.admin.confirm` says how the person
@@ -166,8 +213,12 @@ fn a_change_of_the_group_passes_the_gate_first() {
     let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
     let remove = Op::MembersRemove(api::MembersRemove { device: w.id(ONE) });
     let e = app.error(remove.clone());
-    assert_eq!((e.kind, e.code == "bus/not_built"), (api::error::Kind::Refused as i32, false), "{e:?}");
-    assert_eq!(admin.error(remove.clone()).code, "bus/not_built");
+    assert_eq!(e.kind, api::error::Kind::Refused as i32, "{e:?}");
+    let has = |w: &World| w.svc.devices().unwrap().iter().any(|d| d.id == hex(&w.id(ONE)));
+    assert!(has(&w), "the gate let it through");
+    let R::MembersRemove(r) = admin.ok(remove.clone()) else { panic!() };
+    assert_eq!(r.device.unwrap().id, w.id(ONE));
+    assert!(!has(&w));
 
     let confirm = |app: &mut App, op: Option<Op>| {
         let request = api::Request { api: cbb_api::API, op, ..Default::default() }.encode_to_vec();
@@ -363,7 +414,7 @@ fn operations_run_as_the_json_tables_requests() {
     assert_eq!((h["name"].as_str(), h["device"].as_str().unwrap_or_default()), (Some("hub-off"), ""));
 
     use api::process_open::{self as po, Kind as Pk, join::Code};
-    let open = |k: Pk| Op::ProcessOpen(api::ProcessOpen { kind: Some(k) });
+    let open = |k: Pk| Op::ProcessOpen(api::ProcessOpen { kind: Some(k), ..Default::default() });
     let join = |code: Code, consent: bool| open(Pk::Join(po::Join { code: Some(code), name: "Desk".into(), consent }));
     // The gate asks whether this device may join; the code goes to the
     // engine alone.
@@ -382,7 +433,7 @@ fn operations_run_as_the_json_tables_requests() {
     let (h, _) = request(open(Pk::Invite(po::Invite::default())));
     assert!(h.get("kind").is_none(), "{h}");
     assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());
-    assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None })).code, "api/args");
+    assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None, ..Default::default() })).code, "api/args");
     // A new group: `new`, with no fields.
     let (h, _) = request(open(Pk::CreateGroup(Default::default())));
     assert_eq!(h["op"].as_str(), Some("new"));
@@ -446,8 +497,10 @@ fn group_and_computer_operations_run_as_their_requests() {
 
     let (op, h, _) = op_of(Op::GroupDismiss(api::GroupDismiss { id: "AAEC".into() }));
     assert_eq!((op.as_str(), h["value"].as_str()), ("dismiss", Some("AAEC")));
-    let (op, h, _) = op_of(Op::GroupLeave(api::GroupLeave { remove_all: true, ..Default::default() }));
-    assert_eq!((op.as_str(), h["force"].as_bool()), ("leave", Some(true)));
+    let (op, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: true, without_closing: false }));
+    assert_eq!((op.as_str(), h["close"].as_bool(), h["without_closing"].as_bool()), ("leave", Some(true), None));
+    let (_, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: false, without_closing: true }));
+    assert_eq!((h["close"].as_bool(), h["without_closing"].as_bool()), (None, Some(true)));
     let (_, h, _) = op_of(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: None, secret_ms: Some(30_000) }));
     assert_eq!(h["value"].as_str(), Some("- 30000ms"));
 

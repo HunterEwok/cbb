@@ -1745,7 +1745,7 @@
    {
     "lang": "kotlin",
     "file": "apps/android/app/src/test/kotlin/tools/cbb/SecureScreensTest.kt",
-    "name": "joiningByAWindowStaysOutOfScreenshots"
+    "name": "joiningByACodeStaysOutOfScreenshots"
    }
   ]
  },

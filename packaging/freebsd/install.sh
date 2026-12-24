@@ -263,4 +263,4 @@ case $appliance in
 opnsense) say "OPNsense: it shows under System > Diagnostics > Services, and its rules follow every filter reload." ;;
 pfsense) say "pfSense is not supported: an update of pfSense may remove CBB; run this installer again after one." ;;
 esac
-say "Next: open a pairing window on a device of the group, then run cbb pair -code as root here and type the six digits it shows."
+say "Next: run cbb pair as root here, then choose Add a device on the group's main device and scan the code or type the digits shown here."

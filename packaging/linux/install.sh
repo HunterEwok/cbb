@@ -36,7 +36,7 @@
 # what it does (keys in the TPM, the desktop's clipboard and keys,
 # Bluetooth); a device installed without it stays so on later runs and
 # updates. Without its helper, cbb, once running and in no group, starts
-# pairing at once and takes a pairing window's six digits
+# pairing at once and shows its code and digits
 # (packaging/pair.sh); --no-pair
 # (CBB_PAIR=no), for a scripted install, leaves that for later.
 # uninstall.sh removes it all again. --rootless installs cbb for
@@ -554,6 +554,6 @@ if [ "$helper" = no ]; then
 	# shellcheck source=packaging/pair.sh
 	. "$here/../pair.sh"
 	if ! pair_now "$cbb" cbb; then
-		say "Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows." "$run"
+		say "Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here." "$run"
 	fi
 fi

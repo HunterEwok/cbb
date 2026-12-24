@@ -7,10 +7,13 @@
 #[allow(dead_code, reason = "the tests of bus.rs use the rest of it")]
 mod group;
 
-use cbb_core::bus::member::Waiting;
+use cbb_core::bus::error::Error;
+use cbb_core::bus::member::{Event, Waiting};
+use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::Flying;
-use cpb::device::names::StopReason;
+use cpb::codec::MessageKind;
+use cpb::device::names::{RecordKind, Role, StopReason};
 use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO};
 
 const MINUTE: u64 = 60_000;
@@ -98,6 +101,66 @@ fn an_answer_that_is_not_signed_is_made_a_little_later() {
     reaches(&mut g, OUTSIDE, ONE);
 }
 
+/// A phone that refused an answer is unlocked for some seconds and locked
+/// again: these seconds are enough for the new session, and none begins
+/// while the key refuses.
+#[test]
+fn a_phone_unlocked_for_some_seconds_loses_nobody() {
+    let mut g = Group::with(&[HOST, TWO, OUTSIDE]);
+    *g.element.lock().unwrap() = Says::Locked;
+    g.start(ONE).unwrap();
+    g.pass(10_000);
+    let boots = g.member(OUTSIDE).standing().boots;
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(10_000);
+    *g.element.lock().unwrap() = Says::Locked;
+    g.pass(2 * MINUTE);
+    assert_eq!(g.member(OUTSIDE).standing().boots, boots + 1);
+    for d in [ONE, TWO] {
+        reaches(&mut g, d, OUTSIDE);
+        reaches(&mut g, OUTSIDE, d);
+    }
+
+    // The next answer it owes has to wait for a minute, and is unlocked too
+    // early for that.
+    g.start(ONE).unwrap();
+    g.pass(10_000);
+    let next = g.member(OUTSIDE).standing().boots;
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(1_000);
+    assert_eq!(g.member(OUTSIDE).standing().boots, next + 1, "the minute is over");
+    *g.element.lock().unwrap() = Says::Locked;
+    g.start(ONE).unwrap();
+    g.pass(10_000);
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(10_000);
+    *g.element.lock().unwrap() = Says::Locked;
+    g.pass(5 * MINUTE);
+    assert_eq!(g.member(OUTSIDE).standing().boots, next + 1);
+    reaches(&mut g, TWO, OUTSIDE);
+    reaches(&mut g, OUTSIDE, TWO);
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(1_000);
+    reaches(&mut g, ONE, OUTSIDE);
+}
+
+/// A locked phone has no session: it begins one in the seconds for which it
+/// is unlocked, whenever that is.
+#[test]
+fn a_phone_unlocked_for_some_seconds_begins_its_session() {
+    let mut g = Group::with(&[HOST, OUTSIDE]);
+    g.pass(HOUR - 5 * MINUTE);
+    *g.element.lock().unwrap() = Says::Locked;
+    g.pass(33 * MINUTE);
+    assert_ne!(g.member(OUTSIDE).waiting(), None);
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(5_000);
+    *g.element.lock().unwrap() = Says::Locked;
+    g.pass(20 * MINUTE);
+    reaches(&mut g, HOST, OUTSIDE);
+    reaches(&mut g, OUTSIDE, HOST);
+}
+
 /// The platform says nothing: that the key signs the answer to one more
 /// device says as much.
 #[test]
@@ -182,10 +245,9 @@ fn a_device_of_a_closed_group_begins_no_session_again() {
     *g.element.lock().unwrap() = Says::No;
     g.start(ONE).unwrap();
     g.pass(10_000);
-    *g.element.lock().unwrap() = Says::Again;
-    g.pass(1_000);
     let closure = g.closure();
     g.give(OUTSIDE, &closure);
+    *g.element.lock().unwrap() = Says::Again;
     g.pass(2 * MINUTE);
     assert_eq!(g.member(OUTSIDE).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)));
 }
@@ -449,4 +511,447 @@ fn an_old_word_that_comes_late_does_not_turn_the_exchange_off() {
     }
     g.settle();
     reaches(&mut g, HOST, ONE);
+}
+
+/// A device is removed, or its group is closed, and the one record of it is
+/// not written. The host says it once in a session only, so the device takes
+/// the same message again.
+#[test]
+fn a_device_learns_that_the_group_is_over_when_the_record_of_it_fails_once() {
+    for (device, over) in [(ONE, StopReason::Removed), (HOST, StopReason::GroupClosed)] {
+        let mut g = Group::with(&[HOST, ONE, TWO]);
+        if over == StopReason::Removed {
+            // The bus approves nothing before the first change of the key.
+            g.change_owner_key(1);
+            g.start(HOST).unwrap();
+            g.pass(MINUTE);
+            g.stop(HOST);
+            let id = g.ids[ONE];
+            g.owner(Change::Remove(id)).unwrap();
+            g.records[device].slip(0, 5);
+            g.start(HOST).unwrap();
+        } else {
+            let closure = g.closure();
+            g.records[device].slip(0, 5);
+            let e = g.close(&closure).unwrap_err();
+            assert!(matches!(&e, Error::Unfinished(e) if matches!(**e, Error::Record { .. })), "{e:?}");
+        }
+        g.pass(10_000);
+        assert!(!g.records[device].slips(), "{over:?}: a record failed");
+        assert_ne!(g.member(device).waiting(), Some(Waiting::Stopped(over)));
+        g.pass(MINUTE);
+        assert_eq!(g.member(device).waiting(), Some(Waiting::Stopped(over)), "{}", g.log(device));
+        if over == StopReason::GroupClosed {
+            assert_eq!(g.member(TWO).waiting(), Some(Waiting::Stopped(over)), "{}", g.log(TWO));
+        }
+    }
+}
+
+/// The disk of a device is full while the group changes and while the device
+/// is removed. The bus writes the change anew with every message of another
+/// device, which did not hear of the removal yet; the message that said the
+/// removal is taken again all the same.
+#[test]
+fn a_device_learns_that_it_was_removed_while_its_disk_was_full() {
+    let mut g = managed(&[ONE, TWO, OUTSIDE]);
+    g.records[ONE].fail(Some(28));
+    g.stop(HOST);
+    g.owner(Change::Sessions(86_400)).unwrap();
+    g.start(HOST).unwrap();
+    g.pass(1_000);
+    for d in [TWO, OUTSIDE] {
+        g.net.part(g.ids[HOST], g.ids[d], true);
+    }
+    g.remove(ONE).unwrap();
+    // The other devices do not know of it. They give this device the change before,
+    // which it cannot write either.
+    for _ in 0..25 {
+        g.pass(2_000);
+        g.start(TWO).unwrap();
+        g.start(OUTSIDE).unwrap();
+    }
+    assert_ne!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)));
+    g.records[ONE].fail(None);
+    g.pass(MINUTE);
+    assert_eq!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{}", g.log(ONE));
+}
+
+/// A removed device that did not hear of it is connected again: what is copied
+/// after the removal is not even tried with it.
+#[test]
+fn nothing_is_given_to_a_removed_device_that_does_not_know() {
+    let mut g = managed(&[ONE, TWO]);
+    g.net.hold();
+    g.remove(ONE).unwrap();
+    for n in 0..40 {
+        g.copy(HOST, &format!("text {n}"));
+        g.pass(1_000);
+        let removed = g.ids[ONE];
+        // The line of the host that says so is lost each time.
+        let told = |m: &Flying| m.to == removed && m.bytes.get(2) == Some(&MessageKind::HostLine.value());
+        g.net.take_held().iter().filter(|m| !told(m)).for_each(|m| g.net.deliver(m));
+    }
+    assert_ne!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)));
+    g.pass(1_000);
+    assert_ne!(g.shown(ONE).as_deref(), Some("text 39"));
+    assert_eq!(g.shown(TWO).as_deref(), Some("text 39"));
+    assert!(!g.log(HOST).contains("NO_PEER_SESSION"), "{}", g.log(HOST));
+}
+
+/// The host closes the group with the closure that was signed before: those
+/// that hear it are out of the group, one that was off when it is on again,
+/// and the host stays to tell it, also after a restart.
+#[test]
+fn the_host_closes_the_group() {
+    let closed = Some(Waiting::Stopped(StopReason::GroupClosed));
+    let mut g = managed(&[ONE]);
+    let (older, closure) = (g.closure(), g.closure_in(EPOCH + 1));
+    let now = g.now;
+    assert_eq!(g.member(ONE).close(now, &closure).unwrap_err().code(), "rights/not_root");
+    let kept = g.records[HOST].load().unwrap();
+    for wrong in [&older[..], &closure[..closure.len() - 1], &[]] {
+        assert_eq!(g.close(wrong).unwrap_err().code(), "bus/discarded");
+    }
+    assert_eq!(g.records[HOST].load().unwrap(), kept);
+    reaches(&mut g, HOST, ONE);
+
+    g.close(&closure).unwrap();
+    g.pass(1_000);
+    assert_eq!((g.member(HOST).waiting(), g.member(ONE).waiting()), (closed, closed));
+    assert_eq!(g.member(HOST).standing().role, Role::HostAfterClosure);
+    g.close(&closure).unwrap();
+    assert_eq!(g.remove(ONE).unwrap_err().code(), "group/closed");
+    g.start(HOST).unwrap();
+    g.start(TWO).unwrap();
+    g.pass(MINUTE);
+    assert_eq!((g.member(HOST).waiting(), g.member(TWO).waiting()), (closed, closed), "{}", g.log(TWO));
+}
+
+/// The power goes at the record of the closure: the group is closed or as it
+/// was, and the person closes it again.
+#[test]
+fn a_closure_cut_short_is_made_again() {
+    for kept in [false, true] {
+        let mut g = managed(&[ONE]);
+        let closure = g.closure_in(EPOCH + 1);
+        g.records[HOST].cut(0, kept, || {});
+        assert_eq!(g.close(&closure).unwrap_err().code(), "group/unfinished");
+        assert!(g.records[HOST].dark());
+        g.stop(HOST);
+        g.records[HOST].light();
+        g.start(HOST).unwrap();
+        g.pass(1_000);
+        let role = g.member(HOST).standing().role;
+        assert_eq!(role, if kept { Role::HostAfterClosure } else { Role::Host });
+        g.close(&closure).unwrap();
+        g.pass(MINUTE);
+        assert_eq!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)), "{}", g.log(ONE));
+    }
+}
+
+/// Any one record that is not written while the group changes leaves a
+/// device behind for minutes at most.
+#[test]
+fn a_change_of_the_group_survives_any_record_that_fails_once() {
+    for device in [HOST, ONE] {
+        for after in 0.. {
+            let mut g = Group::with(&[HOST, ONE, TWO]);
+            g.change_owner_key(1);
+            g.start(HOST).unwrap();
+            g.pass(MINUTE);
+            g.stop(HOST);
+            let id = g.ids[TWO];
+            g.owner(Change::Remove(id)).unwrap();
+            g.records[device].slip(after, 5);
+            if g.start(HOST).is_err() {
+                // It says so, and the next start goes on.
+                g.start(HOST).unwrap();
+            }
+            g.pass(3 * MINUTE);
+            if g.records[device].slips() {
+                assert!(after > 3, "the change writes records");
+                break;
+            }
+            assert_eq!(g.member(TWO).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "record {after}");
+            reaches(&mut g, HOST, ONE);
+            reaches(&mut g, ONE, HOST);
+        }
+    }
+}
+
+/// A device says that its group is over only once the record of it is read
+/// back from the disk, and once in each run: what it keeps of the group may
+/// go then. The host of a closed group never says it.
+#[test]
+fn the_group_is_over_once_the_record_of_it_is_read_back() {
+    let over = |g: &mut Group, d: usize| -> Vec<Event> {
+        let events = std::mem::take(&mut g.events[d]);
+        events.into_iter().filter(|e| matches!(e, Event::Over(_) | Event::Problem(_))).collect()
+    };
+    let closed = RecordName::Bus { kind: RecordKind::GroupClosure.value(), index: 0 };
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.records[TWO].lose(Some(closed));
+    let closure = g.closure();
+    g.give(HOST, &closure);
+    g.pass(10_000);
+    assert_eq!(over(&mut g, ONE), [Event::Over(StopReason::GroupClosed)]);
+    assert_eq!(over(&mut g, HOST), []);
+    let lost = Error::Record { name: closed, error: RecordError { code: 0, doing: "read back" } };
+    assert_eq!(over(&mut g, TWO), [Event::Problem(lost)]);
+    assert_eq!(g.member(TWO).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)));
+    // The record is there after all, as on a disk that answers again.
+    let there = g.records[ONE].load().unwrap().into_iter().find(|(n, _)| *n == closed).unwrap().1;
+    g.records[TWO].lose(None);
+    g.records[TWO].write(closed, false, &there).unwrap();
+    g.pass(2 * MINUTE);
+    assert_eq!(over(&mut g, TWO), [Event::Over(StopReason::GroupClosed)]);
+    assert_eq!(over(&mut g, ONE), [], "once");
+    // The power went before the device erased the group.
+    for d in [HOST, ONE] {
+        g.start(d).unwrap();
+        g.settle();
+    }
+    assert_eq!(over(&mut g, ONE), [Event::Over(StopReason::GroupClosed)]);
+    assert_eq!(over(&mut g, HOST), []);
+}
+
+/// The group with `devices` on, in an epoch whose key the test has.
+fn managed(devices: &[usize]) -> Group<'static> {
+    let mut g = Group::with(devices);
+    g.change_owner_key(1);
+    g.start(HOST).unwrap();
+    g.pass(MINUTE);
+    g
+}
+
+/// The host removes a device while all are connected: it knows at once, and
+/// the others go on.
+#[test]
+fn a_device_removed_while_it_is_connected_knows_at_once() {
+    let mut g = managed(&[HOST, ONE, TWO]);
+    g.remove(ONE).unwrap();
+    g.settle();
+    assert_eq!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{}", g.log(ONE));
+    assert!(!g.listed(ONE));
+    assert_eq!(g.remove(ONE).unwrap_err().code(), "devices/unknown", "twice");
+    reaches(&mut g, HOST, TWO);
+    reaches(&mut g, TWO, HOST);
+    g.start(HOST).unwrap();
+    g.pass(MINUTE);
+    assert!(!g.listed(ONE));
+    reaches(&mut g, HOST, TWO);
+}
+
+/// A device was lost, and the host started since: it is on the list of the
+/// host all the same, by its name, and the person removes it.
+#[test]
+fn a_lost_device_the_host_did_not_meet_is_listed_and_removed() {
+    let mut g = managed(&[HOST, ONE]);
+    let names = |g: &mut Group| {
+        let devices = g.member(HOST).devices();
+        devices.into_iter().map(|d| (d.peer.id, d.peer.name)).collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let met = names(&mut g);
+    g.stop(ONE);
+    g.start(HOST).unwrap();
+    g.pass(MINUTE);
+    assert_eq!(names(&mut g), met);
+    assert_eq!(met.len(), 3);
+    assert!(met.values().all(|name| !name.is_empty()), "{met:?}");
+    g.remove(ONE).unwrap();
+    assert!(!g.listed(ONE));
+    g.start(ONE).unwrap();
+    g.pass(MINUTE);
+    assert_eq!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{}", g.log(ONE));
+}
+
+/// Another device is removed while the notice for the first one is under way:
+/// the connection it comes over stays.
+#[test]
+fn two_devices_removed_in_a_row_both_know_at_once() {
+    for steps in 0..6 {
+        let mut g = managed(&[HOST, ONE, TWO]);
+        g.remove(ONE).unwrap();
+        let now = g.now;
+        for _ in 0..steps {
+            for d in [HOST, ONE] {
+                g.member(d).drive(now).unwrap();
+            }
+            g.net.connect_again();
+        }
+        g.remove(TWO).unwrap();
+        g.settle();
+        for d in [ONE, TWO] {
+            assert_eq!(g.member(d).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{steps}: {}", g.log(d));
+        }
+    }
+}
+
+/// The person confirms nothing: the group stays as it was, on the disk as
+/// well, and they may confirm it the next time.
+#[test]
+fn a_removal_the_owner_key_does_not_sign_changes_nothing() {
+    let mut g = managed(&[HOST, ONE]);
+    let (kept, refuses) = (g.records[HOST].load().unwrap(), g.hand(true));
+    assert_eq!(g.remove_by(refuses, ONE), Err(Error::Unsigned));
+    assert_eq!(g.records[HOST].load().unwrap(), kept);
+    g.settle();
+    assert!(g.listed(ONE));
+    reaches(&mut g, HOST, ONE);
+    g.remove(ONE).unwrap();
+    g.settle();
+    assert!(!g.listed(ONE));
+}
+
+/// The device key of the host refuses once, right after the removal: the
+/// certificate of the group is made later, and a device that starts gets it.
+#[test]
+fn a_certificate_the_host_did_not_sign_is_made_later() {
+    let certificate = |g: &Group| {
+        let name = RecordName::Bus { kind: RecordKind::GroupStateCertificate.value(), index: 0 };
+        g.records[HOST].clone().load().unwrap().into_iter().find(|(n, _)| *n == name).unwrap().1
+    };
+    let mut g = managed(&[HOST, ONE, TWO]);
+    g.hold_outside(HOST);
+    g.pass(MINUTE);
+    let before = certificate(&g);
+    *g.element.lock().unwrap() = Says::No;
+    g.remove(ONE).unwrap();
+    let now = g.now;
+    g.member(HOST).drive(now).unwrap();
+    *g.element.lock().unwrap() = Says::Yes;
+    g.settle();
+    assert!(certificate(&g) == before, "it was refused");
+    g.pass(2 * MINUTE);
+    assert!(certificate(&g) != before, "{}", g.log(HOST));
+    g.start(TWO).unwrap();
+    g.settle();
+    assert_eq!(g.member(TWO).waiting(), None, "{}", g.log(TWO));
+    reaches(&mut g, HOST, TWO);
+}
+
+/// Nobody but the host removes a device, and the host not itself.
+#[test]
+fn only_the_host_removes_a_device_and_another_one() {
+    let mut g = managed(&[HOST, ONE, TWO]);
+    assert_eq!(g.remove(HOST).unwrap_err().code(), "devices/unknown");
+    let (owner, now, two) = (Box::new(g.hand(false)), g.now, g.ids[TWO]);
+    assert_eq!(g.member(ONE).remove(now, owner, two).unwrap_err().code(), "rights/not_root");
+    assert!(g.listed(TWO));
+}
+
+/// One write of the host fails, each in turn. The answer says how far the
+/// removal is, and after the owner signed it is done a minute later, or at
+/// once when the person asks for it again.
+#[test]
+fn a_removal_goes_on_after_any_record_that_was_not_written() {
+    for again in [false, true] {
+        let mut said = Vec::new();
+        for after in 0.. {
+            let mut g = managed(&[HOST, ONE, TWO]);
+            g.records[HOST].slip(after, 28);
+            let answer = g.remove(ONE).map_err(|e| e.code());
+            if g.records[HOST].slips() {
+                break;
+            }
+            assert_eq!(g.listed(ONE), answer.is_err(), "{after}: {answer:?}");
+            let signed = answer != Err("bus/record".into());
+            if !signed {
+                g.pass(2 * MINUTE);
+                assert!(g.listed(ONE), "{after}: no record has what was signed");
+            }
+            if answer.is_err() && (again || !signed) {
+                g.remove(ONE).unwrap();
+                assert!(!g.listed(ONE), "{after}: {}", g.log(HOST));
+            }
+            g.pass(MINUTE + 1_000);
+            assert!(!g.listed(ONE), "{after}: {}", g.log(HOST));
+            assert_eq!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{after}");
+            reaches(&mut g, HOST, TWO);
+            reaches(&mut g, TWO, HOST);
+            // One that starts needs the certificate of the new group state.
+            g.start(TWO).unwrap();
+            g.pass(MINUTE);
+            assert_eq!(g.member(TWO).waiting(), None, "{after}: {}", g.log(HOST));
+            reaches(&mut g, TWO, HOST);
+            said.push(answer.map_or_else(|code| code, |()| "removed".into()));
+        }
+        said.dedup();
+        assert_eq!(said, ["bus/record", "group/unfinished", "removed"]);
+    }
+}
+
+/// The power of the host goes at each of its records: after its next start
+/// the device is in the group as before, or out of it for all.
+#[test]
+fn a_removal_is_whole_or_not_at_all_after_the_power_went() {
+    let mut ends = Vec::new();
+    for (after, kept) in (0..20).flat_map(|n| [(n, false), (n, true)]) {
+        let mut g = managed(&[HOST, ONE, TWO]);
+        g.records[HOST].cut(after, kept, || {});
+        let _ = g.remove(ONE);
+        if !g.records[HOST].dark() {
+            break;
+        }
+        g.stop(HOST);
+        g.records[HOST].light();
+        g.start(HOST).unwrap();
+        g.pass(2 * MINUTE);
+        let left = !g.listed(ONE);
+        let waiting = left.then_some(Waiting::Stopped(StopReason::Removed));
+        assert_eq!(g.member(ONE).waiting(), waiting, "{after}, {kept}: {}", g.log(ONE));
+        reaches(&mut g, HOST, TWO);
+        reaches(&mut g, TWO, HOST);
+        ends.push(left);
+    }
+    assert!(ends.is_sorted() && ends.first() == Some(&false) && ends.len() > 6, "{ends:?}");
+    assert_eq!(ends.iter().filter(|left| !**left).count(), 1, "only without the record of the approval: {ends:?}");
+}
+
+/// One message between the host and the removed device is lost, each in turn:
+/// without one of the three of the notice the device hears of it once both
+/// began a new session, and else at once or some seconds later.
+#[test]
+fn a_removed_device_learns_it_whatever_message_was_lost() {
+    let mut late = 0;
+    for lost in 0.. {
+        let mut g = managed(&[HOST, ONE, TWO]);
+        // Its session ends some time after the host's.
+        g.pass(10 * MINUTE);
+        g.start(ONE).unwrap();
+        g.pass(MINUTE);
+        g.net.hold();
+        g.remove(ONE).unwrap();
+        let (host, one, mut between) = (g.ids[HOST], g.ids[ONE], 0);
+        loop {
+            let now = g.now;
+            for d in [HOST, ONE, TWO] {
+                g.member(d).drive(now).unwrap();
+            }
+            let sent = g.net.take_held();
+            if sent.is_empty() && !g.net.connect_again() {
+                break;
+            }
+            for m in sent {
+                let of_both = [(host, one), (one, host)].contains(&(m.from, m.to));
+                if !of_both || between != lost {
+                    g.net.deliver(&m);
+                }
+                between += usize::from(of_both);
+            }
+        }
+        g.net.release(true);
+        let removed = Some(Waiting::Stopped(StopReason::Removed));
+        let at_once = g.member(ONE).waiting() == removed;
+        g.pass(MINUTE);
+        late += usize::from(g.member(ONE).waiting() != removed);
+        g.pass(2 * HOUR);
+        assert_eq!(g.member(ONE).waiting(), removed, "message {lost}: {}", g.log(ONE));
+        reaches(&mut g, HOST, TWO);
+        if between <= lost {
+            assert!(at_once, "nothing was lost");
+            break;
+        }
+    }
+    assert_eq!(late, 3);
 }

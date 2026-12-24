@@ -9,8 +9,8 @@ All notable changes to cbb are documented in this file. The format follows
 ### Added
 - The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md), D-160): the
   core's module `bus` exchanges texts between the devices of a ready group, and the engine of the
-  phones and of the computers' service runs on it. What CBB cannot do yet, creating a group and
-  joining among it, answers "CBB cannot do this yet." and names the function of the bus it needs. A group may have
+  phones and of the computers' service runs on it. What CBB cannot do yet, renaming a device among
+  it, answers "CBB cannot do this yet." and names the function of the bus it needs. A group may have
   65,535 devices, the limit of the bus.
 - A device keeps its group over a restart and a power cut ([docs/bus.md](docs/bus.md), "Records on a
   disk"): each record is a sealed file, its key under the computer's TPM or Secure Enclave or the
@@ -47,6 +47,8 @@ All notable changes to cbb are documented in this file. The format follows
 - On a network where a computer never met its group it looks for the other devices and connects to
   them, for example to a phone with the app on the screen, with nothing to press (D-63). It opens no
   port and announces nothing there, so two such computers do not meet until `cbb network`.
+- A device that was away for so long that it cannot follow the group any more says so, and what to do:
+  leave the group there, and add the device again.
 - New reasons why a device does not sync: the date or time of a device is wrong, an address somebody
   typed is of no device of the group, and this device has not met its group for two weeks or longer.
 - The exchange of a device turns off and on again, for good or for a while, and stays so over a
@@ -62,9 +64,34 @@ All notable changes to cbb are documented in this file. The format follows
   app offers no more than that (`paste` and `actions` in `Device.actions` and in the state's `can`).
 - A device leaves its group by itself: it tells the devices that are connected, which show it, and
   erases its keys and records ([docs/bus-group.md](docs/bus-group.md), "Leaving").
+- The main device removes a device from the group (`cbb remove` and **Remove** in the apps;
+  [docs/bus-group.md](docs/bus-group.md), "Removing a device"), also one that is off or lost: its list
+  has every device of the group, those it has not met since it started too. A connected device hears of it
+  at once and erases the group.
+- The main device closes the group (`cbb leave -close` and **Close the group** in the apps;
+  [docs/bus-group.md](docs/bus-group.md), "Closing the group"), after a question that names the other
+  devices. Each of them erases the group when it hears of it. The main device stays in the closed group to
+  tell those that were off, until its person leaves it there (D-163).
+- A main device whose key for closing the group is gone for good, for example because its phone's screen
+  lock was removed, leaves the group to the others (`cbb leave -without-closing` and a second question in
+  the apps; [docs/bus-group.md](docs/bus-group.md), "When the key for closing is gone"). The question says
+  that the others do not hear of it, and names the recovery key first.
 - A device that slept through more than 16 changes of the group's owner key waits instead of stopping
   for good ([docs/bus.md](docs/bus.md), "The end of a group and a new owner key"): its app says that the
   group stopped on it, and the log says why.
+- A computer and a phone make a group again ([docs/bus-owner.md](docs/bus-owner.md)): `cbb new`, the Mac
+  app, the window on Linux and Windows and the phones' apps show the recovery key once and make the group when it is kept, on paper
+  or on a YubiKey (`cbb new -yubikey`), or when the person goes on without it. A power cut
+  meanwhile leaves no half of a group, and after an error the key stays on the screen to try again. On a
+  phone the keys of the group open only after the face, the fingerprint, the passcode or, on Aurora OS,
+  the app's PIN; a phone that keeps its keys in a file makes no group. An Apple Watch does not approve
+  the changes of a group that its iPhone made yet. `cbb new` asks whether the key is kept; scripts say `-yes`.
+- A device joins the group again ([docs/bus-joining.md](docs/bus-joining.md)), in every app and with
+  `cbb pair`: the new device shows a QR code and eight digits, the main device scans the code or takes the
+  digits, or shows a code of its own for a new device with a camera, and the person there confirms the
+  device by its name. After wrong digits the new device shows other ones when its person asks for them. The two find each
+  other on the local network. Only the main device adds devices. An Apple Watch joins through its iPhone, and does not
+  add a device to a group that its iPhone made yet.
 - A simulation of a group ([docs/testing.md](docs/testing.md), "The simulation"): four devices on the
   real core and the real bus, whose network, clocks, disks and power fail in every way one number
   gives. The same number repeats the run.
@@ -109,9 +136,8 @@ All notable changes to cbb are documented in this file. The format follows
   the report as for its own.
 - The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the
   group, and the watch deletes its keys and shows **Join a group** again.
-- The Apple Watch joins and admits as any device without a camera: in no group it shows **Join a
-  group**, a code its own iPhone scans on **Add a device**; a watch that approves its iPhone's
-  actions shows **Add a device**, the code and six digits of a window its iPhone keeps open.
+- The Apple Watch joins as any device without a camera: in no group it shows **Join a group**, a code
+  its own iPhone scans on **Add a device**.
 - Joining at home, whoever has the camera scans: a computer (`cbb pair` alone, the Mac and tray
   apps) or an iPhone that joins shows its own code, a phone of the group scans it on **Add a
   device** and confirms the device's name, and the device joins; **Show digits** and a window's
@@ -142,13 +168,6 @@ All notable changes to cbb are documented in this file. The format follows
 - The member's way over VLESS can go through the app's own web instead of its TLS
   (`cbb_member_set_web`), for an Apple Watch, whose apps reach the internet only through
   URLSession: the same XHTTP requests, the site found by its name on the offer's port (D-146).
-- An Apple Watch approves on the wrist what its iPhone may do in the group, the main device's
-  actions too, while the iPhone is near, even locked in a pocket: the iPhone's root and admin keys
-  open by a password that the iPhone keeps behind Face ID and the watch keeps a copy of
-  (Settings, Apple Watch, **Approve with Apple Watch**) (D-145).
-- The root makes an Apple Watch an admin again after taking its rights back: the watch makes a
-  new key in its Secure Enclave when asked and keeps its place, so it no longer has to be added
-  again (D-144).
 - cbb.tools is watched from inside by Monit (`site/deploy/monit-cbb.conf`): load, memory, disk,
   failed or stopped services and timers, old status files, bursts of traffic, certificates and
   ports. Its alerts, and those of the `monitor` workflow, go to the maintainer's Telegram chat in
@@ -178,22 +197,9 @@ All notable changes to cbb are documented in this file. The format follows
   SLH-DSA half with a stand-in (never in a release), which makes a run about three times faster.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
-- A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
-  (iPhone, Android), and a member phone offers it on its own connection too, so that the main
-  device can make it an admin later without pairing again; after **Remove admin rights** the
-  phone makes a new key and offers it once its person allows it (iPhone, Android, HarmonyOS,
-  and Aurora with its PIN) (D-142).
 - Phones stop another device being a hub (**Stop being a hub**) on iPhone, Android, HarmonyOS
   and Aurora, which say when the group then has no hub.
-- A watch that is an admin of the group signs on the wrist: its phone hands it the whole record
-  or command, the watch reads it through the core before it signs (`describe_signed`), and the
-  phone sends it on (the API's process `watch_sign`, `cbb_member_manage_watch`). A watch joins
-  as an ordinary device and becomes an admin by **Make it an admin**, with a phone's rights; it
-  is never a hub.
-- Apple Watch: the main iPhone adds the watch in Settings (**Add Apple Watch**); an admin watch's
-  device cards offer **Make it a hub**, **Mute**, **Unmute**, **Freeze this admin** and **Remove
-  from the group**, which the watch checks with its own core and signs in its Secure Enclave; the
-  iPhone no longer acts for the watch with its own key.
+- Apple Watch: the main iPhone adds the watch in Settings (**Add Apple Watch**).
 - The core builds for watchOS (without the tunnel): `ffi/bind.sh watch` and `watch-sim`, from
   source with a pinned nightly Rust.
 - A debug build of an unsigned service on a Mac or Windows (`cargo build` without `--release`)
@@ -208,10 +214,6 @@ All notable changes to cbb are documented in this file. The format follows
 - The Mac and tray apps' Advanced settings have **Paste from other devices** with **Enter and
   line breaks**, and **Can be made a hub**: the group's admins may then make the computer a hub
   while sync away from home is off there (`cbb global hub allow`, `computer.hub_allow`).
-- The main device may leave its group while other devices remain: after a second question that
-  names them, it removes every other device, the devices connected then learn it at once and
-  stop syncing, and the others keep the group until each one leaves it (`cbb leave -force`, and
-  the same question in every app).
 - The Mac app names the project's own forwarder, cbb.tools, with a seal and a line on what it
   does with the traffic, in place of its address; another forwarder shows the address it was
   set with.
@@ -269,6 +271,9 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- Joining a group asks nothing about becoming an admin, and no face or finger for it.
+- On Aurora OS 5 the admin PIN is asked on the main device only. Seven wrong PINs lock it for good: the
+  phone cannot change the group any more, and can be a main device again only after CBB is reinstalled.
 - On a Mac set up with the `.pkg`, `cbb update` updates the app together with the service, by hand
   and by the daily timer, and the app opens itself anew. An app from Homebrew or built from source
   stays with its own tool.
@@ -400,7 +405,7 @@ All notable changes to cbb are documented in this file. The format follows
 - The guide for a lost or stolen device says that any admin removes, freezes and unfreezes another
   admin, and that a freeze, unlike a removal, can be undone (D-148).
 - Invitations and pairing windows no longer name a kind of device: every device joins as a plain
-  member and offers its admin key, and the main device makes it an admin later. **Admit it as an
+  member, and the main device makes it an admin later. **Admit it as an
   admin** in the apps, `cbb pair -admin` and `cbb invite -phone` are gone; `cbb invite` writes
   the file and prints the QR code for any device. Every admin can now do the same, whatever keeps
   its key: admit, remove and freeze devices and other admins, unfreeze and choose hubs; a watch
@@ -433,9 +438,10 @@ All notable changes to cbb are documented in this file. The format follows
   certificate from nginx's ACME module, as `cbb.tools`' other sites do, and answers the ACME
   challenge on port 80; the maintainers' guide gives the steps to set the receiver up from a
   release and where its reports lie.
-- A device that the group removed leaves the group by itself: it deletes the group's keys and
-  files and is ready to join again (a computer's service, and the iPhone, Android, Aurora and
-  HarmonyOS apps, which say so on their start screen).
+- A device that was removed, or whose group was closed, erases the group by itself
+  ([docs/bus-group.md](docs/bus-group.md#when-the-group-is-over)): the key first, then the rest, and
+  only once the record that says so is read back from its disk. The start screen and `cbb status` say
+  why, also after a restart, until the device is in a group again.
 - Records and commands are signed over their whole message through the key (a watch's key
   sees what it signs), and the core checks each signature an outside key gives before it
   uses it.
@@ -528,8 +534,8 @@ All notable changes to cbb are documented in this file. The format follows
   said an admin phone moves the group to itself are gone.
 - Push on the phones is off until the person turns on **Notify me when the app is closed**,
   whose note now says what the push services learn.
-- One confirmation lasts 30 seconds on the phones too: one Face ID on the iPhone, a new
-  Android admin key's Keystore window, and the Aurora admin PIN's login (D-137).
+- One confirmation lasts 30 seconds on the phones too: one Face ID on the iPhone, the
+  Keystore window of a new Android key, and the Aurora admin PIN's login (D-137).
 - On Windows the service opens the process at the other end of a control connection when it
   accepts it and holds it while the connection lives, and trusts it only while it runs.
 - On a Mac the service's own copy of `cbb` sits in `/Library/Application Support/cbb-bin`;
@@ -555,6 +561,9 @@ All notable changes to cbb are documented in this file. The format follows
   build whose Gradle cache is empty. Builds outside CI, F-Droid's too, use Maven Central as before.
 
 ### Removed
+- The engine inside a phone's app asks the app for no signature: `sign` of `cbb_host`, and
+  `device_key` and `group_key` of `EngineConfig` ([docs/api.md](docs/api.md), "The engine inside the
+  app"). The bus signs with the device's own key.
 - The phones' member and engine on the records of 0.6: the C functions `cbb_member_*`,
   `cbb_window_*`, `cbb_joiner_*`, `cbb_invite_*`, `cbb_group_new` and `cbb_piv`, the features of
   `ffi/`, the example `phone-on-linux`, the watch's requests for the tunnel, and the apps' screen
@@ -577,15 +586,39 @@ All notable changes to cbb are documented in this file. The format follows
   **Strict networks** and **Blind relay**, the hub's tunnel and forwarder on its card and in the
   texts, the renewal of the servers' credentials, and the reasons under **Why it does not sync**
   that nothing gives any more.
-- The admin key of a watch, on every kind of watch. An Apple Watch acts in the group with its
-  iPhone's rights, after its own passcode; the watches of Wear OS and HarmonyOS show the group.
+- The admin key, on phones, computers and watches. **Make it an admin** and **Remove admin rights** set
+  and take back a mark in the group's settings, which needs only the main device. An app deletes the
+  admin key that an earlier version made. An Apple Watch approves nothing for its iPhone yet.
+- The app API's `host.group_key`, `Device.offers_admin`, `DevicesAddWatch.watch` and the process
+  `watch_sign`, which served the admin key ([docs/api.md](docs/api.md)).
 
 ### Fixed
+- What another device did not do is always an error with a code, whatever the command and whenever it
+  goes. A refusal could come back as a success with a status when the app sent the command before it
+  was told of the device. A command to a device that is not connected says so in every app; the watch
+  said that the action was not approved.
+- A group that was made or joined right after another one was left or erased could be refused with "CBB
+  runs on this device already.", when CBB was starting another program at that moment.
+- Of two copies made within one second of each other, the later one stays on every device of a group on
+  the bus. When two devices met just then, the earlier one could win on one of them, and the two
+  showed different copies.
+- Devices of a group on the bus come to rest after two copies of one second are over. Now and then each
+  went on telling the others which of the two was last, many times a second.
+- A main device that started again finds each device that slept through a change of the group. It knew
+  only those that had the group's last secret or the one before.
+- Two devices on the bus that connected to each other at the same moment lost both connections now and
+  then and were back only 2 seconds later: each answered every message of the other end, and a device
+  that said much before it was proven was taken for a stranger.
 - What the simulation found in the exchange over the bus ([docs/testing.md](docs/testing.md)):
   - A device whose disk is full, or whose device key refuses to sign, when its session ends tries again
     after a minute, then more seldom, at least every ten minutes. It waited for a restart.
-  - Two devices hear each other again soon after the key of one of them, which refused to sign its
-    answer to the other, signs again. They waited for the next session.
+  - Two devices hear each other again as soon as the key of one of them, which refused to sign its
+    answer to the other, signs again, also when that phone is unlocked for some seconds only. They
+    waited for the next session.
+  - A device that could not write that it was removed, or that its group is closed, tries again a
+    minute later. It stayed in the group for up to a day.
+  - A device that hears of its removal while its disk is full keeps that word until there is room.
+    Messages of the others took its place.
   - A signature that the person confirms after its session ended does not stop the core.
   - A device that was removed, or whose group was closed, starts and says so. Its start failed.
   - The host of a closed group repeats that it is closed until each device has heard it.
@@ -641,11 +674,6 @@ All notable changes to cbb are documented in this file. The format follows
   with a port".
 - An admin iPhone adds its paired Apple Watch to the group, as the main device does; it said
   "only the main device" with no words of its own.
-- A main device that is a computer no longer offers **Make admin** for a watch that offered it no
-  admin key: it has no link to the watch to ask for one. The refusal reads "The device has not
-  offered an admin key yet" on the Mac and the iPhone, not "The service could not do it".
-- The iPhone looks for the watch as long as adding it when it hands the watch its password, and
-  sends it again when the link dropped the watch's answer.
 - A phone that a computer admitted is recorded with the key store it named: one with its keys in
   hardware no longer shows as keeping its keys in a file. A phone that joined so leaves and joins
   again to be recorded right.
@@ -699,17 +727,14 @@ All notable changes to cbb are documented in this file. The format follows
   pass, and the iPhone names why it could not add the watch or turn on **Approve with Apple Watch**.
 - On the iPhone, Android and the Mac a failed action's message leaves the screen once things stand
   otherwise, instead of staying after its cause went.
-- **Add Apple Watch** also turns on **Approve with Apple Watch**; the watch's row in Settings opens
-  its card; the phone checks that the watch answers before asking for Face ID and shows
-  **Waiting for the watch…**; Settings on the iPhone and the Mac shows the message of its own
-  changes. The watch asks for its passcode for each action it approves or signs (D-145).
+- The Apple Watch's row in Settings opens its card; the phone checks that the watch answers before
+  asking for Face ID and shows **Waiting for the watch…**; Settings on the iPhone and the Mac shows
+  the message of its own changes.
 - On the iPhone, iPad and Mac a tile's chips wrap and the tile grows with them, instead of
   running past its edge.
-- Leaving the group asks one question in every app: the group's main device names the devices
-  it removes in that question, where the Mac app's second question never showed. **Leaving the
-  group…** covers the window until it is done, instead of the old screen standing still. The Mac
-  and tray apps leave in Settings, as the phones do. `cbb leave` names every device the
-  service's leave removes.
+- Leaving the group asks one question in every app. **Leaving the group…** covers the window until
+  it is done, instead of the old screen standing still. The Mac and tray apps leave in Settings, as
+  the phones do.
 - A change asked of a device (hub, admin, freeze, name) shows **Waiting for … to confirm** on its
   card until the device answers, and cannot be sent twice meanwhile, in every app.
 - The Mac app, the tray, Aurora and HarmonyOS say an engine's or the service's error in their own
@@ -806,10 +831,8 @@ All notable changes to cbb are documented in this file. The format follows
 - An admin asking for a hub that only passes copies on, and a phone asked for a member port
   other than the home one, got "does not work in this build yet"; they now hear the rule (the
   main device alone does the first; a phone is never a hub).
-- After the main device took a computer's admin rights back, **Make it an admin** works again
-  without pairing it again: the computer makes a new admin key at once and offers it to the main
-  device (message `admin-offer`, t 31). **Make it a hub** works for that computer too: the main
-  device names it among the hubs first.
+- **Make it a hub** works for a computer whose admin rights the main device took back: the main device
+  names it among the hubs first.
 - An admin action the group's rules refuse now says so ("The group does not allow this now."),
   with the rule's words in the error details, instead of asking to pair the computer again.
 - The Aurora app shows again that the group removed this phone.

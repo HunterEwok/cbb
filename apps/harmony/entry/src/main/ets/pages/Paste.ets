@@ -6,7 +6,7 @@
 // Enter after it if asked; a secret leaves no trace there. The device takes
 // it only when its user turned remote paste on there. A picture or files
 // go to the group as a copy, which the device pastes as Ctrl+V would. The
-// admin key signs it after the face, fingerprint or PIN.
+// person confirms it with the face, fingerprint or PIN.
 
 import { common } from '@kit.AbilityKit';
 import { picker } from '@kit.CoreFileKit';

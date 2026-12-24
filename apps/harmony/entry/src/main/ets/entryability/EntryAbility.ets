@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // The app's ability: it sets up the settings, the errors' mode, the prompt
-// of the admin key and the model, opens Start or Home, and keeps the member
+// for the person and the model, opens Start or Home, and keeps the member
 // running in the background as a continuous task of the kind "multi-device connection", with the system's
 // notification; where the system refuses that, a little longer, so that a
 // copy on its way arrives. The widget, the app's shortcuts and its intents

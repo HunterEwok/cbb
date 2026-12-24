@@ -23,6 +23,7 @@ pub struct Header {
     pub kind: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub via: String,
+    /// In process: the version of the state that the asker has.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub seq: u64,
     #[serde(default, skip_serializing_if = "is_zero_i")]
@@ -121,7 +122,9 @@ pub struct Header {
     /// In rename, the device's new name.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub new_name: String,
-    /// In remote code: the code a TV shows.
+    /// In remote code: the code a TV shows. In recovery_key, and in the answer
+    /// to new: which group is being made. In process, and in the answers to
+    /// pair and join: which process it is.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub code: String,
     /// In away hub: the hub's addresses on the internet.
@@ -136,10 +139,17 @@ pub struct Header {
     /// In away relay: the relays' addresses; none for no relay.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub relays: Vec<String>,
-    /// In leave, on the group's root: remove every other device first
-    /// (D-83); in away hub-off: go on although it is the last hub.
+    /// In away hub-off: go on although it is the last hub.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub force: bool,
+    /// In leave, on the main device: close the group for every device. Its
+    /// answer has it when the group is closed and this device still in it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub close: bool,
+    /// In leave, on the main device whose system lost the keys of the group
+    /// owner: leave although the group goes on without it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub without_closing: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub forward_only: bool,
     /// In hubs: the table of main hubs, names or device IDs in order.
@@ -211,6 +221,8 @@ impl core::fmt::Debug for Header {
             .field("expires", &self.expires)
             .field("address", &self.address)
             .field("force", &self.force)
+            .field("close", &self.close)
+            .field("without_closing", &self.without_closing)
             .field("forward_only", &self.forward_only)
             .field("hubs", &self.hubs)
             .field("keys", &self.keys)
@@ -246,6 +258,34 @@ impl core::fmt::Display for EngineError {
 }
 
 impl core::error::Error for EngineError {}
+
+/// Where a process that joins a device stands: the payload of the answers to
+/// pair, join and process.
+#[derive(Serialize, Deserialize, Default, Clone)]
+#[serde(default)]
+pub struct Process {
+    pub version: u64,
+    /// show (a code), connecting, confirm (the person decides), asked (the
+    /// person at the main device does), failed (another try may do), done or
+    /// closed.
+    pub state: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub qr: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub digits: String,
+    /// When the code is over, in ms since 1970.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub expires_ms: u64,
+    /// The other device's name.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    /// Why the digits are of no use, or what failed.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub error: String,
+    /// The code of that error, by which a window says it in its own words.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub reason: String,
+}
 
 /// A part of a copy of images or files on the socket, as Go's
 /// control.Part: clipboard data of a type, or a file or folder at a path.
@@ -416,10 +456,6 @@ pub struct Status {
     /// empty when nothing stops (docs/protocol.md, section 10).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub stop: String,
-    /// The group's records revoke this device: it joins again only after
-    /// cbb leave.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub removed: bool,
     /// The records freeze this admin computer's admin key, as Go's.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub frozen: bool,
@@ -737,6 +773,8 @@ pub mod op {
     pub const KEY_LEVEL: &str = "key_level";
     pub const MAKE_ADMIN: &str = "make_admin";
     pub const TAKE_ADMIN: &str = "take_admin";
+    pub const RECOVERY_KEY: &str = "recovery_key";
+    pub const PROCESS: &str = "process";
 }
 
 /// Whether an operation changes the group or this device's place in it, so
@@ -788,6 +826,11 @@ pub fn is_admin(op: &str) -> bool {
             // A notice of the group hidden on this device, as a phone's
             // user hides it: the other devices still show theirs.
             | "dismiss"
+            // What the person did with the recovery key of a group being
+            // made: only who made it knows the code of it.
+            | op::RECOVERY_KEY
+            // The same about a device that joins, which who may do that began.
+            | op::PROCESS
     )
 }
 

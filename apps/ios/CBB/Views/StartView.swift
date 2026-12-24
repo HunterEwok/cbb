@@ -5,8 +5,8 @@ import UIKit
 
 /// No group yet: settings and the language at the top, the name, and the
 /// ways in: Create a group (this phone becomes its root and shows the
-/// recovery sheet; Home then offers Add a device), Join a group (the camera, or this phone's QR code and six digits),
-/// Join with an invitation (from afar: its QR code, file or text, accepted
+/// recovery sheet; Home then offers Add a device), Join a group (the
+/// camera, or this phone's QR code and eight digits), Join with an invitation (from afar: its QR code, file or text, accepted
 /// or declined first), and Restore a group with the recovery key, small
 /// (docs/apps.md, Start).
 struct StartView: View {
@@ -43,15 +43,15 @@ struct StartView: View {
         }
         .task { model.prepare() }
         .sheet(isPresented: $adding) { AddDeviceView() }
-        // A link opened in the app (AppModel.open): a joining device's code
-        // opens Add a device, a window's link the join screen.
+        // A link opened in the app (AppModel.open): the code of a device that
+        // joins opens Add a device, that of a main device the join screen.
         .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
-        .onChange(of: model.linkedWindow, initial: true) { _, w in if w != nil { join(.code) } }
+        .onChange(of: model.linkedMain, initial: true) { _, c in if c != nil { join(.code) } }
         .sheet(isPresented: $invited) { InvitationView() }
         .sheet(isPresented: $restoring) { RestoreGroupView() }
-        // The group just made: its recovery sheet, once; Home comes after.
-        .fullScreenCover(item: Binding(get: { adding ? nil : model.newSheet.map(NewSheet.init) }, set: { if $0 == nil { model.sheetKept() } })) { s in
-            RecoverySheetView(sheet: s.sheet, group: model.group.groupTag, made: Date()) { model.sheetKept() }
+        // The group being made: its recovery sheet, once; Home comes after.
+        .fullScreenCover(item: Binding(get: { adding ? nil : model.newSheet.map(NewSheet.init) }, set: { _ in })) { s in
+            RecoverySheetView(sheet: s.sheet, made: Date()) { kept in await model.sheetKept(kept) }
         }
         .sheet(item: $notice) { way in
             JoinNotice(go: { notice = nil; enter(way) }, cancel: { notice = nil })
@@ -92,6 +92,14 @@ struct StartView: View {
         }
     }
 
+    private func note(_ text: Text) -> some View {
+        text
+            .font(.footnote)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(palette.textDim)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private var content: some View {
         VStack(spacing: Tokens.spacingLarge) {
             HStack {
@@ -130,6 +138,12 @@ struct StartView: View {
             Text("One clipboard for this phone and your computers.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.textDim)
+            // Why the phone is here again.
+            switch model.over {
+            case "removed": note(Text("This device was removed from the group. It can join a group again."))
+            case "group_closed": note(Text("The group was closed. This device can join a group again."))
+            default: EmptyView()
+            }
             Spacer()
             Button { Task { await model.createGroup() } } label: {
                 if model.busy { ProgressView() } else { Text("Create a group") }
@@ -156,13 +170,8 @@ struct StartView: View {
             Button { restoring = true } label: { Text.hairSpaced(Text("Restore a group")) }
                 .buttonStyle(QuietButtonStyle())
                 .disabled(model.busy)
-            // Why the phone is here again, as when the group removed it.
             if let message = model.message {
-                Text(message)
-                    .font(.footnote)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(palette.textDim)
-                    .fixedSize(horizontal: false, vertical: true)
+                note(Text(message))
             }
         }
     }

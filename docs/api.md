@@ -66,10 +66,11 @@ the process. Its clock stands at `NOW_MS`.
 | `no_group` | A new device: it joins (by any code) or creates a group. |
 | `member` | A member of a group whose main device is a Mac, with a computer offline and a copy waiting. |
 | `root` | The main device, with an admin Mac and a computer offline. |
+| `root_key_lost` | The same, but the keys of the group owner are gone from it for good. |
 
-Its processes follow the states of the real ones: adding a device and inviting one show a code,
-connect, and wait for the person's `confirm`; joining connects, shows the fingerprint to compare and
-finishes; creating a group waits until the recovery sheet is `saved`; changing the main device waits
+Its processes follow the states of the real ones: adding a device shows a code or
+takes the digits `12345678` and waits for the person's `confirm`; joining by its own code shows it with those
+digits, waits for the main device and finishes; inviting shows a code, connects and waits for `confirm`; creating a group waits until the recovery sheet is `saved`; changing the main device waits
 for the recovery key and for the preview's answer. A step that does not wait moves on with
 `process.next`, or by itself every `step_ms` when that is not 0. Operations the fake does not have
 answer `engine/unavailable`.
@@ -89,10 +90,8 @@ answer `engine/unavailable`.
 Every answer goes back with `cbb_free`. The host (`cbb_host`) gives the engine its callbacks,
 each callable from any thread with its `ctx`, also briefly after `cbb_engine_close`:
 
-- `sign` signs a SHA-256 digest with ECDSA P-256 with the key whose public point it is given
-  (`EngineConfig.device_key` or `group_key`, or the key `host.group_key` named since: a new key
-  the app made to create a group or to become the main device); the keys stay in the platform's
-  key store, and the host asks the person first when the key needs it.
+- `owner` seals and opens the keys of the group owner with a key that serves only after the person
+  confirms ([On a phone](bus-owner.md#on-a-phone)).
 - `event` gets each encoded `Event`; `log` each log line.
 - `transmit` carries APDUs to a YubiKey (`recovery.card`).
 - `host.near` names the devices the app reaches now over a link of its own that wakes their
@@ -114,7 +113,7 @@ YubiKey, the camera and the bug reports.
   first unlock, the app passes an empty key: `cbb_engine_open` then gives `records/key`, and the app
   opens the engine again later.
 - `engine.hello` names core `cpb` and place `inapp`, with `qr.read`, what the host provides, and
-  `group.create` when the app gave a key for a group.
+  `group.create` when the app gave `owner` and its keys are not in a file.
 - The engine keeps its bug reports in `EngineConfig.dir` and hands their posts to the app
   ([Bug reports](#bug-reports)).
 
@@ -127,16 +126,20 @@ what this device can do.
 | Code | When |
 |---|---|
 | `group/none` | The operation is about a group, and this device is in none. |
-| `bus/not_built` | CBB cannot do it yet: creating a group, joining, admitting, removing, renaming, closing and moving the group. `details` names the function of the bus it will call. |
+| `bus/not_built` | CBB cannot do it yet: renaming and moving the group. `details` names the function of the bus it will call. |
+| `group/unfinished` | The owner's change of the group is signed, and a record of it is not written yet: the host goes on by itself. |
+| `group/root_leaves` | `group.leave` without `close` on the host while other devices are in the group: `details` names them, one a line. Also with `without_closing`, unless the engine finds the [key for closing gone](bus-group.md#when-the-key-for-closing-is-gone). |
+| `group/closed` | A change of a group that is [closed](bus-group.md#closing-the-group). |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
+| `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 
 Every app shows `bus/not_built` and `engine/not_written` as "CBB cannot do this yet." Both have the
 kind `REFUSED`, but no device refused anything.
 
-[On the bus](bus.md), "Not built", lists both. The way between the devices is [the local network](bus.md#over-the-local-network), where the engine
+[On the bus](bus.md#not-built) lists both. The way between the devices is [the local network](bus.md#over-the-local-network), where the engine
 [finds them](bus.md#finding-each-other) itself. An app says when it comes to the screen and leaves it
 (`host.resume`, `host.pause`); one that opens a group is not on the screen until it says so. A host
 with `EngineConfig.no_mdns`, such as the watch and the tests, names the places itself (`host.found`,
@@ -210,12 +213,11 @@ Its `paste` and `hub_allow` are the computer's remote paste and whether the grou
 make it a hub (`computer.paste_receive`, `computer.hub_allow`), which the app's Advanced settings
 show; `computer.hub_allow` without `on` reads it, and with it changes it after the user confirms.
 
-A device that refused a command answers `command.send` with `RefusedByTarget`, its `reason` and,
-where it gave one, `why`, a word of the message catalogue
-([errors](reference/errors.md#refused-commands)); the app shows the advice for the word and logs
-the reason. The service refuses a hub command the computer refused (`away.serve` with a device)
-with the error code `command/<word>`, its message the English advice and its details the reason;
-the phones' engine does the same.
+`command.send`, and `away.serve` with another device, answer `Done` once that device did it. Anything
+else is an error, whatever the command: `command/<word>` with a word of the message catalogue
+([errors](reference/errors.md#refused-commands)), `command/refused` when the device gave none, and
+`commands/not_done` when the command did not reach it. The app shows the advice for the word, naming
+the device; `details` is the device's own reason, for the log.
 
 ## Messages
 
@@ -261,23 +263,20 @@ refused with `process/stale`, so a late answer never admits the next device. The
 answer to the device's fingerprint as well, and on a computer `cbb invite` answers with the
 device's ID.
 
-A device in no group that joins by its own code (D-154) opens `join` with `own_code`: its
-`show_code` state carries the code (`cbb://joiner?...`) in `qr` with its modules. The device of
-the group that scanned it opens `add_device` with `joiner`, whose `show_code` has no digits and
-no QR code, only the announcement for a host that announces itself; the joiner then dials that
-window. On a host that browses itself (`EngineConfig.no_mdns`) the joiner's `show_code` names the
-window to look for in `announce.window`, and the app answers with `found` (the window's
-addresses and its `f`); otherwise the engine looks itself. The service shows a computer's own
-code the same way and opens no window for one: a computer has no camera to scan with.
+[Joining](bus-joining.md) has two processes. On the new device `join` with `own_code` shows its QR code and eight
+digits (`show_code`), and with `qr` it takes the code of the main device. On the main device `add_device`
+with `joiner` or `digits` looks for the new device (`connecting`), and with neither shows a code of its own.
+A new process may name the one that it takes the place of (`replaces`): the engine ends that one first.
+One that ended already is `process/unknown`, and the app then opens a process of its own.
+Then the main device is in `confirm` with the name of the device, and the new one in `sent_to_root`, until the person
+answers.
 
-A watch that is an admin signs an admin operation on the wrist through the process `watch_sign`
-on its phone (D-140): it names the watch, its key and the operation (`admins.make`,
-`admins.take`, `admins.freeze`, `admins.thaw`, `members.remove`, `away.serve` or
-`command.send`). The engine checks that the group's records name the key as the watch's admin
-key, then makes the record or command; the state `need_signature` gives the whole message, which
-the phone hands the watch, and the watch shows what it says before it signs. The answer `signature` carries the watch's DER signature, which the core checks; the
-process ends `done` with the operation, `failed` with its error, or `failed` after two minutes
-without a signature. A computer's service opens no such process.
+- **Wrong digits** put the main device in `failed` with `join/wrong_digits` and `retry`; the person types the
+  new ones in another process. The new device stays in `show_code` with `digits_error`, and the
+  answer `digits` shows other ones. Only a person's press may send that answer: a client never
+  sends it by itself ([why](bus-joining.md#wrong-digits)).
+- **A host that looks for devices itself** (`EngineConfig.no_mdns`) gives the engine the addresses for the
+  QR code in `addresses`, and calls `host.listen` before.
 
 ## The app's state
 

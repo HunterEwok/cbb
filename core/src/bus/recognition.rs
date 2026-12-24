@@ -255,6 +255,11 @@ impl Recognition {
         self.away.len()
     }
 
+    /// Whether a device of the group could know this one by its marks.
+    pub fn is_known(&self) -> bool {
+        self.current.is_some() || self.before.is_some() || self.own.is_some()
+    }
+
     /// The marks of this device at `place`.
     pub fn marks(&self, place: &Place, step: u64) -> Marks {
         let mark = |keys: &Option<Keys>| match keys {

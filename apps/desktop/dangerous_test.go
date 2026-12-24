@@ -72,7 +72,7 @@ func (w *window) dangerous(t *testing.T) {
 	defer w.page.call(t, "Emulation.setEmulatedMedia", map[string]any{"features": []map[string]string{}}, nil)
 
 	old := adminRun
-	adminRun = fakeDangerousRun
+	adminRun = w.fakeDangerousRun
 	defer func() { adminRun = old }()
 
 	var shots []dangerousShot
@@ -111,7 +111,7 @@ var dangerousScreens = []dangerousScreen{
 		},
 	},
 	{
-		id: "join-code", title: "Joining a group: this computer's code, or the digits of the group's pairing window",
+		id: "join-code", title: "Joining a group: this computer's code and digits, or the code of the main device",
 		setUp: func(w *window, lang string) {
 			openJoinNotice(w, lang)
 			w.eval(`$click('#join-notice button[value="ok"]')`, nil)
@@ -120,7 +120,6 @@ var dangerousScreens = []dangerousScreen{
 		tearDown: func(w *window) {
 			w.eval(`$click('#join-dialog button[value="cancel"]')`, nil)
 			w.wait(`!$q("#join-dialog").open`)
-			// The window's call to JoinOwnCode returns as cbb hangs up.
 			w.eval(`$settled()`, nil)
 			backInGroup(w)
 		},
@@ -158,6 +157,48 @@ var dangerousScreens = []dangerousScreen{
 			w.wait(`$q("#confirm").open`)
 		},
 		tearDown: closeConfirm,
+	},
+	{
+		id: "close-group", title: "Closing the group for every device",
+		setUp: func(w *window, _ string) {
+			w.wait(`$all("#devices .tile").length === 14`)
+			w.eval(`$click("#settings")`, nil)
+			w.wait(`$q("#settings-dialog").open && !$q("#leave-box").hidden`)
+			w.eval(`$click("#settings-leave")`, nil)
+			w.wait(`$q("#confirm").open`)
+		},
+		tearDown: closeConfirm,
+	},
+	{
+		id: "leave-behind", title: "The main device whose key for closing the group is gone: leaving the group to the others",
+		setUp: func(w *window, _ string) {
+			w.wait(`$all("#devices .tile").length === 14`)
+			w.eval(`$click("#settings")`, nil)
+			w.wait(`$q("#settings-dialog").open && !$q("#leave-box").hidden`)
+			w.eval(`$click("#settings-leave")`, nil)
+			w.wait(`$q("#confirm").open`)
+			w.eval(`$q("#confirm-text").textContent = ""; $click("#confirm-ok")`, nil)
+			w.wait(`$q("#confirm").open && $q("#confirm-text").textContent !== ""`)
+		},
+		tearDown: closeConfirm,
+	},
+	{
+		id: "leave-closed", title: "Leaving the closed group: those that were off learn it from nobody else",
+		setUp: func(w *window, lang string) {
+			w.svc.mu.Lock()
+			w.svc.status.Why = []control.WhyReason{{Code: "group_closed", Level: "stop"}}
+			w.svc.mu.Unlock()
+			w.openStill(lang)
+			w.wait(`$all("#alerts .buttons button").length === 1`)
+			w.eval(`$click("#alerts .buttons button")`, nil)
+			w.wait(`$q("#confirm").open`)
+		},
+		tearDown: func(w *window) {
+			closeConfirm(w)
+			w.svc.mu.Lock()
+			w.svc.status.Why = nil
+			w.svc.mu.Unlock()
+		},
 	},
 	{
 		id: "admin", title: "Making a computer an admin, whose key is a file",
@@ -256,18 +297,13 @@ func closeConfirm(w *window) {
 // fakeDangerousRun stands for cbb as the administrator: cbb pair -app and
 // cbb invite -app write what the real ones write and wait until the window
 // removes the file; anything else is cancelled, as a closed prompt.
-func fakeDangerousRun(args []string, _ string, _ bool) error {
+func (w *window) fakeDangerousRun(args []string, _ string, _ bool) error {
 	var file string
 	var line any
 	switch {
-	case len(args) == 3 && args[0] == "pair" && args[1] == "-app" && strings.HasPrefix(filepath.Base(args[2]), "cbb-own-"):
-		// This computer's own code, in no group (JoinOwnCode).
-		file = args[2]
-		line = appOwnCode{Code: "cbb://joiner?s=" + strings.Repeat("ab", 32) + "&fp=" + strings.Repeat("cd", 32) + "&n=desk"}
-	case len(args) >= 3 && args[0] == "pair" && args[1] == "-app":
-		file = args[2]
-		line = appWindow{Code: "123456", QR: "cbb://pair?addr=192.168.1.20:8764&fp=1111111111111111111111111111111111111111111111111111111111111111&i=22222222222222222222222222222222&c=123456",
-			Address: "192.168.1.20:8764", Expires: 300}
+	case len(args) == 3 && args[0] == "pair" && args[1] == "-app":
+		shows := pairingState{State: "show", QR: "cbb://joiner?" + strings.Repeat("Ab3", 40), Digits: "12345678", Expires: time.Now().Add(5 * time.Minute).UnixMilli()}
+		return os.WriteFile(args[2], []byte(w.svc.begins(shows)), 0o600)
 	case len(args) >= 4 && args[0] == "invite":
 		for i := range args[:len(args)-1] {
 			if args[i] == "-app" {
@@ -276,6 +312,8 @@ func fakeDangerousRun(args []string, _ string, _ bool) error {
 		}
 		line = appInvite{Invite: "cbb://join#pAFQq83vEjRWeJA", Expires: inviteSeconds,
 			Joining: &InviteJoining{Name: "Anna's laptop", OS: "Windows", Fingerprint: "3F9A 1C2E 88B0 D45E 7A19"}}
+	case len(args) > 1 && args[0] == "leave" && args[1] == "-close":
+		return errKeysGone
 	default:
 		return errCancelled
 	}
@@ -382,6 +420,8 @@ func section(b *strings.Builder, id, title string, shots []dangerousShot) {
 var phoneScreens = []struct{ id, title string }{
 	{"invite-fingerprint", "An invitation used: admit the device only if its fingerprint is the same"},
 	{"remove", "Removing a device"},
+	{"close-group", "Closing the group for every device"},
+	{"leave-closed", "Leaving the closed group: those that were off learn it from nobody else"},
 	{"recovery-choice", "Where to save the recovery key"},
 	{"recovery-sheet", "The recovery sheet, shown once"},
 	{"recovery-kept", "Closing the recovery sheet: did you keep it?"},

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a9d2bdacfe7e -->
+<!-- source: 119129a23d43 -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -182,7 +182,7 @@ docker compose -f compose.home.yaml up -d
 docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-`cbb pair` 会画出此设备的二维码；在 iPhone 上用**添加设备**扫描它。如果手机显示的是六位数字，请运行 `cbb pair -code` 并输入它们。
+`cbb pair` 会画出此设备的二维码并显示八位数字。在群组的主设备上选择**添加设备**，然后扫描二维码或输入这些数字。
 
 ## 防火墙
 
@@ -286,5 +286,5 @@ Connect Beyond Borders 需要传入的 **TCP 端口 8764**（或你自定义的�
 卸载会移除程序、后台服务、剪贴板代理、更新定时器、安装程序添加的防火墙规则，以及（在 macOS 上）通过 `.pkg` 安装的 `/Applications/CBB.app`。你设备的密钥和群组状态会保留在磁盘上，这样重新安装即可重新加入同一个群组。
 
 - **同时删除密钥和群组状态**：在 Unix 系统上加上 `--purge`，或在 Windows 上以管理员身份在 PowerShell 中运行 `uninstall.ps1 -Purge`。之后，请在管理员设备上将该设备从群组中移除（`sudo cbb remove NAME` 或在手机应用中操作）。
-- **退出群组但不卸载**：运行 `sudo cbb leave`（无 root 的 Linux 不加 `sudo`，Windows 上在管理员终端中运行 `cbb leave`）。这会删除设备的密钥和群组文件，同时保留 Connect Beyond Borders 已安装，使该设备可以再次加入群组。在主设备上，如果群组中还有其他设备，请加上 `-force`：它会先将它们全部移除。
+- **退出群组但不卸载**：运行 `sudo cbb leave`（无 root 的 Linux 不加 `sudo`，Windows 上在管理员终端中运行 `cbb leave`）。这会删除设备的密钥和群组文件，同时保留 Connect Beyond Borders 已安装，使该设备可以再次加入群组。在主设备上，如果群组中还有其他设备，请加上 `-close`：群组对它们都会结束。等它们都开过机后，请在主设备上再次运行 `cbb leave`：当时关机的设备要从它那里得知。
   群组中开着的设备会立即将它从列表中移除。

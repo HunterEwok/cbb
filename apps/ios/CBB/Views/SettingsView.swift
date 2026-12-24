@@ -377,7 +377,7 @@ extension SettingsView {
                 if model.group.keyHasPassword {
                     Text("Near this iPhone, your Apple Watch approves on your wrist what this iPhone may do in the group, even while this iPhone is locked. Turning it on asks for Face ID once.")
                 } else {
-                    Text("This iPhone's key was made before and opens only with Face ID. Your watch can approve once the key is made again.")
+                    Text("Your Apple Watch cannot approve this iPhone's actions yet: confirm them on the iPhone.")
                 }
             }
         }
@@ -572,7 +572,7 @@ struct WhyScreen: View {
     }
 
     /// What a reason's button does: sync on (WH1), Internet on, asked the
-    /// first time (WH2, HM8), leave the group (WH5).
+    /// first time (WH2, HM8), leaving the closed group (LV3).
     private func button(_ r: WhyReason) -> AnyView? {
         switch r.code {
         case "sync_off":
@@ -584,7 +584,7 @@ struct WhyScreen: View {
             AnyView(Button {
                 if consented { Task { await internetOn() } } else { askingAway = true }
             } label: { Text("Turn on Internet") })
-        case "removed":
+        case "group_closed":
             AnyView(LeaveButton())
         default:
             nil

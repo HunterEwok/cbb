@@ -39,9 +39,6 @@ PB_BIND(cbb_api_v1_HostNewDeviceKey, cbb_api_v1_HostNewDeviceKey, AUTO)
 PB_BIND(cbb_api_v1_HostNewDeviceKeyResult, cbb_api_v1_HostNewDeviceKeyResult, AUTO)
 
 
-PB_BIND(cbb_api_v1_HostGroupKey, cbb_api_v1_HostGroupKey, AUTO)
-
-
 PB_BIND(cbb_api_v1_HostSignDigest, cbb_api_v1_HostSignDigest, AUTO)
 
 

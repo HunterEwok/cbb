@@ -76,7 +76,7 @@ func runAdmin(args []string, input string, details bool) error {
 		return nil
 	}
 	printed, _ := os.ReadFile(outPath)
-	return cbbFailed(string(printed), fmt.Sprintf("cbb exited with %d", code))
+	return cbbExit(int(code), string(printed), fmt.Sprintf("cbb exited with %d", code))
 }
 
 // psScript is the PowerShell that runs cbb: every argument a single-quoted

@@ -30,7 +30,7 @@ func fileKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}
 	root, m := ds[0], ds[1]
 	r.Case(p+"new-warns", func() error {
-		return succeeds(ctx, root, "cbb new", "", "Its root key is a file here: guard this computer")
+		return succeeds(ctx, root, "cbb new -yes", "", "Its root key is a file here: guard this computer")
 	})
 	r.Case(p+"join", func() error {
 		_, err := pairOne(ctx, root, m)

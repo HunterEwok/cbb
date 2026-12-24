@@ -29,8 +29,8 @@ import kotlin.Suppress
 import okio.ByteString
 
 /**
- * admins.make (core 0.6, the main device): make a device an admin with
- * the admin key it offered when it paired.
+ * admins.make (the main device): make a device an admin, a mark in the
+ * group's settings that needs no key (docs/bus-group.md).
  */
 public class AdminsMake(
   /**

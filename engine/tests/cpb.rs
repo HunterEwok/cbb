@@ -18,32 +18,69 @@ use std::time::{Duration, Instant};
 use cbb_api::v1::{self as api, engine_hello_result::Role, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::command::{Order, Outcome, Set, Switch};
-use cbb_core::bus::member::About;
-use cbb_core::bus::member::Event;
+use cbb_core::bus::member::{About, Event, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::message::Carries;
+use cbb_core::bus::node::{Signer as _, StopReason};
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 use cbb_core::mailbox::address::Address as Where;
 use cbb_engine::cpb::content::Shelf;
-use cbb_engine::cpb::{Command, Commander, Cpb, Door, Place, Setup, Start};
+use cbb_engine::cpb::disk::{Over, Unopened, Vault, Wrapped};
+use cbb_engine::cpb::owner::Safe;
+use cbb_engine::cpb::{Command, Commander, Cpb, Door, Home, Place, Setup, Start};
 use cbb_engine::error::Details;
-use cbb_engine::state::{Stateful, Timing};
-use cbb_engine::{API, Answer, Dispatcher, error};
-use group::{Group, HOST, ONE, TWO};
+use cbb_engine::state::{Keeper, Stateful, Timing};
+use cbb_engine::{API, Answer, Dispatcher, Engine, error};
+use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Owner, TWO};
+use zeroize::Zeroizing;
 
 /// How long a test waits for what it expects at most.
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// The program around the engine: it keeps the arrangement, answers one
 /// operation of its own, and carries out the quick action `lock` and pastes.
-/// The third says how forgetting the group ends, the last is its hub.
+/// The third says how forgetting the group ends, the fourth is its hub, the
+/// fifth why the last group is over, the last what keeps the owner's keys.
 #[derive(Clone, Default)]
 struct Around(
     Arc<Mutex<Option<Vec<u8>>>>,
     Arc<Mutex<Vec<(Commander, Command)>>>,
     Arc<Mutex<Option<api::Error>>>,
     Arc<Mutex<AsHub>>,
+    Arc<Mutex<Option<Over>>>,
+    Arc<Mutex<Option<Chip>>>,
 );
+
+/// Keeps each key as it is, counts how often one is asked back, and may
+/// refuse. While the third is held, the person has not confirmed yet.
+#[derive(Clone, Default)]
+struct Chip(Arc<AtomicUsize>, Option<Unopened>, Arc<Mutex<()>>);
+
+impl Vault for Chip {
+    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
+        Ok(Some(Wrapped { by: "chip".into(), key: key.to_vec() }))
+    }
+
+    fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
+        self.0.fetch_add(1, Ordering::Relaxed);
+        drop(self.2.lock().unwrap());
+        self.1.clone().map_or_else(|| Ok(Zeroizing::new(wrapped.key.clone())), Err)
+    }
+}
+
+/// Keeps the keys of the group's records, which removing a device does not
+/// need.
+struct Closed;
+
+impl Vault for Closed {
+    fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, Unopened> {
+        unreachable!()
+    }
+
+    fn unwrap(&self, _: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
+        unreachable!()
+    }
+}
 
 /// The hub setting of the device, the entries its server got, and its error.
 #[derive(Default)]
@@ -110,10 +147,24 @@ impl Place for Around {
         Ok(())
     }
 
-    fn forget_group(&self) -> Result<(), api::Error> {
+    fn home(&self) -> Result<Home, api::Error> {
+        Ok(Home { dir: PathBuf::new(), vault: Box::new(Closed) })
+    }
+
+    fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
+        let chip = self.5.lock().unwrap().clone().ok_or_else(|| error::unavailable("a chip"))?;
+        Ok(Box::new(chip))
+    }
+
+    fn over(&self) -> Option<Over> {
+        *self.4.lock().unwrap()
+    }
+
+    fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
         if let Some(e) = self.2.lock().unwrap().take() {
             return Err(e);
         }
+        *self.4.lock().unwrap() = over;
         *self.0.lock().unwrap() = None;
         Ok(())
     }
@@ -197,7 +248,30 @@ impl App {
 
     /// The same, its way to the others changed by `through`.
     fn with(me: usize, others: &[usize], through: impl FnOnce(Box<dyn Transport>) -> Box<dyn Transport>) -> App {
+        App::of(Group::new(), me, others, None, through)
+    }
+
+    /// The host with the keys of the group owner, which `chip` keeps. The
+    /// person kept no recovery key.
+    fn hosts(others: &[usize], chip: Chip) -> App {
         let mut group = Group::new();
+        group.owner(Change::Keys(EPOCH + 1)).unwrap();
+        let key = Owner::of(EPOCH + 1).signer();
+        let closure = group.closure_in(EPOCH + 1);
+        let mut safe = Safe::new(&chip, key.private(), key.public_key(), &closure).unwrap();
+        safe.set_unkept(true);
+        let app = App::of(group, HOST, others, Some(safe), |t| t);
+        *app.around.5.lock().unwrap() = Some(chip);
+        app
+    }
+
+    fn of(
+        mut group: Group<'static>,
+        me: usize,
+        others: &[usize],
+        owner: Option<Safe>,
+        through: impl FnOnce(Box<dyn Transport>) -> Box<dyn Transport>,
+    ) -> App {
         for d in others {
             group.start(*d).unwrap();
         }
@@ -215,6 +289,7 @@ impl App {
             door,
             lan: None,
             content: content.to_path_buf(),
+            owner,
         };
         App { _content: Some(content), ..App::open(group, me, Some(Ok(start))) }
     }
@@ -280,11 +355,16 @@ impl App {
             }
             assert!(Instant::now() < end, "never: {what}\n{:?}\n{}", self.lines, self.group.log(self.me));
             let now = self.group.now;
+            let closed = self.group.net.closed();
             for (m, events) in self.group.members.iter_mut().zip(&mut self.group.events) {
                 if let Some(m) = m {
                     m.drive(now).unwrap();
                     events.extend(std::iter::from_fn(|| m.event()));
                 }
+            }
+            // They saw that a connection closed, and connect again.
+            if closed {
+                self.group.net.connect_again();
             }
             std::thread::sleep(Duration::from_millis(1));
         }
@@ -367,7 +447,7 @@ fn send(text: &str) -> Op {
 }
 
 fn open(kind: api::process_open::Kind) -> Op {
-    Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) })
+    Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() })
 }
 
 #[test]
@@ -383,7 +463,11 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
         assert_eq!(s.device, Some(api::DeviceRef { id: a.id(me), name: "This phone".into() }));
         let named: String = s.group.split(' ').collect();
         assert_eq!(named, cbb_core::bytes::hex(&a.id(HOST)[..8]), "the group is named by its host");
-        assert!(s.role == role && s.bug && s.why.is_empty(), "{s:?}");
+        assert!(s.role == role && s.bug, "{s:?}");
+        // Only the host knows of the device that is off.
+        let away = |w: &api::Why| w.devices.iter().map(|d| d.id.clone()).collect::<Vec<_>>();
+        let why: Vec<_> = s.why.iter().map(|w| (w.code.as_str(), away(w))).collect();
+        assert_eq!(why, if me == HOST { vec![("devices_offline", vec![a.id(OUTSIDE)])] } else { Vec::new() });
         let g = a.snapshot();
         assert_eq!((g.root.unwrap().id, g.group), (a.id(HOST), s.group));
         assert_eq!((g.role, g.halted, g.copy_ttl_ms), (role, false, 300_000));
@@ -396,6 +480,14 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
                 continue;
             }
             assert_eq!(d.name, format!("device {line}"), "the name the group owner gave");
+            if line == OUTSIDE {
+                assert!(me == HOST && !d.online && d.last_seen_ms == 0, "{d:?}");
+                assert_eq!(
+                    (d.version.as_str(), d.actions),
+                    ("", vec!["rename".into(), "remove".into(), "make_admin".into()])
+                );
+                continue;
+            }
             assert_eq!((d.version.as_str(), d.form.as_str()), ("0.7.0", "laptop"));
             assert_eq!((d.os.as_str(), d.os_version.as_str()), ("linux", "Debian 13"));
             assert_eq!(d.mac, "02:00:00:00:0a:ff");
@@ -688,16 +780,6 @@ fn the_order_of_the_tiles_is_kept_with_this_device_first() {
 #[test]
 fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     use api::process_open::{self as p, Kind as K};
-    let change = |id: &[u8]| {
-        let name = api::DevicesDisplayName { device: id.to_vec(), name: "New".into() };
-        vec![
-            Op::DevicesDisplayName(name),
-            Op::MembersRemove(api::MembersRemove { device: id.to_vec() }),
-            open(K::AddDevice(p::AddDevice::default())),
-            open(K::Invite(p::Invite::default())),
-            open(K::AdmitRequest(p::AdmitRequest::default())),
-        ]
-    };
     let hides = |hides: api::AwayServe| Op::AwayServe(hides);
     let unwritten = || {
         vec![
@@ -713,15 +795,16 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     let mut member = App::start(ONE, &[HOST]);
     member.meet(1);
     let before = (host.snapshot(), host.devices().len());
-    for op in change(&host.id(ONE)) {
-        let e = host.call(op.clone()).unwrap_err();
-        assert_eq!((e.code.as_str(), e.message.as_str()), ("bus/not_built", "CBB cannot do this yet."), "{op:?}");
-        let rename = matches!(op, Op::DevicesDisplayName(_));
-        let cause = if rename { "the bus has no function" } else { "CBB does not call cpb_core_" };
-        assert!(e.details.contains(cause), "{e:?}");
-        assert_eq!(member.code(op), "rights/not_root");
+    let rename = Op::DevicesDisplayName(api::DevicesDisplayName { device: host.id(ONE), name: "New".into() });
+    let e = host.call(rename.clone()).unwrap_err();
+    assert_eq!((e.code.as_str(), e.message.as_str()), ("bus/not_built", "CBB cannot do this yet."));
+    assert!(e.details.contains("the bus has no function"), "{e:?}");
+    assert_eq!(member.code(rename), "rights/not_root");
+    for op in [open(K::Invite(p::Invite::default())), open(K::AdmitRequest(p::AdmitRequest::default()))] {
+        assert_eq!((host.code(op.clone()), member.code(op)), ("engine/not_written".into(), "rights/not_root".into()));
     }
-    assert_eq!(host.code(Op::GroupLeave(api::GroupLeave::default())), "bus/not_built", "the host closes the group");
+    let add = p::AddDevice { digits: "55667788".into(), ..Default::default() };
+    assert_eq!(member.code(open(K::AddDevice(add))), "rights/not_root");
     for a in [&host, &member] {
         for op in unwritten() {
             let e = a.call(op.clone()).unwrap_err();
@@ -731,7 +814,7 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         assert_eq!(a.code(open(K::CreateGroup(p::CreateGroup::default()))), "group/already");
         assert_eq!(a.code(open(K::Join(p::Join::default()))), "group/already");
         assert_eq!(a.code(open(K::ChangeRoot(p::ChangeRoot {}))), "bus/not_built");
-        assert_eq!(a.code(Op::ProcessOpen(api::ProcessOpen { kind: None })), "api/args");
+        assert_eq!(a.code(Op::ProcessOpen(api::ProcessOpen { kind: None, ..Default::default() })), "api/args");
         assert_eq!(a.code(Op::ProcessNext(api::ProcessNext::default())), "process/unknown");
         assert_eq!(a.code(Op::GroupDismiss(api::GroupDismiss::default())), "notice/unknown");
         assert!(matches!(a.call(Op::AwayStatus(api::AwayStatus {})), Ok(R::Away(w)) if !w.on));
@@ -749,7 +832,215 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     assert_eq!((host.snapshot(), host.devices().len()), before, "nothing changed");
 }
 
-const LEAVE: Op = Op::GroupLeave(api::GroupLeave { wait_ms: 0, remove_all: false });
+fn remove(device: Vec<u8>) -> Op {
+    Op::MembersRemove(api::MembersRemove { device })
+}
+
+/// The person removes a device that is connected and one that is off: the
+/// owner's key opens for each, the first one hears of it at once, and the
+/// app shows the group without them.
+#[test]
+fn the_main_device_removes_devices() {
+    let mut a = App::hosts(&[ONE, TWO], Chip::default());
+    a.meet(2);
+    let chip = a.around.5.lock().unwrap().clone().unwrap().0;
+    let opened = chip.load(Ordering::Relaxed);
+    let (one, off) = (a.id(ONE), a.id(OUTSIDE));
+    let named = |a: &App, id: &[u8]| a.devices().into_iter().find(|d| d.id == id).map(|d| (d.name, d.last_seen_ms));
+    let (name, seen) = named(&a, &off).expect("the host lists the one it never met");
+    assert!(!name.is_empty() && seen == 0, "{name:?} {seen}");
+    assert!(named(&a, &one).unwrap().1 > 0);
+
+    a.events.lock().unwrap().clear();
+    let R::MembersRemove(r) = a.call(remove(one.clone())).unwrap() else { panic!() };
+    assert_eq!(r.device.unwrap().id, one);
+    a.until("the removed device knows", |a| {
+        (a.group.member(ONE).waiting() == Some(Waiting::Stopped(StopReason::Removed))).then_some(())
+    });
+    a.until("the app hears of it", |a| {
+        a.events.lock().unwrap().iter().any(|e| matches!(e, E::GroupChanged(_))).then_some(())
+    });
+    assert_eq!(named(&a, &one), None);
+    let R::MembersRemove(r) = a.call(remove(off.clone())).unwrap() else { panic!() };
+    assert_eq!(r.device.unwrap(), api::DeviceRef { id: off.clone(), name });
+    assert_eq!((named(&a, &off), a.devices().len()), (None, 2));
+    assert_eq!(chip.load(Ordering::Relaxed), opened + 2);
+
+    for (id, code) in [(one, "devices/unknown"), (a.id(HOST), "devices/unknown"), (vec![1], "api/args")] {
+        assert_eq!(a.code(remove(id)), code);
+    }
+    a.meet(1);
+}
+
+/// Without the keys of the group owner nobody is removed, and the person
+/// hears why.
+#[test]
+fn a_main_device_whose_owner_keys_do_not_open_removes_nobody() {
+    let (busy, lost) = (Unopened::Now("busy".into()), Unopened::Lost("another chip".into()));
+    for (why, code) in [(busy, "records/key"), (lost, "records/key_lost"), (Unopened::Declined, "owner/declined")] {
+        let a = App::hosts(&[], Chip(Arc::default(), Some(why), Arc::default()));
+        assert_eq!(a.code(remove(a.id(ONE))), code);
+        assert_eq!(a.devices().len(), 4);
+    }
+    let a = App::start(HOST, &[]);
+    assert_eq!(a.code(remove(a.id(ONE))), "engine/unavailable");
+    *a.around.5.lock().unwrap() = Some(Chip::default());
+    let e = a.call(remove(a.id(ONE))).unwrap_err();
+    assert_eq!(e.code, "records/damaged");
+    assert!(e.details.contains("there is no record of them"), "{e:?}");
+    assert_eq!(a.devices().len(), 4);
+}
+
+/// While the person is asked to confirm, the app shows the group as before.
+#[test]
+fn the_app_goes_on_while_the_person_confirms() {
+    // The host of a closed group knows only the devices it met, here none.
+    for (closes, left) in [(false, 3), (true, 1)] {
+        let chip = Chip::default();
+        let (opened, asks) = (chip.0.clone(), chip.2.clone());
+        let a = App::hosts(&[], chip);
+        let before = opened.load(Ordering::Relaxed);
+        let ask = |op| {
+            let (d, (said, hears)) = (a.d.clone(), std::sync::mpsc::channel());
+            std::thread::spawn(move || drop(said.send(call(&d, op))));
+            hears
+        };
+        let asked = asks.lock().unwrap();
+        let done = ask(if closes { CLOSE } else { remove(a.id(ONE)) });
+        let end = Instant::now() + PATIENCE;
+        while opened.load(Ordering::Relaxed) == before {
+            assert!(Instant::now() < end, "nobody asked for the key");
+            std::thread::yield_now();
+        }
+        let shown = ask(Op::GroupNotices(api::GroupNotices {})).recv_timeout(PATIENCE);
+        let R::GroupNotices(_) = shown.expect("the notices wait for the person").unwrap() else { panic!() };
+        assert_eq!((a.devices().len(), a.snapshot().halted), (4, false));
+        drop(asked);
+        assert!(done.recv_timeout(PATIENCE).unwrap().is_ok());
+        assert_eq!((a.devices().len(), a.snapshot().halted), (left, closes));
+    }
+}
+
+const LEAVE: Op = Op::GroupLeave(api::GroupLeave { close: false, without_closing: false });
+const CLOSE: Op = Op::GroupLeave(api::GroupLeave { close: true, without_closing: false });
+const LEAVE_WITHOUT_CLOSING: Op = Op::GroupLeave(api::GroupLeave { close: false, without_closing: true });
+/// The main device is still in the group that is closed.
+const STAYS: R = R::GroupLeave(api::GroupLeaveResult { closed: true });
+
+/// The person closes the group on its main device, which names the others
+/// before that. Those that hear it erase the group; the main device stays,
+/// tells one that comes later, and leaves when the person says so.
+#[test]
+fn the_main_device_closes_its_group() {
+    let closed = Some(Waiting::Stopped(StopReason::GroupClosed));
+    let mut a = App::hosts(&[ONE], Chip::default());
+    a.meet(1);
+    let me = a.id(HOST);
+    let mut others: Vec<String> = a.devices().into_iter().filter(|d| d.id != me).map(|d| d.name).collect();
+    let refused = a.call(LEAVE).unwrap_err();
+    let mut named: Vec<&str> = refused.details.lines().collect();
+    others.sort();
+    named.sort_unstable();
+    assert_eq!((refused.code.as_str(), named.len()), ("group/root_leaves", 3));
+    assert_eq!(named, others);
+
+    let chip = a.around.5.lock().unwrap().clone().unwrap().0;
+    let opened = chip.load(Ordering::Relaxed);
+    let unsaved = |a: &App| {
+        let R::GroupNotices(n) = a.call(Op::GroupNotices(api::GroupNotices {})).unwrap() else { panic!() };
+        n.notices.iter().any(|n| n.kind == "recovery_not_saved")
+    };
+    assert!(unsaved(&a));
+    a.events.lock().unwrap().clear();
+    assert_eq!(a.call(CLOSE), Ok(STAYS));
+    assert!(!unsaved(&a), "a closed group needs no recovery key");
+    a.until("the other one knows", |a| (a.group.member(ONE).waiting() == closed).then_some(()));
+    a.until("the app hears it", |a| {
+        let events = a.events.lock().unwrap();
+        events.iter().any(|e| matches!(e, E::GroupChanged(g) if g.halted)).then_some(())
+    });
+    assert!(a.hello().in_group);
+    let shown = a.snapshot();
+    assert_eq!(
+        (shown.halted, shown.stop),
+        (true, api::group_snapshot_result::Stop::None as i32),
+        "nobody decides in a closed group"
+    );
+    assert_eq!(a.why().iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["group_closed"]);
+    assert!(a.devices().iter().filter(|d| d.id != me).all(|d| !d.actions.iter().any(|a| a == "remove")));
+    assert_eq!(a.code(remove(a.id(ONE))), "group/closed");
+    assert_eq!(a.call(CLOSE), Ok(STAYS), "once more changes nothing");
+    assert_eq!(chip.load(Ordering::Relaxed), opened + 1, "the closure opens once");
+
+    a.group.start(TWO).unwrap();
+    a.until("one that comes later knows", |a| (a.group.member(TWO).waiting() == closed).then_some(()));
+    assert_eq!(a.call(LEAVE), Ok(R::GroupLeave(api::GroupLeaveResult { closed: false })));
+    assert!(!a.hello().in_group);
+    assert_eq!(a.status().why, [], "it left by itself");
+}
+
+/// Nobody but the main device closes the group, and it not without the
+/// person's keys. Alone in the group it has nobody to tell.
+#[test]
+fn a_group_is_closed_by_its_main_device_for_the_others() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    assert_eq!(a.code(CLOSE), "rights/not_root");
+    for (why, code) in [(Unopened::Now("busy".into()), "records/key"), (Unopened::Declined, "owner/declined")] {
+        let a = App::hosts(&[], Chip(Arc::default(), Some(why), Arc::default()));
+        assert_eq!(a.code(CLOSE), code);
+        assert!(!a.snapshot().halted, "the group goes on");
+    }
+    let a = App::hosts(&[], Chip::default());
+    for d in [ONE, TWO, OUTSIDE] {
+        a.call(remove(a.id(d))).unwrap();
+    }
+    assert_eq!(a.call(CLOSE), Ok(R::GroupLeave(api::GroupLeaveResult { closed: false })));
+    assert!(!a.hello().in_group);
+}
+
+/// A main device whose system lost the keys of the group owner can neither
+/// close the group nor remove a device. It leaves when the person agrees to
+/// leave the others behind, who keep the group. The engine takes that word
+/// only once it saw itself that the keys are gone for good.
+#[test]
+fn a_main_device_whose_keys_are_gone_leaves_without_closing() {
+    let hosts = |others: &[usize], why| App::hosts(others, Chip(Arc::default(), why, Arc::default()));
+    let opened = |a: &App| a.around.5.lock().unwrap().as_ref().unwrap().0.load(Ordering::Relaxed);
+    for (why, code) in [
+        (None, "group/root_leaves"),
+        (Some(Unopened::Now("busy".into())), "records/key"),
+        (Some(Unopened::Damaged("cut".into())), "records/damaged"),
+        (Some(Unopened::Declined), "owner/declined"),
+    ] {
+        let a = hosts(&[], why);
+        let e = a.call(LEAVE_WITHOUT_CLOSING).unwrap_err();
+        assert_eq!(e.code, code);
+        assert!(code != "group/root_leaves" || e.details.lines().count() == 3, "it names the others: {e:?}");
+        assert!(a.hello().in_group && !a.snapshot().halted, "{code}: the group goes on");
+        assert_eq!(opened(&a), 1, "the engine looked itself");
+    }
+
+    let mut a = hosts(&[ONE], Some(Unopened::Lost("no such key".into())));
+    a.meet(1);
+    assert_eq!(a.code(LEAVE), "group/root_leaves");
+    assert_eq!(opened(&a), 0, "nobody is asked for a leave that is refused anyway");
+    assert_eq!(a.code(remove(a.id(TWO))), "records/key_lost");
+    assert_eq!(a.code(CLOSE), "records/key_lost");
+    assert_eq!(a.code(LEAVE), "group/root_leaves", "that the keys are gone is not the person's word");
+    let both = Op::GroupLeave(api::GroupLeave { close: true, without_closing: true });
+    assert_eq!(a.code(both), "api/args");
+    assert!(a.hello().in_group);
+    assert_eq!(a.call(LEAVE_WITHOUT_CLOSING), Ok(R::GroupLeave(api::GroupLeaveResult { closed: false })));
+    assert!(!a.hello().in_group);
+    assert_eq!((a.snapshot(), a.status().why), (api::GroupSnapshotResult::default(), Vec::new()));
+    assert_eq!(a.group.member(ONE).waiting(), None, "the other one keeps the group");
+
+    // A device that is not the main one leaves as always.
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    assert_eq!(a.wait(LEAVE_WITHOUT_CLOSING), Ok(R::GroupLeave(api::GroupLeaveResult { closed: false })));
+}
 
 /// What could not be erased is a group still, which says why, and the person
 /// may leave once more.
@@ -767,6 +1058,8 @@ fn leaving_that_fails_may_be_tried_again() {
     assert!(a.hello().in_group);
     assert!(a.why().iter().any(|w| w.code == "broken" && w.detail.contains("ENOSPC")), "{:?}", a.why());
     assert_eq!(a.code(send("x")), "records/unsaved");
+    assert_eq!(a.code(CLOSE), "records/unsaved", "the others would not hear it");
+    assert!(a.hello().in_group);
     let done = api::GroupLeaveResult::default();
     assert_eq!(a.call(LEAVE), Ok(R::GroupLeave(done)));
     assert!(!a.hello().in_group);
@@ -774,6 +1067,58 @@ fn leaving_that_fails_may_be_tried_again() {
     let none = error::no_group().code;
     assert_eq!([LEAVE, send("x")].map(|op| a.code(op)), [none.clone(), none]);
     assert!(a.lines.lock().unwrap().iter().any(|l| l == "this device left its group"));
+}
+
+/// The group is closed while the app runs: the device erases it without a
+/// question, and the app hears it and says why until the next group.
+#[test]
+fn a_device_of_a_closed_group_erases_it_by_itself() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    a.events.lock().unwrap().clear();
+    let closure = a.group.closure();
+    a.group.give(HOST, &closure);
+    let codes = |w: Vec<api::Why>| w.into_iter().map(|w| w.code).collect::<Vec<_>>();
+    // The status answers at any moment, and never without the reason.
+    let first = a.until("the device is in no group", |a| {
+        (0..50).map(|_| a.status()).find(|s| s.group.is_empty() || s.standing.is_none())
+    });
+    assert_eq!((first.group.as_str(), codes(first.why)), ("", vec!["group_closed".to_owned()]));
+    a.until("the app hears it", |a| {
+        let events = a.events.lock().unwrap();
+        events.iter().any(|e| *e == E::GroupChanged(api::GroupSnapshotResult::default())).then_some(())
+    });
+    assert_eq!(*a.around.4.lock().unwrap(), Some(Over::Closed));
+    assert_eq!(codes(a.status().why), ["group_closed"]);
+    assert_eq!(a.code(Op::DevicesWhy(api::DevicesWhy {})), "group/none");
+    let shown = a.until("the state of the app says it", |a| {
+        let events = a.events.lock().unwrap();
+        let last = events.iter().rev().find_map(|e| if let E::StateChanged(s) = e { Some(s.clone()) } else { None });
+        last.filter(|s| s.engine.as_ref().unwrap().group.is_empty())
+    });
+    assert_eq!(codes(shown.why), ["group_closed"]);
+    assert!(a.lines.lock().unwrap().iter().any(|l| l == "the group was closed, and this device erased it"));
+    let host = a.group.member(HOST).waiting();
+    assert_eq!(host, Some(Waiting::Stopped(StopReason::GroupClosed)), "the host stays in it");
+}
+
+/// The disk refuses to erase the group that is over: the app says the error,
+/// and the person leaves the group by hand.
+#[test]
+fn a_group_that_is_over_and_not_erased_says_so() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    let full = api::Error { details: "ENOSPC".into(), ..error::failed("records/unsaved", "The disk is full.") };
+    *a.around.2.lock().unwrap() = Some(full.clone());
+    let closure = a.group.closure();
+    a.group.give(HOST, &closure);
+    let bug = a.until("the error is told", |a| {
+        a.events.lock().unwrap().iter().find_map(|e| if let E::EngineBug(b) = e { Some(b.clone()) } else { None })
+    });
+    assert_eq!((bug.code, bug.details), (full.code, full.details));
+    assert!(a.hello().in_group);
+    a.call(LEAVE).unwrap();
+    assert!(!a.hello().in_group);
 }
 
 /// The way out of a group whose records do not open.
@@ -802,9 +1147,9 @@ fn the_notices() {
     let notices = a.until("both notices", |a| Some(get(a)).filter(|n| n.len() == 2));
     let kinds: Vec<&str> = notices.iter().map(|n| n.kind.as_str()).collect();
     assert_eq!(kinds, ["device_left", "refused"]);
-    let away = a.why().into_iter().filter(|w| w.code == "devices_offline").count();
-    assert_eq!(away, 0, "one that left is not away");
     let left = a.id(TWO);
+    let away = a.why().into_iter().filter(|w| w.code == "devices_offline").flat_map(|w| w.devices);
+    assert_eq!(away.map(|d| d.id).collect::<Vec<_>>(), [a.id(OUTSIDE)], "one that left is not away");
     let state = a.until("the state says it", |a| match a.call(Op::StateGet(api::StateGet {})) {
         Ok(R::State(s)) => Some(s).filter(|s| s.notices.len() == 2),
         r => panic!("{r:?}"),
@@ -830,22 +1175,70 @@ fn action(id: &str) -> Command {
     Command::Action(api::command_send::Action { id: id.into() })
 }
 
-/// The app pastes on another device and hears how it ended.
+/// An app that asks before the first state went out to it: its keeper knows
+/// no device.
+struct Untold {
+    engine: Arc<Cpb>,
+    keeper: Arc<Keeper>,
+}
+
+impl Engine for Untold {
+    fn hello(&self, hello: &api::EngineHello) -> api::EngineHelloResult {
+        self.engine.hello(hello)
+    }
+
+    fn call(&self, op: Op) -> Answer {
+        self.keeper.run(op, |op| self.engine.call(op))
+    }
+}
+
+impl App {
+    fn untold(&self) -> Arc<Dispatcher> {
+        let nothing = Arc::new(|_| Err(error::closed()));
+        let keeper = Keeper::new(nothing, Arc::new(|_| {}), Timing::default());
+        let engine = Arc::new(Untold { engine: self.engine.clone(), keeper });
+        Arc::new(Dispatcher::new(engine, api::ErrorMode::Debug, Arc::new(|_: &str| {})))
+    }
+}
+
+/// The app pastes on another device and hears how it ended; what the device
+/// did not do is the same error for every command, and whether the app was
+/// told of the device before or not.
 #[test]
 fn a_command_of_the_app_is_carried_out_and_its_end_comes_back() {
     let mut a = App::start(ONE, &[HOST, TWO]);
     a.meet(2);
     let two = a.id(TWO);
-    let refused = Outcome::Refused { word: "locked".into(), reason: "nobody is here".into() };
-    let r = |a: Answer| if let Ok(R::CommandSend(r)) = a { r } else { panic!("{a:?}") };
-    let done = r(a.wait_with(tell(&two, paste("ls\n")), TWO, &Outcome::Done));
-    assert_eq!((done.status, done.device.unwrap().id), (api::CommandStatus::Done as i32, two.clone()));
-    let not = a.wait_with(tell(&two, paste("ls\n")), TWO, &refused).unwrap_err();
-    assert_eq!((not.code.as_str(), not.details.as_str()), ("command/locked", "nobody is here"));
+    a.until("the state has the device", |a| match a.call(Op::StateGet(api::StateGet {})) {
+        Ok(R::State(s)) => s.devices.iter().any(|d| d.id == two).then_some(()),
+        r => panic!("{r:?}"),
+    });
+    let ends = [
+        (
+            Outcome::Refused { word: "locked".into(), reason: "nobody is here".into() },
+            "command/locked",
+            "nobody is here",
+        ),
+        (Outcome::Refused { word: String::new(), reason: "not now".into() }, "command/refused", "not now"),
+    ];
+    let both = [a.d.clone(), a.untold()];
+    for d in &both {
+        a.d = d.clone();
+        for command in [paste("ls\n"), Command::PasteOff(api::command_send::Empty {})] {
+            assert_eq!(a.wait_with(tell(&two, command.clone()), TWO, &Outcome::Done), Ok(R::Done(api::Done {})));
+            for (end, code, details) in &ends {
+                let not = a.wait_with(tell(&two, command.clone()), TWO, end).unwrap_err();
+                assert_eq!((not.code.as_str(), not.details.as_str()), (*code, *details));
+            }
+        }
+    }
     a.group.stop(TWO);
     a.until("it is away", |a| a.devices().iter().any(|d| d.id == two && !d.online).then_some(()));
-    let away = a.call(tell(&two, paste("x"))).unwrap_err();
-    assert_eq!((away.code.as_str(), away.details.as_str()), ("commands/not_done", "the device is offline"));
+    for d in both {
+        a.d = d;
+        let away = a.call(tell(&two, paste("x"))).unwrap_err();
+        assert_eq!((away.code.as_str(), away.details.as_str()), ("commands/not_done", "the device is offline"));
+    }
     assert_eq!(a.code(tell(b"nobody", paste("x"))), "devices/unknown");
     assert_eq!(a.code(tell(&[9; 32], paste("x"))), "devices/unknown");
     assert_eq!(a.code(tell(&a.id(ONE), paste("x"))), "api/args", "not on itself");
@@ -905,7 +1298,7 @@ fn a_mute_shows_on_both_ends_and_the_device_ends_it() {
     let muted = |a: &App| a.devices().into_iter().find(|d| d.id == host).unwrap();
     assert_eq!(muted(&a).actions, ["mute", "make_hub"]);
     let r = a.wait(tell(&host, Command::Mute(api::command_send::Mute { for_ms: 60_000 })));
-    assert!(matches!(r, Ok(R::CommandSend(r)) if r.status == api::CommandStatus::Done as i32));
+    assert_eq!(r, Ok(R::Done(api::Done {})));
     a.until("the other shows as muted", |a| muted(a).standing.filter(|s| s.muted && s.muted_until_ms > 0));
     assert_eq!(muted(&a).actions, ["unmute", "make_hub"]);
     assert!(a.why().iter().any(|w| w.code == "devices_muted" && w.devices[0].id == host));
@@ -1007,15 +1400,18 @@ fn a_device_in_no_group_says_what_it_can_begin() {
     let s = a.status();
     assert_eq!((s.device.unwrap().name.as_str(), s.standing, s.why.len()), ("This phone", None, 0));
     assert_eq!(a.snapshot(), api::GroupSnapshotResult::default());
-    for kind in [
-        K::CreateGroup(p::CreateGroup { name: "This phone".into() }),
-        K::Join(p::Join::default()),
-        K::ChangeRoot(p::ChangeRoot {}),
+    let join = |code| open(K::Join(p::Join { code, ..Default::default() }));
+    use p::join::Code;
+    for (op, code) in [
+        (join(None), "api/args"),
+        (join(Some(Code::Digits("55667788".into()))), "join/host_digits"),
+        (join(Some(Code::Invite("x".into()))), "engine/not_written"),
+        (open(K::ChangeRoot(p::ChangeRoot {})), "bus/not_built"),
     ] {
-        assert_eq!(a.code(open(kind)), "bus/not_built");
+        assert_eq!(a.code(op), code);
     }
     let invite = api::ProcessReadInvite { invite: "cbb".into() };
-    assert_eq!(a.code(Op::ProcessReadInvite(invite)), "bus/not_built");
+    assert_eq!(a.code(Op::ProcessReadInvite(invite)), "engine/not_written");
     for op in [
         send("nobody hears"),
         press("x"),
@@ -1053,17 +1449,17 @@ fn without_the_host_the_app_says_the_host_is_silent() {
 }
 
 #[test]
-fn a_device_that_slept_through_too_many_owner_keys_says_that_its_group_stopped() {
+fn a_device_that_slept_through_too_many_owner_keys_says_that_it_was_away_too_long() {
     let mut a = App::start(ONE, &[TWO]);
     a.group.stop(TWO);
     a.group.change_owner_key(17);
     a.group.start(HOST).unwrap();
-    let why = a.until("the app says why", |a| Some(a.why()).filter(|w| w.iter().any(|w| w.code == "stopped")));
+    let why = a.until("the app says why", |a| Some(a.why()).filter(|w| w.iter().any(|w| w.code == "behind")));
     let api::Why { code, level, detail, .. } = &why[0];
     let stop = api::why::Level::Stop as i32;
     assert_eq!(
         (why.len(), code.as_str(), *level, detail.as_str()),
-        (1, "stopped", stop, "CPB_EVENT_UPDATE_UNAVAILABLE")
+        (1, "behind", stop, "CPB_EVENT_UPDATE_UNAVAILABLE")
     );
 }
 
@@ -1284,8 +1680,7 @@ fn a_computer_is_made_a_hub_from_another_device() {
     let (host, one) = (a.id(HOST), a.group.ids[ONE]);
     let serve = |more| Op::AwayServe(api::AwayServe { device: host.clone(), on: true, ..more });
     assert_eq!(a.code(serve(api::AwayServe { addrs: vec!["a:1".into()], ..Default::default() })), "api/args");
-    let done = a.wait_with(serve(Default::default()), HOST, &Outcome::Done).unwrap();
-    assert!(matches!(done, R::CommandSend(c) if c.status == api::CommandStatus::Done as i32));
+    assert_eq!(a.wait_with(serve(Default::default()), HOST, &Outcome::Done), Ok(R::Done(api::Done {})));
     // And this one from there.
     for on in [true, false] {
         let (now, order) = (a.group.now, Order::Set(Set { switch: Switch::Hub, on, for_ms: 0 }));

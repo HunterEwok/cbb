@@ -35,15 +35,17 @@ class Member : public QObject
     // not sync"): maps as Api::why gives them, the reason that stops the
     // most first.
     Q_PROPERTY(QVariantList why READ why NOTIFY devicesChanged)
+    // The group is closed and this phone still in it, so that the devices
+    // that were off learn it.
+    Q_PROPERTY(bool closed READ closed NOTIFY devicesChanged)
     // The group as its records stand (group.snapshot): root_device,
     // key_level ("proven" or "hardware"), ttl_ms, secret_ttl_ms,
-    // halted, update_needed, and offers_admin, the devices that offered this
-    // phone an admin key when it paired and are no admins yet.
+    // halted and update_needed.
     Q_PROPERTY(QVariantMap groupState READ groupState NOTIFY devicesChanged)
-    // The group removed this phone: its records, once it has some, no
-    // longer list it. The app then leaves the group by itself (D-141); Home
-    // offers Leave only when that failed.
-    Q_PROPERTY(bool removed READ removed NOTIFY devicesChanged)
+    // Why the last group is over for this phone, once the engine erased it
+    // (docs/bus-group.md, "When the group is over"): the reason's code, removed
+    // or group_closed; empty in a group, and when the phone left by itself.
+    Q_PROPERTY(QString over READ over NOTIFY groupChanged)
     // The notices about the group (group.notices, docs/apps.md, "Notices"):
     // maps with id, kind, args and dismissable.
     Q_PROPERTY(QVariantList notices READ notices NOTIFY devicesChanged)
@@ -93,12 +95,16 @@ public:
     QString group() const { return m_group; }
     bool admin() const { return m_role == QLatin1String("admin") || isRoot(); }
     bool isRoot() const { return m_role == QLatin1String("root"); }
+    // The key that a change of the group by this phone takes: only the main
+    // device has one.
+    EngineThread::Key changeKey() const { return isRoot() ? EngineThread::Key::Owner : EngineThread::Key::None; }
     // The names of the devices connected now.
     QStringList peers() const { return m_peers; }
     QVariantList devices() const { return m_devices; }
     QVariantList why() const { return m_why; }
+    bool closed() const;
     QVariantMap groupState() const { return m_groupState; }
-    bool removed() const { return m_removed; }
+    QString over() const { return m_over; }
     QVariantList notices() const { return m_notices; }
     QVariantMap rootChanged() const { return m_rootChanged; }
     // What the clipboard got or sent last, shortened, for the main page.
@@ -124,12 +130,13 @@ public:
     // The engine runs a group now, made or joined: the phone reads it.
     void joined();
     // Leaves the group (group.leave), which deletes the engine's files of
-    // it; the engine runs on without a group.
-    // Leaves the group (group.leave). The main device leaves alone, or
-    // with removingAll by removing every other device first; refused for
-    // them, others names them. missed: the devices it removed that were not
-    // connected, which keep the group until each one leaves it.
-    bool leave(bool removingAll, QStringList *others, QStringList *missed, Failure *failure);
+    // it; the engine runs on without a group. The main device of a group with
+    // other devices does not leave it: Close ends the group for all of them,
+    // and the phone stays in it (closed) so that those that were off learn it.
+    // Leave the engine refuses, and others names them. A main device whose key
+    // for closing is gone for good leaves the group to them (WithoutClosing).
+    enum class Leaving { Leave, Close, WithoutClosing };
+    bool leave(Leaving how, QStringList *others, bool *closed, Failure *failure);
     // The made-up group of the store's screenshots (App::showcase): this
     // phone as device of group, the root, and these devices, nothing else;
     // the engine does not start, and every action does nothing, as without
@@ -192,10 +199,8 @@ signals:
     // Something in the engine broke (engine.bug): details say what and
     // where. The engine starts its member again by itself.
     void panicked(const QString &details);
-    // Two reads in a row saw this phone removed (one is not enough to
-    // delete its keys, as a list read in the middle of a change could lack
-    // it for a moment): the app leaves the group.
-    void leaveDue();
+    // The engine erased a group that is over: the app forgets the rest of it.
+    void groupOver();
 
 public:
     // Brings the devices up to date now, as after an admin's change.
@@ -209,9 +214,11 @@ private:
     void onEvent(const QByteArray &bytes);
     // Reads the group, this phone's ID and role from the engine again.
     void readStatus();
-    // Hands the engine the admin key, found off the GUI thread, while the
-    // phone is an admin; none otherwise.
-    void handGroupKey();
+    // Why the last group is over, as the engine says it in no group; empty
+    // otherwise.
+    QString readOver() const;
+    // Shows no group any more.
+    void clearGroup();
     bool ask(cbb_api_v1_Request &request, Api::Response &response, Failure *failure) const;
     void write(const QString &text, bool secret, qint64 ttlMs);
     void pollPeers();
@@ -248,8 +255,7 @@ private:
     QString m_last;
     QString m_error;
     bool m_showcase = false;
-    bool m_removed = false;
-    int m_removedReads = 0;
+    QString m_over;
     QString m_lastId, m_lastFrom, m_lastText;
     // The image this phone put into the clipboard from the group: its key
     // as the clipboard gives it back, encoded anew, and the key the core

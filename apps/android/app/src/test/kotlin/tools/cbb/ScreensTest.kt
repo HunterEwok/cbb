@@ -8,8 +8,11 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -17,9 +20,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import cbb.api.v1.Notice
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -70,6 +76,96 @@ class ScreensTest {
         compose.onNodeWithText(str(R.string.invitation_join)).assertExists()
         compose.onNodeWithContentDescription(str(R.string.language)).assertExists()
         compose.onNodeWithContentDescription(str(R.string.settings)).assertExists()
+    }
+
+    /** ST: after a group that is over, Start says why, until the next group. */
+    @Test
+    fun whyTheGroupIsOver() {
+        show()
+        compose.onNodeWithText(str(R.string.start_removed)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.start_group_closed)).assertDoesNotExist()
+        model.over = "removed"
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.start_removed)).assertExists()
+        model.over = "group_closed"
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.start_group_closed)).assertExists()
+        compose.onNodeWithText(str(R.string.join_group)).assertExists()
+        model.over = null
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.start_group_closed)).assertDoesNotExist()
+    }
+
+    /**
+     * LV2, LV3: on the main device the button closes the group, for the
+     * devices it names; what goes wrong shows there and the button stays. In
+     * the closed group Home says so, and leaving says what it means.
+     */
+    @Test
+    fun theMainDeviceClosesTheGroup() {
+        model = AppModel(context)
+        model.showcase(
+            listOf(
+                LiveGroup.Device("me", "phone", online = true, role = "phone", os = "android", isSelf = true, admin = true, isRoot = true),
+                LiveGroup.Device("nas", "nas", online = false, role = "computer", os = "linux"),
+            ),
+        )
+        compose.setContent { AppTheme("terminal", Appearance.DARK) { Column { Alerts(model); LeaveSection(model) } } }
+        compose.onNodeWithText(str(R.string.why_group_closed_t)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.leave_footer_root)).assertExists()
+        compose.onNode(hasText(str(R.string.close_group)) and hasClickAction()).performClick()
+        compose.onNodeWithText(context.getString(R.string.close_group_text, "nas")).assertExists()
+        compose.onAllNodes(hasText(str(R.string.close_group)) and hasClickAction())[1].performClick()
+        // Robolectric has no group: the answer is an error, and the way stays.
+        compose.onNodeWithText(context.getString(R.string.close_group_text, "nas")).assertDoesNotExist()
+        compose.waitUntil { compose.onAllNodes(hasText(str(R.string.error_nothing_to_leave), substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText(str(R.string.close_group)) and hasClickAction()).assertIsEnabled()
+
+        model.groupClosed = true
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.why_group_closed_t)).assertExists()
+        compose.onNode(hasText(str(R.string.close_group)) and hasClickAction()).assertDoesNotExist()
+        compose.onAllNodes(hasText(str(R.string.leave_group)) and hasClickAction())[0].performClick()
+        compose.onNodeWithText(str(R.string.leave_closed_text)).assertExists()
+        compose.onNodeWithText(str(R.string.close_group_question)).assertDoesNotExist()
+    }
+
+    /**
+     * The main device whose key for closing is gone: one more question says
+     * what leaving without closing means, names the recovery key unless
+     * nobody kept one, and a no changes nothing.
+     */
+    @Test
+    fun aMainDeviceWithoutItsKeyIsAskedToLeaveTheGroupToTheOthers() {
+        model = AppModel(context)
+        model.showcase(
+            listOf(
+                LiveGroup.Device("me", "phone", online = true, role = "phone", os = "android", isSelf = true, admin = true, isRoot = true),
+                LiveGroup.Device("nas", "nas", online = false, role = "computer", os = "linux"),
+            ),
+        )
+        compose.setContent { AppTheme("terminal", Appearance.DARK) { Column { LeaveSection(model) } } }
+        val others = context.getString(R.string.leave_behind_text, "nas")
+        model.keysGone = true
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.leave_behind_title)).assertExists()
+        for (part in listOf(str(R.string.leave_behind_key), str(R.string.leave_behind_recovery), others)) {
+            compose.onNodeWithText(part, substring = true).assertExists()
+        }
+        compose.onNodeWithText(str(R.string.back)).performClick()
+        compose.onNodeWithText(others, substring = true).assertDoesNotExist()
+        assertFalse(model.keysGone)
+        assertNull(model.message)
+
+        model.notices = listOf(Notice(id = "n", kind = "recovery_not_saved"))
+        model.keysGone = true
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.leave_behind_recovery), substring = true).assertDoesNotExist()
+        compose.onNodeWithText(others, substring = true).assertExists()
+        compose.onNodeWithText(str(R.string.leave_behind)).performClick()
+        // Robolectric has no group: the phone tried to leave, and the way stays.
+        compose.waitUntil { compose.onAllNodes(hasText(str(R.string.error_nothing_to_leave), substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(others, substring = true).assertDoesNotExist()
     }
 
     /** D-152: Join a group says first what the phone allows once it joins; Cancel goes back to the start. */

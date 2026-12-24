@@ -91,7 +91,8 @@ fn folder_stays(folder: &Path) -> Result<()> {
 /// dies there, whose file beside the other stays, or with an error of the
 /// system. Steps 0 to the length: so many bytes are written; one more: all
 /// are, and not on the disk; two more: on the disk under the other name;
-/// three more: the file is the new one, and the write is done.
+/// three more: the file is the new one. The write is done then, or the system
+/// refused to sync the folder.
 #[cfg(any(test, feature = "faults"))]
 pub mod faults {
     use std::cell::Cell;
@@ -148,7 +149,11 @@ pub mod faults {
         super::put(beside, bytes.get(..step).unwrap_or(bytes), mode)?;
         if step == bytes.len().saturating_add(3) {
             fs::rename(beside, path)?;
-            return super::stay(path);
+            super::stay(path)?;
+            if how == How::Dies {
+                return Ok(());
+            }
+            return Err(Error::other("the folder is not synced"));
         }
         match how {
             How::Dies => DEAD.set(true),

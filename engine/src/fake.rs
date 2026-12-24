@@ -33,6 +33,8 @@ const COPY_TTL_MS: u64 = 300_000;
 const SECRET_TTL_MS: u64 = 60_000;
 const GROUP: &str = "7f3a 91c2 0b44 e8d1";
 const FINGERPRINT: &str = "31415 92653 58979 32384";
+/// The digits that a new device shows.
+const DIGITS: &str = "12345678";
 
 fn id(n: u8) -> Vec<u8> {
     vec![n; 16]
@@ -94,11 +96,18 @@ enum Kind {
     Invite,
     CreateGroup,
     ChangeRoot,
-    WatchSign,
+}
+
+fn why_closed() -> api::Why {
+    api::Why { code: "group_closed".into(), level: api::why::Level::Stop as i32, ..Default::default() }
 }
 
 struct State {
     in_group: bool,
+    /// The person closed the group on this device, its main one.
+    closed: bool,
+    /// This device's system lost the keys of the group owner.
+    key_lost: bool,
     me: usize,
     devices: Vec<Dev>,
     current: Option<api::Copy>,
@@ -144,13 +153,27 @@ impl State {
         if self.in_group { Ok(()) } else { Err(error::no_group()) }
     }
 
-    fn root(&self) -> Result<(), api::Error> {
+    /// A group that goes on.
+    fn open(&self) -> Result<(), api::Error> {
         self.in_group()?;
+        if self.closed { Err(error::group_closed()) } else { Ok(()) }
+    }
+
+    /// The keys of the group owner, which close the group and remove a device.
+    fn owner_key(&self) -> Result<(), api::Error> {
+        if self.key_lost {
+            return Err(error::refused("records/key_lost", "This device's security chip does not have the key."));
+        }
+        Ok(())
+    }
+
+    fn root(&self) -> Result<(), api::Error> {
+        self.open()?;
         if self.me().root { Ok(()) } else { Err(error::not_root()) }
     }
 
     fn admin(&self) -> Result<(), api::Error> {
-        self.in_group()?;
+        self.open()?;
         let me = self.me();
         if me.frozen {
             return Err(error::refused("rights/frozen", "This device is frozen."));
@@ -203,6 +226,9 @@ impl State {
     /// carries (`roster::actions` of the member).
     fn actions(&self, d: &Dev) -> Vec<String> {
         let me = self.me();
+        if self.closed {
+            return Vec::new();
+        }
         let (root, admin) = (me.root, !me.frozen && (me.root || me.admin));
         let this = d.id == me.id;
         let computer = d.kind == api::DeviceKind::Computer;
@@ -246,6 +272,7 @@ impl State {
             rights: Some(self.me().rights),
             frozen: self.me().frozen,
             stop: Stop::None as i32,
+            halted: self.closed,
             copy_ttl_ms: self.copy_ttl_ms,
             secret_ttl_ms: self.secret_ttl_ms,
             key_level: api::KeyLevel::KeyHardware as i32,
@@ -286,7 +313,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
             mac.rights.relay = true;
             (true, vec![me, mac, office])
         }
-        "root" => {
+        "root" | "root_key_lost" => {
             me.root = true;
             mac.admin = true;
             mac.rights.relay = true;
@@ -294,7 +321,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         }
         other => {
             return Err(error::refused("engine/scenario", "The fake engine has no such scenario.")
-                .details(format!("scenario {other:?}; known: no_group, member, root")));
+                .details(format!("scenario {other:?}; known: no_group, member, root, root_key_lost")));
         }
     };
     let current = in_group.then(|| api::Copy {
@@ -308,6 +335,8 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
     });
     Ok(State {
         in_group,
+        closed: false,
+        key_lost: name == "root_key_lost",
         me: 0,
         devices,
         current,
@@ -477,7 +506,7 @@ impl Fake {
                 return Err(error::refused("hub/not_computer", "A hub is a computer."));
             }
             if !st.devices[i].online {
-                return Err(error::failed("commands/not_done", "The device is not connected."));
+                return Err(error::command_not_done("the device is offline"));
             }
         }
         if !self.device_answers() {
@@ -556,6 +585,9 @@ fn enter(st: &mut State, name: &str, next: Step) -> Option<api::Event> {
         p.version += 1;
         p.state = next.state;
         p.waits = next.waits;
+        if ended(&p.state) {
+            p.script.clear();
+        }
         (p.kind, p.state.clone())
     };
     if let Ps::Done(_) = state {
@@ -590,9 +622,14 @@ fn finish(st: &mut State, kind: Kind) {
             st.in_group = true;
             st.root_generation = 1;
         }
-        // The group runs from the start (`found`): keeping the recovery
-        // sheet changes nothing more.
-        Kind::CreateGroup => {}
+        // The person kept the recovery sheet, so the group stays
+        // (process.proto, CreateGroup).
+        Kind::CreateGroup => {
+            st.devices.truncate(1);
+            st.devices[0].root = true;
+            st.in_group = true;
+            st.root_generation = 1;
+        }
         Kind::ChangeRoot => {
             for d in &mut st.devices {
                 d.root = false;
@@ -602,19 +639,16 @@ fn finish(st: &mut State, kind: Kind) {
             st.devices[me].admin = false;
             st.root_generation += 1;
         }
-        // The fake keeps no records: what the watch signed changes nothing.
-        Kind::WatchSign => {}
     }
 }
 
-/// A new group with this device as its main device, which runs from the
-/// moment the process opens, as the real engine's does (process.proto,
-/// CreateGroup).
-fn found(st: &mut State) {
-    st.devices.truncate(1);
-    st.devices[0].root = true;
-    st.in_group = true;
-    st.root_generation = 1;
+/// A failure after which the person may try again is no end.
+fn ended(state: &Ps) -> bool {
+    match state {
+        Ps::Done(_) | Ps::Closed(_) => true,
+        Ps::Failed(f) => !f.retry,
+        _ => false,
+    }
 }
 
 fn step(state: Ps) -> Step {
@@ -645,29 +679,32 @@ fn done(device: api::DeviceRef, by: Option<api::DeviceRef>, generation: u64) -> 
 
 /// The steps of a process, the first one included.
 fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>), api::Error> {
-    use api::process_open::Kind as K;
+    use api::process_open::{Kind as K, join::Code};
     use api::process_state as s;
     let pixel = api::DeviceRef { id: id(st.next_device.wrapping_add(1)), name: "Pixel".into() };
     let me = st.me().r();
     Ok(match kind {
         K::AddDevice(a) => {
             st.admin()?;
-            // A window for a joining device's own code (D-154) shows nothing.
-            let code = if a.joiner.is_empty() {
+            let looks = !a.joiner.is_empty() || !a.digits.is_empty();
+            let first = if !looks {
                 Ps::ShowCode(s::ShowCode {
                     qr: "cbb://pair?fake".into(),
-                    digits: "123456".into(),
                     expires_ms: NOW_MS + 300_000,
                     ..Default::default()
                 })
-            } else if a.joiner.starts_with("cbb://joiner?") {
-                Ps::ShowCode(s::ShowCode { expires_ms: NOW_MS + 300_000, ..Default::default() })
+            } else if a.joiner.starts_with("cbb://joiner?") || a.digits == DIGITS {
+                Ps::Connecting(Default::default())
             } else {
-                return Err(error::refused("api/args", "This is not the code of a joining device."));
+                let e = error::failed("join/wrong_digits", "These are not the digits of the new device.");
+                return Ok((Kind::AddDevice, vec![waits(Ps::Failed(s::Failed { error: Some(e), retry: true }))]));
             };
             let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
             let added = done(pixel, Some(me), st.root_generation);
-            (Kind::AddDevice, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
+            (
+                Kind::AddDevice,
+                vec![step(first), waits(confirm("Pixel", "android", None)), step(connecting), step(added)],
+            )
         }
         K::Invite(_) => {
             st.admin()?;
@@ -688,24 +725,29 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 return Err(error::refused("api/args", "Give the code to join with."));
             }
             let mac = api::DeviceRef { id: id(2), name: "Mac".into() };
-            // By its own code (D-154) the device shows it first.
-            let first = match j.code {
-                Some(api::process_open::join::Code::OwnCode(_)) => Ps::ShowCode(s::ShowCode {
-                    qr: "cbb://joiner?s=fake".into(),
+            let mut steps = match &j.code {
+                Some(Code::OwnCode(_)) => vec![step(Ps::ShowCode(s::ShowCode {
+                    qr: "cbb://joiner?fake".into(),
+                    digits: DIGITS.into(),
                     expires_ms: NOW_MS + 600_000,
                     ..Default::default()
-                }),
-                _ => Ps::Starting(s::Starting {}),
-            };
-            (
-                Kind::Join,
-                vec![
-                    step(first),
+                }))],
+                Some(Code::Digits(_)) => {
+                    let m = "Type the digits of the new device on the main device of the group.";
+                    return Err(error::refused("join/host_digits", m));
+                }
+                Some(Code::Invite(_)) => vec![
+                    step(Ps::Starting(s::Starting {})),
                     step(Ps::Connecting(s::Connecting { name: "Mac".into(), browse: None })),
                     step(Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: FINGERPRINT.into() })),
-                    step(done(me, Some(mac), 1)),
                 ],
-            )
+                _ => vec![step(Ps::Connecting(Default::default()))],
+            };
+            if !matches!(j.code, Some(Code::Invite(_))) {
+                steps.push(step(Ps::SentToRoot(s::SentToRoot { name: "Mac".into() })));
+            }
+            steps.push(step(done(me, Some(mac), 1)));
+            (Kind::Join, steps)
         }
         K::CreateGroup(_) => {
             if st.in_group {
@@ -746,14 +788,6 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
         K::AdmitRequest(_) => {
             return Err(error::unavailable("process admit_request: join requests come with the cpb core"));
         }
-        K::WatchSign(w) => {
-            st.in_group()?;
-            let need = Ps::NeedSignature(s::NeedSignature {
-                watch: w.watch.clone(),
-                message: b"cbb record v3\0fake".to_vec(),
-            });
-            (Kind::WatchSign, vec![waits(need), step(Ps::Done(s::Done::default()))])
-        }
     })
 }
 
@@ -762,10 +796,13 @@ impl Fake {
         let kind = o.kind.ok_or_else(|| error::refused("api/args", "Say which process to open."))?;
         let (result, events) = {
             let mut st = self.lock();
-            let (kind, steps) = script(&st, &kind)?;
-            if kind == Kind::CreateGroup {
-                found(&mut st);
+            if !o.replaces.is_empty() {
+                if st.processes.get(&o.replaces).is_none_or(|p| ended(&p.state)) {
+                    return Err(error::refused("process/unknown", "There is no such process."));
+                }
+                st.processes.remove(&o.replaces);
             }
+            let (kind, steps) = script(&st, &kind)?;
             let mut steps = VecDeque::from(steps);
             let first = steps.pop_front().ok_or_else(|| error::bug("engine/script", "a process without steps"))?;
             st.next_process += 1;
@@ -794,7 +831,6 @@ impl Fake {
                     | (Ps::ShowRecovery(_), A::Saved(true) | A::Card(_) | A::Skip(true))
                     | (Ps::NeedKey(_), A::Sheet(_) | A::Card(_))
                     | (Ps::Preview(_), A::LeaveOut(_) | A::Confirm(true))
-                    | (Ps::NeedSignature(_), A::Signature(_))
             );
             if !fits || !p.waits {
                 return Err(error::refused("process/answer", "This step does not take that answer."));
@@ -861,7 +897,7 @@ impl Fake {
                 .processes
                 .get(&c.process)
                 .ok_or_else(|| error::refused("process/unknown", "There is no such process."))?;
-            let ended = matches!(p.state, Ps::Done(_) | Ps::Closed(_) | Ps::Failed(_));
+            let ended = ended(&p.state);
             let closed = step(Ps::Closed(api::process_state::Closed { reason: "closed".into() }));
             let events = if ended { Vec::new() } else { enter(&mut st, &c.process, closed).into_iter().collect() };
             st.processes.remove(&c.process);
@@ -874,13 +910,8 @@ impl Fake {
     fn command(&self, c: api::CommandSend) -> Answer {
         use api::command_send::Command as C;
         if !self.device_answers() {
-            let d = self.lock().devices.iter().find(|d| d.id == c.device).map(Dev::r);
-            return Ok(R::CommandSend(api::CommandSendResult {
-                device: d,
-                status: api::CommandStatus::RefusedByTarget as i32,
-                reason: "the device's person turned this off".into(),
-                why: String::new(),
-            }));
+            return Err(error::refused("command/refused", "The device refused it.")
+                .details("the device's person turned this off".to_string()));
         }
         let st = self.lock();
         let command = c.command.ok_or_else(|| error::refused("api/args", "Say which command to send."))?;
@@ -890,18 +921,10 @@ impl Fake {
             C::Attest(_) | C::Relay(_) => st.root()?,
         }
         let i = st.other(&c.device)?;
-        let d = &st.devices[i];
-        let (status, reason) = if d.online {
-            (api::CommandStatus::Done, String::new())
-        } else {
-            (api::CommandStatus::FailedToReach, "the device is offline".into())
-        };
-        Ok(R::CommandSend(api::CommandSendResult {
-            device: Some(d.r()),
-            status: status as i32,
-            reason,
-            why: String::new(),
-        }))
+        if !st.devices[i].online {
+            return Err(error::command_not_done("the device is offline"));
+        }
+        Ok(R::Done(api::Done {}))
     }
 
     fn clip(&self, op: Op) -> Answer {
@@ -977,17 +1000,28 @@ impl Fake {
                 st.in_group()?;
                 let others: Vec<String> =
                     if st.me().root { st.devices[1..].iter().map(|d| d.name.clone()).collect() } else { Vec::new() };
-                if !others.is_empty() && !l.remove_all {
+                if l.close && !st.me().root {
+                    return Err(error::not_root());
+                }
+                let goes_on = l.without_closing && st.key_lost;
+                if !others.is_empty() && !st.closed && !l.close && !goes_on {
                     return Err(error::root_leaves(&others));
                 }
-                // The fake's other devices are always connected: each takes
-                // its removal.
+                if !others.is_empty() && l.close {
+                    st.owner_key()?;
+                    st.closed = true;
+                    let shown = st.snapshot();
+                    drop(st);
+                    self.emit(vec![api::Event { event: Some(event::Event::GroupChanged(shown)) }]);
+                    return Ok(R::GroupLeave(api::GroupLeaveResult { closed: true }));
+                }
                 st.in_group = false;
+                st.closed = false;
                 st.devices.truncate(1);
                 st.devices[0].root = false;
                 st.devices[0].admin = false;
                 st.current = None;
-                R::GroupLeave(api::GroupLeaveResult { removed: others.clone(), reached: others })
+                R::GroupLeave(api::GroupLeaveResult::default())
             }
             Op::GroupLifetimes(l) => {
                 st.admin()?;
@@ -1012,6 +1046,7 @@ impl Fake {
             }
             Op::MembersRemove(m) => {
                 st.admin()?;
+                st.owner_key()?;
                 let i = st.other(&m.device)?;
                 if st.devices[i].root {
                     return Err(error::refused("rights/remove_root", "The main device cannot be removed."));
@@ -1115,7 +1150,9 @@ impl Fake {
                     std::mem::replace(if renames_name { &mut d.name } else { &mut d.display_name }, name.into());
                 R::DevicesDisplayName(api::DevicesDisplayNameResult { previous })
             }
-            Op::DevicesWhy(_) => R::DevicesWhy(api::DevicesWhyResult::default()),
+            Op::DevicesWhy(_) => {
+                R::DevicesWhy(api::DevicesWhyResult { why: st.closed.then(why_closed).into_iter().collect() })
+            }
             _ => return Err(error::bug("engine/route", "not a devices operation")),
         })
     }
@@ -1171,6 +1208,7 @@ impl Engine for Fake {
                     standing: Some(st.standing.clone()),
                     away_on: st.away,
                     bug: st.bug.is_some(),
+                    why: st.closed.then(why_closed).into_iter().collect(),
                     ..Default::default()
                 }))
             }
@@ -1246,9 +1284,7 @@ impl Engine for Fake {
                 Some(_) => Ok(R::ProcessReadInvite(api::ProcessReadInviteResult {})),
                 None => Err(error::refused("join/not_invite", "This is not an invitation of CBB.")),
             },
-            Op::HostPause(_) | Op::HostResume(_) | Op::HostFound(_) | Op::HostLost(_) | Op::HostGroupKey(_) => {
-                Ok(R::Done(api::Done {}))
-            }
+            Op::HostPause(_) | Op::HostResume(_) | Op::HostFound(_) | Op::HostLost(_) => Ok(R::Done(api::Done {})),
             Op::HostNear(n) => {
                 let mut st = self.lock();
                 let changed = st.near != n.devices;

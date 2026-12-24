@@ -124,8 +124,12 @@ bool Member::start(const Engine::Config &cfg, Failure *failure)
     m_inGroup = hello->result.engine_hello.in_group;
     m_error.clear();
     Errors::log(QStringLiteral("engine: open, %1").arg(m_inGroup ? QStringLiteral("in a group") : QStringLiteral("in no group")));
-    if (m_inGroup)
+    if (m_inGroup) {
         joined();
+    } else {
+        m_over = readOver();
+        emit groupChanged();
+    }
     emit changed();
     return true;
 }
@@ -174,6 +178,7 @@ void Member::joined()
     if (!m_engine)
         return;
     m_inGroup = true;
+    m_over.clear();
     readStatus();
     Errors::log(QStringLiteral("member: in the group %1 as %2").arg(m_group.left(16), m_device));
     m_peerTimer.start();
@@ -184,13 +189,14 @@ void Member::joined()
     emit changed();
 }
 
-bool Member::leave(bool removingAll, QStringList *others, QStringList *missed, Failure *failure)
+bool Member::leave(Leaving how, QStringList *others, bool *closed, Failure *failure)
 {
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_group_leave_tag);
-    r.op.group_leave.remove_all = removingAll;
+    r.op.group_leave.close = how == Leaving::Close;
+    r.op.group_leave.without_closing = how == Leaving::WithoutClosing;
     Api::Response a(cbb_api_v1_Response_fields);
     if (!ask(r, a, failure)) {
-        if (!removingAll && failure->code == QLatin1String("group/root_leaves")) {
+        if (how != Leaving::Close && failure->code == QLatin1String("group/root_leaves")) {
             for (const QString &name : failure->engineDetails.split(QLatin1Char('\n'))) {
                 if (!name.isEmpty())
                     others->append(name);
@@ -198,17 +204,23 @@ bool Member::leave(bool removingAll, QStringList *others, QStringList *missed, F
         }
         return false;
     }
-    if (a->which_result == cbb_api_v1_Response_group_leave_tag) {
-        const cbb_api_v1_GroupLeaveResult &left = a->result.group_leave;
-        QStringList reached;
-        for (pb_size_t i = 0; i < left.reached_count; i++)
-            reached.append(Api::text(left.reached[i]));
-        for (pb_size_t i = 0; i < left.removed_count; i++) {
-            const QString name = Api::text(left.removed[i]);
-            if (!reached.contains(name))
-                missed->append(name);
-        }
-    }
+    *closed = a->which_result == cbb_api_v1_Response_group_leave_tag && a->result.group_leave.closed;
+    if (*closed)
+        pollDevices();
+    else
+        clearGroup();
+    return true;
+}
+
+bool Member::closed() const
+{
+    return m_inGroup && std::any_of(m_why.begin(), m_why.end(), [](const QVariant &r) {
+        return r.toMap().value(QStringLiteral("code")).toString() == QLatin1String("group_closed");
+    });
+}
+
+void Member::clearGroup()
+{
     m_inGroup = false;
     m_peerTimer.stop();
     m_device.clear();
@@ -229,7 +241,19 @@ bool Member::leave(bool removingAll, QStringList *others, QStringList *missed, F
     emit awayChanged();
     emit groupChanged();
     emit changed();
-    return true;
+}
+
+QString Member::readOver() const
+{
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_engine_status_tag);
+    Api::Response a(cbb_api_v1_Response_fields);
+    Failure failure;
+    if (!ask(r, a, &failure)) {
+        Errors::log(QStringLiteral("member: the status: %1 (%2)").arg(failure.message, failure.details));
+        return QString();
+    }
+    const cbb_api_v1_EngineStatusResult &s = a->result.engine_status;
+    return Api::text(s.group).isEmpty() && s.why_count > 0 ? Api::text(s.why[0].code) : QString();
 }
 
 bool Member::ask(cbb_api_v1_Request &request, Api::Response &response, Failure *failure) const
@@ -263,51 +287,10 @@ void Member::readStatus()
     const QString role = roleName(s.role);
     if (device == m_device && group == m_group && role == m_role)
         return;
-    const bool roleChanged = role != m_role;
     m_device = device;
     m_group = group;
     m_role = role;
-    if (roleChanged)
-        handGroupKey();
     emit groupChanged();
-}
-
-void Member::handGroupKey()
-{
-    if (!m_engine)
-        return;
-    const bool member = m_role == QLatin1String("member");
-    if (!admin() && !member) {
-        if (!m_engine->groupKey().isEmpty()) {
-            Failure failure;
-            m_engine->setGroupKey(QByteArray(), &failure);
-        }
-        return;
-    }
-    // The admin key is found without its PIN, in the TEE's time. A member
-    // offers the admin key it has to the group's root, so that the root can
-    // make it an admin (D-141); the offer's proof is signed once a key,
-    // which on Aurora needs the PIN's login then (admin/locked otherwise),
-    // and a member that never chose a PIN has no admin key to offer.
-    struct Hand : QThread
-    {
-        EngineRef engine;
-        bool offer = false;
-        void run() override
-        {
-            const KeyStore::Key key = KeyStore::ensure(KeyStore::Which::Admin);
-            Failure failure;
-            if (key.state != KeyStore::State::Ready || (!offer && engine->groupKey() == key.publicKey))
-                return;
-            if (!engine->setGroupKey(key.publicKey, &failure, offer) && failure.code != QLatin1String("admin/locked"))
-                Errors::log(QStringLiteral("member: the admin key: %1 (%2)").arg(failure.message, failure.details));
-        }
-    };
-    auto *t = new Hand;
-    t->engine = m_engine;
-    t->offer = member;
-    connect(t, &QThread::finished, t, &QObject::deleteLater);
-    t->start();
 }
 
 void Member::seen(const QString &key)
@@ -661,6 +644,17 @@ void Member::onEvent(const QByteArray &bytes)
         readStanding(e->event.clip_standing);
         return;
     case cbb_api_v1_Event_group_changed_tag:
+        // The group is over for this phone; an event from before this group
+        // came may still arrive in it.
+        if (m_inGroup && Api::text(e->event.group_changed.group).isEmpty()) {
+            const QString over = readOver();
+            if (!over.isEmpty()) {
+                m_over = over;
+                clearGroup();
+                emit groupOver();
+                return;
+            }
+        }
         readStatus();
         pollDevices();
         return;
@@ -869,7 +863,6 @@ void Member::pollDevices()
     }
     QVariantList devices;
     QStringList peers;
-    QStringList offers;
     const cbb_api_v1_DevicesListResult &list = a->result.devices_list;
     for (pb_size_t i = 0; i < list.devices_count; ++i) {
         const cbb_api_v1_Device &d = list.devices[i];
@@ -877,10 +870,6 @@ void Member::pollDevices()
         devices << m;
         if (d.online && !d.self)
             peers << m.value(QStringLiteral("name")).toString();
-        // The devices that offered this phone an admin key at pairing and
-        // are no admins yet.
-        if (d.offers_admin && !d.admin)
-            offers << m.value(QStringLiteral("id")).toString();
     }
     QVariantList why = m_why;
     cbb_api_v1_Request w = Api::request(cbb_api_v1_Request_devices_why_tag);
@@ -903,7 +892,6 @@ void Member::pollDevices()
             {QStringLiteral("secret_ttl_ms"), double(s.secret_ttl_ms)},
             {QStringLiteral("halted"), s.halted},
             {QStringLiteral("update_needed"), s.update_needed},
-            {QStringLiteral("offers_admin"), offers},
         };
     }
     QVariantList notices = m_notices;
@@ -919,19 +907,13 @@ void Member::pollDevices()
         m_peers = peers;
         emit changed();
     }
-    const bool removed = !devices.isEmpty()
-        && std::none_of(devices.cbegin(), devices.cend(), [](const QVariant &d) { return d.toMap().value(QStringLiteral("self")).toBool(); });
-    m_removedReads = removed ? m_removedReads + 1 : 0;
-    if (devices != m_devices || why != m_why || groupState != m_groupState || notices != m_notices || removed != m_removed) {
-        m_removed = removed;
+    if (devices != m_devices || why != m_why || groupState != m_groupState || notices != m_notices) {
         m_devices = devices;
         m_why = why;
         m_groupState = groupState;
         m_notices = notices;
         emit devicesChanged();
     }
-    if (m_removedReads == 2)
-        emit leaveDue();
 }
 
 void Member::dismissNotice(const QString &id)

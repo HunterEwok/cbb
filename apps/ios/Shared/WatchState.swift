@@ -18,7 +18,7 @@ struct WatchState: Codable, Equatable {
         var can: [String]?
         /// What the phone does to it with its own rights when this watch
         /// asks, of nearActions (D-145): only while the watch keeps the
-        /// password of the phone's root or admin key.
+        /// password of the phone's group key.
         var near: [String]?
         /// The quick actions it has on, while it is connected.
         var actions: [String]?
@@ -222,29 +222,29 @@ struct WatchState: Codable, Equatable {
         /// Higher than any the phone took from this watch before: the
         /// phone refuses an ask it saw, or an older one.
         var counter: UInt64
-        /// The password of the phone's root or admin key, which opens it
+        /// The password of the phone's group key, which opens it
         /// for this action alone.
         var password: Data
     }
 
     /// The watch's ask, a Near with action addDevice and no device, that
-    /// its phone open a window with its own key (D-155): the watch has no
-    /// camera and cannot listen, so it shows the window's QR code and digits
-    /// while the phone keeps the window open. The phone answers with
-    /// windowKey, a Window, once it is open, or refusedKey; closeWindowKey
-    /// closes it; the phone tells the end with windowEndKey, the name of
-    /// the device that joined, or empty with refusedKey, why not.
+    /// its phone add a device with its own key (D-155): the watch has no
+    /// camera and cannot listen, so it shows the phone's code. The phone
+    /// answers with windowKey, a Window, or refusedKey; it tells the name of
+    /// the device that came with windowAskKey, which windowYesKey lets in,
+    /// and the end with windowEndKey, the name of the device that joined, or
+    /// empty with refusedKey, why not. closeWindowKey gives it up.
     static let windowKey = "window", closeWindowKey = "close-window", windowEndKey = "window-end"
+    static let windowAskKey = "window-ask", windowYesKey = "window-yes"
     static let addDevice = "add_device"
 
     struct Window: Codable, Equatable {
         var qr: String
-        var digits: String
     }
 
     /// The watch's ask, a Leave, that its phone remove it from the group:
     /// the watch cannot sign its own removal, so the phone does with its
-    /// root or admin key, opened by the password the watch sends where it
+    /// group key, opened by the password the watch sends where it
     /// keeps one, else by Face ID. The phone answers with doneKey or
     /// refusedKey; once done, the watch deletes its keys.
     static let leaveKey = "leave"
@@ -258,7 +258,7 @@ struct WatchState: Codable, Equatable {
     }
 
     /// The phone's ask, a Password, that the watch keep the password of the
-    /// phone's root or admin key (D-145); the watch answers with
+    /// phone's group key (D-145); the watch answers with
     /// passwordKey, true, or refusedKey. forgetKey, true, asks the watch to
     /// forget it.
     static let passwordKey = "password", forgetKey = "forget"

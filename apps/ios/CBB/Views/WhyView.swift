@@ -22,7 +22,7 @@ struct WhyList: View {
     /// Names the networks this computer is on now as home, as cbb network
     /// does (the Mac); nil where no reason asks for it (the phone).
     var homeNetwork: (() -> Void)? = nil
-    /// The button that does what a reason asks (WH1, WH2, WH5), as the
+    /// The button that does what a reason asks (WH1, WH2), as the
     /// app does it; nil for a reason with none.
     var button: (WhyReason) -> AnyView? = { _ in nil }
     @Environment(\.palette) private var palette
@@ -102,7 +102,9 @@ struct WhyList: View {
         return switch r.code {
         case "not_in_group": Text("This device is in no group.")
         case "removed": Text("This device was removed from the group.")
+        case "group_closed": Text("The group was closed.")
         case "stopped": Text("The group's records stop the exchange.")
+        case "behind": Text("This device was away for too long.")
         case "sync_off": r.until == nil ? Text("Sync is off on this device.") : Text("Sync is off on this device until \(date).")
         case "away_off": Text("No device of the group is on this network.")
         case "new_network": Text("The group's other computers cannot find this one on this network.")
@@ -128,9 +130,15 @@ struct WhyList: View {
     /// What to do, nil when there is nothing to do.
     static func action(_ r: WhyReason) -> Text? {
         switch r.code {
-        case "not_in_group": Text("Start a group or join one.")
-        case "removed": Text("Leave the group on this device, then join again.")
+        case "not_in_group", "removed": Text("Start a group or join one.")
+        case "group_closed":
+            #if os(watchOS)
+            nil
+            #else
+            Text("Devices that were off learn it from this device. When they have all been on, leave the group here.")
+            #endif
         case "stopped": Text("The group's owner decides on its alerts.")
+        case "behind": Text("Leave the group here, and add this device again.")
         case "sync_off": Text("Turn sync on.")
         case "away_off": Text("Turn on the Internet switch.")
         case "new_network": Text("If you trust this network, mark it as trusted.")

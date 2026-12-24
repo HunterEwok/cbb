@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 544f09c4f544 -->
+<!-- source: e86caeb0346f -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -70,10 +70,10 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 
 ## Kuoanisha kunashindwa
 
-### Kuoanisha kunaripoti "wrong code" au dirisha linafungwa
+### Tarakimu si sahihi, au muda wa msimbo umekwisha
 
-- **Chanzo:** Kila dirisha la kuoanisha hukaa wazi kwa dakika 5 na hufungwa kiotomatiki baada ya majaribio 3 yasiyo sahihi.
-- **Suluhisho:** Fungua dirisha jipya la kuoanisha (`sudo cbb pair` kwenye kompyuta ya msimamizi, au **+ > Ongeza kifaa** katika programu) na uweke msimbo mpya wa tarakimu 6 au uchanganue msimbo mpya wa QR.
+- **Chanzo:** Msimbo na tarakimu za kifaa kipya ni halali kwa dakika 5, na baada ya jaribio moja lisilo sahihi tarakimu hubadilika.
+- **Suluhisho:** Onyesha mpya kwenye kifaa kipya (**Onyesha tarakimu mpya** katika programu, Enter kwenye terminal ya `cbb pair`) na uandike tarakimu zote nane kwenye kifaa kikuu cha kikundi, au uchanganue msimbo wa QR hapo.
 
 ### Simu haiwezi kufikia kompyuta baada ya kuchanganua msimbo wa QR
 
@@ -134,10 +134,10 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 - **Chanzo:** iOS huweka **Bandika kutoka Programu Nyingine** kuwa **Uliza** kwa chaguo-msingi.
 - **Suluhisho:** Fungua **Settings > Apps > CBB > Paste from Other Apps** kwenye iPhone na uchague **Allow**.
 
-### Aurora OS 5: ufunguo wa msimamizi umefungwa
+### Aurora OS 5: PIN ya msimamizi imefungwa
 
-- **Chanzo:** Majaribio saba yasiyo sahihi ya PIN ya msimamizi hufunga ufunguo wa msimamizi kabisa katika kipengele salama cha simu. Simu inabaki kwenye kikundi kama mwanachama wa kawaida.
-- **Suluhisho:** Ondoka kwenye kikundi, sakinisha **CBB** upya, na ujiunge tena kama kifaa kipya.
+- **Chanzo:** Kwenye kifaa kikuu chenye Aurora OS 5, majaribio saba yasiyo sahihi ya PIN ya msimamizi hufunga kabisa hifadhi ya ufunguo mkuu katika kipengele salama cha simu. Kufungwa huko hubaki hata baada ya kuondoka kwenye kikundi.
+- **Suluhisho:** Simu hii haiwezi tena kubadilisha kikundi. Ikiwa una ufunguo wa urejeshaji wa kikundi, hamishia kikundi kwenye kifaa kingine ([Kifaa kikipotea](lost-device.md#3-if-it-was-the-main-device-move-the-group)). Simu hii inaweza kuwa kifaa kikuu tena baada tu ya kusakinisha **CBB** upya.
 
 ## Bado umekwama
 

@@ -17,7 +17,9 @@ Column {
         switch (r.code) {
         case "not_in_group": return qsTr("This device is in no group.")
         case "removed": return qsTr("This device was removed from the group.")
+        case "group_closed": return qsTr("The group was closed.")
         case "stopped": return qsTr("The group's records stop the exchange.")
+        case "behind": return qsTr("This device was away for too long.")
         case "sync_off": return r.until_ms ? qsTr("Sync is off on this device until %1.").arg(date) : qsTr("Sync is off on this device.")
         case "away_off": return qsTr("No device of the group is on this network.")
         case "new_network": return qsTr("The group's other computers cannot find this one on this network.")
@@ -42,9 +44,11 @@ Column {
 
     function action(r) {
         switch (r.code) {
-        case "not_in_group": return qsTr("Start a group or join one.")
-        case "removed": return qsTr("Leave the group on this device, then join again.")
+        case "not_in_group":
+        case "removed": return qsTr("Start a group or join one.")
+        case "group_closed": return qsTr("Devices that were off learn it from this device. When they have all been on, leave the group here.")
         case "stopped": return qsTr("The group's owner decides on its alerts.")
+        case "behind": return qsTr("Leave the group here, and add this device again.")
         case "sync_off": return qsTr("Turn sync on.")
         case "away_off": return qsTr("Turn on Internet.")
         case "new_network": return qsTr("If you trust this network, mark it as trusted.")

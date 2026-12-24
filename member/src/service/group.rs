@@ -10,7 +10,7 @@ use cbb_core::bytes::hex;
 use cbb_core::why::{Level, Reason};
 use cbb_engine::Engine;
 use cbb_engine::cpb::Command;
-use cbb_engine::error::{Details, command_refused, failed, not_written};
+use cbb_engine::error::not_written;
 use serde_json::{Value, json};
 
 use super::*;
@@ -33,6 +33,44 @@ pub(super) fn error(e: api::Error) -> Error {
         )
         .into(),
         "group/already" => cbb_core::en!("this device is in a group already: leave it first (cbb leave)").into(),
+        "group/root_leaves" => cbb_core::en!(
+            "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close"
+        )
+        .into(),
+        "join/wrong_digits" => {
+            cbb_core::en!("these are not the digits of the new device; show new ones there, and type them here").into()
+        }
+        "join/digits_wrong" => cbb_core::en!("other digits were typed on the main device").into(),
+        "join/digits_late" => cbb_core::en!("the digits are over").into(),
+        "join/digits_tried" => cbb_core::en!("wrong digits were typed too often").into(),
+        "join/digits" => cbb_core::en!("these are not the digits of a new device; type all that it shows").into(),
+        "join/not_code" => cbb_core::en!("this is not a code of CBB").into(),
+        "join/newer" => {
+            cbb_core::en!("this code is of a newer version of CBB: update CBB on this device (cbb update)").into()
+        }
+        "join/own_code" => {
+            cbb_core::en!("this is the code of a new device: it goes to a device that is in the group").into()
+        }
+        "join/group_code" => cbb_core::en!("this is the code of a group: it goes to the new device").into(),
+        "join/no_network" => cbb_core::en!(
+            "this device is on no local network where others reach it; connect it to the network of the other device"
+        )
+        .into(),
+        "join/late" => cbb_core::en!("no device joined in time").into(),
+        "join/not_saved" => cbb_core::en!(
+            "this device could not save the request of the new one; check its disk, then add the device again"
+        )
+        .into(),
+        "join/tried" => cbb_core::en!("the code was wrong too often").into(),
+        "join/unfinished" => cbb_core::en!(
+            "the device is in the group, but it did not get all it needs: remove it (cbb remove), and add it again"
+        )
+        .into(),
+        "join/gone" => cbb_core::en!("the device no longer asks to join").into(),
+        "join/refused" => cbb_core::en!("the person at the main device did not let this device in").into(),
+        "join/lost" => cbb_core::en!("the main device is out of reach; add this device once more").into(),
+        "group/closed" => cbb_core::en!("the group is closed").into(),
+        "group/unfinished" => cbb_core::en!("the change is not saved yet; cbb will finish it by itself").into(),
         _ => e.message.clone(),
     };
     Error::with(message, EngineError(e))
@@ -187,7 +225,7 @@ fn for_ms(ms: i64) -> Result<u64> {
 }
 
 impl Service {
-    fn ask(&self, op: Op) -> Result<R> {
+    pub(super) fn ask(&self, op: Op) -> Result<R> {
         self.engine().call(op).map_err(error)
     }
 
@@ -202,11 +240,14 @@ impl Service {
     /// Why this device does not sync, the reason that stops the most first.
     fn why(&self) -> Result<Vec<Reason>> {
         if !self.in_group() {
-            return Ok(vec![reason(api::Why {
-                code: "not_in_group".into(),
-                level: api::why::Level::Stop as i32,
-                ..Default::default()
-            })]);
+            // The status says why the last group was over for this device.
+            let R::EngineStatus(s) = self.ask(Op::EngineStatus(api::EngineStatus {}))? else {
+                return Err(other_answer("engine.status"));
+            };
+            let none =
+                || api::Why { code: "not_in_group".into(), level: api::why::Level::Stop as i32, ..Default::default() };
+            let why = s.why.into_iter().next().unwrap_or_else(none);
+            return Ok(vec![reason(why)]);
         }
         match self.ask(Op::DevicesWhy(api::DevicesWhy {}))? {
             R::DevicesWhy(w) => Ok(w.why.into_iter().map(reason).collect()),
@@ -248,19 +289,13 @@ impl Service {
     /// Tells the device `d` to do `command`: its name once it did.
     fn tell(&self, d: &Device, command: Command) -> Result<String> {
         let device = crate::releases::unhex(&d.id).unwrap_or_default();
-        match self.ask(Op::CommandSend(api::CommandSend { device, command: Some(command) }))? {
-            R::CommandSend(r) if r.status == api::CommandStatus::Done as i32 => Ok(d.name.clone()),
-            R::CommandSend(r) => {
-                let e = match r.status() {
-                    api::CommandStatus::RefusedByTarget | api::CommandStatus::Unknown => {
-                        command_refused(&r.why, &r.reason)
-                    }
-                    _ => failed("command/failed", "The device could not do it.").details(r.reason),
-                };
-                let said = format!("{}: {}", d.name, e.message);
-                Err(error(e).context(said))
+        match self.ask(Op::CommandSend(api::CommandSend { device, command: Some(command) })) {
+            Ok(R::Done(_)) => Ok(d.name.clone()),
+            Ok(_) => Err(other_answer("command.send")),
+            Err(e) => {
+                let said = format!("{}: {}", d.name, e.message());
+                Err(e.context(said))
             }
-            _ => Err(other_answer("command.send")),
         }
     }
 
@@ -307,11 +342,59 @@ impl Service {
         })
     }
 
-    /// A process of the group, which the engine begins. What the command
-    /// line does with one that began comes with the bus's own processes.
-    fn begin(&self, kind: process_open::Kind) -> Result<Message> {
-        self.ask(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) }))?;
-        Err(error(not_written("following a process on the control socket")))
+    /// cbb new: the group is made, and stays once `recovery_key` says that its
+    /// recovery key is kept. The answer has the recovery key.
+    fn new_group(&self) -> Result<Message> {
+        let kind = process_open::Kind::CreateGroup(process_open::CreateGroup::default());
+        match self.ask(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() }))? {
+            R::ProcessOpen(p) => self.sheet(p.process, p.state),
+            _ => Err(other_answer("process.open")),
+        }
+    }
+
+    /// The recovery key of the group that `process` makes.
+    fn sheet(&self, process: String, state: Option<api::ProcessState>) -> Result<Message> {
+        use api::process_state::State;
+        let Some(State::ShowRecovery(r)) = state.and_then(|s| s.state) else {
+            return Err(Error::msg(cbb_core::en!("the group is made already, and its recovery key shows no more")));
+        };
+        let sheet = json!({ "sheet": r.text.join("\n"), "qr": r.qr });
+        let sheet = serde_json::to_vec(&sheet).context(cbb_core::en!("the recovery key does not encode"))?;
+        Ok(control::reply(Header { code: process, ..Default::default() }, sheet))
+    }
+
+    /// What the person did with the recovery key of the group that the
+    /// process `code` makes: `name` says it. `show` answers the key again.
+    fn recovery_key(&self, h: &Header, payload: &[u8]) -> Result<Message> {
+        use api::process_answer::{Answer, Card};
+        let process = h.code.clone();
+        let answer = match h.name.as_str() {
+            "show" => {
+                let now = api::ProcessNext { process: process.clone(), ..Default::default() };
+                let R::ProcessState(s) = self.ask(Op::ProcessNext(now))? else {
+                    return Err(other_answer("process.next"));
+                };
+                return self.sheet(process, Some(s));
+            }
+            "close" => {
+                self.ask(Op::ProcessClose(api::ProcessClose { process }))?;
+                return done();
+            }
+            "saved" => Answer::Saved(true),
+            "skip" => Answer::Skip(true),
+            "yubikey" => {
+                let pin = String::from_utf8_lossy(payload).into_owned();
+                Answer::Card(Card { pin, ..Default::default() })
+            }
+            n => return Err(Error::msg(cbb_core::en!("no such answer about a recovery key: {}", format!("{n:?}")))),
+        };
+        self.ask(Op::ProcessAnswer(api::ProcessAnswer {
+            process: process.clone(),
+            answer: Some(answer),
+            ..Default::default()
+        }))?;
+        self.ask(Op::ProcessClose(api::ProcessClose { process }))?;
+        Ok(control::reply(Header { status: Some(self.status()?), ..Default::default() }, Vec::new()))
     }
 
     /// cbb paste -on.
@@ -502,11 +585,13 @@ impl Service {
             op::NEW => {
                 // A device that may hold no key of a group's hears why first.
                 let may = if self.in_group() { Ok(()) } else { crate::admin::keys_allowed() };
-                may.and_then(|()| self.begin(process_open::Kind::CreateGroup(process_open::CreateGroup::default())))
+                may.and_then(|()| self.new_group())
             }
+            op::RECOVERY_KEY => self.recovery_key(h, &m.payload),
             op::RECOVER => self.begin(process_open::Kind::ChangeRoot(process_open::ChangeRoot::default())),
-            "pair" => self.begin(process_open::Kind::AddDevice(process_open::AddDevice::default())),
-            "join" => self.begin(process_open::Kind::Join(process_open::Join::default())),
+            "pair" => self.pair(&m.payload),
+            "join" => self.join(h, &m.payload),
+            op::PROCESS => self.process(h, &m.payload),
             "invite" => self.begin(process_open::Kind::Invite(process_open::Invite::default())),
             _ => return None,
         })
@@ -576,11 +661,14 @@ impl Service {
             }
             op::MAKE_ADMIN => Op::AdminsMake(api::AdminsMake { device: device()? }),
             op::TAKE_ADMIN => Op::AdminsTake(api::AdminsTake { device: device()? }),
-            op::LEAVE => Op::GroupLeave(api::GroupLeave { remove_all: h.force, ..Default::default() }),
+            op::LEAVE => Op::GroupLeave(api::GroupLeave { close: h.close, without_closing: h.without_closing }),
             n => return Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", n)))),
         })?;
         let name = |d: Option<api::DeviceRef>| d.map(|d| d.name).unwrap_or_default();
         named(match answer {
+            R::GroupLeave(r) => {
+                return Ok(control::reply(Header { close: r.closed, ..Default::default() }, Vec::new()));
+            }
             R::MembersRemove(r) => name(r.device),
             R::AdminsMake(r) => name(r.device),
             R::AdminsTake(r) => name(r.device),
@@ -590,8 +678,19 @@ impl Service {
     }
 
     /// The status op's answer: what the engine says of the group, and what
-    /// this computer has besides.
+    /// this computer has besides. A group that ends or begins between its
+    /// questions has it asked anew.
     pub(super) fn status(&self) -> Result<Status> {
+        loop {
+            let inside = self.in_group();
+            let status = self.status_once(inside);
+            if self.in_group() == inside {
+                return status;
+            }
+        }
+    }
+
+    fn status_once(&self, inside: bool) -> Result<Status> {
         let peripherals = self.peripherals.status();
         let here = Status {
             role: "member".into(),
@@ -604,7 +703,7 @@ impl Service {
             notices: self.notices(),
             ..Default::default()
         };
-        if !self.in_group() {
+        if !inside {
             return Ok(Status { role: String::new(), left_old_group: self.left_old, ..here });
         }
         let R::EngineStatus(e) = self.ask(Op::EngineStatus(api::EngineStatus {}))? else {
@@ -645,10 +744,9 @@ impl Service {
             paste: self.paste_status(),
             hub_allow: self.hub.allowed(),
             away,
-            removed: here.why.iter().any(|w| w.code == "removed"),
             stop: if full { "full" } else { "" }.into(),
             key_level: "hardware".into(),
-            keys_in: self.keys_in.get().cloned().unwrap_or_default(),
+            keys_in: self.keys_in.lock().unwrap().clone(),
             ttl_ms: ms(g.copy_ttl_ms),
             secret_ttl_ms: ms(g.secret_ttl_ms),
             update_command: if update.is_empty() { String::new() } else { crate::update::install_command() },

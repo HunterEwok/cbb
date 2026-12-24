@@ -8,14 +8,13 @@ import XCTest
 
 /// The engine inside the app (Engine): the fake engine answers the API,
 /// the tools engine makes push keys, many threads call at once, and a phone
-/// hears what CBB cannot do yet.
+/// makes a group.
 final class EngineTests: XCTestCase {
     private final class Quiet: Engine.Host, @unchecked Sendable {
         private let lock = NSLock()
         private var _events: [ApiEvent] = []
         var events: [ApiEvent] { lock.withLock { _events } }
 
-        func sign(key _: Data, digest _: Data) throws -> Data { throw Engine.Failure(code: "test/no_key", message: "no key") }
         func event(_ e: ApiEvent) { lock.withLock { _events.append(e) } }
         func log(_: String) {}
         func transmit(_: Data, cap _: Int) -> Data? { nil }
@@ -64,6 +63,28 @@ final class EngineTests: XCTestCase {
         XCTAssertThrowsError(try e.ask(.engineHello(.init()), "engine.hello") { _ in Int?.none }) { err in
             XCTAssertEqual((err as? Engine.Mismatch)?.what, "engine.hello")
         }
+    }
+
+    /// The main device whose key for closing the group is gone: closing says
+    /// so, leaving is still refused, and leaving without closing works. Where
+    /// the key opens, leaving without closing is refused like leaving.
+    func testAMainDeviceWithoutItsKeyLeavesWithoutClosing() throws {
+        func refusal(_ e: Engine, _ how: Leaving) -> Error? {
+            do { try e.call(.groupLeave(how.request)) } catch { return error }
+            return nil
+        }
+        let e = try fake("root_key_lost")
+        defer { e.close() }
+        let unclosed = try XCTUnwrap(refusal(e, .close))
+        XCTAssertTrue(Leaving.close.keysGone(unclosed), "\(unclosed)")
+        XCTAssertFalse(Leaving.leave.keysGone(unclosed), "only closing asks the question")
+        XCTAssertEqual((refusal(e, .leave) as? Engine.Failure)?.code, "group/root_leaves")
+        XCTAssertNil(refusal(e, .withoutClosing))
+        let keyed = try fake("root")
+        defer { keyed.close() }
+        let refused = try XCTUnwrap(refusal(keyed, .withoutClosing) as? Engine.Failure)
+        XCTAssertEqual(refused.code, "group/root_leaves")
+        XCTAssertFalse(Leaving.close.keysGone(refused))
     }
 
     /// A config the engine refuses throws its Failure, and the Failure says
@@ -159,30 +180,95 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(good, 64)
     }
 
-    /// The point of a P-256 key, the last 65 bytes of its
-    /// SubjectPublicKeyInfo, as the engine names keys.
-    private func point(_ s: SoftwareSigner) -> Data { s.publicKeyDER.suffix(65) }
+    /// A host that keeps the keys of the group owner as the app does: it
+    /// makes a new key to seal, in place of the one before. It has none while
+    /// `gone`.
+    private final class Keeper: Engine.OwnerHost, @unchecked Sendable {
+        private let lock = NSLock()
+        private var key: SymmetricKey?
+        private var last = Data()
+        private var none = true
 
-    /// A phone with a key for a new group may make one, and hears from the
-    /// core what CBB cannot do yet (docs/bus.md, "Not built").
+        var gone: Bool {
+            get { lock.withLock { none } }
+            set { lock.withLock { none = newValue } }
+        }
+
+        /// What it sealed last.
+        var sealed: Data { lock.withLock { last } }
+
+        func ownerKey(open: Bool, _ bytes: Data) throws -> Data {
+            try lock.withLock {
+                if !open { key = SymmetricKey(size: .bits256) }
+                guard let key, !none else { throw OwnerKeyFailure.lost }
+                if open { return try ChaChaPoly.open(ChaChaPoly.SealedBox(combined: bytes), using: key) }
+                last = try ChaChaPoly.seal(bytes, using: key).combined
+                return last
+            }
+        }
+
+        func event(_: ApiEvent) {}
+        func log(_: String) {}
+        func transmit(_: Data, cap _: Int) -> Data? { nil }
+    }
+
     func testAPhoneHearsWhatTheBusCannotDoYet() throws {
-        let device = SoftwareSigner(engine: Tools.engine), root = SoftwareSigner(engine: Tools.engine)
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-kit-group-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-kit-join-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         var c = Cbb_Api_V1_EngineConfig()
         (c.dir, c.name, c.os, c.version) = (dir.path, "iPhone", "ios", "0.7.0")
-        (c.deviceKey, c.groupKey, c.noMdns) = (point(device), point(root), true)
+        c.noMdns = true
         let e = try Engine.open(c, host: Quiet())
         defer { e.close() }
-        XCTAssertTrue(try hello(e).capabilities.contains("group.create"))
         var open = Cbb_Api_V1_ProcessOpen()
-        open.createGroup = .init()
+        open.changeRoot = Cbb_Api_V1_ProcessOpen.ChangeRoot()
         XCTAssertThrowsError(try e.call(.processOpen(open))) { err in
             let f = err as? Engine.Failure
             XCTAssertEqual(f?.code, "bus/not_built")
             XCTAssertFalse(f?.error.details.isEmpty ?? true, "the details name what it waits for")
         }
+        // The digits are the new device's own: it shows them, and the main
+        // device enters them.
+        open.join.digits = "55667788"
+        XCTAssertThrowsError(try e.call(.processOpen(open))) { err in
+            XCTAssertEqual((err as? Engine.Failure)?.code, "join/host_digits")
+        }
         XCTAssertFalse(try hello(e).inGroup)
+    }
+
+    /// A phone makes a group: its keys are sealed by the app's key, and the
+    /// phone is in it once its person kept the recovery key, not before.
+    func testAPhoneMakesAGroup() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-kit-group-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var c = Cbb_Api_V1_EngineConfig()
+        (c.dir, c.name, c.os, c.version) = (dir.path, "iPhone", "ios", "0.7.0")
+        (c.folderKey, c.noMdns) = (Data(repeating: 7, count: 32), true)
+        let none = try Engine.open(c, host: Quiet())
+        XCTAssertFalse(try hello(none).capabilities.contains("group.create"), "a host without such a key")
+        none.close()
+        let keeper = Keeper()
+        let e = try Engine.open(c, host: keeper)
+        defer { e.close() }
+        XCTAssertTrue(try hello(e).capabilities.contains("group.create"))
+        var open = Cbb_Api_V1_ProcessOpen()
+        open.createGroup = .init()
+        XCTAssertThrowsError(try e.call(.processOpen(open))) { XCTAssertEqual(($0 as? Engine.Failure)?.code, "records/key_lost") }
+        keeper.gone = false
+        let opened = try e.ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+        guard case let .showRecovery(sheet)? = opened.state.state else { return XCTFail("no recovery key: \(opened)") }
+        XCTAssertEqual(sheet.text.count, 4)
+        XCTAssertFalse(try hello(e).inGroup)
+        var a = Cbb_Api_V1_ProcessAnswer()
+        (a.process, a.saved) = (opened.process, true)
+        try e.call(.processAnswer(a))
+        XCTAssertTrue(try hello(e).inGroup)
+        XCTAssertEqual(try hello(e).role, .root)
+        // Another group is refused before the app is asked for a key: the one
+        // of this group still opens.
+        XCTAssertThrowsError(try e.call(.processOpen(open))) { XCTAssertEqual(($0 as? Engine.Failure)?.code, "group/already") }
+        XCTAssertEqual(try keeper.ownerKey(open: true, keeper.sealed).count, 32)
     }
 }

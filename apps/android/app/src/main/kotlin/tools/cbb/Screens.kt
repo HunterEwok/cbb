@@ -97,6 +97,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -118,20 +119,20 @@ fun Root(model: AppModel) {
                     AppModel.Phase.HOME -> HomeScreen(model)
                 }
             }
-            // While the phone leaves, the old screen goes at once.
-            if (model.leavingNow) LeavingScreen()
+            // While the phone leaves or closes the group, the old screen goes at once.
+            model.covering?.let { CoverScreen(it) }
         }
     }
 }
 
-/** "Leaving the group…" with a spinner, over the whole screen while the phone leaves. */
+/** What runs, as "Leaving the group…", with a spinner over the whole screen. */
 @Composable
-private fun LeavingScreen() {
+private fun CoverScreen(text: Int) {
     val palette = LocalPalette.current
     Box(Modifier.fillMaxSize().background(palette.background).semantics(mergeDescendants = true) {}, contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
             CircularProgressIndicator(color = palette.accent)
-            Text(stringResource(R.string.leaving_now), style = MaterialTheme.typography.titleMedium, color = palette.text)
+            Text(stringResource(text), style = MaterialTheme.typography.titleMedium, color = palette.text)
         }
     }
 }
@@ -160,7 +161,7 @@ private fun LocalNetworkPermission(model: AppModel) {
 @Composable
 private fun StartScreen(model: AppModel) {
     val palette = LocalPalette.current
-    var adding by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var settings by rememberSaveable { mutableStateOf(false) }
     var invited by rememberSaveable { mutableStateOf(false) }
     val join = rememberJoinNotice { way ->
@@ -178,10 +179,8 @@ private fun StartScreen(model: AppModel) {
         InvitationScreen(model) { invited = false }
         return
     }
-    if (adding) {
-        AddDeviceScreen(model) { adding = false }
-        return
-    }
+    // The group being made: its recovery sheet, once; Home comes after.
+    model.newSheet?.let { s -> RecoverySheetDialog(s, remember(s) { Instant.now() }, model) { kept -> model.sheetDone(kept) } }
     if (settings) {
         SettingsScreen(model) { settings = false }
         return
@@ -206,17 +205,23 @@ private fun StartScreen(model: AppModel) {
         )
         Text(stringResource(R.string.full_name), fontFamily = FontFamily.Monospace, color = palette.accent)
         Text(stringResource(R.string.tagline), textAlign = TextAlign.Center, color = palette.textDim)
+        // Why the phone is here again.
+        when (model.over) {
+            "removed" -> R.string.start_removed
+            "group_closed" -> R.string.start_group_closed
+            else -> null
+        }?.let { Text(stringResource(it), textAlign = TextAlign.Center, color = palette.textDim) }
         if (model.isTv) {
-            // A TV has no camera to scan a code: it types the six digits a
-            // pairing window shows.
+            // A TV has no camera to scan a code: it shows its own and eight
+            // digits.
             Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
             AccentButton(stringResource(R.string.join_tv), onClick = { join(JoinWay.CODE) }, modifier = Modifier.widthIn(max = 480.dp))
-            Text(stringResource(R.string.join_tv_hint), textAlign = TextAlign.Center, color = palette.textDim)
+            Text(stringResource(R.string.join_on_main), textAlign = TextAlign.Center, color = palette.textDim)
             model.message?.let { NoteText(it) }
             return@Column
         }
         Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
-        AccentButton(stringResource(R.string.create_group), onClick = { adding = true }, modifier = Modifier.widthIn(max = 480.dp))
+        AccentButton(stringResource(R.string.create_group), onClick = { scope.launch { model.createGroup() } }, enabled = !model.busy, modifier = Modifier.widthIn(max = 480.dp))
         MainKeyNote(model)
         QuietButton(stringResource(R.string.join_group), onClick = { join(JoinWay.CODE) })
         QuietButton(stringResource(R.string.invitation_join), onClick = { join(JoinWay.INVITATION) })
@@ -269,15 +274,14 @@ private fun StartLanguageMenu(model: AppModel) {
 
 // Joining
 
-/** Joining another phone's group: by an accepted invitation, or by the pairing window of a phone of the group. */
+/** Joining another phone's group: by an accepted invitation, or by a code (JoiningSteps.kt). */
 @Composable
 private fun JoinScreen(model: AppModel) {
     if (model.joiningInvite != null) {
         JoinByInviteScreen(model)
         return
     }
-    // The new phone dials a window (docs/protocol.md, section 6).
-    JoinByWindowScreen(model)
+    JoinByCodeScreen(model)
 }
 
 /**
@@ -485,14 +489,6 @@ internal fun Confirm(title: String, body: String, action: String, dismiss: () ->
         titleContentColor = palette.text,
         textContentColor = palette.textDim,
     )
-}
-
-// Adding
-
-/** Add a device: the pairing window (Pairing06.kt). */
-@Composable
-internal fun AddDeviceScreen(model: AppModel, close: () -> Unit) {
-    WindowScreen(model, close)
 }
 
 // Settings

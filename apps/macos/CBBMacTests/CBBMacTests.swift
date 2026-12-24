@@ -112,7 +112,7 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(st.version, "dev")
         XCTAssertEqual(st.update, "0.6.1")
         XCTAssertTrue(st.bug)
-        XCTAssertFalse(st.removed)
+        XCTAssertNil(st.over)
         XCTAssertNil(st.away)
         XCTAssertEqual(st.why.map(\.code), ["host_silent", "muted", "newer"])
         XCTAssertEqual(st.why[0].level, "stop")
@@ -126,14 +126,15 @@ final class CBBMacTests: XCTestCase {
         var removed = Cbb_Api_V1_Why()
         removed.code = "removed"
         s.why = [removed]
-        XCTAssertTrue(Status(hello: hello, status: s, group: g, away: .init(), notices: []).removed)
+        s.group = ""
+        XCTAssertEqual(Status(hello: hello, status: s, group: .init(), away: .init(), notices: []).over, "removed")
     }
 
     /// Each reason a device may have (docs/apps.md, "Why it does not
     /// sync") has words of its own.
     func testWhyWords() {
         let codes = [
-            "alone", "away_off", "broken", "clock_off", "devices_muted", "devices_offline", "devices_sync_off", "host_silent",
+            "alone", "away_off", "behind", "broken", "clock_off", "devices_muted", "devices_offline", "devices_sync_off", "group_closed", "host_silent",
             "key_lost", "muted", "new_network", "newer", "no_hub", "no_proof", "not_in_group", "not_met", "nothing_here", "removed",
             "stopped", "sync_off", "update",
         ]
@@ -203,7 +204,7 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("returned_after_removal", ["device": "cd34", "devices": "1"]), names: names)).contains("cd34"))
         XCTAssertNotNil(GroupNotices.text(notice("ack_owed", ["removals": "1", "days_left": "3"]), names: names))
         XCTAssertNil(GroupNotices.text(notice("later"), names: names))
-        for kind in ["change_arriving", "removals_waiting", "checkpoint_stuck"] {
+        for kind in ["change_arriving", "removals_waiting", "checkpoint_stuck", "recovery_not_saved"] {
             XCTAssertNotNil(GroupNotices.text(notice(kind), names: [:]), kind)
         }
         // A refusal names its sender; Allow only where the app turns the
@@ -237,32 +238,39 @@ final class CBBMacTests: XCTestCase {
             XCTAssertTrue(detail.contains(code), detail)
         }
         let own = [
+            "commands/not_done": String(localized: "The device is not connected. Try again when it shows as connected."),
             "clip/too_long": String(localized: "This text is too long."),
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device."),
             "records/key_lost": String(localized: "This device's security chip does not have the key to its group."),
             "group/already": String(localized: "This device is already in a group."),
+            "group/closed": String(localized: "The group is closed."),
+            "group/unfinished": String(localized: "The change is not saved yet. CBB will finish it by itself."),
             "group/none": String(localized: "This device is in no group."),
             "away/consent": String(localized: "Allow sync over the internet first."),
         ]
         for (code, text) in own {
             XCTAssertEqual(MacModel.summary(ApiFailure(code: code, kind: .refused, message: "no")).0, text, code)
         }
-        let gone = ApiFailure(code: "core/failed", kind: .failed, message: "MacBook: the device is not connected")
-        XCTAssertEqual(MacModel.summary(gone).0, String(localized: "The device is not connected. Try again when it shows as connected."))
         XCTAssertEqual(MacModel.summary(ApiFailure(code: "core/failed", kind: .failed, message: "something")).0,
                        String(localized: "The service could not do it. Try again."))
     }
 
-    /// The pairing window shows its six digits in two groups, and its QR
-    /// code draws.
-    func testPairingWindow() throws {
-        let w = MacModel.PairingWindow(code: "654321", qr: "cbb://pair?addr=192.168.1.5:8764&c=654321", ends: Date())
-        XCTAssertEqual(w.digits, "654 321")
-        XCTAssertNil(w.refused)
-        let image = try XCTUnwrap(QRCode.image(w.qr))
+    /// Every error of a device that joins has the app's own words, and only
+    /// those (docs/reference/errors.md).
+    func testJoiningErrors() {
+        for code in ["not_code", "newer", "digits", "own_code", "group_code", "digits_wrong", "digits_late", "digits_tried", "wrong_digits",
+                     "refused", "lost", "late", "tried", "not_saved", "unfinished", "no_network"] {
+            let failure = ApiFailure(code: "join/" + code, kind: .failed, message: "no")
+            XCTAssertEqual(MacModel.summary(failure).0, MacModel.joiningText("join/" + code), code)
+        }
+        XCTAssertNotNil(MacModel.joiningText("process/closed"))
+        XCTAssertNil(MacModel.joiningText("process/unknown"))
+    }
+
+    /// The code of a device that joins draws.
+    func testCodeDraws() throws {
+        let image = try XCTUnwrap(QRCode.image("cbb://joiner?" + String(repeating: "aB3_", count: 60)))
         XCTAssertGreaterThan(image.size.width, 20)
-        XCTAssertNil(MacModel.PairingWindow(code: "12", qr: "x", ends: Date()).digits)
-        XCTAssertNil(MacModel.PairingWindow(code: "١٢٣٤٥٦", qr: "x", ends: Date()).digits)
     }
 
     /// What the app asks without changing anything goes without macOS's
@@ -305,18 +313,6 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(line, #"CBB_DEBUG=1 '/usr/local/bin/cbb' 'update' 'Bob'\''s "Mac" $(x)'"#)
         XCTAssertEqual(Admin.shellCommand("/usr/local/bin/cbb", ["update"], details: false), "'/usr/local/bin/cbb' 'update'")
         XCTAssertEqual(Admin.appleScript(shell: #"a "b" \c"#), #"do shell script "a \"b\" \\c" with administrator privileges"#)
-    }
-
-    /// The six digits a pairing window shows are typed with or without a space
-    /// or a dash between them; anything else is no code.
-    func testShownCode() {
-        XCTAssertEqual(MacModel.shownCode("123456"), "123456")
-        XCTAssertEqual(MacModel.shownCode("123 456"), "123456")
-        XCTAssertEqual(MacModel.shownCode("123-456"), "123456")
-        XCTAssertNil(MacModel.shownCode("12345"))
-        XCTAssertNil(MacModel.shownCode("12a456"))
-        XCTAssertNil(MacModel.shownCode("1234567"))
-        XCTAssertNil(MacModel.shownCode("١٢٣٤٥٦"), "only ASCII digits")
     }
 
     /// The app opens anew only when its bundle on disk names another

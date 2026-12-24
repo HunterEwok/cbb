@@ -94,8 +94,8 @@ targets:
             UIApplicationShortcutItemTitle: Send as a secret
             UIApplicationShortcutItemIconSymbolName: lock
         NSBonjourServices: [_cbb._tcp]
-        # cbb:// links open in the app (AppModel.open): an invitation, a
-        # pairing window's link, a joining device's code.
+        # cbb:// links open in the app (AppModel.open): an invitation, the
+        # code of a main device, the code of a joining device.
         CFBundleURLTypes:
           - CFBundleURLName: tools.cbb.link
             CFBundleURLSchemes: [cbb]

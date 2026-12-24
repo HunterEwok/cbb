@@ -59,7 +59,7 @@ func TestRustCommandLine(t *testing.T) {
 	misuse("sync", "-on", "desk", "off", "-for", "1h")
 	misuse("remove")
 
-	notYet("pair")
+	notYet("invite")
 	want(" 2m in the group and a secret 30s", "ttl", "2m", "30s")
 
 	if out, code := pi.run(t, "a secret", "copy", "-secret"); code != 0 {

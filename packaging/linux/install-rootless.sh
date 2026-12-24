@@ -243,6 +243,6 @@ if [ "$helper" = no ]; then
 	# shellcheck source=packaging/pair.sh
 	. "$here/../pair.sh"
 	if ! pair_now "$cbb" ""; then
-		say "Next: open a pairing window on a device of the group, then run %s pair -code here and type the six digits it shows." "$run"
+		say "Next: run %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here." "$run"
 	fi
 fi

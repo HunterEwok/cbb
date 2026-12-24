@@ -20,6 +20,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -75,9 +76,9 @@ func TestWindow(t *testing.T) {
 	w.cov = startJSCoverage(t, w.page)
 	w.url = srv.URL + "/index.html"
 	// What a subtest does not put in adminRun's place stands in too: the
-	// add dialog opens a pairing window as soon as it opens.
+	// add dialog begins to add a device as soon as it opens.
 	oldRun := adminRun
-	adminRun = fakeDangerousRun
+	adminRun = func(a []string, in string, details bool) error { return w.fakeDangerousRun(a, in, details) }
 	t.Cleanup(func() { adminRun = oldRun })
 
 	t.Run("themes", w.themes)
@@ -91,6 +92,7 @@ func TestWindow(t *testing.T) {
 	t.Run("admin", w.admin)
 	t.Run("switches", w.switches)
 	t.Run("add", w.add)
+	t.Run("new group", w.newGroup)
 	t.Run("join", w.joinGroup)
 	t.Run("notices", w.notices)
 	t.Run("why", w.why)
@@ -687,11 +689,164 @@ func (w *window) admin(t *testing.T) {
 	if r := ran(); len(r) != 0 {
 		t.Errorf("a cancelled move ran %q", r)
 	}
+
+	// The main device closes the group for the devices it names (LV2); in the
+	// closed group an alert says so, and leaving says what it means (LV3).
+	w.eval(`$click("#settings"); true`, nil)
+	w.wait(`$q("#settings-dialog").open && $q("#settings-leave").textContent === "Close the group" && $q("#leave-title").textContent === "Close the group"`)
+	w.eval(`$click("#settings-leave")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Close the group?" && $q("#confirm-text").textContent.includes("ends for every device: MacBook")`)
+	w.eval(`$clickText("#confirm menu button", "Close the group")`, nil)
+	waitRan("closing the group", [][]string{{"leave", "-close", "-yes"}})
+
+	// The key for closing is gone: the window asks once more, and a no
+	// changes nothing. The recovery key is named unless nobody kept one.
+	closeWithoutKey := func(recovery bool) {
+		w.mu.Lock()
+		w.fail = errKeysGone
+		w.mu.Unlock()
+		w.eval(`$click("#settings-leave")`, nil)
+		w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Close the group?"`)
+		w.eval(`$clickText("#confirm menu button", "Close the group")`, nil)
+		w.wait(fmt.Sprintf(`$q("#confirm").open && $q("#confirm-title").textContent === "Leave the group without closing it?" && $q("#confirm-text").textContent.includes("on each of them: MacBook") && $q("#confirm-text").textContent.includes("recovery key") === %t`, recovery))
+		waitRan("closing without the key", [][]string{{"leave", "-close", "-yes"}})
+	}
+	closeWithoutKey(true)
+	w.eval(`$clickText("#confirm menu button", "Cancel")`, nil)
+	w.wait(`!$q("#confirm").open`)
+	w.eval(`$settled()`, nil)
+	if r := ran(); len(r) != 0 {
+		t.Errorf("a no to leaving without closing ran %q", r)
+	}
+	w.svc.mu.Lock()
+	notices := w.svc.status.Notices
+	w.svc.status.Notices = []control.Notice{{ID: "n", Kind: "recovery_not_saved"}}
+	w.svc.mu.Unlock()
+	w.open("en")
+	w.eval(`$click("#settings"); true`, nil)
+	w.wait(`$q("#settings-dialog").open && $q("#settings-leave").textContent === "Close the group"`)
+	closeWithoutKey(false)
+	w.eval(`$clickText("#confirm menu button", "Leave without closing")`, nil)
+	waitRan("leaving without closing", [][]string{{"leave", "-without-closing", "-yes"}})
+	w.svc.mu.Lock()
+	w.svc.status.Notices = notices
+	w.svc.mu.Unlock()
+
+	w.svc.mu.Lock()
+	w.svc.status.Why = []control.WhyReason{{Code: "group_closed", Level: "stop"}}
+	w.svc.mu.Unlock()
+	defer func() {
+		w.svc.mu.Lock()
+		w.svc.status.Why = nil
+		w.svc.mu.Unlock()
+	}()
+	w.open("en")
+	w.wait(`$q("#alerts .alert")?.textContent.includes("The group was closed.") && $q("#settings-leave").textContent !== "Close the group"`)
+	w.eval(`$clickText("#alerts .buttons button", "Leave the group")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.startsWith("The group is closed.")`)
+	w.eval(`$clickText("#confirm menu button", "Leave")`, nil)
+	waitRan("leaving the closed group", [][]string{{"leave", "-yes"}})
+}
+
+// newGroup: a new group shows its recovery key once, and stays when the
+// person kept the key or, asked once more, goes without it.
+func (w *window) newGroup(t *testing.T) {
+	w.t = t
+	w.svc.mu.Lock()
+	group := w.svc.status.Group
+	w.svc.status.Group = ""
+	w.svc.mu.Unlock()
+	old := adminRun
+	adminRun = func(args []string, _ string, _ bool) error {
+		if len(args) != 3 || args[0] != "new" || args[1] != "-app" {
+			return fmt.Errorf("ran cbb %q", args)
+		}
+		w.svc.mu.Lock()
+		w.svc.making = "c0de"
+		w.svc.mu.Unlock()
+		return os.WriteFile(args[2], []byte("c0de"), 0o600)
+	}
+	defer func() {
+		adminRun = old
+		w.svc.mu.Lock()
+		w.svc.status.Group, w.svc.making, w.svc.finish = group, "", ""
+		w.svc.mu.Unlock()
+	}()
+	answers := func() string {
+		var names []string
+		for _, m := range w.svc.requests() {
+			if m.Op == control.OpRecoveryKey {
+				names = append(names, m.Name)
+			}
+		}
+		return strings.Join(names, " ")
+	}
+	before := answers()
+	begin := func() {
+		w.wait(`$q("#create") && !$q("#create").disabled`)
+		w.eval(`$click("#create")`, nil)
+		w.wait(`$q("#new-group-dialog").open && $q("#new-group-qr").naturalWidth > 0 && $q("#new-group-lines").children.length === 4 && $q("#new-group-lines").textContent.includes("EEEE FFFF")`)
+	}
+	made := `!$q("dialog[open]") && $q("#message").textContent.startsWith("The group is made") && !$q("#new-group-lines").textContent`
+	w.open("en")
+
+	// Print is the browser's; the answer that the sheet is kept is asked for
+	// twice, and Back shows the sheet again.
+	begin()
+	w.eval(`(() => { window.print = () => { window.$printed = true; }; $click("#new-group-print"); return true; })()`, nil)
+	w.wait(`window.$printed && $q("#new-group-dialog").open`)
+	w.eval(`$clickText("#new-group-dialog menu button", "I kept it")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Did you keep the sheet?"`)
+	w.eval(`$click('#confirm button[value="cancel"]')`, nil)
+	w.wait(`!$q("#confirm").open && $q("#new-group-dialog").open`)
+	w.eval(`$clickText("#new-group-dialog menu button", "I kept it")`, nil)
+	w.wait(`$q("#confirm").open`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(made)
+
+	// Left without keeping it, by the button or the Escape key: a warning
+	// first.
+	begin()
+	w.eval(`$q("#new-group-dialog").close(); true`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.startsWith("Without it, losing this device")`)
+	w.eval(`$click('#confirm button[value="cancel"]')`, nil)
+	w.wait(`!$q("#confirm").open && $q("#new-group-dialog").open`)
+	w.eval(`$clickText("#new-group-dialog menu button", "Leave without saving")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.startsWith("Without it, losing this device")`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(made)
+
+	// The disk took nothing: the window says so, and shows the sheet again.
+	w.svc.mu.Lock()
+	w.svc.finish = "the disk is full"
+	w.svc.mu.Unlock()
+	begin()
+	w.eval(`$clickText("#new-group-dialog menu button", "I kept it")`, nil)
+	w.wait(`$q("#confirm").open`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-ok").textContent === "Back"`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(`!$q("#confirm").open && $q("#new-group-dialog").open`)
+
+	// The service let go of the group: the window says so and is done.
+	w.svc.mu.Lock()
+	w.svc.making = "another"
+	w.svc.mu.Unlock()
+	w.eval(`$clickText("#new-group-dialog menu button", "I kept it")`, nil)
+	w.wait(`$q("#confirm").open`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.eval(`$settled()`, nil)
+	w.wait(`!$q("dialog[open]") && $q("#message").textContent.startsWith("This was not finished. Start it again.")`)
+
+	want := "show saved show skip show saved show saved show"
+	if got := strings.TrimSpace(strings.TrimPrefix(answers(), before)); got != want {
+		t.Errorf("the service heard %q, want %q", got, want)
+	}
 }
 
 // joinGroup joins a group from a computer in none, from the start window:
-// the window asks for the six digits of the group's pairing window and
-// runs cbb pair -code with them on standard input; Cancel runs nothing.
+// it shows this computer's code and digits or takes the code of the main
+// device, and a joining that the person cancels is left.
 func (w *window) joinGroup(t *testing.T) {
 	w.t = t
 	t.Setenv("CBB_DEBUG", "0")
@@ -723,6 +878,26 @@ func (w *window) joinGroup(t *testing.T) {
 		t.Error("the switches or + show on the start window")
 	}
 
+	// After a group that is over the start window says why, until the next
+	// one; a computer that left by itself has nothing to read here.
+	var line bool
+	w.eval(`!!$q("#over")`, &line)
+	if line {
+		t.Error("the start window speaks of a group that is over in no such case")
+	}
+	why := func(code string) {
+		w.svc.mu.Lock()
+		w.svc.status.Why = []control.WhyReason{{Code: code, Level: "stop"}}
+		w.svc.mu.Unlock()
+		w.open("en")
+	}
+	why("removed")
+	w.wait(`$q("#over")?.textContent === "This device was removed from the group. It can join a group again." && !$q("#join").disabled`)
+	why("group_closed")
+	w.wait(`$q("#over")?.textContent === "The group was closed. This device can join a group again." && !$q("#join").disabled`)
+	why("not_in_group")
+	w.wait(`$q("#join") && !$q("#join").disabled && !$q("#over")`)
+
 	// The notice of what the computer allows once it joins comes first
 	// (D-152); cancelled there, nothing more is asked.
 	w.eval(`$click("#join")`, nil)
@@ -730,77 +905,66 @@ func (w *window) joinGroup(t *testing.T) {
 	w.eval(`$clickText("#join-notice menu button", "Cancel")`, nil)
 	w.wait(`!$q("#join-notice").open && !$q("#confirm").open`)
 
-	// The join window shows this computer's own code (D-154), which cbb
-	// pair -app writes into the window's file while it waits for a phone.
-	ownRelease := make(chan bool)
+	// The join window shows this computer's own code and digits, for the main
+	// device: cbb pair -app begins that and writes its code into a file.
+	shows := pairingState{State: "show", QR: "cbb://joiner?x", Digits: "12345678", Expires: time.Now().Add(5 * time.Minute).UnixMilli()}
 	adminRun = func(args []string, in string, _ bool) error {
 		ran <- run{args, in}
-		if len(args) != 3 || args[1] != "-app" {
-			return nil
+		if len(args) != 3 || args[0] != "pair" || args[1] != "-app" || in != "" {
+			return fmt.Errorf("ran %q with %q", args, in)
 		}
-		code := `{"code":"cbb://joiner?s=` + strings.Repeat("ab", 32) + `&fp=` + strings.Repeat("cd", 32) + `&n=desk"}`
-		if err := os.WriteFile(args[2], []byte(code+"\n"), 0o600); err != nil {
-			return err
-		}
-		for {
-			select {
-			case ok := <-ownRelease:
-				if ok {
-					return nil
-				}
-				return errors.New("cbb: cancelled")
-			case <-time.After(50 * time.Millisecond):
-				if _, err := os.Stat(args[2]); err != nil {
-					return errors.New("cbb: cancelled")
-				}
-			}
-		}
+		return os.WriteFile(args[2], []byte(w.svc.begins(shows)), 0o600)
 	}
-
-	// Cancelled: the code is given up, and the window says nothing.
-	w.eval(`$click("#join")`, nil)
-	w.wait(`$q("#join-notice").open`)
-	w.eval(`$clickText("#join-notice menu button", "Continue")`, nil)
-	if r := <-ran; len(r.args) != 3 || r.args[0] != "pair" || r.args[1] != "-app" || r.in != "" {
-		t.Errorf("the join by this computer's code ran %q with %q", r.args, r.in)
+	join := func(hide string) {
+		t.Helper()
+		w.wait(`!$q("#join").disabled`)
+		w.eval(`$click("#join")`, nil)
+		w.wait(`$q("#join-notice").open`)
+		w.eval(hide+`$clickText("#join-notice menu button", "Continue")`, nil)
+		<-ran
+		w.wait(`$q("#join-dialog").open && !$q("#join-code").hidden`)
 	}
-	w.wait(`$q("#join-dialog").open && !$q("#join-code").hidden && $q("#join-qr").src.startsWith("data:image/png") && $q("#join-text").textContent.startsWith("cbb://joiner?") && $q("#join-ok").disabled`)
+	before := len(w.svc.did())
+	// Cancelled: the process is left, and the window says nothing.
+	join("")
+	w.wait(`$q("#join-qr").src.startsWith("data:image/png") && $q("#join-text").textContent === "cbb://joiner?x" && $q("#join-digits").textContent === "1234 5678"`)
+	w.wait(`$q("#join-ok").disabled && $q("#join-ends").textContent.includes("5") && $q("#join-again").hidden`)
 	w.eval(`$clickText("#join-dialog menu button", "Cancel")`, nil)
 	w.wait(`!$q("#join-dialog").open && $q("#message").textContent === ""`)
-	select {
-	case r := <-ran:
-		t.Errorf("a cancelled join ran %q", r.args)
-	default:
-	}
+	w.eval(`$settled()`, nil)
 
-	// Joined by the code: a phone of the group scanned it. The join given
-	// up is still ending: the window waits for it.
-	w.wait(`!$q("#join").disabled`)
-	w.eval(`$click("#join")`, nil)
-	w.wait(`$q("#join-notice").open`)
-	w.eval(`$clickText("#join-notice menu button", "Continue")`, nil)
-	<-ran
-	w.wait(`$q("#join-dialog").open && !$q("#join-code").hidden`)
-	ownRelease <- true
+	// Digits of no use: why, in their place, and other ones only when the
+	// person asks. The QR code stays. Then the main device asks its person.
+	join("")
+	useless := shows
+	useless.Error, useless.Reason = "Other digits were typed on the main device. Show new digits here.", "join/digits_wrong"
+	w.svc.stands(useless)
+	w.wait(`$q("#join-digits").hidden && !$q("#join-qr").hidden && $q("#join-error").textContent.startsWith("Other digits were typed")`)
+	w.wait(`!$q("#join-digits-new").hidden`)
+	w.eval(`$click("#join-digits-new")`, nil)
+	w.wait(`$q("#join-digits").textContent === "9999 8888" && !$q("#join-digits").hidden && $q("#join-digits-new").hidden && $q("#join-error").hidden`)
+	w.svc.stands(pairingState{State: "asked"})
+	w.wait(`$q("#join-code").hidden && $q("#join-type").hidden && $q("#join-say").textContent === "Confirm on the main device."`)
+
+	// It fails: why, and another try begins again.
+	w.svc.stands(pairingState{State: "lost"})
+	w.wait(`$q("#join-error").textContent.startsWith("The main device is out of reach.") && !$q("#join-again").hidden`)
+	w.eval(`$click("#join-again")`, nil)
+	w.wait(`!$q("#join-code").hidden && $q("#join-error").hidden`)
+
+	// By the code of the main device, which Enter takes too. Don't show again
+	// keeps the notice away from then on.
+	w.eval(`$click('#join-dialog button[value="cancel"]')`, nil)
+	w.eval(`$settled()`, nil)
+	join(`$click("#join-notice-hide"); `)
+	w.eval(`$type("#join-typed", " 12345678 "); $q("#join-typed").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", cancelable: true })); true`, nil)
+	w.wait(`$q("#join-say").textContent === "Looking for the device…"`)
+	w.svc.stands(pairingState{State: "done"})
 	w.wait(`!$q("#join-dialog").open && $q("#message").textContent === "Joined the group."`)
-
-	// Joined by digits: the code is given up first, then the digits go on
-	// standard input, never the command line. Don't show again keeps the
-	// notice away from then on.
-	w.wait(`!$q("#join").disabled`)
-	w.eval(`$click("#join")`, nil)
-	w.wait(`$q("#join-notice").open`)
-	w.eval(`$click("#join-notice-hide"); $clickText("#join-notice menu button", "Continue"); true`, nil)
-	<-ran
-	w.wait(`$q("#join-dialog").open`)
-	w.eval(`$type("#join-digits", "12345")`, nil)
-	w.wait(`$q("#join-ok").disabled`)
-	w.eval(`$type("#join-digits", " 123 456 ")`, nil)
-	w.wait(`!$q("#join-ok").disabled`)
-	w.eval(`$click("#join-ok")`, nil)
-	w.wait(`$q("#message").textContent === "Joined the group."`)
-	if r := <-ran; !reflect.DeepEqual(r.args, []string{"pair", "-code"}) || r.in != "123 456\n" {
-		t.Errorf("join ran %q with %q", r.args, r.in)
+	w.eval(`$settled()`, nil)
+	want := []string{"close", "digits", "typed", "close", "typed 12345678", "close"}
+	if got := w.svc.did()[before:]; !slices.Equal(got, want) {
+		t.Errorf("the person's part was %q, not %q", got, want)
 	}
 
 	// With an invitation: its text and yes to sync over the internet go on
@@ -1003,57 +1167,68 @@ func (w *window) switches(t *testing.T) {
 	}
 }
 
-// add: + opens a pairing window with cbb pair -app as the administrator
-// and shows its six digits and QR code; closing the dialog closes the
-// window, and a device that joins closes the dialog; no box makes the
-// device an admin as it joins (D-148).
+// add: + shows the code of the main device and takes the digits of the new
+// one, whose name the person confirms; closing the dialog leaves it, and lets
+// nobody in; a device that joined closes it.
 func (w *window) add(t *testing.T) {
 	w.t = t
 	old := adminRun
 	ran := make(chan []string, 8)
-	var join atomic.Bool
 	adminRun = func(a []string, _ string, _ bool) error {
 		ran <- a
-		if len(a) < 3 || a[0] != "pair" || a[1] != "-app" {
+		if len(a) != 3 || a[0] != "pair" || a[1] != "-app" {
 			return fmt.Errorf("ran %q", a)
 		}
-		line := `{"code":"654321","qr":"cbb://pair?c=654321","address":"192.168.1.5:8764","expires":300}`
-		if err := os.WriteFile(a[2], []byte(line+"\n"), 0o600); err != nil {
-			return err
-		}
-		for deadline := time.Now().Add(time.Minute); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-			if _, err := os.Stat(a[2]); err != nil {
-				return &adminError{msg: "cancelled"}
-			}
-			if join.Load() {
-				done := `{"code":"654321","qr":"cbb://pair?c=654321","expires":300,"done":true,"name":"laptop"}`
-				return os.WriteFile(a[2], []byte(done+"\n"), 0o600)
-			}
-		}
-		return errors.New("the window never closed")
+		return os.WriteFile(a[2], []byte(w.svc.begins(pairingState{State: "show", QR: "cbb://pair?x"})), 0o600)
 	}
 	defer func() { adminRun = old }()
 	w.open("en")
 	w.wait(`!$q("#add").hidden`)
-
-	// Closed: the window closes with the dialog, and nothing is said.
-	w.eval(`$click("#add")`, nil)
-	w.wait(`$q("#add-dialog").open && !$q("#admit-window").hidden && $q("#admit-digits").textContent === "654 321"`)
-	w.wait(`$q("#admit-qr").src.startsWith("data:image/png;base64,") && $q("#admit-ends").textContent.includes("5")`)
-	if a := <-ran; !reflect.DeepEqual(a[:2], []string{"pair", "-app"}) || len(a) != 3 {
-		t.Errorf("the window ran %q", a)
+	before := len(w.svc.did())
+	open := func() {
+		t.Helper()
+		w.eval(`$click("#add")`, nil)
+		<-ran
+		w.wait(`$q("#add-dialog").open && !$q("#add-code").hidden && $q("#add-qr").src.startsWith("data:image/png;base64,")`)
 	}
-	// No box makes the device an admin as it joins (D-148).
-	w.wait(`$q("#admit-admin") === null`)
+
+	// What is no code is said; this computer shows its code again if asked.
+	open()
+	w.wait(`$q("#add-digits").hidden && $q("#add-digits-new").hidden && $q("#add-ok").disabled && $q("#add-text").textContent === "cbb://pair?x"`)
+	w.eval(`$type("#add-typed", "1234"); $click("#add-ok")`, nil)
+	w.wait(`$q("#add-error").textContent.startsWith("These are not the digits of a new device.") && $q("#add-code").hidden && $q("#add-typed").value === ""`)
+	w.eval(`$click("#add-again")`, nil)
+	w.wait(`$q("#add-text").textContent === "cbb://pair?again" && !$q("#add-code").hidden && $q("#add-error").hidden`)
+
+	// Digits of another device: the field takes the next ones.
+	w.eval(`$type("#add-typed", "12345678"); $click("#add-ok")`, nil)
+	w.wait(`$q("#add-say").textContent === "Looking for the device…" && $q("#add-code").hidden && $q("#add-type").hidden && $q("#add-error").hidden`)
+	w.svc.stands(pairingState{State: "failed", Error: "These are not the digits of the new device.", Reason: "join/wrong_digits"})
+	w.wait(`$q("#add-error").textContent.includes("Show new digits on it") && !$q("#add-type").hidden && !$q("#add-again").hidden`)
+	w.eval(`$type("#add-typed", "12345678"); $click("#add-ok")`, nil)
+	w.wait(`$q("#add-error").hidden && $q("#add-type").hidden`)
+
+	// Closed at the question: the device hears no.
+	w.svc.stands(pairingState{State: "confirm", Name: "laptop"})
+	w.wait(`$q("#add-say").textContent === "Add laptop?" && $q("#add-ok").textContent === "Add" && !$q("#add-ok").disabled`)
 	w.eval(`$clickText("#add-dialog menu button", "Cancel")`, nil)
 	w.wait(`!$q("#add-dialog").open && $q("#message").textContent === ""`)
+	w.eval(`$settled()`, nil)
 
-	// Joined: the dialog closes by itself and the window says so.
-	w.eval(`$click("#add")`, nil)
-	w.wait(`$q("#add-dialog").open && !$q("#admit-window").hidden`)
-	<-ran
-	join.Store(true)
-	w.wait(`!$q("#add-dialog").open && $q("#message").textContent === "It joined the group."`)
+	// Confirmed: the dialog closes once the device has all it needs.
+	open()
+	w.svc.stands(pairingState{State: "confirm", Name: "laptop"})
+	w.wait(`$q("#add-say").textContent === "Add laptop?"`)
+	w.eval(`$click("#add-ok")`, nil)
+	w.wait(`$q("#add-say").textContent === "Waiting for laptop…" && $q("#add-ok").hidden`)
+	w.svc.stands(pairingState{State: "done", Name: "laptop"})
+	w.wait(`!$q("#add-dialog").open && $q("#message").textContent === "laptop joined the group."`)
+	w.eval(`$settled()`, nil)
+	did := w.svc.did()[before:]
+	want := []string{"typed 1234", "typed", "typed 12345678", "typed 12345678", "no", "close", "yes", "close"}
+	if !slices.Equal(did, want) {
+		t.Errorf("the person's part was %q, not %q", did, want)
+	}
 }
 
 // fakeService answers the window's status and devices requests on a
@@ -1070,10 +1245,91 @@ type fakeService struct {
 	sync control.Header
 	// arrangement is the user's order of the tiles, as the member keeps it.
 	arrangement Arrangement
-	// asked are the mute, unmute and bug requests, with their payloads.
+	// asked are the mute, unmute, bug and recovery key requests, with their
+	// payloads.
 	asked []control.Message
 	// bug is the bug report OpBug answers, nil for none.
 	bug []byte
+	// making is the code of the group being made, and finish the error of the
+	// next answer about its recovery key, "" for none.
+	making, finish string
+	// pairing is where the joining under way stands, and pairs how many there
+	// were: the last one's code is its number.
+	pairing pairingState
+	pairs   int
+}
+
+// stands has the joining be at p: news for who follows it.
+func (s *fakeService) stands(p pairingState) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p.Version = s.pairing.Version + 1
+	s.pairing = p
+}
+
+// begins begins a joining at p, as cbb pair -app does, and returns its code.
+func (s *fakeService) begins(p pairingState) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.beginsLocked(p)
+}
+
+func (s *fakeService) beginsLocked(p pairingState) string {
+	s.pairs++
+	p.Version = 1
+	s.pairing = p
+	return strconv.Itoa(s.pairs)
+}
+
+// did returns what was done with the joinings so far but waiting for news.
+func (s *fakeService) did() []string {
+	var did []string
+	for _, m := range s.requests() {
+		if m.Op == control.OpProcess {
+			did = append(did, strings.TrimSpace(m.Name+" "+string(m.Payload)))
+		}
+	}
+	return did
+}
+
+// joins answers the person's part in the joining m.Code, as the service does.
+func (s *fakeService) joins(m *control.Message, a *control.Message) {
+	if m.Name == "next" {
+		time.Sleep(20 * time.Millisecond)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if m.Name != "next" {
+		s.asked = append(s.asked, *m)
+	}
+	if m.Code != strconv.Itoa(s.pairs) {
+		a.Error, a.Detail = "There is no such process.", "process/unknown"
+		return
+	}
+	p := &s.pairing
+	a.Code = m.Code
+	switch typed := string(m.Payload); {
+	case m.Name == "next":
+	case m.Name == "close":
+		s.pairs++
+	case m.Name == "yes":
+		*p = pairingState{Version: p.Version + 1, State: "connecting", Name: p.Name}
+	case m.Name == "no":
+		*p = pairingState{Version: p.Version + 1, State: "closed"}
+	case m.Name == "digits":
+		*p = pairingState{Version: p.Version + 1, State: "show", QR: p.QR, Digits: "99998888", Expires: p.Expires}
+	case typed == "12345678":
+		a.Code = s.beginsLocked(pairingState{State: "connecting"})
+	case typed == "":
+		a.Code = s.beginsLocked(pairingState{State: "show", QR: "cbb://pair?again"})
+	default:
+		a.Code = s.beginsLocked(pairingState{State: "failed", Error: "These are not digits.", Reason: "join/digits"})
+	}
+	if p.State == "lost" {
+		a.Error, a.Detail = "The main device is out of reach.", "join/lost"
+		return
+	}
+	a.Payload, _ = json.Marshal(p)
 }
 
 // requests returns the mute, unmute and bug requests so far.
@@ -1178,7 +1434,7 @@ func newFakeService(t *testing.T) *fakeService {
 
 // rootActions is what the service's list lets this computer, the root, do
 // to d (roster::actions in the member), with every device that is no admin
-// offering its admin key.
+// having its keys in hardware.
 func rootActions(d control.Device) []string {
 	if d.Self {
 		return []string{"rename", "mute"}
@@ -1284,6 +1540,21 @@ func (s *fakeService) serve(c net.Conn) {
 			}
 		}
 		s.mu.Unlock()
+	case control.OpRecoveryKey:
+		s.mu.Lock()
+		s.asked = append(s.asked, *m)
+		if m.Code != s.making {
+			a.Error, a.Detail = "there is no such process", "process/unknown: there is no such process"
+		} else if m.Name == control.RecoveryShow {
+			a.Payload = []byte(`{"sheet":"AAAA BBBB\nCCCC DDDD\nEEEE FFFF\nGGGG HHHH","qr":"CBBR1XYZ"}`)
+		} else if s.finish != "" {
+			a.Error, s.finish = s.finish, ""
+		} else {
+			s.making = ""
+		}
+		s.mu.Unlock()
+	case control.OpProcess:
+		s.joins(m, a)
 	case control.OpMute, control.OpUnmute, control.OpBug, control.OpBugAllow, control.OpBugCancel, control.OpDismiss:
 		s.mu.Lock()
 		s.asked = append(s.asked, *m)

@@ -10,17 +10,21 @@
 //! The records of the group are in the service's state folder
 //! (`cbb_engine::cpb::disk`), and `network` has the group's other devices.
 
+use std::net::SocketAddr;
 use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
+use cbb_core::bus::group::Recovery;
 use cbb_core::bus::message::Carries;
-use cbb_engine::cpb::disk::{Disk, FOLDER};
-use cbb_engine::cpb::{Command, Commander, Cpb, Place, Setup, Start};
+use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Vault};
+use cbb_engine::cpb::lan::Lan;
+use cbb_engine::cpb::{Command, Commander, Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
 
 use super::*;
-use crate::hub;
+use crate::{hub, piv};
+use zeroize::Zeroizing;
 
 /// The order of the tiles, in the service's state folder.
 const ARRANGEMENT: &str = "arrangement.json";
@@ -74,8 +78,50 @@ impl Place for Around {
         })
     }
 
-    fn forget_group(&self) -> Result<(), api::Error> {
-        self.service()?.forget_group()
+    fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
+        self.service()?.forget_group(over)
+    }
+
+    fn over(&self) -> Option<Over> {
+        Disk::over(&self.0.upgrade()?.state_dir)
+    }
+
+    fn home(&self) -> Result<Home, api::Error> {
+        let s = self.service()?;
+        Ok(Home { dir: s.state_dir.clone(), vault: Box::new(crate::vault::Hardware::here(s.log.clone())) })
+    }
+
+    fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
+        let s = self.service()?;
+        crate::admin::keys_allowed().map_err(|e| error::refused("group/keys", e.message()).details(e.details()))?;
+        Ok(Box::new(crate::vault::Hardware::here(s.log.clone())))
+    }
+
+    fn reached(&self, lan: &Lan) -> Vec<SocketAddr> {
+        self.0.upgrade().map(|s| s.reached(lan)).unwrap_or_default()
+    }
+
+    fn start(&self, disk: Disk) -> Result<Start, api::Error> {
+        self.service()?.start_of(disk)
+    }
+
+    /// The networks this computer is on are those of its new group, or of the
+    /// one that it joins.
+    fn runs(&self) {
+        if let Some(s) = self.0.upgrade() {
+            s.networks.learn();
+            s.serve_network();
+        }
+    }
+
+    fn seal(&self, card: &api::process_answer::Card, recovery: &Recovery) -> Result<(), api::Error> {
+        let tag = recovery.tag();
+        let management = Zeroizing::new(card.management.clone());
+        // The one key the person gave; a card that turns it down takes no more.
+        let mut ask = |n: u8| (n == 1 && !management.is_empty()).then(|| management.clone());
+        let sealed = piv::one_piv_card()
+            .and_then(|mut c| piv::recovery::seal(c.as_mut(), &card.pin, &recovery.seed, &tag, &mut ask));
+        sealed.map(drop).map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
     }
 
     fn notices(&self) -> Vec<api::Notice> {
@@ -130,9 +176,14 @@ impl Service {
             Ok(disk) => disk?,
             Err(e) => return Some(Err(e)),
         };
+        Some(self.start_of(disk))
+    }
+
+    /// What the group on `disk` starts with.
+    fn start_of(&self, disk: Disk) -> Result<Start, api::Error> {
         let by = disk.kept_by().unwrap_or("file").to_owned();
         (self.log)(&cbb_core::said!("cbb: the group's records are open, their key is in: {}", by));
-        let _ = self.keys_in.set(by);
+        *self.keys_in.lock().unwrap() = by;
         if let Err(e) = crate::vault::leave_out_of_backups(&self.state_dir.join(FOLDER)) {
             (self.log)(&cbb_core::said!("cbb: a backup may take the group's records: {}", e));
         }
@@ -140,10 +191,8 @@ impl Service {
         let log = self.log.clone();
         let log = Arc::new(move |l: &str| log(&cbb_core::said!("cbb: {}", l)));
         let start = Start::of(disk, Box::new(crate::interfaces::Reach::new(self.networks.clone())), clock, log);
-        if let Ok(Start { lan: Some(lan), .. }) = &start {
-            let _ = self.lan.set(lan.clone());
-        }
-        Some(start)
+        *self.lan.lock().unwrap() = start.as_ref().ok().and_then(|s| s.lan.clone());
+        start
     }
 
     /// Opens the engine, in the group `start` gives it or in none.
@@ -299,8 +348,12 @@ impl Service {
     /// Forgets the group: its records, and what this computer kept of it.
     /// Remote paste and the quick actions turn off, since they were allowed to
     /// the devices of the group that is left; the other settings stay.
-    fn forget_group(&self) -> Result<(), api::Error> {
-        Disk::erase(&self.state_dir)?;
+    fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
+        Disk::erase(&self.state_dir, over)?;
+        *self.lan.lock().unwrap() = None;
+        self.keys_in.lock().unwrap().clear();
+        // It looks for networks, which it would note once more.
+        self.leave_network();
         self.forget_networks();
         self.refusals.clear();
         if let Err(e) = self.hub.erase() {

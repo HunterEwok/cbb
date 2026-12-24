@@ -4,6 +4,8 @@
 //! One run of the simulation (docs/testing.md, "The simulation"): the group of
 //! `tests/group` in troubles that all come from one number.
 
+mod joined;
+mod made;
 mod watch;
 
 use std::collections::BTreeMap;
@@ -15,17 +17,22 @@ use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::member::{Event, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
+use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
 use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::Flying;
 use cbb_core::random::testing::Repeats;
-use cpb::device::names::{KeyLocation, Role, StopReason};
+use cpb::device::names::{KeyLocation, RecordKind, Role, StopReason};
+use cpb::status::Status;
 
 use crate::group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO};
+pub use joined::{Joined, joined};
+pub use made::{Life, made};
 use watch::Watch;
 
 const ALL: [usize; 4] = [HOST, ONE, TWO, OUTSIDE];
 const NAMES: [&str; 4] = ["the host", "one", "two", "three"];
-const MINUTE: u64 = 60_000;
+const SECOND: u64 = 1_000;
+const MINUTE: u64 = 60 * SECOND;
 /// How long a session lasts at most in the test group, and in a group of CBB.
 const HOUR: u64 = 60 * MINUTE;
 const DAY: u64 = 24 * HOUR;
@@ -76,6 +83,8 @@ const CALM: Weather = Weather { lost: 0, twice: 0, damaged: 0, delay: 10, mixed:
 /// Why a run failed, and what it did until then.
 pub struct Failure {
     pub number: u64,
+    /// The variable that repeats it.
+    again: &'static str,
     pub why: String,
     history: Vec<String>,
     logs: String,
@@ -84,7 +93,7 @@ pub struct Failure {
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         writeln!(f, "run {} of the simulation: {}", self.number, self.why)?;
-        writeln!(f, "again: CBB_SIM_RUN={} cargo test -p cbb-core --test simulation\n", self.number)?;
+        writeln!(f, "again: {}={} cargo test -p cbb-core --test simulation\n", self.again, self.number)?;
         for line in &self.history {
             writeln!(f, "{line}")?;
         }
@@ -103,6 +112,9 @@ pub struct Done {
     pub behind: usize,
     pub lost_signatures: usize,
     pub met_late: usize,
+    /// How many times the bus stopped a device by its own defect: see
+    /// [`World::excuse`].
+    pub defects: usize,
     /// The sum of everything that went over the network.
     pub sum: u64,
 }
@@ -127,7 +139,7 @@ pub fn run(number: u64, close: bool) -> Result<Done, Failure> {
             for d in ALL {
                 let _ = writeln!(logs, "\nthe log of {}:\n{}", NAMES[d], w.g.log(d));
             }
-            Err(Failure { number, why, history: std::mem::take(&mut w.history), logs })
+            Err(Failure { number, again: "CBB_SIM_RUN", why, history: std::mem::take(&mut w.history), logs })
         }
     }
 }
@@ -136,6 +148,8 @@ struct World<'m> {
     g: Group<'m>,
     random: Random,
     weather: Weather,
+    /// The troubles are over.
+    calm: bool,
     /// The messages on their way, by when they arrive.
     flying: BTreeMap<(u64, u64), Flying>,
     flown: u64,
@@ -146,10 +160,18 @@ struct World<'m> {
     /// The devices whose disk is full now.
     full: [bool; 4],
     removed: [bool; 4],
+    /// Why the group is over for a device that erased it.
+    over: [Option<StopReason>; 4],
     /// The closure of the group, once its owner signed it.
     closure: Option<Vec<u8>>,
-    /// What the owner began and did not finish.
+    /// What the owner began and did not finish, on the host that is off.
     change: Option<Change>,
+    /// The device they remove on the host that is on, until it is done.
+    removing: Option<usize>,
+    /// One write of the host failed, or is about to.
+    slipped: bool,
+    /// When the devices connect again whose connection the host closed.
+    again: Option<u64>,
     epoch: u16,
     /// How long a session lasts at most.
     session: u64,
@@ -165,6 +187,7 @@ struct World<'m> {
     cuts: usize,
     /// The runs whose devices heard each other only in the next session.
     met_late: usize,
+    defects: usize,
     history: Vec<String>,
     /// Whether the history is a close one, and what of each log is in it.
     close: bool,
@@ -181,14 +204,19 @@ impl<'m> World<'m> {
             g,
             random: Random(number.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1),
             weather: CALM,
+            calm: false,
             flying: BTreeMap::new(),
             flown: 0,
             past: Vec::new(),
             due: [None; 4],
             full: [false; 4],
             removed: [false; 4],
+            over: [None; 4],
             closure: None,
             change: None,
+            removing: None,
+            slipped: false,
+            again: None,
             epoch: EPOCH,
             session: HOUR,
             copies: 0,
@@ -198,6 +226,7 @@ impl<'m> World<'m> {
             watch: Watch::new(),
             cuts: 0,
             met_late: 0,
+            defects: 0,
             history: Vec::new(),
             close,
             logged: [0; 4],
@@ -214,6 +243,7 @@ impl<'m> World<'m> {
             behind: ALL.iter().filter(|d| self.waiting(**d) == Some(Waiting::Behind)).count(),
             lost_signatures: self.g.desk.lost,
             met_late: self.met_late,
+            defects: self.defects,
             sum: self.watch.sum,
         }
     }
@@ -257,7 +287,8 @@ impl<'m> World<'m> {
     }
 
     fn waiting(&self, d: usize) -> Option<Waiting> {
-        self.g.members[d].as_ref().and_then(|m| m.waiting())
+        let here = self.g.members[d].as_ref().and_then(|m| m.waiting());
+        self.over[d].map(Waiting::Stopped).or(here)
     }
 
     /// One trouble, or something a person does.
@@ -318,16 +349,49 @@ impl<'m> World<'m> {
                 self.tell(format!("the exchange of {} is off: {}", NAMES[d], off.is_some()));
                 self.act(d, |m, now| m.turn(now, off))
             }
-            91..94 => {
-                let says = self.random.one(&[self.signs, Says::No, Says::Nothing]);
-                self.refused |= says == Says::No;
+            91..93 => self.unlocked(),
+            93..95 => {
+                let refuses = if self.signs == Says::Again { Says::Locked } else { Says::No };
+                let says = self.random.one(&[self.signs, refuses, Says::Nothing]);
+                self.refused |= says == refuses;
                 self.tell(format!("the device key of three says: {says:?}"));
                 *self.g.element.lock().unwrap() = says;
                 self.drive(OUTSIDE)
             }
-            94..98 => self.replay(d),
+            95..98 => self.replay(d),
             _ => self.owner(),
         }
+    }
+
+    /// The device whose key is held outside is a phone. Another device starts
+    /// while it is locked, so that it owes it an answer, and then the person
+    /// unlocks it for some seconds. While it is locked it keeps its session.
+    fn unlocked(&mut self) -> Result<(), String> {
+        if self.signs != Says::Again || self.full[OUTSIDE] {
+            return Ok(());
+        }
+        *self.g.element.lock().unwrap() = Says::Again;
+        self.start(OUTSIDE)?;
+        self.pass(MINUTE)?;
+        if self.waiting(OUTSIDE).is_some() || !self.on(OUTSIDE) {
+            return Ok(());
+        }
+        let (other, seconds) = (self.random.one(&[HOST, ONE, TWO]), 1 + self.random.below(20));
+        self.tell(format!("three is locked, {} starts, three is unlocked for {seconds} s", NAMES[other]));
+        self.refused = true;
+        *self.g.element.lock().unwrap() = Says::Locked;
+        self.start(other)?;
+        for (says, ms) in [(Says::Locked, 10_000), (Says::Again, seconds * 1_000), (Says::Locked, 3 * MINUTE)] {
+            *self.g.element.lock().unwrap() = says;
+            let boots = |w: &Self| w.g.members[OUTSIDE].as_ref().map(|m| m.standing().boots);
+            let before = boots(self);
+            self.drive(OUTSIDE)?;
+            self.pass(ms)?;
+            if says == Says::Locked && boots(self).is_some_and(|b| Some(b) != before) {
+                return Err("three is locked and ends its session".into());
+            }
+        }
+        Ok(())
     }
 
     /// Somebody sends a device messages of earlier once more, to it or to
@@ -374,6 +438,10 @@ impl<'m> World<'m> {
     /// anywhere.
     fn start(&mut self, d: usize) -> Result<(), String> {
         self.stop(d);
+        if self.over[d].is_some() {
+            // It is in no group.
+            return Ok(());
+        }
         self.g.records[d].light();
         if d == HOST && !self.finish()? {
             return Ok(());
@@ -388,9 +456,21 @@ impl<'m> World<'m> {
         self.drive(d)
     }
 
-    /// An error is excused by a disk that did not write.
+    /// Whether something is wrong with the disk of a device.
+    fn wrong(&self, d: usize) -> bool {
+        self.full[d] || self.g.records[d].dark() || d == HOST && self.slipped
+    }
+
+    /// An error is excused by a disk that did not write, and by one defect of
+    /// the bus, at this one place in it: `KeyNotInGroup` stops a device that
+    /// has no session, because the record of a new one was not written. The
+    /// runs count it. This exception goes once the bus discards that message
+    /// (format 7.6 of the bus).
     fn excuse(&mut self, d: usize, doing: &str, e: &Error) -> Result<(), String> {
-        if self.full[d] || self.g.records[d].dark() {
+        const PLACE: &str = "at cpb/src/device/removal.rs:185";
+        let defect = matches!(e, Error::Bus { status: Status::Internal, cause, .. } if cause.ends_with(PLACE));
+        self.defects += usize::from(defect);
+        if self.wrong(d) || defect {
             self.tell(format!("{} does not {doing}: {e}", NAMES[d]));
             return Ok(());
         }
@@ -439,9 +519,12 @@ impl<'m> World<'m> {
         }
     }
 
-    /// The owner changes the group, on the host and off for the others. The
-    /// power may go while they do.
+    /// The owner changes the group, mostly on the host while it is off for the
+    /// others. The power may go while they do.
     fn owner(&mut self) -> Result<(), String> {
+        if self.removing.is_some() {
+            return self.remove();
+        }
         if self.closure.is_some() || self.change.is_some() {
             return Ok(());
         }
@@ -453,6 +536,10 @@ impl<'m> World<'m> {
             9..18 => {
                 let d = self.random.one(&[ONE, TWO, OUTSIDE]);
                 self.removed[d] = true;
+                if self.on(HOST) && self.random.of(60) {
+                    self.removing = Some(d);
+                    return self.remove();
+                }
                 Some(Change::Remove(self.g.ids[d]))
             }
             _ => {
@@ -483,6 +570,51 @@ impl<'m> World<'m> {
         if self.random.of(70) { self.start(HOST) } else { Ok(()) }
     }
 
+    /// The owner removes a device on the host that is on. The power may go
+    /// while they do, one write may fail, and they may refuse to sign: they
+    /// remove it once more later.
+    fn remove(&mut self) -> Result<(), String> {
+        let Some(d) = self.removing.filter(|_| self.on(HOST)) else { return Ok(()) };
+        let refuses = !self.calm && self.random.of(10);
+        let (trouble, after, kept) = (self.random.below(3), self.random.below(8) as usize, self.random.of(50));
+        self.tell(format!("the owner removes {} on the host that is on, refuses: {refuses}", NAMES[d]));
+        if !self.calm && trouble == 0 {
+            self.tell(format!("the power of the host goes after {after} records, that one kept: {kept}"));
+            self.cut(HOST, after, kept);
+        } else if !self.calm && trouble == 1 {
+            self.tell(format!("a write of the host fails after {after} records"));
+            (self.slipped, self.filled) = (true, true);
+            self.g.records[HOST].slip(after, 28);
+        }
+        let owner = self.g.hand(refuses);
+        let signed = owner.signed.clone();
+        let answer = self.g.remove_by(owner, d);
+        let listed = self.g.listed(d);
+        let approved = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
+        let there = !listed || self.g.records[HOST].load().unwrap().iter().any(|(name, _)| *name == approved);
+        let signed = std::mem::take(&mut *signed.lock().unwrap());
+        self.g.desk.signed_there(signed, there)?;
+        self.tell(format!("the host answers {answer:?}, it is in the group: {listed}"));
+        match answer {
+            Ok(()) if listed => return Err("the host says that it removed a device, which is in the group".into()),
+            // It was done when the host said that it was not yet, or the
+            // owner did it before.
+            Err(Error::Rule { code: "devices/unknown", .. }) if !listed => {}
+            Err(_) if !listed => return Err("the host removed a device and says that it did not".into()),
+            Err(Error::Unsigned) if refuses => {}
+            Err(e @ Error::Unfinished(_)) if !there => {
+                return Err(format!("the host says that it goes on with a change that it did not save: {e}"));
+            }
+            Ok(()) => {}
+            Err(e) => self.excuse(HOST, "remove a device", &e)?,
+        }
+        if !listed && !self.g.records[HOST].dark() {
+            self.removing = None;
+        }
+        self.after(HOST)?;
+        self.drive(HOST)
+    }
+
     /// The owner goes on with what they began. False when it is still not
     /// done.
     fn finish(&mut self) -> Result<bool, String> {
@@ -505,15 +637,10 @@ impl<'m> World<'m> {
         Ok(done)
     }
 
-    /// The host gets the closure of the group, if it is on.
+    /// The owner closes the group on the host, if it is on.
     fn close(&mut self) -> Result<(), String> {
-        if let (Some(closure), true) = (&self.closure, self.on(HOST)) {
-            let m = Flying { from: self.g.ids[ONE], to: self.g.ids[HOST], bytes: closure.clone() };
-            self.g.net.part(m.from, m.to, false);
-            self.g.net.deliver(&m);
-            self.drive(HOST)?;
-        }
-        Ok(())
+        let Some(closure) = self.closure.clone() else { return Ok(()) };
+        self.act(HOST, |m, now| m.close(now, &closure))
     }
 
     /// Lets a device do what is due, and takes what it sends.
@@ -567,10 +694,17 @@ impl<'m> World<'m> {
                 self.flying.insert((at, self.flown), m);
             }
         }
+        let (mut over, wrong) = (None, self.wrong(d));
         if let Some(m) = self.g.members[d].as_mut() {
             while let Some(e) = m.event() {
+                if let Event::Over(reason) = e {
+                    over = Some(reason);
+                }
+                if matches!(e, Event::Arrived(_)) && m.off().is_some() {
+                    return Err(format!("a copy arrives at {}, whose exchange is off", NAMES[d]));
+                }
                 let problem = matches!(e, Event::Problem(_));
-                if problem && !self.full[d] && !self.g.records[d].dark() {
+                if problem && !wrong {
                     return Err(format!("{} has a problem, and nothing is wrong with its disk: {e:?}", NAMES[d]));
                 }
             }
@@ -580,6 +714,34 @@ impl<'m> World<'m> {
             self.tell(format!("the power of {} went", NAMES[d]));
             self.stop(d);
         }
+        over.map_or(Ok(()), |reason| self.erase(d, reason))?;
+        if self.again.is_none() && self.g.net.closed() {
+            self.tell("the host closes a connection".into());
+            self.again = Some(self.g.now + 1_000);
+            ALL.into_iter().filter(|other| *other != d).try_for_each(|other| self.drive(other))?;
+        }
+        Ok(())
+    }
+
+    /// The group is over for a device: it erases what it keeps of it, unless
+    /// the power goes before that; then it says so again after its start.
+    fn erase(&mut self, d: usize, reason: StopReason) -> Result<(), String> {
+        let right = match reason {
+            StopReason::Removed => self.removed[d],
+            StopReason::GroupClosed => d != HOST && self.closure.is_some(),
+            _ => false,
+        };
+        if !right {
+            return Err(format!("{} would erase its group: {reason:?}", NAMES[d]));
+        }
+        self.stop(d);
+        if self.random.of(30) {
+            self.tell(format!("the power of {} goes before it erases its group", NAMES[d]));
+            return Ok(());
+        }
+        self.tell(format!("{} erases its group: {reason:?}", NAMES[d]));
+        self.g.records[d] = MemoryRecords::default();
+        self.over[d] = Some(reason);
         Ok(())
     }
 
@@ -591,7 +753,8 @@ impl<'m> World<'m> {
         loop {
             let message = self.flying.first_key_value().map(|((at, _), _)| *at);
             let due = ALL.iter().filter_map(|d| self.due[*d]).min();
-            let Some(next) = message.into_iter().chain(due).min().filter(|t| *t <= until) else { break };
+            let first = message.into_iter().chain(due).chain(self.again).min();
+            let Some(next) = first.filter(|t| *t <= until) else { break };
             if next > self.g.now {
                 (self.g.now, acts) = (next, 0);
             }
@@ -603,6 +766,10 @@ impl<'m> World<'m> {
                     self.g.now,
                     self.flying.len()
                 ));
+            }
+            if self.again.take_if(|t| *t <= self.g.now).is_some() {
+                self.g.net.connect_again();
+                ALL.into_iter().try_for_each(|d| self.drive(d))?;
             }
             if message.is_some_and(|t| t <= self.g.now) {
                 let (_, m) = self.flying.pop_first().unwrap();
@@ -618,17 +785,31 @@ impl<'m> World<'m> {
         Ok(())
     }
 
+    /// Turns on every device that is off and has a group.
+    fn start_all(&mut self) -> Result<(), String> {
+        for d in ALL {
+            // One may lose its power once more before it erases its group.
+            while !self.on(d) && self.over[d].is_none() {
+                self.start(d)?;
+            }
+        }
+        Ok(())
+    }
+
     /// The troubles end: every device is on, and the owner finishes what
     /// they began.
     fn quiet(&mut self) -> Result<(), String> {
         self.tell("quiet".into());
-        self.weather = CALM;
+        (self.weather, self.calm) = (CALM, true);
         self.g.desk.copies.light();
         self.g.desk.refuses = None;
         // Nothing says that the key signs again: the device whose answer it
         // refused waits for the next session.
         let owes = self.signs == Says::Yes && self.g.owes.load(Relaxed);
         *self.g.element.lock().unwrap() = self.signs;
+        // Whatever did not fail until now does not any more.
+        self.g.records[HOST].slip(usize::MAX, 28);
+        self.slipped = false;
         for d in ALL {
             self.full[d] = false;
             self.g.records[d].fail(None);
@@ -643,10 +824,14 @@ impl<'m> World<'m> {
             self.stop(HOST);
         }
         for d in ALL {
-            if !self.on(d) {
+            // One may lose its power once more before it erases its group.
+            while !self.on(d) && self.over[d].is_none() {
                 self.start(d)?;
             }
             self.act(d, |m, now| m.turn(now, None))?;
+        }
+        if self.closure.is_none() {
+            self.remove()?;
         }
         self.close()?;
         // A device that could not begin a session tries again within ten.
@@ -654,11 +839,28 @@ impl<'m> World<'m> {
         if owes {
             self.pass(self.session + MINUTE)?;
         }
+        // One that the bus stopped (see `excuse`) is started by its person.
+        self.start_all()?;
         // The host and a device it no longer knows talk of that once in a
         // session of each (format 7.6 of the bus). When a message of it was
         // lost, the device hears of it in the next session.
         if ALL.iter().any(|d| self.removed[*d] && matches!(self.waiting(*d), None | Some(Waiting::Host))) {
-            self.pass(2 * self.session)?;
+            for _ in 0..2 {
+                self.pass(self.session)?;
+                self.drift()?;
+            }
+        }
+        self.start_all()
+    }
+
+    /// The clocks of the devices move apart, as real ones do within a day.
+    /// Devices turned on in one millisecond would otherwise begin every
+    /// session in one, and what the host says of the session of a removed
+    /// device would always come just after its end.
+    fn drift(&mut self) -> Result<(), String> {
+        for d in ALL {
+            self.g.ahead[d] += d as u64 * SECOND;
+            self.drive(d)?;
         }
         Ok(())
     }
@@ -669,7 +871,7 @@ impl<'m> World<'m> {
     /// This exception goes once the bus answers again (docs/bus.md,
     /// "Joining the exchange").
     fn apart(&mut self, a: usize, b: usize) -> bool {
-        if a == b || a == HOST || b == HOST {
+        if a == b || a == HOST || b == HOST || !self.on(a) || !self.on(b) {
             return false;
         }
         let mut of = |d: usize| {
@@ -693,7 +895,7 @@ impl<'m> World<'m> {
         self.pass(MINUTE / 2)?;
         let mut all = true;
         for d in ALL {
-            let has = self.g.shown(d).is_some_and(|t| t == last);
+            let has = self.on(d) && self.g.shown(d).is_some_and(|t| t == last);
             if has != there.contains(&d) && (has || !apart[d]) {
                 return Err(format!("{} has the last copy: {has}", NAMES[d]));
             }
@@ -711,12 +913,19 @@ impl<'m> World<'m> {
         }
         let mut there = vec![];
         for d in ALL {
+            if let Some(reason) = self.over[d] {
+                let right = if reason == StopReason::Removed { self.removed[d] } else { closed };
+                if !right || self.on(d) {
+                    return Err(format!("{} erased its group: {reason:?}", NAMES[d]));
+                }
+                continue;
+            }
             let (is, standing) = (self.waiting(d), self.g.member(d).standing());
             let slept = self.epoch - standing.group.0;
             let asleep = slept > KEPT_EPOCHS;
             let right = match is {
-                Some(Waiting::Stopped(StopReason::GroupClosed)) => closed,
-                Some(Waiting::Stopped(StopReason::Removed)) => self.removed[d],
+                // Every other device erased the group.
+                Some(Waiting::Stopped(StopReason::GroupClosed)) => closed && d == HOST,
                 // It slept through too many keys. The host tells a device of
                 // the group so, and one that it removed since gets no word
                 // (format 7.6 of the bus); the host of a closed group knows

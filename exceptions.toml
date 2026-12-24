@@ -1056,7 +1056,7 @@ review = 2027-06-01
 kind = "lint"
 file = "apps/android/app/src/main/kotlin/tools/cbb/Keys.kt"
 what = "Suppress DEPRECATION"
-count = 5
+count = 4
 reason = "the old API is the only one on the oldest Android the app supports; the new one is used where the system has it"
 review = 2027-06-01
 
