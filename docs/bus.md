@@ -305,12 +305,15 @@ sessions. `member` sends them again when a path to the device comes back. After 
 comes.
 
 A session that cannot begin, because its record is not written or the device key does not sign its
-announcement, begins anew a minute later, then after twice the time, up to 10 minutes.
+announcement, begins anew a minute later, then after twice the time, up to 10 minutes, and at once when
+a locked phone is unlocked.
 
 When the device key refuses to sign the answer to another device, the two do not hear each other: the
 bus makes no other answer in that session. The session goes on for the devices that do. The device
-begins a new one only when the key signs again, which another signature shows or the platform says
-(`Signer::back`): a minute later, then after twice the time, up to an hour.
+begins a new one only while the key signs, which the platform says (`Signer::signs`) or, where it says
+nothing, a signature shows: at once, then not before a minute has passed, then twice the time, up to an
+hour. A phone that is unlocked for some seconds makes up for the answer in them, and one that is locked
+again keeps its session.
 
 A message whose record is not written is given to the bus again a minute later, until the record is
 there.

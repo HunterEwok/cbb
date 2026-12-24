@@ -585,8 +585,9 @@ All notable changes to cbb are documented in this file. The format follows
 - What the simulation found in the exchange over the bus ([docs/testing.md](docs/testing.md)):
   - A device whose disk is full, or whose device key refuses to sign, when its session ends tries again
     after a minute, then more seldom, at least every ten minutes. It waited for a restart.
-  - Two devices hear each other again soon after the key of one of them, which refused to sign its
-    answer to the other, signs again. They waited for the next session.
+  - Two devices hear each other again as soon as the key of one of them, which refused to sign its
+    answer to the other, signs again, also when that phone is unlocked for some seconds only. They
+    waited for the next session.
   - A device that could not write that it was removed, or that its group is closed, tries again a
     minute later. It stayed in the group for up to a day.
   - A signature that the person confirms after its session ended does not stop the core.

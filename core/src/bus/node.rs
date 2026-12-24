@@ -44,8 +44,9 @@ const ENTROPY: usize = 64;
 /// A message whose packets stopped coming is given up after this long.
 const STALLED_MS: u64 = 30_000;
 /// A session begins again after this long, and after twice the time when the
-/// try before came to nothing. A message whose record was not written is taken
-/// again after it.
+/// try before came to nothing. The first one for the sake of an answer waits
+/// for nothing: the key may sign for some seconds only. A message whose record
+/// was not written is taken again after it too.
 const BEGIN_AGAIN_MS: u64 = 60_000;
 /// The longest such time of a device without a session.
 const UNBEGUN_MS: u64 = 10 * 60_000;
@@ -70,10 +71,11 @@ pub trait Signer: Send {
     /// The next signature that is ready, or None in its place when the
     /// person or the system refused.
     fn ready(&mut self) -> Option<(u32, Option<Vec<u8>>)>;
-    /// Whether the key, which refused, signs again, where the platform says
-    /// so: the phone was unlocked, the chip is free. [`Node::drive`] asks.
-    fn back(&mut self) -> bool {
-        false
+    /// Whether the key signs now, where the platform says so: the phone is
+    /// unlocked, the chip is free. [`Node::drive`] asks a key that refused;
+    /// who holds the key calls it when that changes.
+    fn signs(&mut self) -> Option<bool> {
+        None
     }
 }
 
@@ -307,11 +309,14 @@ pub struct Node<'m> {
     /// A device did not get the answer to its session, which the device key
     /// did not sign. The bus makes no other one before the next session.
     unanswered: bool,
-    /// The device key signs again since then.
-    able: bool,
-    /// When this core begins it.
+    /// The device key signed something in this call of [`Node::drive`].
+    signed: bool,
+    /// The platform said since the last refusal that the key does not sign.
+    locked: bool,
+    /// When this core begins the session it does not have.
     begin_again: Option<u64>,
-    /// When it did so last, or will, and how long it waited for that.
+    /// When it began one last, or will, and how long the next has to wait
+    /// after that.
     tried: Option<(u64, u64)>,
     /// Whether a record failed to be written since the last message was taken.
     unwritten: bool,
@@ -368,7 +373,8 @@ impl<'m> Node<'m> {
             announcing: None,
             unbegun: false,
             unanswered: false,
-            able: false,
+            signed: false,
+            locked: false,
             begin_again: None,
             tried: None,
             unwritten: false,
@@ -582,13 +588,9 @@ impl<'m> Node<'m> {
     /// a message that comes or a call of [`Node::send`] is a reason to call
     /// sooner.
     pub fn drive(&mut self, now: u64) -> Result<Option<u64>, Error> {
+        self.signed = false;
         if self.begin_again.is_some_and(|t| t <= now) {
-            self.begin_again = None;
-            (self.unbegun, self.unanswered, self.able) = (false, false, false);
-            if self.standing().role != Role::Stopped {
-                add_entropy(&mut self.core)?;
-                self.begin(now)?;
-            }
+            self.renew(now)?;
         }
         while self.happened.is_empty()
             && let Some((from, message)) = self.next_message(now)
@@ -617,27 +619,12 @@ impl<'m> Node<'m> {
         }
         self.pump(now)?;
         self.give_up_stalled(now);
-        if let DeviceKey::Outside(signer) = &mut self.parts.key {
-            self.able |= self.unanswered && signer.back();
-        }
-        // While the key refuses, the session there is holds the other devices.
-        if (self.unbegun || self.able) && self.begin_again.is_none() {
-            if self.unbegun {
-                // What was said in the session before says nothing any more.
-                self.announced = None;
-                self.kept.clear();
-            }
-            let most = if self.unbegun { UNBEGUN_MS } else { UNANSWERED_MS };
-            let vain = |(at, waited): &(u64, u64)| now < at.saturating_add(waited.saturating_mul(2));
-            let wait = self.tried.filter(vain).map_or(BEGIN_AGAIN_MS, |(_, waited)| waited.saturating_mul(2)).min(most);
-            let at = now.saturating_add(wait);
-            (self.begin_again, self.tried) = (Some(at), Some((at, wait)));
-        }
+        let answer = self.make_up(now)?;
         let bus = self.core.poll_deadline();
         let bus = self.check("ask for the next deadline", bus)?;
         let stalled = self.incoming.iter().map(|i| self.stalls(i)).min();
         let again = self.again.as_ref().map(|(at, ..)| *at);
-        Ok(bus.into_iter().chain(stalled).chain(self.begin_again).chain(again).min())
+        Ok(bus.into_iter().chain(stalled).chain(self.begin_again).chain(answer).chain(again).min())
     }
 
     /// The next message for the core: one whose record could not be written,
@@ -647,6 +634,61 @@ impl<'m> Node<'m> {
             Some((_, from, message)) => Some((from, message)),
             None => self.parts.transport.receive(),
         }
+    }
+
+    /// Ends the session there is, and begins one.
+    fn renew(&mut self, now: u64) -> Result<(), Error> {
+        (self.unbegun, self.unanswered, self.begin_again) = (false, false, None);
+        if self.standing().role == Role::Stopped {
+            return Ok(());
+        }
+        add_entropy(&mut self.core)?;
+        self.begin(now)
+    }
+
+    /// Sees to a session that did not begin, and to an answer the device key
+    /// did not sign, which only a new session makes up for. A new session
+    /// that the key refuses to announce would cost the device all others, so
+    /// one begins for an answer only while the key signs. Returns when to ask
+    /// the key next.
+    fn make_up(&mut self, now: u64) -> Result<Option<u64>, Error> {
+        if !self.unbegun && !self.unanswered {
+            return Ok(None);
+        }
+        let says = match &mut self.parts.key {
+            DeviceKey::Outside(signer) => signer.signs(),
+            DeviceKey::InRecords => None,
+        };
+        let back = self.locked && says == Some(true);
+        self.locked = says == Some(false) || self.locked && !back;
+        let lately = |(at, wait): &(u64, u64)| now < at.saturating_add(wait.saturating_mul(2));
+        let wait = self.tried.filter(lately).map(|(_, wait)| wait);
+        let longer = |wait: u64, most: u64| wait.saturating_mul(2).min(most);
+        if self.unbegun {
+            if self.begin_again.is_none() {
+                // What was said in the session before says nothing any more.
+                self.announced = None;
+                self.kept.clear();
+                let wait = wait.unwrap_or(BEGIN_AGAIN_MS).min(UNBEGUN_MS);
+                let at = now.saturating_add(wait);
+                (self.begin_again, self.tried) = (Some(at), Some((at, longer(wait, UNBEGUN_MS))));
+            }
+            if back {
+                self.renew(now)?;
+                self.pump(now)?;
+            }
+            return Ok(None);
+        }
+        let open = self.tried.map_or(now, |(at, wait)| at.saturating_add(wait));
+        if open > now {
+            return Ok(Some(open));
+        }
+        if says.unwrap_or(self.signed) {
+            self.tried = Some((now, wait.map_or(BEGIN_AGAIN_MS, |w| longer(w, UNANSWERED_MS))));
+            self.renew(now)?;
+            self.pump(now)?;
+        }
+        Ok(None)
     }
 
     /// The device whose announcement of a later epoch `message` is. Anybody
@@ -800,7 +842,7 @@ impl<'m> Node<'m> {
         match event {
             BusEvent::Ready => self.happened.push_back(Happened::Ready),
             BusEvent::SessionStarted => {
-                (self.unbegun, self.unanswered, self.able, self.begin_again) = (false, false, false, None);
+                (self.unbegun, self.unanswered, self.begin_again) = (false, false, None);
                 self.happened.push_back(Happened::Began);
             }
             BusEvent::PeerSessionStarted { device } => {
@@ -923,10 +965,14 @@ impl<'m> Node<'m> {
                 Some(s) => self.core.supply_signature(request, s),
                 None => self.core.cancel_signature_request(request),
             };
+            if r.is_ok() {
+                self.signed = signature.is_some();
+                self.locked &= self.signed;
+            }
             match r {
                 Ok(()) if signature.is_none() && self.announcing == Some(request) => self.unbegun = true,
                 Ok(()) if signature.is_none() => self.unanswered = true,
-                Ok(()) => self.able |= self.unanswered,
+                Ok(()) => {}
                 // The person took their time, and the session or the group it
                 // was for is over. The bus does not say so.
                 Err(Status::InvalidArgument)

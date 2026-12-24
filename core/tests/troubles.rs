@@ -100,6 +100,66 @@ fn an_answer_that_is_not_signed_is_made_a_little_later() {
     reaches(&mut g, OUTSIDE, ONE);
 }
 
+/// A phone that refused an answer is unlocked for some seconds and locked
+/// again: these seconds are enough for the new session, and none begins
+/// while the key refuses.
+#[test]
+fn a_phone_unlocked_for_some_seconds_loses_nobody() {
+    let mut g = Group::with(&[HOST, TWO, OUTSIDE]);
+    *g.element.lock().unwrap() = Says::Locked;
+    g.start(ONE).unwrap();
+    g.pass(10_000);
+    let boots = g.member(OUTSIDE).standing().boots;
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(10_000);
+    *g.element.lock().unwrap() = Says::Locked;
+    g.pass(2 * MINUTE);
+    assert_eq!(g.member(OUTSIDE).standing().boots, boots + 1);
+    for d in [ONE, TWO] {
+        reaches(&mut g, d, OUTSIDE);
+        reaches(&mut g, OUTSIDE, d);
+    }
+
+    // The next answer it owes has to wait for a minute, and is unlocked too
+    // early for that.
+    g.start(ONE).unwrap();
+    g.pass(10_000);
+    let next = g.member(OUTSIDE).standing().boots;
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(1_000);
+    assert_eq!(g.member(OUTSIDE).standing().boots, next + 1, "the minute is over");
+    *g.element.lock().unwrap() = Says::Locked;
+    g.start(ONE).unwrap();
+    g.pass(10_000);
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(10_000);
+    *g.element.lock().unwrap() = Says::Locked;
+    g.pass(5 * MINUTE);
+    assert_eq!(g.member(OUTSIDE).standing().boots, next + 1);
+    reaches(&mut g, TWO, OUTSIDE);
+    reaches(&mut g, OUTSIDE, TWO);
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(1_000);
+    reaches(&mut g, ONE, OUTSIDE);
+}
+
+/// A locked phone has no session: it begins one in the seconds for which it
+/// is unlocked, whenever that is.
+#[test]
+fn a_phone_unlocked_for_some_seconds_begins_its_session() {
+    let mut g = Group::with(&[HOST, OUTSIDE]);
+    g.pass(HOUR - 5 * MINUTE);
+    *g.element.lock().unwrap() = Says::Locked;
+    g.pass(33 * MINUTE);
+    assert_ne!(g.member(OUTSIDE).waiting(), None);
+    *g.element.lock().unwrap() = Says::Again;
+    g.pass(5_000);
+    *g.element.lock().unwrap() = Says::Locked;
+    g.pass(20 * MINUTE);
+    reaches(&mut g, HOST, OUTSIDE);
+    reaches(&mut g, OUTSIDE, HOST);
+}
+
 /// The platform says nothing: that the key signs the answer to one more
 /// device says as much.
 #[test]
@@ -184,10 +244,9 @@ fn a_device_of_a_closed_group_begins_no_session_again() {
     *g.element.lock().unwrap() = Says::No;
     g.start(ONE).unwrap();
     g.pass(10_000);
-    *g.element.lock().unwrap() = Says::Again;
-    g.pass(1_000);
     let closure = g.closure();
     g.give(OUTSIDE, &closure);
+    *g.element.lock().unwrap() = Says::Again;
     g.pass(2 * MINUTE);
     assert_eq!(g.member(OUTSIDE).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)));
 }

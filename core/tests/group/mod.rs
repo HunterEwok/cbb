@@ -96,6 +96,8 @@ pub enum Says {
     Again,
     /// The person or the system refuses.
     No,
+    /// It refuses, and the platform says so: the phone is locked.
+    Locked,
     /// Nothing yet: it waits for the person.
     Nothing,
 }
@@ -136,7 +138,7 @@ impl Signer for Element {
                 self.owes.store(false, Relaxed);
                 (a.request, Some(a.signature))
             }),
-            Says::No => self.ready.pop().map(|a| {
+            Says::No | Says::Locked => self.ready.pop().map(|a| {
                 self.owes.fetch_or(a.answer, Relaxed);
                 (a.request, None)
             }),
@@ -144,8 +146,12 @@ impl Signer for Element {
         }
     }
 
-    fn back(&mut self) -> bool {
-        *self.says.lock().unwrap() == Says::Again
+    fn signs(&mut self) -> Option<bool> {
+        match *self.says.lock().unwrap() {
+            Says::Again => Some(true),
+            Says::Locked => Some(false),
+            _ => None,
+        }
     }
 }
 

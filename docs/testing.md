@@ -125,12 +125,15 @@ In a run:
 - **The power** goes at any record, which is then on the disk whole or not at all. A disk is full for a
   while.
 - **The device key** of one device is outside the bus; it signs, refuses, or says nothing for a while.
+  In half of the runs that device is a phone whose platform says when it is locked, and which is
+  unlocked for some seconds at times.
 - **The group owner** changes the owner key, removes devices and closes the group. The power goes during
   that too, and the owner refuses a signature and goes on later.
 - **People** copy texts and secrets, change the settings and turn the exchange off.
 - **Sessions** last an hour in most runs, and a day, as in a group of CBB, in the others.
 
-Then the network is quiet, and the simulation checks:
+All the time the simulation checks that a phone locked again keeps its session, and that no copy of
+another device appears where the exchange is off. Then the network is quiet, and it checks:
 
 - Every device of the group is in the same group state with the same settings, and the next copy
   reaches all of them and nobody else. A removed device says that it is removed, and a device of a

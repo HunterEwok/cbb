@@ -323,16 +323,49 @@ impl<'m> World<'m> {
                 self.tell(format!("the exchange of {} is off: {}", NAMES[d], off.is_some()));
                 self.act(d, |m, now| m.turn(now, off))
             }
-            91..94 => {
-                let says = self.random.one(&[self.signs, Says::No, Says::Nothing]);
-                self.refused |= says == Says::No;
+            91..93 => self.unlocked(),
+            93..95 => {
+                let refuses = if self.signs == Says::Again { Says::Locked } else { Says::No };
+                let says = self.random.one(&[self.signs, refuses, Says::Nothing]);
+                self.refused |= says == refuses;
                 self.tell(format!("the device key of three says: {says:?}"));
                 *self.g.element.lock().unwrap() = says;
                 self.drive(OUTSIDE)
             }
-            94..98 => self.replay(d),
+            95..98 => self.replay(d),
             _ => self.owner(),
         }
+    }
+
+    /// The device whose key is held outside is a phone. Another device starts
+    /// while it is locked, so that it owes it an answer, and then the person
+    /// unlocks it for some seconds. While it is locked it keeps its session.
+    fn unlocked(&mut self) -> Result<(), String> {
+        if self.signs != Says::Again || self.full[OUTSIDE] {
+            return Ok(());
+        }
+        *self.g.element.lock().unwrap() = Says::Again;
+        self.start(OUTSIDE)?;
+        self.pass(MINUTE)?;
+        if self.waiting(OUTSIDE).is_some() || !self.on(OUTSIDE) {
+            return Ok(());
+        }
+        let (other, seconds) = (self.random.one(&[HOST, ONE, TWO]), 1 + self.random.below(20));
+        self.tell(format!("three is locked, {} starts, three is unlocked for {seconds} s", NAMES[other]));
+        self.refused = true;
+        *self.g.element.lock().unwrap() = Says::Locked;
+        self.start(other)?;
+        for (says, ms) in [(Says::Locked, 10_000), (Says::Again, seconds * 1_000), (Says::Locked, 3 * MINUTE)] {
+            *self.g.element.lock().unwrap() = says;
+            let boots = |w: &Self| w.g.members[OUTSIDE].as_ref().map(|m| m.standing().boots);
+            let before = boots(self);
+            self.drive(OUTSIDE)?;
+            self.pass(ms)?;
+            if says == Says::Locked && boots(self).is_some_and(|b| Some(b) != before) {
+                return Err("three is locked and ends its session".into());
+            }
+        }
+        Ok(())
     }
 
     /// Somebody sends a device messages of earlier once more, to it or to
@@ -581,6 +614,9 @@ impl<'m> World<'m> {
             while let Some(e) = m.event() {
                 if let Event::Over(reason) = e {
                     over = Some(reason);
+                }
+                if matches!(e, Event::Arrived(_)) && m.off().is_some() {
+                    return Err(format!("a copy arrives at {}, whose exchange is off", NAMES[d]));
                 }
                 let problem = matches!(e, Event::Problem(_));
                 if problem && !self.full[d] && !self.g.records[d].dark() {

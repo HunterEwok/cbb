@@ -280,6 +280,26 @@ fn a_copy_made_without_a_path_goes_later_only_when_the_group_copied_nothing_new(
     }
 }
 
+/// Nobody sends a copy to a device whose exchange is off, nor the mark of a
+/// secret, and it does not have to refuse one.
+#[test]
+fn a_device_whose_exchange_is_off_is_sent_no_copy() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let now = g.now;
+    g.member(ONE).turn(now, Some(Off::default())).unwrap();
+    g.pass(1_000);
+    g.net.hold();
+    for secret in [false, true] {
+        g.now += 1_000;
+        let _ = if secret { g.secret_copy(TWO, "a secret") } else { g.copy(TWO, "a text") };
+        let now = g.now;
+        g.member(TWO).drive(now).unwrap();
+        let sent = g.net.take_held();
+        assert!(sent.iter().any(|m| m.to == g.ids[HOST]), "secret: {secret}");
+        assert!(sent.iter().all(|m| m.to != g.ids[ONE]), "secret: {secret}");
+    }
+}
+
 /// Off, a device gives and takes nothing, the others know it, and what was
 /// copied there stays there when it is on again.
 #[test]
