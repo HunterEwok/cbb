@@ -154,6 +154,13 @@ failing. Such a group is whole and has a recovery key, or there is none and the 
 Its host then lives alone for days, among messages of another group, until the closure ends the group in
 some runs. No key of the owner and no closure is in a record of the bus or on the network.
 
+A third kind lets devices [join](bus-joining.md) that group: up to 11 of them, by each of the three ways. The person
+types wrong digits, says no, closes the screen or removes a device; a stranger is at the door;
+the power, the network and the disks fail. The group never has a device that nobody let in, the
+person is asked about one device at a time, and no secret of a code, no digits and no owner key is in
+a message. When it is quiet, every device that is in gets the next copy, and three new ones join,
+each by another way.
+
 `cargo test` makes 40 runs of each kind and those that found a bug before. A longer series:
 
 ```sh
@@ -165,6 +172,7 @@ A failure names its number, prints what happened in the run, and how to repeat i
 ```sh
 CBB_SIM_RUN=1359 cargo test -p cbb-core --test simulation -- --nocapture
 CBB_SIM_MADE=26 cargo test -p cbb-core --test simulation -- --nocapture   # of a new group
+CBB_SIM_JOINED=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices that join
 ```
 
 A run repeated by its number shows each message and the log lines between them as well. A bug it finds

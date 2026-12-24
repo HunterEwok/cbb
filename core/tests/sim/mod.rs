@@ -4,6 +4,7 @@
 //! One run of the simulation (docs/testing.md, "The simulation"): the group of
 //! `tests/group` in troubles that all come from one number.
 
+mod joined;
 mod made;
 mod watch;
 
@@ -24,6 +25,7 @@ use cpb::device::names::{KeyLocation, RecordKind, Role, StopReason};
 use cpb::status::Status;
 
 use crate::group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO};
+pub use joined::{Joined, joined};
 pub use made::{Life, made};
 use watch::Watch;
 

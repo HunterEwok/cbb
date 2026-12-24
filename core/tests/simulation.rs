@@ -11,7 +11,7 @@ mod sim;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use sim::{Done, Failure, Life, made, run};
+use sim::{Done, Failure, Joined, Life, joined, made, run};
 
 /// The runs of an ordinary `cargo test`.
 const RUNS: u64 = 40;
@@ -121,6 +121,32 @@ fn a_group_made_in_any_trouble_is_whole_or_none() {
     );
 }
 
+/// Whatever goes wrong while devices join, the group has only those that the
+/// person let in, each of them is whole in it, and the next one can join.
+#[test]
+fn devices_that_join_in_any_trouble_are_in_or_out() {
+    if let Some(n) = number("CBB_SIM_JOINED") {
+        println!("run {n}: {:?}", runs(&[n], |n| joined(n, true)));
+        return;
+    }
+    let numbers = numbers();
+    let done = runs(&numbers, |n| joined(n, false));
+    let sum = |of: fn(&Joined) -> usize| done.iter().map(of).sum::<usize>();
+    println!(
+        "{} groups that others join: {} devices are in, {} questions, {} times no, {} times wrong digits, \
+         {} devices let in that never came, {} removed, {} times the host lost its power, {} messages",
+        numbers.len(),
+        sum(|j| j.inside),
+        sum(|j| j.asked),
+        sum(|j| j.refused),
+        sum(|j| j.wrong),
+        sum(|j| j.lost),
+        sum(|j| j.removed),
+        sum(|j| j.cuts),
+        sum(|j| j.messages),
+    );
+}
+
 /// The same number is the same run, to the last byte on the network.
 #[test]
 fn a_number_repeats_its_run() {
@@ -129,5 +155,7 @@ fn a_number_repeats_its_run() {
         assert_eq!(a, b, "run {n}");
         let [a, b] = [0; 2].map(|_| made(n).unwrap_or_else(|f| panic!("{f}")));
         assert_eq!(a, b, "run {n} of a new group");
+        let [a, b] = [0; 2].map(|_| joined(n, false).unwrap_or_else(|f| panic!("{f}")));
+        assert_eq!(a, b, "run {n} of a group that others join");
     }
 }

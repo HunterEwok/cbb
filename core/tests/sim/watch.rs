@@ -81,7 +81,7 @@ pub fn look(bytes: &[u8]) -> String {
     format!("{what}, {} bytes", bytes.len())
 }
 
-fn holds(bytes: &[u8], part: &[u8]) -> bool {
+pub fn holds(bytes: &[u8], part: &[u8]) -> bool {
     bytes.windows(part.len()).any(|w| w == part)
 }
 
