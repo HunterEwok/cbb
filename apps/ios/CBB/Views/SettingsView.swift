@@ -377,7 +377,7 @@ extension SettingsView {
                 if model.group.keyHasPassword {
                     Text("Near this iPhone, your Apple Watch approves on your wrist what this iPhone may do in the group, even while this iPhone is locked. Turning it on asks for Face ID once.")
                 } else {
-                    Text("This iPhone's key was made before and opens only with Face ID. Your watch can approve once the key is made again.")
+                    Text("Your Apple Watch cannot approve this iPhone's actions yet: confirm them on the iPhone.")
                 }
             }
         }

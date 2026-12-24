@@ -92,6 +92,49 @@ final class EngineCallbackTests: XCTestCase {
         XCTAssertEqual(engineTransmit(nil, nil, 0, nil, 0, nil), -1)
     }
 
+    private final class Keeper: Engine.OwnerHost, @unchecked Sendable {
+        var answer: Result<Data, Error> = .success(Data([9, 8]))
+        var asked: [(open: Bool, bytes: Data)] = []
+        var lines: [String] = []
+        func ownerKey(open: Bool, _ bytes: Data) throws -> Data {
+            asked.append((open, bytes))
+            return try answer.get()
+        }
+
+        func sign(key _: Data, digest _: Data) throws -> Data { Data() }
+        func event(_: ApiEvent) {}
+        func log(_ line: String) { lines.append(line) }
+        func transmit(_: Data, cap _: Int) -> Data? { nil }
+    }
+
+    /// The core tells a person who did not confirm from a key that is gone
+    /// and from a fault.
+    func testTheKeyOfTheGroupOwner() {
+        let keeper = Keeper()
+        let ctx = Unmanaged.passRetained(Box(keeper)).toOpaque()
+        defer { Unmanaged<Box>.fromOpaque(ctx).release() }
+        var out = [UInt8](repeating: 0, count: 512)
+        var len = 0
+        XCTAssertEqual(engineOwner(ctx, 0, [1, 2, 3], 3, &out, &len), 0)
+        XCTAssertEqual(Data(out.prefix(len)), Data([9, 8]))
+        XCTAssertEqual(engineOwner(ctx, 1, [4], 1, &out, &len), 0)
+        XCTAssertEqual(keeper.asked.map(\.open), [false, true])
+        XCTAssertEqual(keeper.asked.map(\.bytes), [Data([1, 2, 3]), Data([4])])
+        let failures: [(Error, Int32)] = [
+            (OwnerKeyFailure.declined, 1), (OwnerKeyFailure.lost, 2), (OwnerKeyFailure.unsupported, -1),
+            (Engine.Failure(code: "test/no_key", message: "no key"), -1),
+        ]
+        for (error, code) in failures {
+            keeper.answer = .failure(error)
+            XCTAssertEqual(engineOwner(ctx, 1, [4], 1, &out, &len), code, "\(error)")
+        }
+        XCTAssertEqual(keeper.lines.count, failures.count, "each is in the log")
+        keeper.answer = .success(Data(count: 513))
+        XCTAssertEqual(engineOwner(ctx, 1, [4], 1, &out, &len), -1)
+        XCTAssertEqual(engineOwner(self.ctx, 1, [4], 1, &out, &len), -1, "a host without such a key")
+        XCTAssertEqual(engineOwner(nil, 1, nil, 0, nil, nil), -1)
+    }
+
     /// The core that gives no answer at all has a bug, and the app says so.
     func testNoAnswerIsAFailure() {
         XCTAssertEqual(Engine.take(nil, 0).error.code, "engine/bug")

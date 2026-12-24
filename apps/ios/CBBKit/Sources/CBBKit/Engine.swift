@@ -32,6 +32,15 @@ public final class Engine: @unchecked Sendable {
         func transmit(_ apdu: Data, cap: Int) -> Data?
     }
 
+    /// A host that can keep the keys of the group owner, so that its device
+    /// can make a group.
+    public protocol OwnerHost: Host {
+        /// Seals `bytes` with the key of the system's hardware that serves
+        /// only after the person, or with `open` opens what it sealed;
+        /// `OwnerKeyFailure` says why it did not.
+        func ownerKey(open: Bool, _ bytes: Data) throws -> Data
+    }
+
     /// An error answer (CBBModel's ApiFailure), shared with the Mac app's
     /// engine in the service.
     public typealias Failure = ApiFailure
@@ -53,7 +62,8 @@ public final class Engine: @unchecked Sendable {
     public static func open(_ config: Cbb_Api_V1_EngineConfig, host: Host) throws -> Engine {
         // The engine may call the host for the rest of the process.
         let ctx = Unmanaged.passRetained(Box(host)).toOpaque()
-        var h = cbb_host(ctx: ctx, sign: engineSign, event: engineEvent, log: engineLog, transmit: engineTransmit)
+        var h = cbb_host(ctx: ctx, sign: engineSign, event: engineEvent, log: engineLog, transmit: engineTransmit,
+                         owner: host is OwnerHost ? engineOwner : nil)
         let bytes = try config.serializedData()
         var answer: UnsafeMutablePointer<UInt8>?
         var count = 0
@@ -229,4 +239,26 @@ func engineTransmit(_ ctx: UnsafeMutableRawPointer?, _ apdu: UnsafePointer<UInt8
     answer.copyBytes(to: out, count: answer.count)
     outLen.pointee = answer.count
     return 0
+}
+
+/// The room the core gives the answer of `engineOwner`, in bytes.
+private let ownerRoom = 512
+
+func engineOwner(_ ctx: UnsafeMutableRawPointer?, _ open: Int32, _ bytes: UnsafePointer<UInt8>?, _ len: Int,
+                 _ out: UnsafeMutablePointer<UInt8>?, _ outLen: UnsafeMutablePointer<Int>?) -> Int32 {
+    guard let h = host(ctx) as? Engine.OwnerHost, let bytes, let out, let outLen else { return -1 }
+    do {
+        let answer = try h.ownerKey(open: open == 1, Data(bytes: bytes, count: len))
+        guard answer.count <= ownerRoom else { return -1 }
+        answer.copyBytes(to: out, count: answer.count)
+        outLen.pointee = answer.count
+        return 0
+    } catch {
+        h.log("engine: the key of the group owner did not serve: \(error)")
+        switch error as? OwnerKeyFailure {
+        case .declined?: return 1
+        case .lost?: return 2
+        default: return -1
+        }
+    }
 }

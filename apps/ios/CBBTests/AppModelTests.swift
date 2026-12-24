@@ -300,6 +300,19 @@ final class AppModelTests: XCTestCase {
         }
         var over: String?
         var isRoot = false
+        /// What the person did with the recovery key of a group being made,
+        /// and why making it fails.
+        var kept: [Bool] = []
+        var makingFails: Error?
+        func newGroup() async throws -> RecoverySheet {
+            if let makingFails { throw makingFails }
+            return RecoverySheet(qr: "CBBR", text: "ABCD")
+        }
+        func sheetKept(_ k: Bool) async throws {
+            if let makingFails { throw makingFails }
+            kept.append(k)
+            (hasGroup, isRoot) = (true, true)
+        }
         func leave(removingAll: Bool) async throws -> [String] {
             guard hasGroup else { throw LiveGroup.Failure.noGroup }
             if isRoot, !computers.isEmpty, !removingAll { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
@@ -347,6 +360,67 @@ final class AppModelTests: XCTestCase {
         g.isRoot = false
         await m.refresh()
         XCTAssertFalse(m.isAdmin)
+    }
+
+    /// Create a group: the phone is in the group and goes Home once the
+    /// person kept the recovery key or went on without it. An error at that
+    /// step leaves the key on the screen, since there is no group yet.
+    func testCreatingAGroup() async {
+        for keep in [true, false] {
+            let g = FakeGroup()
+            let m = AppModel(group: g)
+            let making = Task { await m.createGroup() }
+            while m.newSheet == nil { await Task.yield() }
+            XCTAssertEqual(m.phase, .start)
+            g.makingFails = Engine.Failure(code: "records/files", kind: .failed, message: "no room")
+            await m.sheetKept(keep)
+            XCTAssertNotNil(m.newSheet)
+            XCTAssertNotNil(m.message)
+            XCTAssertFalse(g.hasGroup)
+            g.makingFails = nil
+            await m.sheetKept(keep)
+            await making.value
+            XCTAssertNil(m.newSheet)
+            XCTAssertNil(m.message)
+            XCTAssertEqual(g.kept, [keep])
+            XCTAssertEqual(m.phase, .home)
+            XCTAssertTrue(m.isRoot)
+            XCTAssertTrue(m.highlightAdd)
+        }
+    }
+
+    /// The engine that made the group started again while the key showed: the
+    /// key is no group's, so it goes, and Start says so.
+    func testCreationThatIsGoneTakesTheSheetAway() async {
+        let g = FakeGroup()
+        let m = AppModel(group: g)
+        let making = Task { await m.createGroup() }
+        while m.newSheet == nil { await Task.yield() }
+        g.makingFails = Engine.Failure(code: "process/unknown", kind: .refused, message: "no such process")
+        await m.sheetKept(true)
+        await making.value
+        XCTAssertNil(m.newSheet)
+        XCTAssertFalse(g.hasGroup)
+        XCTAssertEqual(m.phase, .start)
+        let said = String(localized: "This was not finished. Start it again.", bundle: .app)
+        XCTAssertTrue(m.message?.hasPrefix(said) ?? false, m.message ?? "")
+    }
+
+    /// A person who does not confirm is back on Start and reads that nothing
+    /// changed, whoever noticed it: iOS or the engine.
+    func testNotConfirmingMakesNoGroup() async {
+        let errors: [Error] = [LAError(.userCancel), Engine.Failure(code: "owner/declined", kind: .refused, message: "no")]
+        for error in errors {
+            let g = FakeGroup()
+            g.makingFails = error
+            let m = AppModel(group: g)
+            await m.createGroup()
+            XCTAssertNil(m.newSheet)
+            XCTAssertFalse(m.busy)
+            XCTAssertEqual(m.phase, .start)
+            let said = String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
+            XCTAssertTrue(m.message?.hasPrefix(said) ?? false, m.message ?? "")
+        }
     }
 
     /// A phone that leaves is back on Start with a new key; the root leaves

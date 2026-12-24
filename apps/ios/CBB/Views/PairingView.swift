@@ -114,8 +114,8 @@ struct WindowView: View {
                     scanned(j)
                 }
             }
-            .fullScreenCover(item: Binding(get: { model.newSheet.map(ShownSheet.init) }, set: { if $0 == nil { model.sheetKept() } })) { s in
-                RecoverySheetView(sheet: s.sheet, group: model.group.groupTag, made: Date()) { model.sheetKept() }
+            .fullScreenCover(item: Binding(get: { model.newSheet.map(ShownSheet.init) }, set: { _ in })) { s in
+                RecoverySheetView(sheet: s.sheet, made: Date()) { kept in await model.sheetKept(kept) }
             }
         }
     }

@@ -70,8 +70,8 @@ protocol GroupController: AnyObject {
     /// Whether the watch near this phone may act with the phone's rights:
     /// it keeps the password of the phone's root or admin key (D-145).
     var watchActsNear: Bool { get }
-    /// Whether the phone's root or admin key has a password its watch can
-    /// keep; a key made before D-145 has none.
+    /// Whether the phone's admin key has a password its watch can keep; the
+    /// main device's key has none (LiveGroup.newOwnerKey).
     var keyHasPassword: Bool { get }
     /// The password of the phone's root or admin key, after Face ID, for
     /// its watch to keep (D-145).
@@ -173,11 +173,13 @@ protocol GroupController: AnyObject {
     /// root key in the Secure Enclave, Face ID, and leaveOut removed in the
     /// same act; overWaiting writes over a change whose records never came.
     func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async throws
-    /// Makes a group on this phone and returns its recovery sheet, which
-    /// the app shows once.
+    /// Begins to make a group on this phone and returns its recovery sheet,
+    /// which the app shows once: the phone is in the group after `sheetKept`
+    /// or `sealOnCard`.
     func newGroup() async throws -> RecoverySheet
-    /// The person kept the recovery sheet the group was made with.
-    func sheetKept()
+    /// The person kept the recovery sheet, or with kept false goes on
+    /// without one.
+    func sheetKept(_ kept: Bool) async throws
     /// Seals the new group's recovery key on a YubiKey instead of the
     /// sheet; plugged tells when the key was found.
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws
@@ -214,7 +216,7 @@ extension GroupController {
     func watchKept(_ keeps: Bool) {}
     func near(_ devices: [String]) {}
     func newGroup() async throws -> RecoverySheet { throw PendingGroup.Failure.notReady }
-    func sheetKept() {}
+    func sheetKept(_ kept: Bool) async throws {}
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
     func readInvite(_ text: String) throws { throw PendingGroup.Failure.notReady }
     func cancelChangeRoot() {}
@@ -857,12 +859,8 @@ final class AppModel: ObservableObject {
         }
         do {
             if !group.hasGroup {
-                busy = true
-                defer { busy = false }
-                newSheet = try await group.newGroup()
+                try await makeGroup()
                 made = true
-                await refresh()
-                isAdmin = group.isAdmin
             }
             let name = try await group.openWindow(joiner: joiner) { [weak self] qr, digits in
                 self?.windowQr = qr
@@ -1792,6 +1790,9 @@ final class AppModel: ObservableObject {
     /// PIN, into the first empty retired slot named for the group. Sealing
     /// needs no touch. True once the card holds it.
     func sealOnCard(pin: String) async -> Bool {
+        guard !busy else { return false }
+        busy = true
+        defer { busy = false }
         do {
             try await group.sealOnCard(pin: pin) {
                 self.message = String(localized: "Writing to the YubiKey. Keep it plugged in until it is done.", bundle: .app)
@@ -1813,34 +1814,59 @@ final class AppModel: ObservableObject {
     func createGroup() async {
         guard !group.hasGroup, !busy else { return }
         message = nil
-        busy = true
-        defer { busy = false }
         do {
-            newSheet = try await group.newGroup()
-            madeOnStart = true
-            await refresh()
-            isAdmin = group.isAdmin
+            try await makeGroup()
+            phase = .home
+            highlightAdd = true
         } catch is CancellationError {
         } catch {
             message = Self.describe(error)
         }
     }
 
-    /// The group was made by Create a group, not by Add a device's window,
-    /// which goes Home only once it ends.
-    private var madeOnStart = false
-
-    /// The person kept the recovery sheet of the group just made: the
-    /// sheet goes, the group's making ends, and a group made on Start
-    /// goes Home.
-    func sheetKept() {
-        newSheet = nil
-        group.sheetKept()
-        if madeOnStart && phase == .start && group.hasGroup {
-            phase = .home
-            highlightAdd = true
+    /// Makes a group and shows its recovery sheet; returns once the person
+    /// is done with the sheet and the phone is in the group.
+    private func makeGroup() async throws {
+        busy = true
+        do {
+            newSheet = try await group.newGroup()
+            busy = false
+        } catch {
+            busy = false
+            throw error
         }
-        madeOnStart = false
+        try await withCheckedThrowingContinuation { sheetGone = $0 }
+        await refresh()
+        isAdmin = group.isAdmin
+    }
+
+    /// What waits until the recovery sheet goes, with the group made or not.
+    private var sheetGone: CheckedContinuation<Void, any Error>?
+
+    /// The person kept the recovery sheet of the group being made, or with
+    /// kept false goes on without one, and the group's making ends. The sheet
+    /// stays after an error, since no group was made and the answer can be
+    /// given again; unless the engine started again meanwhile, when the key
+    /// on the sheet is no group's.
+    func sheetKept(_ kept: Bool) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        message = nil
+        do {
+            try await group.sheetKept(kept)
+        } catch let f as Engine.Failure where f.code == "process/unknown" {
+            newSheet = nil
+            sheetGone?.resume(throwing: f)
+            sheetGone = nil
+            return
+        } catch {
+            message = Self.describe(error)
+            return
+        }
+        newSheet = nil
+        sheetGone?.resume()
+        sheetGone = nil
     }
 
     /// How long a copy and a secret live, in milliseconds (D-129).
@@ -2060,6 +2086,9 @@ final class AppModel: ObservableObject {
             default: break
             }
         }
+        if (error as? LAError)?.code == .userCancel {
+            return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
+        }
         if let f = error as? RecoveryCard.Failure {
             let shown: String
             switch f.kind {
@@ -2105,6 +2134,10 @@ final class AppModel: ObservableObject {
             case "clip/too_long": return String(localized: "This text is too long.", bundle: .app)
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)
+            case "process/unknown": return String(localized: "This was not finished. Start it again.", bundle: .app)
+            case "records/key": return String(localized: "This phone's security chip did not answer. Try again.", bundle: .app)
+            case "owner/declined": return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
+            case "group/keys": return String(localized: "This device keeps its keys in a file, so it cannot make a group.", bundle: .app)
             case "group/already": return String(localized: "This device is already in a group.", bundle: .app)
             case "group/none": return String(localized: "This device is in no group.", bundle: .app)
             case "away/consent": return String(localized: "Allow sync over the internet first.", bundle: .app)

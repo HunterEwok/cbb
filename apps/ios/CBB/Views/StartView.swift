@@ -49,9 +49,9 @@ struct StartView: View {
         .onChange(of: model.linkedWindow, initial: true) { _, w in if w != nil { join(.code) } }
         .sheet(isPresented: $invited) { InvitationView() }
         .sheet(isPresented: $restoring) { RestoreGroupView() }
-        // The group just made: its recovery sheet, once; Home comes after.
-        .fullScreenCover(item: Binding(get: { adding ? nil : model.newSheet.map(NewSheet.init) }, set: { if $0 == nil { model.sheetKept() } })) { s in
-            RecoverySheetView(sheet: s.sheet, group: model.group.groupTag, made: Date()) { model.sheetKept() }
+        // The group being made: its recovery sheet, once; Home comes after.
+        .fullScreenCover(item: Binding(get: { adding ? nil : model.newSheet.map(NewSheet.init) }, set: { _ in })) { s in
+            RecoverySheetView(sheet: s.sheet, made: Date()) { kept in await model.sheetKept(kept) }
         }
         .sheet(item: $notice) { way in
             JoinNotice(go: { notice = nil; enter(way) }, cancel: { notice = nil })
