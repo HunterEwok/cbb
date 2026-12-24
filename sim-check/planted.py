@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-"""Bugs to plant in core/src/bus, one at a time: 01 to 19 take back a fix the
-simulation led to, P1 to P3 are new ones. Each is a name, a file, and the text
+"""Bugs to plant in core/src/bus, one at a time: 01 to 20 take back a fix or a
+care of the core, P1 to P3 are new ones. Each is a name, a file, and the text
 to replace."""
 
 N, M, C, K = "node.rs", "member.rs", "clip.rs", "memory.rs"
@@ -33,8 +33,9 @@ PLANTED = [
 ('15 kept over a new line',N,[('if self.announced.as_ref().is_none_or(|(of, _)| *of != session) {','if self.announced.as_ref().is_none_or(|(of, _)| *of != session) || true {')]),
 ('16 old hello',M,[('if place < o.said {','if false && place < o.said {')]),
 ('17 late signature',N,[('                    late = true;','                    late = true;\n                    return Err(Error::bus("give a signature", Status::InvalidArgument, None));')]),
-('18 answer not signed',N,[('self.unanswered |= signature.is_none()','self.unanswered |= false')]),
+('18 answer not signed',N,[('=> self.unanswered = true,','=> {}')]),
 ('19 stopped before it begins again',N,[('if self.standing().role != Role::Stopped {','if self.standing().role != Role::Stopped || true {')]),
+('20 session ended while the key refuses',N,[('if (self.unbegun || self.able)','if (self.unbegun || self.unanswered)')]),
 ('P1 a session begins before its number is saved',N,[(FAIL,FAIL.replace('Status::StorageFailed.value(), e.code','if begins { Status::Ok } else { Status::StorageFailed }.value(), 0'))]),
 ('P2 a record is lost',N,[('StoreOperation::Write => self.parts.records.write(name, secret, &whole),','StoreOperation::Write if p.record_kind == RecordKind::GroupState => Ok(()),\n                StoreOperation::Write => self.parts.records.write(name, secret, &whole),')]),
 ('P3 an event is skipped',N,[('BusEvent::Ready => self.happened.push_back(Happened::Ready),','BusEvent::Ready => {}')]),

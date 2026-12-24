@@ -26,7 +26,7 @@ WORK = HERE / "work"
 TREE = WORK / "tree"
 BUS = "core/src/bus"
 LOG, PID, RESULT = WORK / "log.txt", WORK / "pid", WORK / "result.txt"
-ONLY = os.environ.get("ONLY", "09 11 12 13 14 15 16 17 18 19 P1 P2 P3").split()
+ONLY = os.environ.get("ONLY", "01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 P1 P2 P3").split()
 LIMIT = int(os.environ.get("LIMIT", "2000"))
 CLEAN = int(os.environ.get("CLEAN", "20000"))
 PART = 8
@@ -50,7 +50,7 @@ def long(seconds):
 
 def build(label, name):
     """Builds the simulation of TREE; the program is kept as `name`."""
-    say(f"{label} building ...")
+    say(f"{label} building, about a minute ...")
     start = time.time()
     release = {"DEBUG_ASSERTIONS": "true", "OVERFLOW_CHECKS": "true"}
     env = dict(os.environ, CARGO_TARGET_DIR=str(WORK / "target"), CARGO_TERM_COLOR="never")
@@ -59,7 +59,8 @@ def build(label, name):
     program = None
     with subprocess.Popen(command, cwd=TREE, env=env, stderr=subprocess.PIPE, text=True) as p:
         for line in p.stderr:
-            say(f"{label}   {line.strip()}")
+            if re.search(r"cbb-core|Finished|error|-->", line):
+                say(f"{label}   {line.strip()}")
             if m := re.search(r"Executable .*simulation\.rs \((\S+)\)", line):
                 program = TREE / m[1]
     if p.returncode or not program:
