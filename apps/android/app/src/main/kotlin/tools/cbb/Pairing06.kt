@@ -50,7 +50,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 /**
  * "Add a device" on 0.6 (docs/apps.md, "Add a device"): a phone without a
@@ -85,7 +84,6 @@ internal fun WindowScreen(model: AppModel, close: () -> Unit) {
         }
         model.message?.let { NoteText(it) }
     }
-    model.newSheet?.let { s -> RecoverySheetDialog(s, Instant.now(), model) { model.sheetDone() } }
 }
 
 /**

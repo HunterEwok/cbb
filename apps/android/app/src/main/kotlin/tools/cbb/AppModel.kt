@@ -338,14 +338,53 @@ class AppModel(private val app: Context) {
 
     // Pairing on 0.6: the window and the joiner
 
-    /** The recovery sheet of the group of 0.6 this phone just made, shown once until the person says it is kept. */
+    /** The recovery sheet of the group this phone is making, shown once until the person says it is kept. */
     var newSheet by mutableStateOf<LiveGroup.RecoverySheet?>(null)
         private set
 
-    /** The person kept the new group's recovery sheet, or chose to keep no copy: the group's creation ends. */
-    fun sheetDone() {
-        newSheet = null
-        Thread({ group.sheetKept() }, "sheet").start()
+    /**
+     * Start's Create a group: begins to make the group and shows its recovery
+     * sheet (docs/apps.md, Start); [sheetDone] makes the group.
+     */
+    suspend fun createGroup() {
+        if (group.hasGroup || busy) return
+        message = null
+        busy = true
+        try {
+            newSheet = group.newGroup()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            message = describe(e)
+        } finally {
+            busy = false
+        }
+    }
+
+    /**
+     * The person kept the new group's recovery sheet, or with kept false
+     * chose to keep no copy: the phone is in the group and goes Home. The
+     * sheet stays after an error, since no group was made and the answer can
+     * be given again; unless the engine started again meanwhile, when the key
+     * on the sheet is no group's.
+     */
+    suspend fun sheetDone(kept: Boolean) {
+        if (busy) return
+        message = null
+        busy = true
+        try {
+            withContext(Dispatchers.IO) { group.sheetKept(kept) }
+            newSheet = null
+            update()
+            phase = Phase.HOME
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if ((e as? Engine.Failure)?.code == "process/unknown") newSheet = null
+            message = describe(e)
+        } finally {
+            busy = false
+        }
     }
 
     /** The open window's QR code and its six digits, while "Add a device" shows them. */
@@ -355,26 +394,13 @@ class AppModel(private val app: Context) {
         private set
 
     /**
-     * "Add a device" on 0.6: makes the group first on a phone without one
-     * (its recovery sheet shows over the window), then opens the window
-     * until a device joins. "Add a device" runs it as its effect, so leaving
-     * it closes the window. Answers whether a device joined.
-     *
-     * A group made here takes the phone Home only once the window ends:
-     * Start shows this window, and leaving Start while it is open would
-     * close it the moment it opened.
+     * "Add a device" on 0.6: opens the window until a device joins. "Add a
+     * device" runs it as its effect, so leaving it closes the window. Answers
+     * whether a device joined.
      */
     suspend fun addByWindow(): Boolean {
         message = null
-        var made = false
         try {
-            if (!group.hasGroup) {
-                busy = true
-                newSheet = group.newGroup06()
-                made = true
-                busy = false
-                update()
-            }
             val name = group.openWindow { qr, digits ->
                 main.post {
                     windowQr = qr
@@ -391,10 +417,8 @@ class AppModel(private val app: Context) {
             message = describe(e)
             return false
         } finally {
-            busy = false
             windowQr = null
             windowDigits = null
-            if (made && phase == Phase.START) phase = Phase.HOME
         }
     }
 
@@ -1313,6 +1337,9 @@ class AppModel(private val app: Context) {
                 e.code == "clip/too_long" -> R.string.error_too_long
                 e.code == "records/newer" -> R.string.error_saved_newer
                 e.code == "records/key_lost" -> R.string.why_key_lost_t
+                e.code == "process/unknown" -> R.string.error_not_finished
+                e.code == "records/key" -> R.string.error_chip
+                e.code == "owner/declined" -> R.string.error_not_authenticated
                 e.code == "group/already" -> R.string.error_in_group
                 e.code == "group/none" -> R.string.why_not_in_group_t
                 e.code == "away/consent" -> R.string.error_consent

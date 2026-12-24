@@ -100,9 +100,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * The phone's group (docs/protocol.md, section 9), through the app API's
  * engine inside the app (docs/api.md, [Engine]): the engine runs the
  * member, the pairing and the processes on the group in the app's files;
- * the phone keeps its keys in the Keystore and signs for the engine, the
- * root or admin key only after the fingerprint, the face or the screen lock
- * (Keys, Authenticator). It finds the computers with NSD and hands their
+ * the phone keeps its keys in the Keystore and uses them for the engine, the
+ * main device's and the admin key only after the fingerprint, the face or the
+ * screen lock (Keys, OwnerKey, Authenticator). It finds the computers with NSD and hands their
  * addresses to the engine, and announces its own home window.
  *
  * The screens' actions run on the main thread and call the engine on
@@ -462,9 +462,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private fun authorized(alias: String, reason: Int, subtitle: String? = null, prompts: Prompts = Prompts()): KeystoreSigner =
         Keys.loadOrCreateAuthorized(context, alias, authorize = prompter(reason, subtitle, prompts))
 
-    /** A new root key for the group tagged tag, replacing one left from before. */
-    private fun newRootKey(tag: String): KeystoreSigner = Keys.create(context, Keys.ROOT, tag)
-
     /**
      * The prompts of one action, counted so that each says which it is
      * ("Signature 2 of 5"): total is how many signatures the action makes,
@@ -494,14 +491,22 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     @Volatile private var card: CardLink? = null
 
     /** What the phone does for the engine (Engine.Host). */
-    private inner class Host : Engine.Host {
+    private inner class Host : Engine.OwnerHost {
+        override fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray = OwnerKey.used {
+            val s = signing.latest() ?: throw IllegalStateException("the group's key opens only for an action the person asked for")
+            val ask = prompter(s.reason, s.subtitle, s.prompts)
+            val key = Keys.owner(context) { ask(null) } ?: throw Engine.OwnerKeyLost()
+            if (open) key.open(bytes) else key.seal(bytes)
+        }
+
         override fun sign(key: ByteArray, digest: ByteArray): ByteArray {
             val member = memberSigner()
             if (point(member.publicKeyDER).contentEquals(key)) return member.signDigest(digest)
-            val alias = listOf(Keys.ROOT, Keys.ADMIN).firstOrNull { a -> Keys.load(a)?.let { point(it.publicKeyDER).contentEquals(key) } == true }
-                ?: throw IllegalStateException("the engine named a key this phone does not have")
+            if (Keys.load(Keys.ADMIN)?.let { point(it.publicKeyDER).contentEquals(key) } != true) {
+                throw IllegalStateException("the engine named a key this phone does not have")
+            }
             val s = signing.latest() ?: throw IllegalStateException("the group's key signs only for an action the person asked for")
-            return authorized(alias, s.reason, s.subtitle, s.prompts).signDigest(digest)
+            return authorized(Keys.ADMIN, s.reason, s.subtitle, s.prompts).signDigest(digest)
         }
 
         override fun event(event: Event) {
@@ -665,20 +670,17 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * Hands the engine the group's key this phone holds by its role: the
-     * root key on the root, the admin key on an admin and on a member,
+     * Hands the engine the admin key of a phone that is not the main device,
      * which the engine offers to the root so that the root can make the
      * phone an admin (D-141). A key the root took back gives way to a new
      * one; the offer's proof, signed once a key, waits for the person while
      * the app is in front (offerAdminKey).
      */
     private fun handGroupKey(renewed: Boolean = false) {
-        val alias = when (snapshot?.role) {
-            EngineHelloResult.Role.ROOT -> Keys.ROOT
-            EngineHelloResult.Role.ADMIN, EngineHelloResult.Role.MEMBER -> Keys.ADMIN
+        val key = when (snapshot?.role) {
+            EngineHelloResult.Role.ADMIN, EngineHelloResult.Role.MEMBER -> Keys.load(Keys.ADMIN) ?: authorized(Keys.ADMIN, R.string.reason_add)
             else -> null
         }
-        val key = alias?.let { a -> Keys.load(a) ?: if (a == Keys.ADMIN) authorized(a, R.string.reason_add) else null }
         val offer = snapshot?.role == EngineHelloResult.Role.MEMBER
         runCatching { call(Request(host_group_key = HostGroupKey(key = key?.let { point(it.publicKeyDER).toByteString() } ?: ByteString.EMPTY, offer = offer))) }
             .onSuccess { offerWaits = false }
@@ -784,44 +786,52 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     // Making and joining
 
-    /** The creation of the group still waiting for the recovery sheet to be kept; null when none waits. */
+    /** The making of the group that waits until the person did something with its recovery key; null when none waits. */
     @Volatile private var creating: String? = null
 
     /**
-     * Makes a group of 0.6 on this phone (docs/apps.md, "Making a group"):
-     * a new root key, the engine writes this phone's record under it and
-     * keeps the set, and the group runs at once. Answers the recovery
-     * sheet, which the app shows once and keeps nowhere; [sheetKept] or
-     * [sealOnCard] ends the creation.
+     * Begins to make a group on this phone (docs/apps.md, "Making a group"): a
+     * new key in the Keystore, to which the engine seals the keys of the group
+     * owner, and which it asks to open them once, after the fingerprint, the
+     * face or the screen lock. Answers the recovery sheet, which the app shows
+     * once and keeps nowhere. The phone is in the group once [sheetKept] or
+     * [sealOnCard] did; an app that ends before leaves no group.
      */
-    suspend fun newGroup06(): RecoverySheet {
+    suspend fun newGroup(): RecoverySheet {
         check(!hasGroup) { "this phone is in a group already" }
-        Log.i(TAG, "making a group of 0.6")
-        val root = withContext(Dispatchers.IO) { newRootKey("") }
-        return asking(R.string.reason_add, prompts = Prompts(1)) {
-            call(Request(host_group_key = HostGroupKey(key = point(root.publicKeyDER).toByteString())))
+        Log.i(TAG, "making a group")
+        return asking(R.string.create_group) {
+            Keys.makeOwner(context)
             val opened = call(Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup(name = validName(deviceName))))).process_open
                 ?: throw Failure(Failure.Kind.UNREACHABLE)
             val st = opened.state
             st?.failed?.let { throw Engine.Failure(it.error ?: cbb.api.v1.Error(message = "the group was not made")) }
             val sheet = st?.show_recovery ?: throw Failure(Failure.Kind.UNREACHABLE)
             creating = opened.process
-            newDeviceMode()
-            joined()
-            Log.i(TAG, "made the group")
             RecoverySheet(sheet.qr, sheet.text.flatMap { it.split(" ") }.joinToString("-"))
         }
     }
 
-    /** The person kept the new group's recovery sheet, or chose to have no copy: the creation ends. */
-    fun sheetKept() {
+    /**
+     * The person kept the new group's recovery sheet, or with kept false chose
+     * to have no copy, which the group then reminds of: the group is made.
+     * Nothing is left to do after [sealOnCard]. Blocks.
+     */
+    fun sheetKept(kept: Boolean) {
         val p = creating ?: return
+        call(Request(process_answer = if (kept) ProcessAnswer(process = p, saved = true) else ProcessAnswer(process = p, skip = true)))
+        made(p)
+    }
+
+    /** The group that process p made runs. */
+    private fun made(p: String) {
         creating = null
-        runCatching { call(Request(process_answer = ProcessAnswer(process = p, saved = true))) }
-            .onFailure { Log.w(TAG, "ending the group's creation", it) }
         // Let go of the process, and of the recovery key with it.
         runCatching { call(Request(process_close = ProcessClose(process = p))) }
-            .onFailure { Log.w(TAG, "closing the group's creation", it) }
+            .onFailure { Log.w(TAG, "closing the group's making", it) }
+        runCatching { newDeviceMode() }.onFailure { Log.e(TAG, "the sync mode of a new group", it) }
+        joined()
+        Log.i(TAG, "made the group")
     }
 
     /**
@@ -1417,12 +1427,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * plugged in (NFC or USB-C; docs/protocol.md, "The recovery key on a
      * YubiKey"): the core speaks PIV, behind the card's PIN, and puts
      * it in the card's first empty retired slot, named for this group. The
-     * creation of the group ends with it.
+     * group is made with it.
      */
     suspend fun sealOnCard(pin: String, plugged: () -> Unit = {}) {
         val p = creating ?: throw Failure(Failure.Kind.NO_GROUP)
         onCard(plugged) { transport -> call(Request(process_answer = ProcessAnswer(process = p, card = ProcessAnswer.Card(pin = pin, transport = transport)))) }
-        creating = null
+        withContext(NonCancellable + Dispatchers.IO) { made(p) }
     }
 
     // Notices and changing the root (docs/apps.md, "Notices" and "Changing the main device")
@@ -1499,26 +1509,16 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Moves the group's root to this phone as the last preview showed it: a
-     * new root key in the Keystore behind the fingerprint or the screen
-     * lock, and the engine signs the change with the recovery key and the
-     * new root's first records with that key.
+     * new key in the Keystore behind the fingerprint or the screen lock for
+     * the keys of the group owner, which the recovery key gives.
      */
     suspend fun changeRoot() {
         val p = changing ?: throw Failure(Failure.Kind.UNREACHABLE)
-        val before = withContext(Dispatchers.IO) { handedKey() }
-        try {
-            asking(R.string.reason_change_root) {
-                val root = newRootKey(groupTag ?: "")
-                call(Request(host_group_key = HostGroupKey(key = point(root.publicKeyDER).toByteString())))
-                call(Request(process_answer = ProcessAnswer(process = p, confirm = true)))
-                val st = call(Request(process_next = ProcessNext(process = p, version = 0, timeout_ms = 0))).process_state
-                st?.failed?.let { throw Engine.Failure(it.error ?: cbb.api.v1.Error(message = "the change of root failed")) }
-            }
-        } catch (e: Exception) {
-            withContext(NonCancellable + Dispatchers.IO) {
-                runCatching { call(Request(host_group_key = HostGroupKey(key = before))) }
-            }
-            throw e
+        asking(R.string.reason_change_root) {
+            Keys.makeOwner(context)
+            call(Request(process_answer = ProcessAnswer(process = p, confirm = true)))
+            val st = call(Request(process_next = ProcessNext(process = p, version = 0, timeout_ms = 0))).process_state
+            st?.failed?.let { throw Engine.Failure(it.error ?: cbb.api.v1.Error(message = "the change of root failed")) }
         }
         changing = null
         withContext(Dispatchers.IO) {
@@ -1533,16 +1533,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val p = changing ?: return
         changing = null
         Thread { closeProcess(p) }.start()
-    }
-
-    /** The point of the group key this phone handed the engine by its role. */
-    private fun handedKey(): ByteString {
-        val alias = when (snapshot?.role) {
-            EngineHelloResult.Role.ROOT -> Keys.ROOT
-            EngineHelloResult.Role.ADMIN -> Keys.ADMIN
-            else -> return ByteString.EMPTY
-        }
-        return Keys.load(alias)?.let { point(it.publicKeyDER).toByteString() } ?: ByteString.EMPTY
     }
 
     // Syncing

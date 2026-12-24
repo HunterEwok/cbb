@@ -4,6 +4,7 @@
 package tools.cbb.kit
 
 import cbb.api.v1.ClipCurrent
+import cbb.api.v1.ProcessAnswer
 import cbb.api.v1.ProcessOpen
 import okio.ByteString.Companion.toByteString
 import java.nio.file.Files
@@ -92,27 +93,83 @@ class EngineTest {
         }
     }
 
-    /**
-     * A phone with a key for a new group may make one, and hears from the
-     * core what CBB cannot do yet (docs/bus.md, "Not built").
-     */
+    /** A host that keeps the keys of the group owner: it turns their bits over, unless it [fails]. */
+    private class Keeper : Engine.OwnerHost {
+        @Volatile var fails: Exception? = null
+        val lines = java.util.Collections.synchronizedList(ArrayList<String>())
+
+        override fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray {
+            fails?.let { throw it }
+            return ByteArray(bytes.size) { (bytes[it].toInt() xor 0x5a).toByte() }
+        }
+
+        override fun sign(key: ByteArray, digest: ByteArray): ByteArray = throw IllegalStateException("no key")
+
+        override fun event(event: Event) {}
+
+        override fun log(line: String) {
+            lines.add(line)
+        }
+    }
+
     @Test
     fun aPhoneHearsWhatTheBusCannotDoYet() {
+        val key = SoftwareSigner().publicKeyDER
+        val dir = Files.createTempDirectory("cbb-kit-join").toFile()
+        try {
+            val config = EngineConfig(
+                dir = dir.path, name = "Pixel", os = "android", version = "0.7.0",
+                device_key = key.copyOfRange(key.size - 65, key.size).toByteString(), no_mdns = true,
+            )
+            Engine.open(config, Quiet()).use { e ->
+                val f = assertFailsWith<Engine.Failure> {
+                    e.call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(digits = "123456"))))
+                }
+                assertEquals("bus/not_built", f.code)
+                assertTrue(f.error.details.isNotEmpty(), "the details name what it waits for")
+                assertFalse(e.call(Request(engine_hello = EngineHello())).engine_hello!!.in_group)
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    /**
+     * A phone makes a group: its keys are sealed by the app's key, and the
+     * phone is in it once its person kept the recovery key, not before.
+     */
+    @Test
+    fun aPhoneMakesAGroup() {
         fun point(s: SoftwareSigner) = s.publicKeyDER.copyOfRange(s.publicKeyDER.size - 65, s.publicKeyDER.size)
         val dir = Files.createTempDirectory("cbb-kit-group").toFile()
         try {
             val config = EngineConfig(
                 dir = dir.path, name = "Pixel", os = "android", version = "0.7.0",
-                device_key = point(SoftwareSigner()).toByteString(), group_key = point(SoftwareSigner()).toByteString(), no_mdns = true,
+                device_key = point(SoftwareSigner()).toByteString(), folder_key = ByteArray(32) { 7 }.toByteString(), no_mdns = true,
             )
-            Engine.open(config, Quiet()).use { e ->
-                assertTrue("group.create" in e.call(Request(engine_hello = EngineHello())).engine_hello!!.capabilities)
-                val f = assertFailsWith<Engine.Failure> {
-                    e.call(Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup())))
+            fun hello(e: Engine) = e.call(Request(engine_hello = EngineHello())).engine_hello!!
+            Engine.open(config, Quiet()).use { assertFalse("group.create" in hello(it).capabilities, "a host without such a key") }
+            val keeper = Keeper()
+            Engine.open(config, keeper).use { e ->
+                assertTrue("group.create" in hello(e).capabilities)
+                val create = Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup()))
+                val fails = listOf(
+                    Engine.OwnerKeyDeclined() to "owner/declined",
+                    Engine.OwnerKeyLost() to "records/key_lost",
+                    IllegalStateException("busy") to "records/key",
+                )
+                for ((why, code) in fails) {
+                    keeper.fails = why
+                    assertEquals(code, assertFailsWith<Engine.Failure> { e.call(create) }.code)
                 }
-                assertEquals("engine/not_written", f.code)
-                assertTrue(f.error.details.isNotEmpty(), "the details name what it waits for")
-                assertFalse(e.call(Request(engine_hello = EngineHello())).engine_hello!!.in_group)
+                assertEquals(fails.size, keeper.lines.count { "did not serve" in it }, "each is in the log: ${keeper.lines}")
+                keeper.fails = null
+                val opened = e.call(create).process_open!!
+                assertEquals(4, opened.state?.show_recovery?.text?.size)
+                assertFalse(hello(e).in_group)
+                e.call(Request(process_answer = ProcessAnswer(process = opened.process, saved = true)))
+                assertTrue(hello(e).in_group)
+                assertEquals(cbb.api.v1.EngineHelloResult.Role.ROOT, hello(e).role)
             }
         } finally {
             dir.deleteRecursively()

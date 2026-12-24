@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -108,16 +109,19 @@ class GroupTest {
     }
 
     /**
-     * A1: Start, "Create a group": the phone makes its group and opens its
-     * pairing window, and the computer joins with the six digits it shows
-     * (D-119): the phone's own group with the computer in it.
+     * A1: Start, "Create a group": the phone makes its group once its
+     * recovery key is kept, and the computer joins through the pairing window
+     * with the six digits it shows (D-119): the phone's own group with the
+     * computer in it.
      */
     @Test
     fun a1_admitComputer() {
         assertEquals(AppModel.Phase.START, model.phase)
         compose.onNodeWithText(str(R.string.create_group)).performClick()
-        joinWindow(Bench.PC)
+        until(60, "the recovery key; the app says ${model.message}") { model.newSheet != null }
+        runBlocking(Dispatchers.Main) { model.sheetDone(kept = true) }
         until(30, "the phone at Home; the app says ${model.message}") { model.phase == AppModel.Phase.HOME }
+        admit(Bench.PC)
         until(30, "${Bench.PC} in the phone's devices: ${model.group.devices.map { it.name }}") {
             model.group.devices.any { it.name == Bench.PC }
         }
@@ -301,7 +305,7 @@ class GroupTest {
 
     /**
      * Joins dev, a member in no group, through the window the phone opened:
-     * the recovery sheet of a new group is kept, and dev is given the text
+     * dev is given the text
      * of the window's QR code (Bench.joinWindow). Fails with what cbb pair printed and the app's state.
      */
     private fun joinWindow(dev: String) {
@@ -310,7 +314,6 @@ class GroupTest {
         } catch (e: AssertionError) {
             throw AssertionError("${e.message}\n${appState()}")
         }
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { model.sheetDone() }
         val out = try {
             Bench.joinWindow(dev, model.windowQr!!)
         } catch (e: AssertionError) {

@@ -46,6 +46,21 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         fun transmit(apdu: ByteArray, cap: Int): ByteArray? = null
     }
 
+    /** A host that can keep the keys of the group owner, so that its device can make a group. */
+    interface OwnerHost : Host {
+        /**
+         * Seals [bytes] with the key of the system's hardware that serves only
+         * after the person, or with [open] opens what it sealed. Throws
+         * [OwnerKeyDeclined] when the person did not confirm and
+         * [OwnerKeyLost] when the system does not have the key any more.
+         */
+        fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray
+    }
+
+    class OwnerKeyDeclined(cause: Throwable? = null) : Exception("the person did not confirm", cause)
+
+    class OwnerKeyLost(cause: Throwable? = null) : Exception("the system has no such key", cause)
+
     /** An error answer: [error] carries its code, kind, message and details (docs/api.md, "Errors and logs"). */
     class Failure(val error: cbb.api.v1.Error) : Exception(error.message) {
         val code: String get() = error.code
@@ -105,8 +120,12 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         fun invoke(ctx: Pointer?, apdu: Pointer, len: SizeT, out: Pointer, cap: SizeT, outLen: Pointer): Int
     }
 
+    fun interface OwnerKeyFn : Callback {
+        fun invoke(ctx: Pointer?, open: Int, bytes: Pointer, len: SizeT, out: Pointer, outLen: Pointer): Int
+    }
+
     /** cbb_host, as ffi/include/cbb_core.h declares it. */
-    @Structure.FieldOrder("ctx", "sign", "event", "log", "transmit")
+    @Structure.FieldOrder("ctx", "sign", "event", "log", "transmit", "owner")
     class HostStruct : Structure() {
         @JvmField var ctx: Pointer? = null
 
@@ -117,6 +136,8 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         @JvmField var log: BytesFn? = null
 
         @JvmField var transmit: TransmitFn? = null
+
+        @JvmField var owner: OwnerKeyFn? = null
     }
 
     companion object {
@@ -189,6 +210,7 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
                 putSize(outLen, answer.size.toLong())
                 0
             }
+            if (host is OwnerHost) s.owner = ownerKeyFn(host)
             s.write()
             hosts.add(s)
             hosts.add(host)
@@ -206,6 +228,27 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
                 throw Failure(cbb.api.v1.Error(code = "engine/unavailable", kind = cbb.api.v1.Error.Kind.BUG, message = "The engine did not start."))
             }
             return Engine(handle, s)
+        }
+
+        /** The room the core gives the answer of cbb_host.owner, in bytes. */
+        private const val OWNER_ROOM = 512
+
+        private fun ownerKeyFn(host: OwnerHost) = OwnerKeyFn { _, open, bytes, len, out, outLen ->
+            try {
+                val answer = host.ownerKey(open == 1, bytes.getByteArray(0, len.toInt()))
+                if (answer.size > OWNER_ROOM) return@OwnerKeyFn -1
+                out.write(0, answer, 0, answer.size)
+                putSize(outLen, answer.size.toLong())
+                answer.fill(0)
+                0
+            } catch (e: Exception) {
+                host.log("engine: the key of the group owner did not serve: ${e.cause ?: e}")
+                when (e) {
+                    is OwnerKeyDeclined -> 1
+                    is OwnerKeyLost -> 2
+                    else -> -1
+                }
+            }
         }
 
         private fun putSize(p: Pointer, v: Long) {

@@ -97,6 +97,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -160,7 +161,7 @@ private fun LocalNetworkPermission(model: AppModel) {
 @Composable
 private fun StartScreen(model: AppModel) {
     val palette = LocalPalette.current
-    var adding by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var settings by rememberSaveable { mutableStateOf(false) }
     var invited by rememberSaveable { mutableStateOf(false) }
     val join = rememberJoinNotice { way ->
@@ -178,10 +179,8 @@ private fun StartScreen(model: AppModel) {
         InvitationScreen(model) { invited = false }
         return
     }
-    if (adding) {
-        AddDeviceScreen(model) { adding = false }
-        return
-    }
+    // The group being made: its recovery sheet, once; Home comes after.
+    model.newSheet?.let { s -> RecoverySheetDialog(s, remember(s) { Instant.now() }, model) { kept -> model.sheetDone(kept) } }
     if (settings) {
         SettingsScreen(model) { settings = false }
         return
@@ -222,7 +221,7 @@ private fun StartScreen(model: AppModel) {
             return@Column
         }
         Spacer(Modifier.heightIn(min = Tokens.spacingLarge))
-        AccentButton(stringResource(R.string.create_group), onClick = { adding = true }, modifier = Modifier.widthIn(max = 480.dp))
+        AccentButton(stringResource(R.string.create_group), onClick = { scope.launch { model.createGroup() } }, enabled = !model.busy, modifier = Modifier.widthIn(max = 480.dp))
         MainKeyNote(model)
         QuietButton(stringResource(R.string.join_group), onClick = { join(JoinWay.CODE) })
         QuietButton(stringResource(R.string.invitation_join), onClick = { join(JoinWay.INVITATION) })
