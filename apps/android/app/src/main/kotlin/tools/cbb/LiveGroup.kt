@@ -840,7 +840,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         if (join == null) {
             if (!hasGroup || !isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
             if (activity == null) throw Failure(Failure.Kind.NO_SCREEN)
-            if (joiningKey == null) joiningKey = allow(Signing(R.string.reason_add_device, null, Prompts(1)))
+            // A yes is to one device: the next one asks the person anew.
+            joiningKey?.let(::disallow)
+            joiningKey = allow(Signing(R.string.reason_add_device, null, Prompts(1)))
             return withContext(Dispatchers.IO) { call(r) }
         }
         if (hasGroup) throw Joining.failure("group/already", "this phone is in a group")

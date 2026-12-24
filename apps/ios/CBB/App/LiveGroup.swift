@@ -1024,6 +1024,8 @@ final class LiveGroup: GroupController {
                 if !joiningOffers { joiningOffers = await offersAdminKey() }
             } else {
                 guard inGroup, isRoot else { throw Failure.notRoot }
+                // A yes is to one device: the next one asks the person anew.
+                lockJoining()
             }
             return try await call(.processOpen(o))
         case let .processAnswer(a) where a.answer == .confirm(true):
@@ -1036,10 +1038,14 @@ final class LiveGroup: GroupController {
         }
     }
 
-    /// The joining ended; with `joins` this phone is in the group now.
-    func joiningEnded(joins: Bool) async throws {
+    private func lockJoining() {
         if let t = joiningToken { host.lock(t) }
         joiningToken = nil
+    }
+
+    /// The joining ended; with `joins` this phone is in the group now.
+    func joiningEnded(joins: Bool) async throws {
+        lockJoining()
         if joins {
             try modeBox.newDevice()
             joined()

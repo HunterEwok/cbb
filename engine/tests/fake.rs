@@ -200,6 +200,9 @@ fn the_main_device_adds_a_device_only_after_the_person_confirms() {
     let s = app.next(&p.process, s.version + 1);
     assert!(matches!(s.state, Some(Ps::Done(_))), "{s:?}");
     assert_eq!(app.devices().len(), before + 1);
+    let kind = Some(api::process_open::Kind::AddDevice(Default::default()));
+    let again = Op::ProcessOpen(api::ProcessOpen { kind, replaces: p.process });
+    assert_eq!(app.code(again), "process/unknown", "it ended");
 }
 
 #[test]

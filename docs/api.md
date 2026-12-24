@@ -267,6 +267,7 @@ device's ID.
 digits (`show_code`), and with `qr` it takes the code of the main device. On the main device `add_device`
 with `joiner` or `digits` looks for the new device (`connecting`), and with neither shows a code of its own.
 A new process may name the one that it takes the place of (`replaces`): the engine ends that one first.
+One that ended already is `process/unknown`, and the app then opens a process of its own.
 Then the main device is in `confirm` with the name of the device, and the new one in `sent_to_root`, until the person
 answers.
 

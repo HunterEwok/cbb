@@ -97,7 +97,7 @@ public class ProcessOpen(
    * typed or scanned the code of the other device while this one showed its
    * own, or tries again. Who has its ID may do that, so nobody confirms it
    * again on a computer. What is no code is a state here (failed, retry), not
-   * an error of the call. Only for add_device and join (process/unknown).
+   * an error of the call. Only for an add_device or join that goes on (process/unknown).
    */
   @field:WireField(
     tag = 8,

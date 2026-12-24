@@ -156,6 +156,30 @@ fn an_app_runs_on_the_service_socket() {
     assert!(matches!(r.result, Some(R::Error(e)) if e.code == "api/decode"));
 }
 
+/// On the control socket only who began a process goes on with it, and nobody
+/// once it ended.
+#[test]
+fn another_process_takes_the_place_of_one_that_goes_on() {
+    let w = World::with("api-replaces", HOST, &[ONE]);
+    let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
+    let open = |replaces: &str| {
+        let add = api::process_open::AddDevice { digits: "55667788".into(), ..Default::default() };
+        let kind = Some(api::process_open::Kind::AddDevice(add));
+        Op::ProcessOpen(api::ProcessOpen { kind, replaces: replaces.into() })
+    };
+    let next = |id: &str| Op::ProcessNext(api::ProcessNext { process: id.into(), ..Default::default() });
+    assert_eq!(app.error(open("")).kind, api::error::Kind::Refused as i32);
+    assert_eq!(app.error(open("another")).code, "process/unknown");
+
+    let R::ProcessOpen(p) = admin.ok(open("")) else { panic!() };
+    assert_eq!(app.error(open("another")).code, "process/unknown");
+    let R::ProcessOpen(q) = app.ok(open(&p.process)) else { panic!() };
+    assert_eq!(app.error(open(&p.process)).code, "process/unknown");
+    app.ok(Op::ProcessClose(api::ProcessClose { process: q.process.clone() }));
+    assert_eq!(app.error(open(&q.process)).code, "process/unknown");
+    assert_eq!(admin.error(next(&q.process)).code, "process/unknown");
+}
+
 /// A change of the group needs the person at the screen on the control
 /// socket: the gate refuses it before the engine hears of it; on the admin
 /// socket it goes to the engine. `host.admin.confirm` says how the person

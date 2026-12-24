@@ -81,13 +81,17 @@ fn digits_error(over: Option<Over>) -> api::Error {
 
 impl Cpb {
     /// What a process of `kind` in place of the process `id` does while it has
-    /// no code: `id` does the same.
+    /// no code: `id` does the same. One that ended keeps no place: who
+    /// goes on after it begins anew.
     pub(super) fn again(&self, id: &str, kind: &api::process_open::Kind) -> Result<Doing, api::Error> {
-        let doing = self.inner.processes.with_any(id, |p| match (&p.doing, kind) {
-            (Doing::LetsIn(_), api::process_open::Kind::AddDevice(_)) => Some(Doing::LetsIn(LetsIn::default())),
-            (Doing::Joins(_), api::process_open::Kind::Join(_)) => Some(Doing::Joins(None)),
-            _ => None,
-        });
+        let doing = self.inner.processes.with(
+            |p| p.id == id,
+            |p| match (&p.doing, kind) {
+                (Doing::LetsIn(_), api::process_open::Kind::AddDevice(_)) => Some(Doing::LetsIn(LetsIn::default())),
+                (Doing::Joins(_), api::process_open::Kind::Join(_)) => Some(Doing::Joins(None)),
+                _ => None,
+            },
+        );
         doing.flatten().ok_or_else(unknown)
     }
 

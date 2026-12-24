@@ -642,6 +642,15 @@ fn finish(st: &mut State, kind: Kind) {
     }
 }
 
+/// A failure after which the person may try again is no end.
+fn ended(state: &Ps) -> bool {
+    match state {
+        Ps::Done(_) | Ps::Closed(_) => true,
+        Ps::Failed(f) => !f.retry,
+        _ => false,
+    }
+}
+
 fn step(state: Ps) -> Step {
     Step { state, waits: false }
 }
@@ -795,8 +804,11 @@ impl Fake {
         let kind = o.kind.ok_or_else(|| error::refused("api/args", "Say which process to open."))?;
         let (result, events) = {
             let mut st = self.lock();
-            if !o.replaces.is_empty() && st.processes.remove(&o.replaces).is_none() {
-                return Err(error::refused("process/unknown", "There is no such process."));
+            if !o.replaces.is_empty() {
+                if st.processes.get(&o.replaces).is_none_or(|p| ended(&p.state)) {
+                    return Err(error::refused("process/unknown", "There is no such process."));
+                }
+                st.processes.remove(&o.replaces);
             }
             let (kind, steps) = script(&st, &kind)?;
             let mut steps = VecDeque::from(steps);
@@ -894,7 +906,7 @@ impl Fake {
                 .processes
                 .get(&c.process)
                 .ok_or_else(|| error::refused("process/unknown", "There is no such process."))?;
-            let ended = matches!(p.state, Ps::Done(_) | Ps::Closed(_) | Ps::Failed(_));
+            let ended = ended(&p.state);
             let closed = step(Ps::Closed(api::process_state::Closed { reason: "closed".into() }));
             let events = if ended { Vec::new() } else { enter(&mut st, &c.process, closed).into_iter().collect() };
             st.processes.remove(&c.process);

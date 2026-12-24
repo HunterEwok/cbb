@@ -397,10 +397,14 @@ fn who_is_not_let_in_keeps_nothing() {
     let (version, _) = host.asked(&adds);
     host.answer(&adds, version, A::Confirm(false)).unwrap();
     assert_eq!(new.fails(&joins), "join/refused");
+    let own = || Kind::Join(Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() });
+    assert_eq!(new.goes_on(&joins, own()).unwrap_err().code, "process/unknown", "it ended");
     assert_eq!(new.files(), ["lock"]);
     assert!(!new.hello().in_group && new.lan.lock().unwrap().is_none());
     assert_eq!(new.exchanges.lock().unwrap().last(), Some(&false));
     host.follow(&adds, "end", |s| matches!(s, State::Closed(_)).then_some(()));
+    let again = Kind::AddDevice(AddDevice::default());
+    assert_eq!(host.goes_on(&adds, again).unwrap_err().code, "process/unknown", "it ended");
 
     // It may begin again, and the person at it may go away.
     let (joins, code) = new.shows();
@@ -472,11 +476,13 @@ fn a_person_types_beside_the_code() {
     host.hears_of(&new);
     let_in((&host, &adds), (&new, &joins));
 
+    // One that ended keeps no place.
+    assert_eq!(unknown(&host, &adds, Kind::AddDevice(AddDevice::default())), "process/unknown");
     let other = Device::new("beside", "Tablet");
     let (joins, own) = other.shows();
     let (joins, State::Failed(f)) = other.goes_on(&joins, by(&own.qr)).unwrap() else { panic!() };
     assert!(f.retry && f.error.unwrap().code == "join/own_code");
-    let (adds, State::ShowCode(pair)) = host.goes_on(&adds, Kind::AddDevice(AddDevice::default())).unwrap() else {
+    let (adds, State::ShowCode(pair)) = host.open_process(Kind::AddDevice(AddDevice::default())).unwrap() else {
         panic!()
     };
     let (joins, _) = other.goes_on(&joins, by(&pair.qr)).unwrap();
