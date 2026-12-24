@@ -264,6 +264,7 @@
   "Terminal": "टर्मिनल",
   "The CBB service is not running on this computer.": "CBB सेवा इस कंप्यूटर पर नहीं चल रही।",
   "The YubiKey's PIN": "YubiKey का PIN",
+  "The change is not saved yet. CBB will finish it by itself.": "बदलाव अभी सहेजा नहीं गया है। CBB इसे अपने-आप पूरा कर देगा।",
   "The clipboard is then this computer's own.": "तब क्लिपबोर्ड केवल इस कंप्यूटर का होता है।",
   "The code is valid for %d more min.": "कोड %d मिनट और मान्य है।",
   "The code's text": "कोड का टेक्स्ट",

@@ -653,6 +653,10 @@
         <translation>ऐप इस YubiKey की प्रबंधन कुंजी का उपयोग नहीं कर सकता। इसके बजाय छपी हुई शीट का उपयोग करें।</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>बदलाव अभी सहेजा नहीं गया है। CBB इसे अपने-आप पूरा कर देगा।</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>डिवाइस</translation>
     </message>

@@ -151,6 +151,7 @@
     <string name="error_too_long">This text is too long.</string>
     <string name="error_too_many_codes">Too many wrong codes. Try again with a new code.</string>
     <string name="error_unavailable_here">This phone cannot do this yet.</string>
+    <string name="error_unfinished">The change is not saved yet. CBB will finish it by itself.</string>
     <string name="error_unreachable">Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?</string>
     <string name="error_yubikey">The YubiKey did not answer as expected. Hold it still against the phone and try again.</string>
     <string name="error_yubikey_blocked">The YubiKey\'s PIN is blocked. Unblock it with its PUK in Yubico Authenticator, then try again.</string>

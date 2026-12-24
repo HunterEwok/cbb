@@ -296,6 +296,7 @@ describe('the engine\'s handle', () => {
     assert.strictEqual(words('records/newer', V1.Error.Kind.REFUSED, 'no'), 'error_saved_newer');
     assert.strictEqual(words('records/key_lost', V1.Error.Kind.REFUSED, 'no'), 'why_key_lost_t');
     assert.strictEqual(words('group/already', V1.Error.Kind.REFUSED, 'no'), 'error_in_group');
+    assert.strictEqual(words('group/unfinished', V1.Error.Kind.FAILED, 'no'), 'error_unfinished');
     assert.strictEqual(words('group/none', V1.Error.Kind.REFUSED, 'no'), 'why_not_in_group_t');
     assert.strictEqual(words('away/consent', V1.Error.Kind.REFUSED, 'no'), 'error_consent');
     assert.strictEqual(words('engine/unavailable', V1.Error.Kind.UNAVAILABLE, 'no'), 'error_unavailable_here');

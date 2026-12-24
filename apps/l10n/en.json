@@ -979,6 +979,7 @@
   "The camera did not start. Paste the text of the QR code of cbb pair instead.": {"in": ["android:camera_failed"]},
   "The camera does not start: %1 [aurora:InvitationPage]": {"en": "The camera does not start: %1", "in": ["aurora:InvitationPage"]},
   "The camera is not allowed. Allow it in the app's settings to scan, or paste the text of the QR code of cbb pair.": {"in": ["android:camera_denied"]},
+  "The change is not saved yet. CBB will finish it by itself.": {"in": ["android:error_unfinished", "aurora:Errors", "harmony:error_unfinished", "ios", "mac", "tray"]},
   "The clipboard holds no text.": {"in": ["android:paste_clipboard_empty", "aurora:App", "harmony:paste_clipboard_empty", "ios", "mac"]},
   "The clipboard holds no text. [aurora:BleKeyboard]": {"en": "The clipboard holds no text.", "in": ["aurora:BleKeyboard"]},
   "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.": {"in": ["android:error_clipboard_unreadable", "aurora:Member", "harmony:error_clipboard_unreadable", "ios"]},

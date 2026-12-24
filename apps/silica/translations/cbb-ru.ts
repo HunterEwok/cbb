@@ -653,6 +653,10 @@
         <translation>Приложение не может использовать ключ управления этого YubiKey. Используйте распечатанный лист.</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>Изменение ещё не сохранено. CBB завершит его автоматически.</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>Устройство</translation>
     </message>

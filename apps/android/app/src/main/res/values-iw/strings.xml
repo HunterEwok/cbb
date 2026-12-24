@@ -149,6 +149,7 @@
     <string name="error_too_long">הטקסט הזה ארוך מדי.</string>
     <string name="error_too_many_codes">יותר מדי קודים שגויים. נסו שוב עם קוד חדש.</string>
     <string name="error_unavailable_here">הטלפון הזה עדיין לא יכול לעשות זאת.</string>
+    <string name="error_unfinished">השינוי עדיין לא נשמר. CBB ישלים אותו אוטומטית.</string>
     <string name="error_unreachable">לא ניתן היה להגיע למחשב. האם הוא באותה רשת כמו הטלפון הזה, והאם חומת האש שלו מאפשרת ל-CBB להיכנס?</string>
     <string name="error_yubikey">ה-YubiKey לא ענה כמצופה. החזיקו אותו יציב צמוד לטלפון ונסו שוב.</string>
     <string name="error_yubikey_blocked">ה-PIN של ה-YubiKey חסום. שחררו אותו עם ה-PUK שלו ב-Yubico Authenticator ונסו שוב.</string>

@@ -264,6 +264,7 @@
   "Terminal": "מסוף",
   "The CBB service is not running on this computer.": "שירות CBB לא פועל במחשב הזה.",
   "The YubiKey's PIN": "ה-PIN של ה-YubiKey",
+  "The change is not saved yet. CBB will finish it by itself.": "השינוי עדיין לא נשמר. CBB ישלים אותו אוטומטית.",
   "The clipboard is then this computer's own.": "אז הלוח שייך למחשב הזה בלבד.",
   "The code is valid for %d more min.": "הקוד בתוקף עוד %d דק׳.",
   "The code's text": "טקסט הקוד",

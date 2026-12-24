@@ -142,6 +142,7 @@
     {"name": "error_timed_out", "value": "لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى."},
     {"name": "error_too_long", "value": "هذا النص طويل جدًا."},
     {"name": "error_unavailable_here", "value": "لا يستطيع هذا الهاتف فعل ذلك بعد."},
+    {"name": "error_unfinished", "value": "لم يُحفظ التغيير بعد. سيُكمله CBB تلقائيًا."},
     {"name": "error_window_wifi", "value": "صِل الهاتف بالشبكة المحلية نفسها التي عليها حواسيبك لإضافة جهاز."},
     {"name": "error_yubikey", "value": "لم يُجب YubiKey كما هو متوقع. أبقِه ثابتًا على الهاتف وحاول مرة أخرى."},
     {"name": "error_yubikey_blocked", "value": "رمز PIN لـ YubiKey محظور. ألغِ حظره بالـ PUK الخاص به في Yubico Authenticator، ثم حاول مرة أخرى."},

@@ -653,6 +653,10 @@
         <translation>האפליקציה לא יכולה להשתמש במפתח הניהול של ה-YubiKey הזה. השתמשו בדף המודפס במקום זאת.</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>השינוי עדיין לא נשמר. CBB ישלים אותו אוטומטית.</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>המכשיר</translation>
     </message>

@@ -142,6 +142,7 @@
     {"name": "error_timed_out", "value": "Hakuna simu iliyochanganua msimbo ndani ya dakika tano. Jaribu tena."},
     {"name": "error_too_long", "value": "Maandishi haya ni marefu mno."},
     {"name": "error_unavailable_here", "value": "Simu hii bado haiwezi kufanya hivi."},
+    {"name": "error_unfinished", "value": "Badiliko bado halijahifadhiwa. CBB italikamilisha kiotomatiki."},
     {"name": "error_window_wifi", "value": "Unganisha simu kwenye mtandao wa karibu sawa na kompyuta zako ili kuongeza kifaa."},
     {"name": "error_yubikey", "value": "YubiKey haikujibu kama ilivyotarajiwa. Ishikilie bila kusogea dhidi ya simu na ujaribu tena."},
     {"name": "error_yubikey_blocked", "value": "PIN ya YubiKey imezuiwa. Ifungue kwa PUK yake katika Yubico Authenticator, kisha ujaribu tena."},

@@ -1234,6 +1234,7 @@ final class MacModel: ObservableObject {
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
         case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.")
         case "group/already": return String(localized: "This device is already in a group.")
+        case "group/unfinished": return String(localized: "The change is not saved yet. CBB will finish it by itself.")
         case "group/none": return String(localized: "This device is in no group.")
         case "away/consent": return String(localized: "Allow sync over the internet first.")
         default: break

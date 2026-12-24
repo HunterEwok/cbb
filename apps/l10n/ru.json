@@ -977,6 +977,7 @@
   "The camera did not start. Paste the text of the QR code of cbb pair instead.": "Камера не запустилась. Вставьте вместо этого текст QR-кода cbb pair.",
   "The camera does not start: %1 [aurora:InvitationPage]": "Камера не запускается: %1",
   "The camera is not allowed. Allow it in the app's settings to scan, or paste the text of the QR code of cbb pair.": "Доступ к камере не разрешён. Разрешите его в настройках приложения, чтобы сканировать, или вставьте текст QR-кода cbb pair.",
+  "The change is not saved yet. CBB will finish it by itself.": "Изменение ещё не сохранено. CBB завершит его автоматически.",
   "The clipboard holds no text.": "В буфере обмена нет текста.",
   "The clipboard holds no text. [aurora:BleKeyboard]": "В буфере обмена нет текста.",
   "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.": "В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».",

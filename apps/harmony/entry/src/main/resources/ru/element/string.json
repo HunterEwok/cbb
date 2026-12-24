@@ -142,6 +142,7 @@
     {"name": "error_timed_out", "value": "За пять минут код никто не отсканировал. Попробуйте снова."},
     {"name": "error_too_long", "value": "Этот текст слишком длинный."},
     {"name": "error_unavailable_here", "value": "Этот телефон пока так не умеет."},
+    {"name": "error_unfinished", "value": "Изменение ещё не сохранено. CBB завершит его автоматически."},
     {"name": "error_window_wifi", "value": "Подключите телефон к той же локальной сети, что и компьютеры, чтобы добавить устройство."},
     {"name": "error_yubikey", "value": "YubiKey ответил не так, как ожидалось. Держите его неподвижно у телефона и попробуйте снова."},
     {"name": "error_yubikey_blocked", "value": "PIN YubiKey заблокирован. Разблокируйте его PUK-кодом в Yubico Authenticator и попробуйте снова."},

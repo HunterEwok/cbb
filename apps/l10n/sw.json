@@ -977,6 +977,7 @@
   "The camera did not start. Paste the text of the QR code of cbb pair instead.": "Kamera haikuanza. Bandika maandishi ya msimbo wa QR wa cbb pair badala yake.",
   "The camera does not start: %1 [aurora:InvitationPage]": "Kamera haianzi: %1",
   "The camera is not allowed. Allow it in the app's settings to scan, or paste the text of the QR code of cbb pair.": "Kamera hairuhusiwi. Iruhusu katika mipangilio ya programu ili kuchanganua, au bandika maandishi ya msimbo wa QR wa cbb pair.",
+  "The change is not saved yet. CBB will finish it by itself.": "Badiliko bado halijahifadhiwa. CBB italikamilisha kiotomatiki.",
   "The clipboard holds no text.": "Ubao wa kunakili hauna maandishi.",
   "The clipboard holds no text. [aurora:BleKeyboard]": "Ubao wa kunakili hauna maandishi.",
   "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.": "Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.",

@@ -653,6 +653,10 @@
         <translation>应用无法使用此 YubiKey 的管理密钥。请改用打印的恢复单。</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>更改尚未保存。CBB 会自动完成。</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>该设备</translation>
     </message>

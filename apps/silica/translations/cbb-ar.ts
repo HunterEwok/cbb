@@ -653,6 +653,10 @@
         <translation>لا يستطيع التطبيق استخدام مفتاح الإدارة لهذا الـ YubiKey. استخدم الورقة المطبوعة بدلًا منه.</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>لم يُحفظ التغيير بعد. سيُكمله CBB تلقائيًا.</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>الجهاز</translation>
     </message>

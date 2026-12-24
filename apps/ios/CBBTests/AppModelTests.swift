@@ -656,6 +656,7 @@ final class AppModelTests: XCTestCase {
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app),
             "records/key_lost": String(localized: "This device's security chip does not have the key to its group.", bundle: .app),
             "group/already": String(localized: "This device is already in a group.", bundle: .app),
+            "group/unfinished": String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app),
             "group/none": String(localized: "This device is in no group.", bundle: .app),
             "away/consent": String(localized: "Allow sync over the internet first.", bundle: .app),
         ]

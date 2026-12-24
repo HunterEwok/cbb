@@ -123,6 +123,8 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "This was not finished. Start it again.");
     if (code == QLatin1String("group/already"))
         return QCoreApplication::translate("Errors", "This device is already in a group.");
+    if (code == QLatin1String("group/unfinished"))
+        return QCoreApplication::translate("Errors", "The change is not saved yet. CBB will finish it by itself.");
     if (code == QLatin1String("group/none"))
         return QCoreApplication::translate("Errors", "This device is in no group.");
     if (code == QLatin1String("away/consent"))

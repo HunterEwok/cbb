@@ -653,6 +653,10 @@
         <translation>La app no puede usar la clave de administración de esta YubiKey. Usa la hoja impresa.</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>El cambio aún no se ha guardado. CBB lo completará automáticamente.</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>El dispositivo</translation>
     </message>

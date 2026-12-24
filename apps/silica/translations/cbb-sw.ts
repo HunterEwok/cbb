@@ -653,6 +653,10 @@
         <translation>Programu haiwezi kutumia ufunguo wa usimamizi wa YubiKey hii. Tumia karatasi iliyochapishwa badala yake.</translation>
     </message>
     <message>
+        <source>The change is not saved yet. CBB will finish it by itself.</source>
+        <translation>Badiliko bado halijahifadhiwa. CBB italikamilisha kiotomatiki.</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>Kifaa</translation>
     </message>

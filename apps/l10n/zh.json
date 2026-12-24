@@ -977,6 +977,7 @@
   "The camera did not start. Paste the text of the QR code of cbb pair instead.": "相机未启动。请改为粘贴 cbb pair 二维码的文本。",
   "The camera does not start: %1 [aurora:InvitationPage]": "相机无法启动：%1",
   "The camera is not allowed. Allow it in the app's settings to scan, or paste the text of the QR code of cbb pair.": "未允许使用相机。请在应用设置中允许相机以进行扫描，或粘贴 cbb pair 二维码的文本。",
+  "The change is not saved yet. CBB will finish it by itself.": "更改尚未保存。CBB 会自动完成。",
   "The clipboard holds no text.": "剪贴板中没有文本。",
   "The clipboard holds no text. [aurora:BleKeyboard]": "剪贴板中没有文本。",
   "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.": "剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。",

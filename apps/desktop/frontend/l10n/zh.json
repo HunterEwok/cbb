@@ -264,6 +264,7 @@
   "Terminal": "终端",
   "The CBB service is not running on this computer.": "CBB 服务未在这台电脑上运行。",
   "The YubiKey's PIN": "YubiKey 的 PIN",
+  "The change is not saved yet. CBB will finish it by itself.": "更改尚未保存。CBB 会自动完成。",
   "The clipboard is then this computer's own.": "之后剪贴板仅属于这台电脑。",
   "The code is valid for %d more min.": "代码还剩 %d 分钟有效。",
   "The code's text": "代码文本",

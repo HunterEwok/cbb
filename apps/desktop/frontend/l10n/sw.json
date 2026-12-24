@@ -264,6 +264,7 @@
   "Terminal": "Terminal",
   "The CBB service is not running on this computer.": "Huduma ya CBB haifanyi kazi kwenye kompyuta hii.",
   "The YubiKey's PIN": "PIN ya YubiKey",
+  "The change is not saved yet. CBB will finish it by itself.": "Badiliko bado halijahifadhiwa. CBB italikamilisha kiotomatiki.",
   "The clipboard is then this computer's own.": "Kisha ubao wa kunakili ni wa kompyuta hii pekee.",
   "The code is valid for %d more min.": "Msimbo ni halali kwa dakika %d zaidi.",
   "The code's text": "Maandishi ya msimbo",

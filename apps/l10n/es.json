@@ -977,6 +977,7 @@
   "The camera did not start. Paste the text of the QR code of cbb pair instead.": "La cámara no se inició. Pega en su lugar el texto del código QR de cbb pair.",
   "The camera does not start: %1 [aurora:InvitationPage]": "La cámara no se inicia: %1",
   "The camera is not allowed. Allow it in the app's settings to scan, or paste the text of the QR code of cbb pair.": "La cámara no está permitida. Permítela en los ajustes de la app para escanear, o pega el texto del código QR de cbb pair.",
+  "The change is not saved yet. CBB will finish it by itself.": "El cambio aún no se ha guardado. CBB lo completará automáticamente.",
   "The clipboard holds no text.": "El portapapeles no contiene texto.",
   "The clipboard holds no text. [aurora:BleKeyboard]": "El portapapeles no contiene texto.",
   "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.": "El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.",

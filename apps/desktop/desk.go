@@ -634,6 +634,8 @@ func (d *Desk) engineText(details string) string {
 		return d.T("This device's security chip does not have the key to its group.")
 	case "group/already":
 		return d.T("This device is already in a group.")
+	case "group/unfinished":
+		return d.T("The change is not saved yet. CBB will finish it by itself.")
 	case "group/none":
 		return d.T("This device is in no group.")
 	case "away/consent":

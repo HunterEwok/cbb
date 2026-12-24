@@ -264,6 +264,7 @@
   "Terminal": "Терминал",
   "The CBB service is not running on this computer.": "Служба CBB не запущена на этом компьютере.",
   "The YubiKey's PIN": "PIN YubiKey",
+  "The change is not saved yet. CBB will finish it by itself.": "Изменение ещё не сохранено. CBB завершит его автоматически.",
   "The clipboard is then this computer's own.": "Буфер обмена станет только этого компьютера.",
   "The code is valid for %d more min.": "Код действует ещё %d мин.",
   "The code's text": "Текст кода",

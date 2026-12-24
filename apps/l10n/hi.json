@@ -977,6 +977,7 @@
   "The camera did not start. Paste the text of the QR code of cbb pair instead.": "कैमरा शुरू नहीं हुआ। इसकी जगह cbb pair के QR कोड का टेक्स्ट पेस्ट करें।",
   "The camera does not start: %1 [aurora:InvitationPage]": "कैमरा शुरू नहीं हो रहा: %1",
   "The camera is not allowed. Allow it in the app's settings to scan, or paste the text of the QR code of cbb pair.": "कैमरे की अनुमति नहीं है। स्कैन करने के लिए ऐप की सेटिंग्स में अनुमति दें, या cbb pair के QR कोड का टेक्स्ट पेस्ट करें।",
+  "The change is not saved yet. CBB will finish it by itself.": "बदलाव अभी सहेजा नहीं गया है। CBB इसे अपने-आप पूरा कर देगा।",
   "The clipboard holds no text.": "क्लिपबोर्ड में कोई टेक्स्ट नहीं है।",
   "The clipboard holds no text. [aurora:BleKeyboard]": "क्लिपबोर्ड में कोई टेक्स्ट नहीं है।",
   "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.": "क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट या इमेज कॉपी करें, या फ़ाइलें CBB से साझा करें।",

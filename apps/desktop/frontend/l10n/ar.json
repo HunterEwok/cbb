@@ -264,6 +264,7 @@
   "Terminal": "طرفية",
   "The CBB service is not running on this computer.": "خدمة CBB لا تعمل على هذا الحاسوب.",
   "The YubiKey's PIN": "رمز PIN لـ YubiKey",
+  "The change is not saved yet. CBB will finish it by itself.": "لم يُحفظ التغيير بعد. سيُكمله CBB تلقائيًا.",
   "The clipboard is then this computer's own.": "عندها تكون الحافظة خاصة بهذا الحاسوب.",
   "The code is valid for %d more min.": "الرمز صالح لمدة %d دقيقة أخرى.",
   "The code's text": "نص الرمز",

@@ -380,6 +380,7 @@ private slots:
             {QStringLiteral("group/keys"), QStringLiteral("This device keeps its keys in a file, so it cannot make a group.")},
             {QStringLiteral("process/unknown"), QStringLiteral("This was not finished. Start it again.")},
             {QStringLiteral("group/already"), QStringLiteral("This device is already in a group.")},
+            {QStringLiteral("group/unfinished"), QStringLiteral("The change is not saved yet. CBB will finish it by itself.")},
             {QStringLiteral("group/none"), QStringLiteral("This device is in no group.")},
             {QStringLiteral("away/consent"), QStringLiteral("Allow sync over the internet first.")},
         };

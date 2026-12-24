@@ -2139,6 +2139,7 @@ final class AppModel: ObservableObject {
             case "owner/declined": return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
             case "group/keys": return String(localized: "This device keeps its keys in a file, so it cannot make a group.", bundle: .app)
             case "group/already": return String(localized: "This device is already in a group.", bundle: .app)
+            case "group/unfinished": return String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app)
             case "group/none": return String(localized: "This device is in no group.", bundle: .app)
             case "away/consent": return String(localized: "Allow sync over the internet first.", bundle: .app)
             default: break

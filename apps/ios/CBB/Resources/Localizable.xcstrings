@@ -18450,6 +18450,52 @@
         }
       }
     },
+    "The change is not saved yet. CBB will finish it by itself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُحفظ التغيير بعد. سيُكمله CBB تلقائيًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El cambio aún no se ha guardado. CBB lo completará automáticamente."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "השינוי עדיין לא נשמר. CBB ישלים אותו אוטומטית."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बदलाव अभी सहेजा नहीं गया है। CBB इसे अपने-आप पूरा कर देगा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменение ещё не сохранено. CBB завершит его автоматически."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Badiliko bado halijahifadhiwa. CBB italikamilisha kiotomatiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改尚未保存。CBB 会自动完成。"
+          }
+        }
+      }
+    },
     "The clipboard holds no text.": {
       "localizations": {
         "ar": {
