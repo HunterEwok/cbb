@@ -52,9 +52,9 @@ struct Around(
 );
 
 /// Keeps each key as it is, counts how often one is asked back, and may
-/// refuse.
+/// refuse. While the third is held, the person has not confirmed yet.
 #[derive(Clone, Default)]
-struct Chip(Arc<AtomicUsize>, Option<Unopened>);
+struct Chip(Arc<AtomicUsize>, Option<Unopened>, Arc<Mutex<()>>);
 
 impl Vault for Chip {
     fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
@@ -63,6 +63,7 @@ impl Vault for Chip {
 
     fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
         self.0.fetch_add(1, Ordering::Relaxed);
+        drop(self.2.lock().unwrap());
         self.1.clone().map_or_else(|| Ok(Zeroizing::new(wrapped.key.clone())), Err)
     }
 }
@@ -878,7 +879,7 @@ fn the_main_device_removes_devices() {
 fn a_main_device_whose_owner_keys_do_not_open_removes_nobody() {
     let (busy, lost) = (Unopened::Now("busy".into()), Unopened::Lost("another chip".into()));
     for (why, code) in [(busy, "records/key"), (lost, "records/key_lost"), (Unopened::Declined, "owner/declined")] {
-        let a = App::hosts(&[], Chip(Arc::default(), Some(why)));
+        let a = App::hosts(&[], Chip(Arc::default(), Some(why), Arc::default()));
         assert_eq!(a.code(remove(a.id(ONE))), code);
         assert_eq!(a.devices().len(), 4);
     }
@@ -889,6 +890,33 @@ fn a_main_device_whose_owner_keys_do_not_open_removes_nobody() {
     assert_eq!(e.code, "records/damaged");
     assert!(e.details.contains("there is no record of them"), "{e:?}");
     assert_eq!(a.devices().len(), 4);
+}
+
+/// While the person is asked to confirm, the app shows the group as before.
+#[test]
+fn the_app_goes_on_while_the_person_confirms_a_removal() {
+    let chip = Chip::default();
+    let (opened, asks) = (chip.0.clone(), chip.2.clone());
+    let a = App::hosts(&[], chip);
+    let before = opened.load(Ordering::Relaxed);
+    let ask = |op| {
+        let (d, (said, hears)) = (a.d.clone(), std::sync::mpsc::channel());
+        std::thread::spawn(move || drop(said.send(call(&d, op))));
+        hears
+    };
+    let asked = asks.lock().unwrap();
+    let removed = ask(remove(a.id(ONE)));
+    let end = Instant::now() + PATIENCE;
+    while opened.load(Ordering::Relaxed) == before {
+        assert!(Instant::now() < end, "nobody asked for the key");
+        std::thread::yield_now();
+    }
+    let shown = ask(Op::GroupNotices(api::GroupNotices {})).recv_timeout(PATIENCE);
+    let R::GroupNotices(_) = shown.expect("the notices wait for the person").unwrap() else { panic!() };
+    assert_eq!(a.devices().len(), 4);
+    drop(asked);
+    assert!(removed.recv_timeout(PATIENCE).unwrap().is_ok());
+    assert_eq!(a.devices().len(), 3);
 }
 
 const LEAVE: Op = Op::GroupLeave(api::GroupLeave { wait_ms: 0, remove_all: false });

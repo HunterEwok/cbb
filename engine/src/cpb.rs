@@ -242,7 +242,7 @@ struct Inner {
     /// The images and files of the copies, once the group runs.
     shelf: Mutex<Option<Shelf>>,
     /// On the host, the keys of the group owner.
-    owner: Mutex<Option<Safe>>,
+    owner: Mutex<Option<Arc<Safe>>>,
     processes: process::Processes,
     /// The mailbox of this device.
     mail: Mail,
@@ -350,7 +350,7 @@ impl Inner {
             let shelf = Shelf::new(s.content.clone());
             *lock(&self.lan) = s.lan.clone();
             *lock(&self.shelf) = Some(shelf.clone());
-            *lock(&self.owner) = s.owner.take();
+            *lock(&self.owner) = s.owner.take().map(Arc::new);
             Running::start(s, about, shelf, Box::new(told), Box::new(broke))
         });
         let running = running.unwrap_or_else(|e| {
@@ -656,7 +656,7 @@ impl Inner {
 
     /// What the group tells the person, but what they closed.
     fn notices(self: &Arc<Self>) -> Result<Vec<api::Notice>, api::Error> {
-        let unkept = lock(&self.owner).as_ref().is_some_and(Safe::unkept);
+        let unkept = lock(&self.owner).as_ref().is_some_and(|s| s.unkept());
         let mut notices = self.ask(move |m, _, _| {
             let mut notices = show::notices(m);
             notices.extend(unkept.then(|| show::recovery_not_saved(m)));
@@ -1092,10 +1092,11 @@ impl Cpb {
         let id = device_id(device)?;
         let s = &self.inner;
         let home = s.place.home()?;
-        let open = match lock(&s.owner).as_ref() {
-            Some(safe) => safe.open(&*home.owner)?,
-            None => return Err(disk::damaged("the keys of the group owner: there is no record of them")),
-        };
+        // The person may take a while to confirm, and the app asks for other
+        // things meanwhile.
+        let safe = lock(&s.owner).clone();
+        let safe = safe.ok_or_else(|| disk::damaged("the keys of the group owner: there is no record of them"))?;
+        let open = safe.open(&*home.owner)?;
         self.set(move |m, now, names| m.remove(now, Box::new(open.key), id).map(|()| names.device(id)))
     }
 
