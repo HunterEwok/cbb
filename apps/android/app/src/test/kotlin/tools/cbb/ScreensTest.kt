@@ -72,6 +72,24 @@ class ScreensTest {
         compose.onNodeWithContentDescription(str(R.string.settings)).assertExists()
     }
 
+    /** ST: after a group that is over, Start says why, until the next group. */
+    @Test
+    fun whyTheGroupIsOver() {
+        show()
+        compose.onNodeWithText(str(R.string.start_removed)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.start_group_closed)).assertDoesNotExist()
+        model.over = "removed"
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.start_removed)).assertExists()
+        model.over = "group_closed"
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.start_group_closed)).assertExists()
+        compose.onNodeWithText(str(R.string.join_group)).assertExists()
+        model.over = null
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.start_group_closed)).assertDoesNotExist()
+    }
+
     /** D-152: Join a group says first what the phone allows once it joins; Cancel goes back to the start. */
     @Test
     fun joinNotice() {
