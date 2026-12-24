@@ -110,6 +110,7 @@
     <string name="dont_show_again">Больше не показывать</string>
     <string name="error_action_refused">Устройство не выполнило действие.</string>
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>
+    <string name="error_chip">Чип безопасности этого телефона не ответил. Попробуйте снова.</string>
     <string name="error_clipboard_unreadable">В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».</string>
     <string name="error_command_refused">Компьютер отказался.</string>
     <string name="error_consent">Сначала разрешите синхронизацию через интернет.</string>
@@ -135,6 +136,7 @@
     <string name="error_not_admin">Это может только телефон-администратор.</string>
     <string name="error_not_authenticated">Отпечаток, лицо или блокировка экрана не подтверждены, поэтому ничего не изменилось.</string>
     <string name="error_not_confirmed">Компьютер вступил в группу, но не подтвердил это. Проверьте cbb status на нём.</string>
+    <string name="error_not_finished">Это действие не завершилось. Начните его снова.</string>
     <string name="error_not_yet">CBB пока этого не умеет.</string>
     <string name="error_nothing_to_leave">Этот телефон не состоит в группе, выходить неоткуда.</string>
     <string name="error_old_key">Ключ группы на этом телефоне создан прежней версией приложения. Выйдите из группы на этом телефоне и настройте её заново.</string>

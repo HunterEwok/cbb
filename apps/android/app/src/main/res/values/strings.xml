@@ -112,6 +112,7 @@
     <string name="dont_show_again">Don\'t show again</string>
     <string name="error_action_refused">The device did not run the action.</string>
     <string name="error_arrangement">The tiles stay as they were: that change does not fit.</string>
+    <string name="error_chip">This phone\'s security chip did not answer. Try again.</string>
     <string name="error_clipboard_unreadable">The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</string>
     <string name="error_command_refused">The computer refused.</string>
     <string name="error_consent">Allow sync over the internet first.</string>
@@ -137,6 +138,7 @@
     <string name="error_not_admin">Only an admin phone can do this.</string>
     <string name="error_not_authenticated">The fingerprint, face or screen lock was not confirmed, so nothing changed.</string>
     <string name="error_not_confirmed">The computer joined but did not confirm it. Check cbb status on it.</string>
+    <string name="error_not_finished">This was not finished. Start it again.</string>
     <string name="error_not_yet">CBB cannot do this yet.</string>
     <string name="error_nothing_to_leave">This phone is in no group, so there is nothing to leave.</string>
     <string name="error_old_key">This phone\'s group key was made by an earlier version of the app. Leave the group on this phone and set it up again.</string>

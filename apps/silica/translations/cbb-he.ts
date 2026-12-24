@@ -765,6 +765,10 @@
         <translation>המכשיר הזה לא בשום קבוצה.</translation>
     </message>
     <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אי אפשר ליצור בו קבוצה.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</translation>
     </message>
@@ -789,12 +793,20 @@
         <translation>מפתח המנהל בטלפון הזה ישן יותר מ-PIN המנהל. צאו מהקבוצה והצטרפו אליה שוב.</translation>
     </message>
     <message>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>שבב האבטחה של הטלפון הזה לא ענה. נסו שוב.</translation>
+    </message>
+    <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>הפעולה המהירה הזו כבויה ב־%1. המשתמש שלו מפעיל אותה שם עם sudo cbb action enable.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
         <translation>הטקסט הזה ארוך מדי.</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>הפעולה לא הושלמה. התחילו אותה מחדש.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -807,6 +819,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>PIN שגוי. אחרי שלושה ניסיונות שגויים ה-YubiKey חוסם את ה-PIN שלו.</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>לא אישרתם, ולכן דבר לא השתנה.</translation>
     </message>
 </context>
 <context>
@@ -1420,16 +1436,16 @@
         <translation>שמרו בקרוב את מפתח השחזור של הקבוצה: אם הטלפון הזה יאבד, טלפון אחר יעביר בעזרתו את הקבוצה לעצמו.</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>המפתח של המכשיר הראשי נשמר בקובץ בטלפון: כל מי שמעתיק אותו יכול לפעול כמכשיר הראשי של הקבוצה.</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>המפתח של המכשיר הראשי נוצר ברכיב המאובטח של הטלפון ולעולם לא יוצא ממנו.</translation>
     </message>
     <message>
         <source>This device has no secure key chip or no strong fingerprint or face sensor: as the group's main device it guards the group less well than a phone that has both.</source>
         <translation>למכשיר הזה אין שבב מאובטח למפתחות או חיישן אמין של טביעת אצבע או פנים: כמכשיר הראשי של הקבוצה הוא מגן עליה פחות טוב מטלפון שיש לו את שניהם.</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אי אפשר ליצור בו קבוצה.</translation>
     </message>
     <message>
         <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>

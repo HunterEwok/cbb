@@ -110,6 +110,7 @@
     <string name="dont_show_again">No volver a mostrar</string>
     <string name="error_action_refused">El dispositivo no ejecutó la acción.</string>
     <string name="error_arrangement">Los mosaicos se quedan como estaban: ese cambio no encaja.</string>
+    <string name="error_chip">El chip de seguridad de este teléfono no respondió. Inténtalo de nuevo.</string>
     <string name="error_clipboard_unreadable">El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.</string>
     <string name="error_command_refused">El ordenador lo rechazó.</string>
     <string name="error_consent">Primero permite la sincronización por internet.</string>
@@ -135,6 +136,7 @@
     <string name="error_not_admin">Solo un teléfono administrador puede hacer esto.</string>
     <string name="error_not_authenticated">No se confirmó la huella, la cara ni el bloqueo de pantalla, así que nada cambió.</string>
     <string name="error_not_confirmed">El ordenador se unió pero no lo confirmó. Revisa cbb status en él.</string>
+    <string name="error_not_finished">Esto no se terminó. Empieza de nuevo.</string>
     <string name="error_not_yet">CBB todavía no puede hacer esto.</string>
     <string name="error_nothing_to_leave">Este teléfono no está en ningún grupo, así que no hay nada que abandonar.</string>
     <string name="error_old_key">La clave de grupo de este teléfono la creó una versión anterior de la app. Abandona el grupo en este teléfono y vuelve a configurarlo.</string>

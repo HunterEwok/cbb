@@ -765,6 +765,10 @@
         <translation>Kifaa hiki hakimo kwenye kikundi chochote.</translation>
     </message>
     <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuunda kikundi.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.</translation>
     </message>
@@ -789,12 +793,20 @@
         <translation>Ufunguo wa msimamizi wa simu hii ni wa kabla ya PIN ya msimamizi. Ondoka kwenye kikundi kisha ujiunge tena.</translation>
     </message>
     <message>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>Chipu ya usalama ya simu hii haikujibu. Jaribu tena.</translation>
+    </message>
+    <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>Kitendo hiki cha haraka kimezimwa kwenye %1. Mtumiaji wake hukiwasha huko kwa sudo cbb action enable.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
         <translation>Maandishi haya ni marefu mno.</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>Hili halikukamilika. Lianze tena.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -807,6 +819,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>PIN si sahihi. Baada ya majaribio matatu yasiyo sahihi YubiKey huzuia PIN yake.</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>Hukuthibitisha, kwa hiyo hakuna kilichobadilika.</translation>
     </message>
 </context>
 <context>
@@ -1420,16 +1436,16 @@
         <translation>Hifadhi ufunguo wa urejeshaji wa kikundi hivi karibuni: simu hii ikipotea, simu nyingine itahamishia kikundi kwake kwa ufunguo huo.</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>Ufunguo wa kifaa kikuu unahifadhiwa kwenye faili kwenye simu: yeyote anayeunakili anaweza kutenda kama kifaa kikuu cha kikundi.</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>Ufunguo wa kifaa kikuu unaundwa kwenye kipengele salama cha simu na hautoki humo kamwe.</translation>
     </message>
     <message>
         <source>This device has no secure key chip or no strong fingerprint or face sensor: as the group's main device it guards the group less well than a phone that has both.</source>
         <translation>Kifaa hiki hakina chipu salama ya funguo au kihisi cha kuaminika cha alama ya kidole au uso: kama kifaa kikuu cha kikundi hakilindi kikundi vizuri kama simu yenye vyote viwili.</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuunda kikundi.</translation>
     </message>
     <message>
         <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>

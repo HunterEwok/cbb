@@ -110,6 +110,7 @@
     <string name="dont_show_again">Usionyeshe tena</string>
     <string name="error_action_refused">Kifaa hakikuendesha kitendo.</string>
     <string name="error_arrangement">Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.</string>
+    <string name="error_chip">Chipu ya usalama ya simu hii haikujibu. Jaribu tena.</string>
     <string name="error_clipboard_unreadable">Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.</string>
     <string name="error_command_refused">Kompyuta ilikataa.</string>
     <string name="error_consent">Kwanza ruhusu usawazishaji kupitia intaneti.</string>
@@ -135,6 +136,7 @@
     <string name="error_not_admin">Simu ya msimamizi pekee inaweza kufanya hivi.</string>
     <string name="error_not_authenticated">Alama ya kidole, uso au kufuli ya skrini haikuthibitishwa, kwa hivyo hakuna kilichobadilika.</string>
     <string name="error_not_confirmed">Kompyuta ilijiunga lakini haikuthibitisha. Kagua cbb status kwenye kompyuta hiyo.</string>
+    <string name="error_not_finished">Hili halikukamilika. Lianze tena.</string>
     <string name="error_not_yet">CBB bado haiwezi kufanya hivi.</string>
     <string name="error_nothing_to_leave">Simu hii haiko kwenye kikundi chochote, kwa hivyo hakuna cha kuondoka.</string>
     <string name="error_old_key">Ufunguo wa kikundi wa simu hii uliundwa na toleo la awali la programu. Ondoka kwenye kikundi kwenye simu hii na uiweke upya.</string>

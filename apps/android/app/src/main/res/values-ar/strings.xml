@@ -110,6 +110,7 @@
     <string name="dont_show_again">عدم الإظهار مرة أخرى</string>
     <string name="error_action_refused">لم يشغّل الجهاز الإجراء.</string>
     <string name="error_arrangement">تبقى المربعات كما كانت: ذلك التغيير غير مناسب.</string>
+    <string name="error_chip">لم تستجب شريحة الأمان في هذا الهاتف. حاول مرة أخرى.</string>
     <string name="error_clipboard_unreadable">تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB.</string>
     <string name="error_command_refused">رفض الحاسوب.</string>
     <string name="error_consent">اسمح بالمزامنة عبر الإنترنت أولًا.</string>
@@ -135,6 +136,7 @@
     <string name="error_not_admin">هاتف المشرف وحده يمكنه فعل هذا.</string>
     <string name="error_not_authenticated">لم تُؤكَّد البصمة أو الوجه أو قفل الشاشة، لذا لم يتغير شيء.</string>
     <string name="error_not_confirmed">انضم الحاسوب لكنه لم يؤكد ذلك. تحقق من cbb status عليه.</string>
+    <string name="error_not_finished">لم يكتمل هذا الإجراء. ابدأه من جديد.</string>
     <string name="error_not_yet">لا يستطيع CBB فعل ذلك بعد.</string>
     <string name="error_nothing_to_leave">هذا الهاتف ليس في أي مجموعة، لذا لا يوجد ما يُغادَر.</string>
     <string name="error_old_key">أنشأ إصدار أقدم من التطبيق مفتاح المجموعة لهذا الهاتف. غادر المجموعة على هذا الهاتف وأعد إعداده.</string>

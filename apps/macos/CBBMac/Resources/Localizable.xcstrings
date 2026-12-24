@@ -7177,6 +7177,98 @@
         }
       }
     },
+    "Leave without saving": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخروج دون حفظ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir sin guardar"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לצאת בלי לשמור"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजे बिना निकलें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти без сохранения"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toka bila kuhifadhi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不保存并离开"
+          }
+        }
+      }
+    },
+    "Leave without saving the recovery key?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هل تريد الخروج دون حفظ مفتاح الاسترداد؟"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Salir sin guardar la clave de recuperación?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לצאת בלי לשמור את מפתח השחזור?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रिकवरी कुंजी सहेजे बिना निकलें?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти, не сохранив ключ восстановления?"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utoke bila kuhifadhi ufunguo wa urejeshaji?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不保存恢复密钥就离开吗？"
+          }
+        }
+      }
+    },
     "Leaving the group…": {
       "localizations": {
         "ar": {
@@ -16883,6 +16975,52 @@
         }
       }
     },
+    "This was not finished. Start it again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يكتمل هذا الإجراء. ابدأه من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto no se terminó. Empieza de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעולה לא הושלמה. התחילו אותה מחדש."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह काम पूरा नहीं हुआ। इसे फिर से शुरू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это действие не завершилось. Начните его снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hili halikukamilika. Lianze tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作未完成。请重新开始。"
+          }
+        }
+      }
+    },
     "This wasn't me": {
       "localizations": {
         "ar": {
@@ -18857,6 +18995,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "用群组的恢复密钥，此设备可以成为主设备，例如旧的主设备丢失时。"
+          }
+        }
+      }
+    },
+    "Without it, losing this device means making a new group and joining every device to it again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "من دونه، فقدان هذا الجهاز يعني إنشاء مجموعة جديدة وضم كل جهاز إليها من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin ella, perder este dispositivo significa crear un grupo nuevo y unir de nuevo todos los dispositivos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בלעדיו, אובדן המכשיר הזה פירושו ליצור קבוצה חדשה ולצרף אליה מחדש כל מכשיר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसके बिना, यह डिवाइस खोने का मतलब है नया समूह बनाना और हर डिवाइस को फिर से उससे जोड़ना।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без него потеря этого устройства означает, что придётся создать новую группу и заново добавить в неё все остальные."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bila huo, kupoteza kifaa hiki kunamaanisha kuunda kikundi kipya na kuunganisha kila kifaa tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有它，丢失此设备就意味着要新建群组，并让每台设备重新加入。"
           }
         }
       }

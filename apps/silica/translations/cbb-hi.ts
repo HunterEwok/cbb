@@ -765,6 +765,10 @@
         <translation>यह डिवाइस किसी समूह में नहीं है।</translation>
     </message>
     <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>यह डिवाइस अपनी कुंजियाँ फ़ाइल में रखता है, इसलिए यह समूह नहीं बना सकता।</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</translation>
     </message>
@@ -789,12 +793,20 @@
         <translation>इस फ़ोन की एडमिन कुंजी एडमिन PIN से पुरानी है। समूह छोड़ें और फिर से जुड़ें।</translation>
     </message>
     <message>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>इस फ़ोन की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।</translation>
+    </message>
+    <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>%1 पर यह त्वरित क्रिया बंद है। उसका उपयोगकर्ता उसे वहाँ sudo cbb action enable से चालू करता है।</translation>
     </message>
     <message>
         <source>This text is too long.</source>
         <translation>यह टेक्स्ट बहुत लंबा है।</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>यह काम पूरा नहीं हुआ। इसे फिर से शुरू करें।</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -807,6 +819,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>ग़लत PIN। तीन ग़लत कोशिशों के बाद YubiKey अपना PIN ब्लॉक कर देती है।</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>आपने पुष्टि नहीं की, इसलिए कुछ नहीं बदला।</translation>
     </message>
 </context>
 <context>
@@ -1420,16 +1436,16 @@
         <translation>जल्द ही समूह की रिकवरी कुंजी सहेजें: अगर यह फ़ोन खो जाए, तो कोई दूसरा फ़ोन इससे समूह को अपने पास ले आएगा।</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>मुख्य डिवाइस की कुंजी फ़ोन पर एक फ़ाइल में रखी जाती है: जो भी इसे कॉपी करे, वह समूह के मुख्य डिवाइस की तरह काम कर सकता है।</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>मुख्य डिवाइस की कुंजी फ़ोन के सुरक्षित तत्व में बनती है और कभी उससे बाहर नहीं जाती।</translation>
     </message>
     <message>
         <source>This device has no secure key chip or no strong fingerprint or face sensor: as the group's main device it guards the group less well than a phone that has both.</source>
         <translation>इस डिवाइस में कुंजियों के लिए सुरक्षित चिप या भरोसेमंद फ़िंगरप्रिंट या चेहरा सेंसर नहीं है: समूह के मुख्य डिवाइस के रूप में यह समूह की रक्षा उस फ़ोन से कम करता है जिसमें दोनों हों।</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>यह डिवाइस अपनी कुंजियाँ फ़ाइल में रखता है, इसलिए यह समूह नहीं बना सकता।</translation>
     </message>
     <message>
         <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>

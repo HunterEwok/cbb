@@ -765,6 +765,10 @@
         <translation>此设备不在任何群组中。</translation>
     </message>
     <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>此设备将密钥保存在文件中，因此无法创建群组。</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>此设备的安全芯片中没有其群组的密钥。</translation>
     </message>
@@ -789,12 +793,20 @@
         <translation>此手机的管理员密钥早于管理员 PIN。请退出群组，然后重新加入。</translation>
     </message>
     <message>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>此手机的安全芯片没有回应。请重试。</translation>
+    </message>
+    <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>%1 上的这个快捷操作已关闭。由那台设备的用户用 sudo cbb action enable 打开。</translation>
     </message>
     <message>
         <source>This text is too long.</source>
         <translation>此文本过长。</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>操作未完成。请重新开始。</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -807,6 +819,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>PIN 错误。连续三次错误后 YubiKey 会锁定其 PIN。</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>你没有确认，因此没有任何更改。</translation>
     </message>
 </context>
 <context>
@@ -1420,16 +1436,16 @@
         <translation>请尽快保存群组的恢复密钥：如果这台手机丢失，另一台手机可以用它把群组移到自己这里。</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>主设备密钥保存在手机上的一个文件中：任何复制它的人都可以充当群组的主设备。</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>主设备密钥在手机的安全元件中生成，永不离开。</translation>
     </message>
     <message>
         <source>This device has no secure key chip or no strong fingerprint or face sensor: as the group's main device it guards the group less well than a phone that has both.</source>
         <translation>此设备没有安全密钥芯片，或没有可靠的指纹或面部传感器：作为群组的主设备，它对群组的保护不如同时具备两者的手机。</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>此设备将密钥保存在文件中，因此无法创建群组。</translation>
     </message>
     <message>
         <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>

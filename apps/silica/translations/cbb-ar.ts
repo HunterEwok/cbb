@@ -765,6 +765,10 @@
         <translation>هذا الجهاز ليس في أي مجموعة.</translation>
     </message>
     <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكنه إنشاء مجموعة.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
     </message>
@@ -789,12 +793,20 @@
         <translation>مفتاح المشرف في هذا الهاتف أقدم من رمز PIN للمشرف. غادر المجموعة وانضم إليها مجددًا.</translation>
     </message>
     <message>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>لم تستجب شريحة الأمان في هذا الهاتف. حاول مرة أخرى.</translation>
+    </message>
+    <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>هذا الإجراء السريع متوقف على %1. يشغّله مستخدمه هناك بـsudo cbb action enable.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
         <translation>هذا النص طويل جدًا.</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>لم يكتمل هذا الإجراء. ابدأه من جديد.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -807,6 +819,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>رمز PIN خاطئ. بعد ثلاث محاولات خاطئة يحظر YubiKey رمز PIN الخاص به.</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>لم تؤكد ذلك، لذا لم يتغير شيء.</translation>
     </message>
 </context>
 <context>
@@ -1420,16 +1436,16 @@
         <translation>احفظ مفتاح الاسترداد للمجموعة قريبًا: إذا فُقد هذا الهاتف، ينقل به هاتف آخر المجموعة إليه.</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>يُحفظ مفتاح الجهاز الرئيسي في ملف على الهاتف: أي شخص ينسخه يمكنه التصرف كالجهاز الرئيسي للمجموعة.</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>يُنشأ مفتاح الجهاز الرئيسي في العنصر الآمن للهاتف ولا يغادره أبدًا.</translation>
     </message>
     <message>
         <source>This device has no secure key chip or no strong fingerprint or face sensor: as the group's main device it guards the group less well than a phone that has both.</source>
         <translation>ليس لهذا الجهاز شريحة آمنة للمفاتيح أو مستشعر موثوق للبصمة أو للوجه: فهو كجهاز رئيسي للمجموعة يحميها أقل من هاتف لديه الاثنان.</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكنه إنشاء مجموعة.</translation>
     </message>
     <message>
         <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>

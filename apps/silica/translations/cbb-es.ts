@@ -765,6 +765,10 @@
         <translation>Este dispositivo no está en ningún grupo.</translation>
     </message>
     <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>Este dispositivo guarda sus claves en un archivo, así que no puede crear un grupo.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>El chip de seguridad de este dispositivo no tiene la clave de su grupo.</translation>
     </message>
@@ -789,12 +793,20 @@
         <translation>La clave de administrador de este teléfono es anterior al PIN de administrador. Sal del grupo y vuelve a unirte.</translation>
     </message>
     <message>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>El chip de seguridad de este teléfono no respondió. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>Esta acción rápida está desactivada en %1. Su usuario la activa allí con sudo cbb action enable.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
         <translation>Este texto es demasiado largo.</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>Esto no se terminó. Empieza de nuevo.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -807,6 +819,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>PIN incorrecto. Tras tres intentos fallidos la YubiKey bloquea su PIN.</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>No lo confirmaste, así que no ha cambiado nada.</translation>
     </message>
 </context>
 <context>
@@ -1420,16 +1436,16 @@
         <translation>Guarda pronto la clave de recuperación del grupo: si pierdes este teléfono, otro teléfono mueve el grupo a sí mismo con ella.</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>La clave del dispositivo principal se guarda en un archivo del teléfono: quien la copie puede actuar como el dispositivo principal del grupo.</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>La clave del dispositivo principal se crea en el elemento seguro del teléfono y nunca sale de él.</translation>
     </message>
     <message>
         <source>This device has no secure key chip or no strong fingerprint or face sensor: as the group's main device it guards the group less well than a phone that has both.</source>
         <translation>Este dispositivo no tiene un chip seguro para las claves o un sensor fiable de huella o de rostro: como dispositivo principal del grupo lo protege peor que un teléfono que tenga ambos.</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>Este dispositivo guarda sus claves en un archivo, así que no puede crear un grupo.</translation>
     </message>
     <message>
         <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>

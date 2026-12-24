@@ -765,6 +765,10 @@
         <translation>Это устройство не в группе.</translation>
     </message>
     <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>Это устройство хранит ключи в файле, поэтому создать группу на нём нельзя.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>В чипе безопасности этого устройства нет ключа к его группе.</translation>
     </message>
@@ -789,12 +793,20 @@
         <translation>Ключ администратора на этом телефоне старше PIN администратора. Выйдите из группы и вступите в неё снова.</translation>
     </message>
     <message>
+        <source>This phone's security chip did not answer. Try again.</source>
+        <translation>Чип безопасности этого телефона не ответил. Попробуйте снова.</translation>
+    </message>
+    <message>
         <source>This quick action is off on %1. Its user turns it on there with sudo cbb action enable.</source>
         <translation>На %1 это быстрое действие выключено. Его пользователь включает его там командой sudo cbb action enable.</translation>
     </message>
     <message>
         <source>This text is too long.</source>
         <translation>Этот текст слишком длинный.</translation>
+    </message>
+    <message>
+        <source>This was not finished. Start it again.</source>
+        <translation>Это действие не завершилось. Начните его снова.</translation>
     </message>
     <message>
         <source>Too many at once for %1. Wait a moment and try again.</source>
@@ -807,6 +819,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>Неверный PIN. После трёх неверных попыток YubiKey блокирует PIN.</translation>
+    </message>
+    <message>
+        <source>You did not confirm it, so nothing changed.</source>
+        <translation>Вы не подтвердили, поэтому ничего не изменилось.</translation>
     </message>
 </context>
 <context>
@@ -1420,16 +1436,16 @@
         <translation>Не откладывая, сохраните ключ восстановления группы: если этот телефон потеряется, другой телефон перенесёт группу на себя с его помощью.</translation>
     </message>
     <message>
-        <source>The main device's key is kept in a file on the phone: anyone who copies it can act as the group's main device.</source>
-        <translation>Ключ главного устройства хранится в файле на телефоне: любой, кто его скопирует, сможет действовать как главное устройство группы.</translation>
-    </message>
-    <message>
         <source>The main device's key is made in the phone's secure element and never leaves it.</source>
         <translation>Ключ главного устройства создаётся в защищённом элементе телефона и никогда его не покидает.</translation>
     </message>
     <message>
         <source>This device has no secure key chip or no strong fingerprint or face sensor: as the group's main device it guards the group less well than a phone that has both.</source>
         <translation>У этого устройства нет защищённого чипа для ключей или надёжного датчика отпечатка или лица: главным устройством группы оно защищает её хуже, чем телефон, у которого есть и то и другое.</translation>
+    </message>
+    <message>
+        <source>This device keeps its keys in a file, so it cannot make a group.</source>
+        <translation>Это устройство хранит ключи в файле, поэтому создать группу на нём нельзя.</translation>
     </message>
     <message>
         <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>

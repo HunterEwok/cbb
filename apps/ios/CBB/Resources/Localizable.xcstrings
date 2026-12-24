@@ -21624,6 +21624,52 @@
         }
       }
     },
+    "This device keeps its keys in a file, so it cannot make a group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكنه إنشاء مجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo guarda sus claves en un archivo, así que no puede crear un grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אי אפשר ליצור בו קבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस अपनी कुंजियाँ फ़ाइल में रखता है, इसलिए यह समूह नहीं बना सकता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство хранит ключи в файле, поэтому создать группу на нём нельзя."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuunda kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备将密钥保存在文件中，因此无法创建群组。"
+          }
+        }
+      }
+    },
     "This device was removed from the group.": {
       "localizations": {
         "ar": {
@@ -21850,52 +21896,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "此 iPhone 不再接受手表的批准。请在手表上打开 CBB，让它忘记密码。"
-          }
-        }
-      }
-    },
-    "This iPhone's key was made before and opens only with Face ID. Your watch can approve once the key is made again.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أُنشئ مفتاح هذا الـ iPhone من قبل ولا يُفتح إلا بـ Face ID. ستتمكن ساعتك من الموافقة بعد إنشاء المفتاح من جديد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La clave de este iPhone se creó antes y solo se abre con Face ID. Tu reloj podrá aprobar cuando se vuelva a crear la clave."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המפתח של ה‑iPhone הזה נוצר קודם ונפתח רק באמצעות Face ID. השעון יוכל לאשר אחרי שהמפתח ייווצר מחדש."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इस iPhone की कुंजी पहले बनाई गई थी और सिर्फ़ Face ID से खुलती है। कुंजी दोबारा बनने पर आपकी घड़ी स्वीकृति दे सकेगी।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ключ этого iPhone создан раньше и открывается только по Face ID. Часы смогут подтверждать, когда ключ будет создан заново."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ufunguo wa iPhone hii uliundwa awali na hufunguka kwa Face ID pekee. Saa yako itaweza kuidhinisha ufunguo ukiundwa upya."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此 iPhone 的密钥是之前创建的，只能用面容 ID 打开。重新创建密钥后，你的手表即可批准。"
           }
         }
       }
@@ -22590,6 +22590,52 @@
         }
       }
     },
+    "This phone's security chip did not answer. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تستجب شريحة الأمان في هذا الهاتف. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El chip de seguridad de este teléfono no respondió. Inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שבב האבטחה של הטלפון הזה לא ענה. נסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस फ़ोन की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чип безопасности этого телефона не ответил. Попробуйте снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chipu ya usalama ya simu hii haikujibu. Jaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此手机的安全芯片没有回应。请重试。"
+          }
+        }
+      }
+    },
     "This quick action is off on %@. Its user turns it on there with sudo cbb action enable.": {
       "localizations": {
         "ar": {
@@ -22678,6 +22724,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此文本过长。"
+          }
+        }
+      }
+    },
+    "This was not finished. Start it again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يكتمل هذا الإجراء. ابدأه من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto no se terminó. Empieza de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הפעולה לא הושלמה. התחילו אותה מחדש."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह काम पूरा नहीं हुआ। इसे फिर से शुरू करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это действие не завершилось. Начните его снова."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hili halikukamilika. Lianze tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作未完成。请重新开始。"
           }
         }
       }
@@ -25396,6 +25488,52 @@
         }
       }
     },
+    "You did not confirm it, so nothing changed.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تؤكد ذلك، لذا لم يتغير شيء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No lo confirmaste, así que no ha cambiado nada."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא אישרתם, ולכן דבר לא השתנה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपने पुष्टि नहीं की, इसलिए कुछ नहीं बदला।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вы не подтвердили, поэтому ничего не изменилось."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hukuthibitisha, kwa hiyo hakuna kilichobadilika."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你没有确认，因此没有任何更改。"
+          }
+        }
+      }
+    },
     "Your Apple Watch approves this iPhone's actions now.": {
       "localizations": {
         "ar": {
@@ -25438,6 +25576,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的 Apple Watch 现在可以批准此 iPhone 的操作。"
+          }
+        }
+      }
+    },
+    "Your Apple Watch cannot approve this iPhone's actions yet: confirm them on the iPhone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن لـ Apple Watch الموافقة على إجراءات هذا الـ iPhone بعد: أكّدها على الـ iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu Apple Watch aún no puede aprobar las acciones de este iPhone: confírmalas en el iPhone."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ה‑Apple Watch עדיין לא יכול לאשר את הפעולות של ה‑iPhone הזה: אשרו אותן ב‑iPhone."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपकी Apple Watch अभी इस iPhone की कार्रवाइयों को स्वीकृति नहीं दे सकती: उनकी पुष्टि iPhone पर करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch пока не могут подтверждать действия этого iPhone: подтверждайте их на iPhone."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch yako bado haiwezi kuidhinisha vitendo vya iPhone hii: vithibitishe kwenye iPhone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Apple Watch 暂时无法批准此 iPhone 的操作：请在 iPhone 上确认。"
           }
         }
       }
