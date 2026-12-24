@@ -40,11 +40,9 @@ Rust interface; no C is built.
 | `group` | Making and changing the group: the calls CBB cannot do yet are here, and nowhere else. |
 | `error` | One error, with the cause under it. |
 
-The core needs an allocator and no operating system. Its feature `std` adds a network and a store
-in memory, which the tests use.
-
-At its start a device sets aside the memory the bus works in, for a group of up to twice as many
-devices as it knows, 16 at least. The stack comes on top.
+The core needs an allocator and no operating system. Its feature `std` adds a network and a store in
+memory for the tests. At its start a device sets aside the memory the bus works in, for a group of up to
+twice as many devices as it knows, 16 at least. The stack comes on top.
 
 | Devices of the group | A device that may be the host | Any other |
 |---|---|---|
@@ -60,8 +58,7 @@ devices as it knows, 16 at least. The stack comes on top.
   The service and the phones keep them [on a disk](#records-on-a-disk).
 - **The device's key** is in the records, or outside behind the trait `Signer`: in a secure element,
   where a signature may wait for a person.
-- **Time** is a monotonic clock in milliseconds that the caller passes in. No two clocks are
-  compared.
+- **Time** is a monotonic clock in milliseconds from the caller. No two clocks are compared.
 - **Errors** carry the status of the bus, the rule, the section of its specification and the place in
   its source ([errors](reference/errors.md)). `Diagnostics` says whether the log has every step of
   the bus or only errors and refused messages. A line of the log holds no key, no text of a copy and
@@ -95,8 +92,7 @@ the state folder of the service or the folder of the app.
   old record or the new one.
 - **One program** opens the folder. A second one would look to the group like a copied key.
 - **A folder that does not open whole** opens not at all, and its files stay as they are. The device
-  is in its group still, exchanges nothing, and gives the error for everything about the group; the
-  service and the app go on.
+  is in its group still and answers everything about it with the error; the service and the app go on.
 - **No copy is kept.** The clipboard stays in memory. A copy that did not reach another device
   before this one stopped is lost. Images and files are too large for memory: their content lies in a
   file that nobody can open after the program ends ([Images and files](#images-and-files)).
