@@ -670,6 +670,20 @@ mod tests {
         }
     }
 
+    /// A copy that is gone and that this device never had takes the place of an
+    /// older one that is gone, so that nothing from before it comes back.
+    #[test]
+    fn a_gone_copy_that_is_new_here_takes_the_place_of_an_older_one() {
+        let mut c = clip(A);
+        c.met(500_000, &c.meeting(B, None, Some(last(1, 200, State::Gone))));
+        c.met(500_000, &c.meeting(B, c.last(500_000), Some(last(2, 70, State::Gone))));
+        assert_eq!(c.last(500_000), Some(last(2, 70, State::Gone)));
+        // It is younger than the first one and older than the second.
+        let between = c.take(500_000, B, copy(3, 1, B, 100));
+        assert!(matches!(between, Taken::Refused(Why::Older)), "{between:?}");
+        assert_eq!(shown(&c), None);
+    }
+
     #[test]
     fn a_copy_that_is_gone_ends_an_older_one_once() {
         let mut c = clip(A);
