@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2e062c975c98 -->
+<!-- source: 119129a23d43 -->
 # 安装
 
 写给在电脑、路由器或家用服务器上安装、更新、校验或卸载 Connect Beyond Borders 的人。手机、平板电脑、手表和电视应用见[应用](apps.md)。
@@ -182,7 +182,7 @@ docker compose -f compose.home.yaml up -d
 docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-`cbb pair` 会画出此设备的二维码；在 iPhone 上用**添加设备**扫描它。如果手机显示的是六位数字，请运行 `cbb pair -code` 并输入它们。
+`cbb pair` 会画出此设备的二维码并显示八位数字。在群组的主设备上选择**添加设备**，然后扫描二维码或输入这些数字。
 
 ## 防火墙
 

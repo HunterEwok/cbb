@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ba0376833be5 -->
+<!-- source: e909124233ae -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -29,11 +29,11 @@ Para ver qué apps se han probado en hardware real frente a emuladores y CI, con
 
 Cuando abres la app sin ningún grupo configurado, tienes tres opciones:
 
-- **Crear un grupo:** La app crea la clave principal del grupo dentro del hardware de seguridad de tu teléfono (Secure Enclave en iPhone, Keystore en Android, OP-TEE en Aurora OS 5 o HUKS en HarmonyOS) y te pide confirmar con tu cara, huella, código o (en Aurora OS) el PIN propio de la app. Después muestra una sola vez la **clave de recuperación** del grupo y ofrece **Escribir en una hoja**, **Escribir en la YubiKey** (por NFC o USB-C donde sea compatible), o ambas. Cuando la guardes, la app abre la ventana de emparejamiento **Añadir un dispositivo**; un iPhone abre **Inicio**, donde **+** abre la cámara.
-- **Unirse a un grupo:** En un iPhone, muestra el código de este teléfono para que un teléfono del grupo lo escanee con **Añadir un dispositivo**; **Escanear código QR** escanea el código QR que muestra un ordenador administrador, y puedes escribir sus seis dígitos. En Android, HarmonyOS y Aurora OS, escanea el código QR que muestra **Añadir un dispositivo** en un teléfono o un ordenador administrador de la red local, o te deja escribir sus seis dígitos. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
+- **Crear un grupo:** La app crea la clave principal del grupo dentro del hardware de seguridad de tu teléfono (Secure Enclave en iPhone, Keystore en Android, OP-TEE en Aurora OS 5 o HUKS en HarmonyOS) y te pide confirmar con tu cara, huella, código o (en Aurora OS) el PIN propio de la app. Después muestra una sola vez la **clave de recuperación** del grupo y ofrece **Escribir en una hoja**, **Escribir en la YubiKey** (por NFC o USB-C donde sea compatible), o ambas. Cuando la guardes, la app abre **Inicio**, donde **+** añade un dispositivo.
+- **Unirse a un grupo:** Abre la cámara para escanear el código que **Añadir un dispositivo** muestra en el dispositivo principal del grupo. **Mostrar código QR** muestra en su lugar el código QR y los ocho dígitos de este teléfono, para que el dispositivo principal los escanee o los escriba. Un teléfono siempre se une como miembro; el dispositivo principal puede hacerlo administrador después.
 - **Unirse con una invitación:** Escanea el código QR de una invitación, pega su texto o abre un archivo de invitación para unirte a un grupo por internet a través del hub del grupo.
 
-Para añadir un dispositivo desde **Inicio** en el dispositivo principal o en un teléfono administrador, toca **+** y elige **Añadir un dispositivo** (en un iPhone abre la cámara para escanear el código del dispositivo nuevo, y **Mostrar código QR** muestra en cambio un código QR y seis dígitos; en otros teléfonos los muestra durante cinco minutos) o **Enviar una invitación** (para un dispositivo por internet).
+Para añadir un dispositivo desde **Inicio** en el dispositivo principal, toca **+** y elige **Añadir un dispositivo** o **Enviar una invitación** (para un dispositivo por internet). **Añadir un dispositivo** abre la cámara para escanear el código del dispositivo nuevo. También puedes escribir los ocho dígitos que muestra el dispositivo nuevo, o dejar que un dispositivo nuevo con cámara escanee el código de este teléfono (**Mostrar código QR**). Después, la app pregunta por el dispositivo nuevo por su nombre.
 
 ### Sincronización diaria
 
@@ -99,7 +99,7 @@ Cada acción que cambia el grupo pide tu cara, huella, código o (en Aurora OS) 
 
 ### Un segundo teléfono y un teléfono perdido
 
-- **Añadir un segundo teléfono:** Toca **Unirse a un grupo** en el segundo teléfono, luego toca **+** en tu teléfono principal y escanea el código que muestra el segundo teléfono (con un teléfono principal Android, HarmonyOS o Aurora OS, es el segundo teléfono el que escanea el código del principal). El segundo teléfono se une como miembro. Ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador** para tener un segundo teléfono administrador.
+- **Añadir un segundo teléfono:** En el segundo teléfono, toca **Unirse a un grupo** y luego **Mostrar código QR**. En tu teléfono principal, toca **+**, elige **Añadir un dispositivo** y escanea ese código. El segundo teléfono se une como miembro. Ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador** para tener un segundo teléfono administrador.
 - **Si se pierde un teléfono:** Quítalo desde **Inicio** en otro teléfono administrador. Tus demás dispositivos siguen en el grupo. Si el teléfono perdido era el **dispositivo principal**, abre **Ajustes > Mover el grupo a este teléfono** en otro dispositivo del grupo, aporta tu clave de recuperación (hoja o YubiKey) y deja sin marcar el teléfono perdido para que el grupo lo rechace. Consulta [Si se pierde un dispositivo](lost-device.md).
 
 ### Ajustes
@@ -125,7 +125,7 @@ En pantallas anchas —iPads, tabletas Android, tabletas Aurora, tabletas Harmon
 
 ### Android TV
 
-Instalar el APK de Android en Android TV, Google TV o Fire OS ofrece una interfaz navegable con el mando direccional. Un televisor se une a un grupo escribiendo el código de emparejamiento de seis dígitos de un teléfono o un ordenador administrador y funciona como miembro de solo recepción.
+Instalar el APK de Android en Android TV, Google TV o Fire OS ofrece una interfaz navegable con el mando direccional. Un televisor que se une a un grupo muestra un código QR y ocho dígitos, que el dispositivo principal del grupo escanea o escribe, y funciona como miembro de solo recepción.
 
 ## Relojes
 
@@ -139,7 +139,7 @@ Apple Watch usa los colores de tu iPhone y tiene dos páginas. La primera muestr
 
 En Apple Watch cada dispositivo abre su tarjeta, donde las acciones de administrador y de hub del iPhone (convertirlo en administrador o en hub, o deshacerlo) piden a tu iPhone que las haga; abre CBB en el iPhone si lo indica.
 
-Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**. Cuando el reloj ya aprueba las acciones de tu iPhone, su **Añadir un dispositivo** muestra un código y seis dígitos para un dispositivo nuevo, mientras tu iPhone los mantiene válidos.
+Para añadir un Apple Watch, abre CBB en el reloj y toca **Unirse a un grupo**: muestra un código que escaneas en su propio iPhone con **Añadir un dispositivo**.
 
 ## Apps de escritorio
 
@@ -149,7 +149,7 @@ Ambas apps de escritorio ofrecen:
 
 - **Icono en la bandeja del sistema o en la barra de menús:** Muestra el número de dispositivos en línea, **Sincronizar** (con duraciones de pausa), **Internet**, **Abrir CBB**, **Ajustes**, avisos de actualización y **Salir**.
 - **Ventana principal:** Muestra los dispositivos como **Mosaicos**, **Lista** u **Órbita**, admite orden personalizado y **colecciones**, muestra avisos y alertas del grupo y abre el panel de detalles de un dispositivo junto a la lista.
-- **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). Cuando estás en un grupo como administrador, **+** abre una ventana de emparejamiento (código QR y seis dígitos) o envía una invitación.
+- **Inicio y emparejamiento:** Cuando no estás en un grupo, ofrece **Crear un grupo**, **Unirse a un grupo**, **Unirse con una invitación** y **Mover el grupo a este ordenador** (usando una clave de recuperación). En el dispositivo principal del grupo, **+** añade un dispositivo por los ocho dígitos que muestra, muestra un código QR para que lo escanee un teléfono, o envía una invitación.
 - **Controles de administrador y hub:** Te permite renombrar, silenciar, congelar, quitar, hacer administradores, configurar el ordenador como hub y ajustar las duraciones y la atestación del grupo. Las acciones que cambian el grupo piden tu contraseña de administrador o la confirmación del sistema (Touch ID, Windows Hello o polkit).
 - **Pegado remoto en macOS:** La app para Mac actúa como receptor de pegado remoto mientras está abierta, una vez que le concedes permiso de Accesibilidad en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
 - **Ajustes:** Apariencia, los doce temas, ocho idiomas, **Abrir al iniciar sesión**, **Ajustes avanzados** (en la app de la bandeja, incluido **Por qué no se sincroniza**) y **Mostrar detalles de los errores** (siete clics en la versión). La app para Mac tiene los mismos dos botones redondos y el mismo símbolo de conexión en la parte inferior de su ventana que el iPhone (apunta al símbolo para leer por qué y haz clic para ver más).

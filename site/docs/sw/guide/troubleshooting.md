@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 544f09c4f544 -->
+<!-- source: ae87beb6e7e0 -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -70,10 +70,10 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 
 ## Kuoanisha kunashindwa
 
-### Kuoanisha kunaripoti "wrong code" au dirisha linafungwa
+### Tarakimu si sahihi, au muda wa msimbo umekwisha
 
-- **Chanzo:** Kila dirisha la kuoanisha hukaa wazi kwa dakika 5 na hufungwa kiotomatiki baada ya majaribio 3 yasiyo sahihi.
-- **Suluhisho:** Fungua dirisha jipya la kuoanisha (`sudo cbb pair` kwenye kompyuta ya msimamizi, au **+ > Ongeza kifaa** katika programu) na uweke msimbo mpya wa tarakimu 6 au uchanganue msimbo mpya wa QR.
+- **Chanzo:** Msimbo na tarakimu za kifaa kipya ni halali kwa dakika 5, na baada ya jaribio moja lisilo sahihi tarakimu hubadilika.
+- **Suluhisho:** Onyesha mpya kwenye kifaa kipya (**Onyesha tarakimu mpya** katika programu, Enter kwenye terminal ya `cbb pair`) na uandike tarakimu zote nane kwenye kifaa kikuu cha kikundi, au uchanganue msimbo wa QR hapo.
 
 ### Simu haiwezi kufikia kompyuta baada ya kuchanganua msimbo wa QR
 

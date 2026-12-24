@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ba0376833be5 -->
+<!-- source: e909124233ae -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -29,11 +29,11 @@ Ili kuona ni programu zipi zimejaribiwa kwenye maunzi halisi dhidi ya viigaji na
 
 Unapofungua programu bila kikundi kilichosanidiwa, una chaguo tatu:
 
-- **Unda kikundi:** Programu inaunda ufunguo mkuu wa kikundi ndani ya maunzi ya usalama ya simu yako (Secure Enclave kwenye iPhone, Keystore kwenye Android, OP-TEE kwenye Aurora OS 5, au HUKS kwenye HarmonyOS) na kukuomba uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN ya programu yenyewe. Kisha inaonyesha **ufunguo wa urejeshaji** wa kikundi mara moja na kutoa chaguo la **Andika kwenye karatasi**, **Andika kwenye YubiKey** (kupitia NFC au USB-C inapoungwa mkono), au vyote viwili. Baada ya kuuhifadhi, programu inafungua dirisha la kuoanisha la **Ongeza kifaa**; iPhone hufungua **Mwanzo**, ambapo **+** hufungua kamera.
-- **Jiunge na kikundi:** Kwenye iPhone, huonyesha msimbo wa simu hii ili simu ya kikundi iuchanganue kwa **Ongeza kifaa**; **Changanua msimbo wa QR** huchanganua msimbo wa QR unaoonyeshwa na kompyuta ya msimamizi, na unaweza kuandika tarakimu zake sita. Kwenye Android, HarmonyOS na Aurora OS, huchanganua msimbo wa QR unaoonyeshwa na **Ongeza kifaa** kwenye simu iliyopo au kompyuta ya msimamizi kwenye mtandao wa karibu, au hukuruhusu kuandika tarakimu zake sita. Simu hujiunga kama mwanachama kila mara; kifaa kikuu kinaweza kuipandisha cheo kuwa msimamizi baadaye.
+- **Unda kikundi:** Programu inaunda ufunguo mkuu wa kikundi ndani ya maunzi ya usalama ya simu yako (Secure Enclave kwenye iPhone, Keystore kwenye Android, OP-TEE kwenye Aurora OS 5, au HUKS kwenye HarmonyOS) na kukuomba uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN ya programu yenyewe. Kisha inaonyesha **ufunguo wa urejeshaji** wa kikundi mara moja na kutoa chaguo la **Andika kwenye karatasi**, **Andika kwenye YubiKey** (kupitia NFC au USB-C inapoungwa mkono), au vyote viwili. Baada ya kuuhifadhi, programu inafungua **Mwanzo**, ambapo **+** huongeza kifaa.
+- **Jiunge na kikundi:** Hufungua kamera ili kuchanganua msimbo unaoonyeshwa na **Ongeza kifaa** kwenye kifaa kikuu cha kikundi. **Onyesha msimbo wa QR** huonyesha badala yake msimbo wa QR wa simu hii na tarakimu nane, ili kifaa kikuu kiuchanganue au kiziandike. Simu hujiunga kama mwanachama kila mara; kifaa kikuu kinaweza kuipandisha cheo kuwa msimamizi baadaye.
 - **Jiunge kwa mwaliko:** Huchanganua msimbo wa QR wa mwaliko, hubandika maandishi yake, au hufungua faili ya mwaliko ili kujiunga na kikundi kupitia intaneti kwa kutumia kitovu cha kikundi.
 
-Ili kuongeza kifaa kutoka **Mwanzo** kwenye kifaa kikuu au simu ya msimamizi, gusa **+** na uchague **Ongeza kifaa** (kwenye iPhone hufungua kamera ili kuchanganua msimbo wa kifaa kipya, na **Onyesha msimbo wa QR** huonyesha badala yake msimbo wa QR na tarakimu sita; kwenye simu nyingine huvionyesha kwa dakika tano) au **Tuma mwaliko** (kwa kifaa kupitia intaneti).
+Ili kuongeza kifaa kutoka **Mwanzo** kwenye kifaa kikuu, gusa **+** na uchague **Ongeza kifaa** au **Tuma mwaliko** (kwa kifaa kupitia intaneti). **Ongeza kifaa** hufungua kamera ili kuchanganua msimbo wa kifaa kipya. Unaweza pia kuandika tarakimu nane zinazoonyeshwa na kifaa kipya, au kuacha kifaa kipya chenye kamera kichanganue msimbo wa simu hii (**Onyesha msimbo wa QR**). Kisha programu inauliza kuhusu kifaa kipya kwa jina lake.
 
 ### Usawazishaji wa kila siku
 
@@ -99,7 +99,7 @@ Kila kitendo kinachobadilisha kikundi huomba uso wako, alama ya kidole, nambari 
 
 ### Simu ya pili na simu iliyopotea
 
-- **Ongeza simu ya pili:** Gusa **Jiunge na kikundi** kwenye simu ya pili, kisha uguse **+** kwenye simu yako kuu na uchanganue msimbo unaoonyeshwa na simu ya pili (ikiwa simu kuu ni ya Android, HarmonyOS au Aurora OS, simu ya pili ndiyo huchanganua msimbo wa simu kuu). Simu ya pili inajiunga kama mwanachama. Ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi** ili uwe na simu ya pili ya msimamizi.
+- **Ongeza simu ya pili:** Kwenye simu ya pili gusa **Jiunge na kikundi**, kisha **Onyesha msimbo wa QR**. Kwenye simu yako kuu gusa **+**, chagua **Ongeza kifaa** na uchanganue msimbo huo. Simu ya pili inajiunga kama mwanachama. Ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi** ili uwe na simu ya pili ya msimamizi.
 - **Simu ikipotea:** Iondoe kutoka **Mwanzo** kwenye simu nyingine ya msimamizi. Vifaa vyako vingine hubaki kwenye kikundi. Ikiwa simu iliyopotea ilikuwa **kifaa kikuu**, fungua **Mipangilio > Hamishia kikundi kwenye simu hii** kwenye kifaa kingine cha kikundi, weka ufunguo wako wa urejeshaji (karatasi au YubiKey), na uache simu iliyopotea bila alama ili kikundi kiikatae. Tazama [Kifaa kikipotea](lost-device.md).
 
 ### Mipangilio
@@ -125,7 +125,7 @@ Kwenye skrini pana—iPad, kompyuta kibao za Android, kompyuta kibao za Aurora, 
 
 ### Android TV
 
-Kusakinisha APK ya Android kwenye Android TV, Google TV, au Fire OS hutoa kiolesura kinachoendeshwa kwa D-pad. TV hujiunga na kikundi kwa kuandika msimbo wa kuoanisha wa tarakimu sita kutoka simu au kompyuta ya msimamizi na huendeshwa kama mwanachama wa kupokea tu.
+Kusakinisha APK ya Android kwenye Android TV, Google TV, au Fire OS hutoa kiolesura kinachoendeshwa kwa D-pad. TV inayojiunga na kikundi huonyesha msimbo wa QR na tarakimu nane, ambazo kifaa kikuu cha kikundi huchanganua au kuandika, na huendeshwa kama mwanachama wa kupokea tu.
 
 ## Saa
 
@@ -139,7 +139,7 @@ Apple Watch hutumia rangi za iPhone yako na ina kurasa mbili. Wa kwanza una alam
 
 Kwenye Apple Watch kila kifaa hufungua kadi yake, ambapo vitendo vya msimamizi na kitovu vya iPhone (kukifanya msimamizi au kitovu, au kurudisha hilo) huiomba iPhone yako ivifanye; fungua CBB kwenye iPhone ikiwa saa inasema hivyo.
 
-Ili kuongeza Apple Watch, fungua CBB kwenye saa na uguse **Jiunge na kikundi**: inaonyesha msimbo, ambao unauchanganua kwenye iPhone yake kwa **Ongeza kifaa**. Saa ikishaidhinisha vitendo vya iPhone yako, **Ongeza kifaa** chake huonyesha msimbo na tarakimu sita kwa kifaa kipya, huku iPhone yako ikiviweka halali.
+Ili kuongeza Apple Watch, fungua CBB kwenye saa na uguse **Jiunge na kikundi**: inaonyesha msimbo, ambao unauchanganua kwenye iPhone yake kwa **Ongeza kifaa**.
 
 ## Programu za kompyuta
 
@@ -149,7 +149,7 @@ Programu zote mbili za kompyuta hutoa:
 
 - **Ikoni ya trei ya mfumo au upau wa menyu:** Huonyesha idadi ya vifaa vilivyo mtandaoni, **Sawazisha** (pamoja na muda wa kusitisha), **Intaneti**, **Fungua CBB**, **Mipangilio**, arifa za sasisho, na **Acha**.
 - **Dirisha kuu:** Huonyesha vifaa kama **Vigae**, **Orodha**, au **Obiti**, huunga mkono mpangilio maalum na **mikusanyiko**, huonyesha taarifa na arifa za kikundi, na hufungua kidirisha cha maelezo ya kifaa kando ya orodha.
-- **Kuanza na kuoanisha:** Isipokuwa kwenye kikundi, hutoa **Unda kikundi**, **Jiunge na kikundi**, **Jiunge kwa mwaliko**, na **Hamishia kikundi kwenye kompyuta hii** (kwa kutumia ufunguo wa urejeshaji). Ikiwa kwenye kikundi kama msimamizi, **+** hufungua dirisha la kuoanisha (msimbo wa QR na tarakimu sita) au hutuma mwaliko.
+- **Kuanza na kuoanisha:** Isipokuwa kwenye kikundi, hutoa **Unda kikundi**, **Jiunge na kikundi**, **Jiunge kwa mwaliko**, na **Hamishia kikundi kwenye kompyuta hii** (kwa kutumia ufunguo wa urejeshaji). Kwenye kifaa kikuu cha kikundi, **+** huongeza kifaa kwa tarakimu nane kinazoonyesha, au huonyesha msimbo wa QR ili simu iuchanganue, au hutuma mwaliko.
 - **Vidhibiti vya msimamizi na kitovu:** Hukuruhusu kubadilisha jina, kunyamazisha, kugandisha, kuondoa, kupandisha cheo wasimamizi, kusanidi kompyuta kama kitovu, na kurekebisha muda wa nakala na uthibitisho wa kikundi. Vitendo vinavyobadilisha kikundi huomba nywila yako ya msimamizi wa mfumo au uthibitisho wa mfumo (Touch ID, Windows Hello, au polkit).
 - **Kubandika kwa mbali kwenye macOS:** Programu ya Mac hufanya kazi kama kipokeaji cha kubandika kwa mbali ikiwa wazi, mara unapoiwekea ruhusa ya Ufikivu katika **Mipangilio ya Mfumo > Faragha na Usalama > Ufikivu**.
 - **Mipangilio:** Mwonekano, mandhari zote kumi na mbili, lugha nane, **Fungua wakati wa kuingia**, **Mipangilio ya kina** (kwenye programu ya trei ikiwemo **Kwa nini haisawazishi**), na **Onyesha maelezo ya hitilafu** (kubofya mara saba kwenye toleo). Programu ya Mac ina vitufe viwili vilevile vya mviringo na alama ileile ya muunganisho chini ya dirisha lake kama iPhone (elekeza kiashiria kwenye alama usome sababu, bofya kwa zaidi).

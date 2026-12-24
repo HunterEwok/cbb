@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ca48a570a3d6 -->
+<!-- source: 53ccc573df2d -->
 # Kuanza haraka
 
 Kwa yeyote anayeweka Connect Beyond Borders kwa mara ya kwanza akiwa na simu na kompyuta kwenye mtandao wa karibu. Katika hatua nne, unasakinisha programu ya simu, unaunda kikundi, unaongeza kompyuta yako ya kwanza, na unashiriki ubao wako wa kunakili kati yao.
@@ -20,7 +20,7 @@ Mwongozo huu unatumia simu ya Android (Android 10 au mpya zaidi). Kwa programu n
 4. Thibitisha kwa alama ya kidole, uso, au kufuli ya skrini unapoulizwa. Programu inaunda ufunguo mkuu wa kikundi ndani ya maunzi ya usalama ya simu yako.
 5. Hifadhi **ufunguo wa urejeshaji** wa kikundi, ambao programu inauonyesha mara moja tu. Chagua **Andika kwenye karatasi** ili kuuchapisha au kuuhifadhi, **Andika kwenye YubiKey** ili kuuhifadhi kwenye YubiKey, au vyote viwili. Hifadhi ufunguo wa urejeshaji mahali tofauti na vifaa vyako: ndiyo njia pekee ya kuhamishia kikundi kwenye kifaa kingine kikuu ukipoteza simu hii ([Funguo na uthibitisho](keys.md)).
 
-**Unachoona:** Baada ya kufunga skrini ya ufunguo wa urejeshaji, programu inafungua **Ongeza kifaa** ikiwa na msimbo wa QR na msimbo wa kuoanisha wa tarakimu sita. Ukifunga skrini hiyo, programu inaonyesha **Mwanzo** ambapo simu yako imeorodheshwa kuwa mtandaoni.
+**Unachoona:** Baada ya kufunga skrini ya ufunguo wa urejeshaji, programu inaonyesha **Mwanzo** ambapo simu yako imeorodheshwa kuwa mtandaoni.
 
 ## 2. Sakinisha Connect Beyond Borders kwenye kompyuta
 
@@ -52,12 +52,12 @@ Kwenye Linux, toka na uingie tena mara moja ili akaunti yako iweze kuendesha `cb
 ## 3. Ongeza kompyuta kwenye kikundi chako
 
 1. Kwenye kompyuta yako, onyesha msimbo wake kwa kutumia terminal au programu ya kompyuta:
-   - **Kwenye terminal (Linux na macOS):** endesha `sudo cbb pair`. Inachora msimbo wa QR.
+   - **Kwenye terminal (Linux na macOS):** endesha `sudo cbb pair`. Inachora msimbo wa QR na kuonyesha tarakimu nane.
    - **Kwenye terminal (Windows):** fungua terminal kama msimamizi wa mfumo na uendeshe `cbb pair`.
    - **Kwenye programu ya kompyuta (programu ya trei ya Linux, programu ya trei ya Windows, au programu ya upau wa menyu ya macOS):** fungua **CBB**, chagua **Jiunge na kikundi**, na uthibitishe kwa nywila yako ya msimamizi wa mfumo unapoulizwa.
-2. Kwenye iPhone yako, hakikisha **Ongeza kifaa** iko wazi. Ikiwa uko kwenye **Mwanzo**, gusa **+** na uchague **Ongeza kifaa**. Changanua msimbo wa kompyuta na uguse **Ongeza**.
+2. Kwenye **Mwanzo** wa simu yako, gusa **+** na uchague **Ongeza kifaa**: kamera inafunguka. Changanua msimbo wa kompyuta, hakikisha jina la kompyuta na uguse **Ongeza**.
 
-Ikiwa simu yako inaonyesha badala yake msimbo wa QR na tarakimu sita (simu ya Android, HarmonyOS au Aurora OS, au baada ya **Onyesha msimbo wa QR** kwenye iPhone), andika tarakimu sita kwenye kompyuta: endesha `sudo cbb pair -code` (kama msimamizi wa mfumo kwenye Windows) na uziandike, au uziandike katika **Jiunge na kikundi** ya programu ya kompyuta.
+Ikiwa simu yako haiwezi kuchanganua msimbo, andika tarakimu nane zinazoonyeshwa na kompyuta kwenye skrini hiyo hiyo ya **Ongeza kifaa**. Ikiwa hazikuwa sahihi, kompyuta inahitaji mpya: bonyeza Enter kwenye terminal yake, au chagua **Onyesha tarakimu mpya** kwenye programu ya kompyuta.
 
 **Unachoona:** Kompyuta yako inathibitisha kuwa imejiunga na kikundi, na skrini ya **Ongeza kifaa** kwenye simu yako inafungwa. Kwenye skrini ya **Mwanzo** ya simu yako, kompyuta inaonekana katika orodha yako ya vifaa na inaonyesha kuwa iko mtandaoni.
 
@@ -83,7 +83,7 @@ Kwa vipengele na ishara zote za programu katika majukwaa mbalimbali, tazama [Pro
 Mara simu yako ya kwanza na kompyuta vinaposawazisha, fikiria nyongeza hizi mbili:
 
 - **Pandisha cheo kompyuta inayowashwa kila wakati iwe msimamizi na kitovu:** Ikiwa una kompyuta inayobaki imewashwa (kama kompyuta ya mezani, seva ya nyumbani, au Raspberry Pi), ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi**. Kompyuta ya msimamizi inaweza kuongeza na kuondoa vifaa (`sudo cbb pair` na `sudo cbb remove NAME`) simu yako isipokuwa karibu. Kompyuta isiyo na chipu ya usalama ya maunzi (TPM au Secure Enclave) huhifadhi funguo zake kwenye faili na haiwezi kuwa msimamizi, lakini inaweza kuwa kitovu ([Funguo na uthibitisho](keys.md#admins-and-attestation)). Unaweza pia kuifanya kompyuta inayowashwa kila wakati kuwa **kitovu** cha kikundi chako ili vifaa vyako viendelee kusawazisha kupitia intaneti; tazama [Kupitia intaneti](over-the-internet.md).
-- **Ongeza simu ya pili:** Gusa **Jiunge na kikundi** kwenye simu ya pili, kisha uguse **+** kwenye simu yako kuu na uchanganue msimbo unaoonyeshwa na simu ya pili (ikiwa simu kuu ni ya Android, HarmonyOS au Aurora OS, simu ya pili ndiyo huchanganua msimbo wa simu kuu). Simu ya pili inajiunga kama mwanachama. Ili kuiruhusu isimamie vifaa pia, ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi**. Weka ufunguo wako wa urejeshaji salama endapo utawahi kuhitaji kuhamishia kikundi kwenye kifaa kingine kikuu ([Kifaa kikipotea](lost-device.md)).
+- **Ongeza simu ya pili:** Kwenye simu ya pili gusa **Jiunge na kikundi**, kisha **Onyesha msimbo wa QR**. Kwenye simu yako kuu gusa **+**, chagua **Ongeza kifaa** na uchanganue msimbo huo. Simu ya pili inajiunga kama mwanachama. Ili kuiruhusu isimamie vifaa pia, ifungue kwenye **Mwanzo** kwenye simu yako kuu na uguse **Kifanye msimamizi**. Weka ufunguo wako wa urejeshaji salama endapo utawahi kuhitaji kuhamishia kikundi kwenye kifaa kingine kikuu ([Kifaa kikipotea](lost-device.md)).
 
 ## Kinachofuata
 

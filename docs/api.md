@@ -68,9 +68,9 @@ the process. Its clock stands at `NOW_MS`.
 | `root` | The main device, with an admin Mac and a computer offline. |
 | `root_key_lost` | The same, but the keys of the group owner are gone from it for good. |
 
-Its processes follow the states of the real ones: adding a device and inviting one show a code,
-connect, and wait for the person's `confirm`; joining connects, shows the fingerprint to compare and
-finishes; creating a group waits until the recovery sheet is `saved`; changing the main device waits
+Its processes follow the states of the real ones: adding a device shows a code or
+takes the digits `12345678` and waits for the person's `confirm`; joining by its own code shows it with those
+digits, waits for the main device and finishes; inviting shows a code, connects and waits for `confirm`; creating a group waits until the recovery sheet is `saved`; changing the main device waits
 for the recovery key and for the preview's answer. A step that does not wait moves on with
 `process.next`, or by itself every `step_ms` when that is not 0. Operations the fake does not have
 answer `engine/unavailable`.
@@ -266,6 +266,7 @@ device's ID.
 [Joining](bus-joining.md) has two processes. On the new device `join` with `own_code` shows its QR code and eight
 digits (`show_code`), and with `qr` it takes the code of the main device. On the main device `add_device`
 with `joiner` or `digits` looks for the new device (`connecting`), and with neither shows a code of its own.
+A new process may name the one that it takes the place of (`replaces`): the engine ends that one first.
 Then the main device is in `confirm` with the name of the device, and the new one in `sent_to_root`, until the person
 answers.
 

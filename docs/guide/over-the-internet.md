@@ -220,9 +220,6 @@ on the local network. An invitation works once and lasts 1 hour by default (up t
 **Result:** The new device joins your group and starts syncing through the hub. `cbb invite`
 deletes the temporary invitation file when it exits.
 
-To add a computer from another network over SSH or your own VPN instead, see
-[Without the app: joining from another network](without-app.md#joining-from-another-network).
-
 ## No computer for a hub
 
 A phone is never a hub. If your group has no computer, router, or small board to act as a hub (for

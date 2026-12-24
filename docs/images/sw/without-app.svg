@@ -51,8 +51,8 @@
 <path class="e-pair" d="M280.0,95 L280.0,140 L485.0,140.0"/>
 <path class="a-pair" d="M485.0,140.0 L477.0,135.6 L477.0,144.4z"/>
 <text class="note" x="360" y="215" text-anchor="middle">Kisha kila kifaa husawazisha na kila kifaa kingine, kama kwenye kikundi kilichoundwa kwenye simu.</text>
-<rect class="lbl-bg" x="302.1" y="39.0" width="160.9" height="22" rx="11.0"/>
-<text class="lbl pair" x="382.5" y="54.0" text-anchor="middle">msimbo wa tarakimu sita</text>
-<rect class="lbl-bg" x="302.1" y="129.0" width="160.9" height="22" rx="11.0"/>
-<text class="lbl pair" x="382.5" y="144.0" text-anchor="middle">msimbo wa tarakimu sita</text>
+<rect class="lbl-bg" x="333.6" y="39.0" width="97.9" height="22" rx="11.0"/>
+<text class="lbl pair" x="382.5" y="54.0" text-anchor="middle">tarakimu nane</text>
+<rect class="lbl-bg" x="333.6" y="129.0" width="97.9" height="22" rx="11.0"/>
+<text class="lbl pair" x="382.5" y="144.0" text-anchor="middle">tarakimu nane</text>
 </svg>

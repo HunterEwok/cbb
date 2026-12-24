@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9959c6c3cd8a -->
+<!-- source: 676a3ad7ea4b -->
 # 不用应用
 
-写给只想用电脑、不使用手机应用来创建和管理 Connect Beyond Borders 群组的人。在本页中，你会在一台电脑上创建群组、添加本地网络中的更多电脑、设置第二台管理员，并通过 SSH 或 VPN 从其他网络添加电脑。
+写给只想用电脑、不使用手机应用来创建和管理 Connect Beyond Borders 群组的人。在本页中，你会在一台电脑上创建群组、添加本地网络中的更多电脑，并设置第二台管理员。
 
-![一台 Linux 电脑持有群组，用六位数字码添加 Mac 和 Windows](../images/without-app.svg)
+![一台 Linux 电脑持有群组，用八位数字添加 Mac 和 Windows](../images/without-app.svg)
 
 创建群组的电脑会成为群组的**主设备**（在命令行工具中称为 *root*）。[无 root Linux 安装](install.md#without-sudo-rootless)永远不能成为主设备或管理员，而 Docker 容器在保管群组密钥之前需要在环境中设置 `CBB_KEYS_IN_FILE=yes`。
 
@@ -24,21 +24,21 @@
 
 ## 2. 添加本地网络中的电脑
 
-在同一本地网络中的每台其他电脑上安装 Connect Beyond Borders，然后进行配对：
+在同一本地网络中的每台其他电脑上安装 Connect Beyond Borders，然后添加它：
 
-1. 在主设备（或任意管理员电脑）上打开配对窗口：
+1. 在新电脑上显示它的数字：
+   - **终端**：运行 `sudo cbb pair`（在 Windows 上，于管理员终端中省略 `sudo`）。
+   - **桌面应用**：打开 **CBB**，选择**加入群组**。
 
-   ```sh
-   sudo cbb pair
-   ```
+   **结果：**新电脑会显示一个二维码和八位数字，有效期 5 分钟。
 
-   **结果：**终端会显示 6 位配对码和一个二维码，并等待 5 分钟。你也可以在 Mac 应用或托盘应用中点按 **+** 按钮打开配对窗口。
+2. 在主设备上输入它们：
+   - **终端**：运行 `sudo cbb pair` 并输入这八位数字。
+   - **桌面应用**：点按 **+**，选择**添加设备**，然后输入这八位数字。
 
-2. 在新电脑上加入群组：
-   - **终端**：运行 `sudo cbb pair -code`（在 Windows 上，于管理员终端中省略 `sudo`），并在提示时输入这 6 位数字。
-   - **桌面应用**：打开 **CBB**，选择**加入群组**，然后输入这 6 位数字。
+3. 主设备会显示新电脑的名称并询问是否添加。请确认。
 
-   每次输错代码都会用掉 3 次机会中的一次；失败 3 次后，或者一旦有设备加入，窗口就会关闭。
+如果数字不对，两台电脑都会提示。在新电脑上显示新的数字（在终端中按 Enter，或在桌面应用中选择**显示新的数字**），然后输入它们。
 
 **结果：**两台电脑都会确认加入，你的剪贴板会自动同步。在一台电脑上复制文本，在另一台上粘贴以验证（见[快速入门：在一台上复制，在另一台上粘贴](quickstart.md#4-copy-on-one-paste-on-another)）。
 
@@ -67,42 +67,4 @@ sudo cbb recovery -leave LOST-DEVICE
 
 ## 从其他网络加入
 
-要添加不在本地网络中的电脑，可以通过中心节点发送[邀请](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)，或者通过 SSH 隧道或你自己的 VPN 进行配对。
-
-### 通过 SSH
-
-1. 在新电脑上，将一个本地端口转发到主设备或管理员的成员端口（默认为 8764）：
-
-   ```sh
-   ssh -N -L 18764:localhost:8764 user@admin-machine
-   ```
-
-2. 在另一个 SSH 会话中，于主设备或管理员电脑上打开配对窗口：
-
-   ```sh
-   sudo cbb pair
-   ```
-
-   复制 6 位数字下方打印的完整 `cbb://pair?...` 行。（在没有本地网络发现的情况下，单凭 6 位数字无法定位配对窗口；`cbb://pair?...` 行同时包含窗口信息和配对码。）
-
-3. 在新电脑上，通过转发的端口加入，并在提示时粘贴 `cbb://pair?...` 行：
-
-   ```sh
-   sudo cbb pair -code 127.0.0.1:18764
-   ```
-
-**结果：**新电脑会在 TLS 1.3 内通过 SSH 隧道加入群组。
-
-### 通过你自己的 VPN
-
-1. 在 Linux 上，如果你是在安装 Connect Beyond Borders 之后才设置 VPN 的，请重新运行安装程序，以便防火墙规则允许你的 VPN 子网。
-2. 在主设备或管理员电脑上，运行 `sudo cbb pair` 并复制 6 位数字下方打印的 `cbb://pair?...` 行。
-3. 在新电脑上，使用管理员电脑的 VPN 地址和端口加入，并在提示时粘贴 `cbb://pair?...` 行：
-
-   ```sh
-   sudo cbb pair -code ADMIN-VPN-ADDRESS:8764
-   ```
-
-**结果：**新电脑会在 TLS 1.3 内通过 VPN 加入你的群组。
-
-配对秘密绝不会以明文传输：两台电脑会在 TLS 1.3 内各自派生会话证明。新电脑会继续通过临时配对路径同步，直到其服务重启；若希望在关闭 SSH 或 VPN 后长期保持同步，请先在两台设备上按[通过互联网](over-the-internet.md)完成设置。
+[通过中心节点发送的邀请](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)可以添加不在本地网络中的电脑。0.6.3 之后的版本[尚不支持](../bus-joining.md#not-built)：在该版本中，请在电脑连接到本地网络时添加它。

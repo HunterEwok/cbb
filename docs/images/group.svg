@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Drawn by tools/diagrams/diagrams.py; edit it there. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-label="The phone adds each computer by a six-digit code; then the computers share one clipboard">
-<title>The phone adds each computer by a six-digit code; then the computers share one clipboard</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-label="The phone adds each computer by a QR code; then the computers share one clipboard">
+<title>The phone adds each computer by a QR code; then the computers share one clipboard</title>
 <style>
   .bg { fill: none; }
   .zone { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1; }
@@ -62,12 +62,12 @@
 <path class="a-home" d="M635.0,230 L643.0,234.4 L643.0,225.6z"/>
 <path class="a-home" d="M635.0,50 L643.0,54.4 L643.0,45.6z"/>
 <text class="note" x="360" y="288" text-anchor="middle">Every device syncs with every other one directly, on the local network.</text>
-<rect class="lbl-bg" x="320.4" y="39.0" width="104.2" height="22" rx="11.0"/>
-<text class="lbl pair" x="372.5" y="54.0" text-anchor="middle">six-digit code</text>
-<rect class="lbl-bg" x="320.4" y="129.0" width="104.2" height="22" rx="11.0"/>
-<text class="lbl pair" x="372.5" y="144.0" text-anchor="middle">six-digit code</text>
-<rect class="lbl-bg" x="320.4" y="219.0" width="104.2" height="22" rx="11.0"/>
-<text class="lbl pair" x="372.5" y="234.0" text-anchor="middle">six-digit code</text>
+<rect class="lbl-bg" x="342.4" y="39.0" width="60.1" height="22" rx="11.0"/>
+<text class="lbl pair" x="372.5" y="54.0" text-anchor="middle">QR code</text>
+<rect class="lbl-bg" x="342.4" y="129.0" width="60.1" height="22" rx="11.0"/>
+<text class="lbl pair" x="372.5" y="144.0" text-anchor="middle">QR code</text>
+<rect class="lbl-bg" x="342.4" y="219.0" width="60.1" height="22" rx="11.0"/>
+<text class="lbl pair" x="372.5" y="234.0" text-anchor="middle">QR code</text>
 <rect class="lbl-bg" x="643.6" y="129.0" width="72.7" height="22" rx="11.0"/>
 <text class="lbl home" x="680" y="144.0" text-anchor="middle">clipboard</text>
 </svg>

@@ -106,11 +106,14 @@ A device that asks is no device of the group: no list has it, and nothing is sai
 - **The app API** opens `add_device` on the host and `join` on the new device
   ([app API](api.md#processes)).
 - **`cbb pair`** does both on a computer ([command line](reference/cli.md)). The service keeps a joining while a program
-  asks about it, and ends it 30 seconds after the last question (`member/src/service/pairing.rs`).
+  asks about it, and ends it 30 seconds after the last question (`member/src/service/pairing.rs`). The window
+  on Linux and Windows goes on with the joining that `cbb pair -app` began.
+- **The apps** have one screen for both ends ([the apps](apps.md)): the camera first, the code and the digits of the
+  device itself with **Show QR Code**, or at once where there is no camera.
+- **A watch joins through its iPhone**, by a code of its own that is not the bus's ([the watch](apps.md#apple-watch)).
 
 ## Not built
 
-- The screens of the apps and of the window on Linux and Windows.
 - Joining from another network by an invitation.
 
 ## Tests

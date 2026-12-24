@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2e062c975c98 -->
+<!-- source: 119129a23d43 -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -182,7 +182,7 @@ docker compose -f compose.home.yaml up -d
 docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-`cbb pair` huchora msimbo wa kifaa hiki; uchanganue kwa **Ongeza kifaa** kwenye iPhone yako. Kwa simu inayoonyesha tarakimu sita badala yake, endesha `cbb pair -code` na uziandike.
+`cbb pair` huchora msimbo wa kifaa hiki na kuonyesha tarakimu nane. Kwenye kifaa kikuu cha kikundi chagua **Ongeza kifaa**, kisha uchanganue msimbo au uandike tarakimu.
 
 ## Ngome
 

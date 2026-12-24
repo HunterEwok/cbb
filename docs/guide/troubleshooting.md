@@ -92,12 +92,12 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 ## Pairing fails
 
-### Pairing reports "wrong code" or the window closes
+### The digits are wrong, or the code is over
 
-- **Cause:** Each pairing window stays open for 5 minutes and closes automatically after 3 wrong
-  attempts.
-- **Fix:** Open a new pairing window (`sudo cbb pair` on an admin computer, or **+ > Add a
-  device** in an app) and enter the new 6-digit code or scan the new QR code.
+- **Cause:** The code and the digits of a new device are good for 5 minutes, and after one wrong try
+  the digits change.
+- **Fix:** Show new ones on the new device (**Show new digits** in an app, Enter in the terminal of
+  `cbb pair`) and type all eight digits on the group's main device, or scan the QR code there.
 
 ### Phone cannot reach the computer after scanning the QR code
 

@@ -3289,3 +3289,22 @@ apps/ios/CBBTests/AppModelTests.swift testWatchCan D-160: a watch has no admin k
 apps/ios/CBBKit/Tests/CBBKitTests/EngineCallbackTests.swift testNoSignatureIsLoggedAndOneTooLongIsRefused D-160: the engine asks the app for no signature; the bus signs with its own device key
 apps/ios/CBBKit/Tests/CBBKitTests/EngineCallbackTests.swift testTheCoreGetsASignature D-160: the engine asks the app for no signature; the bus signs with its own device key
 apps/ios/CBBTests/AppModelTests.swift testRootLeavesRemovingEveryDevice D-163: the main device closes the group and stays in it; testRootClosesTheGroupThenLeaves tests that
+apps/android/app/src/test/kotlin/tools/cbb/SecureScreensTest.kt joiningByAWindowStaysOutOfScreenshots D-160: a device joins by a code and there is no pairing window; joiningByACodeStaysOutOfScreenshots tests its screen
+apps/android/kit/src/test/kotlin/tools/cbb/kit/LocalAddressesTest.kt home D-160: the core finds the addresses for the code of a device; the app finds none
+apps/desktop/admit_test.go TestOpenWindow D-160: the window follows a joining on the service's socket; TestWindow (add) tests it
+apps/desktop/admit_test.go TestReadAppWindow D-160: cbb pair -app writes the code of the joining and no status file; TestWindow (add) reads it
+apps/desktop/join_test.go TestJoinOwnCode D-160: the window follows a joining on the service's socket; TestWindow (joinGroup) tests it
+apps/ios/CBBKit/Tests/CBBKitTests/KitValuesTests.swift testTheHomeNetworksAddresses D-160: the core finds the addresses for the code of a device; the app finds none
+apps/ios/CBBKit/Tests/CBBKitTests/LocalAddressesTests.swift testHomeAddresses D-160: the core finds the addresses for the code of a device; the app finds none
+apps/ios/CBBTests/AppModelTests.swift testIPv4AddressesFirst D-160: the core finds the addresses for the code of a device; the app finds none
+apps/ios/CBBTests/AppModelTests.swift testJoinByWindowGoesHome D-160: there is no pairing window; testJoinGoesHome joins by a code
+apps/ios/CBBTests/AppModelTests.swift testJoinByWindowRefusesOtherCodes D-160: there is no pairing window; testWhatIsScanned of JoiningTests tests other codes
+apps/ios/CBBTests/AppModelTests.swift testJoinByWindowTakesSixDigits D-160: the digits are eight and are typed on the main device; testWhatACodeIs of JoiningTests tests them
+apps/ios/CBBTests/AppModelTests.swift testJoinerName D-160: the code of a new device has no name; the main device asks by the name that came over the bus, testADeviceIsAdded of JoiningTests
+apps/ios/CBBTests/AppModelTests.swift testPendingGroup D-160: a phone that joins has no half of a group; the engine makes the group once the main device let it in
+apps/ios/CBBTests/AppModelTests.swift testSplit D-160: the core finds the addresses for the code of a device; the app finds none
+apps/macos/CBBMacTests/CBBMacTests.swift testPairingWindow D-160: there is no pairing window; JoiningTests of CBBKit tests the joining that the Mac app shows
+apps/macos/CBBMacTests/CBBMacTests.swift testShownCode D-160: the digits are eight; JoiningTests of CBBKit tests how they show
+engine/tests/cpb.rs a_device_that_slept_through_too_many_owner_keys_says_that_its_group_stopped D-160: it says what to do now; a_device_that_slept_through_too_many_owner_keys_says_that_it_was_away_too_long
+engine/tests/fake.rs a_device_shows_its_own_code_and_a_phone_that_scans_it_opens_its_window D-160: there is no pairing window; a_device_shows_its_own_code_and_the_main_device_takes_it
+engine/tests/fake.rs a_new_device_joins_and_sees_the_fingerprint_to_compare D-160: no person compares fingerprints on the local network; a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare

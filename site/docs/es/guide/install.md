@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 2e062c975c98 -->
+<!-- source: 119129a23d43 -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -182,7 +182,7 @@ docker compose -f compose.home.yaml up -d
 docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-`cbb pair` dibuja el código de este dispositivo; escanéalo con **Añadir un dispositivo** en tu iPhone. Con un teléfono que muestra seis dígitos en su lugar, ejecuta `cbb pair -code` y escríbelos.
+`cbb pair` dibuja el código de este dispositivo y muestra ocho dígitos. En el dispositivo principal del grupo, elige **Añadir un dispositivo** y escanea el código o escribe los dígitos.
 
 ## El cortafuegos
 

@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7b9740101c3b -->
+<!-- source: e31f1312ae57 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti, huduma ya wingu, wala seva kuu.
 
-**Sehemu kuhusu vikundi, kitovu na seva zinaeleza toleo la 0.6.3.** Toleo linalofuata bado haliundi kikundi, halijiungi nacho wala halisawazishi kupitia intaneti; tazama [Kwenye basi](../bus.md#not-built).
+**Sehemu kuhusu vikundi, kitovu na seva zinaeleza toleo la 0.6.3.** Toleo linalofuata huunda kikundi na kuongeza vifaa [kwa njia yake](../bus-joining.md), na bado halisawazishi kupitia intaneti; tazama [Kwenye basi](../bus.md#not-built).
 
 Kwa hatua za usanidi, tazama [Kuanza haraka](quickstart.md). Kwa maelezo ya kihandisi na muundo wa data kwenye mtandao, tazama [Muundo](../design.md) na [Itifaki](../protocol.md).
 

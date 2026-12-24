@@ -1,5 +1,5 @@
 {
-  "The phone adds each computer by a six-digit code; then the computers share one clipboard": "फ़ोन हर कंप्यूटर को छह अंकों के कोड से जोड़ता है; फिर कंप्यूटर एक ही क्लिपबोर्ड साझा करते हैं",
+  "The phone adds each computer by a QR code; then the computers share one clipboard": "फ़ोन हर कंप्यूटर को QR कोड से जोड़ता है; फिर कंप्यूटर एक ही क्लिपबोर्ड साझा करते हैं",
   "On the local network every device talks to every other one directly": "लोकल नेटवर्क पर हर डिवाइस सीधे हर दूसरे डिवाइस से बात करता है",
   "Over the internet, devices reach the hub through the group's WireGuard tunnel": "इंटरनेट से, डिवाइस समूह की WireGuard सुरंग से हब तक पहुँचते हैं",
   "When the internet cannot reach the hub, it registers with a forwarder": "जब इंटरनेट हब तक नहीं पहुँच सकता, तब हब फ़ॉरवर्डर पर पंजीकृत होता है",
@@ -41,7 +41,8 @@
   "end-to-end encryption: the relay cannot read it": "एंड-टू-एंड एन्क्रिप्शन: रिले इसे पढ़ नहीं सकता",
   "It sees which of your devices talk, and when: your own server, or cbb.tools.": "यह देखता है कि आपके कौन-से डिवाइस बात कर रहे हैं, और कब: आपका अपना सर्वर, या cbb.tools।",
   "Linux computer": "Linux कंप्यूटर",
-  "six-digit code": "छह अंकों का कोड",
+  "eight digits": "आठ अंक",
   "iPhone": "iPhone",
-  "Then every device syncs with every other one, as in a group made on a phone.": "फिर हर डिवाइस हर दूसरे डिवाइस से सिंक होता है, जैसे फ़ोन पर बने समूह में।"
+  "Then every device syncs with every other one, as in a group made on a phone.": "फिर हर डिवाइस हर दूसरे डिवाइस से सिंक होता है, जैसे फ़ोन पर बने समूह में।",
+  "QR code": "QR कोड"
 }

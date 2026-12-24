@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <!-- Drawn by tools/diagrams/diagrams.py; edit it there. -->
-<svg xmlns="http://www.w3.org/2000/svg" lang="es" width="720" height="300" viewBox="0 0 720 300" role="img" aria-label="El teléfono añade cada ordenador con un código de seis dígitos; luego los ordenadores comparten un portapapeles">
-<title>El teléfono añade cada ordenador con un código de seis dígitos; luego los ordenadores comparten un portapapeles</title>
+<svg xmlns="http://www.w3.org/2000/svg" lang="es" width="720" height="300" viewBox="0 0 720 300" role="img" aria-label="El teléfono añade cada ordenador con un código QR; luego los ordenadores comparten un portapapeles">
+<title>El teléfono añade cada ordenador con un código QR; luego los ordenadores comparten un portapapeles</title>
 <style>
   .bg { fill: none; }
   .zone { fill: #f6f8fa; stroke: #d0d7de; stroke-width: 1; }
@@ -62,12 +62,12 @@
 <path class="a-home" d="M635.0,230 L643.0,234.4 L643.0,225.6z"/>
 <path class="a-home" d="M635.0,50 L643.0,54.4 L643.0,45.6z"/>
 <text class="note" x="360" y="288" text-anchor="middle">Cada dispositivo se sincroniza directamente con todos los demás, en la red local.</text>
-<rect class="lbl-bg" x="302.6" y="39.0" width="154.6" height="22" rx="11.0"/>
-<text class="lbl pair" x="379.875" y="54.0" text-anchor="middle">código de seis dígitos</text>
-<rect class="lbl-bg" x="302.6" y="129.0" width="154.6" height="22" rx="11.0"/>
-<text class="lbl pair" x="379.875" y="144.0" text-anchor="middle">código de seis dígitos</text>
-<rect class="lbl-bg" x="302.6" y="219.0" width="154.6" height="22" rx="11.0"/>
-<text class="lbl pair" x="379.875" y="234.0" text-anchor="middle">código de seis dígitos</text>
+<rect class="lbl-bg" x="343.5" y="39.0" width="72.7" height="22" rx="11.0"/>
+<text class="lbl pair" x="379.875" y="54.0" text-anchor="middle">código QR</text>
+<rect class="lbl-bg" x="343.5" y="129.0" width="72.7" height="22" rx="11.0"/>
+<text class="lbl pair" x="379.875" y="144.0" text-anchor="middle">código QR</text>
+<rect class="lbl-bg" x="343.5" y="219.0" width="72.7" height="22" rx="11.0"/>
+<text class="lbl pair" x="379.875" y="234.0" text-anchor="middle">código QR</text>
 <rect class="lbl-bg" x="624.4" y="129.0" width="91.6" height="22" rx="11.0"/>
 <text class="lbl home" x="670.2" y="144.0" text-anchor="middle">portapapeles</text>
 </svg>

@@ -75,7 +75,7 @@ sudo sh "$(brew --prefix)/opt/cbb/share/cbb/packaging/macos/install.sh" --in-pla
       <pre><code>fetch -qo - https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh</code></pre>
     </div>
   </div>
-  <p>{{t "The installer checks the download, starts Connect Beyond Borders and asks before it opens the firewall for it. Then tap + and Add a device in the app, run %s and type the six digits the phone shows." (code "sudo cbb pair -code")}}
+  <p>{{t "The installer checks the download, starts Connect Beyond Borders and asks before it opens the firewall for it. Then run %s, tap + and Add a device in the app, and scan the code the computer shows." (code "sudo cbb pair")}}
      {{t "All the ways and options: %s." (link (printf "/%s/docs/guide/install.html" .Lang.Code) (t "installing"))}}</p>
 
   <h2 id="check">{{t "Checking a download"}}</h2>

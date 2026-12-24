@@ -1,5 +1,5 @@
 {
-  "The phone adds each computer by a six-digit code; then the computers share one clipboard": "El teléfono añade cada ordenador con un código de seis dígitos; luego los ordenadores comparten un portapapeles",
+  "The phone adds each computer by a QR code; then the computers share one clipboard": "El teléfono añade cada ordenador con un código QR; luego los ordenadores comparten un portapapeles",
   "On the local network every device talks to every other one directly": "En la red local, cada dispositivo habla directamente con todos los demás",
   "Over the internet, devices reach the hub through the group's WireGuard tunnel": "Por internet, los dispositivos llegan al hub por el túnel WireGuard del grupo",
   "When the internet cannot reach the hub, it registers with a forwarder": "Cuando internet no llega al hub, este se registra en un reenviador",
@@ -41,7 +41,8 @@
   "end-to-end encryption: the relay cannot read it": "cifrado de extremo a extremo: el relé no puede leerlo",
   "It sees which of your devices talk, and when: your own server, or cbb.tools.": "Ve cuáles de tus dispositivos se comunican y cuándo: tu propio servidor o cbb.tools.",
   "Linux computer": "Ordenador con Linux",
-  "six-digit code": "código de seis dígitos",
+  "eight digits": "ocho dígitos",
   "iPhone": "iPhone",
-  "Then every device syncs with every other one, as in a group made on a phone.": "Después, cada dispositivo se sincroniza con todos los demás, como en un grupo creado en un teléfono."
+  "Then every device syncs with every other one, as in a group made on a phone.": "Después, cada dispositivo se sincroniza con todos los demás, como en un grupo creado en un teléfono.",
+  "QR code": "código QR"
 }

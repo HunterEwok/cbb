@@ -100,7 +100,7 @@
     <li><div class="frame">{{template "rails"}}<div class="surface"><svg viewBox="0 0 200 150" aria-hidden="true"><g class="chalk">{{template "chalk-step2"}}</g></svg></div></div>
       <strong>{{t "Install Connect Beyond Borders on a computer."}}</strong> {{t "One command on Linux, Mac or Windows: see %s." (link "download.html" (t "Download"))}}</li>
     <li><div class="frame">{{template "rails"}}<div class="surface"><svg viewBox="0 0 200 150" aria-hidden="true"><g class="chalk">{{template "chalk-step3"}}</g></svg></div></div>
-      <strong>{{t "Add the computer."}}</strong> {{t "In the app tap + and Add a device. On the computer run %s and type the six digits the phone shows. That's your group." (code "sudo cbb pair -code")}}</li>
+      <strong>{{t "Add the computer."}}</strong> {{t "On the computer run %s. In the app tap + and Add a device, and scan the code the computer shows. That's your group." (code "sudo cbb pair")}}</li>
   </ol>
   <p>{{t "No computer? Make the group in the app, then open the app on each other phone and join from its start screen."}}
      {{t "Step by step: the %s." (link (printf "/%s/docs/guide/quickstart.html" .Lang.Code) (t "quick start"))}}</p>
@@ -164,7 +164,7 @@
   <div class="cards three">
     <div class="card"><h3>{{t "Encrypted end to end"}}</h3><p>{{t "Each copy is sealed on the device that makes it, for your own devices alone, and signed. The seal also holds against quantum computers. A hub or a server passes it on and can neither read it, change it nor forge one."}}</p></div>
     <div class="card"><h3>{{t "Your network only"}}</h3><p>{{t "On the local network the devices talk to each other directly. Over the internet they meet through your hub on the local network, or at a relay that cannot read what you copy. Nothing goes through a cloud."}}</p></div>
-    <div class="card"><h3>{{t "Paired, then encrypted"}}</h3><p>{{t "A device joins your group once, by a QR code or a six-digit code. The devices talk only to the devices of the group, and only over TLS."}}</p></div>
+    <div class="card"><h3>{{t "Paired, then encrypted"}}</h3><p>{{t "A device joins your group once, by a QR code or eight digits. The devices talk only to the devices of the group, and only over TLS."}}</p></div>
     <div class="card"><h3>{{t "Keys in the chip"}}</h3><p>{{t "In a group made on a phone, the phone holds the group's key in its security chip, and each signature with it asks for your face, fingerprint or passcode."}}</p></div>
     <div class="card"><h3>{{t "Passwords stay put"}}</h3><p>{{t "What password managers mark as secret is not synced automatically."}}</p></div>
     <div class="card"><h3>{{t "Open"}}</h3><p>{{t "Free software: every line is on GitHub, and every release is built there in the open."}}</p></div>

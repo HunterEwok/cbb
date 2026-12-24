@@ -51,8 +51,8 @@
 <path class="e-pair" d="M280.0,95 L280.0,140 L485.0,140.0"/>
 <path class="a-pair" d="M485.0,140.0 L477.0,135.6 L477.0,144.4z"/>
 <text class="note" x="360" y="215" text-anchor="middle">Then every device syncs with every other one, as in a group made on a phone.</text>
-<rect class="lbl-bg" x="330.4" y="39.0" width="104.2" height="22" rx="11.0"/>
-<text class="lbl pair" x="382.5" y="54.0" text-anchor="middle">six-digit code</text>
-<rect class="lbl-bg" x="330.4" y="129.0" width="104.2" height="22" rx="11.0"/>
-<text class="lbl pair" x="382.5" y="144.0" text-anchor="middle">six-digit code</text>
+<rect class="lbl-bg" x="336.7" y="39.0" width="91.6" height="22" rx="11.0"/>
+<text class="lbl pair" x="382.5" y="54.0" text-anchor="middle">eight digits</text>
+<rect class="lbl-bg" x="336.7" y="129.0" width="91.6" height="22" rx="11.0"/>
+<text class="lbl pair" x="382.5" y="144.0" text-anchor="middle">eight digits</text>
 </svg>

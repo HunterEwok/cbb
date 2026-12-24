@@ -328,7 +328,7 @@ no new one. The simulation allows this one case (`apart` in `core/tests/sim/mod.
 - **A new owner key** begins an epoch of the group. A device in the new epoch waits for its host,
   which gives it the group state of that epoch. The host brings along a device that slept through up
   to 16 of them. A move of the host takes two. One that missed more waits (`Behind`): it exchanges
-  nothing, the person sees the group as stopped, and the log names the cause. Its host tells it so
+  nothing, the person sees the reason `behind`, and the log names the cause. Its host tells it so
   again after each start, for up to 64 missed keys; after more the device hears nothing and waits for
   its host (`Host`). To exchange again it [joins as a new device](bus-joining.md). Only the host it knows can tell
   it. If the group has another host by then, the device goes on waiting for the old one (`Host`).
@@ -461,7 +461,6 @@ The rest that CBB has not written yet:
 
 - freezing a device;
 - everything allowed on a new device by default (D-152);
-- joining [on the screens of the apps](bus-joining.md#not-built);
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;
 - the proof that a device's key is in its hardware;

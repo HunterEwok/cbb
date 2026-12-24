@@ -47,6 +47,8 @@ All notable changes to cbb are documented in this file. The format follows
 - On a network where a computer never met its group it looks for the other devices and connects to
   them, for example to a phone with the app on the screen, with nothing to press (D-63). It opens no
   port and announces nothing there, so two such computers do not meet until `cbb network`.
+- A device that was away for so long that it cannot follow the group any more says so, and what to do:
+  leave the group there, and add the device again.
 - New reasons why a device does not sync: the date or time of a device is wrong, an address somebody
   typed is of no device of the group, and this device has not met its group for two weeks or longer.
 - The exchange of a device turns off and on again, for good or for a while, and stays so over a
@@ -84,11 +86,12 @@ All notable changes to cbb are documented in this file. The format follows
   phone the keys of the group open only after the face, the fingerprint, the passcode or, on Aurora OS,
   the app's PIN; a phone that keeps its keys in a file makes no group. An Apple Watch does not approve
   the changes of a group that its iPhone made yet. `cbb new` asks whether the key is kept; scripts say `-yes`.
-- A device joins the group again ([docs/bus-joining.md](docs/bus-joining.md)): `cbb pair` on the new
-  computer shows a QR code and eight digits, `cbb pair` on the main device takes the digits or shows a
-  code of its own, and the person there confirms the device by its name. After wrong digits the new
-  computer shows other ones when its person presses Enter. The two find each other on the local network. The
-  screens of the apps do not do it yet.
+- A device joins the group again ([docs/bus-joining.md](docs/bus-joining.md)), in every app and with
+  `cbb pair`: the new device shows a QR code and eight digits, the main device scans the code or takes the
+  digits, or shows a code of its own for a new device with a camera, and the person there confirms the
+  device by its name. After wrong digits the new device shows other ones when its person asks for them. The two find each
+  other on the local network. Only the main device adds devices. An Apple Watch joins through its iPhone, and does not
+  add a device to a group that its iPhone made yet.
 - A simulation of a group ([docs/testing.md](docs/testing.md), "The simulation"): four devices on the
   real core and the real bus, whose network, clocks, disks and power fail in every way one number
   gives. The same number repeats the run.

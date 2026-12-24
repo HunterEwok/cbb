@@ -239,8 +239,8 @@ docker compose -f compose.home.yaml up -d
 docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
-`cbb pair` draws this device's code; scan it with **Add a device** on your iPhone. With a phone
-that shows six digits instead, run `cbb pair -code` and type them.
+`cbb pair` draws this device's code and shows eight digits. On the group's main device choose
+**Add a device**, then scan the code or type the digits.
 
 ## The firewall
 

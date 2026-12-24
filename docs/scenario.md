@@ -277,6 +277,7 @@ the list and its order. The screen exists only while there is a reason of level 
 | WH4 | Reason "a new network" (computer) | "Trust this network", confirmed by the system |
 | WH6 | Reason "the group stopped, the main device decides" | On the main device the action that decides; on others the text |
 | WH7 | Reason "an update is needed" | The update button, where the system allows it |
+| WH12 | Reason "this device was away for too long" | The text: leave the group here, and add this device again |
 | WH11 | Reason "the group was closed" (main device) | The text: leave the group here when the others have all been on |
 | WH8 | A reason went | Its line goes; when the last one goes, the screen closes to HM and the symbol on HM goes |
 | WH9 | "Show error details" is on | Under each reason its code and detail |
@@ -457,7 +458,7 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | Rows | Command |
 |---|---|
 | CR | `cbb new` (the recovery key as the grid, CR3) |
-| JN, AD | `cbb pair` on the joining device and on an admin, `cbb pair -code` |
+| JN, AD | `cbb pair` on the new device and on the main device, `cbb pair -code` |
 | IN | `cbb invite`, `cbb pair -invite` |
 | HM, WH | `cbb status` (devices, online, why it does not sync) |
 | HM switches | `cbb sync on` / `off`, `cbb global on` / `off` |

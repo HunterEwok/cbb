@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9959c6c3cd8a -->
+<!-- source: 676a3ad7ea4b -->
 # Sin la app
 
-Para cualquiera que quiera crear y gestionar un grupo de Connect Beyond Borders usando solo ordenadores, sin una app de teléfono. En esta página creas un grupo en un ordenador, añades más ordenadores en tu red local, configuras un segundo administrador y añades ordenadores desde otra red por SSH o por una VPN.
+Para cualquiera que quiera crear y gestionar un grupo de Connect Beyond Borders usando solo ordenadores, sin una app de teléfono. En esta página creas un grupo en un ordenador, añades más ordenadores en tu red local y configuras un segundo administrador.
 
-![Un ordenador Linux sostiene el grupo y añade el Mac y Windows con un código de seis dígitos](../images/without-app.svg)
+![Un ordenador Linux sostiene el grupo y añade el Mac y Windows con ocho dígitos](../images/without-app.svg)
 
 Un ordenador que crea un grupo pasa a ser su **dispositivo principal** (llamado *root* en las herramientas de línea de comandos). Una [instalación sin root en Linux](install.md#without-sudo-rootless) nunca puede ser el dispositivo principal ni un administrador, y un contenedor de Docker requiere `CBB_KEYS_IN_FILE=yes` en su entorno antes de guardar claves de grupo.
 
@@ -24,21 +24,21 @@ Elige un ordenador que esté encendido con regularidad (Linux, macOS, Windows o 
 
 ## 2. Añade ordenadores en la red local
 
-Instala Connect Beyond Borders en cada ordenador adicional de la misma red local y emparéjalo:
+Instala Connect Beyond Borders en cada ordenador adicional de la misma red local y añádelo:
 
-1. En el dispositivo principal (o en cualquier ordenador administrador), abre una ventana de emparejamiento:
+1. En el ordenador nuevo, muestra sus dígitos:
+   - **Terminal:** Ejecuta `sudo cbb pair` (omite `sudo` en una terminal de administrador en Windows).
+   - **App de escritorio:** Abre **CBB** y elige **Unirse a un grupo**.
 
-   ```sh
-   sudo cbb pair
-   ```
+   **Resultado:** El ordenador nuevo muestra un código QR y ocho dígitos, válidos durante 5 minutos.
 
-   **Resultado:** La terminal muestra un código de emparejamiento de 6 dígitos y un código QR, y espera durante 5 minutos. También puedes abrir una ventana de emparejamiento desde el botón **+** en la app para Mac o en la app de la bandeja.
+2. En el dispositivo principal, escríbelos:
+   - **Terminal:** Ejecuta `sudo cbb pair` y escribe los ocho dígitos.
+   - **App de escritorio:** Haz clic en **+**, elige **Añadir un dispositivo** y escribe los ocho dígitos.
 
-2. En el ordenador nuevo, únete al grupo:
-   - **Terminal:** Ejecuta `sudo cbb pair -code` (omite `sudo` en una terminal de administrador en Windows) y escribe los 6 dígitos cuando te los pida.
-   - **App de escritorio:** Abre **CBB**, elige **Unirse a un grupo** y escribe los 6 dígitos.
+3. El dispositivo principal pregunta por el ordenador nuevo por su nombre. Confírmalo.
 
-   Cada código erróneo gasta uno de los 3 intentos; la ventana se cierra tras 3 intentos fallidos o en cuanto un dispositivo se une.
+Si los dígitos no eran correctos, ambos ordenadores lo indican. Muestra otros nuevos en el ordenador nuevo (Intro en la terminal, **Mostrar dígitos nuevos** en la app de escritorio) y escríbelos.
 
 **Resultado:** Ambos ordenadores confirman la unión y tus portapapeles se sincronizan automáticamente. Copia texto en un ordenador y pégalo en el otro para verificarlo (consulta [Inicio rápido: copia en uno, pega en otro](quickstart.md#4-copy-on-one-paste-on-another)).
 
@@ -67,42 +67,4 @@ Luego escribe la clave de recuperación de la hoja cuando te la pida (o pasa `-y
 
 ## Unirse desde otra red
 
-Para añadir un ordenador que no está en la red local, puedes enviar una [invitación a través de un hub](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation), o emparejar a través de un túnel SSH o de tu propia VPN.
-
-### Por SSH
-
-1. En el ordenador nuevo, redirige un puerto local al puerto de miembro del dispositivo principal o de un administrador (8764 por defecto):
-
-   ```sh
-   ssh -N -L 18764:localhost:8764 user@admin-machine
-   ```
-
-2. En una sesión SSH aparte en el dispositivo principal o en el ordenador administrador, abre una ventana de emparejamiento:
-
-   ```sh
-   sudo cbb pair
-   ```
-
-   Copia la línea completa `cbb://pair?...` impresa debajo de los 6 dígitos. (Sin descubrimiento de red local, los 6 dígitos por sí solos no pueden identificar la ventana; la línea `cbb://pair?...` lleva tanto los datos de la ventana como el código.)
-
-3. En el ordenador nuevo, únete a través del puerto redirigido y pega la línea `cbb://pair?...` cuando te la pida:
-
-   ```sh
-   sudo cbb pair -code 127.0.0.1:18764
-   ```
-
-**Resultado:** El ordenador nuevo se une al grupo a través del túnel SSH dentro de TLS 1.3.
-
-### Por tu propia VPN
-
-1. En Linux, si configuraste la VPN después de instalar Connect Beyond Borders, vuelve a ejecutar el instalador para que las reglas del cortafuegos permitan tu subred VPN.
-2. En el dispositivo principal o en el ordenador administrador, ejecuta `sudo cbb pair` y copia la línea `cbb://pair?...` impresa debajo de los 6 dígitos.
-3. En el ordenador nuevo, únete usando la dirección VPN y el puerto del ordenador administrador, y pega la línea `cbb://pair?...` cuando te la pida:
-
-   ```sh
-   sudo cbb pair -code ADMIN-VPN-ADDRESS:8764
-   ```
-
-**Resultado:** El ordenador nuevo se une a tu grupo por la VPN dentro de TLS 1.3.
-
-El secreto de emparejamiento nunca viaja en claro: ambos ordenadores derivan la prueba de sesión dentro de TLS 1.3. El ordenador nuevo sigue sincronizando por la ruta temporal de emparejamiento hasta que su servicio se reinicia; para seguir sincronizando de forma permanente después de cerrar SSH o tu VPN, configura antes la [sincronización por internet](over-the-internet.md) en ambos dispositivos.
+Una [invitación a través de un hub](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation) añade un ordenador que no está en la red local. La versión posterior a la 0.6.3 [todavía no puede hacerlo](../bus-joining.md#not-built): con ella, añade el ordenador mientras esté en la red local.

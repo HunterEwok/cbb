@@ -1,5 +1,5 @@
 {
-  "The phone adds each computer by a six-digit code; then the computers share one clipboard": "הטלפון מוסיף כל מחשב בקוד בן שש ספרות; אחר כך המחשבים חולקים לוח העתקה אחד",
+  "The phone adds each computer by a QR code; then the computers share one clipboard": "הטלפון מוסיף כל מחשב בקוד QR; אחר כך המחשבים חולקים לוח העתקה אחד",
   "On the local network every device talks to every other one directly": "ברשת המקומית כל מכשיר מדבר ישירות עם כל מכשיר אחר",
   "Over the internet, devices reach the hub through the group's WireGuard tunnel": "דרך האינטרנט, המכשירים מגיעים אל הרכזת דרך מנהרת ה-WireGuard של הקבוצה",
   "When the internet cannot reach the hub, it registers with a forwarder": "כשהאינטרנט לא יכול להגיע אל הרכזת, היא נרשמת אצל מעביר",
@@ -41,7 +41,8 @@
   "end-to-end encryption: the relay cannot read it": "הצפנה מקצה לקצה: הממסר לא יכול לקרוא אותה",
   "It sees which of your devices talk, and when: your own server, or cbb.tools.": "הוא רואה אילו מהמכשירים שלך מדברים, ומתי: השרת שלך, או cbb.tools.",
   "Linux computer": "מחשב Linux",
-  "six-digit code": "קוד בן שש ספרות",
+  "eight digits": "שמונה ספרות",
   "iPhone": "iPhone",
-  "Then every device syncs with every other one, as in a group made on a phone.": "אחר כך כל מכשיר מסתנכרן עם כל מכשיר אחר, כמו בקבוצה שנוצרה בטלפון."
+  "Then every device syncs with every other one, as in a group made on a phone.": "אחר כך כל מכשיר מסתנכרן עם כל מכשיר אחר, כמו בקבוצה שנוצרה בטלפון.",
+  "QR code": "קוד QR"
 }

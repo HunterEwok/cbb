@@ -51,8 +51,8 @@
 <path class="e-pair" d="M280.0,95 L280.0,140 L485.0,140.0"/>
 <path class="a-pair" d="M485.0,140.0 L477.0,135.6 L477.0,144.4z"/>
 <text class="note" x="360" y="215" text-anchor="middle">फिर हर डिवाइस हर दूसरे डिवाइस से सिंक होता है, जैसे फ़ोन पर बने समूह में।</text>
-<rect class="lbl-bg" x="323.1" y="39.0" width="118.9" height="22" rx="11.0"/>
-<text class="lbl pair" x="382.5" y="54.0" text-anchor="middle">छह अंकों का कोड</text>
-<rect class="lbl-bg" x="323.1" y="129.0" width="118.9" height="22" rx="11.0"/>
-<text class="lbl pair" x="382.5" y="144.0" text-anchor="middle">छह अंकों का कोड</text>
+<rect class="lbl-bg" x="353.9" y="39.0" width="57.3" height="22" rx="11.0"/>
+<text class="lbl pair" x="382.5" y="54.0" text-anchor="middle">आठ अंक</text>
+<rect class="lbl-bg" x="353.9" y="129.0" width="57.3" height="22" rx="11.0"/>
+<text class="lbl pair" x="382.5" y="144.0" text-anchor="middle">आठ अंक</text>
 </svg>

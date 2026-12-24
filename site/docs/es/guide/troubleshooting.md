@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 544f09c4f544 -->
+<!-- source: ae87beb6e7e0 -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -70,10 +70,10 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 
 ## El emparejamiento falla
 
-### El emparejamiento informa de "wrong code" o la ventana se cierra
+### Los dígitos no son correctos o el código ha caducado
 
-- **Causa:** Cada ventana de emparejamiento permanece abierta durante 5 minutos y se cierra automáticamente tras 3 intentos fallidos.
-- **Solución:** Abre una ventana de emparejamiento nueva (`sudo cbb pair` en un ordenador administrador, o **+ > Añadir un dispositivo** en una app) e introduce el nuevo código de 6 dígitos o escanea el nuevo código QR.
+- **Causa:** El código y los dígitos de un dispositivo nuevo valen 5 minutos, y tras un intento fallido los dígitos cambian.
+- **Solución:** Muestra otros nuevos en el dispositivo nuevo (**Mostrar dígitos nuevos** en una app, Intro en la terminal de `cbb pair`) y escribe los ocho dígitos en el dispositivo principal del grupo, o escanea allí el código QR.
 
 ### El teléfono no puede llegar al ordenador después de escanear el código QR
 

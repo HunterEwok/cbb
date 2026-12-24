@@ -35,9 +35,8 @@ OS, and HarmonyOS), see [The apps](apps.md).
    key separately from your devices: it is the only way to move the group to another main device
    if you lose this phone ([Keys and attestation](keys.md)).
 
-**What you see:** After you close the recovery key screen, the app opens **Add a device** with a
-QR code and a six-digit pairing code. If you close that screen, the app shows **Home** with your
-phone listed as online.
+**What you see:** After you close the recovery key screen, the app shows **Home** with your phone
+listed as online.
 
 ## 2. Install Connect Beyond Borders on a computer
 
@@ -78,17 +77,17 @@ see [Installing](install.md).
 ## 3. Add the computer to your group
 
 1. On your computer, show its code using a terminal or the desktop app:
-   - **In a terminal (Linux and macOS):** run `sudo cbb pair`. It draws a QR code.
+   - **In a terminal (Linux and macOS):** run `sudo cbb pair`. It draws a QR code
+     and shows eight digits.
    - **In a terminal (Windows):** open a terminal as administrator and run `cbb pair`.
    - **In the desktop app (Linux tray app, Windows tray app, or macOS menu bar app):** open
      **CBB**, select **Join a group**, and confirm with your administrator password when asked.
-2. On your iPhone, make sure **Add a device** is open. If you are on **Home**, tap **+** and
-   choose **Add a device**. Scan the computer's code and tap **Add**.
+2. On your phone's **Home**, tap **+** and choose **Add a device**: the camera opens. Scan the
+   computer's code, check the name of the computer and tap **Add**.
 
-If your phone shows a QR code and six digits instead (an Android, HarmonyOS or Aurora OS phone,
-or after **Show QR Code** on an iPhone), type the six digits on the computer: run
-`sudo cbb pair -code` (as administrator on Windows) and type them, or type them in the desktop
-app's **Join a group**.
+If your phone cannot scan the code, type the eight digits that the computer shows on the same
+**Add a device** screen. If they were wrong, the computer needs new ones: press Enter in its
+terminal, or choose **Show new digits** in the desktop app.
 
 **What you see:** Your computer confirms that it joined the group, and the **Add a device** screen
 on your phone closes. On your phone's **Home** screen, the computer appears in your device list
@@ -133,9 +132,8 @@ Once your first phone and computer are syncing, consider these two additions:
   ([Keys and attestation](keys.md#admins-and-attestation)). You can also make an always-on
   computer your group's **hub** so your devices keep syncing over the internet; see
   [Over the internet](over-the-internet.md).
-- **Add a second phone:** Tap **Join a group** on the second phone, then tap **+** on your main
-  phone and scan the code the second phone shows (with an Android, HarmonyOS or Aurora OS main
-  phone, the second phone scans the main phone's code instead). The second phone joins as a
+- **Add a second phone:** On the second phone tap **Join a group**, then **Show QR Code**. On your
+  main phone tap **+**, choose **Add a device** and scan that code. The second phone joins as a
   member. To let it manage devices as
   well, open it on **Home** on your main phone and tap **Make it an admin**. Keep your recovery
   key safe in case you ever need to move the group to another main device

@@ -3,9 +3,9 @@
 
 For anyone who wants to create and manage a Connect Beyond Borders group using computers only,
 without a phone app. On this page, you create a group on one computer, add more computers on your
-local network, set up a second admin, and add computers from another network over SSH or a VPN.
+local network, and set up a second admin.
 
-![A Linux computer holds the group and adds the Mac and Windows by a six-digit code](../images/without-app.svg)
+![A Linux computer holds the group and adds the Mac and Windows by eight digits](../images/without-app.svg)
 
 A computer that creates a group becomes its **main device** (called *root* in command-line tools). A [rootless Linux install](install.md#without-sudo-rootless) can never be the main
 device or an admin, and a Docker container requires `CBB_KEYS_IN_FILE=yes` in its environment
@@ -34,24 +34,22 @@ is lost.
 
 ## 2. Add computers on the local network
 
-Install Connect Beyond Borders on each additional computer on the same local network, then pair it:
+Install Connect Beyond Borders on each additional computer on the same local network, then add it:
 
-1. On the main device (or any admin computer), open a pairing window:
+1. On the new computer, show its digits:
+   - **Terminal:** Run `sudo cbb pair` (omit `sudo` in an administrator terminal on Windows).
+   - **Desktop app:** Open **CBB** and choose **Join a group**.
 
-   ```sh
-   sudo cbb pair
-   ```
+   **Result:** The new computer shows a QR code and eight digits, which are good for 5 minutes.
 
-   **Result:** The terminal displays a 6-digit pairing code and a QR code, and waits for 5 minutes.
-   You can also open a pairing window from the **+** button in the Mac app or tray app.
+2. On the main device, type them:
+   - **Terminal:** Run `sudo cbb pair` and type the eight digits.
+   - **Desktop app:** Click **+**, choose **Add a device** and type the eight digits.
 
-2. On the new computer, join the group:
-   - **Terminal:** Run `sudo cbb pair -code` (omit `sudo` in an administrator terminal on Windows)
-     and type the 6 digits when prompted.
-   - **Desktop app:** Open **CBB**, choose **Join a group**, and type the 6 digits.
+3. The main device asks about the new computer by its name. Confirm it.
 
-   Each wrong code uses one of 3 attempts; the window closes after 3 failed attempts or as soon as
-   a device joins.
+If the digits were wrong, both computers say so. Show new ones on the new computer (Enter in the
+terminal, **Show new digits** in the desktop app) and type those.
 
 **Result:** Both computers confirm the join, and your clipboards sync automatically. Copy text on
 one computer and paste it on the other to verify (see
@@ -87,54 +85,6 @@ YubiKey). See [If a device is lost or stolen](lost-device.md) for the complete p
 
 ## Joining from another network
 
-To add a computer that is not on the local network, you can send an
-[invitation through a hub](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation), or pair
-through an SSH tunnel or your own VPN.
-
-### Over SSH
-
-1. On the new computer, forward a local port to the main device's or admin's member port (8764 by
-   default):
-
-   ```sh
-   ssh -N -L 18764:localhost:8764 user@admin-machine
-   ```
-
-2. In a separate SSH session on the main device or admin computer, open a pairing window:
-
-   ```sh
-   sudo cbb pair
-   ```
-
-   Copy the full `cbb://pair?...` line printed beneath the 6 digits. (Without local network
-   discovery, the 6 digits alone cannot identify the window; the `cbb://pair?...` line carries
-   both the window details and the code.)
-
-3. On the new computer, join through the forwarded port and paste the `cbb://pair?...` line when
-   prompted:
-
-   ```sh
-   sudo cbb pair -code 127.0.0.1:18764
-   ```
-
-**Result:** The new computer joins the group over the SSH tunnel inside TLS 1.3.
-
-### Over your own VPN
-
-1. On Linux, if you set up the VPN after installing Connect Beyond Borders, re-run the installer so
-   the firewall rules allow your VPN subnet.
-2. On the main device or admin computer, run `sudo cbb pair` and copy the `cbb://pair?...` line
-   printed beneath the 6 digits.
-3. On the new computer, join using the admin computer's VPN address and port, and paste the
-   `cbb://pair?...` line when prompted:
-
-   ```sh
-   sudo cbb pair -code ADMIN-VPN-ADDRESS:8764
-   ```
-
-**Result:** The new computer joins your group over the VPN inside TLS 1.3.
-
-The pairing secret never travels in the clear: both computers derive session proof inside TLS 1.3.
-The new computer continues syncing over the temporary pairing path until its service restarts; to
-keep syncing permanently after closing SSH or your VPN, set up
-[sync over the internet](over-the-internet.md) on both devices first.
+An [invitation through a hub](over-the-internet.md#a-computer-that-is-not-on-the-local-network-an-invitation)
+adds a computer that is not on the local network. The version after 0.6.3
+[cannot do that yet](../bus-joining.md#not-built): there, add the computer while it is on the local network.

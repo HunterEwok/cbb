@@ -18,7 +18,7 @@ and OpenWrt. Its short name is CBB and its command-line tool is `cbb`.
 > This page describes release 0.6.3. The code on `main` stands on a new core and does not create or
 > join a group or sync over the internet yet: see [On the bus](docs/bus.md#not-built).
 
-![Each computer joins the phone's group by the six digits the phone shows; then the devices share one clipboard](docs/images/group.svg)
+![The phone adds each computer to its group by the code the computer shows; then the devices share one clipboard](docs/images/group.svg)
 
 ## Get started
 
@@ -44,8 +44,8 @@ and OpenWrt. Its short name is CBB and its command-line tool is `cbb`.
    file it downloads against `SHA256SUMS` and the release signatures
    ([Checking a download](docs/guide/install.md#checking-a-download)).
 
-3. **Pair your computer with your group.** Tap **+** (**Add a device**) in the phone app, run
-   `sudo cbb pair -code` on the computer, and enter the six-digit code the app displays. Copies
+3. **Pair your computer with your group.** Run `sudo cbb pair` on the computer, tap **+** (**Add a
+   device**) in the phone app, and scan the code the computer shows. Copies
    then sync both ways; run `cbb sync off` to keep that computer's clipboard private.
 
 You can also create a group of phones alone (meeting through a blind relay) or run a group held by
@@ -93,7 +93,7 @@ Additional capabilities:
   copies on, forwarders, and blind relays cannot read, modify, or forge copies
   ([Who can read what](#who-can-read-what)).
 - **Verified peer connections.** Devices communicate over mutual TLS 1.3 and verify each peer's key
-  against the group's signed device records. A device joins once using a QR code or six-digit code.
+  against the group's signed device records. A device joins once, by a QR code or eight digits.
 - **Hardware-backed main key.** In a group created on a phone, the phone stores the group's main
   key in security hardware and requires your face, fingerprint, passcode, or (on Aurora OS) app PIN
   before signing admin changes.
@@ -117,8 +117,8 @@ Each copy is encrypted with a fresh random key wrapped for each reading device u
 sealed bytes unchanged: they see only which device sent a copy, when, to which devices, and its
 rounded size—never its type, text, or file names
 ([Privacy: who sees what](docs/guide/privacy.md#what-the-devices-in-between-see)). Admin commands
-(remote paste and quick actions) are sealed to their target device. Keep the six-digit pairing code
-and QR code private, as anyone who sees them during the pairing window can join. For details, see
+(remote paste and quick actions) are sealed to their target device. While a device
+joins, show its QR code and digits to nobody else, and confirm only the device you are adding. For details, see
 [Privacy: who sees what](docs/guide/privacy.md), [Keys and attestation](docs/guide/keys.md), and
 [Threat model](docs/threat-model.md).
 
