@@ -19,7 +19,7 @@ const { describe, it, afterEach } = require('node:test');
 const kits = require('./kits.cjs');
 const { web, nets, notes, prefs, reset, until } = kits;
 
-const { out } = require('./shim.cjs');
+const { napi, out } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
 const { AppModel, Tile, refusal } = require(path.join(ets, 'model/AppModel.js'));
 const { Membership } = require(path.join(ets, 'core/Membership.js'));
@@ -345,14 +345,13 @@ describe('the app on the fake engine', () => {
     await until(() => a.window.state === 'failed');
   });
 
-  it('a new group runs at once and shows its recovery sheet', async () => {
-    // The group runs from the start and the sheet comes first
-    // (process.proto, CreateGroup), on the fake as on the real engine.
+  it('a new group shows its recovery sheet and runs once it is kept', async () => {
     const a = await started('no_group');
     assert.strictEqual(await a.makeGroup(), true, a.error);
-    assert.strictEqual(a.isRoot(), true);
     assert.strictEqual(a.recoveryText.split('\n').length, 4);
     assert.strictEqual(a.recoveryQr, 'cbb://recovery#fake');
+    assert.strictEqual(await a.finishGroup(true), true, a.error);
+    assert.strictEqual(a.isRoot(), true);
     // In a group: no second one.
     a.membership = Membership.of(ME, GROUP, true);
     assert.strictEqual(await a.makeGroup(), false);
@@ -541,35 +540,82 @@ describe('the app on a scripted engine', () => {
     assert.strictEqual(await a.groupOver(), true);
   });
 
-  it('a new group: the sheet, kept once, ends the creation', async () => {
+  // A phone on a script that makes a group: status says whether it runs one,
+  // answer what the engine does with the person's answer.
+  async function making(answer) {
     globalThis.cbbScenario = 'no_group';
     const a = new AppModel();
     apps.push(a);
     a.init(folder(), prefs());
     await a.member.open(a.dir, 'Phone');
-    const answered = [];
+    const said = [];
+    let group = '';
     const real = a.member.engine;
     a.member.engine = scripted({
-      hostGroupKey: () => done(),
       processOpen: () => ({ processOpen: { process: 'p1', state: { process: 'p1', version: 1, showRecovery: { text: ['ONE', 'TWO'], modules: ['10'], qr: 'cbb://recovery#q' } } } }),
-      engineStatus: () => ({ engineStatus: { device: { id: Buffer.from(ME, 'hex') }, group: GROUP } }),
+      engineStatus: () => ({ engineStatus: { device: { id: Buffer.from(ME, 'hex') }, group } }),
       devicesList: () => ({ devicesList: { devices: [{ id: Buffer.from(ME, 'hex'), self: true }] } }),
       groupSnapshot: () => ({ groupSnapshot: { group: GROUP, role: V1.EngineHelloResult.Role.ROOT } }),
       awayStatus: () => ({ away: {} }),
-      processAnswer: (r) => { answered.push(r.saved); return done(); },
-      processClose: () => done(),
+      processAnswer: (r) => {
+        said.push(r.saved ? 'saved' : r.skip ? 'skip' : 'other');
+        const no = answer();
+        if (no === undefined) group = GROUP;
+        return no ?? done();
+      },
+      processClose: () => { said.push('close'); return done(); },
     });
     assert.strictEqual(await a.makeGroup(), true, a.error);
     assert.strictEqual(a.recoveryText, 'ONE\nTWO');
     assert.deepStrictEqual(a.recoveryModules, ['10']);
     assert.strictEqual(a.recoveryQr, 'cbb://recovery#q');
+    assert.strictEqual(a.membership, undefined, 'no group before the person kept its key');
+    return { a, said, end: () => { a.member.engine = real; } };
+  }
+
+  it('a new group stands once its key is kept, or the person goes without', async () => {
+    for (const kept of [true, false]) {
+      const { a, said, end } = await making(() => undefined);
+      assert.strictEqual(await a.finishGroup(kept), true, a.error);
+      assert.strictEqual(a.isRoot(), true);
+      assert.strictEqual(a.recoveryText, '');
+      assert.deepStrictEqual(said, [kept ? 'saved' : 'skip', 'close']);
+      a.dropRecovery();
+      assert.strictEqual(said.length, 2);
+      end();
+    }
+  });
+
+  it('a new group that the disk did not take keeps its key on the screen', async () => {
+    let no = refused('records/files');
+    const { a, end } = await making(() => no);
+    assert.strictEqual(await a.finishGroup(true), false);
+    assert.strictEqual(a.membership, undefined);
+    assert.strictEqual(a.recoveryText, 'ONE\nTWO');
+    assert.match(a.error, /^refused records\/files/);
+    no = undefined;
+    assert.strictEqual(await a.finishGroup(true), true, a.error);
+    assert.strictEqual(a.error, '');
     assert.strictEqual(a.isRoot(), true);
-    a.forgetRecovery();
-    assert.strictEqual(a.recoveryText, '');
-    await until(() => answered.length === 1);
-    assert.deepStrictEqual(answered, [true]);
-    a.forgetRecovery();
-    a.member.engine = real;
+    end();
+  });
+
+  it('a key of no group leaves the screen', async () => {
+    // The engine started again: there is nothing left to make.
+    const gone = await making(() => refused('process/unknown'));
+    assert.strictEqual(await gone.a.finishGroup(true), false);
+    assert.strictEqual(gone.a.recoveryText, '');
+    assert.notStrictEqual(gone.a.error, '');
+    assert.strictEqual(gone.a.membership, undefined);
+    gone.end();
+    // The page went away without an answer: the engine drops the group.
+    const left = await making(() => undefined);
+    left.a.dropRecovery();
+    assert.strictEqual(left.a.recoveryText, '');
+    await until(() => left.said.length === 1);
+    assert.deepStrictEqual(left.said, ['close']);
+    assert.strictEqual(left.a.membership, undefined);
+    left.end();
   });
 
   it('a new group that fails says why', async () => {
@@ -580,7 +626,7 @@ describe('the app on a scripted engine', () => {
     await a.member.open(a.dir, 'Phone');
     const real = a.member.engine;
     let open = () => ({ processOpen: { process: 'p1', state: { process: 'p1', failed: { error: { code: 'group/x', message: 'No group.' } } } } });
-    a.member.engine = scripted({ hostGroupKey: () => done(), processOpen: () => open(), processClose: () => done(), engineStatus: () => ({ engineStatus: {} }) });
+    a.member.engine = scripted({ processOpen: () => open(), processClose: () => done() });
     assert.strictEqual(await a.makeGroup(), false);
     // The app's own words, the engine's English in the details.
     assert.match(a.error, /^error_generic\n/);
@@ -588,20 +634,19 @@ describe('the app on a scripted engine', () => {
     open = () => ({ processOpen: { process: 'p1', state: { process: 'p1', failed: {} } } });
     assert.strictEqual(await a.makeGroup(), false);
     assert.match(a.error, /^error_broken/);
-    // The engine made the group, but runs none.
-    open = () => ({ processOpen: { process: 'p1', state: { process: 'p1', showRecovery: { text: ['A'] } } } });
-    assert.strictEqual(await a.makeGroup(), false);
-    assert.match(a.error, /the engine runs no group/);
     open = () => refused('process/x');
     assert.strictEqual(await a.makeGroup(), false);
     assert.match(a.error, /^refused process\/x/);
-    a.member.engine = scripted({ hostGroupKey: () => refused('host/key') });
+    // HUKS makes no key.
+    const make = napi.ownerKeyMake;
+    napi.ownerKeyMake = async () => JSON.stringify({ error: { message: 'No key.', details: 'huks: x' } });
     assert.strictEqual(await a.makeGroup(), false);
-    assert.match(a.error, /^refused host\/key/);
+    assert.match(a.error, /^No key\./);
+    napi.ownerKeyMake = make;
     a.member.engine = real;
   });
 
-  it('a change of root that fails gives the admin key back', async () => {
+  it('a change of root that fails leaves the group\'s key as it was', async () => {
     const keys = [];
     let confirm = () => refused('change/x');
     const { a } = onScript({
@@ -617,8 +662,6 @@ describe('the app on a scripted engine', () => {
     assert.strictEqual(p.waiting, true);
     assert.strictEqual(await a.changeRoot({ text: 'x' }, [], true), false);
     assert.match(a.error, /^refused change\/x/);
-    // A member gets no key back.
-    assert.strictEqual(keys.at(-1), 0);
     // A failed state of the process fails it too.
     confirm = () => done();
     a.member.engine.call = ((orig) => async (r, w) => (r.processNext ? Result.of(V1.Response.create({ processState: { failed: { error: { code: 'root/x', message: 'Root failed.' } } } })) : orig(r, w)))(a.member.engine.call);
@@ -627,8 +670,7 @@ describe('the app on a scripted engine', () => {
     assert.strictEqual(await a.changeRoot({ text: 'x' }, [], false), false);
     assert.match(a.error, /^error_generic\n/);
     assert.match(a.error, /\nRoot failed\.$/);
-    // An admin gets its admin key back.
-    assert.ok(keys.at(-1) > 0);
+    assert.deepStrictEqual(keys, []);
   });
 
   it('a preview that does not come says why', async () => {

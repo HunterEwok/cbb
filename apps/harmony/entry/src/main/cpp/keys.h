@@ -8,7 +8,8 @@
 // the admin key the root certified), which signs only after the user's face,
 // fingerprint or PIN, once for each action, as the iPhone's Secure Enclave
 // key does: the consent lasts half a minute, so that an action that signs
-// several times asks once.
+// several times asks once. Besides, an AES key that the keys of the group
+// owner are sealed to, which asks in the same way.
 #pragma once
 
 #include <cstddef>
@@ -37,7 +38,7 @@ struct Key {
 // Finds the key, making it the first time. Blocks; call it off the main thread.
 bool ensure(Which which, Key *key, Failure *failure);
 
-// Deletes both keys when the phone leaves its group (D-83); a missing key is
+// Deletes the keys when the phone leaves its group (D-83); a missing key is
 // no failure.
 bool forget(Failure *failure);
 
@@ -51,6 +52,20 @@ bool drop(Which which, Failure *failure);
 // called on the signing thread and blocks until the app answers.
 using AuthFn = std::function<std::vector<uint8_t>(const std::vector<uint8_t> &challenge, std::string *why)>;
 void setAuth(AuthFn auth);
+
+// Makes the key that the keys of the group owner are sealed to
+// (docs/bus-owner.md, "On a phone"), for a new group or one that moves here:
+// an AES key in HUKS that serves only after the user's face, fingerprint or
+// PIN. One left from an earlier group goes. Blocks.
+bool makeOwner(Failure *failure);
+
+// What came of owner: the numbers are what cbb_owner_key_fn answers.
+enum class Owner : int32_t { Done = 0, Declined = 1, Lost = 2, Failed = 3 };
+
+// Seals the key in to makeOwner's key, or opens what it sealed, after the
+// user confirmed. outLen says how much out holds, and then how much it got;
+// details says why it failed. Blocks until the user answered.
+Owner owner(bool open, const uint8_t *in, size_t inLen, uint8_t *out, size_t *outLen, std::string *details);
 
 // The key that wraps the engine folder's local key (EngineConfig.folder_key,
 // 32 bytes): kept in the file at path, sealed (AES-256-GCM) by a HUKS key

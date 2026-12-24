@@ -2,12 +2,13 @@
 // Copyright (C) 2026 HunterEwok
 
 // The root's recovery key (docs/apps.md, "Recovery key"): made with the
-// group. Right after the group is made the page offers where to save it:
+// group. While the group is being made the page offers where to save it:
 // "Write on a sheet" shows the sheet (its text and QR code), which prints
 // or saves as a picture through the system's printing and save picker, and
 // "Write to YubiKey" waits for a YubiKey plugged in or held to the phone,
 // asks its PIN, and the core seals the key into the card's first empty
-// retired slot. Both are allowed; leaving without either asks first. On 0.6
+// retired slot. Both are allowed; leaving without either asks first, and the
+// group is made as the person leaves. On 0.6
 // the key is part of the group's ID: nothing makes a new one or removes it
 // (D-126), and later the page only says so.
 
@@ -50,8 +51,28 @@ struct Recovery {
   aboutToDisappear(): void {
     this.pin = '';
     this.dropPicture();
-    app.forgetRecovery();
+    app.dropRecovery();
     keepPrivate(getContext(this), false);
+  }
+
+  // The system's back does what the page's own does.
+  onBackPress(): boolean {
+    if (app.recoveryText.length === 0) {
+      return false;
+    }
+    this.back();
+    return true;
+  }
+
+  back(): void {
+    if (app.recoveryText.length === 0) {
+      router.back();
+    } else if (this.step !== 'choice') {
+      this.pin = '';
+      this.step = 'choice';
+    } else {
+      this.leave();
+    }
   }
 
   context(): common.UIAbilityContext {
@@ -142,10 +163,23 @@ struct Recovery {
     }
   }
 
-  leave(): void {
-    if (this.sealed || this.kept) {
-      app.forgetRecovery();
+  // Makes the group and goes to the main page; back to Start when there is
+  // nothing left to make, and else the page stays, with what went wrong.
+  async finish(kept: boolean): Promise<void> {
+    if (await app.finishGroup(kept)) {
+      router.clear();
+      router.replaceUrl({ url: 'pages/Main' });
+    } else if (app.recoveryText.length === 0) {
       router.back();
+    }
+  }
+
+  leave(): void {
+    if (app.busy) {
+      return;
+    }
+    if (this.sealed || this.kept) {
+      this.finish(true);
       return;
     }
     const sheetOnly = this.sheetSeen;
@@ -158,8 +192,7 @@ struct Recovery {
       ]
     }).then((r: promptAction.ShowDialogSuccessResponse) => {
       if (r.index === 0) {
-        app.forgetRecovery();
-        router.back();
+        this.finish(sheetOnly);
       }
     });
   }
@@ -194,13 +227,7 @@ struct Recovery {
         PageTitle({
           title: app.recoveryText.length > 0 ? $r('app.string.recovery_save_title') : $r('app.string.recovery_title'),
           back: () => {
-            if (app.recoveryText.length === 0) {
-              router.back();
-            } else if (this.step !== 'choice') {
-              this.step = 'choice';
-            } else {
-              this.leave();
-            }
+            this.back();
           }
         })
         if (app.recoveryText.length === 0) {

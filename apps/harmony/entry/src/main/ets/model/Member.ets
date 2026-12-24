@@ -385,7 +385,19 @@ export class Member {
 
   // The engine runs a group now: the phone reads it, hands the engine the
   // group's key it holds, and keeps the group's state up to date.
+  // Whoever asks while it does so waits for the same.
   private async joined(): Promise<void> {
+    if (this.joining === undefined) {
+      this.joining = this.enter().finally(() => {
+        this.joining = undefined;
+      });
+    }
+    await this.joining;
+  }
+
+  private joining: Promise<void> | undefined = undefined;
+
+  private async enter(): Promise<void> {
     this.running = true;
     this.over = '';
     this.tellScreen();
@@ -550,6 +562,10 @@ export class Member {
   // After a process: a group the engine runs now starts here, or is read
   // again.
   async checkGroup(): Promise<void> {
+    if (this.joining !== undefined) {
+      await this.joining;
+      return;
+    }
     if (this.running) {
       await this.refresh();
       return;
@@ -561,14 +577,14 @@ export class Member {
   }
 
   // Hands the engine the group's key this phone holds by its role: the
-  // admin key in HUKS on the root, an admin and a member, whose key the
-  // engine offers to the root so that the root can make the phone an admin
+  // admin key in HUKS on an admin and on a member, whose key the engine
+  // offers to the root so that the root can make the phone an admin
   // (D-141). The offer's proof is signed once a key, behind the user's
   // face, fingerprint or PIN; a key the root took back gives way to a new
   // one.
   private async handGroupKey(renewed: boolean = false): Promise<void> {
     let key = new Uint8Array(0);
-    if (this.role.length > 0) {
+    if (this.role === 'admin' || this.role === 'member') {
       const k = await ensure('admin');
       if (k.ok === undefined) {
         Errors.log(`engine: the group's key: ${(k.failure as Failure).details}`);
@@ -590,9 +606,8 @@ export class Member {
     }
   }
 
-  // The key the engine signs the group's changes with from now on, a new
-  // root key for a new group or a change of root; empty for none. With
-  // offer, the engine offers it to the root as this phone's admin key.
+  // The key the engine signs an admin's changes with from now on; empty for
+  // none. With offer, the engine offers it to the root as this phone's admin key.
   async setGroupKey(key: Uint8Array, offer: boolean = false): Promise<Failure | undefined> {
     const e = this.engine;
     if (e === null) {

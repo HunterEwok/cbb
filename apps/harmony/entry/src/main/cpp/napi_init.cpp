@@ -445,6 +445,16 @@ napi_value keyDrop(napi_env env, napi_callback_info info)
     });
 }
 
+// ownerKeyMake(): Promise<string>, {"ok":{}} or an error: a new key that the
+// keys of the group owner are sealed to (keys::makeOwner).
+napi_value ownerKeyMake(napi_env env, napi_callback_info)
+{
+    return laterString(env, []() {
+        keys::Failure f;
+        return keys::makeOwner(&f) ? std::string("{\"ok\":{}}") : errorAnswer(f);
+    });
+}
+
 // setCard(fn: (apdu: ArrayBuffer) => Promise<ArrayBuffer>, bulk?: boolean):
 // void, the YubiKey that the engine speaks to; bulk when fn moves the bytes
 // of its CCID interface on USB.
@@ -554,6 +564,20 @@ void engineLog(void *ctx, const uint8_t *bytes, size_t len)
         delete line;
 }
 
+// The engine's owner: seals and opens the keys of the group owner with the
+// key in HUKS that asks the user (keys::owner). Why it failed goes to the log.
+int32_t engineOwner(void *ctx, int32_t open, const uint8_t *bytes, size_t len, uint8_t *out, size_t *outLen)
+{
+    std::string details;
+    *outLen = 512; // the room that cbb_owner_key_fn has
+    const keys::Owner said = keys::owner(open != 0, bytes, len, out, outLen, &details);
+    if (said != keys::Owner::Done) {
+        const std::string line = "keys: " + details;
+        engineLog(ctx, reinterpret_cast<const uint8_t *>(line.data()), line.size());
+    }
+    return static_cast<int32_t>(said);
+}
+
 // engineOpen(config: ArrayBuffer, deviceKey: ArrayBuffer, groupKey:
 // ArrayBuffer, onEvent: (event: ArrayBuffer) => void, onLog: (line: string)
 // => void): Promise<{handle, answer: ArrayBuffer}>, the engine over an
@@ -584,6 +608,7 @@ napi_value engineOpen(napi_env env, napi_callback_info info)
             h.event = engineEvent;
             h.log = engineLog;
             h.transmit = transmitCard;
+            h.owner = engineOwner;
             uint8_t *out = nullptr;
             size_t len = 0;
             cbb_engine *e = cbb_engine_open(config.data(), config.size(), &h, &out, &len);
@@ -678,6 +703,7 @@ napi_value init(napi_env env, napi_value exports)
         {"keyEnsure", nullptr, keyEnsure, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyForget", nullptr, keyForget, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyDrop", nullptr, keyDrop, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"ownerKeyMake", nullptr, ownerKeyMake, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"folderKey", nullptr, folderKey, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setCard", nullptr, setCard, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"qrRead", nullptr, qrRead, nullptr, nullptr, nullptr, napi_default, nullptr},

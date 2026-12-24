@@ -50,6 +50,15 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'records/newer') {
     return t('error_saved_newer');
   }
+  if (code === 'process/unknown') {
+    return t('error_not_finished');
+  }
+  if (code === 'owner/declined') {
+    return t('error_not_confirmed_here');
+  }
+  if (code === 'records/key') {
+    return t('error_chip');
+  }
   if (code === 'records/key_lost') {
     return t('why_key_lost_t');
   }

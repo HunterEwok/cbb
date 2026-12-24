@@ -11,10 +11,9 @@ import { preferences } from '@kit.ArkData';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { cbb } from '../api/cbb';
 import { Result } from '../core/Core';
-import { fromBase64 } from '../core/Bytes';
 import { failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
-import { ensure, forget } from '../core/Keys';
+import { forget, makeOwner } from '../core/Keys';
 import { cardFailure, withCard } from '../common/YubiKey';
 import { Membership } from '../core/Membership';
 import { osVersion, phoneName } from '../core/Phone';
@@ -97,7 +96,7 @@ export class AppModel {
   // keeps every button from sending again (docs/apps.md, "Waiting for a
   // device").
   @Trace waitingFor: string = '';
-  // The recovery sheet of the group the phone just made, shown once.
+  // The recovery sheet of the group the phone is making, shown once.
   @Trace recoveryText: string = '';
   @Trace recoveryModules: string[] = [];
   // The sheet's QR code text, which sealing it onto a YubiKey takes.
@@ -127,8 +126,8 @@ export class AppModel {
   private dir: string = '';
   private prefs: preferences.Preferences | undefined = undefined;
   private dutiesTimer: number = -1;
-  // The engine's process of the group this phone made, until the person
-  // kept its recovery sheet; and of a change of root under way.
+  // The engine's process of the group this phone is making, until the person
+  // kept its recovery key or went without; and of a change of root under way.
   private creating: string = '';
   private changing: string = '';
   private sendingQueued: boolean = false;
@@ -297,8 +296,9 @@ export class AppModel {
     await this.member.stop();
   }
 
-  // Makes a group of the phone's own, its root key the admin key in HUKS
-  // (docs/protocol.md, section 3); the group runs at once.
+  // Begins to make a group of the phone's own (docs/apps.md, "Making a
+  // group"): true once its recovery sheet can show (pages/Recovery), after
+  // which finishGroup makes it.
   async makeGroup(): Promise<boolean> {
     if (this.busy || this.membership !== undefined) {
       return false;
@@ -311,25 +311,22 @@ export class AppModel {
       return false;
     }
     this.show('');
-    this.startDuties();
     return true;
   }
 
-  // A new group (the engine's process create_group): the engine keeps it
-  // in the app's files and runs it, and its recovery sheet is shown once
-  // (pages/Recovery); the process ends once the person kept the sheet.
+  // A new group (the engine's process create_group): a new key in HUKS, to
+  // which the engine seals the keys of the group owner, and which it asks to
+  // open them once, after the face, the fingerprint or the PIN; and the
+  // recovery sheet, in memory only. An app that ends before finishGroup
+  // leaves no group.
   private async newGroup(): Promise<Failure | undefined> {
     await this.member.open(this.dir, phoneName());
     if (!this.member.isOpen()) {
       return new Failure(this.member.error.length > 0 ? this.member.error : t('error_not_running'), 'group: no engine');
     }
-    const root = await ensure('admin');
-    if (root.ok === undefined) {
-      return root.failure;
-    }
-    const keyed = await this.member.setGroupKey(new Uint8Array(fromBase64(root.ok.public)));
-    if (keyed !== undefined) {
-      return keyed;
+    const key = await makeOwner();
+    if (key.ok === undefined) {
+      return key.failure;
     }
     const got = new Created();
     const opened = await this.member.openProcess({ createGroup: { name: phoneName() } }, 'group',
@@ -345,11 +342,6 @@ export class AppModel {
       return got.failure ?? new Failure(t('error_broken'), 'group: no recovery sheet');
     }
     this.creating = opened.ok;
-    await this.member.checkGroup();
-    if (this.membership === undefined) {
-      return new Failure(t('error_broken'), 'group: the engine runs no group');
-    }
-    Errors.log(`group: made ${this.membership.groupTag()} as its root`);
     this.recoveryText = (shown.text ?? []).join('\n');
     this.recoveryModules = shown.modules ?? [];
     this.recoveryQr = shown.qr ?? '';
@@ -478,21 +470,51 @@ export class AppModel {
     await this.runManage({ groupLifetimes: l }, 'lifetimes');
   }
 
-  // The sheet is shown once; nothing of the key stays in the app. The
-  // creation of the group ends with it.
-  forgetRecovery(): void {
+  // The person kept the recovery key of the group being made, or with kept
+  // false goes on without a copy, which the group then reminds of: the group
+  // is made. True once it runs, also after sealOnCard. The sheet stays after
+  // an error, since there is no group yet and the answer can be given again;
+  // unless the engine started again meanwhile, when the key on the sheet is
+  // no group's.
+  async finishGroup(kept: boolean): Promise<boolean> {
+    if (this.busy) {
+      return false;
+    }
+    this.busy = true;
+    const p = this.creating;
+    const answer: cbb.api.v1.IProcessAnswer = kept ? { process: p, saved: true } : { process: p, skip: true };
+    const failure = p.length > 0 ? await this.member.answer(answer, 'group: the recovery key') : undefined;
+    if (failure === undefined) {
+      await this.made();
+    }
+    this.busy = false;
+    if (failure === undefined || failure.code === 'process/unknown') {
+      this.dropRecovery();
+    }
+    this.show(failure !== undefined ? Errors.shown(failure) : '');
+    return failure === undefined;
+  }
+
+  // The group whose making is over runs.
+  private async made(): Promise<void> {
+    const p = this.creating;
+    this.creating = '';
+    await this.member.checkGroup();
+    await this.member.closeProcess(p);
+    this.startDuties();
+    Errors.log(`group: made ${this.membership?.groupTag() ?? 'none'} as its root`);
+  }
+
+  // Nothing of the recovery key stays in the app. A group still being made
+  // is none.
+  dropRecovery(): void {
     this.recoveryText = '';
     this.recoveryModules = [];
     this.recoveryQr = '';
     const p = this.creating;
     this.creating = '';
     if (p.length > 0) {
-      this.member.answer({ process: p, saved: true }, 'group: sheet kept').then((f: Failure | undefined) => {
-        if (f !== undefined) {
-          Errors.log(`group: ending the creation: ${f.details}`);
-        }
-        this.member.closeProcess(p);
-      });
+      this.member.closeProcess(p);
     }
   }
 
@@ -532,8 +554,8 @@ export class AppModel {
   // Seals the sheet's recovery key onto a YubiKey held to the phone or
   // plugged in, after its PIN, into its first empty retired slot, named for
   // this group (docs/protocol.md, "The recovery key on a YubiKey").
-  // The creation of the group ends with it. Answers what to tell the
-  // person, empty with the failure shown.
+  // The group is made with it. Answers what to tell the person, empty with
+  // the failure shown.
   async sealOnCard(context: common.UIAbilityContext, pin: string,
     plugged: () => void = () => {}): Promise<string> {
     const p = this.creating;
@@ -542,14 +564,15 @@ export class AppModel {
     }
     this.busy = true;
     const failure = await this.answerCard(context, p, pin, 'yubikey: seal', plugged);
+    if (failure === undefined) {
+      await this.made();
+    }
     this.busy = false;
     if (failure !== undefined) {
       this.show(Errors.shown(failure));
       return '';
     }
     Errors.log('yubikey: sealed the recovery key');
-    this.creating = '';
-    this.member.closeProcess(p);
     this.show('');
     return t('yubikey_sealed');
   }
@@ -669,9 +692,9 @@ export class AppModel {
   }
 
   // Makes this phone the group's root as the last preview showed it (rule
-  // 33): the admin key in HUKS, behind the fingerprint, the face or the
-  // PIN, becomes the root key, and the engine signs the change with the
-  // recovery key and the new root's first records with that key. The
+  // 33): the engine signs the change with the recovery key, and seals the keys
+  // of the group owner to a new key in HUKS, behind the fingerprint, the face
+  // or the PIN. The
   // person's yes covers an earlier change whose records never came, which
   // the page asks about first (overWaiting).
   async changeRoot(recovery: Record<string, Object>, leaveOut: string[], overWaiting: boolean): Promise<boolean> {
@@ -681,13 +704,8 @@ export class AppModel {
       return false;
     }
     this.busy = true;
-    const key = await ensure('admin');
-    if (key.ok === undefined) {
-      this.busy = false;
-      this.show(Errors.shown(key.failure as Failure));
-      return false;
-    }
-    let failure = await this.member.setGroupKey(new Uint8Array(fromBase64(key.ok.public)));
+    const key = await makeOwner();
+    let failure = key.failure;
     if (failure === undefined) {
       failure = await this.member.answer({ process: p, confirm: true }, 'change root: confirm');
     }
@@ -699,7 +717,6 @@ export class AppModel {
     }
     this.busy = false;
     if (failure !== undefined) {
-      await this.member.setGroupKey(m.isAdmin() ? new Uint8Array(fromBase64(key.ok.public)) : new Uint8Array(0));
       this.show(Errors.shown(failure));
       return false;
     }

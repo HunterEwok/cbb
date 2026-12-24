@@ -33,6 +33,10 @@ export const keyEnsure: (which: Which) => Promise<string>;
 export const keyForget: () => Promise<string>;
 // Deletes the one key which: {"ok":{}} or an error.
 export const keyDrop: (which: Which) => Promise<string>;
+// Makes the key that the keys of the group owner are sealed to, which the
+// engine uses after the user's face, fingerprint or PIN: {"ok":{}} or an
+// error.
+export const ownerKeyMake: () => Promise<string>;
 // The key that wraps the engine folder's local key, sealed in the file at
 // path by a HUKS key (keys.h, folderKey): {"ok":{"key"}} base64.
 export const folderKey: (path: string) => Promise<string>;

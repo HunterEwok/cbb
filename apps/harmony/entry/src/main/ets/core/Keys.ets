@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The phone's keys in HUKS (src/main/cpp/keys.cpp): the member key, and the
-// admin key, which asks for the user's face, fingerprint or PIN before each
-// signature through User Authentication Kit; and whether the device guards
+// The phone's keys in HUKS (src/main/cpp/keys.cpp): the member key; the
+// admin key and the key that the keys of the group owner are sealed to, which
+// ask for the user's face, fingerprint or PIN through User Authentication Kit;
+// and whether the device guards
 // them as a phone does.
 
 import cbb from 'libcbb_napi.so';
@@ -46,7 +47,20 @@ export function drop(which: Which): Promise<Result<Object>> {
   return cbb.keyDrop(which).then((text: string) => read<Object>(text, `key: drop ${which}`));
 }
 
-// Hands the native module the prompt for the admin key: title is the line
+// Makes the key that the keys of the group owner are sealed to
+// (docs/bus-owner.md, "On a phone"), for a new group or one that moves here.
+export function makeOwner(): Promise<Result<Object>> {
+  return cbb.ownerKeyMake().then((text: string) => read<Object>(text, 'key: owner'));
+}
+
+// What a person who does not confirm leaves the system's dialog with; any
+// other result is the phone's own failure.
+const DECLINED: number[] = [
+  userAuth.UserAuthResultCode.FAIL, userAuth.UserAuthResultCode.CANCELED, userAuth.UserAuthResultCode.TIMEOUT,
+  userAuth.UserAuthResultCode.LOCKED, userAuth.UserAuthResultCode.CANCELED_FROM_WIDGET
+];
+
+// Hands the native module the prompt for those keys: title is the line
 // the system's dialog shows.
 export function setPrompt(title: string): void {
   cbb.setAuth((challenge: ArrayBuffer): Promise<ArrayBuffer> => {
@@ -64,7 +78,9 @@ export function setPrompt(title: string): void {
             if (result.result === userAuth.UserAuthResultCode.SUCCESS && result.token !== undefined) {
               resolve(result.token.buffer.slice(result.token.byteOffset, result.token.byteOffset + result.token.byteLength) as ArrayBuffer);
             } else {
-              reject(`auth: the user did not confirm (${result.result})`);
+              // keys.cpp tells the two apart by the first words.
+              const why = DECLINED.includes(result.result) ? 'the user did not confirm' : 'the phone could not ask the user';
+              reject(`auth: ${why} (${result.result})`);
             }
           }
         });

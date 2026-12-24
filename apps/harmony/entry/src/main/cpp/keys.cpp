@@ -26,6 +26,7 @@ namespace {
 const char memberAlias[] = "cbb-member";
 const char adminAlias[] = "cbb-admin";
 const char folderAlias[] = "cbb-folder";
+const char ownerAlias[] = "cbb-owner";
 
 std::string aliasOf(Which which)
 {
@@ -93,6 +94,8 @@ const OH_Huks_Param signParams[] = {
 // reuses the token it got for it: a little less, so that HUKS never sees a
 // token it already let lapse.
 constexpr uint32_t authTimeoutSeconds = 30;
+// How a reason begins when the user did not confirm (core/Keys.ets).
+const char declined[] = "auth: the user did not confirm";
 constexpr auto tokenReuse = std::chrono::seconds(25);
 
 std::mutex authMu;
@@ -103,6 +106,19 @@ std::chrono::steady_clock::time_point lastTokenAt;
 } // namespace
 
 namespace {
+
+// Has a key being made serve only after the user's face, fingerprint or the
+// phone's PIN, for authTimeoutSeconds after it: one prompt for an action, which
+// may use the key several times. A new fingerprint or face does not void the
+// key, a removed lock screen does.
+void askUser(std::vector<OH_Huks_Param> *gen)
+{
+    gen->push_back(uintParam(OH_HUKS_TAG_USER_AUTH_TYPE,
+                             OH_HUKS_USER_AUTH_TYPE_FINGERPRINT | OH_HUKS_USER_AUTH_TYPE_FACE | OH_HUKS_USER_AUTH_TYPE_PIN));
+    gen->push_back(uintParam(OH_HUKS_TAG_KEY_AUTH_ACCESS_TYPE, OH_HUKS_AUTH_ACCESS_INVALID_CLEAR_PASSWORD));
+    gen->push_back(uintParam(OH_HUKS_TAG_CHALLENGE_TYPE, OH_HUKS_CHALLENGE_TYPE_NONE));
+    gen->push_back(uintParam(OH_HUKS_TAG_AUTH_TIMEOUT, authTimeoutSeconds));
+}
 
 // Finds the key at alias, making it the first time; admin keys ask the
 // user before they sign. what names it in the log.
@@ -118,18 +134,8 @@ bool ensureAt(const std::string &aliasName, bool admin, const std::string &what,
             uintParam(OH_HUKS_TAG_PURPOSE, OH_HUKS_KEY_PURPOSE_SIGN | OH_HUKS_KEY_PURPOSE_VERIFY),
             uintParam(OH_HUKS_TAG_DIGEST, OH_HUKS_DIGEST_NONE),
         };
-        if (admin) {
-            // The key signs only after the user's face, fingerprint or the
-            // phone's PIN, for authTimeoutSeconds after it: one prompt for an
-            // action, which may sign several times (a new group signs three
-            // times). A new fingerprint or face does not void the key, a
-            // removed lock screen does.
-            gen.push_back(uintParam(OH_HUKS_TAG_USER_AUTH_TYPE,
-                                    OH_HUKS_USER_AUTH_TYPE_FINGERPRINT | OH_HUKS_USER_AUTH_TYPE_FACE | OH_HUKS_USER_AUTH_TYPE_PIN));
-            gen.push_back(uintParam(OH_HUKS_TAG_KEY_AUTH_ACCESS_TYPE, OH_HUKS_AUTH_ACCESS_INVALID_CLEAR_PASSWORD));
-            gen.push_back(uintParam(OH_HUKS_TAG_CHALLENGE_TYPE, OH_HUKS_CHALLENGE_TYPE_NONE));
-            gen.push_back(uintParam(OH_HUKS_TAG_AUTH_TIMEOUT, authTimeoutSeconds));
-        }
+        if (admin)
+            askUser(&gen);
         Params params(gen.data(), uint32_t(gen.size()));
         if (!params.get()) {
             *failure = {"The phone's keystore did not answer.", "huks: no parameter set for the " + what};
@@ -168,29 +174,39 @@ bool ensure(Which which, Key *key, Failure *failure)
     return ensureAt(aliasOf(which), which == Which::Admin, nameOf(which), key, failure);
 }
 
-bool drop(Which which, Failure *failure)
+namespace {
+
+bool dropAt(const std::string &name, const std::string &what, Failure *failure)
 {
     Params empty(nullptr, 0);
-    const std::string name = aliasOf(which);
     OH_Huks_Blob alias = blobOf(name);
     const OH_Huks_Result r = OH_Huks_DeleteKeyItem(&alias, empty.get());
     if (r.errorCode != OH_HUKS_SUCCESS && r.errorCode != OH_HUKS_ERR_CODE_ITEM_NOT_EXIST) {
-        *failure = {"The phone could not delete its key.", why(("delete the " + nameOf(which)).c_str(), r)};
+        *failure = {"The phone could not delete its key.", why(("delete the " + what).c_str(), r)};
         return false;
     }
     return true;
 }
 
+} // namespace
+
+bool drop(Which which, Failure *failure)
+{
+    return dropAt(aliasOf(which), nameOf(which), failure);
+}
+
 bool forget(Failure *failure)
 {
-    return drop(Which::Member, failure) && drop(Which::Admin, failure);
+    return drop(Which::Member, failure) && drop(Which::Admin, failure) && dropAt(ownerAlias, "owner's key", failure);
 }
 
 namespace {
 
 // The folder key's file: the nonce, the sealed key and GCM's tag.
+constexpr size_t maxOwnerKey = 64; // what HUKS takes at once in GCM
 constexpr size_t folderKeyLen = 32, nonceLen = 12, tagLen = 16;
 const char folderAAD[] = "cbb folder key";
+const char ownerAAD[] = "cbb owner key";
 
 std::vector<OH_Huks_Param> aesParams(uint32_t purpose)
 {
@@ -211,14 +227,15 @@ OH_Huks_Param blobParam(uint32_t tag, const uint8_t *data, size_t n)
     return p;
 }
 
-// Seals (encrypt) or opens in with the folder's HUKS key, nonce and, to
-// open, tag; out gets the sealed bytes and the tag, or the key.
-OH_Huks_Result aesOnce(bool encrypt, const uint8_t *nonce, const uint8_t *tag, const uint8_t *in, size_t inLen, uint8_t *out,
-                       uint32_t *outLen)
+// Seals (encrypt) or opens in with the HUKS key at aliasName, nonce and, to
+// open, tag; out gets the sealed bytes and the tag, or the key. aad names
+// what is sealed; token is the user's consent, empty for a key without one.
+OH_Huks_Result aesAt(const std::string &aliasName, const std::string &aad, const std::vector<uint8_t> &token, bool encrypt,
+                     const uint8_t *nonce, const uint8_t *tag, const uint8_t *in, size_t inLen, uint8_t *out, uint32_t *outLen)
 {
     std::vector<OH_Huks_Param> ps = aesParams(encrypt ? OH_HUKS_KEY_PURPOSE_ENCRYPT : OH_HUKS_KEY_PURPOSE_DECRYPT);
     ps.push_back(blobParam(OH_HUKS_TAG_NONCE, nonce, nonceLen));
-    ps.push_back(blobParam(OH_HUKS_TAG_ASSOCIATED_DATA, reinterpret_cast<const uint8_t *>(folderAAD), sizeof(folderAAD) - 1));
+    ps.push_back(blobParam(OH_HUKS_TAG_ASSOCIATED_DATA, reinterpret_cast<const uint8_t *>(aad.data()), aad.size()));
     if (!encrypt)
         ps.push_back(blobParam(OH_HUKS_TAG_AE_TAG, tag, tagLen));
     Params params(ps.data(), uint32_t(ps.size()));
@@ -227,17 +244,27 @@ OH_Huks_Result aesOnce(bool encrypt, const uint8_t *nonce, const uint8_t *tag, c
         r.errorCode = OH_HUKS_ERR_CODE_INTERNAL_ERROR;
         return r;
     }
-    OH_Huks_Blob alias = blobOf(folderAlias);
+    OH_Huks_Blob alias = blobOf(aliasName);
     uint8_t handleBytes[8] = {};
     OH_Huks_Blob handle{sizeof(handleBytes), handleBytes};
     r = OH_Huks_InitSession(&alias, params.get(), &handle, nullptr);
     if (r.errorCode != OH_HUKS_SUCCESS)
         return r;
+    if (!token.empty())
+        ps.push_back(blobParam(OH_HUKS_TAG_AUTH_TOKEN, token.data(), token.size()));
+    Params finish(ps.data(), uint32_t(ps.size()));
     OH_Huks_Blob inBlob{uint32_t(inLen), const_cast<uint8_t *>(in)};
     OH_Huks_Blob outBlob{*outLen, out};
-    r = OH_Huks_FinishSession(&handle, params.get(), &inBlob, &outBlob);
+    r = OH_Huks_FinishSession(&handle, finish.get(), &inBlob, &outBlob);
     *outLen = outBlob.size;
     return r;
+}
+
+// The same with the folder's key.
+OH_Huks_Result aesOnce(bool encrypt, const uint8_t *nonce, const uint8_t *tag, const uint8_t *in, size_t inLen, uint8_t *out,
+                       uint32_t *outLen)
+{
+    return aesAt(folderAlias, folderAAD, {}, encrypt, nonce, tag, in, inLen, out, outLen);
 }
 
 } // namespace
@@ -451,6 +478,74 @@ int32_t signFor(Which which, const uint8_t *digest, uint8_t *sig, size_t *sigLen
 }
 
 } // namespace
+
+bool makeOwner(Failure *failure)
+{
+    if (!dropAt(ownerAlias, "owner's key", failure))
+        return false;
+    std::vector<OH_Huks_Param> gen = aesParams(OH_HUKS_KEY_PURPOSE_ENCRYPT | OH_HUKS_KEY_PURPOSE_DECRYPT);
+    askUser(&gen);
+    Params params(gen.data(), uint32_t(gen.size()));
+    if (!params.get()) {
+        *failure = {"The phone's keystore did not answer.", "huks: no parameter set for the owner's key"};
+        return false;
+    }
+    OH_Huks_Blob alias = blobOf(ownerAlias);
+    const OH_Huks_Result r = OH_Huks_GenerateKeyItem(&alias, params.get(), nullptr);
+    if (r.errorCode != OH_HUKS_SUCCESS) {
+        *failure = {"The phone could not make its key.", why("generate the owner's key", r)};
+        return false;
+    }
+    return true;
+}
+
+Owner owner(bool open, const uint8_t *in, size_t inLen, uint8_t *out, size_t *outLen, std::string *details)
+{
+    // The sealed bytes are the nonce, the key and GCM's tag, as in the
+    // folder key's file.
+    const size_t room = *outLen;
+    const size_t n = open ? inLen - nonceLen - tagLen : inLen;
+    if ((open && inLen <= nonceLen + tagLen) || n > maxOwnerKey || room < (open ? n : nonceLen + n + tagLen)) {
+        *details = "huks: the owner's key of " + std::to_string(inLen) + " bytes";
+        return Owner::Failed;
+    }
+    std::vector<uint8_t> nonce(nonceLen);
+    if (open)
+        std::copy(in, in + nonceLen, nonce.begin());
+    else if (getrandom(nonce.data(), nonce.size(), 0) != ssize_t(nonce.size())) {
+        *details = "huks: no random bytes for the owner's key";
+        return Owner::Failed;
+    }
+    std::vector<uint8_t> result(n + tagLen);
+    uint32_t resultLen = 0;
+    OH_Huks_Result r{};
+    // A reused token that HUKS no longer takes: the user is asked once more.
+    for (const bool fresh : {false, true}) {
+        std::string reason;
+        const std::vector<uint8_t> token = consent(fresh, &reason);
+        if (token.empty()) {
+            *details = reason;
+            return reason.rfind(declined, 0) == 0 ? Owner::Declined : Owner::Failed;
+        }
+        resultLen = uint32_t(result.size());
+        r = aesAt(ownerAlias, ownerAAD, token, !open, nonce.data(), open ? in + nonceLen + n : nullptr, open ? in + nonceLen : in, n,
+                  result.data(), &resultLen);
+        if (r.errorCode != OH_HUKS_ERR_CODE_KEY_AUTH_TIME_OUT && r.errorCode != OH_HUKS_ERR_CODE_KEY_AUTH_VERIFY_FAILED)
+            break;
+    }
+    if (r.errorCode != OH_HUKS_SUCCESS || resultLen != (open ? n : n + tagLen)) {
+        std::fill(result.begin(), result.end(), 0);
+        *details = why(open ? "open the owner's key" : "seal the owner's key", r) + ", " + std::to_string(resultLen) + " bytes";
+        // The screen lock was removed, or the key deleted.
+        const bool lost = r.errorCode == OH_HUKS_ERR_CODE_KEY_AUTH_PERMANENTLY_INVALIDATED || r.errorCode == OH_HUKS_ERR_CODE_ITEM_NOT_EXIST;
+        return lost ? Owner::Lost : Owner::Failed;
+    }
+    uint8_t *at = open ? out : std::copy(nonce.begin(), nonce.end(), out);
+    at = std::copy(result.begin(), result.begin() + resultLen, at);
+    std::fill(result.begin(), result.end(), 0);
+    *outLen = size_t(at - out);
+    return Owner::Done;
+}
 
 int32_t signMember(void *, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
 {

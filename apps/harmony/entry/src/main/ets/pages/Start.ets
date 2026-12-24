@@ -72,11 +72,8 @@ struct Start {
   }
   async makeGroup(): Promise<void> {
     if (await app.makeGroup()) {
-      router.replaceUrl({ url: 'pages/Main' });
-      // A group of 0.6 shows its recovery sheet once.
-      if (app.recoveryText.length > 0) {
-        router.pushUrl({ url: 'pages/Recovery' });
-      }
+      // The group is made there, and the main page follows.
+      router.pushUrl({ url: 'pages/Recovery' });
     }
   }
 
