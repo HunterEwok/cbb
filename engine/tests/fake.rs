@@ -215,6 +215,10 @@ fn a_declined_device_stays_out() {
     app.answer(&p.process, api::process_answer::Answer::Confirm(false)).unwrap();
     let last = app.process_events().pop().unwrap();
     assert!(matches!(last.state, Some(Ps::Closed(c)) if c.reason == "declined"));
+    // It is the end: no later step puts the device in after all.
+    for _ in 0..3 {
+        assert_eq!(app.next(&p.process, last.version).version, last.version);
+    }
     assert_eq!(app.devices().len(), before);
 }
 

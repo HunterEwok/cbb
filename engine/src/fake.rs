@@ -585,6 +585,9 @@ fn enter(st: &mut State, name: &str, next: Step) -> Option<api::Event> {
         p.version += 1;
         p.state = next.state;
         p.waits = next.waits;
+        if ended(&p.state) {
+            p.script.clear();
+        }
         (p.kind, p.state.clone())
     };
     if let Ps::Done(_) = state {
