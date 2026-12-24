@@ -47,7 +47,7 @@ Exact specifications and lookup tables without background rationale.
 | Document | Contents |
 |---|---|
 | [Command reference](reference/cli.md) | Every `cbb` command, flag, and installer option. |
-| [Settings and environment variables](reference/config.md) | Settings files and every `CBB_*` environment variable. |
+| [Settings and environment variables](reference/config.md) | Settings files and the `CBB_*` environment variables. |
 | [Devices, ports and files](reference/devices.md) | Platform capabilities, network ports, and file and log paths. |
 | [Limits and lifetimes](reference/limits.md) | Size limits, rate limits, timeouts, key lifetimes, and server caps. |
 | [Versions and compatibility](reference/compatibility.md) | Cross-version compatibility rules and what updates preserve. |
@@ -64,7 +64,6 @@ implementers, and security reviewers.
 | Document | Contents |
 |---|---|
 | [Design](design.md) | System architecture (arc42): goals, context, building blocks, runtime, deployment, cross-cutting concepts, quality, and risks. |
-| [Architecture decisions](decisions/README.md) | Numbered register of active architecture decisions and replaced historical decisions. |
 | [Threat model](threat-model.md) | Assets, adversaries, trust boundaries, threats with defences and source locations, and residual risks. |
 | [On the bus](bus.md) | The core's second level on the Ciphered Private Bus: its parts, its messages and the rule of the current copy. |
 | [The owner of a group](bus-owner.md) | How a group is made on the bus, its owner key and recovery key, and where each is kept. |
@@ -83,20 +82,8 @@ implementers, and security reviewers.
 | [Platform parity](parity.md) | Capability matrix by device class (computers, phones, small devices) and real-hardware testing status. |
 | [The app scenario](scenario.md) | What a person sees and does on every screen of every app and the console, as numbered rows the API and the scenario tests follow. |
 | [App specification](apps.md) | Behavior and user interface specification for the phone and desktop apps. |
-| [Roadmap](roadmap.md) | Planned features, agreed designs not yet built, and open research topics. |
+| [What is planned](planned.md) | What the project intends to build next, by kind of device. |
 | [Contributing](../CONTRIBUTING.md) | Repository conventions, build commands, and test suites for every component. |
+| [Releases and their checks](releases.md) | How to check the signatures of a release by hand, and what GitHub checks. |
 | [Your own build and your own keys](own-build.md) | How to replace pinned release keys and update addresses in a custom build, and how to verify reproducible releases. |
 | [The servers' budget](relay-budget.md) | Resource caps, payer levels, XHTTP limits, traffic monitoring, and abuse handling for the open relay and forwarder. |
-
-## For maintainers
-
-Release procedures, hardware testing, and security audits.
-
-| Document | Contents |
-|---|---|
-| [Maintaining](maintainers/README.md) | Repository settings, CI jobs, release signing, notarization, and Homebrew publishing. |
-| [Test bench](maintainers/testbench.md) | Specification for running pre-release tests on physical devices. |
-| [Test bench catalogue](maintainers/testbench-catalogue.md) | One-line summary of every test bench case, how it runs, and what hardware or account it needs. |
-| [Test bench functions](maintainers/testbench-functions.md) | Product functions mapped to the test bench cases that verify them. |
-| [Test bench cases](maintainers/testbench-cases.md) | Step-by-step hardware test bench procedures with pass and fail criteria. |
-| [Security audit](maintainers/security-audit.md) | Plan and scope of the security audit. |

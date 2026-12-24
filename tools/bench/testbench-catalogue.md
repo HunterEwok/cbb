@@ -2,23 +2,22 @@
 # The bench's test catalogue
 
 For the project maintainer and release testers. This reference lists every test case for the
-hardware test bench ([testbench.md](testbench.md)), one row per case, grouped by product area,
+hardware test bench (`tools/bench`), one row per case, grouped by product area,
 along with how it runs and any hardware, account, or dependency it requires. Cases whose required
 hardware, account, or dependency is absent stay in the catalogue and list the requirement in the
 **Needs** column so coverage reports track them as skipped with a reason.
 
 The cases over the internet (forwarder, blind relay, AmneziaWG, VLESS) are those of release 0.6. The
-way over the internet on the bus is not built ([On the bus](../bus.md#not-built)), so no suite runs
+way over the internet on the bus is not built ([On the bus](../../docs/bus.md#not-built)), so no suite runs
 them.
 
 Product functions mapped to these cases live in [testbench-functions.md](testbench-functions.md).
 `go run ./tools/bench coverage` parses both documents and reports how many functions have a case,
 how many cases run automatically, and how many the harness currently executes, by area (section 17).
 
-Step-by-step procedures and common rules `R1`–`R7` (reset, group setup, teardown, copy/paste,
-arrival checks, error verification, and packet capture) live in
-[testbench-cases.md](testbench-cases.md). Where a catalogue case corresponds to an ID in
-`testbench-cases.md`, that ID appears in brackets at the end of the description, such as `[C1]`.
+The rules that every case follows are numbered `R1` to `R7`: reset, group setup, teardown, copy and
+paste, arrival checks, error verification, and packet capture. An ID in brackets at the end of a
+description, such as `[C1]`, names the step-by-step case that the row covers.
 
 ## 0. How the cases run
 
@@ -26,10 +25,10 @@ arrival checks, error verification, and packet capture) live in
 
 | Kind | What | Used for |
 |---|---|---|
-| **real** | Physical and virtual bench devices ([testbench.md](testbench.md), section 3): Linux desktop, Windows PC/VM, Mac, small board, remote server, OpenWrt router, FreeBSD host, forwarder/relay server, phones, watches, and TV | End-to-end user behavior on real systems: live clipboards, desktop sessions, installers, sleep/wake, and apps |
+| **real** | Physical and virtual bench devices, which the inventory names (`inventory.example.toml`): Linux desktop, Windows PC/VM, Mac, small board, remote server, OpenWrt router, FreeBSD host, forwarder/relay server, phones, watches, and TV | End-to-end user behavior on real systems: live clipboards, desktop sessions, installers, sleep/wake, and apps |
 | **fleet** | Containers on `controller`, each a member with its own network namespace and state volume (up to 32 members with `cbb-helper` and 8 without), and FreeBSD and OpenWrt VMs in QEMU | Multi-member topologies, disposable groups, destructive faults (`netem`, port blocks, full disk, killed processes), and side-by-side groups |
 | **time** | Time-scaled test build (`cargo build --release --bin cbb --features benchtime`, never released; identified by `cbb version`) where long intervals run 100,000 times faster by default (`CBB_TEST_SCALE`): certificate lifetimes (~10 minutes) and renewals, 12 h renewal timer (~5 s), 30-day server-credential periods (~30 s), and hub key handovers; `CBB_TEST_CLOCK` (duration or RFC 3339 timestamp) or `CBB_TEST_CLOCK_FILE` shifts one member's wall clock (set `CBB_TEST_SCALE=1` to shift only the clock). Short intervals (pairing windows, invitations, 60 s secrets, media cache, replay caches) keep real durations | Certificate expiry, renewal, credential rotation, and clock-skew rules in minutes |
-| **feed** | Local release feed on `controller` signed with bench test keys in the production format ([protocol.md](../protocol.md), section 16) | Updates, rollbacks, refused downgrades, and tampered or expired manifests without touching production release keys |
+| **feed** | Local release feed on `controller` signed with bench test keys in the production format ([protocol.md](../../docs/protocol.md), section 16) | Updates, rollbacks, refused downgrades, and tampered or expired manifests without touching production release keys |
 | **ui** | UI Automator over `adb` (Android phone, Wear OS, Android TV), XCUITest (iPhone simulator, physical iPhone, Mac app), and headless browser tests for the tray app | App screens, controls, accessibility, localization, and notifications |
 | **helper** | Small bench helpers installed by `tools/bench/setup-*` scripts: Windows clipboard scheduled tasks, clipboard-manager stand-ins, password-manager marks, and key-event readers | Actions that require running inside an interactive desktop session |
 | **person** | Maintainer guided by the test procedure | Physical steps automation cannot perform: boot disk passwords, hardware prompts, physical power cycling, and moving devices |
@@ -59,7 +58,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 - **Needs** is empty when the bench and codebase have everything the case requires; otherwise it
   names the missing account (`Apple account`, `Google account`, `signing`), hardware (`iPhone`,
   `Android phone`, `iPad`, `Apple Watch`, `Wear OS watch`, `Aurora phone`, `TV`, `Apple TV`,
-  `Nano`, `ZX Next`, `smart plug`), or roadmap dependency (`roadmap item 10`).
+  `Nano`, `ZX Next`, `smart plug`), or `not built` for a feature that does not exist yet.
 
 ## 1. Installation, updates and the service's life (I)
 
@@ -70,8 +69,8 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | I3 | `get.sh` and `get.ps1` check the release: a good build installs; a tampered archive, a wrong signature, an expired manifest, an unknown key and a missing openssl are refused with a clear message; `CBB_VERSION` installs that release | feed | |
 | I4 | Uninstall and purge on each system leave nothing: service, agent, units, firewall rules, users and groups, the Apps entry on Windows, the state with `--purge`/`-Purge` and the keys kept without it [L10] | real, fleet | |
 | I5 | Install again over an install: the group, mode, settings, quick actions, remote paste switch and keys stay | real | |
-| I6 | Upgrade between compatible releases one device at a time in a mixed group (D-131; see [compatibility.md](../reference/compatibility.md)): the same group and devices stay intact, copying works between old and new after each step, state and keys survive, and the agent restarts in every running session [L9] | real, fleet | |
-| I7 | Downgrade to a compatible previous release over newer state (D-131): starts in the same group or refuses with a clear message, and no key is lost [P14] | real, fleet | |
+| I6 | Upgrade between compatible releases one device at a time in a mixed group (see [compatibility.md](../../docs/reference/compatibility.md)): the same group and devices stay intact, copying works between old and new after each step, state and keys survive, and the agent restarts in every running session [L9] | real, fleet | |
+| I7 | Downgrade to a compatible previous release over newer state: starts in the same group or refuses with a clear message, and no key is lost [P14] | real, fleet | |
 | I8 | `cbb update -check` and `cbb update` on Linux, macOS and Windows from the feed: renamed into place (the running exe moved aside on Windows), the health check passes, the new version runs | feed, real | |
 | I9 | Updates refused: a tampered file, a bad signature, an expired manifest, an older version (the highest seen is kept), `min_from` not met, a wrong platform; each named in the message | feed | |
 | I10 | A new build that never becomes healthy is rolled back and listed as failed; the next check skips it | feed | |
@@ -91,7 +90,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | I24 | Windows binaries carry a valid Authenticode signature; `cbb update` checks it; SmartScreen lets the installer run | real | signing |
 | I25 | The installers' errors: a failed step names its exit status; `CBB_ERROR_DETAILS=1` shows every command and the full Windows error record | real | |
 | I26 | Incompatible prior-format group migration: a group from an older incompatible record format is left on first start, reported in `cbb status`, local settings stay intact, a new group works, and a peer still on the older format cannot connect | real, fleet | |
-| I27 | Cross-version interoperability between compatible releases (D-131): the previous release's `cbb` and the current build join one group, sync both ways, accept records for newly admitted devices, and honor removals | fleet | |
+| I27 | Cross-version interoperability between compatible releases: the previous release's `cbb` and the current build join one group, sync both ways, accept records for newly admitted devices, and honor removals | fleet | |
 
 ## 2. Groups, pairing and roles (G)
 
@@ -120,13 +119,13 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| G20 | `cbb admin NAME` on the root: refused for a file key (D-151), allowed for a TPM key; the target must be connected; refused for a container and for cbb without its helper (keys in files) [L5] | real, fleet | |
+| G20 | `cbb admin NAME` on the root: refused for a file key, allowed for a TPM key; the target must be connected; refused for a container and for cbb without its helper (keys in files) [L5] | real, fleet | |
 | G21 | An admin computer admits, renews, removes ordinary devices; it cannot make admins or remove the root or another admin [L5] | real, fleet | |
 | G22 | `cbb freeze` from any admin; a frozen admin's records, commands, pastes and connections refused everywhere; `cbb unfreeze` on the root; a mutual freeze keeps both frozen; a frozen admin cannot take over; the root and admin phones cannot be frozen | fleet | |
 | G23 | Remove by name and by device ID: a member, an admin (the devices it admitted stay), a phone (both keys), a watch; the removed device's connections close at once and every member, with and without its helper, and the hub refuse it [L3, L7] | real, fleet | |
 | G25 | A device that was off during a removal gets the record from the first member it meets; a removed device that was off reaches nobody | fleet | |
-| G26 | Move the group with `cbb recovery` when the main device (*root*) is lost (D-117; `cbb takeover` returns an error pointing to `cbb recovery`): the new main device admits devices and promotes admins, and the removed old main device is refused if it returns [L6] | real, fleet | |
-| G27 | Retired takeover commands and conflicting histories: `cbb takeover`, `cbb takeover -delay` and `cbb handover` are refused with a pointer to `cbb recovery` and the main device stays (D-117); conflicting histories signed by a returning key appear in `cbb status` and are voided by the main device (`cbb resolve`, in the Go test `TestRestoredAdminSignsAgain`) | fleet | |
+| G26 | Move the group with `cbb recovery` when the main device (*root*) is lost (`cbb takeover` returns an error pointing to `cbb recovery`): the new main device admits devices and promotes admins, and the removed old main device is refused if it returns [L6] | real, fleet | |
+| G27 | Retired takeover commands and conflicting histories: `cbb takeover`, `cbb takeover -delay` and `cbb handover` are refused with a pointer to `cbb recovery` and the main device stays; conflicting histories signed by a returning key appear in `cbb status` and are voided by the main device (`cbb resolve`, in the Go test `TestRestoredAdminSignsAgain`) | fleet | |
 | G28 | Phone group root change: another phone moves the group to itself using the recovery key (`root` records); no device re-pairs and offline members follow on reconnect | ui, fleet | |
 | G29 | Legacy version-1 group records are refused in Go and in `cbb_core`; unsupported legacy groups require creating a new group [L9] | fleet | |
 | G30 | `cbb rename` on an admin for any device, the root and itself; every device and app shows the new name; 1 and 64 characters taken, 0 and 65 refused, Unicode names | real, fleet | |
@@ -168,7 +167,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | K8 | Keys at rest: TPM keys on Linux (member, admin, the sealed WireGuard key) and Windows; the Mac's signing key through the agent; phones' keys in hardware; the identity file readable only by the service [S16] | real, helper | |
 | K9 | `cbb status` and the devices lists show `file`, `hardware` or `proven (kind)`; who may be root, admin and hub with and without attestation required | fleet, real | |
 | K10 | Evidence: a phone's attestation (Android TEE and StrongBox, App Attest), TPM EK chains checked offline, the Intel and AMD fetch only at level 1; a bad chain refused; the revocation list marks a revoked chain `hardware` with the reason | fleet, ui | |
-| K11 | A root with a file key is warned at `cbb new`; a computer with a file key is never made an admin (D-151); old groups are offered a move to a proven root | fleet | |
+| K11 | A root with a file key is warned at `cbb new`; a computer with a file key is never made an admin; old groups are offered a move to a proven root | fleet | |
 | K13 | The TPM evidence flow: AK made under the EK, credential activation, the result shown by `cbb status`; Windows through the platform crypto provider | real, helper | |
 | K14 | Chains through an admin CA: a device certified by an admin presents the admin CA in TLS; every member, with and without its helper, and both kits accept it, and still accept it once that admin is removed, since the removal keeps the devices it admitted | fleet | |
 
@@ -229,7 +228,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | Y24 | No echo: a written text is not sent back, even 10 s late; Windows clipboard history, a GNOME clipboard manager and KDE's Klipper offering it again make no event [P3] | real, helper | |
 | Y25 | A clipboard manager putting back an old text makes no event; a deliberate `cbb copy` of the same text does | real | |
 | Y26 | Linux's primary selection gets the text; a mouse selection is not sent | real, helper | |
-| Y27 | Auto-paste after a phone's event (Shift+Insert through uinput): only for `phone` events, never for Universal Clipboard, never on the lock screen | real, helper | roadmap item 10 |
+| Y27 | Auto-paste after a phone's event (Shift+Insert through uinput): only for `phone` events, never for Universal Clipboard, never on the lock screen | real, helper | not built |
 
 ### 5.4 Secrets
 
@@ -341,7 +340,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | W13 | The hub down [F6], hung, rebooting: a client says the hub is unreachable and sends nothing elsewhere | real, fleet | |
 | W14 | Several hubs: the root and each admin with a hub; failover within about a minute; back within 5 min; no copy lost [P36] | real, fleet | |
 | W15 | `cbb global move` to an admin computer; refused for a MIPS build (no tunnel) and a container; clients follow without returning to the local network [P37] | real, fleet | |
-| W16 | No phone is a hub (D-134): the records make no phone, watch or leaf one, not even the root's phone or one the hubs record names; the root names no forwarder for a phone, and a phone refuses a hub command | fleet | |
+| W16 | No phone is a hub: the records make no phone, watch or leaf one, not even the root's phone or one the hubs record names; the root names no forwarder for a phone, and a phone refuses a hub command | fleet | |
 | W17 | cbb without its helper as a client: plain WireGuard, then the hub obfuscated and reached with AmneziaWG (VLESS over XHTTP: `TestAloneMemberAwayXHTTP`) | real | |
 | W18 | A client that has not met the hub since its obfuscation changed cannot reach it over the internet until it returns to the local network | fleet | |
 | W19 | Client isolation: from a client's tunnel nothing but the hub's member port answers; the hub opens one port [S3, S4] | real, fleet | |
@@ -485,7 +484,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | E9 | Restarts during everything: members killed at random every 30 s for 10 minutes while copying | fleet | |
 | E10 | Soak for 24 h: a copy every 30 s from a random member, a fault every hour, memory and descriptors sampled every 5 minutes; flat, no restarts [Soak] | real, fleet | |
 | E11 | The service hung [F13]: SIGSTOP; commands answer within seconds; after SIGCONT it catches up | real | |
-| E12 | Small-device budgets: a small device capped as a Raspberry Pi Zero (512 MiB, 0.25 CPU) and as a router (128 MiB, 0.25 CPU) joins a group; idle memory and CPU, 20-copy arrival p95, memory after 200 more copies, and container peak stay within each class's budget ([testbench.md](testbench.md#budgets)); a real Pi Zero and router confirm measurements before a release | fleet, real | |
+| E12 | Small-device budgets: a small device capped as a Raspberry Pi Zero (512 MiB, 0.25 CPU) and as a router (128 MiB, 0.25 CPU) joins a group; idle memory and CPU, 20-copy arrival p95, memory after 200 more copies, and container peak stay within each class's budget (`fleetbudget.go`); a real Pi Zero and router confirm measurements before a release | fleet, real | |
 
 ## 16. What the bench needs
 

@@ -95,7 +95,7 @@ and which other device did it. Who comes last decides, also the device's own per
 ## The hub
 
 Over the internet the devices of a group meet at a [server with mailboxes](mailbox.md). A **hub** is a
-computer, router or board of the group that runs one for it (D-159).
+computer, router or board of the group that runs one for it.
 
 - **Two switches.** Sync over the internet is off on every device until its own user turns it on and
   agrees to reach a server on the internet. The Hub setting of a computer is on from the join. With both

@@ -15,13 +15,13 @@ import (
 	"strings"
 )
 
-// The bench's release feed (docs/maintainers/testbench-catalogue.md, section 0.1,
-// "feed"): releases of the build under test, in the format of the real one
-// (docs/protocol.md, section 16), signed by tools/release-sign with the
-// bench's own throwaway keys in files, never the project's. Each release is
-// a folder of its own with keys.json, stable.json, release.json, the
-// archives and SHA256SUMS side by side, which cbb update and get.sh take
-// with CBB_RELEASE_DIR and CBB_RELEASE_ROOTS.
+// The bench's release feed: releases of the build under test, in the format
+// of the real one (docs/protocol.md, section 16), signed by
+// tools/release-sign with the bench's own throwaway keys in files, never
+// the project's. Each release is a folder of its own with keys.json,
+// stable.json, release.json, the archives and SHA256SUMS side by side,
+// which cbb update and get.sh take with CBB_RELEASE_DIR and
+// CBB_RELEASE_ROOTS.
 
 // feed holds the run's keys and its built programs.
 type feed struct {

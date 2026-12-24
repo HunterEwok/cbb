@@ -3,8 +3,7 @@
 
 For engineers and security reviewers: what Connect Beyond Borders protects, which adversaries it
 models, where its trust boundaries sit, and which defence and source code address each threat.
-Items not yet implemented are marked **open**. For the security audit plan, see
-[Security audit](maintainers/security-audit.md); for the normative wire specification, see
+Items not yet implemented are marked **open**. For the normative wire specification, see
 [Protocol](protocol.md); for vulnerability reporting, see [SECURITY.md](../SECURITY.md).
 
 **On the bus.** The service and the phones run on the [Ciphered Private Bus](bus.md), which proves
@@ -46,8 +45,7 @@ operating system's local clipboard (readable by any process running under the si
 1. **The device.** On computers, the service runs under its own unprivileged account; the admin
    socket admits only root or Windows administrators, and the control socket admits only root and
    the `cbb` group (`_cbb` on macOS). On phones, authority keys stay in hardware behind biometrics
-   or passcode. On Aurora OS 5, the root or admin key sits in OP-TEE behind the app's own PIN
-   (D-94); because Aurora OS provides no trusted input path, the PIN passes through app memory to
+   or passcode. On Aurora OS 5, the root or admin key sits in OP-TEE behind the app's own PIN; because Aurora OS provides no trusted input path, the PIN passes through app memory to
    OP-TEE, and the app wipes its own bytes of it at once and clears the dialog's fields (copies
    Qt Quick keeps of a field's text are out of its reach), stopping anyone holding an unlocked
    phone (compromised code inside the app or root is out of scope).
@@ -55,7 +53,7 @@ operating system's local clipboard (readable by any process running under the si
    each end proves first that it knows the secret of the group, and the bus then proves the device ([On the bus](bus.md#over-the-local-network)). The port accepts only
    private, unique-local, and link-local addresses (and on routers, only home-zone interfaces).
 3. **Intermediary members.** The copying device seals each copy end to end for reading devices only
-   and signs it with its member key (D-84). Intermediaries—including hubs—cannot read, alter, or
+   and signs it with its member key. Intermediaries—including hubs—cannot read, alter, or
    forge copies.
 4. **The internet.** Over the internet, members reach a hub through the group's WireGuard tunnel, with
    member mutual TLS inside it. Forwarders and blind relays sit on this boundary and hold no group
@@ -80,14 +78,14 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 | 6 | Internet | I, T | Path observer reads or alters internet traffic | Mutual TLS inside WireGuard with a per-client preshared key derived from an `X25519MLKEM768` TLS exporter; 16 KiB padded chunk frames and 64 KiB padded blob segments; **open**: padding text frames and cover traffic | `member/src/tunnel.rs`, `member/src/hub.rs`, `internal/tunnel` |
 | 7 | Internet | S, D | Unsolicited packets to a hub's UDP port | WireGuard drops packets lacking a peer key from an authenticated hello or an active invitation's guest key | `member/src/hub.rs`, `internal/tunnel` |
 | 8 | Internet | I | Censor detects and blocks the tunnel | AmneziaWG header obfuscation and VLESS over XHTTP behind the forwarder's HTTPS web server | `member/src/awg.rs`, `member/src/vless.rs`, `internal/tunnel`, `internal/vless` |
-| 9 | Internet | I | Forwarder or relay learns device identities | Short-lived server credentials per 35-day period replace group records: no device ID, name, OS, or role is exposed (D-67, D-75, D-106); a hub sends only its hubs' credential to the forwarder, which routes by `mac1` and stores no group files | `internal/forward`, `internal/blind`, `member/src/relayd`, `core/src/blind/credential.rs` |
+| 9 | Internet | I | Forwarder or relay learns device identities | Short-lived server credentials per 35-day period replace group records: no device ID, name, OS, or role is exposed; a hub sends only its hubs' credential to the forwarder, which routes by `mac1` and stores no group files | `internal/forward`, `internal/blind`, `member/src/relayd`, `core/src/blind/credential.rs` |
 | 10 | Internet | I | Blind relay observes communication timing and addresses | **Accepted and disclosed**: the relay sees online pseudonyms, addresses, timing, and volume; `cbb global relay` and the apps warn and require explicit consent before enabling | `member/src/global_cli.rs` |
 | 11 | Internet | D | One group or few hosts exhaust a shared server | Multi-level payer caps per address, network, wide network, and IPv6 provider ([The servers' budget](relay-budget.md), [shares](mailbox.md#shares-of-a-source)) | `mailbox/src/gate.rs`, `mailbox/src/budget.rs`, `mailbox/src/limits.rs` |
 | 12 | Device | I | Thief copies keys from disk | Hardware key storage where available (phones, Linux and Windows TPM 2.0, Mac Secure Enclave); service-only file permissions otherwise | `member/src/tpm.rs` ([what it protects from](tpm.md#what-it-protects-from)), `member/src/sekey.rs`, `internal/tpmkey`, `internal/sekey`, `internal/group/keys.go` |
 | 13 | Device | E | Thief uses a phone's root or admin key | Hardware enforces user verification (face, fingerprint, passcode, or OP-TEE PIN) per signature; Android binds verification via `CryptoObject` | Phone kits (`SecKeySigner`, Android Keystore `Keys`/`Authenticator`, OP-TEE, HUKS) |
 | 14 | Group | S | Removed device continues participating | Signed revocation record propagates to all members, which refuse its key; hubs drop its tunnel key and senders stop sealing copies to its keys | `core/src/records` |
 | 15 | Group | E | Stolen admin computer signs malicious records | Any admin can freeze it (all later signatures are ignored); only the main device or an admin phone can remove an admin; file-backed admins require explicit key-level consent | `core/src/records`, `member/src/devices_cli.rs` |
-| 16 | Group | E | Main device (*root*) is lost | The offline hybrid recovery key (ECDSA P-256 + SLH-DSA-SHA2-128s) moves the group to another member (rule 33, D-117, D-125) while keeping remaining devices | `core/src/records` (`eval.rs`, `pq.rs`), `cbb recovery` |
+| 16 | Group | E | Main device (*root*) is lost | The offline hybrid recovery key (ECDSA P-256 + SLH-DSA-SHA2-128s) moves the group to another member (rule 33) while keeping remaining devices | `core/src/records` (`eval.rs`, `pq.rs`), `cbb recovery` |
 | 17 | Group | T | Malicious peer pushes group logical clocks far ahead | Timestamps more than 7 days ahead of local time are rejected | `core/src/hlc.rs` |
 | 18 | Group | T, R | Replayed or forged command (paste, action, mode) | The bus proves the sender; a paste or an action needs a ticket of the target, good once and for 30 s, and is logged by sender on the target device | `core/src/bus/command.rs`, `member/src/remotepaste.rs`, `member/src/actions.rs` |
 | 19 | Device control | E | A device types into or restarts another one without user consent | Every remote paste target and quick action is off by default until enabled locally by that device's user; Enter, console, and reboot require separate consent; any device can disable it on all others; blocked on lock and login screens | `member/src/remotepaste.rs`, `member/src/actions.rs`, `internal/lockcheck` |
@@ -97,9 +95,9 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 | 23 | Device | E | Network parser bug compromises the host | Memory-safe languages (Rust and Go); unprivileged service inside a systemd sandbox (`NoNewPrivileges`, `ProtectSystem=strict`, no capabilities, restricted address families and syscalls) | `packaging/linux/cbb.service` |
 | 24 | Device | I | Secret persists past its lifetime | Secrets stay in memory only (never written to disk), skip formatted content, and expire after the group's secret lifetime (60 s default) | `member/src/board.rs` |
 | 25 | Device | E | Received file executed as a program | Received files have non-executable permissions, receive macOS quarantine attributes and Windows Mark of the Web, and have path names sanitized | `internal/mediafile`, `member/src/files.rs` (`mark_download`), Mac app `PasteTarget` |
-| 26 | Release | T | Tampered release binary reaches users | CI builds with pinned actions, `SHA256SUMS`, and build provenance; offline hybrid signing (ECDSA P-256 + SLH-DSA-SHA2-128s) outside CI with root keys on two YubiKeys (slot 82), release keys on YubiKeys (slot 83) or Mac Secure Enclave, and a channel key on `cbb.tools` renewing only `stable.json` (D-69); installers and updaters verify against pinned roots | `.github/workflows/release.yml`, `internal/release`, `core/src/release.rs`, `packaging/get.sh`, `tools/release-sign` |
+| 26 | Release | T | Tampered release binary reaches users | CI builds with pinned actions, `SHA256SUMS`, and build provenance; offline hybrid signing (ECDSA P-256 + SLH-DSA-SHA2-128s) outside CI with root keys on two YubiKeys (slot 82), release keys on YubiKeys (slot 83) or Mac Secure Enclave, and a channel key on `cbb.tools` renewing only `stable.json`; installers and updaters verify against pinned roots | `.github/workflows/release.yml`, `internal/release`, `core/src/release.rs`, `packaging/get.sh`, `tools/release-sign` |
 | 27 | Release | T | Vulnerable or unauthorized dependency | Minimal dependencies; `govulncheck`, OSV-Scanner (Rust, Android, tray app), and `cargo-deny` (licenses and sources) run in CI | `.github/workflows/ci.yml` |
-| 28 | Intermediaries | I, T, S | Hub or relaying member reads, modifies, or forges a copy | Each copy is sealed to reading devices (X-Wing HPKE per reader + ChaCha20-Poly1305 for payload and 64 KiB blob segments) and signed by the origin's member key; relaying members verify origin and signature and reject plaintext copies; forwarding-only hubs receive no key wraps (D-84) | `core/src/copies`, `core/src/seal.rs`, `internal/clip` |
+| 28 | Intermediaries | I, T, S | Hub or relaying member reads, modifies, or forges a copy | Each copy is sealed to reading devices (X-Wing HPKE per reader + ChaCha20-Poly1305 for payload and 64 KiB blob segments) and signed by the origin's member key; relaying members verify origin and signature and reject plaintext copies; forwarding-only hubs receive no key wraps | `core/src/copies`, `core/src/seal.rs`, `internal/clip` |
 | 29 | Intermediaries | I | Relaying member infers copy contents | Kind, text, file names, and file count travel inside the seal; sizes appear only in rounded steps (attachments in 64 KiB steps); **accepted**: sender, timestamp, and recipient set remain visible for routing | `core/src/copies` |
 | 30 | Release | T | Network attacker tampers with ZX Spectrum Next files fetched over HTTP | Each `CBB` binary verifies the SHA-256 of the overlay, driver, and Pi `cbb` it installs; `.cbb update` accepts a newer `CBB` only from signed `zxnext.json` verified by the Pi's `cbb` against pinned release roots and rejects downgrades; **accepted**: the initial `.http` bootstrap trusts the network (see Residual risks) | `apps/zxnext/src/cbb.c`, `member/src/next.rs`, `internal/release/zxnext.go` |
 | 31 | Internet | I | Push platform (APNs, FCM, UnifiedPush, Push Kit) or `cbb-push` reads wake-up content | Each notification body is sealed under the phone's group push key at a fixed padded size; notification text comes from local app translations; **accepted**: push platforms and `cbb-push` observe notification timing (see Residual risks) | `core/src/push.rs`, `member/src/pushd` |
@@ -145,7 +143,7 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 - **Small devices and removed admins**: An unguarded small device (a leaf) that holds no grant
   yet takes its first grant under a root from any admin whose `device` record that root signed
   with `admit`. It holds no removals, so it cannot know the admin was removed, and after a change
-  of root it starts again without a grant (D-136). Guarded leaves take only the root's grants.
+  of root it starts again without a grant. Guarded leaves take only the root's grants.
   Pair small devices from the root and remove a lost admin at once; 0.7 has a guarded small
   device take an admin's grant only with a witness's signature on its count.
 - **A faulty root**: Members trust the root's checkpoints, which say what stays in the group; a

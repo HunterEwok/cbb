@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 87896ed4bc82 -->
+<!-- source: 5656151d2c93 -->
 # प्रयोगशाला
 
 उन लोगों के लिए जो रोज़मर्रा के क्लिपबोर्ड सिंक से आगे Connect Beyond Borders की प्रयोगात्मक सुविधाओं के बारे में जानने के इच्छुक हैं।
@@ -12,7 +12,7 @@ Connect Beyond Borders एक मुख्य वादे पर केंद�
 |---|---|---|
 | **ब्लूटूथ और USB कीबोर्ड** | Android, Aurora OS या HarmonyOS फ़ोन, Linux कंप्यूटर, या Arduino Nano ESP32 ऐसे टीवी, टैबलेट, गेम कंसोल या कंप्यूटर में टेक्स्ट टाइप करता है जिस पर Connect Beyond Borders नहीं चलता | [कीबोर्ड और टीवी](keyboards-and-tvs.md) |
 | **टीवी रिमोट** | लोकल नेटवर्क का एक कंप्यूटर लोकल नेटवर्क पर Android TV, Google TV, Apple TV या Roku में उसके रिमोट के रूप में सीधे टाइप करता है | [कीबोर्ड और टीवी](keyboards-and-tvs.md#a-computer-as-the-tvs-remote) |
-| **Arduino Nano ESP32** | कम कीमत वाला माइक्रोकंट्रोलर फ़र्मवेयर जो Wi-Fi, TLS 1.3 प्रोटोकॉल स्व-परीक्षण, और USB तथा Bluetooth LE कीबोर्ड चलाता है (समूह से जुड़ना और क्लिपबोर्ड सिंक [रोडमैप](../roadmap.md) पर हैं) | [ESP32 फ़र्मवेयर](../../esp32/README.md) |
+| **Arduino Nano ESP32** | कम कीमत वाला माइक्रोकंट्रोलर फ़र्मवेयर जो Wi-Fi, TLS 1.3 प्रोटोकॉल स्व-परीक्षण, और USB तथा Bluetooth LE कीबोर्ड चलाता है (समूह से जुड़ना और क्लिपबोर्ड सिंक की [योजना](../planned.md) है) | [ESP32 फ़र्मवेयर](../../esp32/README.md) |
 | **ZX Spectrum Next** | Accelerated Next के भीतर मौजूद Raspberry Pi के ज़रिए टेक्स्ट और सीक्रेट कॉपी करता है, टेक्स्ट पेस्ट करता है, Layer 2 पर समूह की तस्वीरें दिखाता है, और रिमोट पेस्ट प्राप्त करता है | [Next के लिए `.cbb`](../../apps/zxnext/README.md) |
 
 ## प्रयोगशाला की सुविधाएँ कहाँ मिलेंगी

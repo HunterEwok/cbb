@@ -7,7 +7,7 @@ All notable changes to cbb are documented in this file. The format follows
 ## [Unreleased]
 
 ### Added
-- The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md), D-160): the
+- The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md)): the
   core's module `bus` exchanges texts between the devices of a ready group, and the engine of the
   phones and of the computers' service runs on it. What CBB cannot do yet, renaming a device among
   it, answers "CBB cannot do this yet." and says why. A group may have
@@ -45,7 +45,7 @@ All notable changes to cbb are documented in this file. The format follows
   and a removed device recognizes nobody after a day. TLS between two devices uses X25519MLKEM768
   alone.
 - On a network where a computer never met its group it looks for the other devices and connects to
-  them, for example to a phone with the app on the screen, with nothing to press (D-63). It opens no
+  them, for example to a phone with the app on the screen, with nothing to press. It opens no
   port and announces nothing there, so two such computers do not meet until `cbb network`.
 - A device that was away for so long that it cannot follow the group any more says so, and what to do:
   leave the group there, and add the device again.
@@ -71,7 +71,7 @@ All notable changes to cbb are documented in this file. The format follows
 - The main device closes the group (`cbb leave -close` and **Close the group** in the apps;
   [docs/bus-group.md](docs/bus-group.md), "Closing the group"), after a question that names the other
   devices. Each of them erases the group when it hears of it. The main device stays in the closed group to
-  tell those that were off, until its person leaves it there (D-163).
+  tell those that were off, until its person leaves it there.
 - A main device whose key for closing the group is gone for good, for example because its phone's screen
   lock was removed, leaves the group to the others (`cbb leave -without-closing` and a second question in
   the apps; [docs/bus-group.md](docs/bus-group.md), "When the key for closing is gone"). The question says
@@ -159,19 +159,19 @@ All notable changes to cbb are documented in this file. The format follows
   server (maintaining, "Backups").
 - **Sync without iPhone** on the Apple Watch, off by default: while its iPhone is out of reach the
   watch runs the engine itself on its own Wi-Fi or cellular network, its XHTTP through URLSession,
-  and goes back through the iPhone once it is in reach (D-146).
+  and goes back through the iPhone once it is in reach.
 - An Apple Watch makes a member key of its own in its Secure Enclave when its iPhone adds it, for
-  its own network, and the group knows the watch by it (`DevicesAddWatch.member`, D-146).
+  its own network, and the group knows the watch by it (`DevicesAddWatch.member`).
 - Online means one thing on every device: reached now, through the group or over a link of
   the app's own that wakes the other app, never only by a push. The app API's `host.near` names
   such devices and `Device.near` marks them; an iPhone and its Apple Watch show each other online
   while WatchConnectivity reaches them.
 - A watch's remote invitation carries the hub's way through its forwarder over VLESS, beside the
   guest path, and a device whose app carries VLESS and no other way to the internet joins by it;
-  an admin's invitation through a hub gets the way in the hub's answer (D-146).
+  an admin's invitation through a hub gets the way in the hub's answer.
 - The member's way over VLESS can go through the app's own web instead of its TLS
   (`cbb_member_set_web`), for an Apple Watch, whose apps reach the internet only through
-  URLSession: the same XHTTP requests, the site found by its name on the offer's port (D-146).
+  URLSession: the same XHTTP requests, the site found by its name on the offer's port.
 - cbb.tools is watched from inside by Monit (`site/deploy/monit-cbb.conf`): load, memory, disk,
   failed or stopped services and timers, old status files, bursts of traffic, certificates and
   ports. Its alerts, and those of the `monitor` workflow, go to the maintainer's Telegram chat in
@@ -275,6 +275,11 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- The documentation keeps what its readers use: the register of decisions, the maintainers' pages and
+  the roadmap are gone. [What is planned](docs/planned.md) says what comes next,
+  [Releases and their checks](docs/releases.md) how to check a release, and
+  [Settings files](docs/reference/config.md) leaves out what only the project's own servers and stores
+  read. `tools/repocheck` fails on a decision cited by its number.
 - Joining a group asks nothing about becoming an admin, and no face or finger for it.
 - On Aurora OS 5 the admin PIN is asked on the main device only. Seven wrong PINs lock it for good: the
   phone cannot change the group any more, and can be a main device again only after CBB is reinstalled.
@@ -300,7 +305,7 @@ All notable changes to cbb are documented in this file. The format follows
   online and dim while it is not. The symbols of its role stand beside the system's name. VoiceOver on
   the Mac says whether the device is online.
 - The first start of the phones' apps erases a group of CBB 0.6 without reading it, the keys of that
-  group too; the settings stay (D-161). The groups are made anew.
+  group too; the settings stay. The groups are made anew.
 - The apps, `cbb`, the installers, the website and the docs no longer call the network where the
   devices meet "home": they say the local network and the internet. **This is my home network**
   is **Trust this network**, and a device that has not yet met the hub is asked to connect once to
@@ -380,45 +385,41 @@ All notable changes to cbb are documented in this file. The format follows
 - A hub serves plain WireGuard unless its user turns AmneziaWG or VLESS on (`cbb global hub
   -obfuscate`, `-vless`, or **Strict networks** in the Mac and tray apps), and making it a hub
   again, from a phone or another computer too, keeps what was chosen: before, every hub request
-  without the off switches turned both back on (D-149).
+  without the off switches turned both back on.
 - Every device makes its tunnel keys as it starts and learns its hubs at home with **Everywhere**
   off too, and turning **Everywhere** off (`cbb global off`) keeps the keys and the hubs' offers:
   the device reaches its hub at once when it is turned on, even a computer made a hub meanwhile;
-  it only goes through no hub while off (D-150).
+  it only goes through no hub while off.
 - The group no longer picks a level for its admins' keys: every device keeps its keys in the best
   store it has, a device whose keys are in a file is never made an admin (it can still be a hub),
   and one switch remains, **Require attestation** in the apps (`cbb keys proven|hardware`).
   `cbb admin -allow-file-key`, `cbb keys files`, **Admin keys** and the warning about admins below
   the level are gone, and a group made on a computer without a TPM or Secure Enclave no longer
-  starts at `files`; a record that says `files` reads as hardware (D-151).
+  starts at `files`; a record that says `files` reads as hardware.
 - Turning **Everywhere** (`cbb global off`) off keeps the tunnel keys and the hubs' offers: the
   device goes on learning its hubs at home and reaches them at once when it is turned on again,
-  even a computer made a hub meanwhile; it only goes through no hub while off (D-150).
+  even a computer made a hub meanwhile; it only goes through no hub while off.
 
 - The project no longer says "away from home": the apps, cbb, the website, the store texts and the
   guides say the home network and the internet in every language, and the switch is
   **Everywhere** on every platform. The guide's page is now
   [Over the internet](docs/guide/over-the-internet.md). `tools/repocheck` fails on the old words
   in any of the eight languages outside the history, and Vale's rule for them is an error.
-- The decisions are one page each in `docs/decisions/`, with the register in its README: a new
-  decision says why and links to the text it shaped, and `repocheck` checks each page against
-  its row. The maintainer's guide is one page per procedure in `docs/maintainers/`, from its
-  README.
 - Every part's coverage floor in CI is 90% of its lines now (`tools/coverage/floor.json`):
   each part reached the target, and a part that falls back fails CI.
 - The guide for a lost or stolen device says that any admin removes, freezes and unfreezes another
-  admin, and that a freeze, unlike a removal, can be undone (D-148).
+  admin, and that a freeze, unlike a removal, can be undone.
 - Invitations and pairing windows no longer name a kind of device: every device joins as a plain
   member, and the main device makes it an admin later. **Admit it as an
   admin** in the apps, `cbb pair -admin` and `cbb invite -phone` are gone; `cbb invite` writes
   the file and prints the QR code for any device. Every admin can now do the same, whatever keeps
   its key: admit, remove and freeze devices and other admins, unfreeze and choose hubs; a watch
   gets the rights of any device. The `admin` capability is gone, and `hub` says that the build
-  runs as an always-on service (D-148).
+  runs as an always-on service.
 - GotaTun, the WireGuard of `cbb` and the phones' core, now comes from a branch of a fork,
   pinned to its commit: 0.10.3 with two changes that let it build for watchOS (its clock, and
   `constant_time_eq` 0.6.2 for the 32-bit pointer watches), the first step of an Apple Watch's
-  own network (D-146). The clock change is sent to GotaTun; the fork goes once a release
+  own network. The clock change is sent to GotaTun; the fork goes once a release
   carries both.
 - The tunnel's amneziawg-go is AmneziaWG 3.1 (v3.1.20261116, was a commit of July), with
   upstream's fixes since; its timer fix replaces ours, and the listen port without IPv6 stays
@@ -539,7 +540,7 @@ All notable changes to cbb are documented in this file. The format follows
 - Push on the phones is off until the person turns on **Notify me when the app is closed**,
   whose note now says what the push services learn.
 - One confirmation lasts 30 seconds on the phones too: one Face ID on the iPhone, the
-  Keystore window of a new Android key, and the Aurora admin PIN's login (D-137).
+  Keystore window of a new Android key, and the Aurora admin PIN's login.
 - On Windows the service opens the process at the other end of a control connection when it
   accepts it and holds it while the connection lives, and trusts it only while it runs.
 - On a Mac the service's own copy of `cbb` sits in `/Library/Application Support/cbb-bin`;
@@ -759,7 +760,7 @@ All notable changes to cbb are documented in this file. The format follows
   Home shows the forwarder and the relay with where each stands.
 - The device lists show a hub as the hub itself last said, with **Everywhere** on or off, so a
   phone no longer offers only "Stop being a hub" for a computer that stopped, nor misses an admin
-  computer that became one; a device that hears a hub stop forgets its offer (D-150).
+  computer that became one; a device that hears a hub stop forgets its offer.
 - The iPhone, iPad, Mac, Windows and Android reach a hub over VLESS again: the way over VLESS
   looked only for Linux's CA files, which the phones and Windows do not have, and its failure
   stopped the tunnel's tries over UDP as well. It now checks the site's certificate with the
@@ -802,7 +803,7 @@ All notable changes to cbb are documented in this file. The format follows
   it fits; an empty group is a legal end; a restart under a root that wrote wrong checkpoints
   may differ in records that count for nothing; and a checkpoint is handed on only once stored.
 - Any admin, not only the main device, is offered Remove on another admin and Unfreeze on a frozen
-  one, and any admin, a phone included, may be frozen, in every app (D-148); the Android, HarmonyOS,
+  one, and any admin, a phone included, may be frozen, in every app; the Android, HarmonyOS,
   Aurora and tray apps show these actions from the device list as the Apple apps do, and the freeze
   texts say that an admin unfreezes.
 - Windows: a read on the control socket could miss the close of the other end and wait for
@@ -1240,8 +1241,7 @@ with 0.5 is set up again once. The details follow.
 - The apps' words follow a termbase, `apps/l10n/terms.json`, and `go run ./tools/strings -lint`
   checks them in CI: a translation names each concept the English names by the termbase's word,
   Vale's rules (the termbase's banned words, one-character ellipses, the language's quotes) pass
-  on every language, and one English text has one translation (D-133;
-  [apps](docs/apps.md), "Words in the apps").
+  on every language, and one English text has one translation ([apps](docs/apps.md), "Words in the apps").
 - The Mac App Store build and offering the iPhone app in France are planned for 0.7 (roadmap 43).
 - CodeQL's Kotlin analysis keeps Gradle and its dependencies in the Actions cache, as the Android
   jobs do, so Maven Central's limit (status 429) no longer stops it.
@@ -1255,7 +1255,7 @@ with 0.5 is set up again once. The details follow.
 - ffi's group of 0.6 names its key level and how long a copy and a secret live (`key_level`,
   `ttl_ms`, `secret_ttl_ms`), and the manage action `ttl` sets them from a phone. All four
   phone apps show both to admins in Settings, "Copy lifetime" and "Secret lifetime", and Home's
-  last received line goes when the copy's own lifetime runs out (D-129).
+  last received line goes when the copy's own lifetime runs out.
 - The root's "Make it an admin" shows in all four phone apps for a device that offered the
   phone an admin key when it paired (the group view's `offers_admin`), and a secret leaves the
   phone's clipboard when the lifetime its sender stamped runs out.
@@ -1270,7 +1270,7 @@ with 0.5 is set up again once. The details follow.
   (the manage actions `change_preview` and `change_root`, as `cbb recovery` on a computer);
   the root phone seals the sheet's secret onto a YubiKey through the core (`cbb_piv`'s
   `seal` and `open`, each naming the group). Restoring a group on a new phone that is in no group yet
-  comes with 0.7 (D-125). Every phone app has the screen ("Move the group to this phone"):
+  comes with 0.7. Every phone app has the screen ("Move the group to this phone"):
   the iPhone, Android and HarmonyOS apps take the sheet or a YubiKey over NFC and seal the
   sheet onto a YubiKey; the
   Aurora app takes the sheet or a YubiKey on USB-C. The iPhone and Android kits' own PIV code and their restore
@@ -1301,7 +1301,7 @@ with 0.5 is set up again once. The details follow.
   TPM's, so a root records an Android phone's keys as proven again
   (`TestFFIPhoneOwnEvidence`).
 - In a group of 0.6 the root phone can add a watch with the key the watch made and a member
-  key nobody keeps (the manage action `add_watch`, D-124); the watch shows the group but
+  key nobody keeps (the manage action `add_watch`); the watch shows the group but
   signs nothing from the wrist, and the Apple Watch, Wear OS and HarmonyOS apps say that its
   emergency actions come with 0.7 instead of offering them.
 - A phone that is the root of a group of 0.6 checks the Android phones' attestations in the
@@ -1402,7 +1402,7 @@ with 0.5 is set up again once. The details follow.
   group's records is gone, with the records it kept in memory; `TestRegistrationKeepsNoRecords`
   and the tests of the credentials take the place of their tests. It reads the format with a
   package of its own, `internal/blind` (the CBOR profile, frames, ES256 envelopes and server
-  credentials), held to the Rust core by `testdata/format` (D-106); the nightly run fuzzes it
+  credentials), held to the Rust core by `testdata/format`; the nightly run fuzzes it
   (`FuzzCredential`) and the registration (`FuzzRegister`). A hub refuses a `forward/seen` not
   in the address's one written form.
 - The list of refused groups (`refused-groups` of `cbb forward` and `cbb relay`) names a
@@ -1410,7 +1410,7 @@ with 0.5 is set up again once. The details follow.
 - Draft format: field 15 of a `settings` record, the group's servers, is now at most 16
   `[kind, endpoint, pin]` (the pin of the server's TLS key in place of the key), each kind and
   endpoint once; a kind not known is kept and passed over. The user's own relay becomes this
-  group setting, which the root signs (D-121). The core, gen.py's vectors (with refusals of a
+  group setting, which the root signs. The core, gen.py's vectors (with refusals of a
   server twice, a key in place of a pin, a short pin, kind 0 and an empty endpoint) and the Go
   check agree; FROZEN (draft) is written again.
 - In a group of 0.6, `cbb global relay` on the root signs the group's relay in its settings,
@@ -1540,7 +1540,7 @@ with 0.5 is set up again once. The details follow.
 - `cbb admin` makes a computer an admin on the records of 0.6 with the admin key it offered,
   with its proof over the pairing session, when it paired with the root, which keeps the key
   by device (`offered.json`); the computer need not be connected, and one that another admin
-  admitted is told to pair with the root first (docs/decisions.md, D-118). A group whose root
+  admitted is told to pair with the root first. A group whose root
   keeps its key in a file starts at the key level `files`; a member with the cap `hub` may be
   one of the main hubs: the root gives it the right when it admits it, or when it names it a
   hub after an admin admitted it. On a group of 0.6 a frozen admin computer is
@@ -1612,7 +1612,7 @@ with 0.5 is set up again once. The details follow.
   PIN. cbb never overwrites anything on the card: a slot that holds a key or a certificate is
   never touched, and every retired slot in use stops it before the first write. The card's
   management key is used as the card keeps it and never changed: a PIN-protected one quietly,
-  the factory one as it is, any other typed (D-127). An empty slot's answer 6A88, which
+  the factory one as it is, any other typed. An empty slot's answer 6A88, which
   YubiKey firmware gives, reads as empty. `cbb recovery -yubikey` on a group of 0.6 opens it
   after the PIN and a touch, on the one card with cbb's recovery key (another card is never
   asked for the PIN), checks it against the group's recovery key and changes the root with
@@ -1653,8 +1653,7 @@ with 0.5 is set up again once. The details follow.
   half's algorithm (`alg`); unknown algorithms are passed over, so later versions can add
   one. Each key's post-quantum half sits beside its P-256 half, sealed with the maintainer's passphrase and then encrypted with `age` to the
   same YubiKey or Secure Enclave, or as an encrypted credential on cbb.tools
-  (`release-sign pq-new`, and `pq-check` to prove a pair; docs/maintainers/maintaining.md, "Two
-  signatures"). A release cannot be made while a pinned root lacks a half: `release-sign
+  (`release-sign pq-new`, and `pq-check` to prove a pair). A release cannot be made while a pinned root lacks a half: `release-sign
   publish` refuses and the release workflow checks the roots before it builds anything. The phone kits check
   release files through the Rust core (`release_check`, `release_check_status`,
   `release_check_entries`, and `release_named` for the version a channel file names), which
@@ -2312,7 +2311,7 @@ with 0.5 is set up again once. The details follow.
   minute by default, from 5 seconds to a minute (`cbb ttl`, Settings on the phones;
   docs/protocol.md, section 10, "The copies setting"); `cbb ttl` without a value shows them.
   Every device stamps the lifetime on each copy it makes, as the copy's own `ttl` in
-  milliseconds, so the whole group keeps the same, and past it a copy is gone (D-129).
+  milliseconds, so the whole group keeps the same, and past it a copy is gone.
 - The first build of the app for Aurora OS 5 (`apps/silica`, armv7hl and aarch64): it shows
   the Rust core it links and keeps the phone's P-256 key in its own OP-TEE token, initialized
   once through Aurora's QCA keystore and used through PKCS#11 after that. It joins a group
@@ -2322,7 +2321,7 @@ with 0.5 is set up again once. The details follow.
   leaves it when its time is up) and sends what the user copied when the app comes to the
   front or from the pull-down menu, since Aurora lets no app read the clipboard in the
   background. The main page shows the members connected and the last copy; "Leave the group"
-  deletes the membership and the phone's keys (D-83), so the phone joins again as a new
+  deletes the membership and the phone's keys, so the phone joins again as a new
   device with a new key, and removing its old record does not take the new one along.
 - The same app as packages for Aurora OS 4 (armv7hl) and Sailfish OS (`harbour-cbb`,
   armv7hl and aarch64, not yet tested on a phone), which keep the phone's key in a file
@@ -2354,7 +2353,7 @@ with 0.5 is set up again once. The details follow.
   app's key, as a phone: it dials the members it finds and syncs with them; a test joins it to
   a computer's group and syncs both ways. The lite member's program is now a library with a
   main.
-- End-to-end encryption of every copy (D-84): the device that copies seals each copy, its
+- End-to-end encryption of every copy: the device that copies seals each copy, its
   text, images and files, with a key of its own, wraps that key for every device of the group
   that reads copies (X-Wing: X25519 with ML-KEM-768) and signs the copy with its member key.
   Every device checks the signature, so no device in between can read, change or forge a copy:
@@ -2385,7 +2384,7 @@ with 0.5 is set up again once. The details follow.
   An update or a reinstall that keeps the group skips it, `--no-pair` (or `CBB_PAIR=no`)
   skips it for a scripted install, and Ctrl+C stops only the pairing. The Nano ESP32 starts
   pairing by itself, once each boot, when its Wi-Fi is up and it is in no group.
-- Leaving the group (D-83): `sudo cbb leave` on a computer or a lite member deletes the
+- Leaving the group: `sudo cbb leave` on a computer or a lite member deletes the
   device's keys and the group's files, keeps CBB and its settings, turns remote paste and the
   quick actions off, and lets it join this group or another one with `cbb pair`; before, the
   only way was to uninstall with `--purge` and install again. The group's root leaves only
@@ -2410,7 +2409,7 @@ with 0.5 is set up again once. The details follow.
   `cbb update` fetches it, the members pass it to each other, and `cbb global entries export`
   and `import` carry it as a string or QR code; every device checks the signature, wherever
   it came from. `release-sign entries` signs it, and `extend`, `take`, `due` and `mirror`
-  keep it (docs/maintainers/maintaining.md, "Signed releases"). The iPhone and Android take the list
+  keep it. The iPhone and Android take the list
   from the computers of their group and keep it, and a phone that is the hub registers with
   the project's forwarder over VLESS through the ways it names, then through the built-in
   ones. The lite member takes the list and passes it on. A hub of the project's forwarder
@@ -2430,13 +2429,13 @@ with 0.5 is set up again once. The details follow.
   keys are taken from the newest `keys.json` with the entry points as well.
 - The `monitor` workflow watches `cbb.tools` from outside every six hours: the websites and
   their certificates, the forwarder's and the relay's ports, and the expiry of the signed files devices fetch
-  (`go run ./tools/monitor`; docs/maintainers/maintaining.md, "Watching cbb.tools").
+  (`go run ./tools/monitor`).
 - The mirror of the releases at `dl.cbb.tools`, which `cbb update`, the installers, the
   Android app and the lite member fall back to when GitHub does not answer: `release-sign
   mirror` on cbb.tools takes every hour the newest `keys.json` and `stable.json` that check
   out, the release they name and the `min_from` of each, checks every file as a device does
   before it serves it, and unpacks the ZX Spectrum Next's files of the newest checked
-  release for `.cbb install` (docs/maintainers/maintaining.md, "The mirror").
+  release for `.cbb install`.
 - cbb for macOS is signed with the project's Developer ID and notarized by Apple, so that
   Gatekeeper opens it without a warning; it runs under the hardened runtime, and CI checks
   that every build still loads the Rust core there.
@@ -2549,7 +2548,7 @@ with 0.5 is set up again once. The details follow.
   out of sight, and `.cbb uninstall` tells how to erase `/cbb/CBB`, which NextZXOS keeps
   while it runs.
   `.cbb net off` restarts the ESP, so that NextZXOS's
-  `.http` finds it as it expects. Remote paste on the Next is on after `.cbb install`, Enter too (D-81), and the
+  `.http` finds it as it expects. Remote paste on the Next is on after `.cbb install`, Enter too, and the
   install says so; `.cbb paste-receive on [-enter] | off` changes it, and `.cbb net on`
   hands it to the service on the Pi (`cbb next link -paste`). `make test` runs the real `CBB` on a
   played Next (`apps/zxnext/drvtest`: the Z80N, NextZXOS's calls, the ROM, the ESP with
@@ -2593,8 +2592,7 @@ with 0.5 is set up again once. The details follow.
 - Each release carries software bills of materials in CycloneDX 1.6 JSON, listed in
   `SHA256SUMS` and the signed `release.json`: the Go programs' modules, the lite member's crates,
   the phones' Rust core, the iPhone kit's Swift packages and the Android apps' Maven modules,
-  made by `tools/sbom`; the Docker image carries its own as an attestation in the registry
-  (docs/maintainers/maintaining.md, "Releases").
+  made by `tools/sbom`; the Docker image carries its own as an attestation in the registry.
 - The group's key level is a setting: `cbb keys proven|hardware|files` on a root computer
   sets which devices may be the group's root, an admin or a hub, and `cbb keys` and `cbb
   status` show it. `cbb admin`, `cbb hubs` and a hub's own tunnel check it; a group whose
@@ -2914,7 +2912,7 @@ with 0.5 is set up again once. The details follow.
 - The bench's time suite checks certificates near the end of the group CA: a new member's
   certificate ends with the CA, and neither it nor the root's is renewed past it (K5).
 - The bench's fleet and time suites take `-coverdir DIR`, where containers running a `cbb` built
-  with `-cover` write which code the cases ran (docs/maintainers/testbench.md, "Code coverage").
+  with `-cover` write which code the cases ran.
 - `docs/protocol.md` gives the exact rule for a signed body: each rule of the strict form has
   a name, the order of the checks is written down, and section 10 has a table of every
   record field with its JSON type, the types that need it and its values; section 15 says
@@ -2979,7 +2977,7 @@ with 0.5 is set up again once. The details follow.
   in SteamOS's keep list, so the install and the device's group survive SteamOS updates;
   cbb update keeps its folder in `/opt/cbb-update` there. Not yet run on a real
   Steam Deck.
-- Rootless installs on Linux (D-79): `get.sh --rootless` and `install.sh --rootless`, run
+- Rootless installs on Linux: `get.sh --rootless` and `install.sh --rootless`, run
   without `sudo`, install the full member for one user as systemd user units, with its
   files in the user's home. Its hello and device record say `rootless`, and it is never the
   group's root, an admin or a hub, not even after a warning: the service refuses the keys,
@@ -3102,10 +3100,10 @@ with 0.5 is set up again once. The details follow.
 - The `away-off` command turns sync away from home off on a member (`cbb global off -on
   DEVICE` on an admin computer); turning it on stays each device's own decision.
 - Quick actions take `watch` in `-by`, for actions a watch may run.
-- The bench's catalogue for 0.6 (docs/maintainers/testbench-catalogue.md): 287 cases in one line each,
+- The bench's catalogue for 0.6: 287 cases in one line each,
   by area, with where each runs (real devices, a fleet of containers, a time-scaled build,
   a test release feed, UI automation, a person) and what it still needs; and every function
-  of the product with its cases (docs/maintainers/testbench-functions.md). `testbench coverage` counts
+  of the product with its cases. `testbench coverage` counts
   how many functions have a case, how many run by themselves and how many the harness runs
   today; `testbench all` runs every suite in turn and ends with that table.
 - The bench's `faults` suite: a bad network at the hub, a blocked member port, a hung and a
@@ -3341,7 +3339,7 @@ with 0.5 is set up again once. The details follow.
   computers, and as plain text on the phones and the lite member. A secret's formatting is
   never read; formatted text over 8 MiB, or with a text over 256 KiB, goes as its text alone.
   A watch request asks for it with `html` (docs/protocol.md, section 8).
-- Server credentials (D-67, D-75, docs/protocol.md, section 18). The group lives in periods
+- Server credentials (docs/protocol.md, section 18). The group lives in periods
   of about 30 days: a computer that is the group's root signs, inside the group, a fresh tag
   for the servers and a fresh period key, every member signs a fresh server key with its
   member key (both in the TPM where there is one), and the period key signs the hubs' and
@@ -3559,13 +3557,13 @@ with 0.5 is set up again once. The details follow.
   move by the recovery key "moving the group" rather than taking it over. The Russian
   strings drop their colloquial words for an admin, the relay, the forwarder, joining a group
   and hardware for the termbase's, and a YubiKey is held to the phone, not pressed on it, for
-  NFC; a text the platforms show alike reads alike on all of them (D-133).
+  NFC; a text the platforms show alike reads alike on all of them.
 - The Mac and the tray app call the recovery by the phones' name: "Move the group to this
   Mac" (or "this computer"), and say that the device becomes the group's main device, not
   its root.
 - CI installs the Python packages of the format vectors' generator from
   `testdata/format/requirements.txt`, pinned by hash, and Dependabot keeps them current.
-- A phone's one button swaps instead of picking a direction (D-128): what the phone's
+- A phone's one button swaps instead of picking a direction: what the phone's
   clipboard holds goes to the group and the group's copy comes into the clipboard; an empty
   clipboard, or one holding the group's copy, only takes. Opening the app (a start or a return
   from the background, not from the system's own windows or a turn of the screen) swaps
@@ -3585,21 +3583,21 @@ with 0.5 is set up again once. The details follow.
   host.docker.internal, since the fleet network's gateway is inside Docker Desktop's VM.
 - A computer or small device writes whatever becomes the group's current copy while it lives:
   its clipboard always equals the group's buffer; a copy made before the current one changes
-  nothing (D-128, [design](docs/design.md), "Sync model").
+  nothing ([design](docs/design.md), "Sync model").
 - A copy carries its lifetime as plain milliseconds, which its sender takes from the group's
   `copies` record (`ttl_ms` for a copy, `secret_ttl_ms` for a secret), and readers judge it by
-  that; `cbb incoming` and the live window are gone, and `cbb ttl` sets both lifetimes (D-129).
+  that; `cbb incoming` and the live window are gone, and `cbb ttl` sets both lifetimes.
 - The root's own device may be a hub, a phone root without an admin key too, first among the
   phones in the hub order ([protocol](docs/protocol.md), section 11, "Several hubs").
 - The coverage check's format gate counts a Rust test marked `// refuses: <rule>` for a rule
   whose refusal depends on what the reader holds; every format rule now has a refused
   vector or such a test, new tests among them for a copy dated past the last wall time, a
   payload that does not open, and saved counters and marks of another shape.
-- The desktop app and the Mac app pair as 0.6 does (D-119): + opens a pairing window and shows its six
+- The desktop app and the Mac app pair as 0.6 does: + opens a pairing window and shows its six
   digits and QR code (`cbb pair -app FILE` in a group writes them for it), and Join a group
   takes a window's six digits (`cbb pair -code`); `cbb pair -qr` says it is gone.
 - The installers pair a device in no group by a pairing window's six digits (`cbb pair -code`)
-  instead of the QR code of 0.5, and their closing lines say so in every language (D-119).
+  instead of the QR code of 0.5, and their closing lines say so in every language.
 - The protocol's tunnel keys (section 11) and the design's hub describe sync away from home
   on the records of 0.6: the `tunnel` and `hubs` messages, the offer's table, the hubs'
   order, stopping a hub, the hub's key per period, obfuscation and VLESS as 0.6 carries them;
@@ -3617,13 +3615,12 @@ with 0.5 is set up again once. The details follow.
   the root signs which key a hub takes there and no hub trusts a forwarder on first use; message
   `credentials` (t 11) always names the server its credentials are for by pin and address
   (fields 4 and 5; without field 4 it is refused): the group shows each server a face of its own
-  (A-55, D-121), made by the root for the project's relay, forwarder and push service. The vectors are written
+  (A-55), made by the root for the project's relay, forwarder and push service. The vectors are written
   again (draft).
 - The rule of the group's key level and its messages are in the core
   (`cbb_core::keylevel`), so that `cbb` and the phones' apps share one.
 - On the records of 0.6 the group's root changes only with its recovery key: `cbb takeover`,
-  `cbb takeover -delay` and `cbb handover` answer so and point to `cbb recovery`
-  (docs/decisions.md, D-117).
+  `cbb takeover -delay` and `cbb handover` answer so and point to `cbb recovery`.
 - `cbb recovery` on a group of 0.6 makes this computer the group's root at once with the
   recovery sheet: a change of root (rule 33) with a new root key, after which the service
   restarts to sign with that key. Every device stays but those named with `-leave NAME`, such
@@ -3631,14 +3628,14 @@ with 0.5 is set up again once. The details follow.
   that it is not on the records of 0.6 yet.
 - At home a new device dials the admin's pairing window; one that waits for the group to dial
   it is gone in 0.6, and `cbb pair -qr` on a group of 0.6 says to open the window with
-  `cbb pair` instead (docs/decisions.md, D-119).
+  `cbb pair` instead.
 - A home pairing of 0.6 is a home window: an invitation that lives only at the admin, with a
   random ID and six random digits from which its secret comes. The admin shows the digits and a
   QR code that carries them with the ID; the new device scans it, or finds the window by mDNS
   and takes the digits its person types. The digits are CPace's password, so nobody compares
   codes on two screens; a wrong digit spends one of three tries, and one success closes the
   window. Messages 64, 65 and 66 carry CPace alone: the short code's commitment and nonces are
-  retired and refused (docs/decisions.md, D-120; docs/protocol.md, "Pairing in 0.6").
+  retired and refused (docs/protocol.md, "Pairing in 0.6").
 - The member protocol is `cbb/4` and pairing `cbb-pair/3`, named once in the Rust core
   (`cbb_core::alpn`) and taken by the Go service and both phone kits. A device offers every
   name it speaks, the highest first; a peer's unknown names are ignored, and a device with no
@@ -3679,9 +3676,6 @@ with 0.5 is set up again once. The details follow.
   instead of repeating them; `CLAUDE.md` only includes it.
 - Copied code may sit in a `third_party` directory beside the code that uses it, and
   `tools/repocheck` asks each copied directory for its `README.md` as well as its `LICENSE`.
-- The maintainers' pages moved to `docs/maintainers/`: maintaining, the test bench, its
-  catalogue, functions and cases, and the security audit's plan. `tools/bench` reads the
-  catalogue there by default (`-docs`).
 - The documentation, the website's index and the command line's messages no longer speak of
   a "lite member" or a "full member": every computer and small device runs the one `cbb`, and
   a small device usually without `cbb-helper` beside it. `member/README.md` is now "`cbb` on
@@ -3705,7 +3699,7 @@ with 0.5 is set up again once. The details follow.
   release's `cbb` checks updates only against its pinned roots, whatever `CBB_RELEASE_DIR`
   and `CBB_RELEASE_ROOTS` say. A test build does not compile in the release workflow, names
   itself in `cbb version` and is refused by the release workflow, as is a Go program built
-  with the tag `benchtime` or `testhooks` (docs/maintainers/maintaining.md, "Releases").
+  with the tag `benchtime` or `testhooks`.
 - The Mac app's Settings are a sheet on its window, as the tray app's dialog, instead of a
   window of their own; "Settings…" in the menu bar item and Command-comma open the window
   with them.
@@ -3715,7 +3709,7 @@ with 0.5 is set up again once. The details follow.
   with `cbb admin` on a root computer, with the admin key the phone's hellos now offer (made
   without a prompt; none on a TV). The phone takes its admin CA from the root's admin message
   once it names its key, its device and the current root. The root refuses an admin key that
-  the records already name for another device or a root (D-95; docs/protocol.md, section 10,
+  the records already name for another device or a root (docs/protocol.md, section 10,
   "Admins").
 - The Aurora app has one "Join a group" button too. Joining makes the admin key behind the
   admin PIN (cancelling joins without it, and Settings' "Get ready to be an admin" makes it
@@ -3762,7 +3756,7 @@ with 0.5 is set up again once. The details follow.
   also does. The keyboards, the TV remotes, the Nano ESP32 and the ZX Spectrum Next are on
   a page of their own, [the lab](docs/guide/lab.md): experiments, not what 1.0 promises.
 - Away from home, the computers that are the group's root or admins come before the phones in
-  the order of hubs (D-96): a Mac or PC no longer keeps reaching for a phone whose app is
+  the order of hubs: a Mac or PC no longer keeps reaching for a phone whose app is
   closed while a computer could serve.
 - The apps' strings have one source, `apps/l10n/<language>.json`, from which `tools/strings`
   writes the String Catalogs of the iPhone, Watch and Mac apps, Android's `strings.xml`, the
@@ -3821,21 +3815,15 @@ with 0.5 is set up again once. The details follow.
   commands of `cbb` keep their names.
 - The bench's fleet runs its small devices with the same `cbb` as its computers, as the
   service alone (`-cbb-lite` is gone, `-coverdir` takes the Rust `cbb`'s coverage too), and its
-  D3 case checks whom the members dial by D-89: one with a higher device ID at once, one with
+  D3 case checks whom the members dial: one with a higher device ID at once, one with
   a lower ID that publishes `r=listen` at once and one with a lower ID that dials only after
   the fallback, in place of the old check that no one dials a member with `r=lite`.
 - CI counts the Rust service's coverage with Go's tests of it as well (`rust-service`).
-- docs/decisions.md lists the decisions in force apart from the replaced ones, which stay
-  below as history, and `tools/repocheck` checks the register: each number once, a known
-  status, a replaced row among the replaced decisions, naming a decision that exists. D-90
-  records that a role gives no rights, so any admin with `admit` admits a phone without an
-  admin key; D-26 is marked replaced by D-80, D-11 partly replaced by D-80 and D-40 partly
-  replaced by D-87.
+- A role gives no rights: any admin with `admit` admits a phone without an admin key.
 - 0.6 promises what 0.5 did: a device works in a group with devices of its own release, and
-  the format may still change before 0.7, where the promise of one release back starts (D-131;
-  docs/design.md, "Versions in one group"). SUPPORT.md says
+  the format may still change before 0.7, where the promise of one release back starts (docs/design.md, "Versions in one group"). SUPPORT.md says
   what keeps a group working if the maintainer is gone.
-- Admin actions no longer ask for the password every time (D-97). The user confirms them
+- Admin actions no longer ask for the password every time. The user confirms them
   with the system's own prompt, checked by the service: Touch ID or the password on a Mac,
   polkit on Linux (with the fingerprint where it is set up), Windows Hello on Windows. One
   confirmation lasts five minutes for the group's everyday changes; making, leaving, taking
@@ -3878,7 +3866,7 @@ with 0.5 is set up again once. The details follow.
   service. The Docker image carries the Rust `cbb` with the Go programs beside it, and the
   systemd units of `cbb-forward` and `cbb-relay` run those programs, which the Homebrew
   formula installs too.
-- The roles `full` and `lite` are one role, `member`, with capabilities (D-89; docs/protocol.md
+- The roles `full` and `lite` are one role, `member`, with capabilities (docs/protocol.md
   section 4, "Capabilities"): `admin` (it can hold an admin key), `dials` (it dials other
   members) and `hub` (it may be chosen as the hub), in its hello (`caps`), its device record
   and its pairing Info. Of two members that dial, the lower device ID dials and the other
@@ -3979,7 +3967,7 @@ with 0.5 is set up again once. The details follow.
   group can answer, and "Join as an admin", which offers an admin key and only the root phone
   can answer. Joining a computer's group by dialing it and the hub's remote invitations stay
   on the kits' pairing for now.
-- The iPhone and Android apps sync through the phones' member in the Rust core (D-86), as
+- The iPhone and Android apps sync through the phones' member in the Rust core, as
   the Aurora app does, in place of their own Swift and Kotlin nodes: one implementation of
   the member protocol, the clipboard rule and the button for every phone. The apps still
   find the computers themselves (Bonjour, NSD) and hand their addresses in, keep their keys,
@@ -3999,7 +3987,7 @@ with 0.5 is set up again once. The details follow.
   a pause, a secret's time, the live window) is one function of the core
   (`cbb_core::rule`, `copy_verdict`), which the lite member's engine and the Go service ask,
   pinned by `testdata/interop/copy-verdicts.json`.
-- Every device follows one clipboard rule (D-85): a copy from another device goes into the
+- Every device follows one clipboard rule: a copy from another device goes into the
   clipboard while it is live, counted from when it was copied in durations, never by the
   sender's clock; after that it is gone and the device keeps what it copied itself. A
   computer that wakes or starts no longer takes an old copy of the group (the 30-second
@@ -4233,8 +4221,7 @@ with 0.5 is set up again once. The details follow.
   installed (the phone then joins its group again).
 - The keys that sign releases (Android, Windows, the OpenWrt feed, the Homebrew tap) are
   secrets of the environment `release`, which only release tags and `main` may use, instead
-  of repository secrets that any branch's workflow could read (docs/maintainers/maintaining.md,
-  "Release secrets").
+  of repository secrets that any branch's workflow could read.
 - CI runs only the jobs of the parts a pull request changes (`.github/ci-changes.sh`), so a
   pull request of documentation no longer builds the phone apps, the lite member and the
   firmware, and one brought up to date with main runs again only the jobs of its own parts.
@@ -4279,13 +4266,12 @@ with 0.5 is set up again once. The details follow.
   invitation secret; the threat model says which WireGuard keys a hub admits.
 - docs/design.md follows arc42: goals and constraints, context, solution strategy, building
   blocks, runtime, deployment, crosscutting concepts, decisions, quality requirements, risks
-  and glossary. The decisions D-1 to D-78 have a register with their status
-  (`docs/decisions.md`), and the threats a model of their own (`docs/threat-model.md`,
+  and glossary. The threats have a model of their own (`docs/threat-model.md`,
   STRIDE, with the defence and the code for each). The design no longer describes the 0.2
   group, where Linux members held the CA keys, and says what 0.5 and 0.6 built: the Mac as
   a hub, the phones away from home, the server credentials in both phone kits, the project's
   forwarder at `cbb.tools`.
-- The designs that are built moved from docs/roadmap.md into docs/design.md: quick
+- The designs that are built are in docs/design.md: quick
   actions, secure updates, watches, what the servers learn, the phone hub's steps, OpenWrt,
   Docker and FreeBSD. The roadmap keeps what comes next, its items sorted into done, partly
   done and next, under the same numbers.
@@ -4303,8 +4289,8 @@ with 0.5 is set up again once. The details follow.
   lifetime and storage), docs/testing.md (the test levels, the interop vectors, the cross
   tests, the bench), docs/admin/upgrade-and-backup.md and docs/admin/hardening.md. The
   command reference lists `cbb global move`.
-- `cbb forward` keeps no file per group any more, and deletes those earlier versions kept
-  (D-75): only `forward-state.json`, which holds, under a keyed hash of each period's tag,
+- `cbb forward` keeps no file per group any more, and deletes those earlier versions kept:
+  only `forward-state.json`, which holds, under a keyed hash of each period's tag,
   the version of its newest credential and a hash of its period key (`-state`, `none` for
   memory only). It refuses an older credential or another period key, also after a restart;
   records from older hubs and from phones' groups stay in memory only.
@@ -4357,7 +4343,7 @@ with 0.5 is set up again once. The details follow.
   `core/src/bytes.rs`, no longer among the certificates' code, and two functions nothing
   called (`member_chain`, and `self_signed_by` apart from `self_signed`) are gone.
 - The phone as the hub: a hub is a computer, a router or a board, never a phone, not even the
-  root's (D-134, which replaces D-64). The core makes no phone, watch or leaf a hub, the
+  root's. The core makes no phone, watch or leaf a hub, the
   phones' member refuses a hub command and serves no tunnel, the root names no forwarder for a
   phone, and the iPhone, Android and HarmonyOS apps drop "This phone as the hub" and Home's
   note about it; HarmonyOS's page of it becomes "Blind relay". An admin phone still makes a
@@ -4365,31 +4351,31 @@ with 0.5 is set up again once. The details follow.
 - The remote invitation of 0.5 (`cbb://invite#`): its readers in the core (`cbb_core::invite`)
   and in Go (`internal/invite`) and their vectors (`testdata/interop/invites.json`); `cbb pair
   -invite` and the apps take the invitation of 0.6 alone, and `docs/protocol.md`, section 12,
-  describes it alone (D-130).
+  describes it alone.
 - The recovery sheet of 0.5 (`cbb://recover?`, with its admin CA): the core's
   `cbb_core::recovery` and its entries `recovery_sheet` and `read_recovery_sheet`, the kits'
   calls of them and their vectors (`testdata/interop/recovery-sheet.json`). The sheet of 0.6
-  is the core's `cbb_core::sheet`, which refuses one of 0.5 as earlier (D-130).
+  is the core's `cbb_core::sheet`, which refuses one of 0.5 as earlier.
 - The JSON commands of 0.5 (`cbb_core::command`, with their sealing of `v` `2`): the core's
   `parse_body` kind `command` and its entry `seal_command`, the kit's `sealCommand`, the
   vectors (`testdata/interop/go-sealed-commands.json` and the commands of `strict.json` and
   `strict-generated-*.json`) and the field list of `tools/difffuzz`'s verdicts.
   `docs/protocol.md`, section 15, describes the commands of 0.6 alone ([format](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md),
-  section 6), and the `command` fuzz target reads them (D-130).
+  section 6), and the `command` fuzz target reads them.
 - The core's calls for the copies of 0.5 that no program called: `open_copy`, `seal_segment`,
   `open_segment`, `copy_verdict` and `seal_public`, the kit's `sealPublic`, and the error codes
-  `command` (15) and `copy` (17), which stay unused (D-130).
+  `command` (15) and `copy` (17), which stay unused.
 - The sync engine of 0.5 and its copies: the core's `cbb_core::clip::Engine`, the sealed
   copies of `cbb_core::copy` and the JSON member frames of `cbb_core::wire` (hello, event,
   get, guest), with Go's reference copies of them (`internal/clip`'s sealed copies, events and
   rule, `internal/hlc` and `internal/seal`) and their vectors (`copies-go.json`,
   `copies-rust.json`, `member.json`, `swift-member.json`). The board of 0.6 and
   `cbb_core::copies` keep and seal the group's copies; `seal-go.json` stays as a fixed vector
-  of Go's `crypto/hpke` that the core opens (D-130).
+  of Go's `crypto/hpke` that the core opens.
 - The core's TLS configurations for the members of 0.5, on the group's certificates
   (`member_client`, `member_server`, `member_or_pair_server`, `restore_client`,
   `pair_admitter`, the external pairing configurations and `check_member`); members of 0.6
-  speak TLS by key (`cbb_core::tls::bykey`) (D-130).
+  speak TLS by key (`cbb_core::tls::bykey`).
 - 27 app strings no screen showed any more (58 string resources of Android and HarmonyOS),
   among them the alerts and recovery-key dialogs of 0.5 and the Mac's admission note about
   the takeover delay.
@@ -4406,38 +4392,36 @@ with 0.5 is set up again once. The details follow.
 - The takeover claims of 0.5 from the status and the apps: `cbb status`, the computer and Mac
   apps no longer have lines for an admin's claim to take the group over, and `control.Status`
   has no `claims` or `taken_over_by`; the apps say no reason `taken_over`, `cert_expired` or
-  `cert_ending`, which the core of 0.6 never gives (D-117).
+  `cert_ending`, which the core of 0.6 never gives.
 - The rest of the core's code of 0.5: the records of version 2 and their rules
   (`cbb_core::authority`, `group`), the pairing of 0.5 (`cbb_core::pair`), the server
   credentials on those records (`cbb_core::credential`), the JSON operations on them
   (`evaluate`, `evaluate_saved`, `canonical_body`, `check_body`, `canonicalize`,
   `check_member`, with the error codes `strict` and `rollback`), their fuzz targets
-  (`record_body`, `credential`), their kinds in the differential run and their vectors (D-130).
+  (`record_body`, `credential`), their kinds in the differential run and their vectors.
 - The ESP32 firmware's pairing of 0.5 (its `pair` command and the crate `embassy/` with
-  `esp32-on-linux`): it could join only a group of 0.5; the board joins a group of 0.6 in 0.7
-  (D-130).
+  `esp32-on-linux`): it could join only a group of 0.5; the board joins a group of 0.6 in 0.7.
 - The core's signing of the records of 0.5 (`cbb_core::admit`, `manage`, `root`, `takeover`,
   `pair_session`): making a group with a group CA, admitting into it, the root's settings and
-  handover, the claims, and an admin's records on version 2 (D-130).
+  handover, the claims, and an admin's records on version 2.
 - The core's `group_` calls on a records file of version 2 (`group_add`, `group_view`,
-  `group_command` and the rest); the group of 0.6 has its `set_` calls (D-130).
+  `group_command` and the rest); the group of 0.6 has its `set_` calls.
 - `cbb`'s join of 0.5 as a device that listens (`pair::listen`, `pair::join`), its mDNS
   announcement (`j=1`) and its search for one by the code alone; `cbb` joins through a
-  pairing window (D-130).
+  pairing window.
 - Go's reader of the join QR code of 0.5 (`internal/phone`) and the bench's case of a
-  computer that listens for the phone (G17), with the forge's `qr:` case (D-130).
+  computer that listens for the phone (G17), with the forge's `qr:` case.
 - The bench's cases that played a member of 0.5 with its copied state: forged commands and
   records (S17, S23, T8, G31, G32), the admin CA (K14), renewals (K3), the fetch limits (O15),
   a relayed join (G8), another system in the hello (G35), an event sent again (Y15) and fuzzed
-  member frames (S20); the cases stay in the catalogue until the bench plays a member of 0.6
-  (D-130).
+  member frames (S20); the cases stay in the catalogue until the bench plays a member of 0.6.
 - Go's records of 0.5: `internal/authority`, and in `internal/group` the group CA, the
   identity file, records, commands, copies' checks, server credentials, member TLS and the
   secret for sealed commands, with their tests, the nightly's fuzz targets and mutation run
   on them and Go's side of the differential run. `internal/group` keeps the keys and the
-  names Go's parts share (D-130).
-- The ESP32 firmware does not join groups of 0.6 yet: it joins only as a device that waits for the phone to dial it, which 0.6 has no more (D-119); it moves to 0.6, joining by a pairing window, in 0.7.
-- The Android app's and kit's code of 0.5 (D-126): the credentials, commands, takeover,
+  names Go's parts share.
+- The ESP32 firmware does not join groups of 0.6 yet: it joins only as a device that waits for the phone to dial it, which 0.6 has no more; it moves to 0.6, joining by a pairing window, in 0.7.
+- The Android app's and kit's code of 0.5: the credentials, commands, takeover,
   renewals, proofs, sealing and joining of a computer, with their tests and the kit's
   interop player (`InteropMain`, `interopScript`). A phone with a group from before 0.6
   shows a screen that says so and offers Leave, which alone deletes the old files; it never
@@ -4445,19 +4429,19 @@ with 0.5 is set up again once. The details follow.
 - Making and removing the recovery key on the Android root phone: on a group of 0.6 the key is
   part of the group's ID and its sheet is shown once when the group is made, so Settings only
   says so; a lost sheet means a new group.
-- The HarmonyOS app's code of 0.5 (D-126): the certificates and admin CAs it kept, commands
+- The HarmonyOS app's code of 0.5: the certificates and admin CAs it kept, commands
   for the phone, alerts and their decisions, the takeover and handing the group over, the
   takeover delay, the user's own forwarder and relay, making and removing the recovery key, the
   key for sealed messages and the servers' keys in HUKS, with `cbb_member_servers` and its
   keys callback in ffi. A group from before 0.6 opens a page that says a new group is needed
   and offers Leave, which alone deletes its files, now with `epochs.json` among them.
-- The Aurora app's code of 0.5 (D-126): the member certificate, admin CA, group CA and roots it
+- The Aurora app's code of 0.5: the member certificate, admin CA, group CA and roots it
   kept in `member.json` with the records beside it, the member's renewals, the admin CA's
   check, the admin key offered in hellos ("Get ready to be an admin"), alerts and their
   decisions, the takeover, handing the group over and the takeover delay, and the key for
   sealed messages. A group from before 0.6 opens Home on a card that says a new group is
   needed and offers Leave, which alone deletes its files.
-- `cbb`'s member of a group made before 0.6 (D-126): the service runs only the member of 0.6,
+- `cbb`'s member of a group made before 0.6: the service runs only the member of 0.6,
   and a state folder with a group made before 0.6 (its `identity.json` or `records.json`, and
   no `group.cbor`) moves aside into `before-0.6` at the start, as on the phones. Gone with it:
   the node of 0.5 and its JSON wire, the pairing window of 0.5, the server credentials, the
@@ -4465,10 +4449,10 @@ with 0.5 is set up again once. The details follow.
   `server-keys.json`, `signed.json`, `seal.json`, which `cbb leave` still deletes), the old
   member's tunnel, hub, shared hub list, guest tunnels and relay meeting, and its takeover.
   `cbb pair` in no group no longer shows a QR code and waits for the group to dial it
-  (`-app`, `-port` and `-addr` say to join a pairing window by its six digits instead, D-119),
+  (`-app`, `-port` and `-addr` say to join a pairing window by its six digits instead),
   nor does `cbb next pair`; the Next joins through `cbb next link` and a window's six digits.
   A panic before the start is reported again from the member of 0.6.
-- The phones' member of a group made before 0.6 (D-126): `cbb_member_start` runs only the
+- The phones' member of a group made before 0.6: `cbb_member_start` runs only the
   member of 0.6 and answers a folder without `group.cbor` that its group was made before 0.6
   and a new one is needed; the node of 0.5 behind it, its events `identity`, `message`,
   `peer`, `tunnel`, `command` and `caller`, its operations (`served`, `caller`, `answer`,
@@ -4483,20 +4467,20 @@ with 0.5 is set up again once. The details follow.
   `cbb_member_manage_card`, the manage action `recover_with_sheet` and `cbb_piv`'s `make`,
   `put`, `issue` and `sign`, with the Aurora and HarmonyOS apps' restore screens and the
   HarmonyOS app's "Put it on a YubiKey" of a group of 0.5. On 0.6 a phone in the group changes
-  the root with the recovery key, and restoring on a new phone comes with 0.7 (D-125).
+  the root with the recovery key, and restoring on a new phone comes with 0.7.
 
 - The phone apps' join by the phone's own QR code (the phone listened and the group's device
   scanned it and dialed in) and their old "Add a device" screen that scanned such a code: every
   phone app joins and adds at home through the pairing window ([phone apps](docs/apps.md),
   "Screens"). A remote invitation and a restore keep their screens.
 - Sync away from home in a group made before 0.6: `cbb` refuses `away`, `hub`, `invite` from
-  afar and an invitation of such a group, and says to start a group of 0.6 (D-122). In a
+  afar and an invitation of such a group, and says to start a group of 0.6. In a
   group of 0.6 a hub that serves with new settings (a new forwarder) starts again with them,
   a member that turns away on while connected gets the hub's offer within 15 s, `away -off
   -on` drops the connection through the tunnel, `-tunnel-via` is followed, and `status`
   shows a hub standing by. Its tests are the 0.6 ones in `member/tests/away_live.rs` and
   `away_hubs.rs`.
-- The phone apps' own tunnel, hub and relay link for a group made before 0.6 (D-123): such a
+- The phone apps' own tunnel, hub and relay link for a group made before 0.6: such a
   phone syncs at home only and invites through a hub of the group; the phones' tunnel library
   (`cbb_tunnel*` and the example `tunnel-on-linux`), the kits' tunnel, phone hub and
   invitation window, and moving the hub to a computer or making one a hub from a phone go
@@ -4526,7 +4510,7 @@ with 0.5 is set up again once. The details follow.
 - `tools/repocheck` refuses the names of what the project removed for good (the core as
   WebAssembly and its build tags, the phones' tunnel in Go, the Go packages the Rust `cbb`
   replaced) outside the changelog, the decisions and the list of removed tests.
-- VLESS with REALITY (D-91): `cbb forward -vless-site` is gone, with the REALITY key, the Go
+- VLESS with REALITY: `cbb forward -vless-site` is gone, with the REALITY key, the Go
   client and `cbb-helper`'s way for it. VLESS runs over XHTTP behind the web server of the
   forwarder's own site, on every member and phone. A forwarder started with `-vless-site`
   stops with an error, and a client refuses an older forwarder's REALITY offer and stays at
@@ -4537,7 +4521,7 @@ with 0.5 is set up again once. The details follow.
   member, with `cbb-helper` beside it on computers. Its tests run on the Rust `cbb`
   (`member/tests/cli_commands.rs`, the service tests in `internal/service`).
 
-- The way in for an iPhone without the app (D-80): every phone now joins through its app,
+- The way in for an iPhone without the app: every phone now joins through its app,
   with a key of its own. Gone with it are the iPhone shortcut and its token, `cbb pair
   -phone` and `-new-token`, the configuration profile and its pages, the iPhone CA and the
   `cbb.local` certificate, the shared address `cbb.local` with `cbb holder` and the TXT key
@@ -4596,8 +4580,7 @@ with 0.5 is set up again once. The details follow.
   sync switches, set by the text size rather than by what fits, so the layout does not
   change while the text grows.
 - A device installed without root can no longer be made a hub that only passes copies on:
-  `cbb` refused it as a trusted hub only, while every program of its user can take its keys
-  (D-79).
+  `cbb` refused it as a trusted hub only, while every program of its user can take its keys.
 - `cbb-helper` stops at once while the service has taken its connection but not yet
   answered its watch request: stopping closes the connection from the moment it is open,
   not only after the answer.
@@ -4726,8 +4709,8 @@ with 0.5 is set up again once. The details follow.
   went (its DER writer and reader, the blob's sealing and opening, a result's reason
   cleaner), and tests cover the member's values, manifests, names, keys and the group file.
 - The Android emulator tests admit a computer as a group of 0.6 does: the phone opens its
-  pairing window and the computer joins with the text of its QR code (`cbb pair -code`,
-  D-119), which the bench's helper lets the members reach (`adb forward` and a relay on the
+  pairing window and the computer joins with the text of its QR code (`cbb pair -code`),
+  which the bench's helper lets the members reach (`adb forward` and a relay on the
   fleet's gateway); they waited for the QR code of 0.5 that a computer no longer shows. The six
   digits alone need the window's mDNS announcement, which the emulator's network does not
   pass to the members. Their waits
@@ -4737,7 +4720,7 @@ with 0.5 is set up again once. The details follow.
   mDNS, so after a computer joins the test hands the phone the computer's address, which a
   debuggable build alone takes, as NSD would at home.
 - CI's differential run compares Go, the Rust core and the Kotlin kit: the iPhone kit's
-  verdict test went with its own readers (D-126), and the run failed looking for its output.
+  verdict test went with its own readers, and the run failed looking for its output.
   The Android emulator test of the phone as a hub checks the hub at home only, the
   invitation it serves and the home network, as a group of 0.6 has them; it no longer
   compiled against the app, whose forwarder setting is the root's now.
@@ -5725,7 +5708,7 @@ with 0.5 is set up again once. The details follow.
   joins, and `cbb paste` there prints the group's text in a mode that does not receive.
   Phones and the lite member take an admin's `mode` command, checked as the computers check
   it, and refuse `hub` commands. The interop vectors gain `go-commands.json`.
-- The phone's side of the phone as the hub (D-64), not yet in the apps: `mobile/cbbtun`
+- The phone's side of the phone as the hub, not yet in the apps: `mobile/cbbtun`
   runs the group's hub in the app's process (`StartHub`), leads the clients' connections to
   the kit's member listener and registers with the forwarder (`Register`). A phone hub
   registers with its member key, without Face ID, when the group's records make that key
@@ -5737,7 +5720,7 @@ with 0.5 is set up again once. The details follow.
   reached by `docker exec` on its host. It joins as an ordinary member and never makes the
   group, whose CA keys stay off a container; `full` checks that it runs locked down as
   `compose.home.yaml` sets it, and that a crash, a restart and a new container from the
-  same volume keep its group, its mode and its sync (P35 in docs/testbench.md).
+  same volume keep its group, its mode and its sync.
   `tools/bench/setup-docker.sh` prepares the container's host and starts a container of the
   build under test.
 
@@ -5760,7 +5743,7 @@ with 0.5 is set up again once. The details follow.
   where, which talk, when and how much) and asks you to type yes, or takes `-yes`; the
   service takes a relay only with that consent. Where sync away from home is off, it turns
   it on as well, after the same warning about keys in files as `cbb global on`. The design
-  no longer keeps the relay to self-hosting only (D-68).
+  no longer keeps the relay to self-hosting only.
 - The lite member's release archives are named like the full member's, and `get.sh --lite`
   takes those names.
 - What people read calls the project CBB: the installers' and `cbb`'s messages,
@@ -6216,7 +6199,7 @@ with 0.5 is set up again once. The details follow.
   outbound block rule of Windows Firewall for the service (`cbb-home-only`) as
   well, which `cbb global on` and `cbb pair -invite`, run as administrator, lift, and `cbb global
   off` puts back, as `sudo` does on Linux. A Mac gets the system's own limit with the Mac
-  app's Network Extension later (docs/roadmap.md).
+  app's Network Extension later.
 - `cbb global hub -forwarder` and `cbb global relay` take a server's name as well as its address.
 - A device whose group file is damaged says so: the service keeps running without its group,
   `cbb status` and every other command explain what is wrong and how to recover (with the
@@ -6243,18 +6226,18 @@ with 0.5 is set up again once. The details follow.
 
 ### Changed
 
-- The Mac is a full member like the Linux and Windows computers (docs/design.md, D-51): it
+- The Mac is a full member like the Linux and Windows computers (docs/design.md): it
   no longer publishes `r=mac`, and of two computers the one with the lower device ID dials;
   when it has not connected for 30 seconds, the other dials too, and of two connections the
   one the lower ID dialed stays. `cbb-lite` dials the Macs as it dials every computer. A Mac
   still does not admit devices.
-- Which computer holds `cbb.local` (D-53): one without a battery comes first and a
+- Which computer holds `cbb.local`: one without a battery comes first and a
   laptop only when no other is on, then the lowest device ID; the computers publish their
   priority in the TXT key `h`. `cbb holder auto|first|fallback|never` changes the guess, and
   `cbb status` says how this computer takes part.
 - `cbb away hub` and the quick start say that the hub need not stay on: while it is off,
   nothing syncs away from home, and at home the devices sync without it.
-- A device's system is separate from its role (docs/design.md, D-50): device records and
+- A device's system is separate from its role (docs/design.md): device records and
   hellos carry `os` (`linux`, `windows`, `macos`, `ios`, `android`, `none`), and the roles
   are `full`, `phone`, `lite` and `shortcut`. A Windows PC now shows as Windows, not Linux;
   an admin re-signs the record of a full member whose hello names another system. Records

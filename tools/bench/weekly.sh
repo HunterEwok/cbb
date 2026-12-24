@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# The weekly run of the fleet and time suites on a Linux host with Docker
-# (docs/maintainers/testbench.md, "Trends and flaky cases"), from cron:
+# The weekly run of the fleet and time suites on a Linux host with Docker,
+# from cron:
 #
 #   0 3 * * 0  sh $HOME/cbb-weekly/cbb/tools/bench/weekly.sh $HOME/cbb-weekly >>$HOME/cbb-weekly/weekly.log 2>&1
 #

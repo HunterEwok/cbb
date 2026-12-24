@@ -179,8 +179,7 @@ Traffic is monitored publicly without recording per-group or per-IP data:
 - `site/deploy/cbb-traffic.timer` (`site/README.md`, "The server", step 8) samples the network
   interface every 15 minutes and publishes rolling 24-hour totals at
   `https://cbb.tools/status/traffic.json`.
-- The `monitor` workflow (`.github/workflows/monitor.yml`;
-  [Maintaining](maintainers/README.md), "Watching cbb.tools") alerts the maintainer if
+- The `monitor` workflow (`.github/workflows/monitor.yml`) alerts the maintainer if
   24-hour traffic exceeds 1 TB (half the throttle threshold) or if `traffic.json` is more than 2
   hours old.
 
@@ -190,8 +189,7 @@ Response order when the check alerts:
    loads the servers intentionally, block it at its network or provider level per the
    [terms](https://cbb.tools/en/terms.html) ("What is not allowed").
 2. **Scale for legitimate growth**: Add a second forwarder or relay server (distributed to devices
-   via signed entry points without a release) or upgrade the server plan ([Roadmap](roadmap.md),
-   items 54 and 56).
+   via signed entry points without a release) or upgrade the server plan.
 3. **Never add global byte caps per group**: Per-group rate limits already isolate groups from one
    another, and a total byte quota would break active groups.
 

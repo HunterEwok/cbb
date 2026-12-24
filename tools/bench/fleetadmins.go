@@ -68,7 +68,7 @@ func offline(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 }
 
 // takeoverRefused (G27): the root changes only with the group's recovery
-// key (D-117): cbb takeover, cbb takeover -delay and cbb handover are
+// key: cbb takeover, cbb takeover -delay and cbb handover are
 // refused on an admin and on the root with a pointer to cbb recovery, and
 // the root stays the root. Conflicting histories and cbb resolve are
 // TestRestoredAdminSignsAgain's (internal/service/resign_test.go).

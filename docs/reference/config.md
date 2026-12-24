@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # Settings and environment variables
 
-For users, administrators, and developers looking up every setting that Connect Beyond Borders
+For users, administrators, and developers looking up the settings that Connect Beyond Borders
 reads from a settings file or environment variable. Commands and flags are in
 [Command reference](cli.md); paths for keys, state, and logs are in
 [Devices, ports and files](devices.md#files-and-logs).
@@ -13,7 +13,7 @@ preserve).
 Test hooks (`CBB_TEST_*`, `CBB_TPM_SIMULATOR`, `CBB_HELPER`, and in `cbb` itself
 `CBB_RELEASE_DIR` and `CBB_RELEASE_ROOTS`) are read only by test builds (`cbb` with feature
 `testhooks` or `benchtime`, `cbb-helper` with build tag `testhooks`, and Go test binaries).
-Release builds ignore them ([Maintaining](../maintainers/README.md), "Test builds").
+Release builds ignore them.
 
 ## Settings files
 
@@ -24,8 +24,6 @@ Release builds ignore them ([Maintaining](../maintainers/README.md), "Test build
 | `/usr/local/etc/cbb/cbb.env` | FreeBSD, OPNsense | Installer (`--port`, `--home-cgnat`); `CBB_INTERFACES` by hand | Same `KEY=value` format as `/etc/cbb/cbb.env`; passed by rc.d. |
 | `HKLM\SYSTEM\CurrentControlSet\Services\cbb` (`Environment` multi-string value) | Windows | `install.ps1` (`-Port`, `-HomeCgnat`); `CBB_INTERFACES` by hand (preserved by `install.ps1`) | Same `NAME=value` entries as `cbb.env`. |
 | `/etc/config/cbb` | OpenWrt | Package/installer, then you (UCI) | `port`, firewall `zone` list (translated into `CBB_INTERFACES`), and `wait_ntp` (delay start until NTP sets the clock). Apply changes with `/etc/init.d/cbb reload`. |
-| `/etc/cbb/digest.env` | Collector (`cbb-digest.service`) | Operator | `CBB_DIGEST_FLAGS`; see `packaging/linux/cbb-digest.service`. |
-| `/etc/cbb/digest/machines.json` | Collector (`cbb-digest`) | `cbb-digest machine NAME` | The SHA-256 of each machine's token, by its name ([Maintaining](../maintainers/bugs-and-collector.md#the-collector), "The collector"). |
 
 Group settings (sync mode, remote paste, quick actions, hubs, relays, copy lifetimes, key level,
 and sync over the internet) live in the state directory and are modified through `cbb` commands or
@@ -49,29 +47,6 @@ A variable set in the process environment takes precedence over the same key in 
 | `CBB_SOCKET` | `cbb`, Mac app | Override the control socket path. |
 | `CBB_STATE` | `cbb` | Override the state directory path. |
 | `CBB_TPM` | Service on Linux, Windows, macOS | `off` creates new keys in files instead of a TPM 2.0 or Mac Secure Enclave (existing hardware keys stay in hardware). Unset uses hardware keys when available; hardware that is there and fails is an error ([Keys and attestation](../guide/keys.md)). |
-
-### Servers and infrastructure
-
-| Variable | Read by | Meaning |
-|---|---|---|
-| `CBB_ALERT_CHAT` | `site/deploy/cbb-alert.sh` | The Telegram chat that gets the alerts about cbb.tools ([Maintaining](../maintainers/server.md#watching-cbbtools)); read from `/etc/cbb/alert.env` on the server, a secret in the `monitor` workflow. |
-| `CBB_ALERT_DEBUG` | `site/deploy/cbb-alert.sh` | `1` writes Telegram's whole answer to the system log when it refuses an alert. |
-| `CBB_ALERT_ENV` | `site/deploy/cbb-alert.sh` | The file the alert settings are read from (`/etc/cbb/alert.env` by default). |
-| `CBB_ALERT_L10N` | `site/deploy/cbb-alert.sh` | The directory of the alerts' texts, `<language>.tsv` (`/usr/local/share/cbb/alert` by default). |
-| `CBB_ALERT_LANG` | `site/deploy/cbb-alert.sh` | The alerts' language, `en` or `ru`; the locale's when unset, else English. |
-| `CBB_ALERT_TOKEN` | `site/deploy/cbb-alert.sh` | The Telegram bot's token that sends the alerts; kept like `CBB_ALERT_CHAT`. |
-| `CBB_ALERT_WWW` | `site/deploy/cbb-alert-bot.sh` | The site's directory whose `status/traffic.json` and signed files `/status` reads (`/srv/cbb.tools` by default). |
-| `CBB_BACKUP_ALERT` | `site/deploy/cbb-backup-pull.sh` | The alert script the backup computer sends failures with (`/usr/local/lib/cbb/cbb-alert.sh` by default; [Backups](../maintainers/server.md#backups)). |
-| `CBB_BACKUP_DIR` | `site/deploy/cbb-backup-pull.sh` | Where the backup computer keeps the pulled copy, restic's repository and its cache; required. |
-| `CBB_BACKUP_ENV` | `site/deploy/cbb-backup-pull.sh` | The file the backup settings are read from (`/etc/cbb/backup.env` by default). |
-| `CBB_BACKUP_KEY` | `site/deploy/cbb-backup-pull.sh` | The SSH key the backup computer pulls with (`/root/.ssh/cbb-backup` by default). |
-| `CBB_BACKUP_MOUNT` | `site/deploy/cbb-backup-pull.sh` | A mount point that must be open before a pull, such as an encrypted disk unlocked by hand; an alert when it is not. |
-| `CBB_BACKUP_PORT` | `site/deploy/cbb-backup-pull.sh` | The server's SSH port for the pull (22 by default). |
-| `CBB_BACKUP_SERVER` | `site/deploy/cbb-backup-pull.sh` | The server the backup computer pulls from (`cbb.tools` by default). |
-| `CBB_DIGEST_FLAGS` | `cbb-digest.service` | Command-line flags passed to `cbb-digest` (`-ai-url`, `-ai-model`, `-mail-url`, `-mail-db`, `-mail-query`, `-github-workflows`, `-weekly-hour`; its secrets come from systemd credentials). |
-| `CBB_DIGEST_TOKEN` | `cbb-digest send` | The machine's own token, which `cbb-digest machine NAME` printed on the collector's server. |
-| `CBB_TRAFFIC_IFACE` | `site/deploy/cbb-traffic.sh` | Network interface measured for server traffic accounting ([The servers' budget](../relay-budget.md#money-and-traffic)); defaults to the default-route interface. |
-| `CBB_TRAFFIC_OUT` | `site/deploy/cbb-traffic.sh` | Output file path for 24-hour traffic totals (`/srv/cbb.tools/status/traffic.json` by default). |
 
 ### Installers and updates
 
@@ -107,13 +82,8 @@ These variables do not affect standard installations. See
 | `CBB_FAKE_HELPER_MODE` | `cbb` fault tests (`member/tests/helper_faults.rs`) | Selects fake helper behavior (`crash`, `silent`, `garbage`, `hang`, `die-on-call`, or `serve`). |
 | `CBB_FFI_LIB` | Aurora and HarmonyOS host tests (`apps/silica/tests/qt/run.sh`, `apps/harmony/nodetest/run.sh`) | Path to a prebuilt host `libcbb_ffi.a` instead of rebuilding with Cargo. |
 | `CBB_FULL_SIZE` | `cbb-core` record tests | `1` runs record tests at full production size limits. |
-| `CBB_HARMONY_KEY_ALIAS` | `apps/harmony/sign.sh` | Alias of the signing key in `key.p12` (`cbb` by default) ([Signing for HarmonyOS](../maintainers/signing-harmony.md#signing-for-harmonyos)). |
-| `CBB_HARMONY_KEY_PASSWORD` | `apps/harmony/sign.sh` | Password of the signing key; the key store's password when unset. |
-| `CBB_HARMONY_KEYSTORE_PASSWORD` | `apps/harmony/sign.sh` | Password of the key store `key.p12`; required. |
 | `CBB_HELPER` | `cbb` (`testhooks` build only) | Path to `cbb-helper` binary instead of the binary beside `cbb` (empty string disables helper). Subject to the same ownership check as the default helper. Ignored in release builds. |
 | `CBB_IMAGE`, `CBB_PREVIEW` | `cbb` image preview test | Input PNG/JPEG path (`CBB_IMAGE`) and output preview PNG path (`CBB_PREVIEW`) for inspecting `cbb next image` conversion (`cargo test -p cbb-member preview`); without them the test converts a gradient of its own. |
-| `CBB_IPAD` | `apps/ios/screenshots.sh` | Simulator for the iPad's store screenshots, as `xcrun simctl list devices` names it (`iPad Pro 13-inch (M5)` by default) ([Store pictures](../maintainers/store-pictures.md#store-pictures)). |
-| `CBB_IPHONE` | `apps/ios/screenshots.sh` | Simulator for the iPhone's store screenshots (`iPhone 17 Pro` by default). |
 | `CBB_JS_COVERAGE` | Tray window tests | Output LCOV path for frontend JavaScript coverage (`tools/coverage` row `js-tray`). |
 | `CBB_LOCK_CHILD`, `CBB_MDNS_CHILD` | Go tests | Internal markers set for child test processes. Do not set by hand. |
 | `CBB_MAP` | ZX Spectrum Next `drvtest` `run` example | Path to `cbb.map` (`apps/zxnext/build/cbb.map`) for overlay page lookup ([apps/zxnext/README.md](../../apps/zxnext/README.md#testing-on-a-played-next)). |
@@ -136,7 +106,6 @@ These variables do not affect standard installations. See
 | `CBB_SIM_MOVED` | `cbb-core` simulation | Repeats the run of a group that moves with this number. |
 | `CBB_SIM_RUN` | `cbb-core` simulation | Repeats the run with this number and, if it fails, shows every message and the logs. |
 | `CBB_SOURCE` | Rust core build | Commit identifier reported by the core's `version` call ([The core's entry point](../core-api.md)). |
-| `CBB_STORE_SCREENSHOTS` | Android unit tests | Any value draws the Android stores' screenshots into fastlane's `images` (`StoreScreenshotsTest`, [Store pictures](../maintainers/store-pictures.md#store-pictures)); skipped when unset. |
 | `CBB_TEAM` | `apps/ios/device.sh` | 10-character Apple Team ID for signing local iOS builds (defaults to Xcode's signed-in Personal Team). |
 | `CBB_TEST_ACTIONS` | `cbb` (`testhooks` build only) | Directory simulating quick actions (`refuse-NAME` refuses an action; other presets log to `ran`). Ignored in release builds. |
 | `CBB_TEST_AHEAD_FILE` | `cbb` (`testhooks` build only) | File holding wall-clock offset in milliseconds, re-read dynamically during tests. Ignored in release builds. |
@@ -167,6 +136,4 @@ These variables do not affect standard installations. See
 | `CBB_UPDATE_VECTORS` | `cbb-core` keyboard tests | `1` regenerates keyboard layout test vectors (`cargo test -p cbb-core keyboard`). |
 | `CBB_VERDICTS` | Cross-implementation verdict tests | Path to a `tools/difffuzz gen` corpus ([Differential fuzzing](../differential.md)). |
 | `CBB_VERDICTS_OUT` | Cross-implementation verdict tests | Output file path for verdict results (one line per case). |
-| `CBB_WATCH` | `apps/ios/screenshots.sh` | Simulator for the Apple Watch's store screenshots (`Apple Watch Series 11 (46mm)` by default). |
 | `CBB_WATCH_TOOLCHAIN` | `ffi/bind.sh watch`, `watch-sim` | Rust toolchain that builds the Apple Watch's core from source (the nightly the script pins by default; watchOS is a tier 3 target). |
-| `CBB_WEEKLY_SCENARIO` | `tools/bench/weekly.sh` | Restricts the weekly fleet bench run to specified `-scenario` names. |

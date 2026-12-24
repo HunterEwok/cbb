@@ -12,11 +12,11 @@ import (
 )
 
 // Faults makes a group as smoke does and breaks it in the ways of
-// docs/maintainers/testbench-catalogue.md, each with a timer on the device that
-// takes the change back even if the controller is lost: a bad network on the
+// testbench-catalogue.md, each with a timer on the device that takes
+// the change back even if the controller is lost: a bad network on the
 // hub (E7), a member's port blocked (E8), a damaged group file (U7), a
-// service that hangs (E11, U6) and one that is stopped (U5). After each the
-// group must sync again, and every error must read as R6 says.
+// service that hangs (E11, U6) and one that is stopped (U5). After each
+// the group must sync again, and every error must read as R6 says.
 func Faults(ctx context.Context, r *Report, devices []*Device, timeout time.Duration) {
 	g := formGroup(ctx, r, "faults", devices)
 	if g == nil {

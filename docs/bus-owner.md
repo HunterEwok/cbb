@@ -82,7 +82,7 @@ bytes: the random key inside the record `Owner`.
 
 - **Before the group exists** the engine seals these bytes, opens them at once and compares
   (`ffi/src/engine/owner.rs`). A key that would not open later never comes to own a group.
-- **One confirmation** does for 30 seconds (D-156), so making a group asks once. The opened bytes are not
+- **One confirmation** does for 30 seconds, so making a group asks once. The opened bytes are not
   kept for that time: each change of the group opens them again.
 - **A person who declines** is no error of the key: the app says so quietly, and nothing changed.
 - **A new key comes with each sealing**, in place of the one before. The app makes none by itself: the

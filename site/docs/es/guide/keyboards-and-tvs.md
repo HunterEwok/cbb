@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7e9cb815edfc -->
+<!-- source: 298201ede3a4 -->
 # Teclados y televisores
 
 Para cualquiera que quiera escribir una contraseña larga, una URL o una búsqueda en un televisor, una tableta, una consola de juegos o un ordenador que no ejecute Connect Beyond Borders. Un dispositivo de tu grupo actúa como un teclado Bluetooth, un teclado USB o un mando a distancia de televisor por red.
@@ -76,7 +76,7 @@ Ejecuta estos comandos en un ordenador Linux con `cbb-helper` instalado:
 
 ## La Nano ESP32 como teclado USB o Bluetooth
 
-El [firmware para Arduino Nano ESP32](../../esp32/README.md) ejecuta un teclado USB de arranque y un teclado Bluetooth LE controlados desde su consola serie (unirse a un grupo y sincronizar el portapapeles están en la [hoja de ruta](../roadmap.md)).
+El [firmware para Arduino Nano ESP32](../../esp32/README.md) ejecuta un teclado USB de arranque y un teclado Bluetooth LE controlados desde su consola serie (unirse a un grupo y sincronizar el portapapeles están [previstos](../planned.md)).
 
 1. Conéctate a la consola serie de la placa y elige un modo:
    - **Teclado USB:** Ejecuta `usb keyboard`. La placa se reinicia con su puerto USB-C actuando a la vez como teclado de arranque (que funciona en BIOS/UEFI, peticiones de cifrado de disco y consolas) y como consola serie. Conecta la placa al dispositivo de destino.

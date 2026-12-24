@@ -4,8 +4,8 @@
 For the project maintainer and release testers. This reference maps every product function of
 Connect Beyond Borders, one row per function, to the cases in
 [testbench-catalogue.md](testbench-catalogue.md) that verify it. Functions are compiled from
-[Design](../design.md), [Protocol](../protocol.md), [App specification](../apps.md), and
-[Command reference](../reference/cli.md). A function is a user-visible capability or a protocol
+[Design](../../docs/design.md), [Protocol](../../docs/protocol.md), [App specification](../../docs/apps.md), and
+[Command reference](../../docs/reference/cli.md). A function is a user-visible capability or a protocol
 rule that a bench device can deliberately test and verify.
 
 `go run ./tools/bench coverage` reads this table together with
@@ -78,7 +78,7 @@ catalogue.
 | I.57 | Authenticode on Windows | I24 |
 | I.58 | `CBB_ERROR_DETAILS` and the installers' errors | I25 |
 | I.59 | Incompatible prior-format group left on first start, settings kept, reported in status | I26 |
-| I.60 | Cross-version group interoperability between compatible releases (D-131) | I27 |
+| I.60 | Cross-version group interoperability between compatible releases | I27 |
 
 ## G. Groups, pairing and roles
 
@@ -134,7 +134,7 @@ catalogue.
 | G.49 | Removing a phone (both keys) | G23 |
 | G.50 | Connections of a removed device closed at once | G23 |
 | G.52 | A removal reaching a device that was off | G25 |
-| G.53 | Moving the group with the recovery key (`cbb recovery`; `cbb takeover` refused, D-117) | G26 |
+| G.53 | Moving the group with the recovery key (`cbb recovery`; `cbb takeover` refused) | G26 |
 | G.54 | Retired takeover refusal and conflicting history resolution (`cbb resolve`) | G27 |
 | G.55 | A phone moves the group to itself (`root` records) | G28 |
 | G.56 | Legacy version-1 group records refused | G29 |

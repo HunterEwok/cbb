@@ -2,12 +2,12 @@
 // Copyright (C) 2026 HunterEwok
 
 // Command forge is the bench's stand-in for an attacker and for the
-// outside world (docs/maintainers/testbench-catalogue.md): in a fleet
-// container it plays what a member must withstand or talk to, one case per
-// run. The control socket's cases are in control.go, the TVs in tv.go, the
-// mDNS records in mdns.go, watching the writes in watch.go, random bytes
-// and the control socket fuzzed in fuzz.go, looking for a text in the
-// services' memory in memscan.go. It is never part of a release.
+// outside world: in a fleet container it plays what a member must
+// withstand or talk to, one case per run. The control socket's cases
+// are in control.go, the TVs in tv.go, the mDNS records in mdns.go,
+// watching the writes in watch.go, random bytes and the control socket
+// fuzzed in fuzz.go, looking for a text in the services' memory in
+// memscan.go. It is never part of a release.
 package main
 
 import (

@@ -6,7 +6,7 @@ Android TV, Aurora OS and Sailfish OS, HarmonyOS, Apple Watch, Wear OS, HarmonyO
 and the Linux and Windows tray app). For end-user instructions, see [The apps](guide/apps.md). For
 system architecture and the core ABI, see [Design](design.md) and
 [The core's entry point](core-api.md). For real-device test coverage, see
-[Platform parity](parity.md#on-real-devices). For planned work, see [Roadmap](roadmap.md).
+[Platform parity](parity.md#on-real-devices). For planned work, see [What is planned](planned.md).
 
 ## Principles
 
@@ -47,7 +47,7 @@ In the user interface, the device that holds the group's root key is called the 
      phone goes **Home** then, where **+** (**Add a device**, on iOS in the accent color, pulsing
      until its first press while the app stays open, as on the Mac) adds the next device. Because the recovery key is part of the group ID,
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
-     recovery requires creating a new group (D-126).
+     recovery requires creating a new group.
    - **Restore a group** (iPhone, iPad and Mac, small under the ways in): the recovery key
      brings the group back on a device in no group, without joining first ("Changing the main
      device").
@@ -67,7 +67,7 @@ In the user interface, the device that holds the group's root key is called the 
    - **Group state:** The device list, main-device role, and admin roles come from the engine
      ([The app API](api.md), "The app's state"). Joining phones join as ordinary members and offer
      no admin key. No screen admits a device as an admin as it joins, and an invitation names no
-     kind of device, so any device joins by it (D-148). An admin holds no separate key: the main
+     kind of device, so any device joins by it. An admin holds no separate key: the main
      device sets and takes back the admin mark in the group's settings with its own confirmation
      alone. An iPhone, Android, or HarmonyOS app that finds an admin key from an earlier version
      deletes it when it opens the group.
@@ -84,14 +84,14 @@ In the user interface, the device that holds the group's root key is called the 
    - On the iPhone and iPad, the reference ([The reference apps](#the-reference-apps)), the two
      are round buttons beside the count, a globe and a power symbol, and the connection symbol stands
      at the bottom of Home; the other phone apps follow them.
-   - **Opening-app sync rule (D-128):** Home has no manual Send button. On launch or return from the
+   - **Opening-app sync rule:** Home has no manual Send button. On launch or return from the
      background (ignoring system sheets or screen rotation), the app sends the clipboard if it
      changed since the app last saw it, or fetches the group's current copy if not, without
      swapping; in the mode send it fetches nothing, in the mode receive it sends nothing. While the app stays in the foreground, incoming copies write to the clipboard
      automatically; in the background, no phone app writes to the clipboard (including Android,
      `LiveGroup.kt`).
    - **Last received copy:** A compact bar below notices shows the latest received copy, its sender,
-     and a **Copy** button. Secrets hide their text and clear when their lifetime expires (D-129).
+     and a **Copy** button. Secrets hide their text and clear when their lifetime expires.
    - **Platform clipboard prompts:** On first Home launch on iOS, `PasteNote.swift` prompts once to
      trigger the system setting so **Settings > CBB > Paste from Other Apps** appears and can be set
      to **Allow**; if declined, Home offers no paste button of its own (the scenario's choice). On
@@ -211,7 +211,7 @@ In the user interface, the device that holds the group's root key is called the 
        confirmation. **Turn all off** signs `actions-off`.
      - **Overflow menu (`…`):** **Rename**, **Make it an admin** (main device only; warns when a
        computer stores its keys in files), **Make it a hub** (for a computer that is not frozen and
-       stopped being one; a phone is never a hub, D-134; signs a `hub` command per [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11,
+       stopped being one; a phone is never a hub; signs a `hub` command per [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11,
        "Several hubs"), **Freeze** (for another admin computer), **Unfreeze** (main device only),
        and **Remove** (asks once, then requires biometric, passcode, or PIN confirmation). Moving
        the main-device role uses the recovery key rather than device removal. On the iPhone and
@@ -240,7 +240,7 @@ In the user interface, the device that holds the group's root key is called the 
      Mac **Move the group to this device**, also among the advanced ones). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on Aurora OS outside
-     **Advanced settings**; admins: **Copy lifetime** and **Secret lifetime**, D-129; main device:
+     **Advanced settings**; admins: **Copy lifetime** and **Secret lifetime**; main device:
      **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
    - **Over the internet:** The globe on Home is the one switch; turning it on asks for consent,
@@ -252,11 +252,11 @@ In the user interface, the device that holds the group's root key is called the 
      (or copies the invitation text on Aurora OS and HarmonyOS) for `cbb pair -invite` on a
      computer. When a device connects, the app shows its fingerprint and asks **Admit …?** before
      signing admission.
-   - **Leave the group** (D-83; [design.md](design.md), "Leaving the group"): Asks once, tells the
+   - **Leave the group** ([design.md](design.md), "Leaving the group"): Asks once, tells the
      other devices, deletes the device's keys and records ([Leaving](bus-group.md#leaving)), keeps UI
      preferences, and returns to **Start**. When the phone is the group's main device and other devices remain, its
-     watch among them, the button is **Close the group** and the one question names them
-     ([D-163](decisions/0163-main-device-closes-the-group.md)); one dialog either way, since a second one opened from the
+     watch among them, the button is **Close the group** and the one question names them;
+     one dialog either way, since a second one opened from the
      first does not show on every system. A person confirms it (Face ID, BiometricPrompt, the
      HarmonyOS prompt or the Aurora admin PIN) and the phone stays in the closed group
      ([Closing the group](bus-group.md#closing-the-group)): Home says **The group was closed.** and
@@ -289,7 +289,7 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `root_room_waiting` | `percent` | no | Shown on the main device when waiting removals fill 50% or more of its record room. |
 | `ack_owed` | `removals`, `days_left` | no | This admin device has a removal to confirm on its next admin action. |
 | `frozen_holding` | `device` | no | A frozen admin is holding removals back until unfrozen or removed. |
-| `device_left` | `device`, `name` | yes | The device left the group by itself and is gone from the list (D-153): "X left the group.", by the name that comes with the notice. |
+| `device_left` | `device`, `name` | yes | The device left the group by itself and is gone from the list: "X left the group.", by the name that comes with the notice. |
 | `returned_after_removal` | `device`, `devices` | yes | A device removed before a main-device change counts again and can be removed again. |
 | `refused` | `why`, `by`, `at_ms`, `action` | yes | On a computer: it refused a command for a switch its user can turn on here ([Refused commands](#refused-commands)). |
 | `action_refused` | `device`, `action`, `code` | yes | From the app's state ([api.md](api.md#actions-that-wait)): the device refused an action (NT8); the text comes by `code`. |
@@ -309,7 +309,7 @@ one is also sent `dismiss`.
 
 **Join a group** and **Join with an invitation** first show **Before you join**, in every app that
 joins (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray): one notice that the device
-allows everything from the moment it joins (D-152), and that each part is turned off in Settings.
+allows everything from the moment it joins, and that each part is turned off in Settings.
 On a computer it names remote paste with Enter, the quick actions such as restart and shut down,
 and being a hub; on a phone, that admins can manage it. Both say that sync over the internet
 is on. It is a notice, not a list of consents: **Continue** goes on to the code, the digits or the
@@ -401,7 +401,7 @@ the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECU
 screenshots.
 
 On a device in no group, **Restore a group** on Start takes the same key and restores the group
-there (D-158): the engine finds a device of the group on the local network, takes the group from it and makes this device the main device. Every device stays, so nothing is
+there: the engine finds a device of the group on the local network, takes the group from it and makes this device the main device. Every device stays, so nothing is
 previewed; a lost one is removed from Home afterward. A YubiKey works on the Mac; on the iPhone the
 sheet's QR code or text.
 
@@ -658,12 +658,12 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   event, with **one** cover action to pause or resume sync. System sharing (`ShareProvider`,
   `X-Share Method text`, `secret` and `files`) sends text, images, and files up to 50 MiB; the
   `secret` method, **Send as a secret**, sends a text as a secret.
-  Opening the app applies the opening rule (D-128) via the core's `opened` and `took` calls against
+  Opening the app applies the opening rule via the core's `opened` and `took` calls against
   a stored clipboard SHA-256 hash (`board/seen`). Incoming copies write to the clipboard only while
   `ApplicationActive`; single images save to `Pictures/CBB` (and clipboard), single videos to
   `Videos/CBB`, and other files to `Downloads/CBB/<timestamp>` with a notification.
   The app has no push while closed: Aurora OS offers push only through an organization's Aurora
-  Center, which must enroll the phone (roadmap item 73).
+  Center, which must enroll the phone.
 
 ## Apple Watch
 
@@ -674,17 +674,16 @@ page), and only while the iPhone is
 out of reach, the watch runs the kit's engine itself (`WatchEngine`, CBBKit on watchOS) with the
 member key it made in its Secure Enclave when its iPhone added it. The way over the internet is not
 written yet for the engine on the bus ([On the bus](bus.md), "Not built"): it goes through
-URLSession (D-146), and until then the watch exchanges nothing by itself.
+URLSession, and until then the watch exchanges nothing by itself.
 Once the iPhone is in reach again the engine stops and the watch shows what the iPhone says. A
 watch added before it made such a key goes only through its iPhone. While the engine runs, the
 watch draws the engine's own app state (`state.watch`, `WatchModel.own`): the devices, what each
 card may press as the state's `can` says, what waits, and the outcomes of actions that did not go
 through, each closable (`group.dismiss`); a line on its page says whether it goes through the
-hub. Its actions go to its engine, not to the iPhone, after the watch's passcode
-(D-156); a wait shows **Cancel**, which the engine turns
+hub. Its actions go to its engine, not to the iPhone, after the watch's passcode; a wait shows **Cancel**, which the engine turns
 into the reverse action (`intent.cancel`). **Leave the group** then leaves on the watch's own: the
-engine tells the others that the watch left (D-153) and the watch deletes its keys. The iPhone's
-switches, **Add a device** and the actions with the phone's rights (D-145) need the iPhone. The engine runs while the app does. When the watch's engine breaks or does
+engine tells the others that the watch left and the watch deletes its keys. The iPhone's
+switches, **Add a device** and the actions with the phone's rights need the iPhone. The engine runs while the app does. When the watch's engine breaks or does
 not start, the watch hands the break to its iPhone (`WatchState.bugKey`, queued until the iPhone is
 in reach), which files the bug report and offers it as for its own breaks. A switch of the
 iPhone's turned on the watch while the iPhone is out of reach waits: the system keeps it
@@ -717,7 +716,7 @@ last may be from before.
 Every device opens its card (`WatchDeviceView`): its name, role and online state, and what the
 watch may do to it, each after a tap that confirms it and the watch's passcode.
 
-Settings, Apple Watch keeps the switch **Approve with Apple Watch** (D-145) and its messages
+Settings, Apple Watch keeps the switch **Approve with Apple Watch** and its messages
 between phone and watch in the code. No key of today—including the key that opens the keys of the
 group owner on the [main device](bus-owner.md#on-a-phone)—has a password for a watch. Nothing is
 approved from the watch yet, and Settings says so. In the code, **Approve with Apple Watch** sends
@@ -751,7 +750,7 @@ The iPhone and the watch tell a key in the Secure Enclave by its keychain item's
 `kSecAttrTokenID` (`KeychainIdentity.inSecureEnclave(label:)`), which the system sets when the key
 is made, and log what they found.
 
-A watch in no group shows **Join a group** (D-155): a QR code, `cbb://watch?n=<name>&c=<nonce>`
+A watch in no group shows **Join a group**: a QR code, `cbb://watch?n=<name>&c=<nonce>`
 (`WatchState.JoinCode`, a 16-byte nonce kept until the watch is in a group or 10 minutes pass), which the core draws
 (`WatchCore.qr`, `cbb_qr_make`; watchOS has no QR code filter). The iPhone it is paired with scans
 it on **Add a device**, asks **Add <name>?** and adds it as **Add Apple Watch** does, with the
@@ -761,7 +760,7 @@ it. Under the QR code the watch shows six digits from the nonce (`JoinCode.digit
 while the code shows carries the code (`WatchState.shownKey`), so the digits typed into the iPhone's
 **Add a device** ask as the scanned code would.
 
-A watch that approves its iPhone's actions shows **Add a device** (D-155): after its passcode it
+A watch that approves its iPhone's actions shows **Add a device**: after its passcode it
 sends `WatchState.Near` with action `add_device` as `WatchState.windowKey`; the iPhone begins to add
 a device and answers with the QR code
 (`WatchState.Window`), which the watch shows while the iPhone keeps on in a background task. The iPhone
@@ -771,7 +770,7 @@ that joined, or why not), and leaving the screen gives it up (`WatchState.closeW
 today has a password for a watch, so the watch does not offer this yet.
 
 **Add Apple Watch** adds the watch in one step; while no key has a password for a watch,
-**Approve with Apple Watch** (D-145) does not approve actions from the watch yet. The phone checks
+**Approve with Apple Watch** does not approve actions from the watch yet. The phone checks
 that the watch answers before it asks for Face ID, and the switch says **Waiting for the watch…**
 until the watch answers. The watch's row in Settings opens its card. Settings shows the message
 of its own changes at its top, as the Mac app's Settings do, rather than only on Home behind it.
@@ -790,7 +789,7 @@ Google Play services Wearable Data Layer:
 - **Shared module and signing:** The phone and watch share application ID `tools.cbb`, the same
   signing key, and `apps/android/shared` (design tokens, device glyphs, `WatchState`).
 - **Actions:** The watch changes nothing in the group; actions with the phone's rights, which the
-  Apple Watch app has, are not built here yet (see [Roadmap](roadmap.md)).
+  Apple Watch app has, are not built here yet.
 
 Group notifications mirror from the Android phone through standard Android notification bridging.
 
@@ -877,8 +876,7 @@ polls status and devices every 4 seconds.
   without restoring the pasteboard. Refuses input without Accessibility permission, on a locked
   screen, in a background session, or under Secure Event Input.
 
-Each release packages the Mac app inside the Developer ID-signed and notarized `cbb-X.Y.Z.pkg`
-([signing-macos.md](maintainers/signing-macos.md#signing-for-macos)). CI builds and tests it ad hoc in
+Each release packages the Mac app inside the Developer ID-signed and notarized `cbb-X.Y.Z.pkg`. CI builds and tests it ad hoc in
 the `test and build (macOS), homebrew, Mac app` job.
 
 ## The tray app
@@ -944,7 +942,7 @@ while clipboard writes are permitted at any time.
 
 **Receiving.** A foreground service (`SyncService.kt`, type `connectedDevice`, with an ongoing
 notification) maintains connections to group peers. Incoming copies update `lastReceived` in the background and are written to the Android
-clipboard when the app is in the foreground (D-128).
+clipboard when the app is in the foreground.
 
 **Automatic sending: "Clipboard sync" (`CopyWatcher.kt`).** An optional accessibility service the
 user turns on in Android's Accessibility settings, reached only through the consent dialog
@@ -974,7 +972,7 @@ Permissions declared in `apps/android/app/src/main/res/xml/accessibility_copy.xm
 - `flagRequestAccessibilityButton`: Registers the system accessibility button or gesture to trigger
   a clipboard swap.
 - `canRetrieveWindowContent="true"`: Declared in the service configuration; `CopyWatcher.kt` does
-  not inspect screen fields or perform remote paste (phones do not receive remote paste, D-132).
+  not inspect screen fields or perform remote paste (phones do not receive remote paste).
 - No package filter: Copying occurs in any app.
 
 On Android 13 and later, APKs installed outside an app store require **App info > ⋮ > Allow
@@ -1111,7 +1109,7 @@ stored in `tvs.json`.
 
 Aurora OS 5.1.5 provides regular sandboxed apps no biometric or OS authentication prompt (authd sits
 outside the app sandbox, and neither unlock code nor fingerprint exposes a public API). The Aurora
-app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses Face ID (D-94):
+app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses Face ID:
 
 - **Two tokens (`src/platform/keystore_tee.cpp`):** The member key lives in the QCA-initialized
   token (`"CBB"`, PIN `0000`), so everyday sync and keyboard actions never ask for a PIN. Once
@@ -1138,7 +1136,7 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   dialog advises not to reuse the phone's unlock code. Once handed to OP-TEE, the app wipes its own
   bytes of the PIN (the rule is checked on a copy it wipes too) and clears the dialog's fields; the
   copies Qt Quick keeps of a field's text are out of its reach. The token stays logged in for 30
-  seconds from last use (D-137) and logs out immediately when the app leaves the foreground. **Settings > Change the admin PIN** updates it after verifying the
+  seconds from last use and logs out immediately when the app leaves the foreground. **Settings > Change the admin PIN** updates it after verifying the
   current PIN.
 - **Wrong PIN lockout:** OP-TEE enforces 7 attempts. The dialog reports remaining tries from token
   flags and the app's counter (saying only that some tries were used if the local counter was lost).
@@ -1154,7 +1152,7 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
 
 ## Collections and the order of the tiles
 
-Users can reorder device tiles and organize devices into **collections** (D-72)—distinct from
+Users can reorder device tiles and organize devices into **collections**—distinct from
 "folder" (copied directory) and "group" (sync group):
 
 - **Local only:** Stored by each device's member in `arrangement.json` inside the state directory;
@@ -1285,7 +1283,7 @@ sync, and Lab.
   `model/ShareQueue.ets`):** Incoming copies write freely while in the foreground (secrets set
   `ShareOption.LOCALDEVICE` and clear on TTL if unchanged). Reading the clipboard uses the system
   `PasteButton` (the app does not request `ohos.permission.READ_PASTEBOARD`). Opening the app uses
-  `pasteboard.on('update')` change counts to apply the opening rule (D-128); tapping `PasteButton`
+  `pasteboard.on('update')` change counts to apply the opening rule; tapping `PasteButton`
   swaps the clipboard. **Share > CBB** (`ShareExtAbility`, `pages/ShareSheet.ets`) queues text,
   links, images, or files up to 50 MiB in `${filesDir}/share-queue/` (`ShareQueue.ets`, each item's
   `item.json` written last), as the iPhone's Share extension does; the app sends the queue the next
@@ -1349,14 +1347,12 @@ verified by `apps/harmony/check.sh`).
   with inline collection headers.
 - **Wear Engine setup:** Requires Wear Engine approval from Huawei, the AppGallery Connect client ID
   in `module.json5`, and the signing certificate fingerprint in `WatchState.FINGERPRINT`.
-- **Actions:** As on Wear OS, the watch changes nothing in the group yet (see
-  [Roadmap](roadmap.md)).
+- **Actions:** As on Wear OS, the watch changes nothing in the group yet.
 
 ## Releasing the Android app
 
 Each release publishes `cbb-X.Y.Z.apk` (`full` flavor), `cbb-fdroid-X.Y.Z.apk` (`fdroid` flavor),
-and `cbb-wear-X.Y.Z.apk` (Wear OS), signed with the project's release key
-([android.md](maintainers/android.md#android-signing-key)), and builds the store bundles
+and `cbb-wear-X.Y.Z.apk` (Wear OS), signed with the project's release key, and builds the store bundles
 as workflow artifacts: `cbb-play-X.Y.Z.aab` and `cbb-wear-play-X.Y.Z.aab` for Google Play,
 `cbb-rustore-android-X.Y.Z.aab` for RuStore. The phone app carries the core for the four
 processors Android 10 runs on (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`); `abiFilters` keeps
@@ -1407,13 +1403,12 @@ once a day on foreground launch.
 - **`play` (`cbb-play-X.Y.Z.aab`, for Google Play):** The full build's code (`src/full/kotlin`) and
   services (`src/play/AndroidManifest.xml`) without self-update or installer permissions, which
   Google Play forbids (`BuildConfig.STORE = "com.android.vending"`). Google Play signs it with its
-  own key ([Maintaining: Google Play](maintainers/play.md#google-play)).
+  own key.
 - **`fdroid` (`cbb-fdroid-X.Y.Z.apk`):** Contains no Google Play services or Firebase dependencies.
   Uses a no-op `WatchLink` (`src/fdroid/.../WatchLink.kt`), UnifiedPush
   (`org.unifiedpush.android:connector` in `src/fdroid/.../PushPlatform.kt`) for sealed push, and
   `BuildConfig.STORE = "org.fdroid.fdroid"` with no installer permissions. RuStore takes its
-  bundle, `cbb-rustore-android-X.Y.Z.aab`, which RuStore signs with its own app signing key
-  ([Maintaining: RuStore](maintainers/rustore.md#rustore)).
+  bundle, `cbb-rustore-android-X.Y.Z.aab`, which RuStore signs with its own app signing key.
 
 All three share application ID `tools.cbb`. `full` and `fdroid` share the release signing key, so
 users can switch between them in place while keeping group state and settings; `play` has Google
@@ -1460,7 +1455,7 @@ Writing guidelines, Microsoft Writing Style Guide, and platform-published transl
 labels use verbs matching dialog titles, sentences stay short and plain without slang, and hardware
 actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, touch when blinking).
 
-`go run ./tools/strings -lint` enforces wording in CI (D-133):
+`go run ./tools/strings -lint` enforces wording in CI:
 
 - **Termbase (`apps/l10n/terms.json`):** Defines each concept's required term (`use`), detection
   regex (`find`), disallowed variants (`avoid`), and valid exceptions (`except`). When English names
@@ -1525,7 +1520,7 @@ actions follow platform sheets (plug in over USB-C, hold to the phone for NFC, t
     Android adaptive foreground, and HarmonyOS (app, phone, watch); menu bar template SVGs for macOS
     and symbolic SVGs, white/black PNGs, and white/black ICOs in `apps/desktop/trayicon/`; and the
     ZX Spectrum Next logo.
-- **YubiKey recovery integration (`host.card`, D-127; [protocol.md](protocol.md), section 9, "The
+- **YubiKey recovery integration (`host.card`; [protocol.md](protocol.md), section 9, "The
   recovery key on a YubiKey"):** The Rust core speaks PIV (`seal` and `open` via `RecoveryCard` or
   native bindings), placing the sealed recovery secret in the first unused retired slot (95 down to
   82) without altering the card's management key (requires firmware 5.3 or later). Each platform

@@ -81,7 +81,7 @@ scanner, such as Aurora OS). `width` and `height` must be between `1` and `4096`
 `cbb_qr_make(text, len, answer_len)` (`ffi/src/lib.rs`) answers the QR code of
 `len` bytes of UTF-8 text as `{"ok": {"modules": [...]}}`, a string of `1` (dark) and `0` per row,
 error correction M, without the quiet zone; text that is not UTF-8 is an error. The Apple Watch
-app draws its codes with it, since watchOS has no QR code filter (D-155).
+app draws its codes with it, since watchOS has no QR code filter.
 
 ## The control socket's operations
 
@@ -324,8 +324,7 @@ limiting each IPv4 address or IPv6 `/64` to 6 requests/minute) forwards POSTs to
   via nginx prefix headers.
 - Deletes day directories older than 30 days (`KEEP_DAYS`).
 - Gives the sealed reports to the collector `cbb-digest` on a second loopback port (`-feed`),
-  which opens them with the robot's secret ([Maintaining: The
-  collector](maintainers/bugs-and-collector.md#the-collector)).
+  which opens them with the robot's secret.
 - Key generation and decryption by hand: `cbb-bug keygen SECRET` creates the robot keypair;
   `cbb-bug read SECRET FOLDER...` decrypts copied reports.
 

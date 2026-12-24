@@ -68,9 +68,8 @@ The maintainer follows these rules; they are written down to keep the history co
   a test keeps its name, and a test does not skip where it did not (`t.Skip`, `#[ignore]`,
   `XCTSkip`, `@Ignore`, an `assume`). `go run ./tools/repocheck -tests-since origin/main`
   lists the tests a branch lost or made skip, and CI runs it against the pull request's base.
-  A test removed together with what it tests, by a decision of docs/decisions/, gets a
-  line in `tools/repocheck/removed-tests.txt` in the same change: the file, the test, the
-  decision and why.
+  A test removed together with what it tests gets a line in
+  `tools/repocheck/removed-tests.txt` in the same change: the file, the test and why.
 - **Exceptions.** Every place that steps around one of the repository's own checks is
   listed in [exceptions.toml](exceptions.toml) with a reason and a review date: a test that
   skips or is left out (`t.Skip`, `#[ignore]`, `XCTSkip`, `@Ignore`, an `assume`, with
@@ -101,13 +100,12 @@ The maintainer follows these rules; they are written down to keep the history co
 - **Documentation.** Each page says at the top who it is for and sits in its reader's part
   of [docs/README.md](docs/README.md), which `repocheck` checks: users' guides in plain
   words (`docs/guide`), administrators' pages (`docs/admin`), exact reference without the
-  reasons (`docs/reference`), the engineers' pages, and the maintainers' pages on releases,
-  the bench and the audit (`docs/maintainers`). A new command, flag or `CBB_*`
+  reasons (`docs/reference`), and the engineers' pages. A new command, flag or `CBB_*`
   variable goes into the reference in the same change. A change to the wire format changes
   [the protocol](docs/protocol.md), which is normative (MUST, SHOULD), its registries
   (section 19), the interop vectors and every implementation together
-  ([testing](docs/testing.md)). A design that is built moves from the roadmap into the
-  design.
+  ([testing](docs/testing.md)). [What is planned](docs/planned.md) names what is to come,
+  and a design goes into [the design](docs/design.md) once it is built.
 
   How a page is written, after the
   [Google developer documentation style guide](https://developers.google.com/style) and
@@ -123,9 +121,9 @@ The maintainer follows these rules; they are written down to keep the history co
     it is split.
   - **One fact, one place.** A number, a rule or a list lives on one page; the others link
     to it.
-  - **The current state only, in the present tense.** What was is in git, the changelog and
-    [docs/decisions/](docs/decisions/README.md). A page does not cite a decision (`D-…`) for what
-    holds: the decision links to the page.
+  - **The current state only, in the present tense.** What was is in git and
+    the changelog. A page states what holds and gives the reason in words. No file of the
+    repository cites a decision by a number (`D-…`), which `repocheck` checks.
   - **Short sentences.** Most under 26 words, none over 40: split a longer one, or make a
     list.
   - **The project's words.** "Local network" and "internet", "admin", "main device" (`root`
@@ -151,7 +149,7 @@ The maintainer follows these rules; they are written down to keep the history co
 ## Development
 
 The checks that CI runs, by part. CI also builds every target; see
-`.github/workflows/ci.yml` and the job list in [docs/maintainers/ci.md](docs/maintainers/ci.md#ci).
+`.github/workflows/ci.yml`.
 
 ### Go
 
@@ -303,14 +301,14 @@ ffi/bind.sh host OUT                             # the static library, for swift
 ```
 
 The app for Aurora OS and Sailfish OS (`apps/silica`, Qt 5.6 with Silica QML around the same
-core; docs/roadmap.md, item 60): one code in `src/` and `qml/`, and what differs by system in
+core): one code in `src/` and `qml/`, and what differs by system in
 `src/platform/` (where the key is kept, the application shell) and `packaging/<target>` (the
 `.spec` and `.desktop`), chosen by qmake's `CBB_TARGET`: `aurora5` (the key in OP-TEE),
 `aurora4` and `sailfish` (the package `harbour-cbb`), the last two with the key in a file. Each RPM is built in its system's Platform SDK (Aurora 5.1.5, Aurora 4.0.2,
 Sailfish OS 4.6), which `psdk.sh` sets up as root (about 10 GB) for the `SYSTEM` in the
 environment; CI's `Aurora app` jobs build every package and architecture unsigned
 (`ci.sh`), and the workflow `aurora` signs Aurora 5's with the developer certificate after
-the maintainer approves ([docs/maintainers/signing-aurora.md](docs/maintainers/signing-aurora.md#signing-for-aurora-os)).
+the maintainer approves.
 The translations are `translations/cbb-<language>.ts`, English being the source, made from
 `apps/l10n` like every app's ([Translations](#translations)): a new `qsTr` text, or a message passed to
 `QCoreApplication::translate("Errors", ...)`, gets an entry there with the place
