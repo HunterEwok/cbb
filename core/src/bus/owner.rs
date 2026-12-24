@@ -10,7 +10,9 @@ use alloc::collections::VecDeque;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use cpb::owner_key::{make_owner_key_pair, owner_key_pair_lengths, sign_with_owner_key};
+use cpb::crypto::{Signer as Whose, suite_crypto};
+use cpb::owner_key::{PRIVATE_KEY_FORM, make_owner_key_pair, owner_key_pair_lengths, sign_with_owner_key};
+use cpb::status::Status;
 use zeroize::Zeroizing;
 
 use crate::bus::error::Error;
@@ -40,6 +42,24 @@ impl OwnerKey {
         let mut private = Zeroizing::new(vec![0; lengths.private_key]);
         let mut public = vec![0; lengths.public_key];
         make_owner_key_pair(suite(), entropy()?.as_slice(), &mut private, &mut public).map_err(make)?;
+        Ok(OwnerKey { private, public, signed: VecDeque::new() })
+    }
+
+    /// The key that `seed` makes ([`OwnerKey::seed`]).
+    pub fn of_seed(seed: &[u8; SEED]) -> Result<OwnerKey, Error> {
+        let make = |s| Error::bus("make an owner key of its seed", s, None);
+        let lengths = owner_key_pair_lengths(suite()).map_err(make)?;
+        let crypto = suite_crypto(SUITE).ok_or_else(|| make(Status::UnsupportedCipherSuite))?;
+        // As the bus writes it: the form, the cipher suite and the key itself.
+        let mut private = Zeroizing::new(Vec::with_capacity(lengths.private_key));
+        private.extend_from_slice(&PRIVATE_KEY_FORM.to_be_bytes());
+        private.extend_from_slice(&SUITE.value().to_be_bytes());
+        let head = private.len();
+        private.resize(lengths.private_key, 0);
+        let mut public = vec![0; lengths.public_key];
+        let key = private.get_mut(head..).ok_or_else(|| make(Status::Internal))?;
+        let made = crypto.signature_key_pair(Whose::Owner, seed, key, &mut public);
+        made.map_err(|_| make(Status::Internal))?;
         Ok(OwnerKey { private, public, signed: VecDeque::new() })
     }
 

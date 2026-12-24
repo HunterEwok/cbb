@@ -571,6 +571,7 @@ fn a_device_learns_that_it_was_removed_while_its_disk_was_full() {
         g.start(OUTSIDE).unwrap();
     }
     assert_ne!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)));
+    assert!(!g.log(ONE).contains("is given up"), "{}", g.log(ONE));
     g.records[ONE].fail(None);
     g.pass(MINUTE);
     assert_eq!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{}", g.log(ONE));
@@ -878,6 +879,41 @@ fn a_removal_goes_on_after_any_record_that_was_not_written() {
         }
         said.dedup();
         assert_eq!(said, ["bus/record", "group/unfinished", "removed"]);
+    }
+}
+
+/// A write fails in one removal, and one in the next, each in turn: whatever is
+/// left of the first, the host never says that it removed a device that is in the group.
+#[test]
+fn a_removal_after_one_that_was_not_all_written_is_told_as_it_is() {
+    let mut said = Vec::new();
+    for first in 0.. {
+        for second in 0.. {
+            let mut g = managed(&[HOST, ONE, TWO]);
+            g.records[HOST].slip(first, 28);
+            let _ = g.remove(ONE);
+            if g.records[HOST].slips() {
+                assert!(first > 1);
+                said.sort_unstable();
+                said.dedup();
+                assert_eq!(said, ["bus/record", "group/unfinished", "removed"]);
+                return;
+            }
+            g.records[HOST].slip(second, 28);
+            let answer = g.remove(TWO).map_err(|e| e.code());
+            let at = format!("{first}, {second}: {answer:?}: {}", g.log(HOST));
+            assert_eq!(g.listed(TWO), answer.is_err(), "{at}");
+            if g.records[HOST].slips() {
+                break;
+            }
+            g.pass(2 * MINUTE);
+            assert_eq!(g.listed(TWO), answer == Err("bus/record".into()), "{at}");
+            if g.listed(TWO) {
+                g.remove(TWO).unwrap();
+            }
+            assert!(!g.listed(TWO), "{at}");
+            said.push(answer.map_or_else(|code| code, |()| "removed".into()));
+        }
     }
 }
 

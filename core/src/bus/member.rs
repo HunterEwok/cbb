@@ -256,8 +256,14 @@ pub struct Member<'m> {
     fetches: Vec<Fetch>,
     local: Local,
     settings: Settings,
+    /// The records of the host that this device has or may have, the one that
+    /// goes first at the end.
+    hosting: Vec<RecordName>,
     /// On the host, the devices of the group it saw last.
     listed: BTreeSet<DeviceId>,
+    /// The device that the last change of the group is about whose records
+    /// were not all written.
+    pub(super) signed: Option<DeviceId>,
     away: Away,
     /// The time of day, and when it was said.
     wall: Option<(u64, u64)>,
@@ -298,6 +304,8 @@ impl<'m> Member<'m> {
         if member.settings.number > 0 {
             member.clip.lifetimes(member.settings.copy_ms, member.settings.secret_ms);
         }
+        member.hosting = [RecordName::GroupCopy, RecordName::Owner].into();
+        member.hosting.retain(|name| of(*name).is_some() || member.node.standing().role == Role::Host);
         member.switches = of(RecordName::Switch).map_or(Ok(Switches::default()), switch::read)?;
         member.begin(time)?;
         Ok(member)
@@ -362,7 +370,9 @@ impl<'m> Member<'m> {
             fetches: Vec::new(),
             local,
             settings: Settings::default(),
+            hosting: Vec::new(),
             listed,
+            signed: None,
             away: Away::default(),
             wall: None,
             local_again: None,
@@ -988,13 +998,15 @@ impl<'m> Member<'m> {
                     self.apply(s)?;
                 }
                 let others: Vec<DeviceId> = h.devices.into_iter().filter(|d| Some(*d) != standing.me).collect();
-                changed = self.local.hosts(t, h.state, &others, self.node.records())?;
+                let me = standing.me.ok_or(Error::Broken("device/key"))?;
+                changed = self.local.hosts(t, me, h.state, &others, self.node.records())?;
                 if changed {
                     let n = self.local.number().unwrap_or_default();
                     self.node.log(&format!("the local secret {}.{} is for {} devices", n.epoch, n.count, others.len()));
                 }
             }
         } else if standing.role == Role::Member {
+            self.hands_over()?;
             self.local.serves(self.node.records())?;
         }
         changed |= self.local.tick(t, self.node.records())?;
@@ -1005,6 +1017,17 @@ impl<'m> Member<'m> {
             self.local.note(self.node.records())?;
         }
         Ok(changed)
+    }
+
+    /// Another device is the host now: what this one kept as the host goes, the
+    /// keys of the group owner first.
+    fn hands_over(&mut self) -> Result<(), Error> {
+        while let Some(name) = self.hosting.last().copied() {
+            self.node.records().delete(name).map_err(|error| Error::Record { name, error })?;
+            self.hosting.pop();
+            self.node.log(&format!("this device is the host no longer: the {name} is gone"));
+        }
+        Ok(())
     }
 
     /// Looks who is there: a path that came is a meeting, one that went

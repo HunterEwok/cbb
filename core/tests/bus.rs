@@ -10,7 +10,7 @@ mod group;
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::away::Hub;
 use cbb_core::bus::error::{Error, Kind};
-use cbb_core::bus::group::{self as making, Came, Missing, Recovery};
+use cbb_core::bus::group::{Came, Missing};
 use cbb_core::bus::member::{About, Event, Member, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::message::{Carries, MAX_TEXT};
@@ -642,21 +642,19 @@ fn the_memory_follows_the_devices_and_the_host_takes_more() {
 fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
     let mut g = Group::with(&[HOST, ONE]);
     let one = g.ids[ONE];
-    let mut parts = g.parts(ONE);
     let mut owner = g.element();
     let kept = g.records[ONE].load().unwrap();
-    let recovery = Recovery { seed: [7; 32].into(), mark: [7; 16] };
-    let mut errors = vec![making::move_here(&mut parts, &mut owner, b"copy", &recovery, &[one]).err()];
-    let host = g.member(HOST);
-    errors.extend([host.rename(&mut owner, one, "laptop").err()]);
-    for e in errors {
-        let e = e.expect("CBB cannot do it");
+    let e = g.member(HOST).rename(&mut owner, one, "laptop").err();
+    assert_eq!(e, Some(Missing::Rename.error()));
+    for (missing, cause) in [
+        (Missing::Rename, "the bus has no function"),
+        (Missing::Move, "the core has it, the service and the apps do not yet"),
+    ] {
+        let e = missing.error();
         assert_eq!((e.code().as_str(), e.kind()), ("bus/not_built", Kind::Refused));
         assert_eq!(e.message(), "CBB cannot do this yet.");
-        let cause =
-            if e == Missing::Rename.error() { "the bus has no function" } else { "CBB does not call cpb_core_" };
         assert!(e.details().contains(&format!("CPB_STATUS_NOT_BUILT (23), {cause}")), "{}", e.details());
-        assert!(Missing::ALL.iter().any(|m| m.error() == e));
+        assert!(Missing::ALL.contains(&missing));
     }
     assert_eq!(g.records[ONE].load().unwrap(), kept);
     g.copy(ONE, "still in the group");

@@ -89,8 +89,8 @@ bytes: the random key inside the record `Owner`.
   engine asks for a sealing only once it knows that the phone is in no group, so the key of a group that
   runs stays.
 - **While a group runs, the new key lives beside the old one.** So it has to be when the owner key changes
-  or the group moves here: the old one goes once the new state of the group is on the disk. CBB does
-  [neither yet](#not-built).
+  or the group [moves here](#moving-the-group): the old one goes once the new state of the group is on
+  the disk, and a new one that was not needed goes at once. No app does either yet.
 - **No key in a file.** Aurora OS 4, Sailfish OS, an Android device whose Keystore has no secure hardware
   and the iPhone simulator make no group (`group/keys`) and can only join one. A debug build for Android
   may, for the emulator.
@@ -115,29 +115,85 @@ recovery key. Without one the phone can only
 | No passcode or screen lock any more | serves nobody until there is one again | gone, also when an administrator resets it | gone | nothing changes |
 | Seven wrong PINs of the app | | | | gone: its token is locked for good |
 
+## Moving the group
+
+With the recovery key and the copy of the group another device becomes the host: a member, or a device that was
+in no group. `core/src/bus/moving.rs` does it. The service and the apps [do not call it yet](#not-built).
+
+1. `look` checks the key and the copy, and names the devices of the group.
+2. The person takes out the devices they do not want and saves a new recovery key, which is good for
+   nothing yet. The former host stays in the group unless they take it out.
+3. The member that runs on this device stops, so that nothing changes its records.
+4. `Offer::take` signs for exactly the devices the person saw, and `Moved::keep` writes the records.
+   The device starts from them as the host. After an error it starts as what it was.
+
+**What is signed.** The group knows only the recovery key as the next owner key. So that one becomes the
+owner key for a moment and names a new owner key, which takes over at once and names the new recovery
+key. Then come the list of devices, and the closure signed by the new recovery key. The old recovery
+key opens nothing after that.
+
+**When it is approved.** The group owner may never approve two different successors of one key
+(`goals.md` of the bus, assumption 1). By its `format.md`, 11.3 and 11.4, an approval is made when what is
+signed lies in storage that outlives a power cut; a signature that is gone before that leaves nothing
+behind. CBB signs everything in a core aside, whose records are in memory and which has no way to the
+network. Until `keep` nothing signed is on the disk, in the log or in an error, so a move that ends early
+approved nothing, and the recovery key stays good. With `keep` the move is approved.
+
+- **One write.** The records of the bus, the sealed owner key with the closure, the local secrets, the
+  settings and the new copy of the group take the place of the old records in one step
+  ([Records on a disk](bus.md#records-on-a-disk)). A power cut leaves all the old ones or all the new
+  ones.
+- **The copy of the group.** The bus asks after each change whether the new copy is saved. The core aside says yes
+  for the ones in between: only the last one is ever used, and it has all the changes in it.
+- **Records that changed** since the signing are refused (`move/changed`): the move is made anew from
+  the present ones and never put over them.
+- **The start counter** of the host is higher than that of the member and of the core aside, so no
+  session number comes twice.
+- **The former host** hears of the move from the new one, becomes a member, and deletes its copy of the
+  group and its owner key, the key first. All devices of the moved group may send to all.
+- **On the local network** the new host finds a device that slept through the move by its
+  [return key](bus.md#the-local-secret). The host has such a key for itself too, for the time when it is a
+  member.
+
+**What a move cannot do.** The new host has the changes of the owner key that are in the copy and those it made. A
+device that misses an older one cannot follow, and is added again. A former host that is taken out while
+it is off, or sleeps through more than 16 changes of the owner key, goes on as the host of the old group,
+alone or with devices that were taken out too. Two devices that each keep a move made with the same
+recovery key divide the group for good: so the person destroys the old key once the move is done.
+
+| Code | When |
+|---|---|
+| `move/host` | This device is the host. One that lost its owner key leaves the group, and another device takes it over. |
+| `move/key` | The recovery key is not the one of this copy: of another group, or from before a move. |
+| `move/removed` | The group owner took this device out. It leaves the group first. |
+| `move/other` | The copy is of another group, or this device cannot get from its state to that of the copy. |
+| `move/damaged` | The copy does not read, or a signature in it does not hold. |
+| `move/changed` | The group or the records changed after the person saw the list. |
+
 ## Not built
 
-Each other call has its final form in `core/src/bus/group.rs` and answers
-`bus/not_built` ("CBB cannot do this yet."); the cause names the function of the bus it will call.
-CBB does nothing in its place. Once a call has its body, its line leaves this table.
+Each of these calls answers `bus/not_built` ("CBB cannot do this yet."), its cause says why, and nothing
+changes. Once CBB does it, its line leaves this table.
 
-| Call | Function of the bus |
+| Call | Why |
 |---|---|
-| `rename`: another name for a device | none: the bus lets the group owner name a device only when it is admitted |
-| `move_here`: another host, with the recovery key and the copy of the group | `cpb_core_take_group_copy` |
+| Another name for a device | The bus lets the group owner name a device only when it is admitted. |
+| Moving the group, in the service and the apps | The core has it; they do not call it yet. |
 
 ## Not kept elsewhere yet
 
 The recovery key moves the group with a copy of the group's state. The bus gives that copy at each
 change, and the host keeps it in the record `GroupCopy`. No other place has it, so a group whose host is
-lost cannot be moved yet: its person makes a new one. CBB is not released before the copy is
+lost cannot be moved: its person makes a new one. CBB is not released before the copy is
 [kept elsewhere](bus.md#not-built).
 
 ## Tests
 
 - `core/tests/create.rs`: a new group on the real bus, a cut at every record, an owner that does not
   sign, and where the keys are and are not.
+- `core/tests/moving.rs`: the group moves to a member and to a device that was in none; each refusal, a
+  cut and a failure at the write, a host that changed the group meanwhile, and what the former host keeps.
 - `engine/tests/create.rs`: the process, each answer, and a cut at every step.
 - `ffi/src/engine/phone/tests.rs`: a phone whose key seals, declines, fails or is lost.
 - Each app has tests of its own key and of the sheet that stays after an error.
-- `core/tests/simulation.rs`: groups made and living [in any trouble](testing.md#the-simulation).
+- `core/tests/simulation.rs`: groups made, moved and living [in any trouble](testing.md#the-simulation).
