@@ -397,6 +397,11 @@ impl Clip {
                 self.awaited = Some(t.id);
                 false
             }
+            // Of two copies of one second, the device that made the second one
+            // knows which came last, and the others go by the ages. Once both
+            // are gone, one that this device had already does not come back:
+            // the two would chase each other through the group.
+            (Winner::Theirs, Some(t)) if self.both_gone(now, &t) && self.seen.iter().any(|s| s.id == t.id) => false,
             // A secret or a copy that is gone: the older one here goes too,
             // and its ID and age stay, so that none before it comes back.
             (Winner::Theirs, Some(t)) => {
@@ -416,6 +421,10 @@ impl Clip {
             }
             (Winner::Theirs, None) => false,
         }
+    }
+
+    fn both_gone(&self, now: u64, theirs: &Last) -> bool {
+        theirs.state == State::Gone && self.last(now).is_some_and(|l| l.state == State::Gone)
     }
 
     /// `from` said that no copy of it up to `number` comes any more.
@@ -618,6 +627,56 @@ mod tests {
         let one = Some(Last { after: Some(id(2)), ..last(1, 3, State::Live) });
         let two = Some(Last { after: Some(id(1)), ..last(2, 4, State::Live) });
         assert_eq!(winner(one, two, false, false), Winner::Mine);
+    }
+
+    /// Two copies of one second are gone everywhere. The device that made the
+    /// second one knows that it came after the first, so there the second
+    /// wins; elsewhere only the ages count, and the first may seem younger.
+    /// A device whose copy changes meets the others again, so the two would
+    /// chase each other for ever.
+    #[test]
+    fn two_copies_of_one_second_that_are_gone_do_not_take_turns() {
+        // From, to, what it said, and in an answer what the other had said.
+        type Said = (usize, usize, Option<Last>, Option<Option<Last>>);
+        let who = [1, 2, 3, 4, 5].map(|n| DeviceId([n; 32]));
+        let mut clips = who.map(clip);
+        clips[1].met(9_000, &clips[1].meeting(who[2], None, Some(last(1, 0, State::Gone))));
+        clips[1].copy(9_000, id(2), content("second"));
+        clips[1].tick(400_000);
+        clips[2].met(9_500, &clips[2].meeting(who[1], None, Some(last(1, 0, State::Gone))));
+        clips[3].met(9_100, &clips[3].meeting(who[1], None, Some(last(2, 0, State::Gone))));
+        clips[4].met(9_100, &clips[4].meeting(who[1], None, Some(last(2, 0, State::Gone))));
+
+        // The first device starts again and meets everybody.
+        let (mut now, mut turns) = (500_200, 0);
+        let mut way: Vec<Said> = (1..5).map(|to| (0, to, None, None)).collect();
+        while !way.is_empty() {
+            now += 50;
+            for (from, me, theirs, re) in core::mem::take(&mut way) {
+                let mine = re.unwrap_or_else(|| clips[me].last(now));
+                if re.is_none() {
+                    way.push((me, from, mine, Some(theirs)));
+                }
+                let had = clips[me].last(now).map(|l| l.id);
+                let meeting = clips[me].meeting(who[from], mine, theirs);
+                clips[me].met(now, &meeting);
+                let has = clips[me].last(now);
+                if has.map(|l| l.id) != had {
+                    turns += 1;
+                    assert!(turns <= 10, "each device takes each copy once at most");
+                    way.extend((0..5).filter(|d| *d != me && *d != from).map(|d| (me, d, has, None)));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_copy_that_is_gone_ends_an_older_one_once() {
+        let mut c = clip(A);
+        c.copy(1_000, id(3), content("mine"));
+        c.met(2_000, &c.meeting(B, c.last(2_000), Some(last(4, 0, State::Gone))));
+        assert_eq!(shown(&c), None);
+        assert_eq!(c.last(2_000), Some(last(4, 0, State::Gone)));
     }
 
     #[test]

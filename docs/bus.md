@@ -408,7 +408,8 @@ same winner:
 4. Of two others the younger wins; of two of one age, the greater ID.
 
 The winner goes to the other side under a new number. A device that got a copy in a meeting meets
-the others again, so that the copy comes to all.
+the others again, so that the copy comes to all. When both copies are over, one that a device had
+already does not come back to it.
 
 After a start a device keeps its numbers and the IDs it saw, not the copy: the group gives it back.
 
