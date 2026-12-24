@@ -186,7 +186,10 @@ impl Device {
 
     fn create(&self) -> Result<(String, ShowRecovery), api::Error> {
         let kind = Some(Kind::CreateGroup(CreateGroup { name: "Mac".into() }));
-        let R::ProcessOpen(p) = self.engine.call(Op::ProcessOpen(api::ProcessOpen { kind }))? else { panic!() };
+        let R::ProcessOpen(p) = self.engine.call(Op::ProcessOpen(api::ProcessOpen { kind, ..Default::default() }))?
+        else {
+            panic!()
+        };
         let state = p.state.unwrap();
         assert_eq!((&state.process, state.version), (&p.process, 1));
         let Some(State::ShowRecovery(r)) = state.state else { panic!("{state:?}") };
@@ -341,7 +344,7 @@ fn a_yubikey_keeps_the_key_or_the_person_tries_again() {
         let again = api::ProcessAnswer { process: id.clone(), answer: Some(A::Saved(true)), ..Default::default() };
         assert_eq!(engine.call(Op::ProcessAnswer(again)).unwrap_err().code, "process/busy");
         // Another group waits until this one is made or not.
-        let other = api::ProcessOpen { kind: Some(Kind::CreateGroup(CreateGroup::default())) };
+        let other = api::ProcessOpen { kind: Some(Kind::CreateGroup(CreateGroup::default())), ..Default::default() };
         assert_eq!(engine.call(Op::ProcessOpen(other)).unwrap_err().code, "process/busy");
         if c.pin == "right" { Ok(()) } else { Err(error::failed("card/pin", "The PIN is wrong.")) }
     }));

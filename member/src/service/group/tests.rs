@@ -220,6 +220,22 @@ fn the_main_device_looks_for_a_new_one_while_somebody_asks() {
     assert_eq!((next.header.code.as_str(), state(&next).version), (code.as_str(), first.version));
     assert_eq!(w.code(asks(&code, "yes")), "process/answer");
     w.refused(asks(&code, "dance"), "no such answer");
+
+    // The code of the other device, typed while this one goes on.
+    let typed = |code: &str, what: &str| w.svc.request(&Message::new(asks(code, "typed"), what.into()));
+    let said = |e: Error| e.find::<EngineError>().unwrap().0.code.clone();
+    for no in ["another", ""] {
+        assert_eq!(said(typed(no, "5566 7788").unwrap_err()), "process/unknown", "{no:?}");
+    }
+    let wrong = typed(&code, "1234").unwrap();
+    let (code, p) = (wrong.header.code.clone(), state(&wrong));
+    assert_eq!((p.state.as_str(), p.reason.as_str()), ("failed", "join/digits"));
+    assert!(p.error.contains("type all"), "{}", p.error);
+    let next = typed(&code, "5566 7788").unwrap().header.code;
+    assert_ne!(next, code);
+    assert_eq!(w.code(asks(&code, "next")), "process/unknown");
+    let code = next;
+
     let me = Arc::downgrade(&w.svc);
     let leave = |code: &str| super::pairing::leave_unasked(&me, code, Duration::ZERO);
     leave("another");

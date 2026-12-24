@@ -1030,5 +1030,7 @@
  "The key that closes the group is gone from this device for good.": "המפתח שסוגר את הקבוצה אבד לתמיד מהמכשיר הזה.",
  "the key that closes the group is gone from this device for good; cbb leave -without-closing leaves the group to the other devices, which do not hear of it": "המפתח שסוגר את הקבוצה אבד לתמיד מהמכשיר הזה; cbb leave -without-closing עוזב ומשאיר את הקבוצה למכשירים האחרים, והם לא יידעו על כך",
  "If you have the group's recovery key, use it first: with it, another device of the group becomes the main\none (cbb recovery), and the group goes on.": "אם יש לכם מפתח שחזור של הקבוצה, השתמשו בו קודם: בעזרתו מכשיר אחר בקבוצה נעשה הראשי\n(cbb recovery), והקבוצה ממשיכה.",
- "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "אם המכשיר הזה יעזוב עכשיו, האחרים לא יידעו על כך. הקבוצה תישאר אצלם, בלי מכשיר ראשי,\nעד שתעזבו אותה בכל אחד מהם: {}.\nלעזוב את הקבוצה בלי לסגור אותה? [y/N] "
+ "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "אם המכשיר הזה יעזוב עכשיו, האחרים לא יידעו על כך. הקבוצה תישאר אצלם, בלי מכשיר ראשי,\nעד שתעזבו אותה בכל אחד מהם: {}.\nלעזוב את הקבוצה בלי לסגור אותה? [y/N] ",
+ "This device was away for too long.": "המכשיר הזה היה מנותק זמן רב מדי.",
+ "Leave the group here, and add this device again.": "עזבו כאן את הקבוצה והוסיפו את המכשיר הזה מחדש."
 }

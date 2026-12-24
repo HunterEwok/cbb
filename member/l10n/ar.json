@@ -1030,5 +1030,7 @@
  "The key that closes the group is gone from this device for good.": "فُقد من هذا الجهاز نهائيًا المفتاح الذي يغلق المجموعة.",
  "the key that closes the group is gone from this device for good; cbb leave -without-closing leaves the group to the other devices, which do not hear of it": "فُقد من هذا الجهاز نهائيًا المفتاح الذي يغلق المجموعة؛ الأمر cbb leave -without-closing يغادر ويترك المجموعة للأجهزة الأخرى، ولن تعرف بذلك",
  "If you have the group's recovery key, use it first: with it, another device of the group becomes the main\none (cbb recovery), and the group goes on.": "إذا كان لديك مفتاح استرداد المجموعة، فاستخدمه أولًا: به يصبح جهاز آخر في المجموعة هو الرئيسي\n(cbb recovery)، وتستمر المجموعة.",
- "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "إذا غادر هذا الجهاز الآن فلن تعرف الأجهزة الأخرى بذلك. تبقى المجموعة لديها، من دون جهاز رئيسي،\nإلى أن تغادرها على كل منها: {}.\nمغادرة المجموعة من دون إغلاقها؟ [y/N] "
+ "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "إذا غادر هذا الجهاز الآن فلن تعرف الأجهزة الأخرى بذلك. تبقى المجموعة لديها، من دون جهاز رئيسي،\nإلى أن تغادرها على كل منها: {}.\nمغادرة المجموعة من دون إغلاقها؟ [y/N] ",
+ "This device was away for too long.": "ظل هذا الجهاز غير متصل لفترة طويلة جدًا.",
+ "Leave the group here, and add this device again.": "غادر المجموعة هنا، ثم أضف هذا الجهاز من جديد."
 }

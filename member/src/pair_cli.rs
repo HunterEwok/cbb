@@ -173,10 +173,11 @@ impl<W: Write> Pairing<'_, W> {
         }
     }
 
-    /// What the person typed while the process goes on.
+    /// What the person typed while the process goes on: the code of the other
+    /// device, or the wish for other digits.
     fn typed(&mut self, line: &str, code: &mut String, p: &mut Process) -> Result<()> {
         let line = line.trim();
-        if !self.in_group {
+        if !self.in_group && !line.contains("://") {
             if p.state == "show" {
                 *p = self.process(code, "digits", p.version)?;
             }
@@ -185,11 +186,9 @@ impl<W: Write> Pairing<'_, W> {
         if line.is_empty() || !p.name.is_empty() {
             return Ok(());
         }
-        // The service has one process: this one takes the place of the last.
-        (*code, *p) = begin(self.g, true, line).or_else(|e| {
-            self.say(&crate::l10n::translate(e.message()));
-            begin(self.g, true, "")
-        })?;
+        let h = Header { code: code.clone(), name: "typed".into(), ..header(op::PROCESS) };
+        // Another process takes the place of this one.
+        (*code, *p) = stands(request(self.g, &Message::new(h, line.into()))?)?;
         Ok(())
     }
 

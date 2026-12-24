@@ -170,9 +170,13 @@ impl Device {
     }
 
     fn open_process(&self, kind: Kind) -> Result<(String, State), api::Error> {
-        let R::ProcessOpen(p) = self.engine.call(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) }))? else {
-            panic!()
-        };
+        self.goes_on("", kind)
+    }
+
+    /// Opens a process in place of the process `replaces`.
+    fn goes_on(&self, replaces: &str, kind: Kind) -> Result<(String, State), api::Error> {
+        let open = api::ProcessOpen { kind: Some(kind), replaces: replaces.into() };
+        let R::ProcessOpen(p) = self.engine.call(Op::ProcessOpen(open))? else { panic!() };
         Ok((p.process, p.state.unwrap().state.unwrap()))
     }
 
@@ -448,6 +452,36 @@ fn a_group_that_is_closed_lets_nobody_in() {
     assert_eq!(refused(Kind::AddDevice(AddDevice::default())), "group/closed");
     assert_eq!(leave(&host, false), done(false));
     assert!(!host.hello().in_group);
+}
+
+/// The person types while this device shows its own code: another process
+/// takes the place of that one, and what is no code is a state of it.
+#[test]
+fn a_person_types_beside_the_code() {
+    let (host, new) = (Device::host("beside"), Device::new("beside", "Pixel"));
+    let (joins, code) = new.shows();
+    let (adds, _) = host.open_process(Kind::AddDevice(AddDevice::default())).unwrap();
+    let unknown = |d: &Device, id: &str, kind| d.goes_on(id, kind).unwrap_err().code;
+    assert_eq!(unknown(&host, "another", typed(&code.digits)), "process/unknown");
+    assert_eq!(unknown(&host, &adds, Kind::Invite(Default::default())), "process/unknown");
+
+    let (wrong, State::Failed(f)) = host.goes_on(&adds, typed("12345678")).unwrap() else { panic!() };
+    assert!(f.retry && f.error.unwrap().code == "join/digits" && wrong != adds);
+    assert_eq!(unknown(&host, &adds, typed(&code.digits)), "process/unknown");
+    let (adds, _) = host.goes_on(&wrong, typed(&code.digits)).unwrap();
+    host.hears_of(&new);
+    let_in((&host, &adds), (&new, &joins));
+
+    let other = Device::new("beside", "Tablet");
+    let (joins, own) = other.shows();
+    let (joins, State::Failed(f)) = other.goes_on(&joins, by(&own.qr)).unwrap() else { panic!() };
+    assert!(f.retry && f.error.unwrap().code == "join/own_code");
+    let (adds, State::ShowCode(pair)) = host.goes_on(&adds, Kind::AddDevice(AddDevice::default())).unwrap() else {
+        panic!()
+    };
+    let (joins, _) = other.goes_on(&joins, by(&pair.qr)).unwrap();
+    let_in((&host, &adds), (&other, &joins));
+    assert!(other.hello().in_group);
 }
 
 #[test]

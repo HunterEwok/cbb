@@ -29,10 +29,8 @@ docker compose -f compose.home.yaml exec cbb cbb pair
 ```
 
 The container is named `cbb`, so `docker exec -it cbb cbb pair` works too. It draws the
-container's code: scan it with **Add a device** on an iPhone of the group, and the container
-finds the window the phone opens for it on the local network. To use digits instead, open a
-pairing window on the group's main device or an admin (`cbb pair` there, or **Show digits** in
-the app) and run `cbb pair -code` here. Join it as an ordinary member: the keys that admit devices belong
+container's code and shows eight digits: on the group's main device choose **Add a device**
+(or run `cbb pair` there), then scan the code or type the digits. Join it as an ordinary member: the keys that admit devices belong
 on the devices you hold, not on a server. The container cannot change the host's firewall;
 let the local network reach TCP 8764 (or `CBB_PORT`) and UDP 5353.
 

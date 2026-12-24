@@ -9,9 +9,8 @@
 
 # pair_now CBB USER [ARGS] runs CBB pair ARGS, as USER when one is
 # given (root runs it itself on OpenWrt, which has no su), when the cbb it
-# installed is in no group: it shows this device's code, which a phone of
-# the group scans, and dials the window that phone opens for it (D-154;
-# cbb pair -code takes a window's digits instead). It returns 0 when the device joined or
+# installed is in no group: it shows this device's code and digits, which
+# the group's main device scans or takes (docs/bus-joining.md). It returns 0 when the device joined or
 # was in a group already (an update or a reinstall), and 1 when it did not
 # pair: --no-pair (CBB_PAIR=no) for a scripted install, no terminal to show
 # or read from, a service that does not answer, or a pairing cancelled or
@@ -30,7 +29,7 @@ pair_now() {
 	pn_status=$("$pn_cbb" status 2>/dev/null) || return 1
 	printf '%s\n' "$pn_status" | grep -q '^Not in a group\.' || return 0
 	echo
-	say "This device is in no group yet. On a phone of the group, tap Add a device and scan the code shown here (--no-pair skips this)."
+	say "This device is in no group yet. On the group's main device, choose Add a device and scan the code or type the digits shown here (--no-pair skips this)."
 	# Ctrl+C stops the pairing, not the installer: a trap, not an ignored
 	# signal, which cbb pair would inherit.
 	trap 'echo' INT

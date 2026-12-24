@@ -282,6 +282,9 @@ pub struct Process {
     /// Why the digits are of no use, or what failed.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub error: String,
+    /// The code of that error, by which a window says it in its own words.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub reason: String,
 }
 
 /// A part of a copy of images or files on the socket, as Go's

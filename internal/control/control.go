@@ -35,8 +35,9 @@ const (
 	OpStatus      = "status"        // client → service: ask for the status
 	OpNew         = "new"           // client → service: create a group with this device as its root
 	OpRecoveryKey = "recovery_key"  // client → service: what the person does with the recovery key of the group being made, whose code Code is: Name is one of Recovery…
-	OpPair        = "pair"          // client → service: open a pairing window; answers follow
-	OpJoin        = "join"          // client → service: join a group with a code
+	OpPair        = "pair"          // client → service: add a device by the payload, its digits or code, or by a code of this one when it is empty
+	OpJoin        = "join"          // client → service: join a group by the payload, the code of the main device, or by a code of this one when it is empty
+	OpProcess     = "process"       // client → service: the person's part in the joining Code: Name is next, yes, no, digits, typed or close
 	OpDevices     = "devices"       // client → service: list the group's devices
 	OpRemove      = "remove"        // client → service: remove the device Device names (a name or a device ID)
 	OpRename      = "rename"        // client → service: give the device Device names the name Name

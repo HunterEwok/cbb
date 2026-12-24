@@ -148,6 +148,11 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("The group's records stop the exchange."),
             tr!("The group's root decides on its alerts.")
         ),
+        "behind" => format!(
+            "{} {}",
+            tr!("This device was away for too long."),
+            tr!("Leave the group here, and add this device again.")
+        ),
         // The cause itself where the errors show theirs, else its code.
         "broken" => format!(
             "{} {}",
@@ -515,7 +520,7 @@ mod tests {
             .flat_map(|l| l.split(" |").next().unwrap().split(", "))
             .map(|c| c.trim_matches('`'))
             .collect();
-        assert_eq!(codes.len(), 22, "{codes:?}");
+        assert_eq!(codes.len(), 23, "{codes:?}");
         let mut once = codes.clone();
         once.sort_unstable();
         once.dedup();

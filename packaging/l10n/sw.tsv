@@ -32,7 +32,7 @@ the service did not answer within 10 s: %s	huduma haikujibu ndani ya sekunde 10:
 CBB is running on TCP port %s. To remove it: sh /usr/local/share/cbb/uninstall.sh	CBB inaendeshwa kwenye mlango wa TCP %s. Kuiondoa: sh /usr/local/share/cbb/uninstall.sh
 OPNsense: it shows under System > Diagnostics > Services, and its rules follow every filter reload.	OPNsense: inaonekana chini ya System > Diagnostics > Services, na kanuni zake hufuata kila upakiaji upya wa kichujio.
 pfSense is not supported: an update of pfSense may remove CBB; run this installer again after one.	pfSense haitumiki: sasisho la pfSense linaweza kuondoa CBB; endesha kisakinishi hiki tena baada ya sasisho.
-Next: open a pairing window on a device of the group, then run cbb pair -code as root here and type the six digits it shows.	Kinachofuata: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha cbb pair -code kama root hapa na uandike tarakimu sita zinazoonyeshwa.
+Next: run cbb pair as root here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	Kinachofuata: endesha cbb pair kama root hapa, kisha chagua Ongeza kifaa kwenye kifaa kikuu cha kikundi na uchanganue msimbo au uandike tarakimu zinazoonyeshwa hapa.
 CBB is removed, with this device's keys; it left its group.	CBB imeondolewa, pamoja na funguo za kifaa hiki; kimeondoka kwenye kikundi chake.
 CBB is removed. Its keys stay in /var/db/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika /var/db/cbb kwa usakinishaji upya; --purge huziondoa.
 --port needs a port number	--port inahitaji namba ya mlango
@@ -100,7 +100,7 @@ the desktop agent did not start; it starts at your next login	wakala wa eneo-kaz
 CBB runs while you are logged in. To keep it running after you log out, an administrator runs: sudo loginctl enable-linger %s	CBB huendeshwa ukiwa umeingia. Ili iendelee kuendeshwa baada ya kutoka, msimamizi anaendesha: sudo loginctl enable-linger %s
 CBB is running for %s on TCP port %s, installed without root: it can never be the group's root, an admin or the hub. If a firewall limits incoming connections here, an administrator allows TCP %s and UDP 5353 from the local network. To remove it: %s	CBB inaendeshwa kwa ajili ya %s kwenye mlango wa TCP %s, imesakinishwa bila root: haiwezi kamwe kuwa mzizi wa kikundi, msimamizi au kitovu. Ikiwa firewall inazuia miunganisho inayoingia hapa, msimamizi anaruhusu TCP %s na UDP 5353 kutoka mtandao wa karibu. Kuiondoa: %s
 For copy and paste in tmux, add this line to ~/.tmux.conf: source-file -q %s/tmux.conf	Kwa kunakili na kubandika katika tmux, ongeza mstari huu kwenye ~/.tmux.conf: source-file -q %s/tmux.conf
-Next: open a pairing window on a device of the group, then run %s pair -code here and type the six digits it shows.	Kinachofuata: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha %s pair -code hapa na uandike tarakimu sita zinazoonyeshwa.
+Next: run %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	Kinachofuata: endesha %s pair hapa, kisha chagua Ongeza kifaa kwenye kifaa kikuu cha kikundi na uchanganue msimbo au uandike tarakimu zinazoonyeshwa hapa.
 this archive has no install-rootless.sh, so it cannot install without root	kumbukumbu hii haina install-rootless.sh, kwa hiyo haiwezi kusakinisha bila root
 systemd is required	systemd inahitajika
 an account named cbb exists here and is not this service's (its comment is not "cbb service"); it would get the group's keys. Rename or remove it, then run install.sh again.	akaunti iitwayo cbb ipo hapa na si ya huduma hii (maelezo yake si "cbb service"); ingepata funguo za kikundi. Ibadilishe jina au iondoe, kisha endesha install.sh tena.
@@ -115,7 +115,7 @@ the uinput helper did not start; see journalctl -u cbb-uinput	msaidizi wa uinput
 the desktop agent of %s did not start again; it starts at their next login	wakala wa eneo-kazi wa %s haukuanza tena; utaanza watakapoingia tena
 cbb global allow failed; run sudo cbb global allow once the service runs.	cbb global allow imeshindwa; endesha sudo cbb global allow huduma ikishaanza.
 CBB is running on TCP port %s. To remove it: sudo sh %s/uninstall.sh	CBB inaendeshwa kwenye mlango wa TCP %s. Kuiondoa: sudo sh %s/uninstall.sh
-Next: open a pairing window on a device of the group, then run sudo -u cbb %s pair -code here and type the six digits it shows.	Kinachofuata: fungua dirisha la kuoanisha kwenye kifaa cha kikundi, kisha endesha sudo -u cbb %s pair -code hapa na uandike tarakimu sita zinazoonyeshwa.
+Next: run sudo -u cbb %s pair here, then choose Add a device on the group's main device and scan the code or type the digits shown here.	Kinachofuata: endesha sudo -u cbb %s pair hapa, kisha chagua Ongeza kifaa kwenye kifaa kikuu cha kikundi na uchanganue msimbo au uandike tarakimu zinazoonyeshwa hapa.
 CBB is removed. Its keys stay in %s/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika %s/cbb kwa usakinishaji upya; --purge huziondoa.
 CBB is removed. Its keys stay in /var/lib/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika /var/lib/cbb kwa usakinishaji upya; --purge huziondoa.
 %s does not run on this Mac	%s haiendeshi kwenye Mac hii
@@ -135,7 +135,7 @@ see logread -e cbb	angalia logread -e cbb
 CBB is running on TCP port %s, on the lan zone. To remove it: sh /usr/share/cbb/uninstall.sh	CBB inaendeshwa kwenye mlango wa TCP %s, katika eneo la lan. Kuiondoa: sh /usr/share/cbb/uninstall.sh
 Packages from outside OpenWrt's feeds are left out by attended sysupgrade (ASU, owut): install it again after one.	Vifurushi vilivyo nje ya vyanzo vya OpenWrt huachwa na attended sysupgrade (ASU, owut): isakinishe tena baada ya uboreshaji huo.
 CBB is removed. Its keys stay in /etc/cbb for a reinstall; --purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika /etc/cbb kwa usakinishaji upya; --purge huziondoa.
-This device is in no group yet. On a phone of the group, tap Add a device and scan the code shown here (--no-pair skips this).	Kifaa hiki bado hakiko kwenye kikundi. Kwenye simu ya kikundi, gusa Ongeza kifaa na uchanganue msimbo unaoonyeshwa hapa (--no-pair huruka hatua hii).
+This device is in no group yet. On the group's main device, choose Add a device and scan the code or type the digits shown here (--no-pair skips this).	Kifaa hiki bado hakiko kwenye kikundi. Kwenye kifaa kikuu cha kikundi, chagua Ongeza kifaa na uchanganue msimbo au uandike tarakimu zinazoonyeshwa hapa (--no-pair huruka hatua hii).
 could not record how CBB was installed; cbb update takes it as get.sh	imeshindwa kurekodi jinsi CBB ilivyosakinishwa; cbb update itaichukulia kama get.sh
 automatic updates are on or off, not %s	masasisho ya kiotomatiki ni on au off, si %s
 CBB can check once a day for a release the project signed and install it; the check tells GitHub this device's address, as any download does.	CBB inaweza kukagua mara moja kwa siku toleo lililosainiwa na mradi na kulisakinisha; ukaguzi huo huiambia GitHub anwani ya kifaa hiki, kama upakuaji wowote.

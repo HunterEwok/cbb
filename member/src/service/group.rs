@@ -346,7 +346,7 @@ impl Service {
     /// recovery key is kept. The answer has the recovery key.
     fn new_group(&self) -> Result<Message> {
         let kind = process_open::Kind::CreateGroup(process_open::CreateGroup::default());
-        match self.ask(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) }))? {
+        match self.ask(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() }))? {
             R::ProcessOpen(p) => self.sheet(p.process, p.state),
             _ => Err(other_answer("process.open")),
         }
@@ -591,7 +591,7 @@ impl Service {
             op::RECOVER => self.begin(process_open::Kind::ChangeRoot(process_open::ChangeRoot::default())),
             "pair" => self.pair(&m.payload),
             "join" => self.join(h, &m.payload),
-            op::PROCESS => self.process(h),
+            op::PROCESS => self.process(h, &m.payload),
             "invite" => self.begin(process_open::Kind::Invite(process_open::Invite::default())),
             _ => return None,
         })

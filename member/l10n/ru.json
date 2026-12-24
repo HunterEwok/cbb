@@ -1030,5 +1030,7 @@
  "The key that closes the group is gone from this device for good.": "Ключ, которым закрывают группу, пропал с этого устройства навсегда.",
  "the key that closes the group is gone from this device for good; cbb leave -without-closing leaves the group to the other devices, which do not hear of it": "ключ, которым закрывают группу, пропал с этого устройства навсегда; cbb leave -without-closing выходит и оставляет группу остальным устройствам, они об этом не узнают",
  "If you have the group's recovery key, use it first: with it, another device of the group becomes the main\none (cbb recovery), and the group goes on.": "Если у вас есть ключ восстановления группы, сначала используйте его: с ним главным станет другое\nустройство группы (cbb recovery), и группа продолжит работать.",
- "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "Если это устройство выйдет сейчас, остальные об этом не узнают. У них останется группа без главного\nустройства, пока вы не выйдете из неё на каждом: {}.\nВыйти из группы, не закрывая её? [y/N] "
+ "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "Если это устройство выйдет сейчас, остальные об этом не узнают. У них останется группа без главного\nустройства, пока вы не выйдете из неё на каждом: {}.\nВыйти из группы, не закрывая её? [y/N] ",
+ "This device was away for too long.": "Это устройство слишком долго не было на связи.",
+ "Leave the group here, and add this device again.": "Выйдите здесь из группы и добавьте это устройство заново."
 }

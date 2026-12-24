@@ -260,7 +260,8 @@ fn done() -> Answer {
 }
 
 /// Whether the engine answers `op`, about the group or its clipboard, to
-/// anybody of the socket's group: it changes nothing for the group.
+/// anybody of the socket's group: it changes nothing for the group, or goes
+/// on with a process whose ID only who began it knows.
 fn is_open(op: &Op) -> bool {
     matches!(
         op,
@@ -281,7 +282,7 @@ fn is_open(op: &Op) -> bool {
             | Op::ProcessAnswer(_)
             | Op::ProcessNext(_)
             | Op::ProcessClose(_)
-    )
+    ) || matches!(op, Op::ProcessOpen(o) if !o.replaces.is_empty())
 }
 
 /// Whether the engine answers `op` once it passed the gate; the others run

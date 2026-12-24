@@ -94,7 +94,7 @@ impl Calls {
 }
 
 fn process(kind: api::process_open::Kind) -> Op {
-    Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) })
+    Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() })
 }
 
 #[test]

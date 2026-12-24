@@ -1030,5 +1030,7 @@
  "The key that closes the group is gone from this device for good.": "La clave que cierra el grupo ya no está en este dispositivo y no se puede recuperar.",
  "the key that closes the group is gone from this device for good; cbb leave -without-closing leaves the group to the other devices, which do not hear of it": "la clave que cierra el grupo ya no está en este dispositivo y no se puede recuperar; cbb leave -without-closing sale y deja el grupo a los demás dispositivos, que no se enteran",
  "If you have the group's recovery key, use it first: with it, another device of the group becomes the main\none (cbb recovery), and the group goes on.": "Si tienes la clave de recuperación del grupo, úsala primero: con ella, otro dispositivo del grupo pasa a ser\nel principal (cbb recovery) y el grupo sigue.",
- "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "Si este dispositivo sale ahora, los demás no se enteran. Conservan el grupo, sin dispositivo principal,\nhasta que salgas en cada uno: {}.\n¿Salir del grupo sin cerrarlo? [y/N] "
+ "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "Si este dispositivo sale ahora, los demás no se enteran. Conservan el grupo, sin dispositivo principal,\nhasta que salgas en cada uno: {}.\n¿Salir del grupo sin cerrarlo? [y/N] ",
+ "This device was away for too long.": "Este dispositivo estuvo desconectado demasiado tiempo.",
+ "Leave the group here, and add this device again.": "Abandona el grupo aquí y vuelve a añadir este dispositivo."
 }

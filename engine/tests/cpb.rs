@@ -447,7 +447,7 @@ fn send(text: &str) -> Op {
 }
 
 fn open(kind: api::process_open::Kind) -> Op {
-    Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) })
+    Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() })
 }
 
 #[test]
@@ -814,7 +814,7 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         assert_eq!(a.code(open(K::CreateGroup(p::CreateGroup::default()))), "group/already");
         assert_eq!(a.code(open(K::Join(p::Join::default()))), "group/already");
         assert_eq!(a.code(open(K::ChangeRoot(p::ChangeRoot {}))), "bus/not_built");
-        assert_eq!(a.code(Op::ProcessOpen(api::ProcessOpen { kind: None })), "api/args");
+        assert_eq!(a.code(Op::ProcessOpen(api::ProcessOpen { kind: None, ..Default::default() })), "api/args");
         assert_eq!(a.code(Op::ProcessNext(api::ProcessNext::default())), "process/unknown");
         assert_eq!(a.code(Op::GroupDismiss(api::GroupDismiss::default())), "notice/unknown");
         assert!(matches!(a.call(Op::AwayStatus(api::AwayStatus {})), Ok(R::Away(w)) if !w.on));
@@ -1449,17 +1449,17 @@ fn without_the_host_the_app_says_the_host_is_silent() {
 }
 
 #[test]
-fn a_device_that_slept_through_too_many_owner_keys_says_that_its_group_stopped() {
+fn a_device_that_slept_through_too_many_owner_keys_says_that_it_was_away_too_long() {
     let mut a = App::start(ONE, &[TWO]);
     a.group.stop(TWO);
     a.group.change_owner_key(17);
     a.group.start(HOST).unwrap();
-    let why = a.until("the app says why", |a| Some(a.why()).filter(|w| w.iter().any(|w| w.code == "stopped")));
+    let why = a.until("the app says why", |a| Some(a.why()).filter(|w| w.iter().any(|w| w.code == "behind")));
     let api::Why { code, level, detail, .. } = &why[0];
     let stop = api::why::Level::Stop as i32;
     assert_eq!(
         (why.len(), code.as_str(), *level, detail.as_str()),
-        (1, "stopped", stop, "CPB_EVENT_UPDATE_UNAVAILABLE")
+        (1, "behind", stop, "CPB_EVENT_UPDATE_UNAVAILABLE")
     );
 }
 

@@ -1246,8 +1246,18 @@ impl Cpb {
     /// Every process of the API makes or changes the group, or lets a device
     /// into it.
     fn process(&self, o: api::ProcessOpen) -> Answer {
-        use api::process_open::Kind as K;
         let kind = o.kind.ok_or_else(|| error::refused("api/args", "Say what to begin."))?;
+        let again = if o.replaces.is_empty() { None } else { Some(self.again(&o.replaces, &kind)?) };
+        let begun = self.begin(kind);
+        match (begun, again) {
+            // The person goes on: the reason is a state of the new process.
+            (Err(e), Some(doing)) if e.code.starts_with("join/") => self.not_begun(e, doing),
+            (begun, _) => begun,
+        }
+    }
+
+    fn begin(&self, kind: api::process_open::Kind) -> Answer {
+        use api::process_open::Kind as K;
         match kind {
             K::CreateGroup(_) | K::Join(_) if self.inner.in_group() => {
                 Err(error::refused("group/already", "This device is already in a group."))

@@ -18,8 +18,8 @@
 # not touched. --auto-update on|off (or CBB_AUTO_UPDATE) answers whether the
 # service updates itself once a day to a signed release, from cron,
 # which it asks otherwise and keeps (packaging/update.sh). cbb, once
-# running and in no group, starts pairing at once and takes a pairing
-# window's six digits (packaging/pair.sh); --no-pair (CBB_PAIR=no) leaves that for later. uninstall.sh
+# running and in no group, starts pairing at once and shows its
+# code and digits (packaging/pair.sh); --no-pair (CBB_PAIR=no) leaves that for later. uninstall.sh
 # removes it all again.
 set -eu
 
@@ -193,5 +193,5 @@ say "Packages from outside OpenWrt's feeds are left out by attended sysupgrade (
 . "$here/../pair.sh"
 # OpenWrt has no su; root pairs through the service's socket.
 if ! CBB_SOCKET=/var/run/cbb/control.sock pair_now /usr/bin/cbb ""; then
-	say "Next: open a pairing window on a device of the group, then run cbb pair -code as root here and type the six digits it shows."
+	say "Next: run cbb pair as root here, then choose Add a device on the group's main device and scan the code or type the digits shown here."
 fi

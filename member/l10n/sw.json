@@ -1030,5 +1030,7 @@
  "The key that closes the group is gone from this device for good.": "Ufunguo unaofunga kikundi umepotea kabisa kwenye kifaa hiki.",
  "the key that closes the group is gone from this device for good; cbb leave -without-closing leaves the group to the other devices, which do not hear of it": "ufunguo unaofunga kikundi umepotea kabisa kwenye kifaa hiki; cbb leave -without-closing inaondoka na kuviachia vifaa vingine kikundi, na havitajua",
  "If you have the group's recovery key, use it first: with it, another device of the group becomes the main\none (cbb recovery), and the group goes on.": "Ikiwa una ufunguo wa urejeshaji wa kikundi, utumie kwanza: kwa huo kifaa kingine cha kikundi\nkinakuwa kikuu (cbb recovery), na kikundi kinaendelea.",
- "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "Kifaa hiki kikiondoka sasa, vingine havitajua. Vitabaki na kikundi, bila kifaa kikuu,\nhadi uondoke kwenye kila kimoja: {}.\nUondoke kwenye kikundi bila kukifunga? [y/N] "
+ "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "Kifaa hiki kikiondoka sasa, vingine havitajua. Vitabaki na kikundi, bila kifaa kikuu,\nhadi uondoke kwenye kila kimoja: {}.\nUondoke kwenye kikundi bila kukifunga? [y/N] ",
+ "This device was away for too long.": "Kifaa hiki hakikuwa mtandaoni kwa muda mrefu mno.",
+ "Leave the group here, and add this device again.": "Ondoka kwenye kikundi hapa, kisha uongeze kifaa hiki tena."
 }

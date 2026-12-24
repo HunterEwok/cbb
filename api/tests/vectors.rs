@@ -209,6 +209,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                         name: "Pixel".into(),
                         consent: false,
                     })),
+                    ..Default::default()
                 }),
             ),
         ),

@@ -367,7 +367,7 @@ fn operations_run_as_the_json_tables_requests() {
     assert_eq!((h["name"].as_str(), h["device"].as_str().unwrap_or_default()), (Some("hub-off"), ""));
 
     use api::process_open::{self as po, Kind as Pk, join::Code};
-    let open = |k: Pk| Op::ProcessOpen(api::ProcessOpen { kind: Some(k) });
+    let open = |k: Pk| Op::ProcessOpen(api::ProcessOpen { kind: Some(k), ..Default::default() });
     let join = |code: Code, consent: bool| open(Pk::Join(po::Join { code: Some(code), name: "Desk".into(), consent }));
     // The gate asks whether this device may join; the code goes to the
     // engine alone.
@@ -386,7 +386,7 @@ fn operations_run_as_the_json_tables_requests() {
     let (h, _) = request(open(Pk::Invite(po::Invite::default())));
     assert!(h.get("kind").is_none(), "{h}");
     assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());
-    assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None })).code, "api/args");
+    assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None, ..Default::default() })).code, "api/args");
     // A new group: `new`, with no fields.
     let (h, _) = request(open(Pk::CreateGroup(Default::default())));
     assert_eq!(h["op"].as_str(), Some("new"));

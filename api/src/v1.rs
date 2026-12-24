@@ -2537,6 +2537,13 @@ pub struct HostReleaseUpdateWayResult {
 /// process.open
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProcessOpen {
+    /// The process of the same kind whose place this one takes: the person
+    /// typed or scanned the code of the other device while this one showed its
+    /// own, or tries again. Who has its ID may do that, so nobody confirms it
+    /// again on a computer. What is no code is a state here (failed, retry), not
+    /// an error of the call. Only for add_device and join (process/unknown).
+    #[prost(string, tag = "8")]
+    pub replaces: ::prost::alloc::string::String,
     #[prost(oneof = "process_open::Kind", tags = "1, 2, 3, 4, 5, 6, 7")]
     pub kind: ::core::option::Option<process_open::Kind>,
 }

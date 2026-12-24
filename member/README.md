@@ -117,9 +117,9 @@ shown on the device. To pair later:
 sudo cbb pair
 ```
 
-It shows a QR code: on a phone of the group, tap + in the Connect Beyond Borders app, then Scan a
-code, and scan it. In a group without a phone, run `cbb pair` on the group's main device or an
-admin and `sudo cbb pair -code` here, then type the code.
+It shows a QR code and eight digits. On the group's main device, tap + in the Connect Beyond Borders app, then
+**Add a device**, and scan the code or type the digits; on a computer, run `sudo cbb pair` and type
+the digits.
 
 The installer adds the user who ran `sudo` to the `cbb` group, for the control
 socket without `sudo`:
@@ -168,7 +168,7 @@ On a router with OpenWrt 25.12 or later (ARM64, ARMv7, x86-64, MIPS or MIPSel), 
 ```sh
 apk update && apk add curl                    # OpenWrt's uclient-fetch cannot read GitHub's downloads
 curl -fsSL https://github.com/HunterEwok/cbb/releases/latest/download/get.sh | sh
-cbb pair -code                                # later; the installer pairs once
+cbb pair                                      # later; the installer pairs once
 ```
 
 It installs OpenWrt's procd service, cbb without its helper

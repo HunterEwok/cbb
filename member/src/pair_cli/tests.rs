@@ -48,9 +48,6 @@ fn service(name: &str, group: &'static str, says: Vec<Process>) -> (Global, Aske
         if h.name == "close" {
             return vec![control::reply(Header::default(), Vec::new())];
         }
-        if typed == "1" {
-            return vec![control::failure(&Error::msg("these are not the digits of a new device"))];
-        }
         if h.op != op::PROCESS {
             *begun.lock().unwrap() += 1;
         }
@@ -150,17 +147,18 @@ fn the_main_device_asks_before_it_lets_a_device_in() {
 }
 
 /// Beside its own code the main device takes digits; ones that no device
-/// shows are said, and its code shows again.
+/// shows are said, and others are asked for.
 #[test]
 fn the_main_device_takes_digits_beside_its_code() {
     let code = Process { qr: "cbb://pair?x".into(), ..state(1, "show") };
-    let (g, asked) = service("pair-both", "home", vec![code]);
+    let wrong = Process { error: "these are not the digits of a new device".into(), ..state(2, "failed") };
+    let (g, asked) = service("pair-both", "home", vec![code, wrong]);
     let (ends, out) = run(&g, true, "", &["", "1"]);
     assert_eq!(ends.unwrap_err().message(), "it failed");
     assert!(out.contains("not the digits of a new device"), "{out}");
-    assert_eq!(out.matches("cbb://pair?x").count(), 2, "{out}");
-    let want =
-        [did("pair", "", 0, ""), did("pair", "", 0, "1"), did("pair", "", 0, ""), did("process", "close", 0, "")];
+    assert_eq!(out.matches("Scan this code").count(), 1, "{out}");
+    assert!(out.ends_with("press Enter: "), "{out}");
+    let want = [did("pair", "", 0, ""), did("process", "typed", 0, "1"), did("process", "close", 0, "")];
     assert_eq!(take(&asked), want);
     std::fs::remove_dir_all(&g.state).unwrap();
 }

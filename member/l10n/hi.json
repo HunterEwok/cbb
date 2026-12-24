@@ -1030,5 +1030,7 @@
  "The key that closes the group is gone from this device for good.": "समूह बंद करने वाली कुंजी इस डिवाइस से हमेशा के लिए चली गई है।",
  "the key that closes the group is gone from this device for good; cbb leave -without-closing leaves the group to the other devices, which do not hear of it": "समूह बंद करने वाली कुंजी इस डिवाइस से हमेशा के लिए चली गई है; cbb leave -without-closing समूह को बाकी डिवाइसों के पास छोड़कर निकल जाता है, और उन्हें पता नहीं चलता",
  "If you have the group's recovery key, use it first: with it, another device of the group becomes the main\none (cbb recovery), and the group goes on.": "यदि आपके पास समूह की रिकवरी कुंजी है, तो पहले उसका उपयोग करें: उससे समूह का कोई दूसरा डिवाइस\nमुख्य बन जाता है (cbb recovery) और समूह चलता रहता है।",
- "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "यदि यह डिवाइस अभी समूह छोड़ता है, तो बाकी डिवाइसों को पता नहीं चलेगा। उनके पास समूह बिना मुख्य डिवाइस\nके बना रहेगा, जब तक आप उसे हर एक पर नहीं छोड़ते: {}।\nसमूह को बंद किए बिना छोड़ें? [y/N] "
+ "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "यदि यह डिवाइस अभी समूह छोड़ता है, तो बाकी डिवाइसों को पता नहीं चलेगा। उनके पास समूह बिना मुख्य डिवाइस\nके बना रहेगा, जब तक आप उसे हर एक पर नहीं छोड़ते: {}।\nसमूह को बंद किए बिना छोड़ें? [y/N] ",
+ "This device was away for too long.": "यह डिवाइस बहुत लंबे समय तक ऑफ़लाइन रहा।",
+ "Leave the group here, and add this device again.": "यहाँ समूह छोड़ें और इस डिवाइस को फिर से जोड़ें।"
 }

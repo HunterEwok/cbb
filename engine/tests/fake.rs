@@ -55,7 +55,7 @@ impl App {
     }
 
     fn open(&mut self, kind: api::process_open::Kind) -> api::ProcessOpenResult {
-        match self.ok(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) })) {
+        match self.ok(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() })) {
             R::ProcessOpen(p) => p,
             r => panic!("{r:?}"),
         }
@@ -137,6 +137,7 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
     assert!(h.in_group);
     assert_eq!(h.role, role(Role::Root));
     let again = app.call(Op::ProcessOpen(api::ProcessOpen {
+        replaces: String::new(),
         kind: Some(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() })),
     }));
     assert_eq!(again.unwrap_err().code, "group/already");
@@ -151,15 +152,16 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
 }
 
 #[test]
-fn a_new_device_joins_and_sees_the_fingerprint_to_compare() {
+fn a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare() {
     use api::process_open::{Join, join::Code};
     let mut app = App::new("no_group");
     let no_code = app.call(Op::ProcessOpen(api::ProcessOpen {
+        replaces: String::new(),
         kind: Some(api::process_open::Kind::Join(Join { code: None, name: "Pixel".into(), consent: false })),
     }));
     assert_eq!(no_code.unwrap_err().code, "api/args");
     let p = app.open(api::process_open::Kind::Join(Join {
-        code: Some(Code::Digits("123456".into())),
+        code: Some(Code::Invite("cbb://join#fake".into())),
         name: "Pixel".into(),
         consent: false,
     }));
@@ -185,10 +187,8 @@ fn the_main_device_adds_a_device_only_after_the_person_confirms() {
     let before = app.devices().len();
     let p = app.open(api::process_open::Kind::AddDevice(Default::default()));
     let Some(Ps::ShowCode(code)) = &p.state.as_ref().unwrap().state else { panic!("{p:?}") };
-    assert_eq!(code.digits.len(), 6);
+    assert!(code.qr.starts_with("cbb://pair?") && code.digits.is_empty());
     let s = app.next(&p.process, 1);
-    assert!(matches!(s.state, Some(Ps::Connecting(_))));
-    let s = app.next(&p.process, s.version);
     let Some(Ps::Confirm(c)) = &s.state else { panic!("{s:?}") };
     assert!(!c.fingerprint.is_empty());
     assert_eq!(app.devices().len(), before);
@@ -197,9 +197,9 @@ fn the_main_device_adds_a_device_only_after_the_person_confirms() {
     assert_eq!(stale.code, "process/stale");
     assert_eq!(app.devices().len(), before);
     app.answer_at(&p.process, s.version, api::process_answer::Answer::Confirm(true)).unwrap();
+    let s = app.next(&p.process, s.version + 1);
+    assert!(matches!(s.state, Some(Ps::Done(_))), "{s:?}");
     assert_eq!(app.devices().len(), before + 1);
-    let changes = app.process_events();
-    assert!(matches!(changes.last().unwrap().state, Some(Ps::Done(_))));
 }
 
 #[test]
@@ -239,6 +239,7 @@ fn a_member_may_copy_but_not_manage() {
     );
     assert_eq!(
         app.code(Op::ProcessOpen(api::ProcessOpen {
+            replaces: String::new(),
             kind: Some(api::process_open::Kind::AddDevice(Default::default()))
         })),
         "rights/not_admin"
@@ -375,10 +376,11 @@ fn processes_step_by_themselves_when_asked() {
         code: Some(api::process_open::join::Code::Qr("cbb://pair?x".into())),
         ..Default::default()
     };
-    let op = Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::Join(join)) });
+    let op =
+        Op::ProcessOpen(api::ProcessOpen { kind: Some(api::process_open::Kind::Join(join)), ..Default::default() });
     d.call(api::Request { api: API, id: 1, op: Some(op), ..Default::default() });
     rx.recv_timeout(std::time::Duration::from_secs(30)).expect("the join ends by itself");
-    assert_eq!(events.lock().unwrap().len(), 3);
+    assert_eq!(events.lock().unwrap().len(), 2);
 }
 
 #[test]
@@ -459,25 +461,29 @@ fn a_device_the_apps_own_link_reaches_shows_online_and_near() {
 }
 
 #[test]
-fn a_device_shows_its_own_code_and_a_phone_that_scans_it_opens_its_window() {
+fn a_device_shows_its_own_code_and_the_main_device_takes_it() {
     use api::process_open::{AddDevice, Join, join::Code};
     let mut app = App::new("no_group");
-    let p = app.open(api::process_open::Kind::Join(Join {
-        code: Some(Code::OwnCode(Default::default())),
-        ..Default::default()
-    }));
-    let Some(Ps::ShowCode(own)) = &p.state.as_ref().unwrap().state else { panic!("{p:?}") };
-    assert!(own.qr.starts_with("cbb://joiner?") && own.digits.is_empty());
+    let by = |code| api::process_open::Kind::Join(Join { code: Some(code), ..Default::default() });
+    let p = app.open(by(Code::OwnCode(Default::default())));
+    let Some(Ps::ShowCode(own)) = p.state.unwrap().state else { panic!() };
+    assert!(own.qr.starts_with("cbb://joiner?") && own.digits.len() == 8);
+    let s = app.next(&p.process, 1);
+    assert!(matches!(s.state, Some(Ps::SentToRoot(_))), "{s:?}");
+    let digits = Op::ProcessOpen(api::ProcessOpen {
+        kind: Some(by(Code::Digits(own.digits.clone()))),
+        replaces: p.process.clone(),
+    });
+    assert_eq!(app.code(digits), "join/host_digits");
 
     let mut root = App::new("root");
-    let bad = root.call(Op::ProcessOpen(api::ProcessOpen {
-        kind: Some(api::process_open::Kind::AddDevice(AddDevice {
-            joiner: "cbb://pair?x".into(),
-            ..Default::default()
-        })),
-    }));
-    assert_eq!(bad.unwrap_err().code, "api/args");
-    let w = root.open(api::process_open::Kind::AddDevice(AddDevice { joiner: own.qr.clone(), ..Default::default() }));
-    let Some(Ps::ShowCode(code)) = &w.state.as_ref().unwrap().state else { panic!("{w:?}") };
-    assert!(code.qr.is_empty() && code.digits.is_empty(), "the scanned device dials: nothing to show");
+    let mut first = |joiner: &str, digits: &str| {
+        let a = AddDevice { joiner: joiner.into(), digits: digits.into(), ..Default::default() };
+        let opened = root.open(api::process_open::Kind::AddDevice(a));
+        opened.state.unwrap().state.unwrap()
+    };
+    assert!(matches!(first(&own.qr, ""), Ps::Connecting(_)));
+    assert!(matches!(first("", &own.digits), Ps::Connecting(_)));
+    let Ps::Failed(f) = first("", "00000000") else { panic!() };
+    assert!(f.retry && f.error.unwrap().code == "join/wrong_digits");
 }

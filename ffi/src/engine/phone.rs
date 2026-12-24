@@ -242,7 +242,7 @@ impl Place for App {
 
     fn qr_rows(&self, text: &str) -> Vec<String> {
         crate::answer::modules(text).unwrap_or_else(|e| {
-            (self.log)(&cbb_core::said!("engine: the QR code of a recovery key: {}", e));
+            (self.log)(&cbb_core::said!("engine: a QR code: {}", e));
             Vec::new()
         })
     }

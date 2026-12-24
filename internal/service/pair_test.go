@@ -19,6 +19,7 @@ type joining struct {
 	State   string `json:"state"`
 	Digits  string `json:"digits"`
 	Name    string `json:"name"`
+	Error   string `json:"error"`
 }
 
 // begin begins a joining and returns its code and where it stands.
@@ -41,7 +42,7 @@ func until(t *testing.T, s *testService, code, state string) joining {
 	t.Helper()
 	var j joining
 	waitUpTo(t, 30*time.Second, s.name+" is at "+state, func() bool {
-		_, j = stands(t, s.must(t, control.Header{Op: "process", Code: code, Name: "next", Seq: j.Version}, ""))
+		_, j = stands(t, s.must(t, control.Header{Op: control.OpProcess, Code: code, Name: "next", Seq: j.Version}, ""))
 		return j.State == state
 	})
 	return j
@@ -61,7 +62,18 @@ func TestPair(t *testing.T) {
 	if shown.State != "show" || len(shown.Digits) != 8 {
 		t.Fatalf("the new device is at %q with %d digits", shown.State, len(shown.Digits))
 	}
-	adds, _ := begin(t, host, control.OpPair, shown.Digits)
+	// The main device shows a code of its own; what is typed there and is no
+	// code is said, and the digits take the place of both.
+	own, first := begin(t, host, control.OpPair, "")
+	if first.State != "show" {
+		t.Fatalf("the main device is at %q", first.State)
+	}
+	typed := control.Header{Op: control.OpProcess, Code: own, Name: "typed"}
+	typed.Code, first = stands(t, host.must(t, typed, "1234"))
+	if first.State != "failed" || first.Error == "" || typed.Code == own {
+		t.Fatalf("after 1234 the main device is at %q, %q", first.State, first.Error)
+	}
+	adds, _ := stands(t, host.must(t, typed, shown.Digits))
 	asks := until(t, host, adds, "confirm")
 	if asks.Name != "laptop" {
 		t.Errorf("the person is asked about %q", asks.Name)
@@ -70,7 +82,7 @@ func TestPair(t *testing.T) {
 	if n := len(host.must(t, control.Header{Op: control.OpDevices}, "").Devices); n != 1 {
 		t.Errorf("%d devices are listed before the yes", n)
 	}
-	host.must(t, control.Header{Op: "process", Code: adds, Name: "yes", Seq: asks.Version}, "")
+	host.must(t, control.Header{Op: control.OpProcess, Code: adds, Name: "yes", Seq: asks.Version}, "")
 	until(t, laptop, code, "done")
 	until(t, host, adds, "done")
 	online(t, host, laptop)

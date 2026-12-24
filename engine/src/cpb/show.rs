@@ -331,7 +331,7 @@ pub fn why(m: &Member<'_>, now: u64, names: &Names, net: &Network) -> Vec<api::W
             return vec![api::Why { detail: r.name().to_owned(), ..reason("stopped", Level::Stop) }];
         }
         Some(Waiting::Behind) => {
-            return vec![api::Why { detail: "CPB_EVENT_UPDATE_UNAVAILABLE".into(), ..reason("stopped", Level::Stop) }];
+            return vec![api::Why { detail: "CPB_EVENT_UPDATE_UNAVAILABLE".into(), ..reason("behind", Level::Stop) }];
         }
         Some(Waiting::Suspended) => return vec![reason("nothing_here", Level::Stop)],
         _ if m.off().is_some() => {

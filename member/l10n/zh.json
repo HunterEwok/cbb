@@ -1030,5 +1030,7 @@
  "The key that closes the group is gone from this device for good.": "用于关闭群组的密钥已从本设备上永久消失。",
  "the key that closes the group is gone from this device for good; cbb leave -without-closing leaves the group to the other devices, which do not hear of it": "用于关闭群组的密钥已从本设备上永久消失；cbb leave -without-closing 会退出群组并把它留给其他设备，它们不会得知此事",
  "If you have the group's recovery key, use it first: with it, another device of the group becomes the main\none (cbb recovery), and the group goes on.": "如果你有群组的恢复密钥，请先使用它：凭它可以让群组中的另一台设备成为主设备\n（cbb recovery），群组会继续存在。",
- "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "如果本设备现在退出，其他设备不会得知。它们会保留没有主设备的群组，\n直到你在每台设备上退出：{}。\n不关闭群组就退出？[y/N] "
+ "If this device leaves now, the others do not hear of it. They keep the group, without a main device,\nuntil you leave it on each of them: {}.\nLeave the group without closing it? [y/N] ": "如果本设备现在退出，其他设备不会得知。它们会保留没有主设备的群组，\n直到你在每台设备上退出：{}。\n不关闭群组就退出？[y/N] ",
+ "This device was away for too long.": "此设备离线时间过长。",
+ "Leave the group here, and add this device again.": "请在此处退出群组，然后重新添加此设备。"
 }

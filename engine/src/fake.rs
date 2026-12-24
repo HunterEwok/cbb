@@ -33,6 +33,8 @@ const COPY_TTL_MS: u64 = 300_000;
 const SECRET_TTL_MS: u64 = 60_000;
 const GROUP: &str = "7f3a 91c2 0b44 e8d1";
 const FINGERPRINT: &str = "31415 92653 58979 32384";
+/// The digits that a new device shows.
+const DIGITS: &str = "12345678";
 
 fn id(n: u8) -> Vec<u8> {
     vec![n; 16]
@@ -668,29 +670,32 @@ fn done(device: api::DeviceRef, by: Option<api::DeviceRef>, generation: u64) -> 
 
 /// The steps of a process, the first one included.
 fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>), api::Error> {
-    use api::process_open::Kind as K;
+    use api::process_open::{Kind as K, join::Code};
     use api::process_state as s;
     let pixel = api::DeviceRef { id: id(st.next_device.wrapping_add(1)), name: "Pixel".into() };
     let me = st.me().r();
     Ok(match kind {
         K::AddDevice(a) => {
             st.admin()?;
-            // A window for a joining device's own code (D-154) shows nothing.
-            let code = if a.joiner.is_empty() {
+            let looks = !a.joiner.is_empty() || !a.digits.is_empty();
+            let first = if !looks {
                 Ps::ShowCode(s::ShowCode {
                     qr: "cbb://pair?fake".into(),
-                    digits: "123456".into(),
                     expires_ms: NOW_MS + 300_000,
                     ..Default::default()
                 })
-            } else if a.joiner.starts_with("cbb://joiner?") {
-                Ps::ShowCode(s::ShowCode { expires_ms: NOW_MS + 300_000, ..Default::default() })
+            } else if a.joiner.starts_with("cbb://joiner?") || a.digits == DIGITS {
+                Ps::Connecting(Default::default())
             } else {
-                return Err(error::refused("api/args", "This is not the code of a joining device."));
+                let e = error::failed("join/wrong_digits", "These are not the digits of the new device.");
+                return Ok((Kind::AddDevice, vec![waits(Ps::Failed(s::Failed { error: Some(e), retry: true }))]));
             };
             let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
             let added = done(pixel, Some(me), st.root_generation);
-            (Kind::AddDevice, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
+            (
+                Kind::AddDevice,
+                vec![step(first), waits(confirm("Pixel", "android", None)), step(connecting), step(added)],
+            )
         }
         K::Invite(_) => {
             st.admin()?;
@@ -711,24 +716,29 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 return Err(error::refused("api/args", "Give the code to join with."));
             }
             let mac = api::DeviceRef { id: id(2), name: "Mac".into() };
-            // By its own code (D-154) the device shows it first.
-            let first = match j.code {
-                Some(api::process_open::join::Code::OwnCode(_)) => Ps::ShowCode(s::ShowCode {
-                    qr: "cbb://joiner?s=fake".into(),
+            let mut steps = match &j.code {
+                Some(Code::OwnCode(_)) => vec![step(Ps::ShowCode(s::ShowCode {
+                    qr: "cbb://joiner?fake".into(),
+                    digits: DIGITS.into(),
                     expires_ms: NOW_MS + 600_000,
                     ..Default::default()
-                }),
-                _ => Ps::Starting(s::Starting {}),
-            };
-            (
-                Kind::Join,
-                vec![
-                    step(first),
+                }))],
+                Some(Code::Digits(_)) => {
+                    let m = "Type the digits of the new device on the main device of the group.";
+                    return Err(error::refused("join/host_digits", m));
+                }
+                Some(Code::Invite(_)) => vec![
+                    step(Ps::Starting(s::Starting {})),
                     step(Ps::Connecting(s::Connecting { name: "Mac".into(), browse: None })),
                     step(Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: FINGERPRINT.into() })),
-                    step(done(me, Some(mac), 1)),
                 ],
-            )
+                _ => vec![step(Ps::Connecting(Default::default()))],
+            };
+            if !matches!(j.code, Some(Code::Invite(_))) {
+                steps.push(step(Ps::SentToRoot(s::SentToRoot { name: "Mac".into() })));
+            }
+            steps.push(step(done(me, Some(mac), 1)));
+            (Kind::Join, steps)
         }
         K::CreateGroup(_) => {
             if st.in_group {
@@ -785,6 +795,9 @@ impl Fake {
         let kind = o.kind.ok_or_else(|| error::refused("api/args", "Say which process to open."))?;
         let (result, events) = {
             let mut st = self.lock();
+            if !o.replaces.is_empty() && st.processes.remove(&o.replaces).is_none() {
+                return Err(error::refused("process/unknown", "There is no such process."));
+            }
             let (kind, steps) = script(&st, &kind)?;
             let mut steps = VecDeque::from(steps);
             let first = steps.pop_front().ok_or_else(|| error::bug("engine/script", "a process without steps"))?;
