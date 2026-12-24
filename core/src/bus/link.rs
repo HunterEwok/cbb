@@ -134,6 +134,8 @@ pub enum Why {
     Double,
     /// What came is no frame, or longer than one may be.
     Broken,
+    /// The device was removed from the group.
+    Removed,
     /// The device has its ways off, or its group stopped.
     Off,
 }
@@ -147,6 +149,7 @@ impl Why {
             Why::Silent => "it is silent",
             Why::Double => "the device has another connection",
             Why::Broken => "what it sent is no message",
+            Why::Removed => "the device was removed from the group",
             Why::Off => "this device closes its connections",
         }
     }
@@ -622,7 +625,7 @@ impl Links {
     fn close(&mut self, now: u64, conn: Conn, why: Why) {
         if self.links.contains_key(&conn) {
             self.closed(now, conn);
-            if matches!(why, Why::Stranger | Why::NoProof | Why::Broken | Why::Off) {
+            if matches!(why, Why::Stranger | Why::NoProof | Why::Broken | Why::Removed | Why::Off) {
                 self.inbox.retain(|(c, _)| *c != conn);
             }
             self.acts.push_back(Act::Close(conn, why));
@@ -849,6 +852,17 @@ impl Links {
             if let Some((c, _, _)) = out {
                 self.close(now, *c, Why::Stranger);
             }
+        }
+    }
+
+    /// Closes the connections to `device`, which was removed from the group.
+    /// What it said there and nobody read is gone: an answer to it would have
+    /// no way, and the bus gives one only once.
+    pub fn end(&mut self, now: u64, device: DeviceId) {
+        let of = |l: &Link| l.device.is_some_and(|(d, _)| d == device);
+        let its: Vec<Conn> = self.links.iter().filter(|(_, l)| of(l)).map(|(c, _)| *c).collect();
+        for c in its {
+            self.close(now, c, Why::Removed);
         }
     }
 

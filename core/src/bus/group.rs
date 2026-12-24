@@ -16,6 +16,7 @@ use alloc::vec::Vec;
 use cpb::codec::{Element as _, EncodeError, NextOwnerKey, Place, RefHashInput, RefHashValue, Sink, label};
 use cpb::crypto::schedule::ref_hash;
 use cpb::crypto::suite_crypto;
+use cpb::device::names::RecordKind;
 use cpb::status::Status;
 use zeroize::Zeroizing;
 
@@ -23,8 +24,9 @@ use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::member::Member;
 use crate::bus::memory::{Room, SUITE};
-use crate::bus::node::{Node, Parts, Signer};
+use crate::bus::node::{Node, Parts, Role, Signer};
 use crate::bus::owner::{OwnerKey, SEED};
+use crate::bus::records::RecordName;
 use crate::bytes::hex;
 use crate::sheet::yubikey::TAG_LEN;
 
@@ -35,7 +37,7 @@ pub enum Missing {
     Join,
     /// The host cannot make or take the code of a new device.
     Code,
-    /// The group owner cannot admit or remove a device.
+    /// The group owner cannot admit a device.
     Change,
     /// The group owner cannot give a device another name.
     Rename,
@@ -56,7 +58,7 @@ impl Missing {
         match self {
             Missing::Join => ("join a group", Some("cpb_core_start_bootstrapping")),
             Missing::Code => ("add a device", Some("cpb_core_issue_bootstrapping_code")),
-            Missing::Change => ("change the group", Some("cpb_core_approve_draft")),
+            Missing::Change => ("admit a device", Some("cpb_core_approve_draft")),
             Missing::Rename => ("rename a device", None),
             Missing::Close => ("close the group", Some("cpb_core_sign_group_closure")),
             Missing::Move => ("move the group to this device", Some("cpb_core_take_group_copy")),
@@ -231,9 +233,44 @@ impl Member<'_> {
         Err(Missing::Change.error())
     }
 
-    /// Removes a device; `owner` signs.
-    pub fn remove(&mut self, _owner: &mut dyn Signer, _device: DeviceId) -> Result<(), Error> {
-        Err(Missing::Change.error())
+    /// Removes a device; `owner` signs, in [`Signer::begin`]. Every device
+    /// that hears the host then knows of it, and the removed one learns it
+    /// from the host.
+    ///
+    /// After [`Error::Unfinished`] a change that is signed waits for its
+    /// records, this removal or an earlier change: this device goes on with it
+    /// by itself, also after a restart, and at once when it is asked again.
+    /// Any other error leaves the group as it was.
+    pub fn remove(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId) -> Result<(), Error> {
+        let standing = self.node.standing();
+        if standing.role != Role::Host {
+            return Err(Error::Rule { code: "rights/not_root", message: "Only the main device can do this." });
+        }
+        if !self.node.has(device) || standing.me == Some(device) {
+            return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
+        }
+        // The bus takes no other change before one that is signed.
+        let late = self.node.finish_change(now).err();
+        if !self.node.has(device) {
+            return Ok(());
+        }
+        let done = self.node.owner_does(now, vec![owner], "remove a device", |bus| {
+            bus.draft_begin()?;
+            bus.draft_remove_member(&device.0)?;
+            bus.approve_draft(now)
+        });
+        let approval = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
+        match (done, late) {
+            // What failed comes after the removal, such as the certificate of
+            // the new group state.
+            (Err(e), _) if !self.node.has(device) => {
+                self.problem(e);
+                Ok(())
+            }
+            (Err(Error::Bus { status: Status::WrongState, .. }), Some(e)) => Err(Error::Unfinished(Box::new(e))),
+            (Err(e @ Error::Record { name, .. }), _) if name != approval => Err(Error::Unfinished(Box::new(e))),
+            (done, _) => done,
+        }
     }
 
     /// Gives a device another name; `owner` signs.
@@ -253,8 +290,8 @@ mod tests {
     use cpb::crypto::Signer as Whose;
 
     use super::*;
-    use crate::bus::node::{DeviceKey, Diagnostics, Role};
-    use crate::bus::records::{MemoryRecords, RecordName, Records as _};
+    use crate::bus::node::{DeviceKey, Diagnostics};
+    use crate::bus::records::{MemoryRecords, Records as _};
     use crate::bus::transport::Nowhere;
 
     /// Phones and computers of every version look for this name on a YubiKey.

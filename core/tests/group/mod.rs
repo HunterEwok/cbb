@@ -28,7 +28,7 @@ use cpb::codec::{
 use cpb::crypto::schedule::ref_hash;
 use cpb::crypto::{Signer as Whose, suite_crypto};
 use owner::Written;
-pub use owner::{Change, Desk, Owner};
+pub use owner::{Change, Desk, Hand, Owner};
 use zeroize::Zeroizing;
 
 const FILE: &[u8] = include_bytes!("../../../testdata/bus/group-of-four.bin");
@@ -376,6 +376,30 @@ impl<'m> Group<'m> {
         self.desk.change(&self.records[HOST], self.now + self.ahead[HOST], change)
     }
 
+    /// The person removes a device on the host, which is on and has an epoch
+    /// of [`Group::change_owner_key`]: the first one has no key to sign with.
+    pub fn remove(&mut self, device: usize) -> Result<(), Error> {
+        let owner = self.hand(false);
+        self.remove_by(owner, device)
+    }
+
+    /// The owner key of the present epoch.
+    pub fn hand(&mut self, refuses: bool) -> Hand {
+        Hand::of(self.member(HOST).standing().group.0, refuses)
+    }
+
+    /// The same as [`Group::remove`] with this key.
+    pub fn remove_by(&mut self, owner: Hand, device: usize) -> Result<(), Error> {
+        let (now, device) = (self.now + self.ahead[HOST], self.ids[device]);
+        self.member(HOST).remove(now, Box::new(owner), device)
+    }
+
+    /// Whether the group in force on the host, which is on, has `device`.
+    pub fn listed(&mut self, device: usize) -> bool {
+        let id = self.ids[device];
+        self.member(HOST).devices().iter().any(|d| d.peer.id == id)
+    }
+
     /// Somebody on the network gives `message` to a device.
     pub fn give(&mut self, device: usize, message: &[u8]) {
         let nobody = DeviceId([9; 32]);
@@ -383,7 +407,8 @@ impl<'m> Group<'m> {
         self.net.set(nobody, false);
     }
 
-    /// Drives every device until nothing more goes between them.
+    /// Drives every device until nothing more goes between them. A connection
+    /// that one of them closed is there again before that.
     pub fn settle(&mut self) {
         for _ in 0..100 {
             let before = self.net.sent();
@@ -393,7 +418,7 @@ impl<'m> Group<'m> {
                     events.extend(std::iter::from_fn(|| m.event()));
                 }
             }
-            if self.net.sent() == before {
+            if self.net.sent() == before && !self.net.connect_again() {
                 return;
             }
         }

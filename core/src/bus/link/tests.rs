@@ -11,6 +11,7 @@ use crate::bus::recognition::{MARK, MARKS, Secret, return_key};
 
 const A: DeviceId = DeviceId([1; 32]);
 const B: DeviceId = DeviceId([2; 32]);
+const C: DeviceId = DeviceId([3; 32]);
 
 fn ip(last: u8) -> IpAddr {
     IpAddr::V4(Ipv4Addr::new(192, 168, 0, last))
@@ -263,6 +264,31 @@ fn one_connection_stays() {
     l.tick(4 + LEAVE_MS);
     assert_eq!(acts(&mut l), [Act::Close(high, Why::Double)]);
     assert_eq!(received(&mut l), [b"late".to_vec()]);
+}
+
+/// Every connection of a removed device closes, and what it said there is
+/// gone; the others stay, and it may connect again.
+#[test]
+fn a_removed_device_loses_its_connections() {
+    let mut l = device();
+    let (first, second, other) = (taken(&mut l, 0, 9), taken(&mut l, 0, 3), taken(&mut l, 0, 5));
+    whose(&mut l, 1, first, B, true);
+    whose(&mut l, 1, second, B, false);
+    whose(&mut l, 1, other, C, true);
+    acts(&mut l);
+    l.came(2, first, &frame(b"unread"));
+    l.came(2, other, &frame(b"stays"));
+    l.end(3, B);
+    let mut closed = acts(&mut l);
+    closed.sort_by_key(|a| format!("{a:?}"));
+    assert_eq!(closed, [Act::Close(first, Why::Removed), Act::Close(second, Why::Removed)]);
+    assert_eq!(received(&mut l), [b"stays".to_vec()]);
+    assert_eq!(l.reached(), path(C, true));
+    l.end(3, B);
+    assert_eq!(acts(&mut l), []);
+    let again = taken(&mut l, 4, 1);
+    l.came(4, again, &frame(b"again"));
+    assert_eq!(received(&mut l), [b"again".to_vec()]);
 }
 
 /// Somebody who only repeats the announcement of a device takes nothing from

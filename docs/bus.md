@@ -175,7 +175,8 @@ the group gets no copy, no name and no key.
   time of day is 24 hours later than at the change, or more than 10 minutes earlier; a device that
   starts without knowing the time does not use it.
 - **A device that slept through a change** is found by its return key. The host tries the keys of the
-  devices that did not answer for the present secret, and of no others. The device has to announce
+  devices that did not answer for the present secret, and of those it removed while the secret before is
+  taken, and of no others. The device has to announce
   itself for that, so on a phone the app has to be open once.
 - **Another host** takes the return secret from the copy of the group (`local::inherited`), finds each
   device by it, and gives it a new return key. It keeps the return secrets of up to 16 hosts until
@@ -215,17 +216,14 @@ derives it from the secret rustls hands to a key log. A test compares it with ru
 
 ### A device that was removed
 
-For 24 hours it can still see that a device of the group is near, by its old secret, and hears from the
-bus that it was removed. After that nobody on the local network answers it. A device that met no other
-one of its group for 14 days says so with the reason `not_met`; the person turns on another device,
-or leaves the group on this one. The host does not say it of itself.
+For 24 hours after the last removal it can still see that a device of the group is near, by its old
+secret or, at the host, by its return key, and hears from the bus that it was removed: at once when it is
+connected ([bus-group.md](bus-group.md#removing-a-device)). After that nobody on the local network
+answers it. A device that met no other one of its group for 14 days says so with the reason `not_met`;
+the person turns on another device, or leaves the group on this one. The host does not say it of itself.
 
 A device that heard it, or that its group is closed, erases the group by itself
 ([bus-group.md](bus-group.md#when-the-group-is-over)).
-
-The host says a removal in two answers, each once in a session of its own, and the bus repeats none
-of them. If one is lost, or the power goes before the device wrote that it was removed, it learns of
-it in the next session, up to 24 hours later. Nobody of the group hears it meanwhile.
 
 A device that did not meet the host since a removal has the old secret as its present one. Until it does, the
 removed device recognizes it.
@@ -313,8 +311,9 @@ nothing, a signature shows: at once, then not before a minute has passed, then t
 hour. A phone that is unlocked for some seconds makes up for the answer in them, and one that is locked
 again keeps its session.
 
-A message whose record is not written is given to the bus again a minute later, until the record is
-there.
+A message whose record is not written is given to the bus again each minute until it is; up to 8 wait.
+A record that the bus writes anew by itself takes no place among them. A ninth message takes the place
+of the oldest, and the log says so.
 
 A group that changes just while two members begin a pipe can keep them apart until the next session
 of either: the bus of one discards the answer of the other as one of an earlier group state, and makes

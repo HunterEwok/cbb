@@ -48,7 +48,12 @@ fn two_members_and_the_host_start_and_a_copy_reaches_both_others() {
         assert!(standing.ready, "the host's certificate came to device {d}");
         assert_eq!(standing.boots, 1);
         assert_eq!(g.member(d).waiting(), None);
-        let devices = g.member(d).devices();
+        let mut devices = g.member(d).devices();
+        if d == HOST {
+            // The host knows of the one that is off as well.
+            let off = devices.pop().unwrap();
+            assert_eq!((off.peer.id, off.near, off.peer.heard), (g.ids[OUTSIDE], false, None));
+        }
         assert_eq!(devices.len(), 2);
         assert!(devices.iter().all(|d| d.near && d.peer.host == (d.peer.id == g.ids[HOST])));
         assert!(devices.iter().all(|d| d.about.as_ref() == Some(&g.about)), "each said what it is");
@@ -650,7 +655,6 @@ fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
         host.make_code(now, 300).err(),
         host.take_code(now, 300, Came::Digits("12345678")).err(),
         host.admit(&mut owner, one, "phone").err(),
-        host.remove(&mut owner, one).err(),
         host.rename(&mut owner, one, "laptop").err(),
         host.close(now).err(),
     ]);

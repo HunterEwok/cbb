@@ -5,6 +5,7 @@
 //! its limits how much it needs. The memory lives as long as the core that
 //! borrows it, and the core erases it when it ends.
 
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use cpb::codec::{CipherSuite, RefHashInput, RefHashValue, label};
@@ -95,6 +96,8 @@ pub struct Hosted {
     pub state: (u16, u32),
     /// Its devices, the host among them.
     pub devices: Vec<DeviceId>,
+    /// The name the group owner gave each of them.
+    pub names: Vec<String>,
 }
 
 /// The group a host has, from the record of its whole state; None for any
@@ -113,7 +116,10 @@ pub(crate) fn hosted(name: RecordName, bytes: &[u8]) -> Option<Hosted> {
         Some(DeviceId(id))
     };
     let devices = full.lines.iter().map(|l| id(l.ok()?.member_key)).collect::<Option<_>>()?;
-    Some(Hosted { state: (full.group_state.group.epoch, full.group_state.group_state_number), devices })
+    let name = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
+    let names = full.display_names.member_names.iter().map(|n| Some(name(n.ok()?.name.0))).collect::<Option<_>>()?;
+    let state = (full.group_state.group.epoch, full.group_state.group_state_number);
+    Some(Hosted { state, devices, names })
 }
 
 /// Packet numbers a core remembers per transfer: a message of any protocol

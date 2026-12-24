@@ -79,6 +79,11 @@ pub trait Transport: Send {
     /// bus says who they are; called again after each change of it.
     fn recognizes(&mut self, _by: &Shared) {}
 
+    /// `device` is no longer in the group: the connections to it end, and
+    /// what came over them and was not received is gone. It may come again,
+    /// and hears then that it was removed.
+    fn end(&mut self, _device: DeviceId) {}
+
     /// The device takes no further step in its group: no way is open any
     /// longer.
     fn turn_off(&mut self) {}
@@ -144,6 +149,8 @@ mod in_memory {
         held: Vec<(usize, Address, Vec<u8>)>,
         /// The pairs of ports with no path between them.
         parted: Vec<(usize, usize)>,
+        /// Those whose connection one of them closed.
+        closed: Vec<(usize, usize)>,
         sent: usize,
     }
 
@@ -166,7 +173,8 @@ mod in_memory {
 
         /// Whether nothing parts two ports.
         fn joined(&self, a: usize, b: usize) -> bool {
-            !self.parted.contains(&(a.min(b), a.max(b)))
+            let pair = (a.min(b), a.max(b));
+            !self.parted.contains(&pair) && !self.closed.contains(&pair)
         }
 
         fn put(&mut self, to: usize, from: Address, message: &[u8]) {
@@ -304,6 +312,22 @@ mod in_memory {
             s.ports.iter().for_each(Port::wake);
         }
 
+        /// Whether a device closed a connection that is not there again yet.
+        pub fn closed(&self) -> bool {
+            !self.state().closed.is_empty()
+        }
+
+        /// The devices whose connection was closed connect again. False when
+        /// there are none.
+        pub fn connect_again(&self) -> bool {
+            let mut s = self.state();
+            let any = !std::mem::take(&mut s.closed).is_empty();
+            if any {
+                s.ports.iter().for_each(Port::wake);
+            }
+            any
+        }
+
         /// The messages sent so far.
         pub fn sent(&self) -> usize {
             self.state().sent
@@ -349,6 +373,20 @@ mod in_memory {
             let others = s.ports.iter().enumerate();
             let others = others.filter(|(at, p)| *at != self.port && p.up && s.joined(*at, self.port));
             others.map(|(_, p)| Path { device: p.device, proven: true }).collect()
+        }
+
+        fn end(&mut self, device: DeviceId) {
+            let mut s = self.net.state();
+            let Some(other) = s.port(device) else { return };
+            let pair = (other.min(self.port), other.max(self.port));
+            if s.joined(pair.0, pair.1) {
+                s.closed.push(pair);
+                let from = address(other);
+                if let Some(p) = s.ports.get_mut(self.port) {
+                    p.inbox.retain(|(a, _)| Some(*a) != from);
+                }
+                s.ports.iter().for_each(Port::wake);
+            }
         }
     }
 }

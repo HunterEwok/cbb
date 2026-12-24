@@ -127,7 +127,8 @@ In a run:
 - **The device key** of one device is outside the bus; it signs, refuses, or says nothing for a while.
   In half of the runs that device is a phone whose platform says when it is locked, and which is
   unlocked for some seconds at times.
-- **The group owner** changes the owner key, removes devices and closes the group. The power goes during
+- **The group owner** changes the owner key, removes devices, also on the running host, and closes the
+  group. The power goes during
   that too, and the owner refuses a signature and goes on later.
 - **People** copy texts and secrets, change the settings and turn the exchange off.
 - **Sessions** last an hour in most runs, and a day, as in a group of CBB, in the others.
@@ -143,6 +144,10 @@ another device appears where the exchange is off. Then the network is quiet, and
 - No device announced two different sessions under one number. No text of a copy and no private key of
   the owner, the recovery key among them, was in a message or in a record.
 - No device asked for the time that is, over and over.
+
+Two faults of the bus are allowed, each in its one form, and the runs count both: two members that the
+group's change kept apart ([Joining the exchange](bus.md#joining-the-exchange)), and a device without a
+session that stops until its next start when the host says it is not in the group.
 
 A second kind of run makes a group from nothing, with the power, the disk, the owner or the device key
 failing. Such a group is whole and has a recovery key, or there is none and the device makes another one.

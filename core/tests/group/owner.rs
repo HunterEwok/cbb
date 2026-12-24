@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The owner of the test group: their keys, and what they change on the host
-//! with the functions of the bus itself. Once CBB calls them
-//! (`cbb_core::bus::group`), the host does it instead.
+//! The owner of the test group: their keys, and what they change on a host
+//! that is off, with the functions of the bus itself.
+
+use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::memory::SUITE;
 use cbb_core::bus::message::Id;
+use cbb_core::bus::node::Signer;
+use cbb_core::bus::owner::OwnerKey;
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
 use cpb::codec::{
     Element as Encoded, EncodeError, Group as Epoch, MessageKind, NextOwnerKey, Place, RefHashInput, RefHashValue,
@@ -29,6 +32,39 @@ use super::EPOCH;
 pub struct Owner {
     private: Vec<u8>,
     pub public: Vec<u8>,
+}
+
+/// The owner key for one change on a host that is on, as the person has it
+/// sign.
+pub struct Hand {
+    key: OwnerKey,
+    /// The person refuses.
+    refuses: bool,
+    /// What it signed.
+    pub signed: Arc<Mutex<Vec<Vec<u8>>>>,
+}
+
+impl Hand {
+    pub fn of(epoch: u16, refuses: bool) -> Hand {
+        Hand { key: Owner::of(epoch).signer(), refuses, signed: Arc::default() }
+    }
+}
+
+impl Signer for Hand {
+    fn public_key(&self) -> &[u8] {
+        self.key.public_key()
+    }
+
+    fn begin(&mut self, request: u32, purpose: &'static str, content: &[u8]) {
+        if !self.refuses {
+            self.signed.lock().unwrap().push(content.to_vec());
+        }
+        self.key.begin(request, purpose, content);
+    }
+
+    fn ready(&mut self) -> Option<(u32, Option<Vec<u8>>)> {
+        self.key.ready().map(|(request, signature)| (request, signature.filter(|_| !self.refuses)))
+    }
 }
 
 /// Collects what the bus encodes.
@@ -57,6 +93,14 @@ impl Owner {
     /// The private key, for a test that looks where it must not be.
     pub fn private(&self) -> &[u8] {
         &self.private
+    }
+
+    /// The key, as this core holds it for one change.
+    pub fn signer(&self) -> OwnerKey {
+        // The bus writes what key it is before the key itself.
+        let any = OwnerKey::random().unwrap();
+        let whole = [any.private().strip_suffix(any.seed().unwrap().as_slice()).unwrap(), &self.private].concat();
+        OwnerKey::of(&whole, &self.public).unwrap()
     }
 
     /// The group in the epoch of this key, `next` naming the key after it.
@@ -161,6 +205,31 @@ struct Work<'a, 'm> {
 }
 
 impl Desk {
+    /// The owner signed `contents` for a group state on the host that is on;
+    /// `there`: its records have it.
+    pub fn signed_there(&mut self, contents: Vec<Vec<u8>>, there: bool) -> Result<(), String> {
+        self.seal(contents.iter().map(|c| Signed::of(MessageKind::GroupState, c)).collect(), there)
+    }
+
+    /// The signatures made for a change are with it on the disk, or gone.
+    fn seal(&mut self, fresh: Vec<Signed>, there: bool) -> Result<(), String> {
+        for s in fresh {
+            if !there {
+                self.lost += 1;
+                continue;
+            }
+            let same = |o: &&Signed| (o.kind, o.number) == (s.kind, s.number);
+            match self.signed.iter().find(same) {
+                Some(o) if *o != s => {
+                    return Err(format!("the owner signed two different {:?} of {:?}", s.kind, s.number));
+                }
+                Some(_) => {}
+                None => self.signed.push(s),
+            }
+        }
+        Ok(())
+    }
+
     /// Makes `change` on the host whose records these are, going on where it
     /// stopped. False when a record could not be written or the owner
     /// refused a signature: they try again later. An error is a promise of the bus or of this core that did
@@ -307,7 +376,7 @@ impl Work<'_, '_> {
                     (RecordKind::ApprovedChange, StoreOperation::Write) => {
                         let there = has(&mut self.records);
                         self.desk.copied &= !there;
-                        self.sealed(there)?;
+                        self.desk.seal(std::mem::take(&mut self.fresh), there)?;
                     }
                     (RecordKind::GroupCopy, StoreOperation::Write) => self.desk.copied |= has(&mut self.desk.copies),
                     _ => {}
@@ -353,24 +422,5 @@ impl Work<'_, '_> {
                 return Ok(true);
             }
         }
-    }
-
-    /// The signatures made for a change are with it on the disk, or gone.
-    fn sealed(&mut self, there: bool) -> Result<(), String> {
-        for s in self.fresh.drain(..) {
-            if !there {
-                self.desk.lost += 1;
-                continue;
-            }
-            let same = |o: &&Signed| (o.kind, o.number) == (s.kind, s.number);
-            match self.desk.signed.iter().find(same) {
-                Some(o) if *o != s => {
-                    return Err(format!("the owner signed two different {:?} of {:?}", s.kind, s.number));
-                }
-                Some(_) => {}
-                None => self.desk.signed.push(s),
-            }
-        }
-        Ok(())
     }
 }

@@ -152,7 +152,8 @@ fn mac(m: Option<Mac>) -> String {
     m.map(|m| m.map(|b| cbb_core::bytes::hex(&[b])).join(":")).unwrap_or_default()
 }
 
-/// The devices of the group this one met since its start, itself first.
+/// The devices of the group this one knows of ([`Member::devices`]), itself
+/// first.
 /// `near` are those the app reaches over a link of its own.
 pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[Vec<u8>]) -> Vec<api::Device> {
     let me = api::Device {
@@ -213,7 +214,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
             mac: mac(about.mac),
             online: d.near || close,
             near: close,
-            last_seen_ms: wall.saturating_sub(now.saturating_sub(d.peer.heard)),
+            last_seen_ms: d.peer.heard.map_or(0, |at| wall.saturating_sub(now.saturating_sub(at))),
             root: d.peer.host,
             admin,
             relay,

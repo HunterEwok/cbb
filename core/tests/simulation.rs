@@ -81,7 +81,8 @@ fn a_group_in_any_trouble_ends_as_its_owner_left_it() {
     let sum = |of: fn(&Done) -> usize| done.iter().map(of).sum::<usize>();
     println!(
         "{} runs: {} messages, {} power cuts, {} owner keys, {} devices removed, {} groups closed, \
-         {} devices left behind, {} signatures lost with the power, {} times devices that met in their next session",
+         {} devices left behind, {} signatures lost with the power, {} times devices that met in their next session, \
+         {} times a device that the bus stopped without a session",
         numbers.len(),
         sum(|d| d.messages),
         sum(|d| d.cuts),
@@ -91,6 +92,7 @@ fn a_group_in_any_trouble_ends_as_its_owner_left_it() {
         sum(|d| d.behind),
         sum(|d| d.lost_signatures),
         sum(|d| d.met_late),
+        sum(|d| d.defects),
     );
 }
 

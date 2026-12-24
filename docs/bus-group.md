@@ -129,6 +129,29 @@ network. `cbb global`, as root or an administrator, adds to that the addresses o
 is, and it holds no key. `cbb global` says when the limit no longer
 fits the hubs, and `cbb global allow` brings it up to date.
 
+## Removing a device
+
+Only the host removes a device (`Member::remove` in the core): any other one gets `rights/not_root`. The
+person confirms it, the keys of the group owner open for this one change, and the owner key signs it.
+
+1. The bus writes what the owner approved, the copy of the group and the new group state. Only then it
+   tells anyone. Until the first record is there nothing has changed, and the person gets the error.
+2. The device goes from the list, the others get a new [local secret](bus.md#the-local-secret), and the
+   host closes the connections to the removed device. The bus answers a removed device only when it
+   announces itself again, which it does over the next connection, within seconds.
+3. The removed device erases the group ([When the group is over](#when-the-group-is-over)).
+
+- **A device that is off** can be removed as well: the host lists every device of the group, also one that
+  it has not met since it started (`last_seen_ms` 0).
+- **A message that is lost.** The host says a removal in two answers. It gives each once in a session of its
+  own, the second one also once in a session of the device, and the bus repeats none. Without one of them
+  the device learns of the removal once both began a new session, up to 48 hours later. Nobody of the
+  group hears it meanwhile.
+- **A record that is not written** after the first one: the error `group/unfinished` says so once, and the
+  host goes on by itself, first a minute later, then after twice the time, up to 10 minutes. So it does
+  with a certificate of the new group state that it could not write. A power cut in the middle leaves the
+  group as it was, or the start goes on with the change.
+
 ## Leaving
 
 A device leaves by itself (`Cpb::leave` in the engine).
@@ -143,8 +166,7 @@ A device leaves by itself (`Cpb::leave` in the engine).
 
 - **The others** give a device that left nothing more, show the notice `device_left`, and do not
   count it as away. It is gone from their lists. The host keeps it in its list with
-  `leaving`: only the host can take it out of the group, which CBB
-  [cannot do yet](bus.md#not-built). When the device starts anew in the group, it is back.
+  `leaving`: only the host can take it out of the group, by [removing it](#removing-a-device). When the device starts anew in the group, it is back.
 - **Those who were away** see it as away: nobody tells them.
 - **The host does not leave.** The group would have nobody to change it, so it ends the group, and CBB
   cannot do that yet. `leave` from the host is refused with `host`.

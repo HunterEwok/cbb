@@ -12,7 +12,7 @@
 //! bus itself among it.
 
 use alloc::boxed::Box;
-use alloc::collections::{BTreeMap, VecDeque};
+use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
 use alloc::format;
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -235,7 +235,7 @@ impl Contents for Nothing {
 
 /// One device of a group.
 pub struct Member<'m> {
-    node: Node<'m>,
+    pub(super) node: Node<'m>,
     clip: Clip,
     about: About,
     others: BTreeMap<DeviceId, Other>,
@@ -251,6 +251,8 @@ pub struct Member<'m> {
     fetches: Vec<Fetch>,
     local: Local,
     settings: Settings,
+    /// On the host, the devices of the group it saw last.
+    listed: BTreeSet<DeviceId>,
     away: Away,
     /// The time of day, and when it was said.
     wall: Option<(u64, u64)>,
@@ -292,6 +294,7 @@ impl<'m> Member<'m> {
         if settings.number > 0 {
             clip.lifetimes(settings.copy_ms, settings.secret_ms);
         }
+        let listed = node.hosted().map(|h| h.devices.iter().copied().collect()).unwrap_or_default();
         let switches = of(RecordName::Switch).map_or(Ok(Switches::default()), switch::read)?;
         let mut member = Member {
             node,
@@ -308,6 +311,7 @@ impl<'m> Member<'m> {
             fetches: Vec::new(),
             local,
             settings,
+            listed,
             away,
             wall: None,
             local_again: None,
@@ -338,7 +342,8 @@ impl<'m> Member<'m> {
         self.waiting
     }
 
-    /// The other devices met since the start.
+    /// The other devices met since the start, and on the host those it did not
+    /// meet as well: the person removes one that is lost there.
     pub fn devices(&self) -> Vec<Met> {
         let met = |peer: Peer| {
             let o = self.others.get(&peer.id);
@@ -352,7 +357,17 @@ impl<'m> Member<'m> {
                 peer,
             }
         };
-        self.node.peers().into_iter().map(met).collect()
+        let mut peers = self.node.peers();
+        if let Some(hosted) = self.node.hosted() {
+            let me = self.node.standing().me;
+            let met: BTreeSet<DeviceId> = peers.iter().map(|p| p.id).collect();
+            for (id, name) in hosted.devices.iter().zip(&hosted.names) {
+                if Some(*id) != me && !met.contains(id) {
+                    peers.push(Peer { id: *id, name: name.clone(), host: false, heard: None, boots: 0 });
+                }
+            }
+        }
+        peers.into_iter().map(met).collect()
     }
 
     /// The copy on the clipboard, or what is left of it.
@@ -392,8 +407,7 @@ impl<'m> Member<'m> {
     /// The person made another device of the group an admin, or took that
     /// back. Only the host may.
     pub fn set_admin(&mut self, now: u64, device: DeviceId, on: bool) -> Result<(), Error> {
-        let known = self.node.hosted().is_some_and(|h| h.devices.contains(&device));
-        if !known || self.node.standing().me == Some(device) {
+        if !self.node.has(device) || self.node.standing().me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
         self.set(now, self.settings.with_admin(device, on)?)
@@ -788,7 +802,7 @@ impl<'m> Member<'m> {
         }
     }
 
-    fn problem(&mut self, e: Error) {
+    pub(super) fn problem(&mut self, e: Error) {
         self.node.log(&format!("{e}"));
         self.events.push_back(Event::Problem(e));
     }
@@ -996,7 +1010,24 @@ impl<'m> Member<'m> {
         }
     }
 
+    /// The host forgets the devices that were removed and ends the connections
+    /// to them, once each: the bus tells such a device so when it says its
+    /// session again, which it does once it is connected anew.
+    fn end_removed(&mut self) {
+        let Some(hosted) = self.node.hosted() else { return };
+        let before = core::mem::replace(&mut self.listed, hosted.devices.iter().copied().collect());
+        for device in before.difference(&self.listed) {
+            self.node.log(&format!("{device:?} is no longer in the group"));
+            self.others.remove(device);
+            self.node.end(*device);
+        }
+    }
+
     fn happened(&mut self, now: u64, h: Happened) -> Result<(), Error> {
+        if matches!(h, Happened::Group) {
+            self.end_removed();
+            self.events.push_back(Event::Devices);
+        }
         match h {
             // Before the certificate nobody takes a word of this device, so
             // every meeting starts now.
