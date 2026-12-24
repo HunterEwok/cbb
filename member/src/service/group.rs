@@ -593,8 +593,19 @@ impl Service {
     }
 
     /// The status op's answer: what the engine says of the group, and what
-    /// this computer has besides.
+    /// this computer has besides. A group that ends or begins between its
+    /// questions has it asked anew.
     pub(super) fn status(&self) -> Result<Status> {
+        loop {
+            let inside = self.in_group();
+            let status = self.status_once(inside);
+            if self.in_group() == inside {
+                return status;
+            }
+        }
+    }
+
+    fn status_once(&self, inside: bool) -> Result<Status> {
         let peripherals = self.peripherals.status();
         let here = Status {
             role: "member".into(),
@@ -607,7 +618,7 @@ impl Service {
             notices: self.notices(),
             ..Default::default()
         };
-        if !self.in_group() {
+        if !inside {
             return Ok(Status { role: String::new(), left_old_group: self.left_old, ..here });
         }
         let R::EngineStatus(e) = self.ask(Op::EngineStatus(api::EngineStatus {}))? else {

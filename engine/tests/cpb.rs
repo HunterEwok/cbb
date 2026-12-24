@@ -792,13 +792,17 @@ fn a_device_of_a_closed_group_erases_it_by_itself() {
     a.events.lock().unwrap().clear();
     let closure = a.group.closure();
     a.group.give(HOST, &closure);
-    a.until("the device is in no group", |a| (!a.hello().in_group).then_some(()));
+    let codes = |w: Vec<api::Why>| w.into_iter().map(|w| w.code).collect::<Vec<_>>();
+    // The status answers at any moment, and never without the reason.
+    let first = a.until("the device is in no group", |a| {
+        (0..50).map(|_| a.status()).find(|s| s.group.is_empty() || s.standing.is_none())
+    });
+    assert_eq!((first.group.as_str(), codes(first.why)), ("", vec!["group_closed".to_owned()]));
     a.until("the app hears it", |a| {
         let events = a.events.lock().unwrap();
         events.iter().any(|e| *e == E::GroupChanged(api::GroupSnapshotResult::default())).then_some(())
     });
     assert_eq!(*a.around.4.lock().unwrap(), Some(Over::Closed));
-    let codes = |w: Vec<api::Why>| w.into_iter().map(|w| w.code).collect::<Vec<_>>();
     assert_eq!(codes(a.status().why), ["group_closed"]);
     assert_eq!(a.code(Op::DevicesWhy(api::DevicesWhy {})), "group/none");
     let shown = a.until("the state of the app says it", |a| {

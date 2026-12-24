@@ -764,10 +764,21 @@ impl Engine for Cpb {
 }
 
 impl Cpb {
+    /// A group that ends or begins between its questions has them asked anew.
     fn status(&self) -> Answer {
+        loop {
+            let inside = self.inner.in_group();
+            let status = self.status_once(inside);
+            if self.inner.in_group() == inside {
+                return status;
+            }
+        }
+    }
+
+    fn status_once(&self, inside: bool) -> Answer {
         let s = &self.inner;
         let bug = s.place.bug_waits();
-        if !s.in_group() {
+        if !inside {
             // Why it is over is there once it is erased.
             drop(lock(&s.erasing));
         }
@@ -775,17 +786,17 @@ impl Cpb {
         let known = s.ask(|m, _, names| (names.me(), show::role(m), show::group(m, names), show::standing(m, names)));
         let me = || api::DeviceRef { id: Vec::new(), name: s.setup.name.clone() };
         // A group that stopped by an error is a group still.
-        let left = || if s.in_group() { "…".to_owned() } else { String::new() };
+        let left = || if inside { "…".to_owned() } else { String::new() };
         let unknown = |_| (me(), Default::default(), left(), Default::default());
         let (device, role, group, standing) = known.unwrap_or_else(unknown);
         Ok(R::EngineStatus(api::EngineStatusResult {
             device: Some(device),
             role: role as i32,
             group,
-            standing: s.in_group().then_some(standing),
+            standing: inside.then_some(standing),
             why,
             bug,
-            away_on: s.in_group() && s.ask(|m, _, _| m.away().on()).unwrap_or_default(),
+            away_on: inside && s.ask(|m, _, _| m.away().on()).unwrap_or_default(),
             ..Default::default()
         }))
     }
