@@ -31,8 +31,8 @@
     </div>
   </header>
   <section id="alerts" hidden></section>
-  <!-- While this computer leaves, the old window goes at once. -->
-  <div id="leaving" class="cover" role="status" hidden><div class="spinner"></div><h2 data-t>Leaving the group…</h2></div>
+  <!-- While this computer leaves or closes its group, the old window goes at once. -->
+  <div id="cover" class="cover" role="status" hidden><div class="spinner"></div><h2 id="cover-text"></h2></div>
   <main>
     <section id="devices"></section>
     <aside id="detail" hidden></aside>
@@ -268,9 +268,9 @@
         </div>
       </div>
       <div id="leave-box" hidden>
-        <h3 data-t>Leave the group</h3>
+        <h3 id="leave-title"></h3>
         <p class="dim small" id="leave-footer"></p>
-        <button type="button" class="glass danger" id="settings-leave" data-t>Leave the group</button>
+        <button type="button" class="glass danger" id="settings-leave"></button>
       </div>
       <h3 data-t>About</h3>
       <button type="button" class="link dim small mono" id="version"></button>

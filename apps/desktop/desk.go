@@ -288,13 +288,13 @@ func (d *Desk) MakeAdmin(id string) {
 
 // Leave takes this computer out of its group (cbb leave, D-83): its keys
 // and the group's files go, its settings stay, and it may join again. The
-// main device of a group with other devices leaves only with removeAll
-// (cbb leave -force), after the window named them: it removes them all
-// first, and those not connected keep the group until each one leaves it.
-func (d *Desk) Leave(removeAll bool) {
-	if removeAll {
-		d.admin([]string{"leave", "-force", "-yes"}, false,
-			"Left the group. Devices that were not connected keep the group until each one leaves it.")
+// main device of a group with other devices closes the group instead
+// (cbb leave -close), after the window named them, and stays in it so that
+// those that were off learn it.
+func (d *Desk) Leave(closing bool) {
+	if closing {
+		d.admin([]string{"leave", "-close", "-yes"}, false,
+			"The group is closed. Keep this device on until the others have all been on, then leave the group.")
 		return
 	}
 	d.admin([]string{"leave", "-yes"}, false, "Left the group. This computer can join a group again.")
@@ -634,6 +634,10 @@ func (d *Desk) engineText(details string) string {
 		return d.T("This device's security chip does not have the key to its group.")
 	case "group/already":
 		return d.T("This device is already in a group.")
+	case "group/root_leaves":
+		return d.T("This is the group's main device: close the group instead of leaving it.")
+	case "group/closed":
+		return d.T("The group is closed.")
 	case "group/unfinished":
 		return d.T("The change is not saved yet. CBB will finish it by itself.")
 	case "group/none":

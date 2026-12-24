@@ -524,10 +524,18 @@ final class MacModel: ObservableObject {
         await change(.adminsTake(a), done: String(localized: "It is no admin any more: it stays in the group."))
     }
 
-    /// The other devices that this Mac's leave removes first, as the
-    /// service named them when it refused a leave without removingAll;
-    /// empty otherwise. LeaveDialog asks about them.
-    @Published var leaveRemoves: [String] = []
+    /// The other devices for which the group ends when this Mac closes it, as
+    /// the service named them when it refused to leave; empty otherwise.
+    /// LeaveDialog asks about them.
+    @Published var closesFor: [String] = []
+
+    /// The group is closed and this Mac still in it, so that the devices that
+    /// were off learn it.
+    var groupClosed: Bool { inGroup && status?.why.contains { $0.code == "group_closed" } == true }
+
+    /// Leaving means closing the group: this Mac is the main device of a group
+    /// with other devices.
+    var closes: Bool { isRoot && !groupClosed && !others.isEmpty }
 
     /// What runs while a change of the whole window runs, as "Leaving the
     /// group…": the window shows it over everything instead of the old
@@ -536,30 +544,27 @@ final class MacModel: ObservableObject {
 
     /// Takes this Mac out of its group (D-83): its keys and the group's
     /// files go, its settings stay, and it may join again. The main device
-    /// of a group with other devices leaves only removingAll, after the
-    /// person saw them (leaveRemoves), and then says which of them were not
-    /// connected: they keep the group until each one leaves it.
-    func leave(removingAll: Bool = false) async {
-        leaveRemoves = []
-        covering = String(localized: "Leaving the group…")
+    /// of a group with other devices closes the group instead, after the
+    /// person saw them (closesFor), and stays in it.
+    func leave(closing: Bool = false) async {
+        closesFor = []
+        covering = closing ? String(localized: "Closing the group…") : String(localized: "Leaving the group…")
         defer { covering = nil }
         var l = Cbb_Api_V1_GroupLeave()
-        l.removeAll = removingAll
+        l.close = closing
         var left = false
-        // Out of the group, Settings close and the window shows Start.
+        // Out of the group, Settings close and the window shows Start. With
+        // the group closed they close too: the window says it.
         defer { if left { settingsShown = false } }
         left = await act { [self] in
             do {
                 let r = try await engine.call(.groupLeave(l))
-                guard removingAll, case let .groupLeave(left)? = r else {
-                    return String(localized: "Left the group. This device can join a group again.")
+                if case let .groupLeave(done)? = r, done.closed {
+                    return String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.")
                 }
-                let missed = left.removed.filter { !left.reached.contains($0) }
-                if missed.isEmpty { return String(localized: "Left the group. Every other device was removed.") }
-                let names = missed.formatted(.list(type: .and))
-                return String(localized: "Left the group. These devices were not connected and keep the group until each one leaves it: \(names).")
-            } catch let f as ApiFailure where f.code == "group/root_leaves" && !removingAll {
-                leaveRemoves = f.error.details.split(separator: "\n").map(String.init)
+                return String(localized: "Left the group. This device can join a group again.")
+            } catch let f as ApiFailure where f.code == "group/root_leaves" && !closing {
+                closesFor = f.error.details.split(separator: "\n").map(String.init)
                 throw ServiceEngine.Cancelled()
             }
         }
@@ -1234,6 +1239,7 @@ final class MacModel: ObservableObject {
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
         case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.")
         case "group/already": return String(localized: "This device is already in a group.")
+        case "group/closed": return String(localized: "The group is closed.")
         case "group/unfinished": return String(localized: "The change is not saved yet. CBB will finish it by itself.")
         case "group/none": return String(localized: "This device is in no group.")
         case "away/consent": return String(localized: "Allow sync over the internet first.")

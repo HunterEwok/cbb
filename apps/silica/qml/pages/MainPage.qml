@@ -145,12 +145,12 @@ Page {
             pageStack.push(Qt.resolvedUrl("RecoveryPage.qml"))
         }
         // The main device's leave was refused for the other devices: the
-        // person says whether all go.
-        onLeaveRemovesChanged: {
-            if (app.leaveRemoves.length === 0)
+        // person says whether the group ends for all of them.
+        onClosesForChanged: {
+            if (app.closesFor.length === 0)
                 return
             pageStack.completeAnimation()
-            pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { others: app.leaveRemoves })
+            pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { others: app.closesFor })
         }
     }
 

@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>עזבתם את הקבוצה. המכשירים האלה לא היו מחוברים ושומרים את הקבוצה עד שכל אחד מהם יעזוב אותה: %1.</translation>
+        <source>Closing the group…</source>
+        <translation>סוגרים את הקבוצה…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>עוזבים את הקבוצה…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -673,6 +677,10 @@
         <translation>הקבוצה לא מאפשרת זאת כרגע.</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>הקבוצה סגורה.</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>הרכזת של הקבוצה לא ענתה. ודאו שההזמנה עדיין בתוקף ושהרכזת פועלת, ונסו שוב.</translation>
     </message>
@@ -871,12 +879,8 @@
         <translation>החלפה של המכשיר הראשי של הקבוצה בדרך.</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>עזיבת הקבוצה</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>יוצא מהקבוצה</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>מכשירים שהיו כבויים ילמדו על כך מהמכשיר הזה. אחרי שכולם היו דלוקים, עזבו את הקבוצה כאן.</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -909,6 +913,10 @@
     <message>
         <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
         <translation>המנהל המוקפא %1 מעכב הסרות: הפשירו אותו או הסירו אותו.</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>הקבוצה נסגרה.</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -1158,18 +1166,49 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>סגירת הקבוצה</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>עזיבת הקבוצה</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>יוצא מהקבוצה</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>עוזב את הקבוצה ומוחק את המפתח של המכשיר הראשי</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>הסרת הכול ועזיבה</translation>
+        <source>Close the group</source>
+        <translation>סגירת הקבוצה</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>להסיר את כל המכשירים ולעזוב?</translation>
+        <source>Close the group?</source>
+        <translation>לסגור את הקבוצה?</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>המכשיר הזה הוא המכשיר הראשי של הקבוצה, ולכן העזיבה מסירה קודם את כל שאר המכשירים: %1. מכשירים דלוקים ומחוברים יודעים על כך עכשיו ומפסיקים לסנכרן. מכשירים כבויים שומרים את הקבוצה עד שכל אחד מהם יעזוב אותה. שום דבר לא מבטל זאת.</translation>
+        <source>Leave the group</source>
+        <translation>עזיבת הקבוצה</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>לעזוב את הקבוצה?</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>הקבוצה סגורה. מכשירים שהיו כבויים לומדים על כך רק מהמכשיר הזה: אחרי שהוא יעזוב הם לא ילמדו. המפתחות ונתוני הקבוצה במכשיר הזה נמחקים; ההגדרות נשארות.</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>זה המכשיר הראשי של הקבוצה, ולכן הקבוצה מסתיימת לכל המכשירים: %1. מכשירים דלוקים מוחקים אותה עכשיו, וכבויים כשיתחברו שוב למכשיר הזה. שום דבר לא מבטל זאת. המכשיר הזה נשאר בקבוצה הסגורה עד שתעזבו אותה.</translation>
     </message>
 </context>
 <context>
@@ -1229,14 +1268,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>האחרון שהתקבל, מ־%1</translation>
-    </message>
-    <message>
-        <source>Leave the group</source>
-        <translation>עזיבת הקבוצה</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>יוצא מהקבוצה</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1785,18 +1816,6 @@
         <translation>שפה</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>יציאה מהקבוצה</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>יוצא מהקבוצה</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>עוזב את הקבוצה ומוחק את המפתח של המכשיר הראשי</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>נוצר</translation>
     </message>
@@ -1914,6 +1933,10 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>ימים מאז שהמכשיר הזה פגש לאחרונה את הקבוצה שלו: %1.</translation>
+    </message>
+    <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>מכשירים שהיו כבויים ילמדו על כך מהמכשיר הזה. אחרי שכולם היו דלוקים, עזבו את הקבוצה כאן.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2172,13 +2195,6 @@
     <message>
         <source>this phone</source>
         <translation>הטלפון הזה</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>עוזבים את הקבוצה…</translation>
     </message>
 </context>
 </TS>

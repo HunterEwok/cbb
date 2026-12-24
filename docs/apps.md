@@ -264,14 +264,16 @@ In the user interface, the device that holds the group's root key is called the 
    - **Leave the group** (D-83; [design.md](design.md), "Leaving the group"): Asks once, tells the
      other devices, deletes the device's keys and records ([Leaving](bus-group.md#leaving)), keeps UI
      preferences, and returns to **Start**. When the phone is the group's main device and other devices remain, its
-     watch among them, the one question names them instead: **Remove every device and leave?**
-     (D-138); one dialog either way, since a second one opened from the first does not show on
-     every system. The phone removes them all with its root key (Face ID, BiometricPrompt, the
-     HarmonyOS prompt or the Aurora admin PIN), the devices connected at that moment learn it, and
-     the app says which devices were off and keep the group until each one leaves it. The Mac app
-     and the tray app ask the same, in their Settings. From the answer until it is done,
-     **Leaving the group…** with a spinner covers the whole window, so the old screen never
-     stays in sight. If leaving fails, the app shows why.
+     watch among them, the button is **Close the group** and the one question names them
+     ([D-163](decisions/0163-main-device-closes-the-group.md)); one dialog either way, since a second one opened from the
+     first does not show on every system. A person confirms it (Face ID, BiometricPrompt, the
+     HarmonyOS prompt or the Aurora admin PIN) and the phone stays in the closed group
+     ([Closing the group](bus-group.md#closing-the-group)): Home says **The group was closed.** and
+     what to do, with **Leave the group**, whose question warns that devices that were off learn it
+     from this phone alone. No text says which devices know. The Mac app and the tray app do the
+     same. From the answer until it is done, **Leaving the group…** or **Closing the group…** with
+     a spinner covers the whole window, so the old screen never stays in sight. If it fails, the app
+     shows why and the button stays.
    - **A group that is over** ([bus-group.md](bus-group.md#when-the-group-is-over)): the engine of a
      removed device, or of one whose group was closed, erases the group by itself. The app hears that
      it is in no group, forgets what it kept of the group as after a leave, and shows **Start**. Until

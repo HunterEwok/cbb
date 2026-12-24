@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a9d2bdacfe7e -->
+<!-- source: 2e062c975c98 -->
 # Instalación
 
 Para cualquiera que instale, actualice, verifique o desinstale Connect Beyond Borders en un ordenador, un router o un servidor doméstico. Para las apps de teléfono, tableta, reloj y televisor, consulta [Las apps](apps.md).
@@ -286,5 +286,5 @@ El instalador avisa cuando hay otro `cbb` en tu `PATH`, como una copia antigua d
 Al desinstalar se eliminan el programa, el servicio en segundo plano, el agente del portapapeles, el temporizador de actualizaciones, las reglas de cortafuegos añadidas por el instalador y (en macOS) `/Applications/CBB.app` si se instaló desde el `.pkg`. Las claves de tu dispositivo y el estado del grupo permanecen en disco para que, al volver a instalar, el dispositivo regrese al mismo grupo.
 
 - **Borrar también las claves y el estado del grupo:** Añade `--purge` en sistemas Unix, o ejecuta `uninstall.ps1 -Purge` en un PowerShell de administrador en Windows. Después, quita el dispositivo del grupo desde un dispositivo administrador (`sudo cbb remove NAME` o en la app del teléfono).
-- **Abandonar el grupo sin desinstalar:** Ejecuta `sudo cbb leave` (sin `sudo` en Linux sin root, o `cbb leave` en una terminal de administrador en Windows). Esto borra las claves del dispositivo y los archivos del grupo mientras mantiene instalado Connect Beyond Borders para que el dispositivo pueda volver a unirse a un grupo. En el dispositivo principal, mientras queden otros dispositivos, añade `-force`: primero los quita a todos.
+- **Abandonar el grupo sin desinstalar:** Ejecuta `sudo cbb leave` (sin `sudo` en Linux sin root, o `cbb leave` en una terminal de administrador en Windows). Esto borra las claves del dispositivo y los archivos del grupo mientras mantiene instalado Connect Beyond Borders para que el dispositivo pueda volver a unirse a un grupo. En el dispositivo principal, mientras queden otros dispositivos, añade `-close`: el grupo termina para todos ellos. Vuelve a ejecutar allí `cbb leave` cuando todos hayan estado encendidos: los que estaban apagados lo saben por él.
   Los dispositivos del grupo que están encendidos lo quitan de sus listas al instante.

@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>Umeondoka kwenye kikundi. Vifaa hivi havikuwa vimeunganishwa na vinabaki na kikundi hadi kila kimoja kiondoke: %1.</translation>
+        <source>Closing the group…</source>
+        <translation>Inafunga kikundi…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>Inaondoka kwenye kikundi…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -673,6 +677,10 @@
         <translation>Kikundi hakiruhusu hili sasa.</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>Kikundi kimefungwa.</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>Kitovu cha kikundi hakikujibu. Hakikisha mwaliko bado ni halali na kitovu kimewashwa, kisha jaribu tena.</translation>
     </message>
@@ -871,12 +879,8 @@
         <translation>Mabadiliko ya kifaa kikuu cha kikundi yako njiani.</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>Ondoka kwenye kikundi</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Inaondoka kwenye kikundi</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki. Vyote vikishawashwa, ondoka kwenye kikundi hapa.</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -909,6 +913,10 @@
     <message>
         <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
         <translation>Msimamizi aliyegandishwa %1 anazuia uondoaji: kiyeyushe au kiondoe.</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>Kikundi kimefungwa.</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -1158,18 +1166,49 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>Funga kikundi</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>Ondoka kwenye kikundi</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>Inaondoka kwenye kikundi</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>Inaondoka kwenye kikundi na kufuta ufunguo wa kifaa kikuu</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>Ondoa vyote na uondoke</translation>
+        <source>Close the group</source>
+        <translation>Funga kikundi</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>Uondoe vifaa vyote na uondoke?</translation>
+        <source>Close the group?</source>
+        <translation>Ufunge kikundi?</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>Kifaa hiki ndicho kifaa kikuu cha kikundi, kwa hiyo kuondoka kunaondoa kwanza vifaa vingine vyote: %1. Vifaa vilivyowashwa na kuunganishwa vinajua sasa na kuacha kusawazisha. Vifaa vilivyozimwa vinabaki na kikundi hadi kila kimoja kiondoke. Hakuna kinachotengua hili.</translation>
+        <source>Leave the group</source>
+        <translation>Ondoka kwenye kikundi</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>Uondoke kwenye kikundi?</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>Kikundi kimefungwa. Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki pekee: kikiondoka havitajulishwa. Funguo na data ya kikundi kwenye kifaa hiki zinafutwa; mipangilio inabaki.</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>Hiki ni kifaa kikuu cha kikundi, kwa hiyo kikundi kinaisha kwa vifaa vyote: %1. Vifaa vilivyowashwa vinakifuta sasa, vilivyozimwa vitakifuta vitakapofikia tena kifaa hiki. Hakuna kinachotengua hili. Kifaa hiki kinabaki kwenye kikundi kilichofungwa hadi uondoke.</translation>
     </message>
 </context>
 <context>
@@ -1229,14 +1268,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>Kilichopokelewa mwisho, kutoka %1</translation>
-    </message>
-    <message>
-        <source>Leave the group</source>
-        <translation>Ondoka kwenye kikundi</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Inaondoka kwenye kikundi</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1785,18 +1816,6 @@
         <translation>Lugha</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>Ondoka kwenye kikundi</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Inaondoka kwenye kikundi</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>Inaondoka kwenye kikundi na kufuta ufunguo wa kifaa kikuu</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>Umeundwa</translation>
     </message>
@@ -1914,6 +1933,10 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>Siku tangu kifaa hiki kikutane na kikundi chake mara ya mwisho: %1.</translation>
+    </message>
+    <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki. Vyote vikishawashwa, ondoka kwenye kikundi hapa.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2172,13 +2195,6 @@
     <message>
         <source>this phone</source>
         <translation>simu hii</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>Inaondoka kwenye kikundi…</translation>
     </message>
 </context>
 </TS>

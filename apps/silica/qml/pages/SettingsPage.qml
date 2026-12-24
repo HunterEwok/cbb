@@ -22,8 +22,6 @@ Page {
         return s >= 60 && s % 60 === 0 ? qsTr("%1 min").arg(s / 60) : qsTr("%1 s").arg(s)
     }
 
-    RemorsePopup { id: remorse }
-
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height
@@ -206,22 +204,9 @@ Page {
                 width: 1
                 height: Theme.paddingLarge * 2
             }
-            // The root's key goes with it: the group then has no root until
-            // its recovery key moves it to another device. With other devices
-            // in the group the main device removes them first, after the one
-            // dialog that names them (LeaveDialog).
-            Button {
+            LeaveButton {
                 visible: app.group !== ""
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Leave the group")
-                onClicked: {
-                    var others = app.root ? app.member.devices.filter(function(d) { return !d.self }).map(function(d) { return d.name }) : []
-                    if (others.length > 0)
-                        pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { others: others })
-                    else
-                        remorse.execute(app.root ? qsTr("Leaving the group and deleting the main device's key")
-                                                 : qsTr("Leaving the group"), function() { app.leave(); pageStack.pop() })
-                }
+                onLeaves: pageStack.pop()
             }
 
             SectionHeader { text: qsTr("About") }

@@ -85,12 +85,13 @@ export class AppModel {
   @Trace busy: boolean = false;
   // The last error as shown (with its details when Errors.showDetails()).
   @Trace error: string = '';
-  // The other devices the main device's leave removes first, as the engine
-  // named them; the page asks about them (leave).
-  @Trace leaveRemoves: string[] = [];
-  // True while the phone leaves: the pages show "Leaving the group…" over
-  // everything instead of the old screen (LeavingCover).
-  @Trace leavingNow: boolean = false;
+  // The other devices for which the group ends when this phone closes it, as
+  // the engine named them; the page asks about them (leave).
+  @Trace closesFor: string[] = [];
+  // What runs while the phone leaves or closes the group, as "Leaving the
+  // group…": the pages show it over everything instead of the old screen
+  // (Cover).
+  @Trace covering: string = '';
   // The device (hex ID) asked to change (hub, admin, freeze, name) that
   // has not answered yet: its card says whom it waits for, and app.busy
   // keeps every button from sending again (docs/apps.md, "Waiting for a
@@ -811,50 +812,50 @@ export class AppModel {
     return true;
   }
 
-  // Leaves the group on this phone: the engine deletes the group's files
-  // (the main device removes the others first, see below), and the app
-  // the membership and the keys (D-83). The group still
-  // lists the phone until an admin removes it.
-  //
-  // The main device of a group with other devices leaves only removingAll:
-  // a leave without it fills leaveRemoves with the devices the engine named,
-  // which the page asks about.
-  // The other devices the main device's leave removes first, named in the
-  // one question before it leaves; empty on any other device.
-  leaveNames(): string[] {
-    return this.isRoot() ? this.member.devices.filter((d: Device) => !d.self).map((d: Device) => d.name) : [];
+  // The other devices for which the group ends when this phone leaves: the
+  // main device closes the group instead, and names them in the question
+  // before it. Empty on any other device and in a group that is closed.
+  closeNames(): string[] {
+    return this.isRoot() && !this.member.groupClosed() ?
+      this.member.devices.filter((d: Device) => !d.self).map((d: Device) => d.name) : [];
   }
 
-  async leave(removingAll: boolean = false): Promise<boolean> {
+  // Leaves the group on this phone: the engine deletes the group's files, and
+  // the app the membership and the keys (D-83). The group still lists the
+  // phone until an admin removes it. True once the phone is in no group.
+  //
+  // The main device of a group with other devices closes the group instead,
+  // with closing: the phone stays in the closed group. A leave without it
+  // fills closesFor with the devices the engine named, which the page asks
+  // about.
+  async leave(closing: boolean = false): Promise<boolean> {
     if (this.busy) {
       return false;
     }
-    this.leavingNow = true;
+    this.covering = t(closing ? 'closing_now' : 'leaving_now');
     try {
-      return await this.leaveHere(removingAll);
+      return await this.leaveHere(closing);
     } finally {
-      this.leavingNow = false;
+      this.covering = '';
     }
   }
 
-  private async leaveHere(removingAll: boolean): Promise<boolean> {
-    this.leaveRemoves = [];
-    const left = await this.member.leave(removingAll);
+  private async leaveHere(closing: boolean): Promise<boolean> {
+    this.closesFor = [];
+    const left = await this.member.leave(closing);
     if (left.others.length > 0) {
-      this.leaveRemoves = left.others;
+      this.closesFor = left.others;
       return false;
     }
     if (left.failure !== undefined) {
       this.show(Errors.shown(left.failure));
       return false;
     }
-    if (!await this.forgetGroup()) {
+    if (left.closed) {
+      this.show('');
       return false;
     }
-    if (left.missed.length > 0) {
-      this.show(t('left_removing_missed', left.missed.join(', ')));
-    }
-    return true;
+    return this.forgetGroup();
   }
 
   // The engine erased a group that is over for this phone (Member.over): the

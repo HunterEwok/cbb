@@ -246,7 +246,7 @@ describe('why it does not sync', () => {
     assert.strictEqual(whyTitle({ code: 'removed' }), 'why_removed_t');
     assert.strictEqual(whyAction({ code: 'removed' }), 'why_not_in_group_d');
     assert.strictEqual(whyTitle({ code: 'group_closed' }), 'why_group_closed_t');
-    assert.strictEqual(whyAction({ code: 'group_closed' }), 'why_not_in_group_d');
+    assert.strictEqual(whyAction({ code: 'group_closed' }), 'why_group_closed_d');
     for (const code of ['devices_offline', 'devices_sync_off', 'devices_muted', 'update']) {
       assert.strictEqual(whyAction({ code }), '', `${code} has nothing to do`);
     }

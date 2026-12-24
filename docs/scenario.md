@@ -277,6 +277,7 @@ the list and its order. The screen exists only while there is a reason of level 
 | WH4 | Reason "a new network" (computer) | "Trust this network", confirmed by the system |
 | WH6 | Reason "the group stopped, the main device decides" | On the main device the action that decides; on others the text |
 | WH7 | Reason "an update is needed" | The update button, where the system allows it |
+| WH11 | Reason "the group was closed" (main device) | The text: leave the group here when the others have all been on |
 | WH8 | A reason went | Its line goes; when the last one goes, the screen closes to HM and the symbol on HM goes |
 | WH9 | "Show error details" is on | Under each reason its code and detail |
 | WH10 | Close | HM |
@@ -336,14 +337,14 @@ ST in no group, it restores the group on this device (MV9).
 
 ### LV. Leave the group
 
-Shows: one question, then "Leaving the group…" over the whole screen.
+Shows: one question, then "Leaving the group…" or "Closing the group…" over the whole screen.
 
 | Row | Press or event | What happens |
 |---|---|---|
 | LV1 | A plain device: "Leave" | The group's keys and files are deleted, the look settings stay; ST |
-| LV2 | The main device, others present | The question names them: "Remove all devices and leave?" |
-| LV3 | "Remove and leave" | Human confirmation; connected devices learn at once; one line naming those that were off and stay with the group; ST |
-| LV4 | Leaving failed | One line with the reason; the group stays |
+| LV2 | The main device, others present: "Close the group" | The question names them and says that the group ends for every device. After it, human confirmation; the devices that are on erase the group at once; this one stays in the closed group, and HM shows "The group was closed." with "Leave the group" |
+| LV3 | The main device of a closed group: "Leave the group" | The question warns that devices that were off learn of the closing only from this device; then as LV1 |
+| LV4 | Leaving or closing failed | One line with the reason; the group stays. When the closing waits only for its record, the line says that CBB finishes it by itself |
 | LV5 | Cancel | SE |
 | LV6 | The main device removed this one, or closed the group | This device erases the group by itself; ST shows "This device was removed from the group. It can join a group again." or "The group was closed. This device can join a group again." |
 
@@ -469,4 +470,4 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | DC12 | `cbb remove NAME` |
 | SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action` |
 | MV | `cbb recovery` |
-| LV | `cbb leave`, `cbb leave -force` |
+| LV | `cbb leave`, `cbb leave -close` |

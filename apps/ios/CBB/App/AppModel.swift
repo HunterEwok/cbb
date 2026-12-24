@@ -36,10 +36,10 @@ protocol GroupController: AnyObject {
     /// phone left by itself.
     var over: String? { get }
     /// Takes this phone out of its group: deletes its keys and the
-    /// group's files and keeps the settings. The main device leaves with
-    /// others in the group only removingAll; it gives the devices removed
-    /// that were not connected.
-    func leave(removingAll: Bool) async throws -> [String]
+    /// group's files and keeps the settings. The main device of a group with
+    /// others only closes it, with closing: true when the group is closed and
+    /// this phone still in it.
+    func leave(closing: Bool) async throws -> Bool
     /// Makes a computer an admin; only the root phone does.
     func makeAdmin(_ id: String) async throws
     /// The group's key level (Records.keyLevels) on the root phone; nil elsewhere.
@@ -242,7 +242,7 @@ extension GroupController {
     func stopHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
     var over: String? { nil }
-    func leave(removingAll: Bool) async throws -> [String] { throw LiveGroup.Failure.noGroup }
+    func leave(closing: Bool) async throws -> Bool { throw LiveGroup.Failure.noGroup }
     var isRoot: Bool { false }
     var keyLevel: String? { nil }
     func setKeyLevel(_ level: String) async throws { throw LiveGroup.Failure.notRoot }
@@ -1387,20 +1387,18 @@ final class AppModel: ObservableObject {
         isAdmin = group.isAdmin
     }
 
-    /// What the main device says once it left by removing every other
-    /// device: those that were not connected keep the group.
-    static func leftRemoving(_ missed: [String]) -> String {
-        if missed.isEmpty {
-            return String(localized: "Left the group. Every other device was removed.", bundle: .app)
-        }
-        let names = missed.formatted(.list(type: .and))
-        return String(localized: "Left the group. These devices were not connected and keep the group until each one leaves it: \(names).", bundle: .app)
-    }
+    /// The other devices for which the group ends when this phone closes it,
+    /// which the engine named when it refused to leave; empty otherwise.
+    /// LeaveButton asks about them.
+    @Published var closesFor: [String] = []
 
-    /// The other devices that the main device's leave removes first, which
-    /// the engine named when it refused a leave without removingAll; empty
-    /// otherwise. LeaveButton asks about them.
-    @Published var leaveRemoves: [String] = []
+    /// The group is closed and this phone still in it, so that the devices
+    /// that were off learn it.
+    var groupClosed: Bool { warnings.contains { $0.code == "group_closed" } }
+
+    /// Leaving means closing the group: this phone is the main device of a
+    /// group with other devices.
+    var closes: Bool { isRoot && !groupClosed && devices.contains { !$0.isSelf } }
 
     /// What runs while a change of the whole screen runs, as "Leaving the
     /// group…": RootView shows it over everything instead of the old
@@ -1448,27 +1446,32 @@ final class AppModel: ObservableObject {
 
     /// Takes this phone out of its group (D-83) and goes back to the Start
     /// screen, with a new key of its own for the next group. True when it
-    /// left. The main device of a group with other devices leaves only
-    /// removingAll, after the person saw them (leaveRemoves); it then says
-    /// which of them were not connected.
-    func leave(removingAll: Bool = false) async -> Bool {
+    /// left. The main device of a group with other devices closes the group
+    /// instead, after the person saw them (closesFor): true once it is
+    /// closed, with the phone still in it.
+    func leave(closing: Bool = false) async -> Bool {
         busy = true
-        covering = String(localized: "Leaving the group…", bundle: .app)
+        covering = closing ? String(localized: "Closing the group…", bundle: .app) : String(localized: "Leaving the group…", bundle: .app)
         defer {
             busy = false
             covering = nil
         }
-        leaveRemoves = []
-        let missed: [String]
+        closesFor = []
+        let closed: Bool
         do {
-            missed = try await group.leave(removingAll: removingAll)
-        } catch let LiveGroup.Failure.rootLeaves(others) where !removingAll {
-            leaveRemoves = others
+            closed = try await group.leave(closing: closing)
+        } catch let LiveGroup.Failure.rootLeaves(others) where !closing {
+            closesFor = others
             message = Self.describe(LiveGroup.Failure.rootLeaves(others))
             return false
         } catch {
             message = Self.describe(error)
             return false
+        }
+        if closed {
+            message = String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.", bundle: .app)
+            await refresh()
+            return true
         }
         PushSetup.shared.left()
         if notifies { Notifier.shared.forget() }
@@ -1478,7 +1481,7 @@ final class AppModel: ObservableObject {
             log.error("no new key after leaving: \(String(reflecting: error), privacy: .public)")
         }
         phase = .start
-        message = removingAll ? Self.leftRemoving(missed) : nil
+        message = nil
         await refresh()
         isAdmin = group.isAdmin
         if notifies { WatchLink.shared.update(self) }
@@ -2080,9 +2083,8 @@ final class AppModel: ObservableObject {
                 return String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
             case .fileKey:
                 return String(localized: "This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.", bundle: .app)
-            case let .rootLeaves(others):
-                let names = others.formatted(.list(type: .and))
-                return String(localized: "This device is the group's main device, so leaving removes every other device first: \(names).", bundle: .app)
+            case .rootLeaves:
+                return String(localized: "This is the group's main device: close the group instead of leaving it.", bundle: .app)
             default: break
             }
         }
@@ -2139,6 +2141,7 @@ final class AppModel: ObservableObject {
             case "owner/declined": return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
             case "group/keys": return String(localized: "This device keeps its keys in a file, so it cannot make a group.", bundle: .app)
             case "group/already": return String(localized: "This device is already in a group.", bundle: .app)
+            case "group/closed": return String(localized: "The group is closed.", bundle: .app)
             case "group/unfinished": return String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app)
             case "group/none": return String(localized: "This device is in no group.", bundle: .app)
             case "away/consent": return String(localized: "Allow sync over the internet first.", bundle: .app)

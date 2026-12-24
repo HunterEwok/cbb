@@ -1319,26 +1319,26 @@ final class LiveGroup: GroupController {
     /// Takes this phone out of its group (D-83, docs/design.md, "Leaving
     /// the group"): the engine stops and deletes the group's files, and the
     /// phone deletes its keys; the sync mode stays. The phone can then make
-    /// a group or join one again, as a new device. The main device leaves
-    /// alone, or with removingAll by removing every other device first, a
-    /// watch too, signed with its root key after Face ID; the engine refuses
-    /// it otherwise, naming the others (rootLeaves). Gives the devices it
-    /// removed that were not connected: they keep the group until each one
-    /// leaves it. The group keeps listing a phone that was no main device
-    /// until an admin removes it.
+    /// a group or join one again, as a new device. The main device of a group
+    /// with other devices does not leave it: closing, after Face ID, ends the
+    /// group for all of them, and the phone stays in the closed group so that
+    /// those that were off learn it, until it leaves. Without closing the
+    /// engine refuses, naming the others (rootLeaves). Gives whether the
+    /// group is closed and the phone still in it. The group keeps listing a
+    /// phone that was no main device until an admin removes it.
     @discardableResult
-    func leave(removingAll: Bool) async throws -> [String] {
+    func leave(closing: Bool) async throws -> Bool {
         guard hasGroup else { throw Failure.noGroup }
-        var missed: [String] = []
         do {
             var l = Cbb_Api_V1_GroupLeave()
-            l.removeAll = removingAll
-            if removingAll {
-                let r = try await asking(String(localized: "Remove every device and leave the group", bundle: .app)) {
+            l.close = closing
+            if closing {
+                let r = try await asking(String(localized: "Close the group", bundle: .app)) {
                     try await call(.groupLeave(l))
                 }
-                if case let .groupLeave(left)? = r {
-                    missed = left.removed.filter { !left.reached.contains($0) }
+                if case let .groupLeave(done)? = r, done.closed {
+                    keysLog.notice("the group is closed; this phone stays in it to tell the others")
+                    return true
                 }
             } else {
                 try await call(.groupLeave(l))
@@ -1352,7 +1352,7 @@ final class LiveGroup: GroupController {
         keysLog.notice("this phone left its group: its keys and the group's files are deleted")
         // A new device key for the next group: the engine opens again on it.
         open()
-        return missed
+        return false
     }
 
     /// Unfreezes an admin computer that another admin froze

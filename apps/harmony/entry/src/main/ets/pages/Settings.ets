@@ -4,7 +4,7 @@
 // Settings (components/SettingsBody.ets): every part of them on one page.
 
 import { router } from '@kit.ArkUI';
-import { LeavingCover, PageTitle } from '../components/Common';
+import { Cover, PageTitle } from '../components/Common';
 import { app } from '../model/AppModel';
 import { SettingsBody } from '../components/SettingsBody';
 
@@ -26,7 +26,7 @@ struct Settings {
       }
       .width('100%')
       .height('100%')
-      LeavingCover({ shown: app.leavingNow })
+      Cover({ text: app.covering })
     }
     .width('100%')
     .height('100%')

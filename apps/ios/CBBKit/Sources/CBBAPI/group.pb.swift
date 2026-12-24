@@ -93,6 +93,7 @@ public nonisolated struct Cbb_Api_V1_GroupSnapshotResult: @unchecked Sendable {
     set {_uniqueStorage()._stop = newValue}
   }
 
+  /// The group's records stop the exchange, or the group is closed.
   public var halted: Bool {
     get {_storage._halted}
     set {_uniqueStorage()._halted = newValue}
@@ -151,6 +152,8 @@ public nonisolated struct Cbb_Api_V1_GroupSnapshotResult: @unchecked Sendable {
 
     /// Secrets stopped, copies still flow.
     case secrets // = 2
+
+    /// Nothing flows until the main device decides.
     case full // = 3
     case UNRECOGNIZED(Int)
 
@@ -276,22 +279,18 @@ public nonisolated struct Cbb_Api_V1_GroupRootChangeSeen: Sendable {
   public init() {}
 }
 
-/// group.leave: forget the group on this device. The main device leaves
-/// alone, or with remove_all: it removes every other device first, a watch
-/// too, and those connected then take their removal before it goes.
-/// Without remove_all, the main device of a group with other devices is
-/// refused with group/root_leaves, whose details name them.
+/// group.leave: forget the group on this device. The main device of a group
+/// with other devices is refused with group/root_leaves, whose details name
+/// them, until the group is closed.
 public nonisolated struct Cbb_Api_V1_GroupLeave: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// With remove_all: how long to wait for the devices connected to take
-  /// their removal; 0 for the default, 10 seconds.
-  public var waitMs: UInt64 = 0
-
-  /// The main device: remove every other device, then leave.
-  public var removeAll: Bool = false
+  /// The main device: end the group for every device. It stays in the closed
+  /// group itself, to tell each other device that connects, and forgets the
+  /// group with another group.leave. Alone in the group it forgets it at once.
+  public var close: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -303,12 +302,8 @@ public nonisolated struct Cbb_Api_V1_GroupLeaveResult: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// With remove_all: the devices removed, by name.
-  public var removed: [String] = []
-
-  /// Of those, the ones connected then that took their removal. The
-  /// others keep the group until each leaves it.
-  public var reached: [String] = []
+  /// The group is closed, and this device, its main one, is still in it.
+  public var closed: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1153,7 +1148,7 @@ nonisolated extension Cbb_Api_V1_GroupRootChangeSeen: SwiftProtobuf.Message, Swi
 
 nonisolated extension Cbb_Api_V1_GroupLeave: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GroupLeave"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}wait_ms\0\u{3}remove_all\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\u{3}close\0\u{c}\u{1}\u{1}\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1161,26 +1156,21 @@ nonisolated extension Cbb_Api_V1_GroupLeave: SwiftProtobuf.Message, SwiftProtobu
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.waitMs) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.removeAll) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.close) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.waitMs != 0 {
-      try visitor.visitSingularUInt64Field(value: self.waitMs, fieldNumber: 1)
-    }
-    if self.removeAll != false {
-      try visitor.visitSingularBoolField(value: self.removeAll, fieldNumber: 2)
+    if self.close != false {
+      try visitor.visitSingularBoolField(value: self.close, fieldNumber: 3)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_GroupLeave, rhs: Cbb_Api_V1_GroupLeave) -> Bool {
-    if lhs.waitMs != rhs.waitMs {return false}
-    if lhs.removeAll != rhs.removeAll {return false}
+    if lhs.close != rhs.close {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1188,7 +1178,7 @@ nonisolated extension Cbb_Api_V1_GroupLeave: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Cbb_Api_V1_GroupLeaveResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GroupLeaveResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}removed\0\u{1}reached\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\u{3}closed\0\u{c}\u{1}\u{1}\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1196,26 +1186,21 @@ nonisolated extension Cbb_Api_V1_GroupLeaveResult: SwiftProtobuf.Message, SwiftP
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedStringField(value: &self.removed) }()
-      case 2: try { try decoder.decodeRepeatedStringField(value: &self.reached) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.closed) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.removed.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.removed, fieldNumber: 1)
-    }
-    if !self.reached.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.reached, fieldNumber: 2)
+    if self.closed != false {
+      try visitor.visitSingularBoolField(value: self.closed, fieldNumber: 3)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_GroupLeaveResult, rhs: Cbb_Api_V1_GroupLeaveResult) -> Bool {
-    if lhs.removed != rhs.removed {return false}
-    if lhs.reached != rhs.reached {return false}
+    if lhs.closed != rhs.closed {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

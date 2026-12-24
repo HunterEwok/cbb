@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: a9d2bdacfe7e -->
+<!-- source: 2e062c975c98 -->
 # Kusakinisha
 
 Kwa yeyote anayesakinisha, kusasisha, kukagua, au kuondoa Connect Beyond Borders kwenye kompyuta, kipanga njia, au seva ya nyumbani. Kwa programu za simu, kompyuta kibao, saa, na TV, tazama [Programu](apps.md).
@@ -286,5 +286,5 @@ Kisakinishi kinaonya kunapokuwa na `cbb` nyingine kwenye `PATH` yako, kama nakal
 Kuondoa hufuta programu, huduma ya chinichini, wakala wa ubao wa kunakili, kipima muda cha sasisho, kanuni za ngome zilizoongezwa na kisakinishi, na (kwenye macOS) `/Applications/CBB.app` ikiwa ilisakinishwa kutoka `.pkg`. Funguo za kifaa chako na hali ya kikundi hubaki kwenye diski ili kusakinisha upya kujiunge tena na kikundi kilekile.
 
 - **Futa funguo na hali ya kikundi pia:** Ongeza `--purge` kwenye mifumo ya Unix, au endesha `uninstall.ps1 -Purge` kwenye PowerShell ya msimamizi wa mfumo kwenye Windows. Baada ya hapo, ondoa kifaa kutoka kwenye kikundi ukitumia kifaa cha msimamizi (`sudo cbb remove NAME` au katika programu ya simu).
-- **Ondoka kwenye kikundi bila kuondoa usakinishaji:** Endesha `sudo cbb leave` (bila `sudo` kwenye Linux bila root, au `cbb leave` kwenye terminal ya msimamizi wa mfumo kwenye Windows). Hii hufuta funguo za kifaa na faili za kikundi huku ikibakiza Connect Beyond Borders ikiwa imesakinishwa ili kifaa kiweze kujiunga na kikundi tena. Kwenye kifaa kikuu, wakati bado kuna vifaa vingine, ongeza `-force`: huviondoa vyote kwanza.
+- **Ondoka kwenye kikundi bila kuondoa usakinishaji:** Endesha `sudo cbb leave` (bila `sudo` kwenye Linux bila root, au `cbb leave` kwenye terminal ya msimamizi wa mfumo kwenye Windows). Hii hufuta funguo za kifaa na faili za kikundi huku ikibakiza Connect Beyond Borders ikiwa imesakinishwa ili kifaa kiweze kujiunga na kikundi tena. Kwenye kifaa kikuu, wakati bado kuna vifaa vingine, ongeza `-close`: kikundi kinaisha kwa vyote. Endesha tena `cbb leave` hapo vyote vikishawashwa: vilivyokuwa vimezimwa vinajulishwa nacho.
   Vifaa vya kikundi vilivyowashwa vinakiondoa kwenye orodha zao mara moja.

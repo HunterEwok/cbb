@@ -5,21 +5,19 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 
 // The group's notices on Home (docs/apps.md, "Notices" and "Changing the
-// main device"), as the other phones show them: that the main device
-// changed, with "This wasn't me", until the person saw it; then the
+// main device"), as the other phones show them: that the group is closed;
+// that the main device changed, with "This wasn't me", until the person saw it; then the
 // member's notices, each in a sentence, with a button that hides one that
 // may be hidden.
 Column {
     id: card
     width: parent.width
     spacing: Theme.paddingSmall
-    visible: changed !== null || shown.length > 0
+    visible: app.member.closed || changed !== null || shown.length > 0
 
     property var changed: app.member.rootChanged && app.member.rootChanged.to ? app.member.rootChanged : null
     property var shown: app.member.notices.filter(function(n) { return text(n) !== "" })
     property bool notMe: false
-
-    RemorsePopup { id: remorse }
 
     function name(id) {
         var ds = app.member.devices.filter(function(d) { return d.id === id })
@@ -51,6 +49,31 @@ Column {
             return qsTr("The group's recovery key is not saved yet: without it, losing this phone means making the group again.")
         }
         return ""
+    }
+
+    // The group is closed and this phone still in it (LV3).
+    Column {
+        visible: app.member.closed
+        width: card.width
+        spacing: Theme.paddingSmall
+
+        Label {
+            textFormat: Text.PlainText
+            x: Theme.horizontalPageMargin
+            width: parent.width - 2 * Theme.horizontalPageMargin
+            wrapMode: Text.Wrap
+            color: Theme.highlightColor
+            text: qsTr("The group was closed.")
+        }
+        Label {
+            textFormat: Text.PlainText
+            x: Theme.horizontalPageMargin
+            width: parent.width - 2 * Theme.horizontalPageMargin
+            wrapMode: Text.Wrap
+            color: Theme.secondaryHighlightColor
+            text: qsTr("Devices that were off learn it from this device. When they have all been on, leave the group here.")
+        }
+        LeaveButton { }
     }
 
     Column {
@@ -98,15 +121,9 @@ Column {
             color: Theme.secondaryHighlightColor
             text: qsTr("Only the recovery key changes the main device, and nothing undoes it. Leave the group on each of your devices, then make a new group and join them to it.")
         }
-        Button {
+        LeaveButton {
             visible: card.notMe
-            anchors.horizontalCenter: parent.horizontalCenter
-            enabled: !app.busy
-            text: qsTr("Leave the group")
-            onClicked: remorse.execute(qsTr("Leaving the group"), function() {
-                app.member.rootChangeSeen()
-                app.leave()
-            })
+            onLeaves: app.member.rootChangeSeen()
         }
     }
 

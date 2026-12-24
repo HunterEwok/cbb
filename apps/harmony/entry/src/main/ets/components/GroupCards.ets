@@ -3,15 +3,15 @@
 
 // What Home shows above the devices about the group itself, as the other
 // phones show it (docs/apps.md, "Notices" and "Changing the main device"):
-// that the main device changed, with "This wasn't me", until the person saw
-// it; and the member's notices, each in a sentence, with Hide on one that
+// that the group is closed; that the main device changed, with "This wasn't
+// me", until the person saw it; and the member's notices, each in a sentence, with Hide on one that
 // may be hidden.
 
-import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
 import { app } from '../model/AppModel';
 import { Device, Notice } from '../model/Member';
 import { NORMAL_BUTTON } from './Common';
+import { LeaveButton } from './LeaveButton';
 
 // A device's name as the group's devices show it, else its ID.
 function nameOf(id: string): string {
@@ -56,41 +56,20 @@ export function noticeText(n: Notice): string {
 export struct GroupCards {
   @Local notMe: boolean = false;
 
-  // Leaves; if the engine names devices the list did not show, it asks
-  // about them.
-  async leaveNow(removingAll: boolean): Promise<void> {
-    if (await app.leave(removingAll)) {
-      router.clear();
-      router.replaceUrl({ url: 'pages/Start' });
-    } else if (!removingAll && app.leaveRemoves.length > 0) {
-      this.getUIContext().showAlertDialog({
-        message: t('leave_remove_all_text', app.leaveRemoves.join(', ')),
-        primaryButton: { value: t('cancel'), action: () => {} },
-        secondaryButton: { value: t('leave_remove_all'), fontColor: $r('app.color.error'), action: async () => {
-          await this.leaveNow(true);
-        } }
-      });
-    }
-  }
-
-  // One question: the main device of a group with other devices names
-  // them in it.
-  leave(): void {
-    const names = app.leaveNames();
-    const all = names.length > 0;
-    this.getUIContext().showAlertDialog({
-      message: all ? t('leave_remove_all_text', names.join(', ')) :
-        (app.isRoot() ? t('settings_leave_root_confirm') : t('settings_leave_confirm')),
-      primaryButton: { value: t('cancel'), action: () => {} },
-      secondaryButton: { value: all ? t('leave_remove_all') : t('settings_leave'), fontColor: $r('app.color.error'), action: async () => {
-        await app.member.rootChangeSeen();
-        await this.leaveNow(all);
-      } }
-    });
-  }
-
   build() {
     Column({ space: 12 }) {
+      if (app.member.groupClosed()) {
+        Column({ space: 8 }) {
+          Text($r('app.string.why_group_closed_t')).fontSize(17).fontWeight(FontWeight.Medium).fontColor($r('app.color.text'))
+          Text($r('app.string.why_group_closed_d')).fontSize(14).fontColor($r('app.color.secondary'))
+          LeaveButton()
+        }
+        .alignItems(HorizontalAlign.Start)
+        .padding(12)
+        .borderRadius(14)
+        .backgroundColor($r('app.color.surface'))
+        .width('100%')
+      }
       if (app.member.rootChangedTo.length > 0) {
         Column({ space: 8 }) {
           Text($r('app.string.root_changed_title')).fontSize(17).fontWeight(FontWeight.Medium).fontColor($r('app.color.text'))
@@ -108,12 +87,11 @@ export struct GroupCards {
           if (this.notMe) {
             Text($r('app.string.root_changed_not_me_title')).fontSize(15).fontWeight(FontWeight.Bold).fontColor($r('app.color.error'))
             Text($r('app.string.root_changed_not_me_body')).fontSize(14).fontColor($r('app.color.secondary'))
-            Button($r('app.string.settings_leave'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }).attributeModifier(NORMAL_BUTTON)
-              .fontColor($r('app.color.error'))
-              .enabled(!app.busy)
-              .onClick(() => {
-                this.leave();
-              })
+            LeaveButton({
+              before: async () => {
+                await app.member.rootChangeSeen();
+              }
+            })
           }
         }
         .alignItems(HorizontalAlign.Start)

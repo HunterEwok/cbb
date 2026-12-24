@@ -84,7 +84,11 @@
     <string name="channel_events">События группы</string>
     <string name="channel_sync">Синхронизация с компьютерами</string>
     <string name="close">Закрыть</string>
+    <string name="close_group">Закрыть группу</string>
+    <string name="close_group_question">Закрыть группу?</string>
+    <string name="close_group_text">Это главное устройство группы, поэтому группа заканчивается для всех устройств: %1$s. Включённые устройства стирают её сейчас, выключенные — когда снова свяжутся с этим устройством. Это нельзя отменить. Это устройство остаётся в закрытой группе, пока вы не выйдете из неё.</string>
     <string name="close_tip">Закрыть подсказку</string>
+    <string name="closing_now">Закрываем группу…</string>
     <string name="collection_drag_here">Перетащите сюда устройства</string>
     <string name="collection_empty">Перетащите сюда устройства или добавьте их пунктом «В коллекцию» в меню устройства.</string>
     <string name="collection_into">В коллекцию</string>
@@ -120,6 +124,7 @@
     <string name="error_device_not_connected">Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи.</string>
     <string name="error_file_key">Это устройство хранит ключи в файле, поэтому не может быть администратором. Хабом оно быть может.</string>
     <string name="error_generic">Что-то пошло не так. Попробуйте ещё раз.</string>
+    <string name="error_group_closed">Группа закрыта.</string>
     <string name="error_group_keys">Это устройство хранит ключи в файле, поэтому создать группу на нём нельзя.</string>
     <string name="error_group_refused">Группа сейчас этого не разрешает.</string>
     <string name="error_hub_unreachable">Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</string>
@@ -142,7 +147,7 @@
     <string name="error_nothing_to_leave">Этот телефон не состоит в группе, выходить неоткуда.</string>
     <string name="error_old_key">Ключ группы на этом телефоне создан прежней версией приложения. Выйдите из группы на этом телефоне и настройте её заново.</string>
     <string name="error_paste_refused">Устройство не вставило текст.</string>
-    <string name="error_root_leaves">Это устройство — главное устройство группы, поэтому при выходе оно сначала удаляет все остальные устройства: %1$s.</string>
+    <string name="error_root_leaves">Это главное устройство группы: вместо выхода закройте группу.</string>
     <string name="error_rootless">Этот компьютер установлен без root, поэтому его ключи может прочитать любая его программа. Он никогда не станет администратором.</string>
     <string name="error_saved_newer">Эту группу сохранила более новая версия CBB. Обновите CBB на этом устройстве.</string>
     <string name="error_timed_out">За пять минут код никто не отсканировал. Попробуйте снова.</string>
@@ -178,6 +183,7 @@
     <string name="frozen">заморожен</string>
     <string name="frozen_done">Заморожено.</string>
     <string name="group">Группа</string>
+    <string name="group_closed_done">Группа закрыта. Не выключайте это устройство, пока все остальные не побывают на связи, затем выйдите из группы.</string>
     <string name="group_hub">Хаб группы</string>
     <string name="group_hub_in_use">Хаб группы, используется сейчас</string>
     <string name="hidden_by_system">скрыт системой</string>
@@ -272,17 +278,13 @@
     <string name="layout_list">Список</string>
     <string name="layout_orbit">Орбита</string>
     <string name="layout_tiles">Плитки</string>
+    <string name="leave_closed_text">Группа закрыта. Устройства, которые были выключены, узнают об этом только от этого устройства: после его выхода они не узнают. Ключи и данные группы на этом устройстве удаляются, настройки остаются.</string>
     <string name="leave_footer">Удаляет ключи этого телефона и данные группы на нём, настройки остаются.</string>
-    <string name="leave_footer_root">Этот телефон — главное устройство группы: при выходе он сначала удаляет все остальные устройства.</string>
+    <string name="leave_footer_root">Это главное устройство группы: когда группа закрыта, она заканчивается для всех устройств.</string>
     <string name="leave_group">Выйти из группы</string>
     <string name="leave_question">Выйти из группы?</string>
-    <string name="leave_remove_all">Удалить все и выйти</string>
-    <string name="leave_remove_all_question">Удалить все устройства и выйти?</string>
-    <string name="leave_remove_all_text">Это устройство — главное устройство группы, поэтому при выходе оно сначала удаляет все остальные устройства: %1$s. Устройства, которые включены и на связи, узнают об этом сразу и перестают синхронизироваться. Выключенные устройства сохраняют группу, пока каждое из них не выйдет из неё. Это нельзя отменить.</string>
     <string name="leave_text">Ключи этого телефона и данные группы на нём удаляются, настройки остаются. Потом он может снова вступить в эту группу или в другую. Группа показывает его в списке, пока администратор его не удалит.</string>
     <string name="leaving_now">Выходим из группы…</string>
-    <string name="left_removing_all">Вы вышли из группы. Все остальные устройства удалены.</string>
-    <string name="left_removing_missed">Вы вышли из группы. Эти устройства не были на связи и сохраняют группу, пока каждое из них не выйдет из неё: %1$s.</string>
     <string name="lost_phone_note">Сделайте второй телефон администратором: на нём нажмите «Вступить в группу», отсканируйте его код здесь через + и сделайте его администратором.</string>
     <string name="lost_phone_title">Потеряли телефон?</string>
     <string name="mac_address">MAC-адрес</string>
@@ -379,7 +381,6 @@
     <string name="reason_change_root">Сделать этот телефон главным устройством группы</string>
     <string name="reason_freeze">Заморозить компьютер-администратор</string>
     <string name="reason_key_level">Изменить, требует ли группа аттестацию</string>
-    <string name="reason_leave_remove_all">Удалить все устройства и выйти из группы</string>
     <string name="reason_make_admin">Сделать устройство администратором</string>
     <string name="reason_make_hub">Сделать компьютер хабом</string>
     <string name="reason_mute">Заглушить устройство</string>
@@ -564,6 +565,7 @@
     <string name="why_devices_muted_t">Заглушены: %1$s.</string>
     <string name="why_devices_offline_t">Не в сети: %1$s.</string>
     <string name="why_devices_sync_off_t">Синхронизация выключена на: %1$s.</string>
+    <string name="why_group_closed_d">Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь.</string>
     <string name="why_group_closed_t">Группа закрыта.</string>
     <string name="why_host_silent_d">Включите его и подключите к этой сети.</string>
     <string name="why_host_silent_t">Главное устройство группы, %1$s, не отвечает.</string>

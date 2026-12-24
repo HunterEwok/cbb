@@ -313,12 +313,21 @@ final class AppModelTests: XCTestCase {
             kept.append(k)
             (hasGroup, isRoot) = (true, true)
         }
-        func leave(removingAll: Bool) async throws -> [String] {
+        /// The group is closed and this phone still in it.
+        var closed = false
+        /// What the next close fails with.
+        var unclosed: Error?
+        func leave(closing: Bool) async throws -> Bool {
             guard hasGroup else { throw LiveGroup.Failure.noGroup }
-            if isRoot, !computers.isEmpty, !removingAll { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
-            let missed = removingAll ? computers.filter { !$0.online }.map(\.name) : []
-            (hasGroup, computers, isAdmin) = (false, [], true)
-            return missed
+            if isRoot, !computers.isEmpty, !closed {
+                guard closing else { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
+                if let e = unclosed { throw e }
+                closed = true
+                tiles = .init(warnings: [WhyReason(code: "group_closed", level: "stop")])
+                return true
+            }
+            (hasGroup, computers, isAdmin, closed) = (false, [], true, false)
+            return false
         }
     }
 
@@ -472,24 +481,37 @@ final class AppModelTests: XCTestCase {
         }
     }
 
-    /// The main device of a group with other devices leaves only after
-    /// the person saw them, by removing them all; it says which were not
-    /// connected.
-    func testRootLeavesRemovingEveryDevice() async {
+    /// The main device of a group with other devices closes it after the
+    /// person saw them, and stays in it; what goes wrong leaves everything as
+    /// it was, to be tried again. It leaves the closed group as any device.
+    func testRootClosesTheGroupThenLeaves() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
         let ok = await m.joinByWindow(qr)
         XCTAssertTrue(ok)
         g.isRoot = true
         g.computers = [.init(id: "a", name: "pi", online: true), .init(id: "b", name: "tv", online: false)]
+        await m.refresh()
         var left = await m.leave()
         XCTAssertFalse(left)
-        XCTAssertEqual(m.leaveRemoves, ["pi", "tv"])
-        left = await m.leave(removingAll: true)
+        XCTAssertEqual(m.closesFor, ["pi", "tv"])
+        g.unclosed = Engine.Failure(code: "group/unfinished", kind: .unavailable, message: "")
+        left = await m.leave(closing: true)
+        XCTAssertFalse(left)
+        XCTAssertEqual(m.message, String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app))
+        g.unclosed = nil
+        XCTAssertTrue(m.closes)
+        left = await m.leave(closing: true)
+        XCTAssertTrue(left)
+        XCTAssertEqual(m.phase, .home)
+        XCTAssertTrue(m.groupClosed)
+        XCTAssertFalse(m.closes, "it only leaves from now on")
+        XCTAssertTrue(m.closesFor.isEmpty)
+        XCTAssertEqual(m.message, String(localized: "The group is closed. Keep this device on until the others have all been on, then leave the group.", bundle: .app))
+        left = await m.leave()
         XCTAssertTrue(left)
         XCTAssertEqual(m.phase, .start)
-        XCTAssertTrue(m.leaveRemoves.isEmpty)
-        XCTAssertEqual(m.message, AppModel.leftRemoving(["tv"]))
+        XCTAssertNil(m.message)
     }
 
     func testRename() async {
@@ -656,6 +678,7 @@ final class AppModelTests: XCTestCase {
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app),
             "records/key_lost": String(localized: "This device's security chip does not have the key to its group.", bundle: .app),
             "group/already": String(localized: "This device is already in a group.", bundle: .app),
+            "group/closed": String(localized: "The group is closed.", bundle: .app),
             "group/unfinished": String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app),
             "group/none": String(localized: "This device is in no group.", bundle: .app),
             "away/consent": String(localized: "Allow sync over the internet first.", bundle: .app),

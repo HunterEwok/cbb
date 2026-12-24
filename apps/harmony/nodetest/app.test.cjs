@@ -243,13 +243,22 @@ describe('the app on the fake engine', () => {
     assert.match(a.error, /A secret lives from 5 seconds to 1 minute/);
   });
 
-  it('the root leaves only by removing the others first', async () => {
+  it('the root closes the group for the others, stays in it and leaves later', async () => {
     const a = await started('root', Membership.of(ME, GROUP, true));
+    assert.deepStrictEqual(a.closeNames(), ['Mac', 'Office PC']);
     assert.strictEqual(await a.leave(), false);
-    assert.deepStrictEqual(a.leaveRemoves, ['Mac', 'Office PC']);
+    assert.deepStrictEqual(a.closesFor, ['Mac', 'Office PC']);
+    // Closed: the phone is still in the group and tells those that were off.
+    assert.strictEqual(await a.leave(true), false);
+    assert.strictEqual(a.error, '');
+    assert.strictEqual(a.covering, '');
     assert.ok(a.membership !== undefined);
+    await until(() => a.member.groupClosed());
+    assert.deepStrictEqual(a.closeNames(), []);
+    // From now on it only leaves, with nobody to name.
     globalThis.cbbScenario = 'no_group';
-    assert.strictEqual(await a.leave(true), true);
+    assert.strictEqual(await a.leave(), true);
+    assert.deepStrictEqual(a.closesFor, []);
     assert.strictEqual(a.membership, undefined);
     assert.strictEqual(fs.existsSync(path.join(a.dirUsed, 'member.json')), false);
     assert.strictEqual(a.error, '');
@@ -513,16 +522,13 @@ describe('the app on a scripted engine', () => {
     await no.a.duties();
   });
 
-  it('a leave that removed devices not connected names them', async () => {
-    globalThis.cbbScenario = 'no_group';
-    const { a, dir } = onScript({ groupLeave: () => ({ groupLeave: { removed: ['Mac', 'Pi'], reached: ['Mac'] } }) });
-    apps.push(a);
-    assert.strictEqual(await a.leave(true), true);
-    assert.strictEqual(a.error, 'left_removing_missed');
-    assert.strictEqual(fs.existsSync(path.join(dir, 'member.json')), false);
+  it('a leave or a closing that fails says why and keeps the group', async () => {
     const no = onScript({ groupLeave: () => refused('group/x') });
     assert.strictEqual(await no.a.leave(), false);
     assert.match(no.a.error, /^refused group\/x/);
+    assert.strictEqual(await no.a.leave(true), false);
+    assert.match(no.a.error, /^refused group\/x/);
+    assert.ok(no.a.membership !== undefined);
   });
 
   it('a group that is over takes its keys and the membership with it, and asks nothing of the engine', async () => {

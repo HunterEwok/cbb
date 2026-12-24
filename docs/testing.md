@@ -396,8 +396,9 @@ job's `tray-screenshots` artifact.
 tray screen in all eight languages into a single HTML review sheet with captions: what joining
 allows, this computer's code, invitation fingerprint comparison, removing a device, promoting an
 admin computer, conflict and split-group alerts, voiding conflicting histories, moving the group
-with the recovery key, and lost-group warnings. `DangerousScreensTest` on Android Robolectric
-contributes the Android invitation fingerprint, removing a device, and the recovery sheet's screens.
+with the recovery key, lost-group warnings, closing the group and leaving the closed one. `DangerousScreensTest` on Android Robolectric
+contributes the Android invitation fingerprint, removing a device, closing and leaving the group, and
+the recovery sheet's screens.
 
 This sheet is for human and native-speaker review before a release and is not pixel-compared. CI
 draws both on every run and uploads them as the artifacts `dangerous-screens` and

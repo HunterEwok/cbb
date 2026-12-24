@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>غادرت المجموعة. هذه الأجهزة لم تكن متصلة وتحتفظ بالمجموعة حتى يغادرها كل منها: %1.</translation>
+        <source>Closing the group…</source>
+        <translation>جارٍ إغلاق المجموعة…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>جارٍ مغادرة المجموعة…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -673,6 +677,10 @@
         <translation>لا تسمح المجموعة بهذا الآن.</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>المجموعة مغلقة.</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</translation>
     </message>
@@ -871,12 +879,8 @@
         <translation>تغيير الجهاز الرئيسي للمجموعة في الطريق.</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>مغادرة المجموعة</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>جارٍ مغادرة المجموعة</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>الأجهزة التي كانت مطفأة تعرف ذلك من هذا الجهاز. بعد أن تعمل كلها مرة، غادر المجموعة هنا.</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -909,6 +913,10 @@
     <message>
         <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
         <translation>المشرف المجمّد %1 يؤخر عمليات الإزالة: ألغِ تجميده أو أزله.</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>أُغلقت المجموعة.</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -1158,18 +1166,49 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>إغلاق المجموعة</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>مغادرة المجموعة</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>جارٍ مغادرة المجموعة</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>مغادرة المجموعة وحذف مفتاح الجهاز الرئيسي</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>إزالة الكل والمغادرة</translation>
+        <source>Close the group</source>
+        <translation>إغلاق المجموعة</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>إزالة كل الأجهزة والمغادرة؟</translation>
+        <source>Close the group?</source>
+        <translation>إغلاق المجموعة؟</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>هذا الجهاز هو الجهاز الرئيسي للمجموعة، لذا تزيل المغادرة أولًا كل الأجهزة الأخرى: %1. الأجهزة المشغّلة والمتصلة تعرف ذلك الآن وتتوقف عن المزامنة. الأجهزة المطفأة تحتفظ بالمجموعة حتى يغادرها كل منها. لا شيء يتراجع عن ذلك.</translation>
+        <source>Leave the group</source>
+        <translation>مغادرة المجموعة</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>مغادرة المجموعة؟</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>المجموعة مغلقة. الأجهزة التي كانت مطفأة لا تعرف ذلك إلا من هذا الجهاز: بعد مغادرته لن تعرف. تُحذف المفاتيح وبيانات المجموعة على هذا الجهاز، وتبقى الإعدادات.</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>هذا هو الجهاز الرئيسي للمجموعة، لذلك تنتهي المجموعة لكل الأجهزة: %1. الأجهزة العاملة تمحوها الآن، والمطفأة تمحوها عندما تتصل بهذا الجهاز من جديد. لا شيء يتراجع عن ذلك. يبقى هذا الجهاز في المجموعة المغلقة إلى أن تغادرها.</translation>
     </message>
 </context>
 <context>
@@ -1229,14 +1268,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>آخر ما وصل، من %1</translation>
-    </message>
-    <message>
-        <source>Leave the group</source>
-        <translation>مغادرة المجموعة</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>جارٍ مغادرة المجموعة</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1785,18 +1816,6 @@
         <translation>اللغة</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>مغادرة المجموعة</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>جارٍ مغادرة المجموعة</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>مغادرة المجموعة وحذف مفتاح الجهاز الرئيسي</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>تم إنشاؤه</translation>
     </message>
@@ -1914,6 +1933,10 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>عدد الأيام منذ آخر لقاء لهذا الجهاز بمجموعته: %1.</translation>
+    </message>
+    <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>الأجهزة التي كانت مطفأة تعرف ذلك من هذا الجهاز. بعد أن تعمل كلها مرة، غادر المجموعة هنا.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2172,13 +2195,6 @@
     <message>
         <source>this phone</source>
         <translation>هذا الهاتف</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>جارٍ مغادرة المجموعة…</translation>
     </message>
 </context>
 </TS>

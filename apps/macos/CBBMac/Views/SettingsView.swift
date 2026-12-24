@@ -35,7 +35,6 @@ struct SettingsView: View {
     @State private var language = AppLanguage.chosen
     @State private var versionClicks = 0
     @State private var recovering = false
-    @State private var leaving = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -228,16 +227,13 @@ struct SettingsView: View {
                     }
                 }
             }
-            // Leaving is here, as on the phones (D-83); the main device of
-            // a group with other devices removes them first, and the
-            // dialog names them.
+            // Leaving is here, as on the phones; the main device of a group
+            // with other devices closes the group, and the dialog names them.
             if model.inGroup {
                 Section {
-                    Button(role: .destructive) { leaving = true } label: { Text("Leave the group") }
-                        .disabled(model.busy)
-                        .leaveDialog(isPresented: $leaving)
+                    LeaveButton()
                 } footer: {
-                    (model.isRoot ? Text("This device is the group's main device: leaving removes every other device first.") : Text("Deletes this device's keys and the group's files here; the settings stay."))
+                    (model.closes ? Text("This is the group's main device: closing the group ends it for every device.") : Text("Deletes this device's keys and the group's files here; the settings stay."))
                         .foregroundStyle(palette.textDim)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -441,7 +437,7 @@ struct WhySheet: View {
     }
 
     /// What a reason's button does: sync on (WH1), Internet on, asked the
-    /// first time in the window (WH2, HM8).
+    /// first time in the window (WH2, HM8), leaving the closed group (LV3).
     private func button(_ r: WhyReason) -> AnyView? {
         switch r.code {
         case "sync_off":
@@ -455,6 +451,8 @@ struct WhySheet: View {
                     model.askingAway = true
                 }
             } label: { Text("Turn on Internet") })
+        case "group_closed":
+            AnyView(LeaveButton())
         default:
             nil
         }

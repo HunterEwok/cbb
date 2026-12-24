@@ -4282,6 +4282,144 @@
         }
       }
     },
+    "Close the group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إغلاق المجموعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar el grupo"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סגירת הקבוצה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बंद करें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть группу"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funga kikundi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭群组"
+          }
+        }
+      }
+    },
+    "Close the group?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إغلاق المجموعة؟"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cerrar el grupo?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לסגור את הקבוצה?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बंद करें?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть группу?"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunge kikundi?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭群组？"
+          }
+        }
+      }
+    },
+    "Closing the group…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ إغلاق المجموعة…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrando el grupo…"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוגרים את הקבוצה…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बंद किया जा रहा है…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрываем группу…"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inafunga kikundi…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在关闭群组…"
+          }
+        }
+      }
+    },
     "Collection name": {
       "localizations": {
         "ar": {
@@ -5428,6 +5566,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "设备"
+          }
+        }
+      }
+    },
+    "Devices that were off learn it from this device. When they have all been on, leave the group here.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأجهزة التي كانت مطفأة تعرف ذلك من هذا الجهاز. بعد أن تعمل كلها مرة، غادر المجموعة هنا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los dispositivos que estaban apagados lo sabrán por este dispositivo. Cuando todos hayan estado encendidos, abandona el grupo aquí."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מכשירים שהיו כבויים ילמדו על כך מהמכשיר הזה. אחרי שכולם היו דלוקים, עזבו את הקבוצה כאן."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जो डिवाइस बंद थे, उन्हें यह इसी डिवाइस से पता चलता है। जब वे सभी एक बार चालू हो जाएँ, तो यहाँ समूह छोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki. Vyote vikishawashwa, ondoka kwenye kikundi hapa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当时关机的设备会从本设备得知此事。等它们都开过机后，请在此退出群组。"
           }
         }
       }
@@ -8602,98 +8786,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在退出群组…"
-          }
-        }
-      }
-    },
-    "Left the group. Every other device was removed.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "غادرت المجموعة. أُزيلت كل الأجهزة الأخرى."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abandonaste el grupo. Se quitaron todos los demás dispositivos."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עזבתם את הקבוצה. כל שאר המכשירים הוסרו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह छोड़ दिया। बाकी सभी डिवाइस हटा दिए गए।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вы вышли из группы. Все остальные устройства удалены."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Umeondoka kwenye kikundi. Vifaa vingine vyote vimeondolewa."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已退出群组。所有其他设备都已移除。"
-          }
-        }
-      }
-    },
-    "Left the group. These devices were not connected and keep the group until each one leaves it: %@.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "غادرت المجموعة. هذه الأجهزة لم تكن متصلة وتحتفظ بالمجموعة حتى يغادرها كل منها: %@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abandonaste el grupo. Estos dispositivos no estaban conectados y conservan el grupo hasta que cada uno lo abandone: %@."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "עזבתם את הקבוצה. המכשירים האלה לא היו מחוברים ושומרים את הקבוצה עד שכל אחד מהם יעזוב אותה: %@."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "समूह छोड़ दिया। ये डिवाइस जुड़े हुए नहीं थे और समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे: %@।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вы вышли из группы. Эти устройства не были на связи и сохраняют группу, пока каждое из них не выйдет из неё: %@."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Umeondoka kwenye kikundi. Vifaa hivi havikuwa vimeunganishwa na vinabaki na kikundi hadi kila kimoja kiondoke: %@."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已退出群组。这些设备当时未连接，会保留群组，直到它们各自退出：%@。"
           }
         }
       }
@@ -14218,144 +14310,6 @@
         }
       }
     },
-    "Remove all and leave": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إزالة الكل والمغادرة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quitar todos y salir"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסרת הכול ועזיבה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सब हटाएँ और छोड़ें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удалить все и выйти"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ondoa vyote na uondoke"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全部移除并退出"
-          }
-        }
-      }
-    },
-    "Remove every device and leave the group": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إزالة كل الأجهزة ومغادرة المجموعة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quitar todos los dispositivos y abandonar el grupo"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הסרת כל המכשירים ועזיבת הקבוצה"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सभी डिवाइस हटाकर समूह छोड़ें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удалить все устройства и выйти из группы"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ondoa vifaa vyote na uondoke kwenye kikundi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除所有设备并退出群组"
-          }
-        }
-      }
-    },
-    "Remove every device and leave?": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إزالة كل الأجهزة والمغادرة؟"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Quitar todos los dispositivos y salir?"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "להסיר את כל המכשירים ולעזוב?"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "सभी डिवाइस हटाकर छोड़ें?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удалить все устройства и выйти?"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uondoe vifaa vyote na uondoke?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除所有设备并退出？"
-          }
-        }
-      }
-    },
     "Removed": {
       "localizations": {
         "ar": {
@@ -19278,6 +19232,190 @@
         }
       }
     },
+    "The group is closed.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة مغلقة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo está cerrado."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה סגורה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बंद है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа закрыта."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kimefungwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组已关闭。"
+          }
+        }
+      }
+    },
+    "The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة مغلقة. الأجهزة التي كانت مطفأة لا تعرف ذلك إلا من هذا الجهاز: بعد مغادرته لن تعرف. تُحذف المفاتيح وبيانات المجموعة على هذا الجهاز، وتبقى الإعدادات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo está cerrado. Los dispositivos que estaban apagados solo lo saben por este dispositivo: cuando lo abandone, ya no lo sabrán. Se borran las claves y los datos del grupo en este dispositivo; los ajustes se mantienen."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה סגורה. מכשירים שהיו כבויים לומדים על כך רק מהמכשיר הזה: אחרי שהוא יעזוב הם לא ילמדו. המפתחות ונתוני הקבוצה במכשיר הזה נמחקים; ההגדרות נשארות."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बंद है। जो डिवाइस बंद थे, उन्हें यह केवल इसी डिवाइस से पता चलता है: इसके छोड़ने के बाद उन्हें पता नहीं चलेगा। इस डिवाइस पर कुंजियाँ और समूह का डेटा मिटा दिया जाता है; सेटिंग्स बनी रहती हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа закрыта. Устройства, которые были выключены, узнают об этом только от этого устройства: после его выхода они не узнают. Ключи и данные группы на этом устройстве удаляются, настройки остаются."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kimefungwa. Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki pekee: kikiondoka havitajulishwa. Funguo na data ya kikundi kwenye kifaa hiki zinafutwa; mipangilio inabaki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组已关闭。当时关机的设备只能从本设备得知此事：本设备退出后，它们就无法得知了。本设备上的密钥和群组数据会被删除，设置保留。"
+          }
+        }
+      }
+    },
+    "The group is closed. Keep this device on until the others have all been on, then leave the group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة مغلقة. أبقِ هذا الجهاز يعمل إلى أن تعمل كل الأجهزة الأخرى مرة، ثم غادر المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo está cerrado. Deja este dispositivo encendido hasta que todos los demás hayan estado encendidos y después abandona el grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה סגורה. השאירו את המכשיר הזה דלוק עד שכל האחרים היו דלוקים, ואז עזבו את הקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बंद है। इस डिवाइस को तब तक चालू रखें जब तक बाकी सभी एक बार चालू न हो जाएँ, फिर समूह छोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа закрыта. Не выключайте это устройство, пока все остальные не побывают на связи, затем выйдите из группы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kimefungwa. Acha kifaa hiki kikiwa kimewashwa hadi vingine vyote viwashwe, kisha ondoka kwenye kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组已关闭。请让本设备保持开机，直到其他设备都开过机，然后退出群组。"
+          }
+        }
+      }
+    },
+    "The group is not closed yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تُغلق المجموعة بعد"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo aún no está cerrado"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה עדיין לא נסגרה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह अभी बंद नहीं हुआ है"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Группа ещё не закрыта"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi bado hakijafungwa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组尚未关闭"
+          }
+        }
+      }
+    },
     "The group is restored: this phone is its main device, and every device stays. Remove a lost one from Home.": {
       "localizations": {
         "ar": {
@@ -21532,98 +21670,6 @@
         }
       }
     },
-    "This device is the group's main device, so leaving removes every other device first: %@.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذا الجهاز هو الجهاز الرئيسي للمجموعة، لذا تزيل المغادرة أولًا كل الأجهزة الأخرى: %@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %@."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המכשיר הזה הוא המכשיר הראשי של הקבוצה, ולכן העזיבה מסירה קודם את כל שאר המכשירים: %@."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह डिवाइस समूह का मुख्य डिवाइस है, इसलिए छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं: %@।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это устройство — главное устройство группы, поэтому при выходе оно сначала удаляет все остальные устройства: %@."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kifaa hiki ndicho kifaa kikuu cha kikundi, kwa hiyo kuondoka kunaondoa kwanza vifaa vingine vyote: %@."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台设备是群组的主设备，所以退出时会先移除所有其他设备：%@。"
-          }
-        }
-      }
-    },
-    "This device is the group's main device, so leaving removes every other device first: %@. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هذا الجهاز هو الجهاز الرئيسي للمجموعة، لذا تزيل المغادرة أولًا كل الأجهزة الأخرى: %@. الأجهزة المشغّلة والمتصلة تعرف ذلك الآن وتتوقف عن المزامنة. الأجهزة المطفأة تحتفظ بالمجموعة حتى يغادرها كل منها. لا شيء يتراجع عن ذلك."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %@. Los dispositivos encendidos y conectados se enteran ahora y dejan de sincronizar. Los apagados conservan el grupo hasta que cada uno lo abandone. Nada lo deshace."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המכשיר הזה הוא המכשיר הראשי של הקבוצה, ולכן העזיבה מסירה קודם את כל שאר המכשירים: %@. מכשירים דלוקים ומחוברים יודעים על כך עכשיו ומפסיקים לסנכרן. מכשירים כבויים שומרים את הקבוצה עד שכל אחד מהם יעזוב אותה. שום דבר לא מבטל זאת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह डिवाइस समूह का मुख्य डिवाइस है, इसलिए छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं: %@। जो डिवाइस चालू और जुड़े हुए हैं, उन्हें अभी पता चल जाता है और वे सिंक करना बंद कर देते हैं। बंद डिवाइस समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे। इसे पलटा नहीं जा सकता।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это устройство — главное устройство группы, поэтому при выходе оно сначала удаляет все остальные устройства: %@. Устройства, которые включены и на связи, узнают об этом сразу и перестают синхронизироваться. Выключенные устройства сохраняют группу, пока каждое из них не выйдет из неё. Это нельзя отменить."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kifaa hiki ndicho kifaa kikuu cha kikundi, kwa hiyo kuondoka kunaondoa kwanza vifaa vingine vyote: %@. Vifaa vilivyowashwa na kuunganishwa vinajua sasa na kuacha kusawazisha. Vifaa vilivyozimwa vinabaki na kikundi hadi kila kimoja kiondoke. Hakuna kinachotengua hili."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台设备是群组的主设备，所以退出时会先移除所有其他设备：%@。已开机并连接的设备会立即得知并停止同步。关机的设备会保留群组，直到它们各自退出。此操作无法撤销。"
-          }
-        }
-      }
-    },
     "This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.": {
       "localizations": {
         "ar": {
@@ -22172,6 +22218,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "这不是要加入的设备的代码。请在新设备上选择“加入群组”。"
+          }
+        }
+      }
+    },
+    "This is the group's main device, so the group ends for every device: %@. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا هو الجهاز الرئيسي للمجموعة، لذلك تنتهي المجموعة لكل الأجهزة: %@. الأجهزة العاملة تمحوها الآن، والمطفأة تمحوها عندما تتصل بهذا الجهاز من جديد. لا شيء يتراجع عن ذلك. يبقى هذا الجهاز في المجموعة المغلقة إلى أن تغادرها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este es el dispositivo principal del grupo, así que el grupo termina para todos los dispositivos: %@. Los que están encendidos lo borran ahora; los apagados, cuando vuelvan a conectar con este dispositivo. Nada lo deshace. Este dispositivo sigue en el grupo cerrado hasta que lo abandones."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זה המכשיר הראשי של הקבוצה, ולכן הקבוצה מסתיימת לכל המכשירים: %@. מכשירים דלוקים מוחקים אותה עכשיו, וכבויים כשיתחברו שוב למכשיר הזה. שום דבר לא מבטל זאת. המכשיר הזה נשאר בקבוצה הסגורה עד שתעזבו אותה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह समूह का मुख्य डिवाइस है, इसलिए समूह सभी डिवाइसों के लिए खत्म हो जाता है: %@। चालू डिवाइस इसे अभी मिटाते हैं, बंद डिवाइस तब, जब वे फिर इस डिवाइस से जुड़ेंगे। इसे पलटा नहीं जा सकता। जब तक आप समूह नहीं छोड़ते, यह डिवाइस बंद समूह में रहता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это главное устройство группы, поэтому группа заканчивается для всех устройств: %@. Включённые устройства стирают её сейчас, выключенные — когда снова свяжутся с этим устройством. Это нельзя отменить. Это устройство остаётся в закрытой группе, пока вы не выйдете из неё."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiki ni kifaa kikuu cha kikundi, kwa hiyo kikundi kinaisha kwa vifaa vyote: %@. Vifaa vilivyowashwa vinakifuta sasa, vilivyozimwa vitakifuta vitakapofikia tena kifaa hiki. Hakuna kinachotengua hili. Kifaa hiki kinabaki kwenye kikundi kilichofungwa hadi uondoke."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是群组的主设备，因此群组对所有设备都会结束：%@。开机的设备现在就会删除群组，关机的设备下次连接到本设备时删除。此操作无法撤销。在你退出之前，本设备会留在已关闭的群组中。"
+          }
+        }
+      }
+    },
+    "This is the group's main device: close the group instead of leaving it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا هو الجهاز الرئيسي للمجموعة: أغلق المجموعة بدلًا من مغادرتها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este es el dispositivo principal del grupo: en vez de abandonarlo, cierra el grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זה המכשיר הראשי של הקבוצה: במקום לעזוב את הקבוצה, סגרו אותה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह समूह का मुख्य डिवाइस है: समूह छोड़ने के बजाय उसे बंद करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это главное устройство группы: вместо выхода закройте группу."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiki ni kifaa kikuu cha kikundi: badala ya kuondoka, funga kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是群组的主设备：请关闭群组，而不是退出。"
           }
         }
       }

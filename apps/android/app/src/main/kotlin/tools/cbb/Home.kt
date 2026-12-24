@@ -492,11 +492,12 @@ private fun SwitchFace(
 }
 
 /**
- * What the person should know about the group: a change of its
- * root, and the member's notices.
+ * What the person should know about the group: that it is closed, a change of
+ * its root, and the member's notices.
  */
 @Composable
 internal fun Alerts(model: AppModel) {
+    ClosedCard(model)
     RootChangedCard(model)
     NoticesCard(model)
 }

@@ -199,9 +199,10 @@ Basic settings appear first on the **Settings** screen:
 - **Recovery key** (on the main device), or on other phones **Move the group to this phone**
   under **Advanced settings**.
 - **Leave the group:** Deletes this phone's keys and group data while keeping your preferences. Devices of the group that are on drop this phone from their lists at once.
-  If this phone is the main device and other devices remain, it asks again and names them, then
-  removes them all and leaves. Devices that are on learn it at once; devices that are off keep
-  the group until you leave it on each one.
+  If this phone is the main device and other devices remain, the button is **Close the group**: it
+  names them, and the group ends for all of them. Devices that are on erase it at once, those that are
+  off when they next reach this phone. So this phone stays in the closed group; leave it there once
+  the others have all been on.
 - **About and error details:** Tap the **Version** row seven times to reveal **Show error
   details**, which displays the underlying cause beneath short error messages when reporting a
   problem. On Android (full release APK), **About** also includes update checks and automatic

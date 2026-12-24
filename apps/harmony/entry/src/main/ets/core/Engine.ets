@@ -65,6 +65,9 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'group/already') {
     return t('error_in_group');
   }
+  if (code === 'group/closed') {
+    return t('error_group_closed');
+  }
   if (code === 'group/unfinished') {
     return t('error_unfinished');
   }

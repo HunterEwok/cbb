@@ -65,7 +65,7 @@ ApplicationWindow {
     Rectangle {
         anchors.fill: parent
         z: 100
-        visible: app.leavingNow
+        visible: app.covering !== ""
         color: Theme.rgba(Theme.highlightDimmerColor, 0.95)
         MouseArea { anchors.fill: parent }
         Column {
@@ -74,12 +74,12 @@ ApplicationWindow {
             BusyIndicator {
                 anchors.horizontalCenter: parent.horizontalCenter
                 size: BusyIndicatorSize.Large
-                running: app.leavingNow
+                running: app.covering !== ""
             }
             Label {
                 textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Leaving the group…")
+                text: app.covering
                 color: Theme.highlightColor
                 font.pixelSize: Theme.fontSizeLarge
             }

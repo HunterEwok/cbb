@@ -27,7 +27,7 @@ import { app, Tile } from '../model/AppModel';
 import { Device, Member } from '../model/Member';
 import { BugCard } from '../components/BugCard';
 import { GroupCards } from '../components/GroupCards';
-import { BusyLine, ErrorText, LeavingCover, NORMAL_BUTTON } from '../components/Common';
+import { BusyLine, Cover, ErrorText, NORMAL_BUTTON } from '../components/Common';
 import { DeviceDetail, isMuted, muteMenu, takesPastes } from '../components/DeviceDetail';
 import { Orbit } from '../components/Orbit';
 import { SettingsBody } from '../components/SettingsBody';
@@ -939,7 +939,7 @@ struct Main {
       } else {
         this.content()
       }
-      LeavingCover({ shown: app.leavingNow })
+      Cover({ text: app.covering })
     }
     .width('100%')
     .height('100%')

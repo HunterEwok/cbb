@@ -36,9 +36,9 @@ class App : public QObject
     // not answered yet: its card says whom it waits for (docs/apps.md,
     // "Waiting for a device").
     Q_PROPERTY(QString waitingFor READ waitingFor NOTIFY waitingChanged)
-    // True while the phone leaves: the pages show "Leaving the group…" over
-    // everything instead of the old screen.
-    Q_PROPERTY(bool leavingNow READ leavingNow NOTIFY leavingChanged)
+    // What runs while the phone leaves or closes the group, as "Leaving the
+    // group…": the pages show it over everything instead of the old screen.
+    Q_PROPERTY(QString covering READ covering NOTIFY coveringChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(QString group READ group NOTIFY groupChanged)
     Q_PROPERTY(QString device READ device NOTIFY groupChanged)
@@ -82,8 +82,9 @@ class App : public QObject
     Q_PROPERTY(QStringList recoveryModules READ recoveryModules NOTIFY recoveryChanged)
     // The admins and hubs whose keys the key level set last does not let
     // in, by device ID: they stay until the user removes them.
-    // The other devices the main device's leave removes first.
-    Q_PROPERTY(QStringList leaveRemoves READ leaveRemoves NOTIFY leaveRemovesChanged)
+    // The other devices for which the group ends when this phone closes it,
+    // as the engine named them when it refused to leave.
+    Q_PROPERTY(QStringList closesFor READ closesFor NOTIFY closesForChanged)
 
 public:
     explicit App(QObject *parent = nullptr);
@@ -97,7 +98,7 @@ public:
     QString keyFingerprint() const { return m_keyFingerprint; }
     bool busy() const { return m_busy; }
     QString waitingFor() const { return m_waitingFor; }
-    bool leavingNow() const { return m_leavingNow; }
+    QString covering() const { return m_covering; }
     // The last error as shown (with its details when Errors::showDetails()).
     QString error() const { return m_error; }
 
@@ -231,11 +232,11 @@ public:
     // Leaves the group on this phone: the engine deletes its files of the
     // group (group.leave), and the keys go. The group still lists the phone
     // until an admin removes it. The main device of a group with other
-    // devices leaves only removingAll, after the admin PIN: a leave without
-    // it fills leaveRemoves with the devices the engine named, which the page
-    // asks about.
-    Q_INVOKABLE void leave(bool removingAll = false);
-    QStringList leaveRemoves() const { return m_leaveRemoves; }
+    // devices closes the group instead (closing), after the admin PIN, and
+    // the phone stays in the closed group: a leave without closing fills
+    // closesFor with the devices the engine named, which the page asks about.
+    Q_INVOKABLE void leave(bool closing = false);
+    QStringList closesFor() const { return m_closesFor; }
     // The admin key's PIN, which the TEE checks (docs/protocol.md, section
     // 3): pinNeeded asks for it before the admin key signs; enterPin hands
     // it over, sets it when fresh, and then does what waited for it;
@@ -257,7 +258,7 @@ signals:
     // ok: the change is in the group's records or the device took the command.
     void managed(const QString &action, const QString &device, bool ok);
     void waitingChanged();
-    void leavingChanged();
+    void coveringChanged();
     void changePreviewed(bool ok, const QVariantList &rows, bool waiting);
     void rootChangedHere(bool ok);
     void cardOpened(bool ok);
@@ -276,7 +277,7 @@ signals:
     // shows it (RecoveryPage) can go.
     void recoveryReady();
     void recoveryDone();
-    void leaveRemovesChanged();
+    void closesForChanged();
 
 private:
     // Before the admin key signs: true when the PIN is asked first, run
@@ -288,7 +289,7 @@ private:
     void setAdminPin(const QString &state);
     void show(const QString &error);
     // The leave itself, under the cover leave() put up.
-    void leaveHere(bool removingAll);
+    void leaveHere(bool closing);
     // The engine erased a group that is over for this phone.
     void groupOver();
     // Forgets the keys of a group the engine has erased; the engine opens
@@ -332,7 +333,7 @@ private:
     BleKeyboard m_keyboard;
     bool m_busy = false;
     QString m_waitingFor;
-    bool m_leavingNow = false;
+    QString m_covering;
     bool m_showcase = false;
     QString m_error;
     QString m_startLanguage;
@@ -341,7 +342,7 @@ private:
     std::function<void()> m_pinRun, m_pinCancel;
     QString m_recoveryText;
     QStringList m_recoveryModules;
-    QStringList m_leaveRemoves;
+    QStringList m_closesFor;
     int m_inviteSeconds = 3600;
     // The making of the group: its process, and whether the answer under
     // way seals the sheet on a YubiKey.

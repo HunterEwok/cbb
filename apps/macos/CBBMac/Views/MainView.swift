@@ -90,6 +90,7 @@ struct MainView: View {
                     header
                     UpdateCard()
                     GroupAlerts()
+                    ClosedCard()
                     GroupNotices()
                     LostPhoneCard()
                     VStack(spacing: Tokens.spacingMedium) { devices }
@@ -457,34 +458,68 @@ private struct LeaveDialog: ViewModifier {
     @Binding var isPresented: Bool
     @EnvironmentObject private var model: MacModel
 
-    /// The other devices this leave removes first: the main device of a
-    /// group names them from its list before asking, or the service named
-    /// them when it refused a leave without removingAll. One dialog asks
-    /// either way: a second dialog opened from the first never shows.
-    private var removes: [String] {
-        if !model.leaveRemoves.isEmpty { return model.leaveRemoves }
-        return model.isRoot ? model.others.map(\.name) : []
+    /// The other devices for which the group ends: the main device closes it
+    /// instead of leaving, and names them from its list, or the service named
+    /// them when it refused to leave. One dialog asks in every case: a second
+    /// dialog opened from the first never shows.
+    private var others: [String] {
+        if !model.closesFor.isEmpty { return model.closesFor }
+        return model.closes ? model.others.map(\.name) : []
     }
 
     func body(content: Content) -> some View {
-        let names = removes
-        return content.confirmationDialog(names.isEmpty ? Text("Leave the group?") : Text("Remove every device and leave?"), isPresented: shown) {
-            if names.isEmpty {
-                Button(role: .destructive) { Task { await model.leave() } } label: { Text("Leave") }
-            } else {
-                Button(role: .destructive) { Task { await model.leave(removingAll: true) } } label: { Text("Remove all and leave") }
-            }
+        let names = others
+        let closes = !names.isEmpty
+        return content.confirmationDialog(closes ? Text("Close the group?") : Text("Leave the group?"), isPresented: shown) {
+            Button(role: .destructive) { Task { await model.leave(closing: closes) } } label: { closes ? Text("Close the group") : Text("Leave") }
         } message: {
-            if names.isEmpty {
-                Text("This device's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
+            if closes {
+                Text("This is the group's main device, so the group ends for every device: \(names.formatted(.list(type: .and))). Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.")
+            } else if model.groupClosed {
+                Text("The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.")
             } else {
-                Text("This device is the group's main device, so leaving removes every other device first: \(names.formatted(.list(type: .and))). Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.")
+                Text("This device's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.")
             }
         }
     }
 
     private var shown: Binding<Bool> {
-        Binding(get: { isPresented || !model.leaveRemoves.isEmpty }, set: { if !$0 { isPresented = false; model.leaveRemoves = [] } })
+        Binding(get: { isPresented || !model.closesFor.isEmpty }, set: { if !$0 { isPresented = false; model.closesFor = [] } })
+    }
+}
+
+/// The button that leaves the group, or on the main device of a group with
+/// other devices closes it, and its question.
+struct LeaveButton: View {
+    @EnvironmentObject private var model: MacModel
+    @State private var asking = false
+
+    var body: some View {
+        Button(role: .destructive) { asking = true } label: { model.closes ? Text("Close the group") : Text("Leave the group") }
+            .disabled(model.busy)
+            .leaveDialog(isPresented: $asking)
+    }
+}
+
+/// The group is closed and this Mac still in it: what that means, and the
+/// button to leave (LV3).
+private struct ClosedCard: View {
+    @EnvironmentObject private var model: MacModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        if model.groupClosed {
+            VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+                Text("The group was closed.").font(.headline).foregroundStyle(palette.text)
+                Text("Devices that were off learn it from this device. When they have all been on, leave the group here.")
+                    .foregroundStyle(palette.textDim)
+                    .fixedSize(horizontal: false, vertical: true)
+                LeaveButton()
+            }
+            .padding(Tokens.spacingMedium)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard()
+        }
     }
 }
 

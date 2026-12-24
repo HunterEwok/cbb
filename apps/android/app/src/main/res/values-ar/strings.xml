@@ -84,7 +84,11 @@
     <string name="channel_events">أحداث المجموعة</string>
     <string name="channel_sync">جارٍ المزامنة مع حواسيبك</string>
     <string name="close">إغلاق</string>
+    <string name="close_group">إغلاق المجموعة</string>
+    <string name="close_group_question">إغلاق المجموعة؟</string>
+    <string name="close_group_text">هذا هو الجهاز الرئيسي للمجموعة، لذلك تنتهي المجموعة لكل الأجهزة: %1$s. الأجهزة العاملة تمحوها الآن، والمطفأة تمحوها عندما تتصل بهذا الجهاز من جديد. لا شيء يتراجع عن ذلك. يبقى هذا الجهاز في المجموعة المغلقة إلى أن تغادرها.</string>
     <string name="close_tip">إغلاق التلميح</string>
+    <string name="closing_now">جارٍ إغلاق المجموعة…</string>
     <string name="collection_drag_here">اسحب الأجهزة إلى هنا</string>
     <string name="collection_empty">اسحب الأجهزة إلى هنا، أو أضفها بـ«نقل إلى تجميعة» في قائمة الجهاز.</string>
     <string name="collection_into">نقل إلى تجميعة</string>
@@ -120,6 +124,7 @@
     <string name="error_device_not_connected">الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.</string>
     <string name="error_file_key">يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكن أن يكون مشرفًا. لكن يمكن أن يكون مركزًا.</string>
     <string name="error_generic">حدث خطأ ما. حاول مرة أخرى.</string>
+    <string name="error_group_closed">المجموعة مغلقة.</string>
     <string name="error_group_keys">يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكنه إنشاء مجموعة.</string>
     <string name="error_group_refused">لا تسمح المجموعة بهذا الآن.</string>
     <string name="error_hub_unreachable">لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</string>
@@ -142,7 +147,7 @@
     <string name="error_nothing_to_leave">هذا الهاتف ليس في أي مجموعة، لذا لا يوجد ما يُغادَر.</string>
     <string name="error_old_key">أنشأ إصدار أقدم من التطبيق مفتاح المجموعة لهذا الهاتف. غادر المجموعة على هذا الهاتف وأعد إعداده.</string>
     <string name="error_paste_refused">لم يلصق الجهاز.</string>
-    <string name="error_root_leaves">هذا الجهاز هو الجهاز الرئيسي للمجموعة، لذا تزيل المغادرة أولًا كل الأجهزة الأخرى: %1$s.</string>
+    <string name="error_root_leaves">هذا هو الجهاز الرئيسي للمجموعة: أغلق المجموعة بدلًا من مغادرتها.</string>
     <string name="error_rootless">ثُبّت CBB على هذا الحاسوب دون root، لذا يمكن لأي من برامجه قراءة مفاتيحه. لا يمكن أن يكون مشرفًا أبدًا.</string>
     <string name="error_saved_newer">حفظ إصدار أحدث من CBB هذه المجموعة. حدِّث CBB على هذا الجهاز.</string>
     <string name="error_timed_out">لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى.</string>
@@ -178,6 +183,7 @@
     <string name="frozen">مجمّد</string>
     <string name="frozen_done">تم التجميد.</string>
     <string name="group">المجموعة</string>
+    <string name="group_closed_done">المجموعة مغلقة. أبقِ هذا الجهاز يعمل إلى أن تعمل كل الأجهزة الأخرى مرة، ثم غادر المجموعة.</string>
     <string name="group_hub">محور المجموعة</string>
     <string name="group_hub_in_use">محور المجموعة، قيد الاستخدام الآن</string>
     <string name="hidden_by_system">مخفي بواسطة النظام</string>
@@ -272,17 +278,13 @@
     <string name="layout_list">قائمة</string>
     <string name="layout_orbit">مدار</string>
     <string name="layout_tiles">مربعات</string>
+    <string name="leave_closed_text">المجموعة مغلقة. الأجهزة التي كانت مطفأة لا تعرف ذلك إلا من هذا الجهاز: بعد مغادرته لن تعرف. تُحذف المفاتيح وبيانات المجموعة على هذا الجهاز، وتبقى الإعدادات.</string>
     <string name="leave_footer">يحذف مفاتيح هذا الهاتف وبيانات المجموعة هنا؛ وتبقى الإعدادات.</string>
-    <string name="leave_footer_root">هذا الهاتف هو الجهاز الرئيسي للمجموعة: تزيل المغادرة أولًا كل الأجهزة الأخرى.</string>
+    <string name="leave_footer_root">هذا هو الجهاز الرئيسي للمجموعة: إغلاق المجموعة ينهيها لكل الأجهزة.</string>
     <string name="leave_group">مغادرة المجموعة</string>
     <string name="leave_question">مغادرة المجموعة؟</string>
-    <string name="leave_remove_all">إزالة الكل والمغادرة</string>
-    <string name="leave_remove_all_question">إزالة كل الأجهزة والمغادرة؟</string>
-    <string name="leave_remove_all_text">هذا الجهاز هو الجهاز الرئيسي للمجموعة، لذا تزيل المغادرة أولًا كل الأجهزة الأخرى: %1$s. الأجهزة المشغّلة والمتصلة تعرف ذلك الآن وتتوقف عن المزامنة. الأجهزة المطفأة تحتفظ بالمجموعة حتى يغادرها كل منها. لا شيء يتراجع عن ذلك.</string>
     <string name="leave_text">تُحذف مفاتيح هذا الهاتف وبيانات المجموعة هنا؛ وتبقى الإعدادات. يمكنه بعد ذلك الانضمام إلى هذه المجموعة مرة أخرى أو إلى أخرى. تواصل المجموعة إدراجه حتى يزيله مشرف.</string>
     <string name="leaving_now">جارٍ مغادرة المجموعة…</string>
-    <string name="left_removing_all">غادرت المجموعة. أُزيلت كل الأجهزة الأخرى.</string>
-    <string name="left_removing_missed">غادرت المجموعة. هذه الأجهزة لم تكن متصلة وتحتفظ بالمجموعة حتى يغادرها كل منها: %1$s.</string>
     <string name="lost_phone_note">اجعل هاتفًا ثانيًا مشرفًا: عليه، اضغط الانضمام إلى مجموعة، ثم امسح رمزه هنا باستخدام + واجعله مشرفًا.</string>
     <string name="lost_phone_title">هاتف مفقود؟</string>
     <string name="mac_address">عنوان MAC</string>
@@ -379,7 +381,6 @@
     <string name="reason_change_root">اجعل هذا الهاتف الجهاز الرئيسي للمجموعة</string>
     <string name="reason_freeze">تجميد حاسوب مشرف</string>
     <string name="reason_key_level">تغيير ما إذا كانت المجموعة تطلب الإثبات</string>
-    <string name="reason_leave_remove_all">إزالة كل الأجهزة ومغادرة المجموعة</string>
     <string name="reason_make_admin">جعل جهاز مشرفًا</string>
     <string name="reason_make_hub">جعل حاسوب محورًا</string>
     <string name="reason_mute">كتم جهاز</string>
@@ -564,6 +565,7 @@
     <string name="why_devices_muted_t">مكتومة: %1$s.</string>
     <string name="why_devices_offline_t">غير متصل: %1$s.</string>
     <string name="why_devices_sync_off_t">المزامنة متوقفة على: %1$s.</string>
+    <string name="why_group_closed_d">الأجهزة التي كانت مطفأة تعرف ذلك من هذا الجهاز. بعد أن تعمل كلها مرة، غادر المجموعة هنا.</string>
     <string name="why_group_closed_t">أُغلقت المجموعة.</string>
     <string name="why_host_silent_d">شغّله وصِله بهذه الشبكة.</string>
     <string name="why_host_silent_t">الجهاز الرئيسي للمجموعة %1$s لا يستجيب.</string>

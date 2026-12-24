@@ -165,16 +165,25 @@ describe('the phone in the fake group', () => {
     assert.strictEqual(self.failure.code, 'devices/self');
   });
 
-  it('the root leaves only by removing every other device first', async () => {
+  it('the root closes the group for the others, stays in it and leaves later', async () => {
     const m = await opened('root');
     const alone = await m.leave(false);
     assert.strictEqual(alone.failure.code, 'group/root_leaves');
     assert.deepStrictEqual(alone.others, ['Mac', 'Office PC']);
     assert.strictEqual(m.running, true);
-    const all = await m.leave(true);
-    assert.strictEqual(all.failure, undefined);
-    // The fake's devices are always connected: none is missed.
-    assert.deepStrictEqual(all.missed, []);
+    assert.strictEqual(m.groupClosed(), false);
+    const closed = await m.leave(true);
+    assert.strictEqual(closed.failure, undefined);
+    assert.strictEqual(closed.closed, true);
+    assert.strictEqual(m.running, true);
+    await until(() => m.groupClosed());
+    assert.strictEqual(m.devices.length, 3);
+    const refused = await m.manage({ membersRemove: { device: Buffer.from(OFFICE, 'hex') } }, 'remove');
+    assert.strictEqual(refused.failure.code, 'group/closed');
+    const left = await m.leave(false);
+    assert.strictEqual(left.failure, undefined);
+    assert.strictEqual(left.closed, false);
+    assert.strictEqual(m.groupClosed(), false);
     assert.strictEqual(m.isOpen(), false);
     assert.strictEqual(m.running, false);
     assert.deepStrictEqual(m.devices, []);

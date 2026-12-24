@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>Вы вышли из группы. Эти устройства не были на связи и сохраняют группу, пока каждое из них не выйдет из неё: %1.</translation>
+        <source>Closing the group…</source>
+        <translation>Закрываем группу…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>Выходим из группы…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -673,6 +677,10 @@
         <translation>Группа сейчас этого не разрешает.</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>Группа закрыта.</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</translation>
     </message>
@@ -871,12 +879,8 @@
         <translation>Смена главного устройства группы уже в пути.</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>Выйти из группы</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Выход из группы</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь.</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -909,6 +913,10 @@
     <message>
         <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
         <translation>Замороженный администратор %1 задерживает удаления: разморозьте его или удалите.</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>Группа закрыта.</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -1158,18 +1166,49 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>Закрыть группу</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>Выйти из группы</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>Выход из группы</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>Выход из группы и удаление ключа главного устройства</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>Удалить все и выйти</translation>
+        <source>Close the group</source>
+        <translation>Закрыть группу</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>Удалить все устройства и выйти?</translation>
+        <source>Close the group?</source>
+        <translation>Закрыть группу?</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>Это устройство — главное устройство группы, поэтому при выходе оно сначала удаляет все остальные устройства: %1. Устройства, которые включены и на связи, узнают об этом сразу и перестают синхронизироваться. Выключенные устройства сохраняют группу, пока каждое из них не выйдет из неё. Это нельзя отменить.</translation>
+        <source>Leave the group</source>
+        <translation>Выйти из группы</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>Выйти из группы?</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>Группа закрыта. Устройства, которые были выключены, узнают об этом только от этого устройства: после его выхода они не узнают. Ключи и данные группы на этом устройстве удаляются, настройки остаются.</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>Это главное устройство группы, поэтому группа заканчивается для всех устройств: %1. Включённые устройства стирают её сейчас, выключенные — когда снова свяжутся с этим устройством. Это нельзя отменить. Это устройство остаётся в закрытой группе, пока вы не выйдете из неё.</translation>
     </message>
 </context>
 <context>
@@ -1229,14 +1268,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>Последнее пришедшее, с устройства %1</translation>
-    </message>
-    <message>
-        <source>Leave the group</source>
-        <translation>Выйти из группы</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Выход из группы</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1785,18 +1816,6 @@
         <translation>Язык</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>Выйти из группы</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Выход из группы</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>Выход из группы и удаление ключа главного устройства</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>Создан</translation>
     </message>
@@ -1914,6 +1933,10 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>Дней с тех пор, как это устройство встречалось со своей группой: %1.</translation>
+    </message>
+    <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2172,13 +2195,6 @@
     <message>
         <source>this phone</source>
         <translation>этот телефон</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>Выходим из группы…</translation>
     </message>
 </context>
 </TS>

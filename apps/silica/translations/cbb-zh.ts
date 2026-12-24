@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>已退出群组。这些设备当时未连接，会保留群组，直到它们各自退出：%1。</translation>
+        <source>Closing the group…</source>
+        <translation>正在关闭群组…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>正在退出群组…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -673,6 +677,10 @@
         <translation>群组目前不允许此操作。</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>群组已关闭。</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>群组的中心节点没有响应。请确认邀请仍然有效且中心节点已开启，然后重试。</translation>
     </message>
@@ -871,12 +879,8 @@
         <translation>群组主设备的更换即将生效。</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>退出群组</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>正在退出群组</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>当时关机的设备会从本设备得知此事。等它们都开过机后，请在此退出群组。</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -909,6 +913,10 @@
     <message>
         <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
         <translation>被冻结的管理员 %1 阻碍了移除操作：请解冻或移除它。</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>群组已关闭。</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -1158,18 +1166,49 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>关闭群组</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>退出群组</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>正在退出群组</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>正在退出群组并删除主设备密钥</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>全部移除并退出</translation>
+        <source>Close the group</source>
+        <translation>关闭群组</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>移除所有设备并退出？</translation>
+        <source>Close the group?</source>
+        <translation>关闭群组？</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>这台设备是群组的主设备，所以退出时会先移除所有其他设备：%1。已开机并连接的设备会立即得知并停止同步。关机的设备会保留群组，直到它们各自退出。此操作无法撤销。</translation>
+        <source>Leave the group</source>
+        <translation>退出群组</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>退出群组？</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>群组已关闭。当时关机的设备只能从本设备得知此事：本设备退出后，它们就无法得知了。本设备上的密钥和群组数据会被删除，设置保留。</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>这是群组的主设备，因此群组对所有设备都会结束：%1。开机的设备现在就会删除群组，关机的设备下次连接到本设备时删除。此操作无法撤销。在你退出之前，本设备会留在已关闭的群组中。</translation>
     </message>
 </context>
 <context>
@@ -1229,14 +1268,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>最近收到，来自 %1</translation>
-    </message>
-    <message>
-        <source>Leave the group</source>
-        <translation>退出群组</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>正在退出群组</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1785,18 +1816,6 @@
         <translation>语言</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>退出群组</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>正在退出群组</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>正在退出群组并删除主设备密钥</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>已创建</translation>
     </message>
@@ -1914,6 +1933,10 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>此设备已有 %1 天没有遇到它的群组。</translation>
+    </message>
+    <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>当时关机的设备会从本设备得知此事。等它们都开过机后，请在此退出群组。</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2172,13 +2195,6 @@
     <message>
         <source>this phone</source>
         <translation>本机</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>正在退出群组…</translation>
     </message>
 </context>
 </TS>

@@ -2355,14 +2355,12 @@ export namespace cbb {
             }
 
             interface IGroupLeave {
-                waitMs?: (number|null);
-                removeAll?: (boolean|null);
+                close?: (boolean|null);
             }
 
             class GroupLeave implements IGroupLeave {
                 constructor(properties?: cbb.api.v1.IGroupLeave);
-                public waitMs: number;
-                public removeAll: boolean;
+                public close: boolean;
                 public static create(properties?: cbb.api.v1.IGroupLeave): cbb.api.v1.GroupLeave;
                 public static encode(message: cbb.api.v1.IGroupLeave, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.GroupLeave;
@@ -2370,14 +2368,12 @@ export namespace cbb {
             }
 
             interface IGroupLeaveResult {
-                removed?: (string[]|null);
-                reached?: (string[]|null);
+                closed?: (boolean|null);
             }
 
             class GroupLeaveResult implements IGroupLeaveResult {
                 constructor(properties?: cbb.api.v1.IGroupLeaveResult);
-                public removed: string[];
-                public reached: string[];
+                public closed: boolean;
                 public static create(properties?: cbb.api.v1.IGroupLeaveResult): cbb.api.v1.GroupLeaveResult;
                 public static encode(message: cbb.api.v1.IGroupLeaveResult, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.GroupLeaveResult;

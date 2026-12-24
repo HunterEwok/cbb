@@ -124,7 +124,8 @@ internal fun whyTitle(r: Why): String {
 /** What to do, null when there is nothing to do. */
 @Composable
 internal fun whyAction(r: Why): String? = when (r.code) {
-    "not_in_group", "removed", "group_closed" -> stringResource(R.string.why_not_in_group_d)
+    "not_in_group", "removed" -> stringResource(R.string.why_not_in_group_d)
+    "group_closed" -> stringResource(R.string.why_group_closed_d)
     "stopped" -> stringResource(R.string.why_stopped_d)
     "sync_off" -> stringResource(R.string.why_sync_off_d)
     "away_off" -> stringResource(R.string.why_away_off_d)

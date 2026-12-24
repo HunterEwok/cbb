@@ -3288,3 +3288,4 @@ apps/ios/CBBKit/Tests/CBBKitTests/HubStateTests.swift testForwarderInput D-160: 
 apps/ios/CBBTests/AppModelTests.swift testWatchCan D-160: a watch has no admin key; its iPhone offers it the actions of its own card
 apps/ios/CBBKit/Tests/CBBKitTests/EngineCallbackTests.swift testNoSignatureIsLoggedAndOneTooLongIsRefused D-160: the engine asks the app for no signature; the bus signs with its own device key
 apps/ios/CBBKit/Tests/CBBKitTests/EngineCallbackTests.swift testTheCoreGetsASignature D-160: the engine asks the app for no signature; the bus signs with its own device key
+apps/ios/CBBTests/AppModelTests.swift testRootLeavesRemovingEveryDevice D-163: the main device closes the group and stays in it; testRootClosesTheGroupThenLeaves tests that

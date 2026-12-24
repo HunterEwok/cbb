@@ -35,6 +35,9 @@ class Member : public QObject
     // not sync"): maps as Api::why gives them, the reason that stops the
     // most first.
     Q_PROPERTY(QVariantList why READ why NOTIFY devicesChanged)
+    // The group is closed and this phone still in it, so that the devices
+    // that were off learn it.
+    Q_PROPERTY(bool closed READ closed NOTIFY devicesChanged)
     // The group as its records stand (group.snapshot): root_device,
     // key_level ("proven" or "hardware"), ttl_ms, secret_ttl_ms,
     // halted, update_needed, and offers_admin, the devices that offered this
@@ -99,6 +102,7 @@ public:
     QStringList peers() const { return m_peers; }
     QVariantList devices() const { return m_devices; }
     QVariantList why() const { return m_why; }
+    bool closed() const;
     QVariantMap groupState() const { return m_groupState; }
     QString over() const { return m_over; }
     QVariantList notices() const { return m_notices; }
@@ -126,12 +130,11 @@ public:
     // The engine runs a group now, made or joined: the phone reads it.
     void joined();
     // Leaves the group (group.leave), which deletes the engine's files of
-    // it; the engine runs on without a group.
-    // Leaves the group (group.leave). The main device leaves alone, or
-    // with removingAll by removing every other device first; refused for
-    // them, others names them. missed: the devices it removed that were not
-    // connected, which keep the group until each one leaves it.
-    bool leave(bool removingAll, QStringList *others, QStringList *missed, Failure *failure);
+    // it; the engine runs on without a group. The main device of a group with
+    // other devices does not leave it: closing ends the group for all of them,
+    // and the phone stays in it (closed) so that those that were off learn it.
+    // Without closing the engine refuses, and others names them.
+    bool leave(bool closing, QStringList *others, bool *closed, Failure *failure);
     // The made-up group of the store's screenshots (App::showcase): this
     // phone as device of group, the root, and these devices, nothing else;
     // the engine does not start, and every action does nothing, as without

@@ -1035,45 +1035,47 @@ void App::joinByWindow(const QString &text)
         m_joiner.start(m_node.engine(), t, QString(), phoneName());
 }
 
-void App::leave(bool removingAll)
+void App::leave(bool closing)
 {
     if (m_busy)
         return;
-    if (removingAll && askPin([this]() { leave(true); }))
+    if (closing && askPin([this]() { leave(true); }))
         return;
-    if (m_leavingNow)
+    if (!m_covering.isEmpty())
         return;
     // The cover goes up first and paints before the engine's call, which
     // holds this thread while the phone tells its group.
-    m_leavingNow = true;
-    emit leavingChanged();
-    QTimer::singleShot(50, this, [this, removingAll]() {
-        leaveHere(removingAll);
-        m_leavingNow = false;
-        emit leavingChanged();
+    m_covering = closing ? QCoreApplication::translate("App", "Closing the group…") : QCoreApplication::translate("App", "Leaving the group…");
+    emit coveringChanged();
+    QTimer::singleShot(50, this, [this, closing]() {
+        leaveHere(closing);
+        m_covering.clear();
+        emit coveringChanged();
     });
 }
 
-void App::leaveHere(bool removingAll)
+void App::leaveHere(bool closing)
 {
-    m_leaveRemoves.clear();
-    emit leaveRemovesChanged();
+    m_closesFor.clear();
+    emit closesForChanged();
     Failure failure;
     QStringList others;
-    QStringList missed;
-    if (!m_node.leave(removingAll, &others, &missed, &failure)) {
+    bool closed = false;
+    if (!m_node.leave(closing, &others, &closed, &failure)) {
         if (!others.isEmpty()) {
-            m_leaveRemoves = others;
-            emit leaveRemovesChanged();
+            m_closesFor = others;
+            emit closesForChanged();
             return;
         }
         show(Errors::shown(failure));
         return;
     }
+    show(QString());
+    if (closed) {
+        Errors::log(QStringLiteral("group: closed; the phone stays in it to tell the others"));
+        return;
+    }
     Errors::log(QStringLiteral("group: left"));
-    show(missed.isEmpty() ? QString()
-                          : QCoreApplication::translate("App", "Left the group. These devices were not connected and keep the group until each one leaves it: %1.")
-                                .arg(missed.join(QStringLiteral(", "))));
     emit groupChanged();
     forgetGroup();
 }

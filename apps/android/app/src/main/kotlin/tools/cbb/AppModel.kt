@@ -640,6 +640,8 @@ class AppModel(private val app: Context) {
         isAdmin = admin
         val root = withContext(Dispatchers.IO) { group.isRoot }
         isRoot = root
+        // Only the main device stays in a group that is closed.
+        groupClosed = root && withContext(Dispatchers.IO) { group.why() }.any { it.code == "group_closed" }
         notices = withContext(Dispatchers.IO) { group.notices }
         rootChanged = group.rootChanged
         if (group.over != null && phase == Phase.HOME) groupOver() else over = group.over
@@ -740,44 +742,58 @@ class AppModel(private val app: Context) {
         update()
     }
 
+    /** The other devices for which the group ends when this phone closes it, as the engine named them when it refused to leave; LeaveButton asks about them. */
+    var closesFor by mutableStateOf(emptyList<String>())
+
+    /** The group is closed and this phone still in it, so that the devices that were off learn it. */
+    var groupClosed by mutableStateOf(false)
+        internal set
+
+    /** Leaving means closing the group: this phone is the main device of a group with other devices. */
+    val closes get() = isRoot && !groupClosed && computers.isNotEmpty()
+
+    /** What runs while the phone leaves or closes the group, as "Leaving the group…": Root shows it over everything instead of the old screen. */
+    var covering by mutableStateOf<Int?>(null)
+        private set
+
     /**
      * Takes this phone out of its group (D-83) and goes back to the Start
      * screen, with a new key of its own for the next group. True when it
-     * left.
+     * left. The main device of a group with other devices closes the group
+     * instead, after the person saw them ([closesFor]): true once it is
+     * closed, with the phone still in it.
      */
-    /** The other devices that the main device's leave removes first, as the engine named them when it refused a leave without removingAll; LeaveButton asks about them. */
-    var leaveRemoves by mutableStateOf(emptyList<String>())
-
-    /** True while the phone leaves: Root shows "Leaving the group…" over everything instead of the old screen. */
-    var leavingNow by mutableStateOf(false)
-        private set
-
-    suspend fun leave(removingAll: Boolean = false): Boolean {
-        leavingNow = true
+    suspend fun leave(closing: Boolean = false): Boolean {
+        covering = if (closing) R.string.closing_now else R.string.leaving_now
         try {
-            return leaveHere(removingAll)
+            return leaveHere(closing)
         } finally {
-            leavingNow = false
+            covering = null
         }
     }
 
-    private suspend fun leaveHere(removingAll: Boolean): Boolean {
+    private suspend fun leaveHere(closing: Boolean): Boolean {
         busy = true
-        leaveRemoves = emptyList()
-        val missed: List<String>
+        closesFor = emptyList()
+        val closed: Boolean
         try {
-            missed = group.leave(removingAll)
+            closed = group.leave(closing)
         } catch (e: CancellationException) {
             throw e
         } catch (e: LiveGroup.RootLeaves) {
-            leaveRemoves = e.others
-            message = Note(R.string.error_root_leaves, error = true, args = listOf(e.others.joinToString(", ")))
+            closesFor = e.others
+            message = Note(R.string.error_root_leaves, error = true)
             return false
         } catch (e: Exception) {
             message = describe(e)
             return false
         } finally {
             busy = false
+        }
+        if (closed) {
+            message = Note(R.string.group_closed_done)
+            update()
+            return true
         }
         SyncService.stop(app)
         notifier.forget()
@@ -790,11 +806,7 @@ class AppModel(private val app: Context) {
             Log.e(TAG, "no new key after leaving", e)
         }
         phase = Phase.START
-        message = when {
-            !removingAll -> null
-            missed.isEmpty() -> Note(R.string.left_removing_all)
-            else -> Note(R.string.left_removing_missed, args = listOf(missed.joinToString(", ")))
-        }
+        message = null
         update()
         WatchLink.update(app, this)
         return true
@@ -1342,6 +1354,7 @@ class AppModel(private val app: Context) {
                 e.code == "owner/declined" -> R.string.error_not_authenticated
                 e.code == "group/already" -> R.string.error_in_group
                 e.code == "group/keys" -> R.string.error_group_keys
+                e.code == "group/closed" -> R.string.error_group_closed
                 e.code == "group/unfinished" -> R.string.error_unfinished
                 e.code == "group/none" -> R.string.why_not_in_group_t
                 e.code == "away/consent" -> R.string.error_consent

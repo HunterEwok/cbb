@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>Abandonaste el grupo. Estos dispositivos no estaban conectados y conservan el grupo hasta que cada uno lo abandone: %1.</translation>
+        <source>Closing the group…</source>
+        <translation>Cerrando el grupo…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>Saliendo del grupo…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -673,6 +677,10 @@
         <translation>El grupo no lo permite ahora.</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>El grupo está cerrado.</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo.</translation>
     </message>
@@ -871,12 +879,8 @@
         <translation>Está en camino un cambio del dispositivo principal del grupo.</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>Abandonar el grupo</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Saliendo del grupo</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>Los dispositivos que estaban apagados lo sabrán por este dispositivo. Cuando todos hayan estado encendidos, abandona el grupo aquí.</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -909,6 +913,10 @@
     <message>
         <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
         <translation>El administrador congelado %1 retiene las eliminaciones: descongélalo o quítalo.</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>El grupo se cerró.</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -1158,18 +1166,49 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>Cerrar el grupo</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>Abandonar el grupo</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>Saliendo del grupo</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>Saliendo del grupo y borrando la clave del dispositivo principal</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>Quitar todos y salir</translation>
+        <source>Close the group</source>
+        <translation>Cerrar el grupo</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>¿Quitar todos los dispositivos y salir?</translation>
+        <source>Close the group?</source>
+        <translation>¿Cerrar el grupo?</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %1. Los dispositivos encendidos y conectados se enteran ahora y dejan de sincronizar. Los apagados conservan el grupo hasta que cada uno lo abandone. Nada lo deshace.</translation>
+        <source>Leave the group</source>
+        <translation>Abandonar el grupo</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>¿Abandonar el grupo?</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>El grupo está cerrado. Los dispositivos que estaban apagados solo lo saben por este dispositivo: cuando lo abandone, ya no lo sabrán. Se borran las claves y los datos del grupo en este dispositivo; los ajustes se mantienen.</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>Este es el dispositivo principal del grupo, así que el grupo termina para todos los dispositivos: %1. Los que están encendidos lo borran ahora; los apagados, cuando vuelvan a conectar con este dispositivo. Nada lo deshace. Este dispositivo sigue en el grupo cerrado hasta que lo abandones.</translation>
     </message>
 </context>
 <context>
@@ -1229,14 +1268,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>Lo último recibido, de %1</translation>
-    </message>
-    <message>
-        <source>Leave the group</source>
-        <translation>Abandonar el grupo</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Saliendo del grupo</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1785,18 +1816,6 @@
         <translation>Idioma</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>Salir del grupo</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>Saliendo del grupo</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>Saliendo del grupo y borrando la clave del dispositivo principal</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>Creada</translation>
     </message>
@@ -1914,6 +1933,10 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>Días desde la última vez que este dispositivo encontró a su grupo: %1.</translation>
+    </message>
+    <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>Los dispositivos que estaban apagados lo sabrán por este dispositivo. Cuando todos hayan estado encendidos, abandona el grupo aquí.</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2172,13 +2195,6 @@
     <message>
         <source>this phone</source>
         <translation>este teléfono</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>Saliendo del grupo…</translation>
     </message>
 </context>
 </TS>

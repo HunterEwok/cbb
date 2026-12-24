@@ -243,7 +243,8 @@ function render() {
   $("layouts").hidden = $("add").hidden = !inGroup;
   $("message").textContent = s.message ?? "";
   $("message").hidden = !s.message || !inGroup;
-  $("leaving").hidden = !s.leavingNow;
+  $("cover").hidden = !s.covering;
+  $("cover-text").textContent = s.covering ?? "";
 
   // The details first: the orbits fit the room they leave.
   renderDetail();
@@ -361,6 +362,18 @@ function renderAlerts(st) {
       b.textContent = t("Unmute");
       b.disabled = state.busy;
       b.onclick = () => act("Unmute", me.id);
+      row.append(b);
+      box.append(row);
+      continue;
+    }
+    if (l.leave) {
+      const row = document.createElement("div");
+      row.className = "buttons";
+      const b = document.createElement("button");
+      b.className = "glass danger";
+      b.textContent = t("Leave the group");
+      b.disabled = state.busy;
+      b.onclick = leave;
       row.append(b);
       box.append(row);
       continue;
@@ -490,10 +503,11 @@ function pickTime(title, text, forever) {
   });
 }
 
-// The alerts of a status: a sentence each, whether cbb resolve ends it, and
-// the devices whose removal does.
+// The alerts of a status: a sentence each, whether cbb resolve or leaving the
+// group ends it, and the devices whose removal does.
 function alertLines(st) {
   const out = [];
+  if (groupClosed(st)) out.push({ text: t("The group was closed.") + " " + whyAction({ code: "group_closed" }), leave: true, remove: [] });
   if (st.muted) out.push({ text: st.muted_until_ms
     ? t("This device is muted until %s: its copies do not reach the group.", clock(st.muted_until_ms))
     : t("This device is muted: its copies do not reach the group."), unmute: true, remove: [] });
@@ -978,23 +992,34 @@ async function waitAct(d, method, ...args) {
   }
 }
 
-// leave asks, then takes this computer out of its group (D-83). The main
-// device of a group with other devices names them: it removes them all
-// first, which the service does (cbb leave -force). While it leaves,
-// "Leaving the group…" covers the window.
+// The group is closed and this computer, its main device, is still in it, so
+// that the devices that were off learn it (docs/scenario.md, LV3).
+function groupClosed(st) { return !!st?.group && (st.why ?? []).some((r) => r.code === "group_closed"); }
+
+// The other devices for which the group ends: the main device closes the
+// group instead of leaving it. None on another device or once it is closed.
+function closesFor() {
+  const main = state.devices.find((x) => x.self)?.root && !groupClosed(state.status);
+  return main ? state.devices.filter((x) => !x.self).map((x) => x.name) : [];
+}
+
+// leave asks, then takes this computer out of its group. The main device of a
+// group with other devices names them and closes the group for all of them
+// (cbb leave -close). Meanwhile "Leaving the group…" covers the window.
 async function leave() {
-  const me = state.devices.find((x) => x.self);
-  const others = me?.root ? state.devices.filter((x) => !x.self).map((x) => x.name) : [];
+  const others = closesFor();
   const yes = others.length
-    ? await ask(t("Remove every device and leave?"), t("This device is the group's main device, so leaving removes every other device first: %s. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.", others.join(", ")), t("Remove all and leave"))
-    : await ask(t("Leave the group?"), t("This computer's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it."), t("Leave"));
+    ? await ask(t("Close the group?"), t("This is the group's main device, so the group ends for every device: %s. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.", others.join(", ")), t("Close the group"))
+    : groupClosed(state.status)
+      ? await ask(t("Leave the group?"), t("The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay."), t("Leave"))
+      : await ask(t("Leave the group?"), t("This computer's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it."), t("Leave"));
   if (!yes) return;
   selected = null;
-  state.leavingNow = true;
+  state.covering = others.length ? t("Closing the group…") : t("Leaving the group…");
   try {
     await act("Leave", others.length > 0);
   } finally {
-    state.leavingNow = false;
+    state.covering = "";
     render();
   }
 }
@@ -1112,9 +1137,10 @@ function renderSettings() {
   $("advanced-box").hidden = !s.advanced;
   $("advanced-recovery").hidden = !state.status?.group;
   // Leaving is here, as on the phones (D-83).
-  const me = state.devices?.find((x) => x.self);
+  const closes = !!state.status?.group && closesFor().length > 0;
   $("leave-box").hidden = !state.status?.group;
-  $("leave-footer").textContent = me?.root ? t("This device is the group's main device: leaving removes every other device first.")
+  $("leave-title").textContent = $("settings-leave").textContent = closes ? t("Close the group") : t("Leave the group");
+  $("leave-footer").textContent = closes ? t("This is the group's main device: closing the group ends it for every device.")
     : t("Deletes this device's keys and the group's files here; the settings stay.");
   $("settings-leave").disabled = state.busy;
   // The service's switches for this computer, which it confirms with the
@@ -1206,8 +1232,8 @@ function whyTitle(r) {
 function whyAction(r) {
   switch (r.code) {
     case "not_in_group":
-    case "removed":
-    case "group_closed": return t("Start a group or join one.");
+    case "removed": return t("Start a group or join one.");
+    case "group_closed": return t("Devices that were off learn it from this device. When they have all been on, leave the group here.");
     case "stopped": return t("The group's owner decides on its alerts.");
     case "sync_off": return t("Turn sync on.");
     case "away_off": return t("Turn on Internet.");

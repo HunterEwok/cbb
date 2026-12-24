@@ -8,8 +8,11 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -88,6 +91,40 @@ class ScreensTest {
         model.over = null
         compose.waitForIdle()
         compose.onNodeWithText(str(R.string.start_group_closed)).assertDoesNotExist()
+    }
+
+    /**
+     * LV2, LV3: on the main device the button closes the group, for the
+     * devices it names; what goes wrong shows there and the button stays. In
+     * the closed group Home says so, and leaving says what it means.
+     */
+    @Test
+    fun theMainDeviceClosesTheGroup() {
+        model = AppModel(context)
+        model.showcase(
+            listOf(
+                LiveGroup.Device("me", "phone", online = true, role = "phone", os = "android", isSelf = true, admin = true, isRoot = true),
+                LiveGroup.Device("nas", "nas", online = false, role = "computer", os = "linux"),
+            ),
+        )
+        compose.setContent { AppTheme("terminal", Appearance.DARK) { Column { Alerts(model); LeaveSection(model) } } }
+        compose.onNodeWithText(str(R.string.why_group_closed_t)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.leave_footer_root)).assertExists()
+        compose.onNode(hasText(str(R.string.close_group)) and hasClickAction()).performClick()
+        compose.onNodeWithText(context.getString(R.string.close_group_text, "nas")).assertExists()
+        compose.onAllNodes(hasText(str(R.string.close_group)) and hasClickAction())[1].performClick()
+        // Robolectric has no group: the answer is an error, and the way stays.
+        compose.onNodeWithText(context.getString(R.string.close_group_text, "nas")).assertDoesNotExist()
+        compose.waitUntil { compose.onAllNodes(hasText(str(R.string.error_nothing_to_leave), substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText(str(R.string.close_group)) and hasClickAction()).assertIsEnabled()
+
+        model.groupClosed = true
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.why_group_closed_t)).assertExists()
+        compose.onNode(hasText(str(R.string.close_group)) and hasClickAction()).assertDoesNotExist()
+        compose.onAllNodes(hasText(str(R.string.leave_group)) and hasClickAction())[0].performClick()
+        compose.onNodeWithText(str(R.string.leave_closed_text)).assertExists()
+        compose.onNodeWithText(str(R.string.close_group_question)).assertDoesNotExist()
     }
 
     /** D-152: Join a group says first what the phone allows once it joins; Cancel goes back to the start. */

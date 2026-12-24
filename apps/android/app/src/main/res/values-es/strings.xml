@@ -84,7 +84,11 @@
     <string name="channel_events">Eventos del grupo</string>
     <string name="channel_sync">Sincronizando con tus ordenadores</string>
     <string name="close">Cerrar</string>
+    <string name="close_group">Cerrar el grupo</string>
+    <string name="close_group_question">¿Cerrar el grupo?</string>
+    <string name="close_group_text">Este es el dispositivo principal del grupo, así que el grupo termina para todos los dispositivos: %1$s. Los que están encendidos lo borran ahora; los apagados, cuando vuelvan a conectar con este dispositivo. Nada lo deshace. Este dispositivo sigue en el grupo cerrado hasta que lo abandones.</string>
     <string name="close_tip">Cerrar el consejo</string>
+    <string name="closing_now">Cerrando el grupo…</string>
     <string name="collection_drag_here">Arrastra dispositivos aquí</string>
     <string name="collection_empty">Arrastra dispositivos aquí, o añádelos con Mover a colección en el menú de un dispositivo.</string>
     <string name="collection_into">Mover a colección</string>
@@ -120,6 +124,7 @@
     <string name="error_device_not_connected">El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado.</string>
     <string name="error_file_key">Este dispositivo guarda sus claves en un archivo, así que no puede ser administrador. Sí puede ser un hub.</string>
     <string name="error_generic">Algo salió mal. Vuelve a intentarlo.</string>
+    <string name="error_group_closed">El grupo está cerrado.</string>
     <string name="error_group_keys">Este dispositivo guarda sus claves en un archivo, así que no puede crear un grupo.</string>
     <string name="error_group_refused">El grupo no lo permite ahora.</string>
     <string name="error_hub_unreachable">El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo.</string>
@@ -142,7 +147,7 @@
     <string name="error_nothing_to_leave">Este teléfono no está en ningún grupo, así que no hay nada que abandonar.</string>
     <string name="error_old_key">La clave de grupo de este teléfono la creó una versión anterior de la app. Abandona el grupo en este teléfono y vuelve a configurarlo.</string>
     <string name="error_paste_refused">El dispositivo no pegó.</string>
-    <string name="error_root_leaves">Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %1$s.</string>
+    <string name="error_root_leaves">Este es el dispositivo principal del grupo: en vez de abandonarlo, cierra el grupo.</string>
     <string name="error_rootless">Este ordenador está instalado sin root, así que cualquiera de sus programas puede leer sus claves. Nunca puede ser administrador.</string>
     <string name="error_saved_newer">Una versión más nueva de CBB guardó este grupo. Actualiza CBB en este dispositivo.</string>
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>
@@ -178,6 +183,7 @@
     <string name="frozen">congelado</string>
     <string name="frozen_done">Congelado.</string>
     <string name="group">Grupo</string>
+    <string name="group_closed_done">El grupo está cerrado. Deja este dispositivo encendido hasta que todos los demás hayan estado encendidos y después abandona el grupo.</string>
     <string name="group_hub">El hub del grupo</string>
     <string name="group_hub_in_use">El hub del grupo, en uso ahora</string>
     <string name="hidden_by_system">oculto por el sistema</string>
@@ -272,17 +278,13 @@
     <string name="layout_list">Lista</string>
     <string name="layout_orbit">Órbita</string>
     <string name="layout_tiles">Mosaicos</string>
+    <string name="leave_closed_text">El grupo está cerrado. Los dispositivos que estaban apagados solo lo saben por este dispositivo: cuando lo abandone, ya no lo sabrán. Se borran las claves y los datos del grupo en este dispositivo; los ajustes se mantienen.</string>
     <string name="leave_footer">Borra aquí las claves de este teléfono y los datos del grupo; los ajustes se mantienen.</string>
-    <string name="leave_footer_root">Este teléfono es el dispositivo principal del grupo: al salir quita antes todos los demás dispositivos.</string>
+    <string name="leave_footer_root">Este es el dispositivo principal del grupo: al cerrar el grupo, termina para todos los dispositivos.</string>
     <string name="leave_group">Abandonar el grupo</string>
     <string name="leave_question">¿Abandonar el grupo?</string>
-    <string name="leave_remove_all">Quitar todos y salir</string>
-    <string name="leave_remove_all_question">¿Quitar todos los dispositivos y salir?</string>
-    <string name="leave_remove_all_text">Este dispositivo es el dispositivo principal del grupo, así que al salir quita antes todos los demás dispositivos: %1$s. Los dispositivos encendidos y conectados se enteran ahora y dejan de sincronizar. Los apagados conservan el grupo hasta que cada uno lo abandone. Nada lo deshace.</string>
     <string name="leave_text">Se borran las claves de este teléfono y los datos del grupo que hay aquí; los ajustes se mantienen. Después puede volver a unirse a este grupo o a otro. El grupo lo sigue mostrando hasta que un administrador lo quite.</string>
     <string name="leaving_now">Saliendo del grupo…</string>
-    <string name="left_removing_all">Abandonaste el grupo. Se quitaron todos los demás dispositivos.</string>
-    <string name="left_removing_missed">Abandonaste el grupo. Estos dispositivos no estaban conectados y conservan el grupo hasta que cada uno lo abandone: %1$s.</string>
     <string name="lost_phone_note">Haz administrador a un segundo teléfono: en él, toca Unirse a un grupo, escanea aquí su código con + y hazlo administrador.</string>
     <string name="lost_phone_title">¿Teléfono perdido?</string>
     <string name="mac_address">Dirección MAC</string>
@@ -379,7 +381,6 @@
     <string name="reason_change_root">Hacer de este teléfono el dispositivo principal del grupo</string>
     <string name="reason_freeze">Congelar un ordenador de administrador</string>
     <string name="reason_key_level">Cambiar si el grupo exige atestación</string>
-    <string name="reason_leave_remove_all">Quitar todos los dispositivos y abandonar el grupo</string>
     <string name="reason_make_admin">Hacer administrador a un dispositivo</string>
     <string name="reason_make_hub">Convertir un ordenador en hub</string>
     <string name="reason_mute">Silenciar un dispositivo</string>
@@ -564,6 +565,7 @@
     <string name="why_devices_muted_t">Silenciados: %1$s.</string>
     <string name="why_devices_offline_t">Sin conexión: %1$s.</string>
     <string name="why_devices_sync_off_t">La sincronización está desactivada en: %1$s.</string>
+    <string name="why_group_closed_d">Los dispositivos que estaban apagados lo sabrán por este dispositivo. Cuando todos hayan estado encendidos, abandona el grupo aquí.</string>
     <string name="why_group_closed_t">El grupo se cerró.</string>
     <string name="why_host_silent_d">Enciéndelo y conéctalo a esta red.</string>
     <string name="why_host_silent_t">El dispositivo principal del grupo, %1$s, no responde.</string>

@@ -16,8 +16,6 @@ import com.squareup.wire.ReverseProtoWriter
 import com.squareup.wire.Syntax.PROTO_3
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
-import com.squareup.wire.`internal`.immutableCopyOf
-import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
 import kotlin.Boolean
@@ -28,37 +26,22 @@ import kotlin.Long
 import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
-import kotlin.collections.List
+import kotlin.Unit
 import okio.ByteString
 
 public class GroupLeaveResult(
-  removed: List<String> = emptyList(),
-  reached: List<String> = emptyList(),
-  unknownFields: ByteString = ByteString.EMPTY,
-) : Message<GroupLeaveResult, Nothing>(ADAPTER, unknownFields) {
   /**
-   * With remove_all: the devices removed, by name.
+   * The group is closed, and this device, its main one, is still in it.
    */
   @field:WireField(
-    tag = 1,
-    adapter = "com.squareup.wire.ProtoAdapter#STRING",
-    label = WireField.Label.REPEATED,
+    tag = 3,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
     schemaIndex = 0,
   )
-  public val removed: List<String> = immutableCopyOf("removed", removed)
-
-  /**
-   * Of those, the ones connected then that took their removal. The
-   * others keep the group until each leaves it.
-   */
-  @field:WireField(
-    tag = 2,
-    adapter = "com.squareup.wire.ProtoAdapter#STRING",
-    label = WireField.Label.REPEATED,
-    schemaIndex = 1,
-  )
-  public val reached: List<String> = immutableCopyOf("reached", reached)
-
+  public val closed: Boolean = false,
+  unknownFields: ByteString = ByteString.EMPTY,
+) : Message<GroupLeaveResult, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
     message = "Shouldn't be used in Kotlin",
     level = DeprecationLevel.HIDDEN,
@@ -69,8 +52,7 @@ public class GroupLeaveResult(
     if (other === this) return true
     if (other !is GroupLeaveResult) return false
     if (unknownFields != other.unknownFields) return false
-    if (removed != other.removed) return false
-    if (reached != other.reached) return false
+    if (closed != other.closed) return false
     return true
   }
 
@@ -78,8 +60,7 @@ public class GroupLeaveResult(
     var result = super.hashCode
     if (result == 0) {
       result = unknownFields.hashCode()
-      result = result * 37 + removed.hashCode()
-      result = result * 37 + reached.hashCode()
+      result = result * 37 + closed.hashCode()
       super.hashCode = result
     }
     return result
@@ -87,16 +68,11 @@ public class GroupLeaveResult(
 
   override fun toString(): String {
     val result = mutableListOf<String>()
-    if (removed.isNotEmpty()) result += """removed=${sanitize(removed)}"""
-    if (reached.isNotEmpty()) result += """reached=${sanitize(reached)}"""
+    result += """closed=$closed"""
     return result.joinToString(prefix = "GroupLeaveResult{", separator = ", ", postfix = "}")
   }
 
-  public fun copy(
-    removed: List<String> = this.removed,
-    reached: List<String> = this.reached,
-    unknownFields: ByteString = this.unknownFields,
-  ): GroupLeaveResult = GroupLeaveResult(removed, reached, unknownFields)
+  public fun copy(closed: Boolean = this.closed, unknownFields: ByteString = this.unknownFields): GroupLeaveResult = GroupLeaveResult(closed, unknownFields)
 
   public companion object {
     @JvmField
@@ -110,36 +86,44 @@ public class GroupLeaveResult(
     ) {
       override fun encodedSize(`value`: GroupLeaveResult): Int {
         var size = value.unknownFields.size
-        size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(1, value.removed)
-        size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(2, value.reached)
+        if (value.closed != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.closed)
+        }
         return size
       }
 
       override fun encode(writer: ProtoWriter, `value`: GroupLeaveResult) {
-        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 1, value.removed)
-        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 2, value.reached)
+        if (value.closed != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.closed)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: GroupLeaveResult) {
         writer.writeBytes(value.unknownFields)
-        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 2, value.reached)
-        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 1, value.removed)
+        if (value.closed != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.closed)
+        }
       }
 
       override fun decode(reader: ProtoReader): GroupLeaveResult {
-        val removed = mutableListOf<String>()
-        val reached = mutableListOf<String>()
+        var closed: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
+          if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+            when (tag) {
+              3 -> {
+                reader.readUnknownField(tag)
+                return@forEachTag Unit
+              }
+            }
+          }
           when (tag) {
-            1 -> removed.add(ProtoAdapter.STRING.decode(reader))
-            2 -> reached.add(ProtoAdapter.STRING.decode(reader))
+            3 -> closed = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
         return GroupLeaveResult(
-          removed = removed,
-          reached = reached,
+          closed = closed,
           unknownFields = unknownFields
         )
       }

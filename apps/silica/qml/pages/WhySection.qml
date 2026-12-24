@@ -44,8 +44,8 @@ Column {
     function action(r) {
         switch (r.code) {
         case "not_in_group":
-        case "removed":
-        case "group_closed": return qsTr("Start a group or join one.")
+        case "removed": return qsTr("Start a group or join one.")
+        case "group_closed": return qsTr("Devices that were off learn it from this device. When they have all been on, leave the group here.")
         case "stopped": return qsTr("The group's owner decides on its alerts.")
         case "sync_off": return qsTr("Turn sync on.")
         case "away_off": return qsTr("Turn on Internet.")

@@ -45,8 +45,7 @@ export function whyAction(r: Why): string {
   if (!TITLED.includes(r.code) || NO_ACTION.includes(r.code)) {
     return '';
   }
-  const over = r.code === 'removed' || r.code === 'group_closed';
-  return t(`why_${over ? 'not_in_group' : r.code}_d`);
+  return t(`why_${r.code === 'removed' ? 'not_in_group' : r.code}_d`);
 }
 
 // The code and the core's detail, for the error details.

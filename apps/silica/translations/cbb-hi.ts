@@ -7,8 +7,12 @@
 <context>
     <name>App</name>
     <message>
-        <source>Left the group. These devices were not connected and keep the group until each one leaves it: %1.</source>
-        <translation>समूह छोड़ दिया। ये डिवाइस जुड़े हुए नहीं थे और समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे: %1।</translation>
+        <source>Closing the group…</source>
+        <translation>समूह बंद किया जा रहा है…</translation>
+    </message>
+    <message>
+        <source>Leaving the group…</source>
+        <translation>समूह छोड़ा जा रहा है…</translation>
     </message>
     <message>
         <source>The clipboard holds no text.</source>
@@ -673,6 +677,10 @@
         <translation>समूह अभी इसकी अनुमति नहीं देता।</translation>
     </message>
     <message>
+        <source>The group is closed.</source>
+        <translation>समूह बंद है।</translation>
+    </message>
+    <message>
         <source>The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</source>
         <translation>समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।</translation>
     </message>
@@ -871,12 +879,8 @@
         <translation>समूह के मुख्य डिवाइस का बदलाव आ रहा है।</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>समूह छोड़ें</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>समूह छोड़ा जा रहा है</translation>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>जो डिवाइस बंद थे, उन्हें यह इसी डिवाइस से पता चलता है। जब वे सभी एक बार चालू हो जाएँ, तो यहाँ समूह छोड़ें।</translation>
     </message>
     <message>
         <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
@@ -909,6 +913,10 @@
     <message>
         <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
         <translation>फ़्रीज़ किया गया एडमिन %1 हटाने को रोक रहा है: उसे अनफ़्रीज़ करें या हटाएँ।</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>समूह बंद कर दिया गया।</translation>
     </message>
     <message>
         <source>The group's main device changed</source>
@@ -1158,18 +1166,49 @@
     </message>
 </context>
 <context>
+    <name>LeaveButton</name>
+    <message>
+        <source>Close the group</source>
+        <translation>समूह बंद करें</translation>
+    </message>
+    <message>
+        <source>Leave the group</source>
+        <translation>समूह छोड़ें</translation>
+    </message>
+    <message>
+        <source>Leaving the group</source>
+        <translation>समूह छोड़ा जा रहा है</translation>
+    </message>
+    <message>
+        <source>Leaving the group and deleting the main device's key</source>
+        <translation>समूह छोड़ रहा है और मुख्य डिवाइस की कुंजी मिटा रहा है</translation>
+    </message>
+</context>
+<context>
     <name>LeaveDialog</name>
     <message>
-        <source>Remove all and leave</source>
-        <translation>सब हटाएँ और छोड़ें</translation>
+        <source>Close the group</source>
+        <translation>समूह बंद करें</translation>
     </message>
     <message>
-        <source>Remove every device and leave?</source>
-        <translation>सभी डिवाइस हटाकर छोड़ें?</translation>
+        <source>Close the group?</source>
+        <translation>समूह बंद करें?</translation>
     </message>
     <message>
-        <source>This device is the group's main device, so leaving removes every other device first: %1. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.</source>
-        <translation>यह डिवाइस समूह का मुख्य डिवाइस है, इसलिए छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं: %1। जो डिवाइस चालू और जुड़े हुए हैं, उन्हें अभी पता चल जाता है और वे सिंक करना बंद कर देते हैं। बंद डिवाइस समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे। इसे पलटा नहीं जा सकता।</translation>
+        <source>Leave the group</source>
+        <translation>समूह छोड़ें</translation>
+    </message>
+    <message>
+        <source>Leave the group?</source>
+        <translation>समूह छोड़ें?</translation>
+    </message>
+    <message>
+        <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
+        <translation>समूह बंद है। जो डिवाइस बंद थे, उन्हें यह केवल इसी डिवाइस से पता चलता है: इसके छोड़ने के बाद उन्हें पता नहीं चलेगा। इस डिवाइस पर कुंजियाँ और समूह का डेटा मिटा दिया जाता है; सेटिंग्स बनी रहती हैं।</translation>
+    </message>
+    <message>
+        <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
+        <translation>यह समूह का मुख्य डिवाइस है, इसलिए समूह सभी डिवाइसों के लिए खत्म हो जाता है: %1। चालू डिवाइस इसे अभी मिटाते हैं, बंद डिवाइस तब, जब वे फिर इस डिवाइस से जुड़ेंगे। इसे पलटा नहीं जा सकता। जब तक आप समूह नहीं छोड़ते, यह डिवाइस बंद समूह में रहता है।</translation>
     </message>
 </context>
 <context>
@@ -1229,14 +1268,6 @@
     <message>
         <source>Last received from %1</source>
         <translation>आख़िरी बार मिला, %1 से</translation>
-    </message>
-    <message>
-        <source>Leave the group</source>
-        <translation>समूह छोड़ें</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>समूह छोड़ा जा रहा है</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1785,18 +1816,6 @@
         <translation>भाषा</translation>
     </message>
     <message>
-        <source>Leave the group</source>
-        <translation>समूह छोड़ें</translation>
-    </message>
-    <message>
-        <source>Leaving the group</source>
-        <translation>समूह छोड़ा जा रहा है</translation>
-    </message>
-    <message>
-        <source>Leaving the group and deleting the main device's key</source>
-        <translation>समूह छोड़ रहा है और मुख्य डिवाइस की कुंजी मिटा रहा है</translation>
-    </message>
-    <message>
         <source>Made</source>
         <translation>बनाई गई</translation>
     </message>
@@ -1914,6 +1933,10 @@
     <message>
         <source>Days since this device last met its group: %1.</source>
         <translation>इस डिवाइस को अपने समूह से मिले इतने दिन हुए: %1।</translation>
+    </message>
+    <message>
+        <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
+        <translation>जो डिवाइस बंद थे, उन्हें यह इसी डिवाइस से पता चलता है। जब वे सभी एक बार चालू हो जाएँ, तो यहाँ समूह छोड़ें।</translation>
     </message>
     <message>
         <source>Everything syncs.</source>
@@ -2172,13 +2195,6 @@
     <message>
         <source>this phone</source>
         <translation>यह फ़ोन</translation>
-    </message>
-</context>
-<context>
-    <name>tools.cbb.aurora</name>
-    <message>
-        <source>Leaving the group…</source>
-        <translation>समूह छोड़ा जा रहा है…</translation>
     </message>
 </context>
 </TS>

@@ -84,7 +84,11 @@
     <string name="channel_events">समूह की घटनाएँ</string>
     <string name="channel_sync">आपके कंप्यूटरों के साथ सिंक हो रहा है</string>
     <string name="close">बंद करें</string>
+    <string name="close_group">समूह बंद करें</string>
+    <string name="close_group_question">समूह बंद करें?</string>
+    <string name="close_group_text">यह समूह का मुख्य डिवाइस है, इसलिए समूह सभी डिवाइसों के लिए खत्म हो जाता है: %1$s। चालू डिवाइस इसे अभी मिटाते हैं, बंद डिवाइस तब, जब वे फिर इस डिवाइस से जुड़ेंगे। इसे पलटा नहीं जा सकता। जब तक आप समूह नहीं छोड़ते, यह डिवाइस बंद समूह में रहता है।</string>
     <string name="close_tip">सुझाव बंद करें</string>
+    <string name="closing_now">समूह बंद किया जा रहा है…</string>
     <string name="collection_drag_here">डिवाइस यहाँ खींचें</string>
     <string name="collection_empty">डिवाइस यहाँ खींचें, या डिवाइस के मेनू में संग्रह में ले जाएँ से जोड़ें।</string>
     <string name="collection_into">संग्रह में ले जाएँ</string>
@@ -120,6 +124,7 @@
     <string name="error_device_not_connected">डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।</string>
     <string name="error_file_key">यह डिवाइस अपनी कुंजियाँ एक फ़ाइल में रखता है, इसलिए एडमिन नहीं हो सकता। यह फिर भी हब हो सकता है।</string>
     <string name="error_generic">कुछ गड़बड़ हो गई। दोबारा कोशिश करें।</string>
+    <string name="error_group_closed">समूह बंद है।</string>
     <string name="error_group_keys">यह डिवाइस अपनी कुंजियाँ फ़ाइल में रखता है, इसलिए यह समूह नहीं बना सकता।</string>
     <string name="error_group_refused">समूह अभी इसकी अनुमति नहीं देता।</string>
     <string name="error_hub_unreachable">समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।</string>
@@ -142,7 +147,7 @@
     <string name="error_nothing_to_leave">यह फ़ोन किसी समूह में नहीं है, इसलिए छोड़ने को कुछ नहीं है।</string>
     <string name="error_old_key">इस फ़ोन की समूह कुंजी ऐप के पुराने संस्करण ने बनाई थी। इस फ़ोन पर समूह छोड़ें और इसे फिर से सेट करें।</string>
     <string name="error_paste_refused">डिवाइस ने पेस्ट नहीं किया।</string>
-    <string name="error_root_leaves">यह डिवाइस समूह का मुख्य डिवाइस है, इसलिए छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं: %1$s।</string>
+    <string name="error_root_leaves">यह समूह का मुख्य डिवाइस है: समूह छोड़ने के बजाय उसे बंद करें।</string>
     <string name="error_rootless">यह कंप्यूटर बिना रूट के इंस्टॉल है, इसलिए इसका कोई भी प्रोग्राम इसकी कुंजियाँ पढ़ सकता है। यह कभी एडमिन नहीं बन सकता।</string>
     <string name="error_saved_newer">इस समूह को CBB के नए संस्करण ने सहेजा है। इस डिवाइस पर CBB अपडेट करें।</string>
     <string name="error_timed_out">पाँच मिनट में किसी फ़ोन ने कोड स्कैन नहीं किया। दोबारा कोशिश करें।</string>
@@ -178,6 +183,7 @@
     <string name="frozen">फ़्रीज़</string>
     <string name="frozen_done">फ़्रीज़ किया गया।</string>
     <string name="group">समूह</string>
+    <string name="group_closed_done">समूह बंद है। इस डिवाइस को तब तक चालू रखें जब तक बाकी सभी एक बार चालू न हो जाएँ, फिर समूह छोड़ें।</string>
     <string name="group_hub">समूह का हब</string>
     <string name="group_hub_in_use">समूह का हब, अभी उपयोग में</string>
     <string name="hidden_by_system">सिस्टम द्वारा छिपाया गया</string>
@@ -272,17 +278,13 @@
     <string name="layout_list">सूची</string>
     <string name="layout_orbit">कक्षा</string>
     <string name="layout_tiles">टाइलें</string>
+    <string name="leave_closed_text">समूह बंद है। जो डिवाइस बंद थे, उन्हें यह केवल इसी डिवाइस से पता चलता है: इसके छोड़ने के बाद उन्हें पता नहीं चलेगा। इस डिवाइस पर कुंजियाँ और समूह का डेटा मिटा दिया जाता है; सेटिंग्स बनी रहती हैं।</string>
     <string name="leave_footer">यहाँ इस फ़ोन की कुंजियाँ और समूह का डेटा मिटाता है; सेटिंग्स बनी रहती हैं।</string>
-    <string name="leave_footer_root">यह फ़ोन समूह का मुख्य डिवाइस है: छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं।</string>
+    <string name="leave_footer_root">यह समूह का मुख्य डिवाइस है: समूह बंद करने पर वह सभी डिवाइसों के लिए खत्म हो जाता है।</string>
     <string name="leave_group">समूह छोड़ें</string>
     <string name="leave_question">समूह छोड़ें?</string>
-    <string name="leave_remove_all">सब हटाएँ और छोड़ें</string>
-    <string name="leave_remove_all_question">सभी डिवाइस हटाकर छोड़ें?</string>
-    <string name="leave_remove_all_text">यह डिवाइस समूह का मुख्य डिवाइस है, इसलिए छोड़ने पर पहले बाकी सभी डिवाइस हट जाते हैं: %1$s। जो डिवाइस चालू और जुड़े हुए हैं, उन्हें अभी पता चल जाता है और वे सिंक करना बंद कर देते हैं। बंद डिवाइस समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे। इसे पलटा नहीं जा सकता।</string>
     <string name="leave_text">इस फ़ोन की कुंजियाँ और यहाँ का समूह डेटा मिटा दिया जाता है; सेटिंग्स बनी रहती हैं। फिर यह इस समूह या किसी दूसरे से फिर से जुड़ सकता है। जब तक कोई एडमिन इसे न हटाए, समूह इसे सूची में दिखाता रहता है।</string>
     <string name="leaving_now">समूह छोड़ा जा रहा है…</string>
-    <string name="left_removing_all">समूह छोड़ दिया। बाकी सभी डिवाइस हटा दिए गए।</string>
-    <string name="left_removing_missed">समूह छोड़ दिया। ये डिवाइस जुड़े हुए नहीं थे और समूह तब तक रखते हैं जब तक हर एक उसे छोड़ न दे: %1$s।</string>
     <string name="lost_phone_note">दूसरे फ़ोन को एडमिन बनाएँ: उस पर, समूह से जुड़ें टैप करें, फिर यहाँ + से उसका कोड स्कैन करें और उसे एडमिन बनाएँ।</string>
     <string name="lost_phone_title">फ़ोन खो गया?</string>
     <string name="mac_address">MAC पता</string>
@@ -379,7 +381,6 @@
     <string name="reason_change_root">इस फ़ोन को समूह का मुख्य डिवाइस बनाएँ</string>
     <string name="reason_freeze">किसी एडमिन कंप्यूटर को फ़्रीज़ करें</string>
     <string name="reason_key_level">बदलें कि समूह सत्यापन माँगता है या नहीं</string>
-    <string name="reason_leave_remove_all">सभी डिवाइस हटाकर समूह छोड़ें</string>
     <string name="reason_make_admin">किसी डिवाइस को एडमिन बनाएँ</string>
     <string name="reason_make_hub">किसी कंप्यूटर को हब बनाएँ</string>
     <string name="reason_mute">किसी डिवाइस को म्यूट करें</string>
@@ -564,6 +565,7 @@
     <string name="why_devices_muted_t">म्यूट: %1$s।</string>
     <string name="why_devices_offline_t">ऑफ़लाइन: %1$s।</string>
     <string name="why_devices_sync_off_t">इन पर सिंक बंद है: %1$s।</string>
+    <string name="why_group_closed_d">जो डिवाइस बंद थे, उन्हें यह इसी डिवाइस से पता चलता है। जब वे सभी एक बार चालू हो जाएँ, तो यहाँ समूह छोड़ें।</string>
     <string name="why_group_closed_t">समूह बंद कर दिया गया।</string>
     <string name="why_host_silent_d">उसे चालू करें और इस नेटवर्क से जोड़ें।</string>
     <string name="why_host_silent_t">समूह का मुख्य डिवाइस %1$s जवाब नहीं दे रहा।</string>

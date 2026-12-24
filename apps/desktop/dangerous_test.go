@@ -160,6 +160,35 @@ var dangerousScreens = []dangerousScreen{
 		tearDown: closeConfirm,
 	},
 	{
+		id: "close-group", title: "Closing the group for every device",
+		setUp: func(w *window, _ string) {
+			w.wait(`$all("#devices .tile").length === 14`)
+			w.eval(`$click("#settings")`, nil)
+			w.wait(`$q("#settings-dialog").open && !$q("#leave-box").hidden`)
+			w.eval(`$click("#settings-leave")`, nil)
+			w.wait(`$q("#confirm").open`)
+		},
+		tearDown: closeConfirm,
+	},
+	{
+		id: "leave-closed", title: "Leaving the closed group: those that were off learn it from nobody else",
+		setUp: func(w *window, lang string) {
+			w.svc.mu.Lock()
+			w.svc.status.Why = []control.WhyReason{{Code: "group_closed", Level: "stop"}}
+			w.svc.mu.Unlock()
+			w.openStill(lang)
+			w.wait(`$all("#alerts .buttons button").length === 1`)
+			w.eval(`$click("#alerts .buttons button")`, nil)
+			w.wait(`$q("#confirm").open`)
+		},
+		tearDown: func(w *window) {
+			closeConfirm(w)
+			w.svc.mu.Lock()
+			w.svc.status.Why = nil
+			w.svc.mu.Unlock()
+		},
+	},
+	{
 		id: "admin", title: "Making a computer an admin, whose key is a file",
 		setUp: func(w *window, _ string) {
 			w.wait(`$all("#devices .tile").length === 14`)
@@ -382,6 +411,8 @@ func section(b *strings.Builder, id, title string, shots []dangerousShot) {
 var phoneScreens = []struct{ id, title string }{
 	{"invite-fingerprint", "An invitation used: admit the device only if its fingerprint is the same"},
 	{"remove", "Removing a device"},
+	{"close-group", "Closing the group for every device"},
+	{"leave-closed", "Leaving the closed group: those that were off learn it from nobody else"},
 	{"recovery-choice", "Where to save the recovery key"},
 	{"recovery-sheet", "The recovery sheet, shown once"},
 	{"recovery-kept", "Closing the recovery sheet: did you keep it?"},

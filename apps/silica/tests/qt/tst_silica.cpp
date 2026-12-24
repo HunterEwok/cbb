@@ -369,6 +369,7 @@ private slots:
             {QStringLiteral("group/keys"), QStringLiteral("This device keeps its keys in a file, so it cannot make a group.")},
             {QStringLiteral("process/unknown"), QStringLiteral("This was not finished. Start it again.")},
             {QStringLiteral("group/already"), QStringLiteral("This device is already in a group.")},
+            {QStringLiteral("group/closed"), QStringLiteral("The group is closed.")},
             {QStringLiteral("group/unfinished"), QStringLiteral("The change is not saved yet. CBB will finish it by itself.")},
             {QStringLiteral("group/none"), QStringLiteral("This device is in no group.")},
             {QStringLiteral("away/consent"), QStringLiteral("Allow sync over the internet first.")},
@@ -523,9 +524,9 @@ private slots:
     }
 
     // The main device's leave: refused while the group has other devices,
-    // which the engine names in the failure's code and details; with
-    // remove_all it removes them and says which it removed.
-    void rootLeaves()
+    // which the engine names in the failure's code and details; with close it
+    // closes the group, stays in it, and leaves then as any device.
+    void rootCloses()
     {
         QScopedPointer<Engine> root(fake(QStringLiteral("root")));
         QVERIFY(root);
@@ -535,14 +536,17 @@ private slots:
         QVERIFY(!root->call(leave, refused, &failure));
         QCOMPARE(failure.code, QStringLiteral("group/root_leaves"));
         QVERIFY2(!failure.engineDetails.isEmpty(), qPrintable(failure.details));
-        const int others = failure.engineDetails.split(QLatin1Char('\n')).size();
 
         failure = Failure();
-        leave.op.group_leave.remove_all = true;
+        leave.op.group_leave.close = true;
         Api::Response left(cbb_api_v1_Response_fields);
         QVERIFY2(root->call(leave, left, &failure), qPrintable(failure.details));
         QCOMPARE(int(left->which_result), int(cbb_api_v1_Response_group_leave_tag));
-        QCOMPARE(int(left->result.group_leave.removed_count), others);
+        QVERIFY(left->result.group_leave.closed);
+        leave.op.group_leave.close = false;
+        Api::Response gone(cbb_api_v1_Response_fields);
+        QVERIFY2(root->call(leave, gone, &failure), qPrintable(failure.details));
+        QVERIFY(!gone->result.group_leave.closed);
     }
 
     // One call off the GUI thread, also with the admin key handed to the

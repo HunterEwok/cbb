@@ -3,10 +3,11 @@
 import CBBKit
 import SwiftUI
 
-/// What Home shows above the devices about the group itself: a
+/// What Home shows above the devices about the group itself: that it is closed, a
 /// change of root, and the member's notices.
 struct AlertsCard: View {
     var body: some View {
+        ClosedCard()
         RootChangedCard()
         NoticesCard()
     }

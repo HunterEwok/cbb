@@ -181,13 +181,13 @@ export function levelOf(name: string): cbb.api.v1.KeyLevel {
   return cbb.api.v1.KeyLevel.KEY_HARDWARE;
 }
 
-// What a leave did: why it failed, the other devices the main device's
-// leave removes first (when it was refused for them), and the devices it
-// removed that were not connected.
+// What a leave did: why it failed, the other devices for which the group
+// ends (when it was refused for them), and whether the group is closed and
+// the phone still in it.
 export class Left {
   failure: Failure | undefined = undefined;
   others: string[] = [];
-  missed: string[] = [];
+  closed: boolean = false;
 }
 
 @ObservedV2
@@ -454,27 +454,35 @@ export class Member {
     this.readAway(undefined);
   }
 
+  // The group is closed and this phone still in it, so that the devices that
+  // were off learn it.
+  groupClosed(): boolean {
+    return this.running && this.why.some((r: Why) => r.code === 'group_closed');
+  }
+
   // Takes this phone out of its group (D-83): the engine stops and deletes
-  // the group's files. The main device leaves alone, or with removingAll by
-  // removing every other device first, a watch too, signed with the group's
-  // key; the engine refuses it otherwise and names the others (others).
-  // missed: the devices removed that were not connected.
-  async leave(removingAll: boolean): Promise<Left> {
+  // the group's files. The main device of a group with other devices does not
+  // leave it: closing ends the group for all of them, and the phone stays in
+  // the closed group so that those that were off learn it, until it leaves.
+  // Without closing the engine refuses and names the others.
+  async leave(closing: boolean): Promise<Left> {
     const out = new Left();
     if (!this.running) {
       return out;
     }
-    const r = await this.req({ groupLeave: { removeAll: removingAll } }, 'group: leave');
+    const r = await this.req({ groupLeave: { close: closing } }, 'group: leave');
     if (r.failure !== undefined) {
-      if (r.failure.code === 'group/root_leaves' && !removingAll) {
+      if (r.failure.code === 'group/root_leaves' && !closing) {
         out.others = r.failure.engineDetails.split('\n').filter((n: string) => n.length > 0);
       }
       out.failure = r.failure;
       return out;
     }
-    const left = r.ok?.groupLeave;
-    const reached = left?.reached ?? [];
-    out.missed = (left?.removed ?? []).filter((n: string) => !reached.includes(n));
+    out.closed = r.ok?.groupLeave?.closed === true;
+    if (out.closed) {
+      await this.refresh();
+      return out;
+    }
     await this.stop();
     return out;
   }

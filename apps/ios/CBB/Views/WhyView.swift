@@ -129,7 +129,13 @@ struct WhyList: View {
     /// What to do, nil when there is nothing to do.
     static func action(_ r: WhyReason) -> Text? {
         switch r.code {
-        case "not_in_group", "removed", "group_closed": Text("Start a group or join one.")
+        case "not_in_group", "removed": Text("Start a group or join one.")
+        case "group_closed":
+            #if os(watchOS)
+            nil
+            #else
+            Text("Devices that were off learn it from this device. When they have all been on, leave the group here.")
+            #endif
         case "stopped": Text("The group's owner decides on its alerts.")
         case "sync_off": Text("Turn sync on.")
         case "away_off": Text("Turn on the Internet switch.")

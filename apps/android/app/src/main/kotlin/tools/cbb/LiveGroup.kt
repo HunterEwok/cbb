@@ -140,7 +140,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** The group's key level does not let the device's keys be an admin or the root; the root sets another level first. */
     class BelowKeyLevel : Exception("the group's key level does not let these keys in")
 
-    /** The main device's leave without removingAll while the group has [others]. */
+    /** The main device's leave without closing while the group has [others]. */
     class RootLeaves(val others: List<String>, cause: Throwable? = null) : Exception("group/root_leaves", cause)
 
     class Failure(val kind: Kind, cause: Throwable? = null) : Exception(kind.name, cause) {
@@ -1128,22 +1128,24 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * Takes this phone out of its group (D-83, docs/design.md, "Leaving the
      * group"): the engine stops and deletes the group's files, and the
      * phone deletes its keys, its member key among them; the sync mode and the other settings stay. The phone joins
-     * again as a new device. The main device leaves alone, or with
-     * [removingAll] by removing every other device first, a watch too,
-     * signed with its root key after the fingerprint; the engine refuses it
-     * otherwise and names the others ([RootLeaves]). Gives the devices
-     * removed that were not connected: they keep the group until each one
-     * leaves it. The group keeps listing a phone that was no main device
-     * until an admin removes it.
+     * again as a new device. The main device of a group with other devices
+     * does not leave it: [closing], after the fingerprint, ends the group for
+     * all of them, and the phone stays in the closed group so that those that
+     * were off learn it, until it leaves. Without [closing] the engine refuses
+     * and names the others ([RootLeaves]). Gives whether the group is closed
+     * and the phone still in it. The group keeps listing a phone that was no
+     * main device until an admin removes it.
      */
-    suspend fun leave(removingAll: Boolean = false): List<String> {
+    suspend fun leave(closing: Boolean = false): Boolean {
         if (!hasGroup) throw Failure(Failure.Kind.NO_GROUP)
-        var missed = emptyList<String>()
-        val l = GroupLeave(remove_all = removingAll)
+        val l = GroupLeave(close = closing)
         try {
-            if (removingAll) {
-                val left = asking(R.string.reason_leave_remove_all) { call(Request(group_leave = l)).group_leave }
-                missed = left?.removed.orEmpty().filter { it !in left?.reached.orEmpty() }
+            if (closing) {
+                val done = asking(R.string.close_group) { call(Request(group_leave = l)).group_leave }
+                if (done?.closed == true) {
+                    Log.i(TAG, "the group is closed; this phone stays in it to tell the others")
+                    return true
+                }
             } else {
                 withContext(Dispatchers.IO) { call(Request(group_leave = l)) }
             }
@@ -1155,7 +1157,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         Log.i(TAG, "this phone left its group: its keys and the group's files are deleted")
         // A new member key for the next group: the engine opens again on it.
         open()
-        return missed
+        return false
     }
 
     /** Gives a device another name (docs/protocol.md, section 10): its record again, signed with this phone's root or admin key. */

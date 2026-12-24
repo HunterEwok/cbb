@@ -99,6 +99,34 @@ class DangerousScreensTest(private val lang: String) {
         shoot("remove")
     }
 
+    /** The main device's button, and its question before it closes the group or, once that is [closed], leaves it. */
+    private fun leaving(closed: Boolean) {
+        val model = AppModel(context)
+        model.showcase(
+            listOf(
+                LiveGroup.Device("me", "Pixel", online = true, role = "phone", os = "android", isSelf = true, admin = true, isRoot = true),
+                LiveGroup.Device("mac", "MacBook", online = true, role = "computer", os = "macos"),
+                LiveGroup.Device("laptop", "Anna's laptop", online = false, role = "computer", os = "windows"),
+            ),
+        )
+        model.groupClosed = closed
+        show { LeaveButton(model) }
+        compose.onNodeWithText(context.getString(if (closed) R.string.leave_group else R.string.close_group)).performClick()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun closeGroup() {
+        leaving(closed = false)
+        shoot("close-group")
+    }
+
+    @Test
+    fun leaveClosedGroup() {
+        leaving(closed = true)
+        shoot("leave-closed")
+    }
+
     @Test
     fun invitation() {
         show { InviteAsk("Anna's laptop", "Windows", "3F9A 1C2E 88B0 D45E 7A19") {} }

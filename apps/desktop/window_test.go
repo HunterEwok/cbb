@@ -688,6 +688,29 @@ func (w *window) admin(t *testing.T) {
 	if r := ran(); len(r) != 0 {
 		t.Errorf("a cancelled move ran %q", r)
 	}
+
+	// The main device closes the group for the devices it names (LV2); in the
+	// closed group an alert says so, and leaving says what it means (LV3).
+	w.eval(`$click("#settings"); true`, nil)
+	w.wait(`$q("#settings-dialog").open && $q("#settings-leave").textContent === "Close the group" && $q("#leave-title").textContent === "Close the group"`)
+	w.eval(`$click("#settings-leave")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Close the group?" && $q("#confirm-text").textContent.includes("ends for every device: MacBook")`)
+	w.eval(`$clickText("#confirm menu button", "Close the group")`, nil)
+	waitRan("closing the group", [][]string{{"leave", "-close", "-yes"}})
+	w.svc.mu.Lock()
+	w.svc.status.Why = []control.WhyReason{{Code: "group_closed", Level: "stop"}}
+	w.svc.mu.Unlock()
+	defer func() {
+		w.svc.mu.Lock()
+		w.svc.status.Why = nil
+		w.svc.mu.Unlock()
+	}()
+	w.open("en")
+	w.wait(`$q("#alerts .alert")?.textContent.includes("The group was closed.") && $q("#settings-leave").textContent !== "Close the group"`)
+	w.eval(`$clickText("#alerts .buttons button", "Leave the group")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.startsWith("The group is closed.")`)
+	w.eval(`$clickText("#confirm menu button", "Leave")`, nil)
+	waitRan("leaving the closed group", [][]string{{"leave", "-yes"}})
 }
 
 // newGroup: a new group shows its recovery key once, and stays when the

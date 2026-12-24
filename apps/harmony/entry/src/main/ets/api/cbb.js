@@ -11608,8 +11608,7 @@ if (properties[keys[i]] != null && keys[i] !== "__proto__")
 this[keys[i]] = properties[keys[i]];
 }
 
-GroupLeave.prototype.waitMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
-GroupLeave.prototype.removeAll = false;
+GroupLeave.prototype.close = false;
 
 GroupLeave.create = function create(properties) {
 return new GroupLeave(properties);
@@ -11622,10 +11621,8 @@ if (q === undefined)
 q = 0;
 if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
-if (message.waitMs != null && Object.hasOwnProperty.call(message, "waitMs"))
-writer.uint32(8).uint64(message.waitMs);
-if (message.removeAll != null && Object.hasOwnProperty.call(message, "removeAll"))
-writer.uint32(16).bool(message.removeAll);
+if (message.close != null && Object.hasOwnProperty.call(message, "close"))
+writer.uint32(24).bool(message.close);
 return writer;
 };
 
@@ -11652,12 +11649,8 @@ let tag = reader.uint32();
 if (tag === error)
 break;
 switch (tag >>> 3) {
-case 1: {
-message.waitMs = reader.uint64();
-break;
-}
-case 2: {
-message.removeAll = reader.bool();
+case 3: {
+message.close = reader.bool();
 break;
 }
 default:
@@ -11686,16 +11679,13 @@ return GroupLeave;
 v1.GroupLeaveResult = (function() {
 
 function GroupLeaveResult(properties) {
-this.removed = [];
-this.reached = [];
 if (properties)
 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
 if (properties[keys[i]] != null && keys[i] !== "__proto__")
 this[keys[i]] = properties[keys[i]];
 }
 
-GroupLeaveResult.prototype.removed = $util.emptyArray;
-GroupLeaveResult.prototype.reached = $util.emptyArray;
+GroupLeaveResult.prototype.closed = false;
 
 GroupLeaveResult.create = function create(properties) {
 return new GroupLeaveResult(properties);
@@ -11708,12 +11698,8 @@ if (q === undefined)
 q = 0;
 if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
-if (message.removed != null && message.removed.length)
-for (let i = 0; i < message.removed.length; ++i)
-writer.uint32(10).string(message.removed[i]);
-if (message.reached != null && message.reached.length)
-for (let i = 0; i < message.reached.length; ++i)
-writer.uint32(18).string(message.reached[i]);
+if (message.closed != null && Object.hasOwnProperty.call(message, "closed"))
+writer.uint32(24).bool(message.closed);
 return writer;
 };
 
@@ -11740,16 +11726,8 @@ let tag = reader.uint32();
 if (tag === error)
 break;
 switch (tag >>> 3) {
-case 1: {
-if (!(message.removed && message.removed.length))
-message.removed = [];
-message.removed.push(reader.string());
-break;
-}
-case 2: {
-if (!(message.reached && message.reached.length))
-message.reached = [];
-message.reached.push(reader.string());
+case 3: {
+message.closed = reader.bool();
 break;
 }
 default:
