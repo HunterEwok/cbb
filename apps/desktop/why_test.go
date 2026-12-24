@@ -158,13 +158,13 @@ func (w *window) invite(t *testing.T) {
 	answers := make(chan string, 1)
 	asked := make(chan struct{}, 1)
 	old := adminRun
-	// Opening the add dialog opens a pairing window too.
+	// Opening the add dialog begins to add a device too.
 	inv := inviteRun(t, answers, asked)
 	adminRun = func(args []string, input string, details bool) error {
 		if args[0] == "invite" {
 			return inv(args, input, details)
 		}
-		return fakeDangerousRun(args, input, details)
+		return w.fakeDangerousRun(args, input, details)
 	}
 	defer func() { adminRun = old }()
 	w.open("en")

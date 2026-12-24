@@ -43,10 +43,16 @@ final class MacModel: ObservableObject {
     }
     @Published private(set) var waitingFor: [String: Waiting] = [:]
     @Published private(set) var busy = false
-    /// Whether a pairing window is open (AddDeviceSheet), and its digits
-    /// and QR code once the service opened it.
-    @Published private(set) var pairing = false
-    @Published private(set) var window: PairingWindow?
+    /// How far a device that joins is, on the sheets that add one and join a
+    /// group, and the line that says what went wrong.
+    @Published private(set) var joining = Joining()
+    @Published private(set) var joiningWhy: String?
+    /// What follows it, while one of the sheets shows.
+    private(set) var joiningRun: JoiningRun?
+    /// The Join a group sheet, and the code it begins with: a link the
+    /// system opened in the app.
+    @Published var joiningShown = false
+    var joiningCode = ""
     /// The window asks before Internet turns on (D-82); the menu bar's
     /// item sets it and opens the window.
     @Published var askingAway = false
@@ -81,9 +87,6 @@ final class MacModel: ObservableObject {
     /// this Mac's key fingerprint once the service shows it.
     @Published private(set) var joiningByInvite = false
     @Published private(set) var joinFingerprint: String?
-    /// This Mac's own code while the join sheet shows it (D-154), for a
-    /// phone of the group to scan; nil until the service made it.
-    @Published private(set) var ownCode: String?
     /// The recovery sheet of a group made here (NewGroupSheet), until the
     /// user kept it.
     @Published private(set) var newSheet: NewSheet?
@@ -93,7 +96,7 @@ final class MacModel: ObservableObject {
     /// The processes open now, by what they are: closing a sheet closes its
     /// process.
     private var processes: [Flow: String] = [:]
-    private enum Flow { case window, invite, join, ownCode, newGroup }
+    private enum Flow { case invite, join, newGroup }
 
     private let defaults: UserDefaults
     private let engine = ServiceEngine()
@@ -735,110 +738,40 @@ final class MacModel: ObservableObject {
         await send(c, done: String(localized: "Unmuted: its copies reach the group again."))
     }
 
-    /// A pairing window as the sheet shows it: its six digits, which a new
-    /// computer types, its QR code's text, which a new phone scans, when it
-    /// closes, and the last device that failed.
-    struct PairingWindow: Equatable {
-        var code: String
-        var qr: String
-        var ends: Date
-        var refused: String?
-
-        /// The six digits as "123 456"; nil when the service gave no such
-        /// code.
-        var digits: String? {
-            guard code.count == 6, code.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
-            return String(code.prefix(3)) + " " + String(code.suffix(3))
+    /// Adds a device to the group of this Mac, its main device, or joins one,
+    /// as `kind` says, while the sheet shows; the service asks for the
+    /// person's yes once. True once the device is in the group.
+    @discardableResult func join(_ kind: Cbb_Api_V1_ProcessOpen.OneOf_Kind) async -> Bool {
+        // The sheet before this one still closes its process.
+        while joiningRun != nil {
+            if Task.isCancelled { return false }
+            try? await Task.sleep(for: .milliseconds(50))
         }
+        message = nil
+        let run = JoiningRun(ask: { [engine] in try await engine.call($0) }, changed: { [weak self] in self?.show($0) })
+        joiningRun = run
+        defer { joiningRun = nil }
+        show(Joining())
+        guard await run.run(kind), case let .done(name) = joining.step else { return false }
+        if case .addDevice = kind {
+            message = String(localized: "\(name) joined the group.")
+        } else {
+            message = String(localized: "Joined the group.")
+        }
+        await refresh()
+        return true
     }
 
-    /// Opens a pairing window for a new device on the root or an admin
-    /// (D-119). The device that joins is a plain member; the root makes it
-    /// an admin later (D-148). Returns when the window closes: a device
-    /// joined, it ran out, or the sheet closed it (closeWindow).
-    @discardableResult func openWindow(joiner: String = "") async -> Bool {
-        guard !pairing else { return false }
-        var joined = false
-        pairing = true
-        defer {
-            processes[.window] = nil
-            window = nil
-            pairing = false
-        }
-        await act { [self] in
-            var o = Cbb_Api_V1_ProcessOpen()
-            // A joining device's scanned code (D-154): the window takes that
-            // device alone and shows nothing.
-            var a = Cbb_Api_V1_ProcessOpen.AddDevice()
-            a.joiner = joiner
-            o.kind = .addDevice(a)
-            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
-            processes[.window] = opened.process
-            let end = try await follow(opened.process, first: opened.state) { [weak self] st in
-                switch st {
-                case let .showCode(c):
-                    let w = PairingWindow(code: c.digits, qr: c.qr, ends: Self.date(ms: Int64(clamping: c.expiresMs)) ?? Date(), refused: self?.window?.refused)
-                    if self?.window != w { self?.window = w }
-                case let .failed(f) where f.retry:
-                    self?.window?.refused = f.error.message
-                default:
-                    break
-                }
-            }
-            if case .closed = end { return "" }
-            joined = true
-            return String(localized: "It joined the group.")
-        }
-        return joined
+    private func show(_ j: Joining) {
+        joining = j
+        // describe writes each one to the log.
+        joiningWhy = if let why = j.why, !(why is ServiceEngine.Cancelled) { Self.describe(why) } else { nil }
     }
 
-    /// Closes the pairing window.
-    func closeWindow() {
-        guard let p = processes[.window] else { return }
-        Task { await close(p) }
-    }
-
-    /// Shows this Mac's own code in the join sheet (D-154): a phone of the
-    /// group scans it and opens a window for this Mac alone, which the
-    /// service finds and dials. Returns when the Mac joined, the code ran
-    /// out, or stopOwnCode gave it up; the sheet's digits are the other way.
-    func showOwnCode() async {
-        guard processes[.ownCode] == nil, !inGroup else { return }
-        var j = Cbb_Api_V1_ProcessOpen.Join()
-        j.code = .ownCode(.init())
-        var o = Cbb_Api_V1_ProcessOpen()
-        o.kind = .join(j)
-        defer {
-            processes[.ownCode] = nil
-            ownCode = nil
-        }
-        do {
-            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
-            processes[.ownCode] = opened.process
-            let end = try await follow(opened.process, first: opened.state) { [weak self] st in
-                if case let .showCode(c) = st, !c.qr.isEmpty, self?.ownCode != c.qr { self?.ownCode = c.qr }
-            }
-            if case .done = end {
-                message = String(localized: "Joined the group.")
-                await refresh()
-            }
-        } catch is ServiceEngine.Cancelled {
-            // The person closed the system's prompt: the digits still work.
-        } catch {
-            // Given up for digits, or out of time: the sheet says nothing
-            // unless the sheet is still waiting on it.
-            if processes[.ownCode] != nil {
-                Self.log.error("own code: \(Self.describe(error), privacy: .public)")
-            }
-        }
-    }
-
-    /// A cbb:// link the system opened in the app: a pairing window's link
-    /// joins by it, as when pasted in the join sheet, on a Mac in no group;
-    /// the window opens to show how it goes.
-    func open(_ url: URL) async {
-        let text = url.absoluteString
-        guard text.lowercased().hasPrefix("cbb://pair?") else {
+    /// A cbb:// link the system opened in the app: the code of a group's
+    /// main device joins by it, as when it is scanned, on a Mac in no group.
+    func open(_ url: URL) {
+        guard case let .pair(code)? = Joining.code(url.absoluteString) else {
             Self.log.notice("a link this app does not open: \(url.scheme ?? "", privacy: .public)")
             return
         }
@@ -847,38 +780,11 @@ final class MacModel: ObservableObject {
             message = String(localized: "This device is in a group already. Leave it first to join another.")
             return
         }
-        await joinGroup(text)
-    }
-
-    /// Gives up showing this Mac's own code.
-    func stopOwnCode() async {
-        guard let p = processes[.ownCode] else { return }
-        processes[.ownCode] = nil
-        await close(p)
-    }
-
-    /// Joins a group by the six digits of a pairing window open on one of
-    /// its devices (D-119), or by the window's link (cbb://pair?…) pasted
-    /// in their place. Showing this Mac's own code stops first.
-    func joinGroup(_ text: String) async {
-        let link = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let isLink = link.lowercased().hasPrefix("cbb://pair?")
-        let digits = Self.shownCode(text)
-        guard isLink || digits != nil else {
-            message = String(localized: "Type the six digits the pairing window shows.")
-            return
-        }
-        await stopOwnCode()
-        await act { [self] in
-            var j = Cbb_Api_V1_ProcessOpen.Join()
-            if isLink { j.code = .qr(link) } else if let digits { j.code = .digits(digits) }
-            var o = Cbb_Api_V1_ProcessOpen()
-            o.kind = .join(j)
-            let opened = try await engine.ask(.processOpen(o), "process.open") { if case let .processOpen(r) = $0 { r } else { nil } }
-            processes[.join] = opened.process
-            defer { processes[.join] = nil }
-            _ = try await follow(opened.process, first: opened.state) { _ in }
-            return String(localized: "Joined the group.")
+        if joiningShown, let joiningRun {
+            joiningRun.go(Joining.join(code))
+        } else {
+            joiningCode = code
+            joiningShown = true
         }
     }
 
@@ -1039,14 +945,6 @@ final class MacModel: ObservableObject {
     func cancelInvite() {
         guard let p = processes[.invite] else { return }
         Task { await close(p) }
-    }
-
-    /// The six digits a pairing window shows, as typed: spaces and dashes
-    /// between them are fine; nil when text is not such a code.
-    nonisolated static func shownCode(_ text: String) -> String? {
-        let kept = text.filter { $0 != " " && $0 != "-" }
-        guard kept.count == 6, kept.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
-        return kept
     }
 
     // MARK: Processes
@@ -1221,6 +1119,7 @@ final class MacModel: ObservableObject {
     nonisolated static func ownText(_ f: ApiFailure) -> String {
         if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
         if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
+        if let text = joiningText(f.code) { return text }
         if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
         if f.code == "group/refused" { return String(localized: "The group does not allow this now.") }
         // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
@@ -1242,6 +1141,30 @@ final class MacModel: ObservableObject {
         case .unavailable: return String(localized: "This device cannot do this yet.")
         case .bug: return String(localized: "The service answered something unexpected.")
         default: return String(localized: "The service could not do it. Try again.")
+        }
+    }
+
+    /// What a device that joins shows for the error `code`.
+    nonisolated static func joiningText(_ code: String) -> String? {
+        switch code {
+        case "join/not_code": String(localized: "This is not a code of CBB.")
+        case "join/newer": String(localized: "This code is of a newer version of CBB. Update CBB on this device.")
+        case "join/digits": String(localized: "These are not the digits of a new device. Type all that it shows.")
+        case "join/own_code": String(localized: "This is the code of a new device. Scan it with a device that is in the group.")
+        case "join/group_code": String(localized: "This is the code of a group. Scan it with the new device.")
+        case "join/digits_wrong": String(localized: "Other digits were typed on the main device. Show new digits here.")
+        case "join/digits_late": String(localized: "These digits are over. Show new digits here.")
+        case "join/digits_tried": String(localized: "Wrong digits were typed too often. Show new digits here.")
+        case "join/wrong_digits": String(localized: "These are not the digits of the new device. Show new digits on it, and type them here.")
+        case "join/refused": String(localized: "The person at the main device did not let this device in.")
+        case "join/lost": String(localized: "The main device is out of reach. Add this device once more.")
+        case "join/late": String(localized: "No device joined in time. Add the device again.")
+        case "join/tried": String(localized: "The code was wrong too often. Add the device again.")
+        case "join/not_saved": String(localized: "This device could not save the request of the new one. Check its disk, then add the device again.")
+        case "join/unfinished": String(localized: "The device is in the group, but it did not get all it needs. Remove it, and add it again.")
+        case "join/no_network": String(localized: "This device is on no local network where others reach it. Connect it to the network of the other device.")
+        case "process/closed": String(localized: "Another program began to add a device, or to join a group.")
+        default: nil
         }
     }
 

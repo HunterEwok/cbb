@@ -55,13 +55,10 @@ type Desk struct {
 	notes    notifier
 	notified map[string]bool
 
-	// windowPath is the file of the pairing window open now (admit.go),
-	// "" when none; windowCancelled whether the window closed it;
-	// windowSeen the one whose end windowEndsMs is.
-	windowPath      string
-	windowCancelled bool
-	windowSeen      string
-	windowEndsMs    int64
+	// pairing is the code of the joining under way (pairing.go), "" when
+	// none; pairingAdds whether it adds a device, not this computer.
+	pairing     string
+	pairingAdds bool
 
 	// invitePath and answersPath are the files of the invitation open now
 	// (invite.go), "" when none; inviteCancelled whether the window
@@ -78,11 +75,6 @@ type Desk struct {
 	// "" when none; joinCancelled whether the window gave it up.
 	joinPath      string
 	joinCancelled bool
-	// ownPath is the file of a join by this computer's own code under way
-	// (join.go, D-154), "" when none; ownCancelled whether the window gave
-	// it up.
-	ownPath      string
-	ownCancelled bool
 	// newGroup is the code of the group being made (newgroup.go), "" when
 	// none.
 	newGroup string
@@ -627,6 +619,10 @@ func (d *Desk) showDetails() bool {
 func (d *Desk) describe(err error) string {
 	text, detail := d.summary(err)
 	log.Printf("%s: %s", text, detail)
+	return d.withDetail(text, detail)
+}
+
+func (d *Desk) withDetail(text, detail string) string {
 	if d.showDetails() && detail != "" && detail != text {
 		return text + "\n\n" + detail
 	}
@@ -662,6 +658,38 @@ func (d *Desk) engineText(details string) string {
 		return d.T("The change is not saved yet. CBB will finish it by itself.")
 	case "group/none":
 		return d.T("This device is in no group.")
+	case "join/not_code":
+		return d.T("This is not a code of CBB.")
+	case "join/newer":
+		return d.T("This code is of a newer version of CBB. Update CBB on this device.")
+	case "join/digits":
+		return d.T("These are not the digits of a new device. Type all that it shows.")
+	case "join/own_code":
+		return d.T("This is the code of a new device. Scan it with a device that is in the group.")
+	case "join/group_code":
+		return d.T("This is the code of a group. Scan it with the new device.")
+	case "join/digits_wrong":
+		return d.T("Other digits were typed on the main device. Show new digits here.")
+	case "join/digits_late":
+		return d.T("These digits are over. Show new digits here.")
+	case "join/digits_tried":
+		return d.T("Wrong digits were typed too often. Show new digits here.")
+	case "join/wrong_digits":
+		return d.T("These are not the digits of the new device. Show new digits on it, and type them here.")
+	case "join/refused":
+		return d.T("The person at the main device did not let this device in.")
+	case "join/lost":
+		return d.T("The main device is out of reach. Add this device once more.")
+	case "join/late":
+		return d.T("No device joined in time. Add the device again.")
+	case "join/tried":
+		return d.T("The code was wrong too often. Add the device again.")
+	case "join/not_saved":
+		return d.T("This device could not save the request of the new one. Check its disk, then add the device again.")
+	case "join/unfinished":
+		return d.T("The device is in the group, but it did not get all it needs. Remove it, and add it again.")
+	case "join/no_network":
+		return d.T("This device is on no local network where others reach it. Connect it to the network of the other device.")
 	case "away/consent":
 		return d.T("Allow sync over the internet first.")
 	}

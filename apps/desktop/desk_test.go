@@ -132,7 +132,7 @@ func TestTranslations(t *testing.T) {
 		"desk.go":             regexp.MustCompile(`d\.T\("([^"]+)"\)|false, "([^"]+)"\)|true, "([^"]+)"\)`),
 		"join.go":             regexp.MustCompile(`d\.T\("([^"]+)"\)`),
 		"invite.go":           regexp.MustCompile(`d\.T\("([^"]+)"\)`),
-		"admit.go":            regexp.MustCompile(`"([A-Z][^"]+\.)"`),
+		"pairing.go":          regexp.MustCompile(`"([A-Z][^"]+\.)"`),
 		"admin_linux.go":      regexp.MustCompile(`deniedText = "([^"]+)"|msg: "([^"]+)"`),
 		"admin_windows.go":    regexp.MustCompile(`deniedText = "([^"]+)"|msg: "([^"]+)"`),
 	} {

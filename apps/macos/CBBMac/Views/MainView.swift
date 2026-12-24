@@ -65,7 +65,6 @@ struct MainView: View {
         return model.this?.id
     }
     @State private var recovering = false
-    @State private var joining = false
     @State private var joiningByInvite = false
     @StateObject private var arrange = ArrangeState()
     @State private var query = ""
@@ -85,7 +84,7 @@ struct MainView: View {
                 } else if model.status == nil {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if !model.inGroup {
-                    StartView(recovering: $recovering, joining: $joining, joiningByInvite: $joiningByInvite)
+                    StartView(recovering: $recovering, joining: $model.joiningShown, joiningByInvite: $joiningByInvite)
                 } else {
                     header
                     UpdateCard()
@@ -175,10 +174,10 @@ struct MainView: View {
             // The UI tests keep the Dock icon (-WindowAtLaunch YES).
             if !UserDefaults.standard.bool(forKey: "WindowAtLaunch") { NSApp.setActivationPolicy(.accessory) }
         }
-        .sheet(isPresented: $model.addingShown) { AddDeviceSheet().modifier(Themed()) }
+        .sheet(isPresented: $model.addingShown) { JoiningSheet(adds: true).modifier(Themed()) }
         .sheet(isPresented: Binding(get: { model.inviting }, set: { if !$0 { model.cancelInvite() } })) { InviteSheet().modifier(Themed()) }
         .sheet(isPresented: $recovering) { RecoverySheet().modifier(Themed()) }
-        .sheet(isPresented: $joining) { JoinSheet().modifier(Themed()) }
+        .sheet(isPresented: $model.joiningShown) { JoiningSheet(adds: false).modifier(Themed()) }
         .sheet(isPresented: $joiningByInvite) { JoinInviteSheet().modifier(Themed()) }
         .sheet(isPresented: $model.settingsShown) { SettingsView(maxHeight: windowHeight).environmentObject(model).modifier(Themed()) }
         // The recovery sheet goes only with the user's word that it is kept.

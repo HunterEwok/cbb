@@ -1229,6 +1229,7 @@ function whyTitle(r) {
     case "removed": return t("This device was removed from the group.");
     case "group_closed": return t("The group was closed.");
     case "stopped": return t("The group's records stop the exchange.");
+    case "behind": return t("This device was away for too long.");
     case "sync_off": return r.until_ms ? t("Sync is off on this device until %s.", date) : t("Sync is off on this device.");
     case "away_off": return t("No device of the group is on this network.");
     case "new_network": return t("The group's other computers cannot find this one on this network.");
@@ -1257,6 +1258,7 @@ function whyAction(r) {
     case "removed": return t("Start a group or join one.");
     case "group_closed": return t("Devices that were off learn it from this device. When they have all been on, leave the group here.");
     case "stopped": return t("The group's owner decides on its alerts.");
+    case "behind": return t("Leave the group here, and add this device again.");
     case "sync_off": return t("Turn sync on.");
     case "away_off": return t("Turn on Internet.");
     case "new_network": return t("If you trust this network, mark it as trusted.");
@@ -1292,69 +1294,116 @@ function renderWhy() {
     : row(why[0], true) + (why.length > 1 ? `<h3>${esc(t("Also"))}</h3>` + why.slice(1).map((r) => row(r, false)).join("") : "");
 }
 
-// The add dialog: on the root or an admin it opens a pairing window
-// (cbb pair -app as the administrator, admit.go) and shows its six digits,
-// which a new computer types, and its QR code, which a new phone scans
-// (D-119). Closing the dialog closes the window. The device joins as a
-// plain member (D-148).
-let windowSeq = 0, windowRun = null;
-
+// The dialog of a device that joins: on the main device the one that adds a
+// device (id add), in no group the one that joins (id join). Both follow the
+// same process (pairing.go): this computer shows its code, or goes by the one
+// of the other device that the person typed.
 function openAdd() {
   const me = state.devices.find((x) => x.self);
-  $("admit-box").hidden = !me?.admin;
-  $("admit-none").hidden = !!me?.admin;
-  $("invite").hidden = !me?.admin;
-  const dlg = $("add-dialog");
-  // A close event comes as a task of its own: one that arrives after the
-  // dialog opened again belongs to the window before and must not end this one.
-  dlg.onclose = () => {
-    if (!dlg.open) closeWindow();
+  $("add-none").hidden = !!me?.root;
+  return pairing("add", !!me?.root);
+}
+
+async function joinGroup() {
+  if (await joinNotice()) await pairing("join", true);
+}
+
+// A process given up a moment ago is still ending: the next one waits.
+let pairingTail = Promise.resolve();
+async function pairing(id, may) {
+  await pairingTail;
+  const dlg = $(id + "-dialog"), typed = $(id + "-typed");
+  // What the person did waits here for the answer to the last call.
+  let act = null, wake = () => {};
+  let p = { state: "begin" };
+  const does = (did, text = "") => { act = { did, text, version: p.version }; wake(); };
+  typed.value = "";
+  typed.placeholder = typed.title;
+  typed.oninput = () => showPairing(id, p);
+  // The first button of the form is Cancel, which Enter would press.
+  typed.onkeydown = (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    $(id + "-ok").click();
   };
+  $(id + "-digits-new").onclick = () => does("digits");
+  $(id + "-again").onclick = () => does(p.state ? "typed" : "again");
+  dlg.querySelector("form").onsubmit = (e) => {
+    if (e.submitter?.value !== "ok") return;
+    e.preventDefault();
+    if (p.state === "confirm") return does("yes");
+    does("typed", typed.value.trim());
+    typed.value = "";
+  };
+  dlg.onclose = () => { if (!dlg.open) wake(); };
+  showPairing(id, may ? p : { state: "none" });
   dlg.showModal();
-  if (me?.admin) openWindow();
-}
-
-async function closeWindow() {
-  windowSeq++;
-  if (!windowRun) return;
-  await call("CloseWindow").catch((e) => console.error("CloseWindow", e));
-  await windowRun;
-}
-
-async function openWindow() {
-  await closeWindow();
-  const id = ++windowSeq;
-  $("admit-wait").hidden = false;
-  $("admit-window").hidden = true;
-  $("admit-refused").hidden = true;
-  let running = true;
-  const ended = call("OpenWindow").catch((e) => console.error("OpenWindow", e)).finally(() => { running = false; });
-  windowRun = ended;
-  const dlg = $("add-dialog");
-  while (running && dlg.open && id === windowSeq) {
-    let w;
-    try {
-      w = await call("WindowState");
-    } catch (e) {
-      console.error("WindowState", e);
+  if (!may) return;
+  const ends = (async () => {
+    p = await call("BeginPairing");
+    while (dlg.open && p.state !== "done") {
+      showPairing(id, p);
+      if (!act && !p.state) {
+        await new Promise((r) => { wake = r; });
+      } else if (!act) {
+        p = await call("AskPairing", "next", "", p.version);
+      } else {
+        const { did, text, version } = act;
+        act = null;
+        // A yes is to the question the person saw.
+        if (did === "yes" && version !== p.version) continue;
+        p = await call("AskPairing", did === "again" ? "typed" : did, text, p.version ?? 0);
+        // The service forgets one that nobody asked about for a while.
+        if (did === "again" && !p.state) p = await call("BeginPairing");
+      }
     }
-    if (w?.code && id === windowSeq) {
-      $("admit-wait").hidden = true;
-      $("admit-window").hidden = false;
-      $("admit-qr").hidden = !w.image;
-      if (w.image) $("admit-qr").src = w.image;
-      $("admit-digits").textContent = w.code;
-      const min = Math.max(0, Math.ceil((w.ends - Date.now()) / 60000));
-      $("admit-ends").textContent = t("The code is valid for %d more min.", min);
-      $("admit-refused").hidden = !w.refused;
-      $("admit-refused").textContent = w.refused ? t("A device did not pair: %s", w.refused) : "";
-    }
-    await new Promise((r) => setTimeout(r, w?.code ? 1000 : 300));
-  }
-  await ended;
-  if (windowRun === ended) windowRun = null;
-  if (id === windowSeq && dlg.open) dlg.close("done");
+    if (dlg.open) dlg.close("done");
+    else if (p.state === "confirm") await call("AskPairing", "no", "", p.version);
+    await call("EndPairing");
+  })().catch((e) => {
+    console.error("pairing", e);
+    if (dlg.open) dlg.close();
+  });
+  pairingTail = ends;
+  await ends;
   await refresh();
+}
+
+// showPairing shows where the process p stands in the dialog id.
+function showPairing(id, p) {
+  const at = (part) => $(`${id}-${part}`);
+  const adds = id === "add";
+  const says = {
+    begin: t("Allow cbb to run as the administrator; the code shows next."),
+    connecting: p.name ? t("Waiting for %s…", p.name) : t("Looking for the device…"),
+    asked: t("Confirm on the main device."),
+    confirm: t("Add %s?", p.name),
+  }[p.state];
+  at("say").hidden = !says;
+  at("say").textContent = says ?? "";
+  at("say").className = p.state === "confirm" ? "" : "dim";
+  at("code").hidden = p.state !== "show";
+  if (p.state === "show") {
+    if (at("qr").src !== p.image) at("qr").src = p.image;
+    at("text").textContent = p.text;
+    at("digits").textContent = p.digits ?? "";
+    at("digits").hidden = adds || !p.digits || !!p.error;
+    const min = Math.max(0, Math.ceil((p.ends - Date.now()) / 60000));
+    at("ends").textContent = p.ends ? t("The code is valid for %d more min.", min) : "";
+  }
+  at("error").hidden = !p.error;
+  if (at("error").textContent !== (p.error ?? "")) at("error").textContent = p.error ?? "";
+  at("digits-new").hidden = adds || p.state !== "show" || !p.error;
+  const over = p.state === "" || p.state === "failed";
+  at("again").hidden = !over;
+  at("again").textContent = p.state === "" ? t("Try again") : t("Show QR Code");
+  at("tries").hidden = at("again").hidden && at("digits-new").hidden;
+  const types = p.state === "show" || p.state === "failed";
+  at("type").hidden = !types;
+  at("ok").hidden = !(types && (adds || at("typed").value.trim())) && p.state !== "confirm";
+  at("ok").textContent = p.state === "confirm" || adds ? t("Add") : t("Join");
+  at("ok").disabled = types && !at("typed").value.trim();
+  if (adds) $("invite").hidden = p.state !== "show" || !state.devices.some((x) => x.self && x.admin);
 }
 
 // A remote invitation for a device far away (docs/protocol.md, section
@@ -1506,66 +1555,6 @@ async function newGroup() {
 }
 
 $("new-group-print").addEventListener("click", () => window.print());
-
-// Joining a group (D-154): this computer shows its own code, which a
-// phone of the group scans with Add a device (JoinOwnCode, cbb pair -app
-// as the administrator, join.go); or the six digits or the link of a
-// pairing window open on another computer, which cbb pair -code takes
-// (JoinGroup) once the code is given up.
-let joinTail = Promise.resolve();
-async function joinGroup() {
-  // A join given up a moment ago is still ending: this one waits for it.
-  await joinTail;
-  if (!(await joinNotice())) return;
-  const dlg = $("join-dialog");
-  const field = $("join-digits");
-  field.value = "";
-  field.placeholder = t("Six digits or the window's link");
-  $("join-wait").hidden = false;
-  $("join-code").hidden = true;
-  const sync = () => {
-    const v = field.value.trim();
-    $("join-ok").disabled = !(/^\d{3}\s?\d{3}$/.test(v) || v.startsWith("cbb://pair?"));
-  };
-  field.oninput = sync;
-  sync();
-  let running = true;
-  const ended = act("JoinOwnCode").finally(() => {
-    running = false;
-    if (dlg.open) dlg.close("done");
-  });
-  joinTail = ended;
-  // Closed by the person: the code is given up at once, before the
-  // digits, if any, go to cbb pair -code.
-  let shut;
-  const shutting = new Promise((r) => { shut = r; });
-  dlg.onclose = () => {
-    if (dlg.open) return;
-    shut();
-    if (running) call("CancelOwnCode").catch((e) => console.error("CancelOwnCode", e));
-  };
-  dlg.returnValue = "";
-  dlg.showModal();
-  while (running && dlg.open) {
-    let o;
-    try {
-      o = await call("OwnCodeState");
-    } catch (e) {
-      console.error("OwnCodeState", e);
-    }
-    if (o?.image) {
-      $("join-wait").hidden = true;
-      $("join-code").hidden = false;
-      $("join-qr").src = o.image;
-      $("join-text").textContent = o.text;
-    }
-    await Promise.race([ended, shutting, new Promise((r) => setTimeout(r, 500))]);
-  }
-  const typed = dlg.returnValue === "ok" ? field.value.trim() : "";
-  field.value = "";
-  await ended;
-  if (typed) await act("JoinGroup", typed);
-}
 
 // Joining a group far away with an invitation (join.go): its text, which
 // cbb pair -invite takes as the administrator, then this computer's key

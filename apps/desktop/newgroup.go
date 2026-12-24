@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"os"
 	"strings"
 
 	"rsc.io/qr"
@@ -40,30 +39,17 @@ func (d *Desk) CreateGroup() NewGroup {
 	var made NewGroup
 	details := d.showDetails()
 	d.act(func() (string, error) {
-		f, err := os.CreateTemp("", "cbb-new-*")
+		code, err := appCode([]string{"new", "-app"}, details)
 		if err != nil {
 			return "", err
 		}
-		path := f.Name()
-		f.Close()
-		defer os.Remove(path)
-		if err := adminRun([]string{"new", "-app", path}, "", details); err != nil {
-			return "", err
-		}
-		code, err := os.ReadFile(path)
+		made, err = d.recoveryKey(code)
 		if err != nil {
-			return "", err
-		}
-		if len(code) == 0 {
-			return "", errors.New("cbb new wrote no code")
-		}
-		made, err = d.recoveryKey(string(code))
-		if err != nil {
-			_, _, _ = d.answerRecovery(string(code), control.RecoveryClose)
+			_, _, _ = d.answerRecovery(code, control.RecoveryClose)
 			return "", err
 		}
 		d.mu.Lock()
-		d.newGroup = string(code)
+		d.newGroup = code
 		d.mu.Unlock()
 		return "", nil
 	})
