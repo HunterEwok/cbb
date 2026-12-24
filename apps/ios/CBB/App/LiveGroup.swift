@@ -97,15 +97,16 @@ final class LiveGroup: GroupController {
     /// The key that the keys of the group owner are sealed to, on the main
     /// device (docs/bus-owner.md, "On a phone").
     nonisolated static let caLabel = "tools.cbb.group-root"
-    /// The admin key of a phone that joined another phone's group.
-    nonisolated static let adminLabel = "tools.cbb.admin"
+    /// The key of an admin, which earlier versions made: nothing uses it, and
+    /// the app deletes it (removeAdminKey).
+    private nonisolated static let adminLabel = "tools.cbb.admin"
     /// How long one Face ID check covers the uses of the group's key by the
     /// actions that follow it: 30 seconds, as on every device (docs/design.md,
     /// "Confirming admin actions").
     static let authorizedFor: TimeInterval = 30
     static let memberLabel = Shared.memberLabel
-    /// Whether the root and admin keys live in the Secure Enclave behind
-    /// Face ID. The simulator reports a Secure Enclave but cannot make a key
+    /// Whether the phone's keys live in the Secure Enclave, the main
+    /// device's behind Face ID. The simulator reports a Secure Enclave but cannot make a key
     /// that needs user presence, so there they are keychain keys.
     nonisolated static var secureEnclave: Bool {
         #if targetEnvironment(simulator)
@@ -119,59 +120,35 @@ final class LiveGroup: GroupController {
     /// it, cleared when the watch forgets it or the key goes.
     nonisolated static func watchKeepsKey(_ label: String) -> String { "watchKeepsPassword.\(label)" }
 
-    /// Makes the admin key under label: in the Secure Enclave,
-    /// where there is one, with a new application password that the phone
-    /// keeps behind Face ID and its watch may keep a copy of (D-145).
-    @discardableResult
-    nonisolated static func makeGroupKey(label: String) throws -> SecKey {
-        UserDefaults.standard.removeObject(forKey: watchKeepsKey(label))
-        guard secureEnclave else { return try KeychainIdentity.makeKey(label: label) }
-        let password = try KeyPassword.random()
-        try KeyPassword.save(password, label: label)
-        do {
-            return try KeychainIdentity.makeKey(label: label, secureEnclave: true, password: password)
-        } catch {
-            KeyPassword.remove(label: label)
-            throw error
-        }
-    }
-
     /// The password the person's watch sent with an action it confirmed on
     /// the wrist, while the phone runs that action (WatchLink.near): it
     /// opens the phone's key in place of Face ID (D-145).
     @TaskLocal static var watchPassword: Data?
-    /// The context that holds the watch's password for its last action.
-    private var watchContext: AnyObject?
 
-    /// Whether the watch near this phone may act with its rights: it holds
-    /// a root or an admin key whose password the watch keeps.
+    /// Whether the watch near this phone may act with its rights: the watch
+    /// keeps the password of the main device's key.
     var watchActsNear: Bool {
-        guard isAdmin, let label = groupKeyLabel else { return false }
-        return UserDefaults.standard.bool(forKey: Self.watchKeepsKey(label)) && KeyPassword.exists(label: label)
+        keyHasPassword && UserDefaults.standard.bool(forKey: Self.watchKeepsKey(Self.caLabel))
     }
 
-    /// Whether the key this phone holds by its role has a password, so that
-    /// its watch can keep one: the main device's has none (makeOwnerKey).
-    var keyHasPassword: Bool {
-        guard isAdmin, let label = groupKeyLabel else { return false }
-        return KeyPassword.exists(label: label)
-    }
+    /// Whether the main device's key has a password, so that its watch can
+    /// keep one: it has none yet (makeOwnerKey).
+    var keyHasPassword: Bool { isRoot && KeyPassword.exists(label: Self.caLabel) }
 
-    /// The password of the key this phone holds by its role, after Face ID,
-    /// for its watch to keep (D-145); the phone notes that the watch keeps
+    /// The password of the main device's key, after Face ID, for its watch
+    /// to keep (D-145); the phone notes that the watch keeps
     /// it once it answers (watchKept).
     func passwordForWatch() async throws -> Data {
-        guard isAdmin, let label = groupKeyLabel else { throw Failure.notAdmin }
+        guard isRoot else { throw Failure.notRoot }
         let context = try await authorized(reason: String(localized: "Let your Apple Watch approve this iPhone's actions", bundle: .app))
-        guard let p = try KeyPassword.load(label: label, context: context) else { throw Failure.notAdmin }
+        guard let p = try KeyPassword.load(label: Self.caLabel, context: context) else { throw Failure.notRoot }
         return p
     }
 
-    /// Notes whether the watch keeps the password of the key this phone
-    /// holds by its role.
+    /// Notes whether the watch keeps the password of the main device's key.
     func watchKept(_ keeps: Bool) {
-        guard let label = groupKeyLabel else { return }
-        UserDefaults.standard.set(keeps, forKey: Self.watchKeepsKey(label))
+        guard isRoot else { return }
+        UserDefaults.standard.set(keeps, forKey: Self.watchKeepsKey(Self.caLabel))
     }
 
     func near(_ devices: [String]) {
@@ -369,15 +346,19 @@ final class LiveGroup: GroupController {
         let files = FileManager.default
         guard files.fileExists(atPath: file.path) || files.fileExists(atPath: memberDir.appendingPathComponent("group.cbor").path)
         else { return }
-        deleteKeys()
+        deleteKeys([Self.caLabel, Self.memberLabel])
         deleteBesideEngine()
         try? files.removeItem(at: file)
         syncLog.notice("the group of CBB 0.6 is erased")
     }
 
-    /// Deletes every key the phone made for its group.
-    private func deleteKeys() {
-        for label in [Self.caLabel, Self.adminLabel, Self.memberLabel] {
+    /// Deletes the key of an admin that this phone may keep from an earlier
+    /// version.
+    private func removeAdminKey() { deleteKeys([Self.adminLabel]) }
+
+    /// Deletes the keys under labels, with what the phone keeps for them.
+    private func deleteKeys(_ labels: [String]) {
+        for label in labels {
             KeychainIdentity.removeKey(label: label)
             KeychainIdentity.removePublicKeys(label: label)
             KeychainIdentity.removeCertificates(label: label)
@@ -399,6 +380,7 @@ final class LiveGroup: GroupController {
     /// starts finding the computers.
     private func open() {
         eraseOldGroup()
+        removeAdminKey()
         do {
             _ = try memberSigner()
             try FileManager.default.createDirectory(at: memberDir, withIntermediateDirectories: true)
@@ -477,22 +459,20 @@ final class LiveGroup: GroupController {
     private func forget() {
         engine?.close()
         engine = nil
-        deleteKeys()
+        deleteKeys([Self.caLabel, Self.memberLabel])
         deleteBesideEngine()
         authorization.end()
         (inGroup, snapshot, list, me, standing, notices, creating) = (false, nil, [], nil, nil, [], nil)
     }
 
     /// The engine runs a group now, made or joined or kept from before: the
-    /// phone reads the group, hands the engine the group's key it holds,
-    /// says whether the app is on the screen, and sends what Share left.
+    /// phone reads the group, says whether the app is on the screen, and sends what Share left.
     private func joined() {
         if !inGroup { inGroup = true }
         over = nil
         Task {
             await tellAbilities()
             await refresh()
-            await handGroupKey()
             if background { _ = try? await call(.hostPause(.init())) } else if foreground { _ = try? await call(.hostResume(.init())) }
             await sendShared()
         }
@@ -519,77 +499,6 @@ final class LiveGroup: GroupController {
         }
     }
 
-    /// The label of the group's key this phone holds by its role: the root
-    /// key on the root, the admin key on an admin and on a member, which
-    /// offers it to the root so that the root can make it an admin (D-141).
-    private var groupKeyLabel: String? {
-        switch snapshot?.role {
-        case .root: Self.caLabel
-        case .admin, .member: Self.adminLabel
-        default: nil
-        }
-    }
-
-    /// The public point of the group's key this phone holds by its role,
-    /// empty for none.
-    private func handedKey() -> Data {
-        guard let label = groupKeyLabel, let k = try? KeychainIdentity.loadKey(label: label), let s = try? SecKeySigner(k) else { return Data() }
-        return Self.point(s.publicKeyDER)
-    }
-
-    /// Hands the engine the group's key this phone holds by its role; an
-    /// admin or a member without its admin key yet makes it, behind Face
-    /// ID. The engine offers a member's key to the root (D-141): a key the
-    /// root took back gives way to a new one, and the offer's proof, signed
-    /// once a key, waits for Face ID while the app is in front.
-    private func handGroupKey(renewed: Bool = false) async {
-        if groupKeyLabel == Self.adminLabel, (try? KeychainIdentity.loadKey(label: Self.adminLabel)) == nil {
-            do { try Self.makeGroupKey(label: Self.adminLabel) } catch {
-                keysLog.error("making the admin key: \(String(reflecting: error), privacy: .public)")
-            }
-        }
-        var k = Cbb_Api_V1_HostGroupKey()
-        (k.key, k.offer) = (handedKey(), snapshot?.role == .member)
-        do {
-            try await call(.hostGroupKey(k))
-            offerWaits = false
-        } catch let f as Engine.Failure where f.code == "admin/taken_back" && !renewed {
-            keysLog.notice("the group's root took the admin key back: making a new one")
-            KeychainIdentity.removeKey(label: Self.adminLabel)
-            KeychainIdentity.removePublicKeys(label: Self.adminLabel)
-            KeyPassword.remove(label: Self.adminLabel)
-            await handGroupKey(renewed: true)
-        } catch let f as Engine.Failure where f.code == "admin/locked" {
-            offerWaits = true
-            await offerAdminKey()
-        } catch {
-            keysLog.error("handing the engine the group's key: \(String(reflecting: error), privacy: .public)")
-        }
-    }
-
-    /// Whether this phone's admin key waits for Face ID to sign its offer
-    /// to the root.
-    private var offerWaits = false
-    /// Whether this run of the app asked Face ID for the offer already: a
-    /// person who cancels it is asked again only on the next start.
-    private var offerAsked = false
-
-    /// Signs the admin key's offer to the root behind Face ID, once a run
-    /// of the app and only while it is in front.
-    private func offerAdminKey() async {
-        guard offerWaits, !offerAsked, foreground, !background, groupKeyLabel == Self.adminLabel else { return }
-        offerAsked = true
-        do {
-            let s = try await signer(label: Self.adminLabel, reason: String(localized: "Allow this phone to be made an admin", bundle: .app))
-            var k = Cbb_Api_V1_HostGroupKey()
-            (k.key, k.offer) = (Self.point(s.publicKeyDER), true)
-            try await call(.hostGroupKey(k))
-            offerWaits = false
-        } catch {
-            keysLog.error("offering the admin key to the root: \(String(reflecting: error), privacy: .public)")
-        }
-    }
-
     /// What the engine's events change on the main actor.
     private func onEvent(_ e: ApiEvent) {
         switch e.event {
@@ -606,7 +515,6 @@ final class LiveGroup: GroupController {
             // turns it off.
             syncLog.notice("the group's root changed (step \(r.rootGeneration, privacy: .public))")
             rootChanged = AppModel.RootChange(from: name(of: r.from), to: name(of: r.to), seq: r.rootGeneration)
-            Task { await handGroupKey() }
         case let .engineBug(b)?:
             // The member broke; the engine starts it again by itself.
             syncLog.error("the engine broke: \(b.code, privacy: .public): \(b.details, privacy: .public)")
@@ -655,7 +563,6 @@ final class LiveGroup: GroupController {
     /// them last.
     var devices: [AppModel.Computer] {
         guard inGroup else { return [] }
-        let root = isRoot
         return list.map { d in
             let id = d.id.hex
             let me = d.self_p
@@ -666,9 +573,6 @@ final class LiveGroup: GroupController {
             c.isSelf = me
             c.admin = d.admin
             c.isRoot = d.root
-            c.offersAdmin = d.offersAdmin
-            // A watch makes a new admin key when the root asks (D-144).
-            c.canMakeAdmin = root && !me && !d.admin && (d.offersAdmin || d.kind == .watch)
             c.may = Set(d.actions)
             c.hub = d.relay
             c.keysInFile = d.key == .keyFiles
@@ -710,7 +614,6 @@ final class LiveGroup: GroupController {
     /// older than the state held.
     private func apply(_ s: Cbb_Api_V1_AppState) -> Bool {
         if let old = state, old.epoch == s.epoch, old.revision >= s.revision { return false }
-        let role = snapshot?.role
         state = s
         // A state from before this group came may still arrive in it.
         if inGroup, !s.hasGroup, let why = whyOver() {
@@ -723,7 +626,6 @@ final class LiveGroup: GroupController {
         if let id = s.devices.first(where: \.self_p)?.id, !id.isEmpty { me = id.hex }
         if s.hasStanding { standingChanged(s.standing) }
         notices = s.notices
-        if snapshot?.role != role { Task { await handGroupKey() } }
         return true
     }
 
@@ -798,22 +700,22 @@ final class LiveGroup: GroupController {
         return try KeychainIdentity.makeKey(label: label, secureEnclave: secureEnclave)
     }
 
-    /// Unlocks the group's key this phone holds by its role, for an action
-    /// the user asked for, until host.lock. In the Secure Enclave the key
-    /// serves only after Face ID, Touch ID or the passcode: asked once, and
-    /// good for the next 30 seconds. A phone that is no admin has no such key.
+    /// Lets the engine use the key of the keys of the group owner for an
+    /// action the user asked for, until host.lock. In the Secure Enclave the
+    /// key serves only after Face ID, Touch ID or the passcode: asked once,
+    /// and good for the next 30 seconds. An admin has no such key, since only
+    /// the main device changes the group: the check says that the person is
+    /// there.
     private func unlockGroupKey(reason: String) async throws -> UUID {
-        guard isAdmin, let label = groupKeyLabel else { throw Failure.notAdmin }
-        if label == Self.caLabel {
-            // With no key there is nothing for Face ID to open: the engine
-            // finds that out itself and says so (records/key_lost).
-            if Self.secureEnclave, try KeychainIdentity.loadKey(label: label) == nil { return host.unlock(owner: LAContext()) }
-            return try await unlockOwnerKey(reason: reason)
+        guard isAdmin else { throw Failure.notAdmin }
+        guard isRoot else {
+            _ = try await authorized(reason: reason)
+            return UUID()
         }
-        // An admin's key signs nothing for the engine: only the host changes
-        // the group. The check says that the person is there.
-        _ = try await signer(label: label, reason: reason)
-        return UUID()
+        // With no key there is nothing for Face ID to open: the engine
+        // finds that out itself and says so (records/key_lost).
+        if Self.secureEnclave, try KeychainIdentity.loadKey(label: Self.caLabel) == nil { return host.unlock(owner: LAContext()) }
+        return try await unlockOwnerKey(reason: reason)
     }
 
     /// Lets the engine use the key of the keys of the group owner after Face
@@ -821,6 +723,12 @@ final class LiveGroup: GroupController {
     /// the engine asks to seal (PhoneHost.ownerKey).
     private func unlockOwnerKey(reason: String) async throws -> UUID {
         guard Self.secureEnclave else { throw Self.keysInFile }
+        // For the watch the phone may be locked in a pocket: the password
+        // the watch sent opens the key, and nothing is asked here (D-145).
+        if let password = Self.watchPassword {
+            guard let opened = try KeychainIdentity.context(password: password) as? LAContext else { throw KeychainIdentity.Failure.noIdentity }
+            return host.unlock(owner: opened)
+        }
         return try await host.unlock(owner: authorized(reason: reason))
     }
 
@@ -828,35 +736,6 @@ final class LiveGroup: GroupController {
     /// takes none over; the engine refuses it by the same code.
     private static var keysInFile: Engine.Failure {
         Engine.Failure(code: "group/keys", kind: .refused, message: "This device keeps its keys in a file, so it cannot make a group.")
-    }
-
-    /// The signer of the admin key under label, after Face ID.
-    private func signer(label: String, reason: String) async throws -> SecKeySigner {
-        guard Self.secureEnclave else { return try SecKeySigner(key(label: label, secureEnclave: false)) }
-        if let password = Self.watchPassword {
-            // For the watch the phone may be locked in a pocket: the
-            // password the watch sent opens the key, and nothing is asked
-            // here (D-145). A key without that password refuses it.
-            let context = try KeychainIdentity.context(password: password)
-            // Kept until the next action of the watch, as the key signs
-            // through it for the whole action.
-            watchContext = context
-            guard let k = try KeychainIdentity.loadKey(label: label, context: context) else {
-                throw KeychainIdentity.Failure.noIdentity
-            }
-            return try SecKeySigner(k)
-        }
-        let context = try await authorized(reason: reason)
-        if try KeychainIdentity.loadKey(label: label) == nil {
-            try Self.makeGroupKey(label: label)
-        }
-        // A key made with a password opens by it, which Face ID opened; a
-        // key made before opens by Face ID itself.
-        if let password = try KeyPassword.load(label: label, context: context) {
-            guard context.setCredential(password, type: .applicationPassword) else { throw KeychainIdentity.Failure.noIdentity }
-        }
-        guard let k = try KeychainIdentity.loadKey(label: label, context: context) else { throw KeychainIdentity.Failure.noIdentity }
-        return try SecKeySigner(k)
     }
 
     /// A context the person passed by Face ID, Touch ID or the passcode,
@@ -1007,10 +886,9 @@ final class LiveGroup: GroupController {
         made(p)
     }
 
-    /// What a joining under way holds: the owner's key, open for the engine
-    /// once the person said yes, and whether the phone offered its admin key.
+    /// What a joining under way holds on the main device: the owner's key,
+    /// open for the engine once the person said yes.
     private var joiningToken: UUID?
-    private var joiningOffers = false
 
     /// One call of the process of a device that joins, on this phone or
     /// through it (JoiningRun). The yes to a device opens the group's key by
@@ -1021,10 +899,9 @@ final class LiveGroup: GroupController {
             if case .join? = o.kind {
                 guard !inGroup else { throw Engine.Failure(code: "group/already", kind: .refused, message: "this phone is in a group") }
                 o.join.name = Self.validName(UIDevice.current.name)
-                if !joiningOffers { joiningOffers = await offersAdminKey() }
             } else {
                 guard inGroup, isRoot else { throw Failure.notRoot }
-                // A yes is to one device: the next one asks the person anew.
+                // A yes is to one device: the key shuts before the next one.
                 lockJoining()
             }
             return try await call(.processOpen(o))
@@ -1046,13 +923,9 @@ final class LiveGroup: GroupController {
     /// The joining ended; with `joins` this phone is in the group now.
     func joiningEnded(joins: Bool) async throws {
         lockJoining()
-        if joins {
-            try modeBox.newDevice()
-            joined()
-        } else if joiningOffers {
-            _ = try? await call(.hostGroupKey(.init()))
-        }
-        joiningOffers = false
+        guard joins else { return }
+        try modeBox.newDevice()
+        joined()
     }
 
     /// The process p's next state after version, or the same after a second.
@@ -1069,34 +942,6 @@ final class LiveGroup: GroupController {
         Task.detached { _ = try? e.call(.processClose(c)) }
     }
 
-    /// Hands this phone's admin key, unlocked by Face ID, to the engine, so
-    /// that the phone offers it to the group as it joins and the root can make
-    /// it an admin (D-141). False for a person who declines: the phone joins
-    /// all the same.
-    private func offersAdminKey() async -> Bool {
-        do {
-            let s = try await signer(label: Self.adminLabel, reason: String(localized: "Allow this phone to be made an admin", bundle: .app))
-            var k = Cbb_Api_V1_HostGroupKey()
-            k.key = Self.point(s.publicKeyDER)
-            try await call(.hostGroupKey(k))
-            return true
-        } catch {
-            keysLog.notice("joining without an admin key: \(String(reflecting: error), privacy: .public)")
-            return false
-        }
-    }
-
-    /// Runs a join that offers the admin key while it lasts.
-    private func offeringAdminKey(_ join: () async throws -> Void) async throws {
-        let offered = await offersAdminKey()
-        do {
-            try await join()
-        } catch {
-            if offered { _ = try? await call(.hostGroupKey(.init())) }
-            throw error
-        }
-    }
-
     /// Joins a group from afar by a remote invitation's text
     /// (docs/protocol.md, section 12): this phone dials the group's hub
     /// and shows its fingerprint (shown) for the inviting admin to compare; once admitted, the group runs. A hub that
@@ -1105,10 +950,8 @@ final class LiveGroup: GroupController {
         guard !inGroup else { return }
         var open = Cbb_Api_V1_ProcessOpen()
         (open.join.invite, open.join.name, open.join.consent) = (text, Self.validName(UIDevice.current.name), true)
-        try await offeringAdminKey {
-            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-            try await follow(opened.process, opened.state, invite: true, shown)
-        }
+        let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+        try await follow(opened.process, opened.state, invite: true, shown)
     }
 
     /// Follows a joining process to its end: on done the group runs here.
@@ -1234,7 +1077,7 @@ final class LiveGroup: GroupController {
 
     // MARK: Admin actions
 
-    /// Sends a command to device, signed with this phone's root or admin key
+    /// Sends a command to device, confirmed by this phone's person
     /// after Face ID; one it refused or that did not reach it throws.
     private func command(_ reason: String, _ device: String, _ c: Cbb_Api_V1_CommandSend) async throws {
         var c = c
@@ -1254,8 +1097,8 @@ final class LiveGroup: GroupController {
         }
     }
 
-    /// An admin action of this phone: the engine writes the record, signed
-    /// with this phone's root or admin key after Face ID with reason.
+    /// An admin action of this phone: the engine writes the record, confirmed
+    /// by this phone's person with Face ID with reason.
     private func admin(_ reason: String, _ op: ApiRequest.OneOf_Op) async throws {
         guard inGroup else { throw Failure.unreachable }
         guard isAdmin else { throw Failure.notAdmin }
@@ -1263,8 +1106,8 @@ final class LiveGroup: GroupController {
         await refresh()
     }
 
-    /// Removes a device from the group: a removal signed with this phone's
-    /// root or admin key after Face ID, which the member sends to every
+    /// Removes a device from the group: a removal confirmed by this phone's
+    /// person with Face ID, which the member sends to every
     /// member; they refuse the device from then on. The root changes only
     /// by the recovery key (changeRoot).
     func remove(_ id: String) async throws {
@@ -1301,7 +1144,6 @@ final class LiveGroup: GroupController {
         } catch let f as Engine.Failure where f.code == "group/root_leaves" {
             throw Failure.rootLeaves(f.error.details.split(separator: "\n").map(String.init))
         }
-        _ = try? await call(.hostGroupKey(.init()))
         forget()
         try? FileManager.default.removeItem(at: memberDir)
         keysLog.notice("this phone left its group: its keys and the group's files are deleted")
@@ -1359,7 +1201,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Gives a device another name (docs/protocol.md, section 10): its record
-    /// again with that name, signed with this phone's root or admin key
+    /// again with that name, confirmed by this phone's person
     /// after Face ID.
     func rename(_ id: String, to name: String) async throws {
         var r = Cbb_Api_V1_DevicesDisplayName()
@@ -1368,8 +1210,8 @@ final class LiveGroup: GroupController {
     }
 
     /// Sets the sync mode of a device (docs/protocol.md, section 15): this
-    /// phone's own at once; another's by a command signed with this phone's
-    /// root or admin key after Face ID, sync off for own, on for any other.
+    /// phone's own at once; another's by a command confirmed by this phone's
+    /// person with Face ID, sync off for own, on for any other.
     func setMode(_ id: String, to mode: String) async throws {
         if id == me {
             try modeBox.set(mode)
@@ -1404,7 +1246,7 @@ final class LiveGroup: GroupController {
 
     /// Mutes a device for the whole group for forMS milliseconds, 0 for
     /// until it is unmuted, or with on false ends its mute: a command
-    /// signed with this phone's root or admin key after Face ID, passed on
+    /// confirmed by this phone's person with Face ID, passed on
     /// by a hub when this phone is not connected to it.
     func setMuted(_ id: String, _ on: Bool, forMS: Int64 = 0) async throws {
         guard isAdmin else { throw Failure.notAdmin }
@@ -1415,7 +1257,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Puts text where the focus of a computer is (design.md, "Remote
-    /// paste"): a paste command signed with this phone's root or admin key
+    /// paste"): a paste command confirmed by this phone's person
     /// after Face ID; the computer answers once the text is in, or why not.
     func paste(_ id: String, text: String, method: String, enter: Bool, secret: Bool) async throws {
         var c = Cbb_Api_V1_CommandSend()
@@ -1455,8 +1297,8 @@ final class LiveGroup: GroupController {
         try await command(String(localized: "Run a quick action", bundle: .app), id, c)
     }
 
-    /// Makes a phone or a computer an admin (docs/protocol.md, section 10): the root key, after Face ID, certifies the admin key the
-    /// device offers. A key in a file is never an admin's (Failure.fileKey;
+    /// Makes a phone or a computer an admin (docs/protocol.md, section 10): the root marks it in the group's
+    /// settings after Face ID. A device with its keys in a file is never an admin (Failure.fileKey;
     /// D-151), nor a rootless install's (Failure.rootless).
     func makeAdmin(_ id: String) async throws {
         guard isRoot else { throw Failure.notAdmin }
@@ -1494,7 +1336,7 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Change whether the group requires attestation", bundle: .app), .groupKeyLevel(l))
     }
 
-    /// Adds the group's watch with its key (docs/protocol.md, section 10; D-140, D-148): the root's or an admin's key, after Face
+    /// Adds the group's watch with its key (docs/protocol.md, section 10; D-140, D-148): the root's key, after Face
     /// ID, signs its device record with the role watch, a member until the
     /// root makes it an admin as any device.
     func addWatch(_ request: WatchState.KeyRequest) async throws -> WatchState.Admission {
@@ -1590,7 +1432,6 @@ final class LiveGroup: GroupController {
         if case let .failed(f)? = st.state { throw Engine.Failure(f.error) }
         cancelChangeRoot()
         await refresh()
-        await handGroupKey()
     }
 
     /// Ends a change of root the person left.
@@ -1756,7 +1597,6 @@ final class LiveGroup: GroupController {
             await tellAbilities()
             await refresh()
             await sendShared()
-            await offerAdminKey()
         }
     }
 
@@ -2231,10 +2071,6 @@ final class LiveGroup: GroupController {
     }
 
     // MARK: Names and keys
-
-    /// The public point of a P-256 key, the last 65 bytes of its
-    /// SubjectPublicKeyInfo, as the engine names keys.
-    nonisolated static func point(_ spki: Data) -> Data { spki.suffix(65) }
 
     /// A name that the records accept: 1 to 64 bytes without control
     /// characters, or "iPhone".

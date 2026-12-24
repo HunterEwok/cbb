@@ -35,7 +35,7 @@ public:
     explicit Invite(Member *member, QObject *parent = nullptr);
     ~Invite() override;
 
-    // idle, preparing (finding the admin key), opening (waiting for the
+    // idle, preparing, opening (waiting for the
     // hub), open, joining (the user is asked), done or failed.
     QString state() const { return m_state; }
     // The invitation's text, cbb://join#..., and its QR code's rows.
@@ -52,7 +52,7 @@ public:
     QString error() const { return m_error; }
 
     // Opens it for seconds; the hub's answer is waited for off the GUI
-    // thread, and the admin key is found first.
+    // thread.
     void open(int seconds);
     // The user's answer about the device that used it.
     Q_INVOKABLE void answer(bool yes);
@@ -70,7 +70,7 @@ public:
 
 signals:
     void changed();
-    // The admin key waits for its PIN; the app asks and opens again, or
+    // The key of the group owner waits for its PIN; the app asks and opens again, or
     // answers again (answer).
     void pinNeeded(bool answering);
 

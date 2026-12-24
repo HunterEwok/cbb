@@ -742,11 +742,9 @@ describe('the app on a scripted engine', () => {
     a.member.engine = real;
   });
 
-  it('a change of root that fails leaves the group\'s key as it was', async () => {
-    const keys = [];
+  it('a change of root that fails says why', async () => {
     let confirm = () => refused('change/x');
     const { a } = onScript({
-      hostGroupKey: (r) => { keys.push(r.key.length); return done(); },
       processOpen: () => ({ processOpen: { process: 'c1', state: { process: 'c1', needKey: {} } } }),
       processAnswer: (r) => (r.confirm ? confirm() : done()),
       processNext: () => ({ processState: { process: 'c1', preview: { rows: [{ device: { id: Buffer.from(MAC, 'hex') }, outcome: 'frozen' }], waiting: true } } }),
@@ -766,7 +764,6 @@ describe('the app on a scripted engine', () => {
     assert.strictEqual(await a.changeRoot({ text: 'x' }, [], false), false);
     assert.match(a.error, /^error_generic\n/);
     assert.match(a.error, /\nRoot failed\.$/);
-    assert.deepStrictEqual(keys, []);
   });
 
   it('a preview that does not come says why', async () => {

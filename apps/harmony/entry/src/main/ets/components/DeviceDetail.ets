@@ -4,7 +4,7 @@
 // A device's details (docs/apps.md, Devices), the page Device and, on a big
 // screen, the pane beside Home's devices: its sync, and for an
 // admin its changes and commands: paste on it, rename, mute, freeze and thaw, make an admin (the root,
-// for a phone or a computer that offers an admin key), make an admin computer a hub (never a phone), hand the group over (the root),
+// for a phone or a computer with its keys in hardware), make an admin computer a hub (never a phone), hand the group over (the root),
 // take the group over (an admin, from a lost root), remove. A removal by
 // the root is final, so the page asks first and says so.
 
@@ -171,10 +171,7 @@ export struct DeviceDetail {
                 })
               }
               if (this.acts(this.device() as DeviceInfo)) {
-                // The admin key is the one the device offered this phone
-                // when it paired, as the group view says (offers_admin).
-                if (app.isRoot() && (this.device() as DeviceInfo).admin !== true &&
-                  app.member.offersAdmin.indexOf(this.deviceId) >= 0) {
+                if (((this.device() as DeviceInfo).may ?? []).includes('make_admin')) {
                   this.action(t('device_make_admin'), false, () => {
                     const phone = (this.device() as DeviceInfo).role === 'phone';
                     this.confirm(t(phone ? 'device_make_admin_phone_confirm' : 'device_make_admin_confirm'), t('device_make_admin'), () => {

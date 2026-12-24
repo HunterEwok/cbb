@@ -179,28 +179,6 @@ public nonisolated struct Cbb_Api_V1_HostNewDeviceKeyResult: Sendable {
   public init() {}
 }
 
-/// host.group_key: the admin key of this device from now on: the device
-/// became an admin, or the app made a new key.
-public nonisolated struct Cbb_Api_V1_HostGroupKey: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  /// 65-byte uncompressed SEC1 point; empty for none.
-  public var key: Data = Data()
-
-  /// A phone's admin key, offered to the group's root while the phone may be
-  /// an admin and is none, so that the root can make it an admin (D-141).
-  /// The offer's proof is signed once a key: the key must sign then, else
-  /// the error admin/locked. A key the root took back answers
-  /// admin/taken_back, and the app makes a new one.
-  public var offer: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 /// host.sign_digest
 public nonisolated struct Cbb_Api_V1_HostSignDigest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -1586,41 +1564,6 @@ nonisolated extension Cbb_Api_V1_HostNewDeviceKeyResult: SwiftProtobuf.Message, 
   public static func ==(lhs: Cbb_Api_V1_HostNewDeviceKeyResult, rhs: Cbb_Api_V1_HostNewDeviceKeyResult) -> Bool {
     if lhs.pkcs8 != rhs.pkcs8 {return false}
     if lhs.`public` != rhs.`public` {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Cbb_Api_V1_HostGroupKey: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".HostGroupKey"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}offer\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.key) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.offer) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.key.isEmpty {
-      try visitor.visitSingularBytesField(value: self.key, fieldNumber: 1)
-    }
-    if self.offer != false {
-      try visitor.visitSingularBoolField(value: self.offer, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Cbb_Api_V1_HostGroupKey, rhs: Cbb_Api_V1_HostGroupKey) -> Bool {
-    if lhs.key != rhs.key {return false}
-    if lhs.offer != rhs.offer {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

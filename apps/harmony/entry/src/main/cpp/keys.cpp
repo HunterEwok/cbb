@@ -24,23 +24,13 @@ namespace keys {
 namespace {
 
 const char memberAlias[] = "cbb-member";
-const char adminAlias[] = "cbb-admin";
+const char adminAlias[] = "cbb-admin"; // of an earlier version
 const char folderAlias[] = "cbb-folder";
 const char ownerAlias[] = "cbb-owner";
-
-std::string aliasOf(Which which)
-{
-    return which == Which::Admin ? adminAlias : memberAlias;
-}
 
 OH_Huks_Blob blobOf(const std::string &alias)
 {
     return {uint32_t(alias.size()), reinterpret_cast<uint8_t *>(const_cast<char *>(alias.data()))};
-}
-
-std::string nameOf(Which which)
-{
-    return which == Which::Admin ? "admin key" : "member key";
 }
 
 std::string why(const char *what, const OH_Huks_Result &r)
@@ -111,11 +101,11 @@ void askUser(std::vector<OH_Huks_Param> *gen)
     gen->push_back(uintParam(OH_HUKS_TAG_AUTH_TIMEOUT, authTimeoutSeconds));
 }
 
-// Finds the key at alias, making it the first time; admin keys ask the
-// user before they sign. what names it in the log.
-bool ensureAt(const std::string &aliasName, bool admin, const std::string &what, Key *key, Failure *failure)
+} // namespace
+
+bool ensure(Key *key, Failure *failure)
 {
-    OH_Huks_Blob alias = blobOf(aliasName);
+    OH_Huks_Blob alias = blobOf(memberAlias);
     Params empty(nullptr, 0);
     OH_Huks_Result r = OH_Huks_IsKeyItemExist(&alias, empty.get());
     if (r.errorCode == OH_HUKS_ERR_CODE_ITEM_NOT_EXIST) {
@@ -125,44 +115,35 @@ bool ensureAt(const std::string &aliasName, bool admin, const std::string &what,
             uintParam(OH_HUKS_TAG_PURPOSE, OH_HUKS_KEY_PURPOSE_SIGN | OH_HUKS_KEY_PURPOSE_VERIFY),
             uintParam(OH_HUKS_TAG_DIGEST, OH_HUKS_DIGEST_NONE),
         };
-        if (admin)
-            askUser(&gen);
         Params params(gen.data(), uint32_t(gen.size()));
         if (!params.get()) {
-            *failure = {"The phone's keystore did not answer.", "huks: no parameter set for the " + what};
+            *failure = {"The phone's keystore did not answer.", "huks: no parameter set for the member key"};
             return false;
         }
         r = OH_Huks_GenerateKeyItem(&alias, params.get(), nullptr);
         if (r.errorCode != OH_HUKS_SUCCESS) {
-            *failure = {"The phone could not make its key.", why(("generate the " + what).c_str(), r)};
+            *failure = {"The phone could not make its key.", why("generate the member key", r)};
             return false;
         }
         key->created = true;
     } else if (r.errorCode != OH_HUKS_SUCCESS) {
-        *failure = {"The phone's keystore did not answer.", why(("look for the " + what).c_str(), r)};
+        *failure = {"The phone's keystore did not answer.", why("look for the member key", r)};
         return false;
     }
     uint8_t out[512];
     OH_Huks_Blob pub{sizeof(out), out};
     r = OH_Huks_ExportPublicKeyItem(&alias, empty.get(), &pub);
     if (r.errorCode != OH_HUKS_SUCCESS) {
-        *failure = {"The phone's keystore did not answer.", why(("export the " + what).c_str(), r)};
+        *failure = {"The phone's keystore did not answer.", why("export the member key", r)};
         return false;
     }
     key->point = pointOf(pub.data, pub.size);
     if (key->point.empty()) {
         *failure = {"The phone's keystore gave a key CBB cannot read.",
-                    "huks: the " + what + "'s public key is not a P-256 point (" + std::to_string(pub.size) + " bytes)"};
+                    "huks: the member key's public key is not a P-256 point (" + std::to_string(pub.size) + " bytes)"};
         return false;
     }
     return true;
-}
-
-} // namespace
-
-bool ensure(Which which, Key *key, Failure *failure)
-{
-    return ensureAt(aliasOf(which), which == Which::Admin, nameOf(which), key, failure);
 }
 
 namespace {
@@ -181,14 +162,14 @@ bool dropAt(const std::string &name, const std::string &what, Failure *failure)
 
 } // namespace
 
-bool drop(Which which, Failure *failure)
+bool dropAdmin(Failure *failure)
 {
-    return dropAt(aliasOf(which), nameOf(which), failure);
+    return dropAt(adminAlias, "admin key", failure);
 }
 
 bool forget(Failure *failure)
 {
-    return drop(Which::Member, failure) && drop(Which::Admin, failure) && dropAt(ownerAlias, "owner's key", failure);
+    return dropAt(memberAlias, "member key", failure) && dropAt(ownerAlias, "owner's key", failure);
 }
 
 namespace {

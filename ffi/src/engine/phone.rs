@@ -198,9 +198,6 @@ impl Place for App {
             Op::SettingsGet(_) | Op::SettingsSet(_) => {
                 Err(error::unavailable("settings: on a phone the app keeps them"))
             }
-            // No device but the host changes a group, so nothing signs with it.
-            Op::HostGroupKey(k) if k.key.is_empty() || k.key.len() == 65 => done(),
-            Op::HostGroupKey(_) => Err(error::refused("api/args", "A group key is a 65-byte point.")),
             Op::HostCard(c) => Ok(R::HostCard(self.card(c)?)),
             op => host::call(op),
         }

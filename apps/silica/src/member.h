@@ -40,8 +40,7 @@ class Member : public QObject
     Q_PROPERTY(bool closed READ closed NOTIFY devicesChanged)
     // The group as its records stand (group.snapshot): root_device,
     // key_level ("proven" or "hardware"), ttl_ms, secret_ttl_ms,
-    // halted, update_needed, and offers_admin, the devices that offered this
-    // phone an admin key when it paired and are no admins yet.
+    // halted and update_needed.
     Q_PROPERTY(QVariantMap groupState READ groupState NOTIFY devicesChanged)
     // Why the last group is over for this phone, once the engine erased it
     // (docs/bus-group.md, "When the group is over"): the reason's code, removed
@@ -96,8 +95,9 @@ public:
     QString group() const { return m_group; }
     bool admin() const { return m_role == QLatin1String("admin") || isRoot(); }
     bool isRoot() const { return m_role == QLatin1String("root"); }
-    // The key that a change of the group by this phone takes.
-    EngineThread::Key changeKey() const { return isRoot() ? EngineThread::Key::Owner : EngineThread::Key::Admin; }
+    // The key that a change of the group by this phone takes: only the main
+    // device has one.
+    EngineThread::Key changeKey() const { return isRoot() ? EngineThread::Key::Owner : EngineThread::Key::None; }
     // The names of the devices connected now.
     QStringList peers() const { return m_peers; }
     QVariantList devices() const { return m_devices; }
@@ -219,9 +219,6 @@ private:
     QString readOver() const;
     // Shows no group any more.
     void clearGroup();
-    // Hands the engine the admin key, found off the GUI thread, while the
-    // phone is an admin; none otherwise.
-    void handGroupKey();
     bool ask(cbb_api_v1_Request &request, Api::Response &response, Failure *failure) const;
     void write(const QString &text, bool secret, qint64 ttlMs);
     void pollPeers();

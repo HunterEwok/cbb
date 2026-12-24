@@ -8,7 +8,7 @@ import "devices.js" as Devices
 // A device's card (docs/apps.md, "Screens", Devices): its marks, one line,
 // the house, the rest under More, brought up to date while it is open; for
 // an admin the device's actions in the pull-down menu, each confirmed
-// before the admin key signs it. A page of its own (DevicePage), or on a
+// first. A page of its own (DevicePage), or on a
 // big screen a pane beside the tiles (pane), which Close or removing the
 // device closes.
 Item {
@@ -36,9 +36,6 @@ Item {
 
     // Whether this phone may act on the device: an admin, not on itself.
     readonly property bool acts: app.admin && app.member.running && !page.device.self
-    // It offered this phone an admin key when it paired and is no admin yet.
-    readonly property bool offersAdmin: (app.member.groupState.offers_admin || []).indexOf(page.device.id) >= 0
-
     RemorsePopup { id: remorse }
 
     Connections {
@@ -72,9 +69,7 @@ Item {
                                            function() { app.manage("remove", page.device.id) })
             }
             MenuItem {
-                // The admin key is the one the device offered this phone when
-                // it paired, as the group view says (offers_admin).
-                visible: page.acts && app.root && !page.device.admin && page.offersAdmin
+                visible: page.acts && (page.device.may || []).indexOf("make_admin") >= 0
                 text: qsTr("Make an admin")
                 onClicked: remorse.execute(qsTr("Making %1 an admin").arg(Devices.name(page.device)),
                                            function() { app.manage("make_admin", page.device.id) })

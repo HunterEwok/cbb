@@ -2,8 +2,8 @@
 // Copyright (C) 2026 HunterEwok
 
 // The member key in a file, for Sailfish OS and Aurora 4, which give an app
-// no key in a TEE: device.key in the app's data folder (admin.key for the
-// admin key), readable only by the app, holding the P-256 key the core made (level 3, "file", of "Key levels"
+// no key in a TEE: device.key in the app's data folder, readable only by the
+// app, holding the P-256 key the core made (level 3, "file", of "Key levels"
 // in docs/roadmap.md). The core signs with it, so no crypto library is linked.
 
 #include "keystore.h"
@@ -15,7 +15,6 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QMutex>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -23,11 +22,11 @@ namespace KeyStore {
 
 namespace {
 
-QString path(Which which)
+QString path(const QString &name)
 {
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(dir);
-    return dir + (which == Which::Admin ? QStringLiteral("/admin.key") : QStringLiteral("/device.key"));
+    return dir + QLatin1Char('/') + name;
 }
 
 QByteArray b64(const QJsonValue &v)
@@ -35,13 +34,17 @@ QByteArray b64(const QJsonValue &v)
     return QByteArray::fromBase64(v.toString().toLatin1());
 }
 
-// The keys read once, for sign, which runs on the node's threads.
-QMutex lock;
-QByteArray pkcs8[2];
+const QString deviceKey = QStringLiteral("device.key");
+// The key of an admin that an earlier version made.
+const QString adminKey = QStringLiteral("admin.key");
 
-QByteArray &secretOf(Which which)
+bool removeKey(const QString &name, Failure *failure)
 {
-    return pkcs8[which == Which::Admin ? 1 : 0];
+    QFile f(path(name));
+    if (!f.exists() || f.remove())
+        return true;
+    *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."), QStringLiteral("key: %1: %2").arg(f.fileName(), f.errorString())};
+    return false;
 }
 
 } // namespace
@@ -51,10 +54,13 @@ QString store()
     return QStringLiteral("file");
 }
 
-Key ensure(Which which)
+Key ensure()
 {
     Key key;
-    QFile f(path(which));
+    Failure left;
+    if (!removeKey(adminKey, &left))
+        Errors::log(left.details);
+    QFile f(path(deviceKey));
     if (f.exists()) {
         if (!f.open(QIODevice::ReadOnly)) {
             key.failure = {QCoreApplication::translate("Errors", "The phone could not read its key."), QStringLiteral("key: %1: %2").arg(f.fileName(), f.errorString())};
@@ -68,8 +74,6 @@ Key ensure(Which which)
             key.failure = {QCoreApplication::translate("Errors", "The phone's key file is damaged."), QStringLiteral("key: %1 does not read").arg(f.fileName())};
             return key;
         }
-        QMutexLocker l(&lock);
-        secretOf(which) = secret;
         key.state = State::Ready;
         return key;
     }
@@ -85,15 +89,13 @@ Key ensure(Which which)
     const QByteArray point = Api::bytes(answer->result.host_new_device_key.public_);
     const QJsonObject made{{QStringLiteral("pkcs8"), QString::fromLatin1(pkcs8.toBase64())},
                            {QStringLiteral("public"), QString::fromLatin1(point.toBase64())}};
-    QSaveFile out(path(which));
+    QSaveFile out(path(deviceKey));
     const QByteArray data = QJsonDocument(made).toJson(QJsonDocument::Compact);
     if (!out.open(QIODevice::WriteOnly) || out.write(data) != data.size() ||
         !out.setPermissions(QFile::ReadOwner | QFile::WriteOwner) || !out.commit()) {
         key.failure = {QCoreApplication::translate("Errors", "The phone could not save its key."), QStringLiteral("key: %1: %2").arg(out.fileName(), out.errorString())};
         return key;
     }
-    QMutexLocker l(&lock);
-    secretOf(which) = pkcs8;
     key.publicKey = point;
     key.created = true;
     key.state = State::Ready;
@@ -146,16 +148,7 @@ QByteArray folderKey(Failure *)
 
 bool forget(Failure *failure)
 {
-    for (const Which which : {Which::Member, Which::Admin}) {
-        QFile f(path(which));
-        if (f.exists() && !f.remove()) {
-            *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."), QStringLiteral("key: %1: %2").arg(f.fileName(), f.errorString())};
-            return false;
-        }
-        QMutexLocker l(&lock);
-        secretOf(which).clear();
-    }
-    return true;
+    return removeKey(deviceKey, failure) && removeKey(adminKey, failure);
 }
 
 } // namespace KeyStore

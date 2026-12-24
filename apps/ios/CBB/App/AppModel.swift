@@ -68,12 +68,12 @@ protocol GroupController: AnyObject {
     /// The group's ID, hex; nil without a group.
     var groupID: String? { get }
     /// Whether the watch near this phone may act with the phone's rights:
-    /// it keeps the password of the phone's root or admin key (D-145).
+    /// it keeps the password of the phone's group key (D-145).
     var watchActsNear: Bool { get }
-    /// Whether the phone's admin key has a password its watch can keep; the
-    /// main device's key has none (LiveGroup.makeOwnerKey).
+    /// Whether the phone's group key has a password its watch can keep: the
+    /// key LiveGroup.makeOwnerKey makes has none.
     var keyHasPassword: Bool { get }
-    /// The password of the phone's root or admin key, after Face ID, for
+    /// The password of the phone's group key, after Face ID, for
     /// its watch to keep (D-145).
     func passwordForWatch() async throws -> Data
     /// Notes whether the watch keeps that password.
@@ -319,11 +319,6 @@ final class AppModel: ObservableObject {
         var admin = false
         /// The phone that holds the group's root.
         var isRoot = false
-        /// A computer this phone, the root, can make an admin: it offers an
-        /// admin key, or it is a watch that makes a new one when asked.
-        var canMakeAdmin = false
-        /// It offers the root an admin key now.
-        var offersAdmin = false
         /// Its keys sit in a file, as its hello or else its record says: a
         /// thief with it can copy them.
         var keysInFile = false
@@ -1717,7 +1712,7 @@ final class AppModel: ObservableObject {
 
     /// Lets the paired watch approve this phone's actions, or stops it
     /// (Settings, Apple Watch, "Approve with Apple Watch"; D-145): the watch
-    /// keeps the password of this phone's root or admin key, handed after
+    /// keeps the password of this phone's group key, handed after
     /// Face ID, or forgets it.
     func watchApproves(_ on: Bool) async {
         watchWaiting = true

@@ -1144,10 +1144,6 @@ pub struct Device {
     /// Leaving the group (it said so before it forgot the group).
     #[prost(bool, tag = "20")]
     pub leaving: bool,
-    /// Core 0.6 only: it offered an admin key when it joined and is no admin
-    /// yet, so the main device may make it one (AdminsMake).
-    #[prost(bool, tag = "21")]
-    pub offers_admin: bool,
     /// Online only through another connected device that reaches it, a hub as
     /// a rule; online is set with it.
     #[prost(bool, tag = "22")]
@@ -1371,11 +1367,6 @@ pub struct DevicesAddWatch {
     /// "watchos", "wearos" or "harmonyos".
     #[prost(string, tag = "3")]
     pub os: ::prost::alloc::string::String,
-    /// A watch already in the group whose admin key the root took back: its
-    /// device ID. The key becomes that watch's new offer, which "Make admin"
-    /// names, and the watch keeps its place (D-144).
-    #[prost(bytes = "vec", tag = "4")]
-    pub watch: ::prost::alloc::vec::Vec<u8>,
     /// The member key the watch made for its own network (D-146),
     /// SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
     /// member key nobody keeps, and the watch reaches the group only through
@@ -1749,8 +1740,8 @@ pub struct MembersCommands {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MembersCommandsResult {}
-/// admins.make (core 0.6, the main device): make a device an admin with
-/// the admin key it offered when it paired.
+/// admins.make (the main device): make a device an admin, a mark in the
+/// group's settings that needs no key (docs/bus-group.md).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdminsMake {
     /// Never a device whose keys are in a file (D-151).
@@ -1762,8 +1753,8 @@ pub struct AdminsMakeResult {
     #[prost(message, optional, tag = "1")]
     pub device: ::core::option::Option<DeviceRef>,
 }
-/// admins.take (core 0.6, the main device): take a device's admin rights
-/// back; it stays a member, and its admin key signs nothing any more.
+/// admins.take (the main device): take a device's admin rights back; it
+/// stays a member.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdminsTake {
     #[prost(bytes = "vec", tag = "1")]
@@ -1940,21 +1931,6 @@ pub struct HostNewDeviceKeyResult {
     /// 65-byte uncompressed SEC1 point.
     #[prost(bytes = "vec", tag = "2")]
     pub public: ::prost::alloc::vec::Vec<u8>,
-}
-/// host.group_key: the admin key of this device from now on: the device
-/// became an admin, or the app made a new key.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostGroupKey {
-    /// 65-byte uncompressed SEC1 point; empty for none.
-    #[prost(bytes = "vec", tag = "1")]
-    pub key: ::prost::alloc::vec::Vec<u8>,
-    /// A phone's admin key, offered to the group's root while the phone may be
-    /// an admin and is none, so that the root can make it an admin (D-141).
-    /// The offer's proof is signed once a key: the key must sign then, else
-    /// the error admin/locked. A key the root took back answers
-    /// admin/taken_back, and the app makes a new one.
-    #[prost(bool, tag = "2")]
-    pub offer: bool,
 }
 /// host.sign_digest
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2544,7 +2520,7 @@ pub struct ProcessOpen {
     /// an error of the call. Only for an add_device or join that goes on (process/unknown).
     #[prost(string, tag = "8")]
     pub replaces: ::prost::alloc::string::String,
-    #[prost(oneof = "process_open::Kind", tags = "1, 2, 3, 4, 5, 6, 7")]
+    #[prost(oneof = "process_open::Kind", tags = "1, 2, 3, 4, 5, 6")]
     pub kind: ::core::option::Option<process_open::Kind>,
 }
 /// Nested message and enum types in `ProcessOpen`.
@@ -2631,49 +2607,11 @@ pub mod process_open {
         pub name: ::prost::alloc::string::String,
     }
     /// Make this device the main device with the recovery key. On a device
-    /// in no group it restores the group: the app gives the key of the main
-    /// device first (host.group_key), answers need_key with the sheet, and
-    /// the engine takes the group from a device of it on the local network (connecting,
+    /// in no group it restores the group: the app answers need_key with the
+    /// sheet, and the engine takes the group from a device of it on the local network (connecting,
     /// with browse); done when this device is the group's main device.
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct ChangeRoot {}
-    /// An admin operation signed on the wrist by a watch that is an admin of
-    /// the group (core 0.6 on a phone, the watch's phone): the engine makes
-    /// the record or the command, the state need_signature gives the message
-    /// the watch's key signs, and the answer signature carries the watch's
-    /// signature; done when the operation is.
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct WatchSign {
-        /// The watch's device ID.
-        #[prost(bytes = "vec", tag = "1")]
-        pub watch: ::prost::alloc::vec::Vec<u8>,
-        /// The watch's key, the SEC1 point of 65 bytes: the admin key the
-        /// group's records name for the watch.
-        #[prost(bytes = "vec", tag = "9")]
-        pub key: ::prost::alloc::vec::Vec<u8>,
-        #[prost(oneof = "watch_sign::Op", tags = "2, 3, 4, 5, 6, 7, 8")]
-        pub op: ::core::option::Option<watch_sign::Op>,
-    }
-    /// Nested message and enum types in `WatchSign`.
-    pub mod watch_sign {
-        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-        pub enum Op {
-            #[prost(message, tag = "2")]
-            AdminsMake(super::super::AdminsMake),
-            #[prost(message, tag = "3")]
-            AdminsTake(super::super::AdminsTake),
-            #[prost(message, tag = "4")]
-            AdminsFreeze(super::super::AdminsFreeze),
-            #[prost(message, tag = "5")]
-            AdminsThaw(super::super::AdminsThaw),
-            #[prost(message, tag = "6")]
-            MembersRemove(super::super::MembersRemove),
-            #[prost(message, tag = "7")]
-            AwayServe(super::super::AwayServe),
-            #[prost(message, tag = "8")]
-            CommandSend(super::super::CommandSend),
-        }
-    }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Kind {
         #[prost(message, tag = "1")]
@@ -2688,8 +2626,6 @@ pub mod process_open {
         CreateGroup(CreateGroup),
         #[prost(message, tag = "6")]
         ChangeRoot(ChangeRoot),
-        #[prost(message, tag = "7")]
-        WatchSign(WatchSign),
     }
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -2721,7 +2657,7 @@ pub struct ProcessAnswer {
     /// the next device's.
     #[prost(uint64, tag = "8")]
     pub version: u64,
-    #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7, 9, 10, 11")]
+    #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7, 10, 11")]
     pub answer: ::core::option::Option<process_answer::Answer>,
 }
 /// Nested message and enum types in `ProcessAnswer`.
@@ -2793,10 +2729,6 @@ pub mod process_answer {
         /// list.
         #[prost(message, tag = "7")]
         LeaveOut(LeaveOut),
-        /// need_signature: the watch's signature of the message, ECDSA P-256
-        /// with SHA-256 in DER.
-        #[prost(bytes, tag = "9")]
-        Signature(::prost::alloc::vec::Vec<u8>),
         /// show_code of a join by this device's own code, on a host that
         /// browses itself: the window it found.
         #[prost(message, tag = "10")]
@@ -2835,7 +2767,7 @@ pub struct ProcessState {
     pub version: u64,
     #[prost(
         oneof = "process_state::State",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15"
     )]
     pub state: ::core::option::Option<process_state::State>,
 }
@@ -2939,18 +2871,6 @@ pub mod process_state {
     }
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct NeedKey {}
-    /// A watch signs the message on the wrist (process.open watch_sign): the
-    /// phone hands it to the watch, which shows what it says before it
-    /// signs, and gives back the signature as the answer.
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct NeedSignature {
-        /// The watch's device ID.
-        #[prost(bytes = "vec", tag = "1")]
-        pub watch: ::prost::alloc::vec::Vec<u8>,
-        /// The signed message: the label, a zero byte and the body.
-        #[prost(bytes = "vec", tag = "2")]
-        pub message: ::prost::alloc::vec::Vec<u8>,
-    }
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct TouchCard {}
     #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3027,8 +2947,6 @@ pub mod process_state {
         Failed(Failed),
         #[prost(message, tag = "15")]
         Closed(Closed),
-        #[prost(message, tag = "16")]
-        NeedSignature(NeedSignature),
     }
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3275,7 +3193,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3433,8 +3351,6 @@ pub mod request {
         HostQrRead(super::HostQrRead),
         #[prost(message, tag = "213")]
         HostCard(super::HostCard),
-        #[prost(message, tag = "214")]
-        HostGroupKey(super::HostGroupKey),
         #[prost(message, tag = "220")]
         HostAttestEvidence(super::HostAttestEvidence),
         #[prost(message, tag = "221")]

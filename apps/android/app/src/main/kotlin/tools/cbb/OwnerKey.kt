@@ -3,7 +3,9 @@
 
 package tools.cbb
 
+import android.os.SystemClock
 import android.security.keystore.KeyPermanentlyInvalidatedException
+import android.security.keystore.UserNotAuthenticatedException
 import tools.cbb.kit.Engine
 import java.security.UnrecoverableKeyException
 import javax.crypto.Cipher
@@ -29,13 +31,36 @@ class OwnerKey(private val key: SecretKey, private val authorize: (() -> Unit)?)
     }
 
     private fun ready(init: (Cipher) -> Unit): Cipher = Cipher.getInstance(CIPHER).also { c ->
-        if (authorize == null) init(c) else KeystoreSigner.timed(authorize) { init(c) }
+        if (authorize == null) init(c) else timed(authorize) { init(c) }
     }
 
     companion object {
         private const val CIPHER = "AES/GCM/NoPadding"
         private const val IV = 12
         private const val TAG_BITS = 128
+
+        /** The app's own KEEP_SECONDS after its prompt. */
+        private val window = KeepWindow(Keys.KEEP_SECONDS * 1000L)
+
+        /**
+         * Runs init, which readies the key, after the user confirmed. The
+         * Keystore opens it after any authentication of the user, the screen
+         * unlock too; the app asks itself once its window is over, so that a
+         * phone handed over unlocked does nothing without its owner.
+         */
+        private fun timed(authorize: () -> Unit, init: () -> Unit) {
+            fun ask() {
+                authorize()
+                window.opened(SystemClock.elapsedRealtime())
+            }
+            if (!window.isOpen(SystemClock.elapsedRealtime())) ask()
+            try {
+                init()
+            } catch (e: UserNotAuthenticatedException) {
+                ask()
+                init()
+            }
+        }
 
         /** Runs block; tells the engine a person who did not confirm from a key that is gone. */
         internal fun <T> used(block: () -> T): T = try {

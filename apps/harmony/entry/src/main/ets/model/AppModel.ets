@@ -862,7 +862,7 @@ export class AppModel {
       this.show(Errors.shown(gone.failure as Failure));
       return false;
     }
-    Errors.log('key: deleted the member and admin keys');
+    Errors.log('key: deleted the keys of this phone');
     // The engine opens again with the next member key, for the next join.
     await this.startMember();
     return true;

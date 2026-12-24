@@ -849,10 +849,6 @@
         <translation>Simu hii haihifadhi funguo za programu.</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>Ufunguo wa msimamizi wa simu hii ni wa kabla ya PIN ya msimamizi. Ondoka kwenye kikundi kisha ujiunge tena.</translation>
-    </message>
-    <message>
         <source>This phone's security chip did not answer. Try again.</source>
         <translation>Chipu ya usalama ya simu hii haikujibu. Jaribu tena.</translation>
     </message>

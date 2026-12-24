@@ -53,7 +53,7 @@ protected:
             else
                 erasing = Membership::eraseOldGroup().join(QStringLiteral(", "));
         }
-        key = KeyStore::ensure(KeyStore::Which::Member);
+        key = KeyStore::ensure();
         if (key.state == KeyStore::State::Ready)
             folderKey = KeyStore::folderKey(&folderFailure);
     }
@@ -362,7 +362,7 @@ void App::startInvite(int seconds)
         return;
     }
     m_inviteSeconds = seconds;
-    if (askPin([this, seconds]() { startInvite(seconds); }))
+    if (m_node.isRoot() && askPin([this, seconds]() { startInvite(seconds); }))
         return;
     m_invite.open(seconds);
 }
@@ -519,7 +519,7 @@ void App::runAdmin(const QString &action, const QString &device, std::function<v
         return;
     const auto again = [this, action, device, build, done]() { runAdmin(action, device, build, done); };
     const auto cancel = [this, action, device]() { emit managed(action, device, false); };
-    if (askPin(again, cancel))
+    if (m_node.isRoot() && askPin(again, cancel))
         return;
     m_busy = true;
     emit keyChanged();

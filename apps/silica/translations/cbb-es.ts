@@ -849,10 +849,6 @@
         <translation>Este teléfono no guarda claves para las apps.</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>La clave de administrador de este teléfono es anterior al PIN de administrador. Sal del grupo y vuelve a unirte.</translation>
-    </message>
-    <message>
         <source>This phone's security chip did not answer. Try again.</source>
         <translation>El chip de seguridad de este teléfono no respondió. Inténtalo de nuevo.</translation>
     </message>

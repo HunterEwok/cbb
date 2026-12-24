@@ -163,8 +163,7 @@ public:
     Q_INVOKABLE void confirmJoining();
     // An admin's change to a device of the group (remove, rename, freeze,
     // thaw, make_admin as the root, for a computer) or command for it (mute,
-    // unmute, hub for an admin computer), signed with the admin key, or the
-    // root's, off the GUI thread; managed() tells when it is done.
+    // unmute, hub for an admin computer), off the GUI thread; managed() tells when it is done.
     // forMinutes: how long a mute lasts, 0 for until an unmute.
     Q_INVOKABLE void manage(const QString &action, const QString &device, const QString &name = QString(),
                             int forMinutes = 0);
@@ -240,8 +239,8 @@ public:
     Q_INVOKABLE void leaveWithoutClosing();
     bool keysGone() const { return m_keysGone; }
     QStringList closesFor() const { return m_closesFor; }
-    // The admin key's PIN, which the TEE checks (docs/protocol.md, section
-    // 3): pinNeeded asks for it before the admin key signs; enterPin hands
+    // The PIN of the group owner's key, which the TEE checks (docs/apps.md,
+    // "The admin PIN on Aurora"): pinNeeded asks for it before that key opens; enterPin hands
     // it over, sets it when fresh, and then does what waited for it;
     // cancelPin drops that.
     Q_INVOKABLE void enterPin(const QString &pin);
@@ -284,7 +283,7 @@ signals:
     void keysGoneChanged();
 
 private:
-    // Before the admin key signs: true when the PIN is asked first, run
+    // Before the group owner's key opens: true when the PIN is asked first, run
     // then running once it is right and cancel when the user cancels;
     // reason, when given, is shown in the dialog.
     bool askPin(std::function<void()> run, std::function<void()> cancel = std::function<void()>(),

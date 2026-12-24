@@ -490,8 +490,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                 }
                 Pk::CreateGroup(_) => (header(control::op::NEW, json!({}))?, none()),
                 Pk::ChangeRoot(_) => (header(control::op::RECOVER, json!({}))?, none()),
-                // A watch signs through its phone, never a computer's service.
-                Pk::AdmitRequest(_) | Pk::WatchSign(_) => return Ok(None),
+                Pk::AdmitRequest(_) => return Ok(None),
             }
         }
         _ => return Ok(None),

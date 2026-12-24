@@ -3150,6 +3150,7 @@ core/tests/spare.rs the_newest_ack_s_spare_is_named D-160: the records of 0.6 ar
 core/tests/spare.rs the_spare_carries_an_admin_through_one_change D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
 core/tests/spare.rs what_a_spare_signed_before_its_naming_is_void D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
 core/tests/spare.rs within_one_root_a_published_spare_is_an_ordinary_grant D-160: the records of 0.6 are gone; the bus keeps the group and signs its changes
+ffi/src/engine/phone/tests.rs the_key_for_a_group_is_a_point D-160: an admin signs nothing on the bus, so a phone hands the engine no key of an admin
 ffi/src/engine/phone/tests.rs an_opened_push_event_keeps_its_number D-160: pushes are not written yet (docs/bus.md); the_host_operations_without_a_group_answer checks what they answer
 ffi/src/qr.rs reads_a_join_code D-160: the join code of 0.6 is gone; reads_a_code reads a code of its length
 member/src/piv.rs finds_the_one_card D-160: the certificate of a recovery key of 0.6 and signing with a card are gone; the card opens the sealed recovery key

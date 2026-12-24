@@ -41,9 +41,8 @@ message Device {
   bool unlisted = 19;
   // Leaving the group (it said so before it forgot the group).
   bool leaving = 20;
-  // Core 0.6 only: it offered an admin key when it joined and is no admin
-  // yet, so the main device may make it one (AdminsMake).
-  bool offers_admin = 21;
+  reserved 21;
+  reserved "offers_admin";
   // Online only through another connected device that reaches it, a hub as
   // a rule; online is set with it.
   bool through_hub = 22;
@@ -229,10 +228,8 @@ message DevicesAddWatch {
   string name = 2;
   // "watchos", "wearos" or "harmonyos".
   string os = 3;
-  // A watch already in the group whose admin key the root took back: its
-  // device ID. The key becomes that watch's new offer, which "Make admin"
-  // names, and the watch keeps its place (D-144).
-  bytes watch = 4;
+  reserved 4;
+  reserved "watch";
   // The member key the watch made for its own network (D-146),
   // SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
   // member key nobody keeps, and the watch reaches the group only through

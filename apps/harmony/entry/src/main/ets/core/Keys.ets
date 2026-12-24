@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// The phone's keys in HUKS (src/main/cpp/keys.cpp): the member key; the
-// admin key and the key that the keys of the group owner are sealed to, which
-// ask for the user's face, fingerprint or PIN through User Authentication Kit;
-// and whether the device guards
-// them as a phone does.
+// The phone's keys in HUKS (src/main/cpp/keys.cpp): the member key; the key
+// that the keys of the group owner are sealed to, which asks for the user's
+// face, fingerprint or PIN through User Authentication Kit; and whether the
+// device guards them as a phone does.
 
 import cbb from 'libcbb_napi.so';
 import { BusinessError } from '@kit.BasicServicesKit';
@@ -13,15 +12,14 @@ import { userAuth } from '@kit.UserAuthenticationKit';
 import { read, Result } from './Core';
 import { Errors } from './Errors';
 
-export type Which = 'member' | 'admin';
-
 export interface Key {
   public: string; // the point, base64
   created: boolean;
 }
 
-export function ensure(which: Which): Promise<Result<Key>> {
-  return cbb.keyEnsure(which).then((text: string) => read<Key>(text, `key: ${which}`));
+// The member key, made the first time.
+export function ensure(): Promise<Result<Key>> {
+  return cbb.keyEnsure().then((text: string) => read<Key>(text, 'key: member'));
 }
 
 // The key that wraps the engine folder's local key (EngineConfig.folderKey,
@@ -41,10 +39,10 @@ export function forget(): Promise<Result<Object>> {
   return cbb.keyForget().then((text: string) => read<Object>(text, 'key: forget'));
 }
 
-// Deletes the one key which, as when the group's root took the admin key
-// back and the phone makes a new one.
-export function drop(which: Which): Promise<Result<Object>> {
-  return cbb.keyDrop(which).then((text: string) => read<Object>(text, `key: drop ${which}`));
+// Deletes the key of an admin that this phone may keep from an earlier
+// version: nothing uses it.
+export function dropAdmin(): Promise<Result<Object>> {
+  return cbb.keyDropAdmin().then((text: string) => read<Object>(text, 'key: drop admin'));
 }
 
 // What a person who does not confirm leaves the system's dialog with; any
@@ -54,7 +52,7 @@ const DECLINED: number[] = [
   userAuth.UserAuthResultCode.LOCKED, userAuth.UserAuthResultCode.CANCELED_FROM_WIDGET
 ];
 
-// Hands the native module the prompt for those keys: title is the line
+// Hands the native module the prompt for the key of the group owner: title is the line
 // the system's dialog shows.
 export function setPrompt(title: string): void {
   cbb.setAuth((challenge: ArrayBuffer): Promise<ArrayBuffer> => {

@@ -11,10 +11,6 @@
 // An engine, given back to stop it.
 export interface Handle {}
 
-// Which key signs: the member key (no prompt) or the admin key (the user's
-// face, fingerprint or PIN before each signature).
-export type Which = 'member' | 'admin';
-
 // An engine of the app API (docs/api.md, "The engine inside the app") and
 // the encoded Response cbb_engine_open answered: handle is null when the
 // engine did not start, and answer then says why.
@@ -29,10 +25,10 @@ export const call: (request: string) => string;
 // The app's function that turns HUKS's challenge into the auth token of
 // User Authentication Kit, rejecting when the user declines.
 export const setAuth: (auth: (challenge: ArrayBuffer) => Promise<ArrayBuffer>) => void;
-export const keyEnsure: (which: Which) => Promise<string>;
+export const keyEnsure: () => Promise<string>;
 export const keyForget: () => Promise<string>;
-// Deletes the one key which: {"ok":{}} or an error.
-export const keyDrop: (which: Which) => Promise<string>;
+// Deletes the key of an admin that an earlier version made: {"ok":{}} or an error.
+export const keyDropAdmin: () => Promise<string>;
 // The key that wraps the engine folder's local key, sealed in the file at
 // path by a HUKS key (keys.h, folderKey): {"ok":{"key"}} base64.
 export const folderKey: (path: string) => Promise<string>;

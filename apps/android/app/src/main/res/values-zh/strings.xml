@@ -136,7 +136,6 @@
     <string name="error_in_group">此设备已在群组中。</string>
     <string name="error_muted">此设备已静音：它的副本不会到达群组。</string>
     <string name="error_nfc_off">NFC 已关闭。请在手机设置中开启，然后重试。</string>
-    <string name="error_no_biometric">请先在这部手机上添加指纹或面容：在 Android 10 上，群组的密钥需要它。</string>
     <string name="error_no_network">把这部手机连到与你的电脑相同的本地网络，然后重试。</string>
     <string name="error_no_nfc">这部手机既没有 NFC，也没有可连接 YubiKey 的 USB 接口。</string>
     <string name="error_no_screen">CBB 当时不在屏幕上，因此无法请求指纹、面容或屏幕锁定。请打开 CBB 后重试。</string>
@@ -411,7 +410,6 @@
     <string name="reason_make_admin">让设备成为管理员</string>
     <string name="reason_make_hub">将电脑设为中心节点</string>
     <string name="reason_mute">将设备静音</string>
-    <string name="reason_offer_admin">允许把这部手机设为管理员</string>
     <string name="reason_paste">在设备上粘贴</string>
     <string name="reason_remove">从群组中移除设备</string>
     <string name="reason_rename">重命名设备</string>
@@ -509,8 +507,6 @@
     <string name="share_unknown_app">应用</string>
     <string name="shortcuts_hint">Ctrl+1 至 9 打开这些分区，Ctrl+N 添加设备，方向键选择设备，Esc 关闭其详情。</string>
     <string name="show_qr">显示二维码</string>
-    <string name="signature_n">签名 %1$d</string>
-    <string name="signature_of">签名 %1$d/%2$d</string>
     <string name="source">源代码和许可证 (AGPL-3.0)</string>
     <string name="start_group_closed">群组已关闭。此设备可以再次加入群组。</string>
     <string name="start_removed">此设备已被移出群组。它可以再次加入群组。</string>

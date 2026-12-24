@@ -22,8 +22,9 @@ message ProcessOpen {
     AdmitRequest admit_request = 4;
     CreateGroup create_group = 5;
     ChangeRoot change_root = 6;
-    WatchSign watch_sign = 7;
   }
+  reserved 7;
+  reserved "watch_sign";
   // The process of the same kind whose place this one takes: the person
   // typed or scanned the code of the other device while this one showed its
   // own, or tries again. Who has its ID may do that, so nobody confirms it
@@ -97,33 +98,10 @@ message ProcessOpen {
   }
 
   // Make this device the main device with the recovery key. On a device
-  // in no group it restores the group: the app gives the key of the main
-  // device first (host.group_key), answers need_key with the sheet, and
-  // the engine takes the group from a device of it on the local network (connecting,
+  // in no group it restores the group: the app answers need_key with the
+  // sheet, and the engine takes the group from a device of it on the local network (connecting,
   // with browse); done when this device is the group's main device.
   message ChangeRoot {}
-
-  // An admin operation signed on the wrist by a watch that is an admin of
-  // the group (core 0.6 on a phone, the watch's phone): the engine makes
-  // the record or the command, the state need_signature gives the message
-  // the watch's key signs, and the answer signature carries the watch's
-  // signature; done when the operation is.
-  message WatchSign {
-    // The watch's device ID.
-    bytes watch = 1;
-    // The watch's key, the SEC1 point of 65 bytes: the admin key the
-    // group's records name for the watch.
-    bytes key = 9;
-    oneof op {
-      AdminsMake admins_make = 2;
-      AdminsTake admins_take = 3;
-      AdminsFreeze admins_freeze = 4;
-      AdminsThaw admins_thaw = 5;
-      MembersRemove members_remove = 6;
-      AwayServe away_serve = 7;
-      CommandSend command_send = 8;
-    }
-  }
 }
 
 message ProcessOpenResult {
@@ -146,6 +124,8 @@ message ProcessReadInviteResult {
 
 // process.answer: the person's answer to the current state.
 message ProcessAnswer {
+  reserved 9;
+  reserved "signature";
   string process = 1;
   oneof answer {
     // confirm: yes or no; preview: yes writes the change as the last
@@ -165,9 +145,6 @@ message ProcessAnswer {
     // leave with the change once the key comes, replacing the earlier
     // list.
     LeaveOut leave_out = 7;
-    // need_signature: the watch's signature of the message, ECDSA P-256
-    // with SHA-256 in DER.
-    bytes signature = 9;
     // show_code of a join by this device's own code, on a host that
     // browses itself: the window it found.
     Found found = 10;
@@ -240,8 +217,9 @@ message ProcessState {
     Done done = 13;
     Failed failed = 14;
     Closed closed = 15;
-    NeedSignature need_signature = 16;
   }
+  reserved 16;
+  reserved "need_signature";
 
   message Starting {}
 
@@ -312,16 +290,6 @@ message ProcessState {
   }
 
   message NeedKey {}
-
-  // A watch signs the message on the wrist (process.open watch_sign): the
-  // phone hands it to the watch, which shows what it says before it
-  // signs, and gives back the signature as the answer.
-  message NeedSignature {
-    // The watch's device ID.
-    bytes watch = 1;
-    // The signed message: the label, a zero byte and the body.
-    bytes message = 2;
-  }
 
   message TouchCard {}
 

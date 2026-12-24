@@ -287,51 +287,10 @@ void Member::readStatus()
     const QString role = roleName(s.role);
     if (device == m_device && group == m_group && role == m_role)
         return;
-    const bool roleChanged = role != m_role;
     m_device = device;
     m_group = group;
     m_role = role;
-    if (roleChanged)
-        handGroupKey();
     emit groupChanged();
-}
-
-void Member::handGroupKey()
-{
-    if (!m_engine)
-        return;
-    const bool member = m_role == QLatin1String("member");
-    if (!member && m_role != QLatin1String("admin")) {
-        if (!m_engine->groupKey().isEmpty()) {
-            Failure failure;
-            m_engine->setGroupKey(QByteArray(), &failure);
-        }
-        return;
-    }
-    // The admin key is found without its PIN, in the TEE's time. A member
-    // offers the admin key it has to the group's root, so that the root can
-    // make it an admin (D-141); the offer's proof is signed once a key,
-    // which on Aurora needs the PIN's login then (admin/locked otherwise),
-    // and a member that never chose a PIN has no admin key to offer.
-    struct Hand : QThread
-    {
-        EngineRef engine;
-        bool offer = false;
-        void run() override
-        {
-            const KeyStore::Key key = KeyStore::ensure(KeyStore::Which::Admin);
-            Failure failure;
-            if (key.state != KeyStore::State::Ready || (!offer && engine->groupKey() == key.publicKey))
-                return;
-            if (!engine->setGroupKey(key.publicKey, &failure, offer) && failure.code != QLatin1String("admin/locked"))
-                Errors::log(QStringLiteral("member: the admin key: %1 (%2)").arg(failure.message, failure.details));
-        }
-    };
-    auto *t = new Hand;
-    t->engine = m_engine;
-    t->offer = member;
-    connect(t, &QThread::finished, t, &QObject::deleteLater);
-    t->start();
 }
 
 void Member::seen(const QString &key)
@@ -904,7 +863,6 @@ void Member::pollDevices()
     }
     QVariantList devices;
     QStringList peers;
-    QStringList offers;
     const cbb_api_v1_DevicesListResult &list = a->result.devices_list;
     for (pb_size_t i = 0; i < list.devices_count; ++i) {
         const cbb_api_v1_Device &d = list.devices[i];
@@ -912,10 +870,6 @@ void Member::pollDevices()
         devices << m;
         if (d.online && !d.self)
             peers << m.value(QStringLiteral("name")).toString();
-        // The devices that offered this phone an admin key at pairing and
-        // are no admins yet.
-        if (d.offers_admin && !d.admin)
-            offers << m.value(QStringLiteral("id")).toString();
     }
     QVariantList why = m_why;
     cbb_api_v1_Request w = Api::request(cbb_api_v1_Request_devices_why_tag);
@@ -938,7 +892,6 @@ void Member::pollDevices()
             {QStringLiteral("secret_ttl_ms"), double(s.secret_ttl_ms)},
             {QStringLiteral("halted"), s.halted},
             {QStringLiteral("update_needed"), s.update_needed},
-            {QStringLiteral("offers_admin"), offers},
         };
     }
     QVariantList notices = m_notices;

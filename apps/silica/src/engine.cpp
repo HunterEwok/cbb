@@ -221,7 +221,6 @@ QVariantMap device(const cbb_api_v1_Device &d)
         {QStringLiteral("muted"), d.has_standing && d.standing.muted},
         {QStringLiteral("mode"), d.has_standing && d.standing.sync_off ? QStringLiteral("own") : QStringLiteral("shared")},
         {QStringLiteral("store"), store},
-        {QStringLiteral("offers_admin"), d.offers_admin},
         {QStringLiteral("hub_rank"), int(d.hub_rank)},
         {QStringLiteral("may"), may},
     };
@@ -269,14 +268,12 @@ QVariantMap notice(const cbb_api_v1_Notice &n)
 
 } // namespace Api
 
-// What the engine's callbacks reach: the admin key's point and the engine
-// to tell, cleared when the engine goes. It stays for the process, since
+// What the engine's callbacks reach: the engine to tell, cleared when it
+// goes. It stays for the process, since
 // the engine may call a moment after cbb_engine_close.
 struct Engine::Host
 {
     std::atomic<Engine *> engine{nullptr};
-    QByteArray groupKey;
-    QMutex mutex; // over groupKey
 };
 
 Engine::Engine(QObject *parent) : QObject(parent) {}
@@ -415,26 +412,6 @@ bool Engine::send(const QByteArray &bytes, Api::Response &response, Failure *fai
     return true;
 }
 
-bool Engine::setGroupKey(const QByteArray &point, Failure *failure, bool offer)
-{
-    Api::Arena a;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_group_key_tag);
-    r.op.host_group_key.key = a.bytes(point);
-    r.op.host_group_key.offer = offer;
-    {
-        QMutexLocker lock(&m_host->mutex);
-        m_host->groupKey = point;
-    }
-    Api::Response answer(cbb_api_v1_Response_fields);
-    return call(r, answer, failure);
-}
-
-QByteArray Engine::groupKey() const
-{
-    QMutexLocker lock(&m_host->mutex);
-    return m_host->groupKey;
-}
-
 int32_t Engine::owner(void *ctx, int32_t open, const uint8_t *bytes, size_t len, uint8_t *out, size_t *outLen)
 {
     auto *h = static_cast<Host *>(ctx);
@@ -520,16 +497,6 @@ void EngineThread::run()
         failure = {QCoreApplication::translate("Errors", "The phone is not connected to its group yet. Try again in a moment."),
                    QStringLiteral("engine: not running")};
         return;
-    }
-    if (m_key == Key::Admin) {
-        const KeyStore::Key key = KeyStore::ensure(KeyStore::Which::Admin);
-        if (key.state != KeyStore::State::Ready) {
-            pinNeeded = key.pinNeeded;
-            failure = key.failure;
-            return;
-        }
-        if (m_engine->groupKey() != key.publicKey && !m_engine->setGroupKey(key.publicKey, &failure))
-            return;
     }
     if (m_key != Key::None)
         m_engine->resetPinNeeded();

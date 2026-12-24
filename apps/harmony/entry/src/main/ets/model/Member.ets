@@ -23,7 +23,7 @@ import { Engine, failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
 import { OS, osVersion } from '../core/Phone';
 import { t } from '../core/Text';
-import { drop, ensure, folderKey } from '../core/Keys';
+import { dropAdmin, ensure, folderKey } from '../core/Keys';
 
 // The most bytes the phone fetches of a copy, or sends of shared files.
 const MAX_FETCH_BYTES: number = 200 * 1024 * 1024;
@@ -222,9 +222,6 @@ export class Member {
   @Trace over: string = '';
   // The group's key level (proven, hardware or files), as its records set it.
   @Trace keyLevel: string = 'hardware';
-  // The devices that offered this phone an admin key at pairing and are no
-  // admins yet: the root may make them admins.
-  @Trace offersAdmin: string[] = [];
   // How long a copy and a secret live, in milliseconds (D-129).
   @Trace ttlMs: number = DEFAULT_TTL_MS;
   @Trace secretTtlMs: number = DEFAULT_SECRET_TTL_MS;
@@ -343,7 +340,11 @@ export class Member {
     this.dir = dir;
     // Nothing reaches the files received before the app started: they go.
     this.dropReceived();
-    const key = await ensure('member');
+    const old = await dropAdmin();
+    if (old.failure !== undefined) {
+      Errors.log(`the key of an admin: ${(old.failure as Failure).message} | ${(old.failure as Failure).details}`);
+    }
+    const key = await ensure();
     if (key.ok === undefined) {
       this.error = Errors.shown(key.failure as Failure);
       return;
@@ -408,7 +409,6 @@ export class Member {
     this.over = '';
     this.tellScreen();
     await this.refresh();
-    await this.handGroupKey();
     if (this.timer < 0) {
       this.timer = setInterval(() => {
         this.poll();
@@ -590,45 +590,6 @@ export class Member {
     if (s.ok !== undefined && (s.ok.engineStatus?.group ?? '').length > 0) {
       await this.joined();
     }
-  }
-
-  // Hands the engine the group's key this phone holds by its role: the
-  // admin key in HUKS on an admin and on a member, whose key the engine
-  // offers to the root so that the root can make the phone an admin
-  // (D-141). The offer's proof is signed once a key, behind the user's
-  // face, fingerprint or PIN; a key the root took back gives way to a new
-  // one.
-  private async handGroupKey(renewed: boolean = false): Promise<void> {
-    let key = new Uint8Array(0);
-    if (this.role === 'admin' || this.role === 'member') {
-      const k = await ensure('admin');
-      if (k.ok === undefined) {
-        Errors.log(`engine: the group's key: ${(k.failure as Failure).details}`);
-        return;
-      }
-      key = new Uint8Array(fromBase64(k.ok.public));
-    }
-    const f = await this.setGroupKey(key, this.role === 'member');
-    if (f?.code === 'admin/taken_back' && !renewed) {
-      Errors.log('engine: the group\'s root took the admin key back: making a new one');
-      const d = await drop('admin');
-      if (d.failure !== undefined) {
-        Errors.log(`engine: the group's key: ${(d.failure as Failure).details}`);
-        return;
-      }
-      await this.handGroupKey(true);
-    } else if (f !== undefined && f.code !== 'admin/locked') {
-      Errors.log(`engine: the group's key: ${f.details}`);
-    }
-  }
-
-  // Tells the engine this phone's admin key; empty for none. With offer, the
-  // engine offers it to the root.
-  async setGroupKey(key: Uint8Array, offer: boolean = false): Promise<Failure | undefined> {
-    if (this.engine === null) {
-      return new Failure(t('error_not_running'), 'engine: the group\'s key: no engine');
-    }
-    return (await this.req({ hostGroupKey: { key: key, offer: offer } }, 'engine: the group\'s key')).failure;
   }
 
   // The one button (docs/design.md, "The one button", D-128): reads the
@@ -979,11 +940,6 @@ export class Member {
     if (g.ok !== undefined) {
       this.readSnapshot(g.ok.groupSnapshot);
     }
-    const offers = (d.ok.devicesList?.devices ?? []).filter((x: cbb.api.v1.IDevice) => x.offersAdmin === true)
-      .map((x: cbb.api.v1.IDevice) => hex(x.id));
-    if (JSON.stringify(offers) !== JSON.stringify(this.offersAdmin)) {
-      this.offersAdmin = offers;
-    }
     this.readView(await this.req({ devicesView: {} }, 'view'), devices);
     const n = await this.req({ groupNotices: {} }, 'notices');
     if (n.ok !== undefined) {
@@ -1043,7 +999,6 @@ export class Member {
       const before = this.role;
       this.role = role;
       if (before.length > 0) {
-        this.handGroupKey();
         this.onGroup();
       }
     }

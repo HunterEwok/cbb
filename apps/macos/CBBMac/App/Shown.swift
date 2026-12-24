@@ -159,8 +159,6 @@ struct Device: Equatable, Identifiable, Sendable {
     var forwardOnly = false
     /// One of the group's hubs, as the service knows.
     var hub = false
-    /// It offered an admin key when it joined and is no admin yet.
-    var offersAdmin = false
     /// Its sync mode, as its hello says; nil when it says none.
     var mode: String?
     /// It is muted, until mutedUntilMS, 0 for until it is
@@ -200,7 +198,6 @@ struct Device: Equatable, Identifiable, Sendable {
         mayHub = d.mayHub
         forwardOnly = d.forwardOnly
         hub = d.relay
-        offersAdmin = d.offersAdmin
         mode = text(d.mode)
         muted = d.standing.muted
         mutedUntilMS = Int64(clamping: d.standing.mutedUntilMs)

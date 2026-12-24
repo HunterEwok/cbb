@@ -849,10 +849,6 @@
         <translation>यह फ़ोन ऐप्स के लिए कुंजियाँ नहीं रखता।</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>इस फ़ोन की एडमिन कुंजी एडमिन PIN से पुरानी है। समूह छोड़ें और फिर से जुड़ें।</translation>
-    </message>
-    <message>
         <source>This phone's security chip did not answer. Try again.</source>
         <translation>इस फ़ोन की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।</translation>
     </message>

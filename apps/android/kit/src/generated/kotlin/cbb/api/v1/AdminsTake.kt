@@ -29,8 +29,8 @@ import kotlin.Suppress
 import okio.ByteString
 
 /**
- * admins.take (core 0.6, the main device): take a device's admin rights
- * back; it stays a member, and its admin key signs nothing any more.
+ * admins.take (the main device): take a device's admin rights back; it
+ * stays a member.
  */
 public class AdminsTake(
   @field:WireField(

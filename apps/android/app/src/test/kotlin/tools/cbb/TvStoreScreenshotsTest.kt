@@ -89,7 +89,7 @@ class TvStoreScreenshotsTest(private val locale: String) {
         RuntimeEnvironment.setQualifiers("+$lang-${if (night) "night" else "notnight"}")
         val model = AppModel(context)
         assertTrue("the model does not see a TV", model.isTv)
-        // A TV joins as a member without an admin key.
+        // A TV joins as an ordinary member.
         model.showcase(group, root = false)
         compose.setContent { Root(model) }
         compose.waitForIdle()

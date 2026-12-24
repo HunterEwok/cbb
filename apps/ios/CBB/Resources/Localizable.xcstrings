@@ -2761,52 +2761,6 @@
         }
       }
     },
-    "Allow this phone to be made an admin": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "السماح بجعل هذا الهاتف مشرفًا"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitir que este teléfono se haga administrador"
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "לאפשר להפוך את הטלפון הזה למנהל"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इस फ़ोन को एडमिन बनाने की अनुमति दें"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разрешить сделать этот телефон администратором"
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ruhusu simu hii kufanywa msimamizi"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允许把这部手机设为管理员"
-          }
-        }
-      }
-    },
     "Also": {
       "localizations": {
         "ar": {

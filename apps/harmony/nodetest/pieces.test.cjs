@@ -647,9 +647,9 @@ describe('the keys', () => {
   });
 
   it('makes, drops and forgets the keys in the phone', async () => {
-    const m = await K.ensure('member');
+    const m = await K.ensure();
     assert.strictEqual(Buffer.from(m.ok.public, 'base64').length, 65);
-    assert.ok((await K.drop('admin')).ok !== undefined);
+    assert.ok((await K.dropAdmin()).ok !== undefined);
     assert.ok((await K.forget()).ok !== undefined);
     assert.strictEqual(Buffer.from((await K.folderKey('/x')).ok.key, 'base64').length, 32);
   });

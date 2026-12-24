@@ -849,10 +849,6 @@
         <translation>لا يحفظ هذا الهاتف مفاتيح للتطبيقات.</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>مفتاح المشرف في هذا الهاتف أقدم من رمز PIN للمشرف. غادر المجموعة وانضم إليها مجددًا.</translation>
-    </message>
-    <message>
         <source>This phone's security chip did not answer. Try again.</source>
         <translation>لم تستجب شريحة الأمان في هذا الهاتف. حاول مرة أخرى.</translation>
     </message>

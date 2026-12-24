@@ -1434,7 +1434,7 @@ func newFakeService(t *testing.T) *fakeService {
 
 // rootActions is what the service's list lets this computer, the root, do
 // to d (roster::actions in the member), with every device that is no admin
-// offering its admin key.
+// having its keys in hardware.
 func rootActions(d control.Device) []string {
 	if d.Self {
 		return []string{"rename", "mute"}

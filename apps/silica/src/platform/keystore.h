@@ -18,12 +18,6 @@ namespace KeyStore {
 // Where the key lives, as the phone's hello says: "hardware" or "file".
 QString store();
 
-// Which key: the member key, the phone's device key in its group, or the
-// admin key, which the phone's hellos offer and the group's root makes an
-// admin (docs/protocol.md, section 6). The
-// admin key is made only when the user asks to join as an admin.
-enum class Which { Member, Admin };
-
 // Why the phone has no hardware key: no OP-TEE at all (Sailfish OS, the
 // emulator, a phone without a TEE), or the TEE failed.
 enum class State { Ready, NoTee, Failed };
@@ -33,22 +27,21 @@ struct Key
     State state = State::Failed;
     QByteArray publicKey; // uncompressed point, 65 bytes
     bool created = false; // made by this call
-    bool pinNeeded = false; // the admin key waits for the user's PIN
     Failure failure;      // set unless Ready
 };
 
-// Finds the app's key, making it the first time. On Aurora it initializes
-// the token through QCA the first time, and checks that the key is
+// Finds the member key, the phone's device key in its group, making it the
+// first time. On Aurora it initializes the token through QCA the first time,
+// and checks that the key is
 // OP-TEE's: /dev/tee0 is there, the token is the initialized "Aurora TA" one
-// and the key reads back never extractable and always sensitive. On Aurora
-// the admin key lives in a token of its own behind the user's PIN (see
-// below): it is found without the PIN, but made only while the PIN's
-// login lasts, and pinNeeded says so otherwise. Blocks; call it off the GUI thread.
-Key ensure(Which which = Which::Member);
+// and the key reads back never extractable and always sensitive. Blocks; call
+// it off the GUI thread. A key of an admin that an earlier version left
+// beside it goes: nothing uses it.
+Key ensure();
 
 // The key of the group owner (docs/bus-owner.md, "On a phone"), to which
 // the phone that makes a group seals the keys of its owner: a secret key in
-// the admin key's token, behind the same PIN. The file store has none, so a
+// a token of its own, behind the user's PIN. The file store has none, so a
 // phone without a TEE makes no group.
 enum class Owner {
     Done,
@@ -61,17 +54,17 @@ enum class Owner {
 // group of this phone needs the key before. Blocks.
 Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, bool *pinNeeded);
 
-// The admin key's PIN. Aurora 5.1.5 lets no regular app ask the system to
-// confirm the user (docs/parity.md), so the admin and root key sits in a
-// second OP-TEE token of the app, whose user PIN the user chooses and the
-// TEE checks and counts: seven wrong PINs lock the token for good, and its
-// SO PIN, random and kept nowhere, cannot unlock it (docs/protocol.md,
-// section 3). The file store (Sailfish OS, Aurora 4) needs no PIN.
+// The PIN of the group owner's key. Aurora 5.1.5 lets no regular app ask the
+// system to confirm the user (docs/parity.md), so that key sits in a second
+// OP-TEE token of the app, whose user PIN the user chooses and the TEE checks
+// and counts: seven wrong PINs lock the token for good, and its SO PIN, random
+// and kept nowhere, cannot unlock it (docs/apps.md, "The admin PIN on
+// Aurora"). The file store (Sailfish OS, Aurora 4) needs no PIN.
 enum class PinState {
     None,   // the store needs no PIN
-    NotSet, // no PIN yet: the first admin key sets it
-    Set,    // asked before the admin key signs
-    Locked, // seven wrong PINs: the admin key signs no more
+    NotSet, // no PIN yet: the first group made here sets it
+    Set,    // asked before the key opens
+    Locked, // seven wrong PINs: the key opens no more
     Failed, // the TEE did not answer
 };
 
@@ -90,10 +83,12 @@ PinStatus adminPin();
 enum class PinResult { Right, Wrong, Locked, Failed };
 
 // Checks pin against the token, setting it first when none is set, and on
-// Right keeps the token logged in, the PIN itself not kept: the admin key
-// then signs without asking until it has not been used for 30 seconds
-// (as long as the iPhone app trusts one Face ID), or dropAdminPin logs it out. A wrong PIN spends one of
-// the seven tries; after says how many are left. Blocks.
+// Right keeps the token logged in, the PIN itself not kept: the key
+// then opens without asking until it has not been used for 30 seconds
+// (as long as the iPhone app trusts one Face ID), or dropAdminPin logs it
+// out. A key of an admin that an earlier version left in the token goes. A
+// wrong PIN spends one of the seven tries; after says how many are left.
+// Blocks.
 PinResult enterAdminPin(const QByteArray &pin, PinStatus *after, Failure *failure);
 
 // Changes the PIN, which the TEE checks first. Blocks.
@@ -104,13 +99,11 @@ PinResult changeAdminPin(const QByteArray &old, const QByteArray &pin, PinStatus
 bool adminPinHeld();
 void dropAdminPin();
 
-// Deletes the member key, the admin key and the owner's, when the phone
-// leaves its group (D-83): the next ensure makes a new member key, so the
-// phone joins again as a new device. An admin or owner's key whose PIN's
-// login ended stays in its token, unusable without the PIN, and the next one
-// replaces it. Its old key stays in the group's
-// records until an admin removes it, and removing it then revokes only that
-// key. Missing keys are no failure. Blocks; call it off the GUI thread.
+// Deletes the member key and the owner's, when the phone leaves its group
+// (D-83): the next ensure makes a new member key, so the phone joins again
+// as a new device. An owner's key whose PIN's login ended stays in its token,
+// unusable without the PIN, and the next one replaces it. Missing keys are no
+// failure. Blocks; call it off the GUI thread.
 bool forget(Failure *failure);
 
 // The key that wraps the engine folder's local key (EngineConfig.folder_key,

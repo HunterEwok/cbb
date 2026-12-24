@@ -217,7 +217,7 @@ final class WatchLink: NSObject {
 extension WatchLink {
     /// What the phone does to a device for its watch (D-145): what its
     /// card offers, of WatchState.nearActions, while the watch keeps the
-    /// password of its root or admin key; never to itself or to a watch,
+    /// password of its group key; never to itself or to a watch,
     /// which the phone's own card handles with the watch's link.
     static func nearCan(_ d: AppModel.Computer, _ model: AppModel) -> [String]? {
         guard model.group.watchActsNear, !d.isSelf, d.role != "watch" else { return nil }
@@ -379,7 +379,7 @@ extension WatchLink {
     }
 
     /// Hands the watch, whose app must be open, the password of the phone's
-    /// root or admin key after Face ID, or asks it to forget it (D-145).
+    /// group key after Face ID, or asks it to forget it (D-145).
     func handPassword(_ on: Bool, _ model: AppModel) async throws {
         if on {
             guard let group = model.group.groupID else { throw Failure.refused("") }

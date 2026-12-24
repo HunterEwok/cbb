@@ -136,7 +136,6 @@
     <string name="error_in_group">Kifaa hiki tayari kimo kwenye kikundi.</string>
     <string name="error_muted">Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</string>
     <string name="error_nfc_off">NFC imezimwa. Iwashe katika mipangilio ya simu, kisha ujaribu tena.</string>
-    <string name="error_no_biometric">Kwanza ongeza alama ya kidole au uso kwenye simu hii: kwenye Android 10 funguo za kikundi zinahitaji hilo.</string>
     <string name="error_no_network">Unganisha simu hii kwenye mtandao wa karibu sawa na kompyuta zako, kisha ujaribu tena.</string>
     <string name="error_no_nfc">Simu hii haina NFC wala mlango wa USB unaopokea YubiKey.</string>
     <string name="error_no_screen">CBB haikuwa kwenye skrini, kwa hiyo haikuweza kuomba alama ya kidole, uso au kufuli ya skrini. Fungua CBB ujaribu tena.</string>
@@ -411,7 +410,6 @@
     <string name="reason_make_admin">Fanya kifaa kuwa msimamizi</string>
     <string name="reason_make_hub">Fanya kompyuta kuwa kitovu</string>
     <string name="reason_mute">Nyamazisha kifaa</string>
-    <string name="reason_offer_admin">Ruhusu simu hii kufanywa msimamizi</string>
     <string name="reason_paste">Bandika kwenye kifaa</string>
     <string name="reason_remove">Ondoa kifaa kwenye kikundi chako</string>
     <string name="reason_rename">Badilisha jina la kifaa</string>
@@ -509,8 +507,6 @@
     <string name="share_unknown_app">Programu</string>
     <string name="shortcuts_hint">Ctrl+1 hadi 9 hufungua sehemu hizi, Ctrl+N huongeza kifaa, mishale huchagua kifaa na Esc hufunga maelezo yake.</string>
     <string name="show_qr">Onyesha msimbo wa QR</string>
-    <string name="signature_n">Sahihi %1$d</string>
-    <string name="signature_of">Sahihi %1$d kati ya %2$d</string>
     <string name="source">Msimbo chanzo na leseni (AGPL-3.0)</string>
     <string name="start_group_closed">Kikundi kimefungwa. Kifaa hiki kinaweza kujiunga na kikundi tena.</string>
     <string name="start_removed">Kifaa hiki kiliondolewa kwenye kikundi. Kinaweza kujiunga na kikundi tena.</string>

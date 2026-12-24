@@ -849,10 +849,6 @@
         <translation>此手机不为应用保存密钥。</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>此手机的管理员密钥早于管理员 PIN。请退出群组，然后重新加入。</translation>
-    </message>
-    <message>
         <source>This phone's security chip did not answer. Try again.</source>
         <translation>此手机的安全芯片没有回应。请重试。</translation>
     </message>

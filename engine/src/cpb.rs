@@ -1275,7 +1275,7 @@ impl Cpb {
                 self.host()?;
                 Err(not_written("invitations"))
             }
-            K::AdmitRequest(_) | K::WatchSign(_) => {
+            K::AdmitRequest(_) => {
                 self.host()?;
                 Err(not_written("a confirmation on a watch"))
             }

@@ -171,7 +171,7 @@ Page {
                 enabled: !app.busy
                 onClicked: pageStack.push(Qt.resolvedUrl("ChangeRootPage.qml"))
             }
-            // The admin PIN, which the TEE checks before the admin key signs.
+            // The admin PIN, which the TEE checks before the key of the group owner opens.
             Button {
                 visible: app.adminPin === "set"
                 anchors.horizontalCenter: parent.horizontalCenter

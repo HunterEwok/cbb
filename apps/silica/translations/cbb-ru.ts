@@ -849,10 +849,6 @@
         <translation>Этот телефон не хранит ключи приложений.</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>Ключ администратора на этом телефоне старше PIN администратора. Выйдите из группы и вступите в неё снова.</translation>
-    </message>
-    <message>
         <source>This phone's security chip did not answer. Try again.</source>
         <translation>Чип безопасности этого телефона не ответил. Попробуйте снова.</translation>
     </message>

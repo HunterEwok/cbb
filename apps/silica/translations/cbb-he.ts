@@ -849,10 +849,6 @@
         <translation>הטלפון הזה לא שומר מפתחות לאפליקציות.</translation>
     </message>
     <message>
-        <source>This phone's admin key predates the admin PIN. Leave the group and join it again.</source>
-        <translation>מפתח המנהל בטלפון הזה ישן יותר מ-PIN המנהל. צאו מהקבוצה והצטרפו אליה שוב.</translation>
-    </message>
-    <message>
         <source>This phone's security chip did not answer. Try again.</source>
         <translation>שבב האבטחה של הטלפון הזה לא ענה. נסו שוב.</translation>
     </message>

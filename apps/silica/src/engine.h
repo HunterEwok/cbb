@@ -111,7 +111,7 @@ Failure failure(const cbb_api_v1_Error &e);
 
 // The device as the screens read it (Member::devices): id, name, role,
 // os, os_version, version, online, root, admin, frozen, hub, self, listed,
-// muted, mode, store and offers_admin.
+// muted, mode and store.
 QVariantMap device(const cbb_api_v1_Device &d);
 // A reason why the phone does not sync: code, level, until_ms, device,
 // devices (their names), value and detail.
@@ -166,12 +166,6 @@ public:
     QByteArray encode(cbb_api_v1_Request &request);
     bool send(const QByteArray &request, Api::Response &response, Failure *failure);
 
-    // The admin key's point, empty for none (host.group.key). Any thread.
-    // With offer, the engine offers point to the group's root as this
-    // phone's admin key (D-141).
-    bool setGroupKey(const QByteArray &point, Failure *failure, bool offer = false);
-    QByteArray groupKey() const;
-
     // Whether a key waited for its PIN since the last reset: the step that
     // the key serves asks for the PIN and tries again.
     void resetPinNeeded() { m_pinNeeded.store(false); }
@@ -215,7 +209,6 @@ class EngineThread : public QThread
 public:
     enum class Key {
         None,
-        Admin, // found first (KeyStore::ensure) and handed to the engine as the group's key
         Owner, // of the group's owner, which the engine asks for (KeyStore::owner)
     };
 

@@ -138,7 +138,6 @@
     <string name="error_in_group">This device is already in a group.</string>
     <string name="error_muted">This device is muted: its copies do not reach the group.</string>
     <string name="error_nfc_off">NFC is off. Turn it on in the phone\'s settings, then try again.</string>
-    <string name="error_no_biometric">Add a fingerprint or face on this phone first: on Android 10 the group\'s keys need one.</string>
     <string name="error_no_network">Connect this phone to the same local network as your computers, then try again.</string>
     <string name="error_no_nfc">This phone has neither NFC nor a USB port that takes a YubiKey.</string>
     <string name="error_no_screen">CBB was not on the screen, so it could not ask for your fingerprint, face or screen lock. Open CBB and try again.</string>
@@ -414,7 +413,6 @@
     <string name="reason_make_admin">Make a device an admin</string>
     <string name="reason_make_hub">Make a computer a hub</string>
     <string name="reason_mute">Mute a device</string>
-    <string name="reason_offer_admin">Allow this phone to be made an admin</string>
     <string name="reason_paste">Paste on a device</string>
     <string name="reason_remove">Remove a device from your group</string>
     <string name="reason_rename">Rename a device</string>
@@ -512,8 +510,6 @@
     <string name="share_unknown_app">An app</string>
     <string name="shortcuts_hint">Ctrl+1 to 9 open these sections, Ctrl+N adds a device, the arrows choose a device and Esc closes its details.</string>
     <string name="show_qr">Show QR Code</string>
-    <string name="signature_n">Signature %1$d</string>
-    <string name="signature_of">Signature %1$d of %2$d</string>
     <string name="source">Source code and license (AGPL-3.0)</string>
     <string name="start_group_closed">The group was closed. This device can join a group again.</string>
     <string name="start_removed">This device was removed from the group. It can join a group again.</string>

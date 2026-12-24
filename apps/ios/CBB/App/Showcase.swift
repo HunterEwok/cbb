@@ -78,7 +78,7 @@ final class ShowcaseGroup: GroupController {
         if c.role == "member", !c.frozen {
             if c.hub { out.insert("stop_hub") } else if c.mayHub || c.caps.contains("hub") { out.insert("make_hub") }
         }
-        if c.admin { out.insert("take_admin") } else if c.canMakeAdmin, !c.frozen { out.insert("make_admin") }
+        if c.admin { out.insert("take_admin") }
         if c.frozen { out.insert("thaw") } else if c.admin { out.insert("freeze") }
         return out
     }

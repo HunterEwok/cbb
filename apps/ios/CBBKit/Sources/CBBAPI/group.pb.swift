@@ -551,8 +551,8 @@ public nonisolated struct Cbb_Api_V1_MembersCommandsResult: Sendable {
   public init() {}
 }
 
-/// admins.make (core 0.6, the main device): make a device an admin with
-/// the admin key it offered when it paired.
+/// admins.make (the main device): make a device an admin, a mark in the
+/// group's settings that needs no key (docs/bus-group.md).
 public nonisolated struct Cbb_Api_V1_AdminsMake: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -587,8 +587,8 @@ public nonisolated struct Cbb_Api_V1_AdminsMakeResult: Sendable {
   fileprivate var _device: Cbb_Api_V1_DeviceRef? = nil
 }
 
-/// admins.take (core 0.6, the main device): take a device's admin rights
-/// back; it stays a member, and its admin key signs nothing any more.
+/// admins.take (the main device): take a device's admin rights back; it
+/// stays a member.
 public nonisolated struct Cbb_Api_V1_AdminsTake: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

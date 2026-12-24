@@ -10,7 +10,7 @@ import Sailfish.Silica 1.0
 // YubiKey plugged into the USB-C port opens (app.openCard, through the
 // system's pcscd), then the list of who stays, which the core writes
 // and the person only unticks (this phone is never in it), then the admin
-// PIN, after which the admin key in the TEE becomes the root key. The old
+// PIN, after which this phone is the main device. The old
 // main device starts unticked. The key stays on the page only until the
 // change is made or the page closes.
 Page {

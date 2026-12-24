@@ -136,7 +136,6 @@
     <string name="error_in_group">هذا الجهاز موجود في مجموعة بالفعل.</string>
     <string name="error_muted">هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</string>
     <string name="error_nfc_off">NFC متوقف. شغّله في إعدادات الهاتف، ثم حاول مرة أخرى.</string>
-    <string name="error_no_biometric">أضف بصمة أو وجهًا على هذا الهاتف أولًا: على Android 10 تحتاج مفاتيح المجموعة إلى ذلك.</string>
     <string name="error_no_network">صِل هذا الهاتف بالشبكة المحلية نفسها التي عليها حواسيبك، ثم حاول مجددًا.</string>
     <string name="error_no_nfc">لا يحتوي هذا الهاتف على NFC ولا على منفذ USB يقبل YubiKey.</string>
     <string name="error_no_screen">لم يكن CBB على الشاشة، فلم يستطع طلب بصمة إصبعك أو وجهك أو قفل الشاشة. افتح CBB وحاول مرة أخرى.</string>
@@ -411,7 +410,6 @@
     <string name="reason_make_admin">جعل جهاز مشرفًا</string>
     <string name="reason_make_hub">جعل حاسوب محورًا</string>
     <string name="reason_mute">كتم جهاز</string>
-    <string name="reason_offer_admin">السماح بجعل هذا الهاتف مشرفًا</string>
     <string name="reason_paste">لصق على جهاز</string>
     <string name="reason_remove">إزالة جهاز من مجموعتك</string>
     <string name="reason_rename">إعادة تسمية جهاز</string>
@@ -509,8 +507,6 @@
     <string name="share_unknown_app">تطبيق</string>
     <string name="shortcuts_hint">Ctrl+1 إلى 9 تفتح هذه الأقسام، وCtrl+N يضيف جهازًا، والأسهم تختار جهازًا، وEsc يغلق تفاصيله.</string>
     <string name="show_qr">إظهار رمز QR</string>
-    <string name="signature_n">التوقيع %1$d</string>
-    <string name="signature_of">التوقيع %1$d من %2$d</string>
     <string name="source">الشيفرة المصدرية والترخيص (AGPL-3.0)</string>
     <string name="start_group_closed">أُغلقت المجموعة. يمكن لهذا الجهاز الانضمام إلى مجموعة مرة أخرى.</string>
     <string name="start_removed">أُزيل هذا الجهاز من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</string>

@@ -243,8 +243,11 @@ private slots:
         QCOMPARE(made.publicKey.size(), 65);
         const KeyStore::Key again = KeyStore::ensure();
         QVERIFY(!again.created && again.publicKey == made.publicKey);
-        const KeyStore::Key admin = KeyStore::ensure(KeyStore::Which::Admin);
-        QVERIFY(admin.state == KeyStore::State::Ready && admin.publicKey != made.publicKey);
+        // The key of an admin that an earlier version made goes.
+        QFile old(dataFile(QStringLiteral("admin.key")));
+        QVERIFY(old.open(QIODevice::WriteOnly));
+        old.close();
+        QVERIFY(KeyStore::ensure().publicKey == made.publicKey && !old.exists());
 
         KeyStore::PinStatus after;
         QVERIFY(KeyStore::adminPin().state == KeyStore::PinState::None);
@@ -253,11 +256,11 @@ private slots:
         QVERIFY(KeyStore::adminPinHeld());
         KeyStore::dropAdminPin();
 
-        QFile damaged(dataFile(QStringLiteral("admin.key")));
+        QFile damaged(dataFile(QStringLiteral("device.key")));
         QVERIFY(damaged.open(QIODevice::WriteOnly | QIODevice::Truncate));
         damaged.write("{}");
         damaged.close();
-        QCOMPARE(KeyStore::ensure(KeyStore::Which::Admin).failure.message, QStringLiteral("The phone's key file is damaged."));
+        QCOMPARE(KeyStore::ensure().failure.message, QStringLiteral("The phone's key file is damaged."));
 
         failure = Failure();
         QVERIFY(KeyStore::forget(&failure));
@@ -492,7 +495,6 @@ private slots:
         failure = Failure();
         QScopedPointer<Engine> member(fake(QStringLiteral("member")));
         QVERIFY(member);
-        QVERIFY(member->groupKey().isEmpty());
         cbb_api_v1_Request hello = Api::request(cbb_api_v1_Request_engine_hello_tag);
         Api::Response hi(cbb_api_v1_Response_fields);
         QVERIFY2(member->call(hello, hi, &failure), qPrintable(failure.details));
@@ -515,8 +517,6 @@ private slots:
         QVERIFY(!failure.isNull());
 
         failure = Failure();
-        QVERIFY(member->setGroupKey(QByteArray(65, 4), &failure));
-        QCOMPARE(member->groupKey(), QByteArray(65, 4));
         member->resetPinNeeded();
         QVERIFY(!member->pinNeeded());
 
@@ -573,8 +573,7 @@ private slots:
         QCOMPARE(code(keyed.data(), false, true), QStringLiteral("group/root_leaves"));
     }
 
-    // One call off the GUI thread, also with the admin key handed to the
-    // engine first, and without an engine; done runs on the context's
+    // One call off the GUI thread, also without an engine; done runs on the context's
     // thread.
     void engineThreadCalls()
     {
@@ -593,16 +592,6 @@ private slots:
         loop.exec();
         QVERIFY(ran);
 
-        ran = false;
-        EngineThread::launch(e, hello, &context, [&](EngineThread &t) {
-            ran = t.failure.isNull() && !t.pinNeeded;
-            loop.quit();
-        }, EngineThread::Key::Admin);
-        loop.exec();
-        QVERIFY(ran);
-        QCOMPARE(e->groupKey(), KeyStore::ensure(KeyStore::Which::Admin).publicKey);
-
-        // The owner's own changes ask for no admin key.
         ran = false;
         EngineThread::launch(e, hello, &context, [&](EngineThread &t) {
             ran = t.failure.isNull() && !t.pinNeeded;

@@ -7,7 +7,7 @@
 // the app"), whose requests, answers and events are encoded messages in
 // ArrayBuffers, and the core's quick JSON calls as strings. Every function
 // that may block, or that hands the engine a key that signs, runs on a
-// worker thread and answers a Promise: the admin key waits there for the
+// worker thread and answers a Promise: the owner's key waits there for the
 // user's face or fingerprint, which the app asks for on its main thread
 // (setAuth), so nothing that signs may run on that thread. The engine is an
 // opaque handle.
@@ -131,11 +131,6 @@ std::string errorAnswer(const keys::Failure &f)
     return "{\"error\":{\"code\":0,\"name\":\"app\",\"message\":" + quote(f.message) + ",\"details\":" + quote(f.details) + "}}";
 }
 
-keys::Which whichOf(napi_env env, napi_value v)
-{
-    return stringOf(env, v) == "admin" ? keys::Which::Admin : keys::Which::Member;
-}
-
 // ---- work off the main thread ----
 
 // A Promise settled by work on a worker thread: exec runs there, done on
@@ -204,7 +199,7 @@ void callEvent(napi_env env, napi_value js, void *, void *data)
     delete line;
 }
 
-// ---- the user's face or fingerprint for the admin key ----
+// ---- the user's face or fingerprint for the owner's key ----
 
 // The app's function that takes HUKS's challenge and answers a Promise of
 // the auth token (an ArrayBuffer), set by setAuth.
@@ -392,16 +387,14 @@ std::string base64(const std::vector<uint8_t> &p)
     return b64;
 }
 
-// keyEnsure(which: 'member' | 'admin'): Promise<string>, {"ok":{"public","created"}}
+// keyEnsure(): Promise<string>, {"ok":{"public","created"}}
 // with the point base64, or the core's error shape.
-napi_value keyEnsure(napi_env env, napi_callback_info info)
+napi_value keyEnsure(napi_env env, napi_callback_info)
 {
-    Args a(env, info);
-    const keys::Which which = whichOf(env, a.v[0]);
-    return laterString(env, [which]() {
+    return laterString(env, []() {
         keys::Key key;
         keys::Failure f;
-        if (!keys::ensure(which, &key, &f))
+        if (!keys::ensure(&key, &f))
             return errorAnswer(f);
         return std::string("{\"ok\":{\"public\":\"") + base64(key.point) + "\",\"created\":" + (key.created ? "true" : "false") + "}}";
     });
@@ -433,15 +426,12 @@ napi_value keyForget(napi_env env, napi_callback_info)
     });
 }
 
-// keyDrop(which: "member" | "admin"): Promise<string>, {"ok":{}} or an
-// error: the one key gone (keys::drop).
-napi_value keyDrop(napi_env env, napi_callback_info info)
+// keyDropAdmin(): Promise<string>, {"ok":{}} or an error (keys::dropAdmin).
+napi_value keyDropAdmin(napi_env env, napi_callback_info)
 {
-    Args a(env, info);
-    const keys::Which which = whichOf(env, a.v[0]);
-    return laterString(env, [which]() {
+    return laterString(env, []() {
         keys::Failure f;
-        return keys::drop(which, &f) ? std::string("{\"ok\":{}}") : errorAnswer(f);
+        return keys::dropAdmin(&f) ? std::string("{\"ok\":{}}") : errorAnswer(f);
     });
 }
 
@@ -652,7 +642,7 @@ napi_value init(napi_env env, napi_value exports)
         {"setAuth", nullptr, setAuth, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyEnsure", nullptr, keyEnsure, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyForget", nullptr, keyForget, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"keyDrop", nullptr, keyDrop, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"keyDropAdmin", nullptr, keyDropAdmin, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"folderKey", nullptr, folderKey, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setCard", nullptr, setCard, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"qrRead", nullptr, qrRead, nullptr, nullptr, nullptr, napi_default, nullptr},

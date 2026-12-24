@@ -33,11 +33,6 @@ fn dir(tag: &str) -> String {
     d.to_string_lossy().into_owned()
 }
 
-fn public_key() -> Vec<u8> {
-    let key = cbb_core::certs::signing_key(&cbb_core::certs::new_key().unwrap()).unwrap();
-    key.verifying_key().to_sec1_point(false).as_bytes().to_vec()
-}
-
 fn config(dir: &str) -> api::EngineConfig {
     api::EngineConfig {
         dir: dir.into(),
@@ -384,16 +379,6 @@ fn an_app_with_a_key_for_a_group_may_make_one() {
     assert!(!creates(Calls::open(config(&d))));
     let phone: &Phone = Box::leak(Box::default());
     assert!(creates(phone.open(&config(&d))));
-    let _ = std::fs::remove_dir_all(&d);
-}
-
-#[test]
-fn the_key_for_a_group_is_a_point() {
-    let d = dir("key");
-    let mut c = Calls::open(config(&d));
-    assert_eq!(c.code(Op::HostGroupKey(api::HostGroupKey { key: vec![4; 3], offer: false })), "api/args");
-    c.ok(Op::HostGroupKey(api::HostGroupKey { key: public_key(), offer: false }));
-    c.done();
     let _ = std::fs::remove_dir_all(&d);
 }
 

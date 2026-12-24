@@ -80,36 +80,12 @@ typedef struct _cbb_api_v1_ProcessOpen_CreateGroup {
 } cbb_api_v1_ProcessOpen_CreateGroup;
 
 /* Make this device the main device with the recovery key. On a device
- in no group it restores the group: the app gives the key of the main
- device first (host.group_key), answers need_key with the sheet, and
- the engine takes the group from a device of it on the local network (connecting,
+ in no group it restores the group: the app answers need_key with the
+ sheet, and the engine takes the group from a device of it on the local network (connecting,
  with browse); done when this device is the group's main device. */
 typedef struct _cbb_api_v1_ProcessOpen_ChangeRoot {
     char dummy_field;
 } cbb_api_v1_ProcessOpen_ChangeRoot;
-
-/* An admin operation signed on the wrist by a watch that is an admin of
- the group (core 0.6 on a phone, the watch's phone): the engine makes
- the record or the command, the state need_signature gives the message
- the watch's key signs, and the answer signature carries the watch's
- signature; done when the operation is. */
-typedef struct _cbb_api_v1_ProcessOpen_WatchSign {
-    /* The watch's device ID. */
-    pb_bytes_array_t *watch;
-    pb_size_t which_op;
-    union {
-        cbb_api_v1_AdminsMake admins_make;
-        cbb_api_v1_AdminsTake admins_take;
-        cbb_api_v1_AdminsFreeze admins_freeze;
-        cbb_api_v1_AdminsThaw admins_thaw;
-        cbb_api_v1_MembersRemove members_remove;
-        cbb_api_v1_AwayServe away_serve;
-        cbb_api_v1_CommandSend command_send;
-    } op;
-    /* The watch's key, the SEC1 point of 65 bytes: the admin key the
- group's records name for the watch. */
-    pb_bytes_array_t *key;
-} cbb_api_v1_ProcessOpen_WatchSign;
 
 /* process.open */
 typedef struct _cbb_api_v1_ProcessOpen {
@@ -121,7 +97,6 @@ typedef struct _cbb_api_v1_ProcessOpen {
         cbb_api_v1_ProcessOpen_AdmitRequest admit_request;
         cbb_api_v1_ProcessOpen_CreateGroup create_group;
         cbb_api_v1_ProcessOpen_ChangeRoot change_root;
-        cbb_api_v1_ProcessOpen_WatchSign watch_sign;
     } kind;
     /* The process of the same kind whose place this one takes: the person
  typed or scanned the code of the other device while this one showed its
@@ -196,9 +171,6 @@ typedef struct _cbb_api_v1_ProcessAnswer {
      leave with the change once the key comes, replacing the earlier
      list. */
         cbb_api_v1_ProcessAnswer_LeaveOut leave_out;
-        /* need_signature: the watch's signature of the message, ECDSA P-256
-     with SHA-256 in DER. */
-        pb_bytes_array_t *signature;
         /* show_code of a join by this device's own code, on a host that
      browses itself: the window it found. */
         cbb_api_v1_ProcessAnswer_Found found;
@@ -313,16 +285,6 @@ typedef struct _cbb_api_v1_ProcessState_NeedKey {
     char dummy_field;
 } cbb_api_v1_ProcessState_NeedKey;
 
-/* A watch signs the message on the wrist (process.open watch_sign): the
- phone hands it to the watch, which shows what it says before it
- signs, and gives back the signature as the answer. */
-typedef struct _cbb_api_v1_ProcessState_NeedSignature {
-    /* The watch's device ID. */
-    pb_bytes_array_t *watch;
-    /* The signed message: the label, a zero byte and the body. */
-    pb_bytes_array_t *message;
-} cbb_api_v1_ProcessState_NeedSignature;
-
 typedef struct _cbb_api_v1_ProcessState_TouchCard {
     char dummy_field;
 } cbb_api_v1_ProcessState_TouchCard;
@@ -382,7 +344,6 @@ typedef struct _cbb_api_v1_ProcessState {
         cbb_api_v1_ProcessState_Done done;
         cbb_api_v1_ProcessState_Failed failed;
         cbb_api_v1_ProcessState_Closed closed;
-        cbb_api_v1_ProcessState_NeedSignature need_signature;
     } state;
 } cbb_api_v1_ProcessState;
 
@@ -406,7 +367,6 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_AdmitRequest_init_default {NULL}
 #define cbb_api_v1_ProcessOpen_CreateGroup_init_default {NULL}
 #define cbb_api_v1_ProcessOpen_ChangeRoot_init_default {0}
-#define cbb_api_v1_ProcessOpen_WatchSign_init_default {NULL, 0, {cbb_api_v1_AdminsMake_init_default}, NULL}
 #define cbb_api_v1_ProcessOpenResult_init_default {NULL, false, cbb_api_v1_ProcessState_init_default}
 #define cbb_api_v1_ProcessReadInvite_init_default {NULL}
 #define cbb_api_v1_ProcessReadInviteResult_init_default {0}
@@ -430,7 +390,6 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowFingerprint_init_default {NULL}
 #define cbb_api_v1_ProcessState_ShowRecovery_init_default {0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_ProcessState_NeedKey_init_default {0}
-#define cbb_api_v1_ProcessState_NeedSignature_init_default {NULL, NULL}
 #define cbb_api_v1_ProcessState_TouchCard_init_default {0}
 #define cbb_api_v1_ProcessState_Preview_init_default {0, NULL, 0}
 #define cbb_api_v1_ProcessState_Preview_Row_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, NULL}
@@ -445,7 +404,6 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_AdmitRequest_init_zero {NULL}
 #define cbb_api_v1_ProcessOpen_CreateGroup_init_zero {NULL}
 #define cbb_api_v1_ProcessOpen_ChangeRoot_init_zero {0}
-#define cbb_api_v1_ProcessOpen_WatchSign_init_zero {NULL, 0, {cbb_api_v1_AdminsMake_init_zero}, NULL}
 #define cbb_api_v1_ProcessOpenResult_init_zero   {NULL, false, cbb_api_v1_ProcessState_init_zero}
 #define cbb_api_v1_ProcessReadInvite_init_zero   {NULL}
 #define cbb_api_v1_ProcessReadInviteResult_init_zero {0}
@@ -469,7 +427,6 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowFingerprint_init_zero {NULL}
 #define cbb_api_v1_ProcessState_ShowRecovery_init_zero {0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_ProcessState_NeedKey_init_zero {0}
-#define cbb_api_v1_ProcessState_NeedSignature_init_zero {NULL, NULL}
 #define cbb_api_v1_ProcessState_TouchCard_init_zero {0}
 #define cbb_api_v1_ProcessState_Preview_init_zero {0, NULL, 0}
 #define cbb_api_v1_ProcessState_Preview_Row_init_zero {false, cbb_api_v1_DeviceRef_init_zero, NULL, NULL}
@@ -492,22 +449,12 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_Invite_hub_tag    2
 #define cbb_api_v1_ProcessOpen_AdmitRequest_request_tag 1
 #define cbb_api_v1_ProcessOpen_CreateGroup_name_tag 1
-#define cbb_api_v1_ProcessOpen_WatchSign_watch_tag 1
-#define cbb_api_v1_ProcessOpen_WatchSign_admins_make_tag 2
-#define cbb_api_v1_ProcessOpen_WatchSign_admins_take_tag 3
-#define cbb_api_v1_ProcessOpen_WatchSign_admins_freeze_tag 4
-#define cbb_api_v1_ProcessOpen_WatchSign_admins_thaw_tag 5
-#define cbb_api_v1_ProcessOpen_WatchSign_members_remove_tag 6
-#define cbb_api_v1_ProcessOpen_WatchSign_away_serve_tag 7
-#define cbb_api_v1_ProcessOpen_WatchSign_command_send_tag 8
-#define cbb_api_v1_ProcessOpen_WatchSign_key_tag 9
 #define cbb_api_v1_ProcessOpen_add_device_tag    1
 #define cbb_api_v1_ProcessOpen_join_tag          2
 #define cbb_api_v1_ProcessOpen_invite_tag        3
 #define cbb_api_v1_ProcessOpen_admit_request_tag 4
 #define cbb_api_v1_ProcessOpen_create_group_tag  5
 #define cbb_api_v1_ProcessOpen_change_root_tag   6
-#define cbb_api_v1_ProcessOpen_watch_sign_tag    7
 #define cbb_api_v1_ProcessOpen_replaces_tag      8
 #define cbb_api_v1_ProcessReadInvite_invite_tag  1
 #define cbb_api_v1_ProcessAnswer_Sheet_text_tag  1
@@ -525,7 +472,6 @@ extern "C" {
 #define cbb_api_v1_ProcessAnswer_card_tag        5
 #define cbb_api_v1_ProcessAnswer_skip_tag        6
 #define cbb_api_v1_ProcessAnswer_leave_out_tag   7
-#define cbb_api_v1_ProcessAnswer_signature_tag   9
 #define cbb_api_v1_ProcessAnswer_found_tag       10
 #define cbb_api_v1_ProcessAnswer_digits_tag      11
 #define cbb_api_v1_ProcessAnswer_version_tag     8
@@ -555,8 +501,6 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowRecovery_text_tag 1
 #define cbb_api_v1_ProcessState_ShowRecovery_qr_tag 2
 #define cbb_api_v1_ProcessState_ShowRecovery_modules_tag 3
-#define cbb_api_v1_ProcessState_NeedSignature_watch_tag 1
-#define cbb_api_v1_ProcessState_NeedSignature_message_tag 2
 #define cbb_api_v1_ProcessState_Preview_rows_tag 1
 #define cbb_api_v1_ProcessState_Preview_waiting_tag 2
 #define cbb_api_v1_ProcessState_Preview_Row_device_tag 1
@@ -584,7 +528,6 @@ extern "C" {
 #define cbb_api_v1_ProcessState_done_tag         13
 #define cbb_api_v1_ProcessState_failed_tag       14
 #define cbb_api_v1_ProcessState_closed_tag       15
-#define cbb_api_v1_ProcessState_need_signature_tag 16
 #define cbb_api_v1_ProcessOpenResult_process_tag 1
 #define cbb_api_v1_ProcessOpenResult_state_tag   2
 
@@ -596,7 +539,6 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (kind,invite,kind.invite),   3) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (kind,admit_request,kind.admit_request),   4) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (kind,create_group,kind.create_group),   5) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (kind,change_root,kind.change_root),   6) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (kind,watch_sign,kind.watch_sign),   7) \
 X(a, POINTER,  SINGULAR, STRING,   replaces,          8)
 #define cbb_api_v1_ProcessOpen_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_DEFAULT NULL
@@ -606,7 +548,6 @@ X(a, POINTER,  SINGULAR, STRING,   replaces,          8)
 #define cbb_api_v1_ProcessOpen_kind_admit_request_MSGTYPE cbb_api_v1_ProcessOpen_AdmitRequest
 #define cbb_api_v1_ProcessOpen_kind_create_group_MSGTYPE cbb_api_v1_ProcessOpen_CreateGroup
 #define cbb_api_v1_ProcessOpen_kind_change_root_MSGTYPE cbb_api_v1_ProcessOpen_ChangeRoot
-#define cbb_api_v1_ProcessOpen_kind_watch_sign_MSGTYPE cbb_api_v1_ProcessOpen_WatchSign
 
 #define cbb_api_v1_ProcessOpen_AddDevice_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   expires_s,         1) \
@@ -653,26 +594,6 @@ X(a, POINTER,  SINGULAR, STRING,   name,              1)
 #define cbb_api_v1_ProcessOpen_ChangeRoot_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_ChangeRoot_DEFAULT NULL
 
-#define cbb_api_v1_ProcessOpen_WatchSign_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    watch,             1) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (op,admins_make,op.admins_make),   2) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (op,admins_take,op.admins_take),   3) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (op,admins_freeze,op.admins_freeze),   4) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (op,admins_thaw,op.admins_thaw),   5) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (op,members_remove,op.members_remove),   6) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (op,away_serve,op.away_serve),   7) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (op,command_send,op.command_send),   8) \
-X(a, POINTER,  SINGULAR, BYTES,    key,               9)
-#define cbb_api_v1_ProcessOpen_WatchSign_CALLBACK NULL
-#define cbb_api_v1_ProcessOpen_WatchSign_DEFAULT NULL
-#define cbb_api_v1_ProcessOpen_WatchSign_op_admins_make_MSGTYPE cbb_api_v1_AdminsMake
-#define cbb_api_v1_ProcessOpen_WatchSign_op_admins_take_MSGTYPE cbb_api_v1_AdminsTake
-#define cbb_api_v1_ProcessOpen_WatchSign_op_admins_freeze_MSGTYPE cbb_api_v1_AdminsFreeze
-#define cbb_api_v1_ProcessOpen_WatchSign_op_admins_thaw_MSGTYPE cbb_api_v1_AdminsThaw
-#define cbb_api_v1_ProcessOpen_WatchSign_op_members_remove_MSGTYPE cbb_api_v1_MembersRemove
-#define cbb_api_v1_ProcessOpen_WatchSign_op_away_serve_MSGTYPE cbb_api_v1_AwayServe
-#define cbb_api_v1_ProcessOpen_WatchSign_op_command_send_MSGTYPE cbb_api_v1_CommandSend
-
 #define cbb_api_v1_ProcessOpenResult_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   process,           1) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  state,             2)
@@ -699,7 +620,6 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (answer,card,answer.card),   5) \
 X(a, STATIC,   ONEOF,    BOOL,     (answer,skip,answer.skip),   6) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (answer,leave_out,answer.leave_out),   7) \
 X(a, STATIC,   SINGULAR, UINT64,   version,           8) \
-X(a, POINTER,  ONEOF,    BYTES,    (answer,signature,answer.signature),   9) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (answer,found,answer.found),  10) \
 X(a, STATIC,   ONEOF,    BOOL,     (answer,digits,answer.digits),  11)
 #define cbb_api_v1_ProcessAnswer_CALLBACK NULL
@@ -770,8 +690,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (state,touch_card,state.touch_card),  11) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (state,preview,state.preview),  12) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (state,done,state.done),  13) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (state,failed,state.failed),  14) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (state,closed,state.closed),  15) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (state,need_signature,state.need_signature),  16)
+X(a, STATIC,   ONEOF,    MESSAGE,  (state,closed,state.closed),  15)
 #define cbb_api_v1_ProcessState_CALLBACK NULL
 #define cbb_api_v1_ProcessState_DEFAULT NULL
 #define cbb_api_v1_ProcessState_state_starting_MSGTYPE cbb_api_v1_ProcessState_Starting
@@ -787,7 +706,6 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (state,need_signature,state.need_signature), 
 #define cbb_api_v1_ProcessState_state_done_MSGTYPE cbb_api_v1_ProcessState_Done
 #define cbb_api_v1_ProcessState_state_failed_MSGTYPE cbb_api_v1_ProcessState_Failed
 #define cbb_api_v1_ProcessState_state_closed_MSGTYPE cbb_api_v1_ProcessState_Closed
-#define cbb_api_v1_ProcessState_state_need_signature_MSGTYPE cbb_api_v1_ProcessState_NeedSignature
 
 #define cbb_api_v1_ProcessState_Starting_FIELDLIST(X, a) \
 
@@ -857,12 +775,6 @@ X(a, POINTER,  REPEATED, STRING,   modules,           3)
 #define cbb_api_v1_ProcessState_NeedKey_CALLBACK NULL
 #define cbb_api_v1_ProcessState_NeedKey_DEFAULT NULL
 
-#define cbb_api_v1_ProcessState_NeedSignature_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, BYTES,    watch,             1) \
-X(a, POINTER,  SINGULAR, BYTES,    message,           2)
-#define cbb_api_v1_ProcessState_NeedSignature_CALLBACK NULL
-#define cbb_api_v1_ProcessState_NeedSignature_DEFAULT NULL
-
 #define cbb_api_v1_ProcessState_TouchCard_FIELDLIST(X, a) \
 
 #define cbb_api_v1_ProcessState_TouchCard_CALLBACK NULL
@@ -913,7 +825,6 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessOpen_Invite_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessOpen_AdmitRequest_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessOpen_CreateGroup_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessOpen_ChangeRoot_msg;
-extern const pb_msgdesc_t cbb_api_v1_ProcessOpen_WatchSign_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessOpenResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessReadInvite_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessReadInviteResult_msg;
@@ -937,7 +848,6 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_SentToRoot_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_ShowFingerprint_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_ShowRecovery_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_NeedKey_msg;
-extern const pb_msgdesc_t cbb_api_v1_ProcessState_NeedSignature_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_TouchCard_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_Preview_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_Preview_Row_msg;
@@ -954,7 +864,6 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 #define cbb_api_v1_ProcessOpen_AdmitRequest_fields &cbb_api_v1_ProcessOpen_AdmitRequest_msg
 #define cbb_api_v1_ProcessOpen_CreateGroup_fields &cbb_api_v1_ProcessOpen_CreateGroup_msg
 #define cbb_api_v1_ProcessOpen_ChangeRoot_fields &cbb_api_v1_ProcessOpen_ChangeRoot_msg
-#define cbb_api_v1_ProcessOpen_WatchSign_fields &cbb_api_v1_ProcessOpen_WatchSign_msg
 #define cbb_api_v1_ProcessOpenResult_fields &cbb_api_v1_ProcessOpenResult_msg
 #define cbb_api_v1_ProcessReadInvite_fields &cbb_api_v1_ProcessReadInvite_msg
 #define cbb_api_v1_ProcessReadInviteResult_fields &cbb_api_v1_ProcessReadInviteResult_msg
@@ -978,7 +887,6 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 #define cbb_api_v1_ProcessState_ShowFingerprint_fields &cbb_api_v1_ProcessState_ShowFingerprint_msg
 #define cbb_api_v1_ProcessState_ShowRecovery_fields &cbb_api_v1_ProcessState_ShowRecovery_msg
 #define cbb_api_v1_ProcessState_NeedKey_fields &cbb_api_v1_ProcessState_NeedKey_msg
-#define cbb_api_v1_ProcessState_NeedSignature_fields &cbb_api_v1_ProcessState_NeedSignature_msg
 #define cbb_api_v1_ProcessState_TouchCard_fields &cbb_api_v1_ProcessState_TouchCard_msg
 #define cbb_api_v1_ProcessState_Preview_fields &cbb_api_v1_ProcessState_Preview_msg
 #define cbb_api_v1_ProcessState_Preview_Row_fields &cbb_api_v1_ProcessState_Preview_Row_msg
@@ -987,16 +895,12 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 #define cbb_api_v1_ProcessState_Closed_fields &cbb_api_v1_ProcessState_Closed_msg
 
 /* Maximum encoded size of messages (where known) */
-#if defined(cbb_api_v1_AdminsMake_size) && defined(cbb_api_v1_AdminsTake_size) && defined(cbb_api_v1_AdminsFreeze_size) && defined(cbb_api_v1_AdminsThaw_size) && defined(cbb_api_v1_MembersRemove_size) && defined(cbb_api_v1_AwayServe_size) && defined(cbb_api_v1_CommandSend_size)
-union cbb_api_v1_ProcessOpen_WatchSign_op_size_union {char f2[(6 + cbb_api_v1_AdminsMake_size)]; char f3[(6 + cbb_api_v1_AdminsTake_size)]; char f4[(6 + cbb_api_v1_AdminsFreeze_size)]; char f5[(6 + cbb_api_v1_AdminsThaw_size)]; char f6[(6 + cbb_api_v1_MembersRemove_size)]; char f7[(6 + cbb_api_v1_AwayServe_size)]; char f8[(6 + cbb_api_v1_CommandSend_size)];};
-#endif
 /* cbb_api_v1_ProcessOpen_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpen_AddDevice_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpen_Join_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpen_Invite_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpen_AdmitRequest_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpen_CreateGroup_size depends on runtime parameters */
-/* cbb_api_v1_ProcessOpen_WatchSign_size depends on runtime parameters */
 /* cbb_api_v1_ProcessOpenResult_size depends on runtime parameters */
 /* cbb_api_v1_ProcessReadInvite_size depends on runtime parameters */
 /* cbb_api_v1_ProcessAnswer_size depends on runtime parameters */
@@ -1015,7 +919,6 @@ union cbb_api_v1_ProcessOpen_WatchSign_op_size_union {char f2[(6 + cbb_api_v1_Ad
 /* cbb_api_v1_ProcessState_SentToRoot_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_ShowFingerprint_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_ShowRecovery_size depends on runtime parameters */
-/* cbb_api_v1_ProcessState_NeedSignature_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_Preview_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_Preview_Row_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_Done_size depends on runtime parameters */

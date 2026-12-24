@@ -226,8 +226,8 @@ typedef struct _cbb_api_v1_MembersCommandsResult {
     char dummy_field;
 } cbb_api_v1_MembersCommandsResult;
 
-/* admins.make (core 0.6, the main device): make a device an admin with
- the admin key it offered when it paired. */
+/* admins.make (the main device): make a device an admin, a mark in the
+ group's settings that needs no key (docs/bus-group.md). */
 typedef struct _cbb_api_v1_AdminsMake {
     /* Never a device whose keys are in a file (D-151). */
     pb_bytes_array_t *device;
@@ -238,8 +238,8 @@ typedef struct _cbb_api_v1_AdminsMakeResult {
     cbb_api_v1_DeviceRef device;
 } cbb_api_v1_AdminsMakeResult;
 
-/* admins.take (core 0.6, the main device): take a device's admin rights
- back; it stays a member, and its admin key signs nothing any more. */
+/* admins.take (the main device): take a device's admin rights back; it
+ stays a member. */
 typedef struct _cbb_api_v1_AdminsTake {
     pb_bytes_array_t *device;
 } cbb_api_v1_AdminsTake;

@@ -89,9 +89,6 @@ typedef struct _cbb_api_v1_Device {
     bool unlisted;
     /* Leaving the group (it said so before it forgot the group). */
     bool leaving;
-    /* Core 0.6 only: it offered an admin key when it joined and is no admin
- yet, so the main device may make it one (AdminsMake). */
-    bool offers_admin;
     /* Online only through another connected device that reaches it, a hub as
  a rule; online is set with it. */
     bool through_hub;
@@ -259,10 +256,6 @@ typedef struct _cbb_api_v1_DevicesAddWatch {
     char *name;
     /* "watchos", "wearos" or "harmonyos". */
     char *os;
-    /* A watch already in the group whose admin key the root took back: its
- device ID. The key becomes that watch's new offer, which "Make admin"
- names, and the watch keeps its place (D-144). */
-    pb_bytes_array_t *watch;
     /* The member key the watch made for its own network (D-146),
  SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
  member key nobody keeps, and the watch reaches the group only through
@@ -320,7 +313,7 @@ extern "C" {
 
 
 /* Initializer values for message structs */
-#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
+#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
 #define cbb_api_v1_Rights_init_default           {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_default      {0}
 #define cbb_api_v1_DevicesListResult_init_default {0, NULL}
@@ -340,9 +333,9 @@ extern "C" {
 #define cbb_api_v1_DevicesDisplayNameResult_init_default {NULL}
 #define cbb_api_v1_DevicesWhy_init_default       {0}
 #define cbb_api_v1_DevicesWhyResult_init_default {0, NULL}
-#define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL, NULL, NULL}
+#define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL, NULL}
 #define cbb_api_v1_DevicesAddWatchResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
-#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
+#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
 #define cbb_api_v1_Rights_init_zero              {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_zero         {0}
 #define cbb_api_v1_DevicesListResult_init_zero   {0, NULL}
@@ -362,7 +355,7 @@ extern "C" {
 #define cbb_api_v1_DevicesDisplayNameResult_init_zero {NULL}
 #define cbb_api_v1_DevicesWhy_init_zero          {0}
 #define cbb_api_v1_DevicesWhyResult_init_zero    {0, NULL}
-#define cbb_api_v1_DevicesAddWatch_init_zero     {NULL, NULL, NULL, NULL, NULL}
+#define cbb_api_v1_DevicesAddWatch_init_zero     {NULL, NULL, NULL, NULL}
 #define cbb_api_v1_DevicesAddWatchResult_init_zero {false, cbb_api_v1_DeviceRef_init_zero}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -390,7 +383,6 @@ extern "C" {
 #define cbb_api_v1_Device_self_tag               18
 #define cbb_api_v1_Device_unlisted_tag           19
 #define cbb_api_v1_Device_leaving_tag            20
-#define cbb_api_v1_Device_offers_admin_tag       21
 #define cbb_api_v1_Device_through_hub_tag        22
 #define cbb_api_v1_Device_rootless_tag           23
 #define cbb_api_v1_Device_may_hub_tag            24
@@ -438,7 +430,6 @@ extern "C" {
 #define cbb_api_v1_DevicesAddWatch_key_tag       1
 #define cbb_api_v1_DevicesAddWatch_name_tag      2
 #define cbb_api_v1_DevicesAddWatch_os_tag        3
-#define cbb_api_v1_DevicesAddWatch_watch_tag     4
 #define cbb_api_v1_DevicesAddWatch_member_tag    5
 #define cbb_api_v1_DevicesAddWatchResult_device_tag 1
 
@@ -464,7 +455,6 @@ X(a, STATIC,   SINGULAR, UENUM,    key,              17) \
 X(a, STATIC,   SINGULAR, BOOL,     self,             18) \
 X(a, STATIC,   SINGULAR, BOOL,     unlisted,         19) \
 X(a, STATIC,   SINGULAR, BOOL,     leaving,          20) \
-X(a, STATIC,   SINGULAR, BOOL,     offers_admin,     21) \
 X(a, STATIC,   SINGULAR, BOOL,     through_hub,      22) \
 X(a, STATIC,   SINGULAR, BOOL,     rootless,         23) \
 X(a, STATIC,   SINGULAR, BOOL,     may_hub,          24) \
@@ -615,7 +605,6 @@ X(a, POINTER,  REPEATED, MESSAGE,  why,               1)
 X(a, POINTER,  SINGULAR, BYTES,    key,               1) \
 X(a, POINTER,  SINGULAR, STRING,   name,              2) \
 X(a, POINTER,  SINGULAR, STRING,   os,                3) \
-X(a, POINTER,  SINGULAR, BYTES,    watch,             4) \
 X(a, POINTER,  SINGULAR, BYTES,    member,            5)
 #define cbb_api_v1_DevicesAddWatch_CALLBACK NULL
 #define cbb_api_v1_DevicesAddWatch_DEFAULT NULL

@@ -43,7 +43,7 @@ class AppModel(private val app: Context) {
 
     val settings = Settings(app)
 
-    /** On a TV: it joins a phone's group, as a member without an admin key, and takes the D-pad (Tv). */
+    /** On a TV: it joins a phone's group, as an ordinary member, and takes the D-pad (Tv). */
     val isTv = Tv.isTv(app)
     val notifier = Notifier(app).also { n ->
         // From the thread that saw the event: the watch hears of it on the main thread.
@@ -1365,7 +1365,6 @@ class AppModel(private val app: Context) {
             is LiveGroup.BelowKeyLevel -> R.string.key_level_own_key
             is LiveGroup.Rootless -> R.string.error_rootless
             is Keys.NoScreenLock -> R.string.error_no_screen_lock
-            is Keys.NoBiometric -> R.string.error_no_biometric
             is Keys.OldKey -> R.string.error_old_key
             is Authenticator.Cancelled -> R.string.error_not_authenticated
             is java.io.IOException -> R.string.error_unreachable

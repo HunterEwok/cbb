@@ -20,7 +20,7 @@ ApplicationWindow {
     Loader { source: "system/Notifier.qml" }
     Loader { source: "system/ShareTarget.qml" }
 
-    // The admin PIN, asked before the admin key signs, again after a wrong
+    // The admin PIN, asked before the key of the group owner opens, again after a wrong
     // one. A request waits while the app is off the screen or a page is on
     // its way in or out (as the join page is when it asks), since the page
     // stack takes no push then.

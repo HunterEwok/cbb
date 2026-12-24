@@ -136,7 +136,6 @@
     <string name="error_in_group">यह डिवाइस पहले से एक समूह में है।</string>
     <string name="error_muted">यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>
     <string name="error_nfc_off">NFC बंद है। इसे फ़ोन की सेटिंग्स में चालू करें, फिर दोबारा कोशिश करें।</string>
-    <string name="error_no_biometric">पहले इस फ़ोन पर फ़िंगरप्रिंट या चेहरा जोड़ें: Android 10 पर समूह की कुंजियों को इसकी ज़रूरत है।</string>
     <string name="error_no_network">इस फ़ोन को उसी लोकल नेटवर्क से जोड़ें जिस पर आपके कंप्यूटर हैं, फिर दोबारा कोशिश करें।</string>
     <string name="error_no_nfc">इस फ़ोन में न NFC है, न ऐसा USB पोर्ट जिसमें YubiKey लगे।</string>
     <string name="error_no_screen">CBB स्क्रीन पर नहीं था, इसलिए वह आपकी फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक नहीं माँग सका। CBB खोलें और फिर से कोशिश करें।</string>
@@ -411,7 +410,6 @@
     <string name="reason_make_admin">किसी डिवाइस को एडमिन बनाएँ</string>
     <string name="reason_make_hub">किसी कंप्यूटर को हब बनाएँ</string>
     <string name="reason_mute">किसी डिवाइस को म्यूट करें</string>
-    <string name="reason_offer_admin">इस फ़ोन को एडमिन बनाने की अनुमति दें</string>
     <string name="reason_paste">किसी डिवाइस पर पेस्ट करें</string>
     <string name="reason_remove">अपने समूह से कोई डिवाइस हटाएँ</string>
     <string name="reason_rename">किसी डिवाइस का नाम बदलें</string>
@@ -509,8 +507,6 @@
     <string name="share_unknown_app">एक ऐप</string>
     <string name="shortcuts_hint">Ctrl+1 से 9 ये हिस्से खोलते हैं, Ctrl+N डिवाइस जोड़ता है, तीर कुंजियाँ डिवाइस चुनती हैं और Esc उसका विवरण बंद करता है।</string>
     <string name="show_qr">QR कोड दिखाएँ</string>
-    <string name="signature_n">हस्ताक्षर %1$d</string>
-    <string name="signature_of">%2$d में से हस्ताक्षर %1$d</string>
     <string name="source">सोर्स कोड और लाइसेंस (AGPL-3.0)</string>
     <string name="start_group_closed">समूह बंद कर दिया गया। यह डिवाइस फिर से किसी समूह से जुड़ सकता है।</string>
     <string name="start_removed">यह डिवाइस समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</string>

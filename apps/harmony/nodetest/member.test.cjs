@@ -344,7 +344,6 @@ describe('the phone in the fake group', () => {
     await m.stop();
     const r = await m.req({ engineStatus: {} }, 'status');
     assert.strictEqual(r.failure.message, 'error_not_running');
-    assert.strictEqual((await m.setGroupKey(new Uint8Array(0))).message, 'error_not_running');
     m.setForeground(true);
     m.setForeground(false);
   });
@@ -358,7 +357,7 @@ describe('the phone on a scripted engine', () => {
     const listed = [
       { id: id(ME), name: 'Phone', self: true, online: true, kind: V1.DeviceKind.PHONE },
       { id: id(MAC), name: 'Mac', displayName: 'Desk', online: true, standing: { muted: true }, hubRank: 1, key: V1.KeyLevel.KEY_PROVEN },
-      { id: id(OFFICE), name: '', online: true, offersAdmin: true, kind: V1.DeviceKind.WATCH, key: V1.KeyLevel.KEY_FILES },
+      { id: id(OFFICE), name: '', online: true, actions: ['make_admin'], kind: V1.DeviceKind.WATCH, key: V1.KeyLevel.KEY_FILES },
     ];
     const { m } = onScript({
       engineStatus: () => ({ engineStatus: { device: { id: id(ME) }, group: 'g', standing: { muted: true, mutedUntilMs: 9 } } }),
@@ -385,7 +384,7 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(m.mutedUntil, 9);
     assert.deepStrictEqual(m.peers, ['Desk', '03030303']);
     assert.deepStrictEqual(m.mutedPeers, [MAC]);
-    assert.deepStrictEqual(m.offersAdmin, [OFFICE]);
+    assert.deepStrictEqual(m.devices[2].may, ['make_admin']);
     assert.strictEqual(m.devices[1].name, 'Desk');
     assert.strictEqual(m.devices[1].hub, true);
     assert.strictEqual(m.devices[1].keys, 'proven');
@@ -459,34 +458,8 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(reads, 2);
   });
 
-  it('hands the group key by role, and a new one when the root took it back', async () => {
-    const offers = [];
-    const keys = [];
-    let answer = refused('admin/taken_back');
-    const { m } = onScript({
-      hostGroupKey: (r) => { offers.push(r.offer); keys.push(r.key.length); const a = answer; answer = done(); return a; },
-    }, { role: 'member' });
-    await m.handGroupKey();
-    // The first offer was refused as taken back: a second with a new key.
-    assert.deepStrictEqual(offers, [true, true]);
-    assert.deepStrictEqual(keys, [65, 65]);
-    // Locked and other refusals only log.
-    answer = refused('admin/locked');
-    await m.handGroupKey();
-    answer = refused('admin/not_offered');
-    await m.handGroupKey();
-    // In no role: no key at all.
-    m.role = '';
-    await m.handGroupKey();
-    assert.strictEqual(keys.at(-1), 0);
-    // The root hands its key and offers nothing.
-    m.role = 'root';
-    await m.handGroupKey();
-    assert.strictEqual(offers.at(-1), false);
-  });
-
-  it('a role that changes hands the key again and tells the pages', async () => {
-    const { m, e } = onScript({ hostGroupKey: () => done() }, { role: 'member' });
+  it('a role that changes tells the pages', async () => {
+    const { m } = onScript({}, { role: 'member' });
     let group = 0;
     m.onGroup = () => group++;
     m.readSnapshot({ role: V1.EngineHelloResult.Role.ROOT });
@@ -497,8 +470,6 @@ describe('the phone on a scripted engine', () => {
     m.readSnapshot({ role: V1.EngineHelloResult.Role.ROOT, copyTtlMs: 0 });
     assert.strictEqual(m.ttlMs, 300000);
     assert.strictEqual(group, 1);
-    await new Promise((r) => later(r, 5));
-    assert.ok(e.calls.includes('hostGroupKey'));
   });
 
   it('the engine hears whether the app is on the screen, in a group only', async () => {
@@ -551,7 +522,6 @@ describe('the phone on a scripted engine', () => {
     const { m } = onScript({
       engineStatus: () => ({ engineStatus: { group: 'g' } }),
       awayStatus: () => ({ away: {} }),
-      hostGroupKey: () => done(),
     });
     m.running = false;
     let group = 0;
@@ -896,10 +866,6 @@ describe('the phone on a scripted engine', () => {
     assert.deepStrictEqual(Buffer.from(asked[0].out.device).toString('hex'), MAC);
   });
 
-  it('a group key the engine refuses is said', async () => {
-    const { m } = onScript({ hostGroupKey: () => refused('host/key') });
-    assert.strictEqual((await m.setGroupKey(new Uint8Array([1]), true)).code, 'host/key');
-  });
 });
 
 describe('the model\'s pieces', () => {
