@@ -29,7 +29,8 @@ use watch::Watch;
 
 const ALL: [usize; 4] = [HOST, ONE, TWO, OUTSIDE];
 const NAMES: [&str; 4] = ["the host", "one", "two", "three"];
-const MINUTE: u64 = 60_000;
+const SECOND: u64 = 1_000;
+const MINUTE: u64 = 60 * SECOND;
 /// How long a session lasts at most in the test group, and in a group of CBB.
 const HOUR: u64 = 60 * MINUTE;
 const DAY: u64 = 24 * HOUR;
@@ -847,9 +848,24 @@ impl<'m> World<'m> {
         // session of each (format 7.6 of the bus). When a message of it was
         // lost, the device hears of it in the next session.
         if ALL.iter().any(|d| self.removed[*d] && matches!(self.waiting(*d), None | Some(Waiting::Host))) {
-            self.pass(2 * self.session)?;
+            for _ in 0..2 {
+                self.pass(self.session)?;
+                self.drift()?;
+            }
         }
         self.start_all()
+    }
+
+    /// The clocks of the devices move apart, as real ones do within a day.
+    /// Devices turned on in one millisecond would otherwise begin every
+    /// session in one, and what the host says of the session of a removed
+    /// device would always come just after its end.
+    fn drift(&mut self) -> Result<(), String> {
+        for d in ALL {
+            self.g.ahead[d] += d as u64 * SECOND;
+            self.drive(d)?;
+        }
+        Ok(())
     }
 
     /// Whether two devices do not hear each other because the group changed
