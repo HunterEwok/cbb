@@ -180,7 +180,7 @@ final class EngineTests: XCTestCase {
         open.createGroup = .init()
         XCTAssertThrowsError(try e.call(.processOpen(open))) { err in
             let f = err as? Engine.Failure
-            XCTAssertEqual(f?.code, "bus/not_built")
+            XCTAssertEqual(f?.code, "engine/not_written")
             XCTAssertFalse(f?.error.details.isEmpty ?? true, "the details name what it waits for")
         }
         XCTAssertFalse(try hello(e).inGroup)

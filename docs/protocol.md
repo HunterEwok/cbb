@@ -424,16 +424,16 @@ A reader gives its verdicts in this order:
 8. a mistake in the typing: the whole check fails.
 
 **The QR code, version 1.** The QR code is text in QR's alphanumeric mode: `CBBR`, the version
-character, then the base32 of the secret and the Group ID (77 characters with one zero spare
+character, then the base32 of the secret and the mark (77 characters with one zero spare
 bit), 82 characters in all, read in canonical form. Another version character
 means it needs a newer cbb.
 
-**Against the group.** K1 and K2 from the secret must be the group's recovery keys. A QR code
-that names another Group ID is another group's sheet. One that names this group but gives other
-keys is damaged. A text that gives other keys is another group's, since its checks held.
+**The mark** is the first 16 bytes of the hash by which the group names its recovery key (`next_owner_key_hash`
+in the format of the bus). The secret is the seed of that key, ML-DSA-87. A QR code with another mark
+is the sheet of another group, or an earlier one of this group.
 
-The vectors are in `testdata/sheet/vectors.json`: sheets with their K1, K2, text and QR code,
-reads, refusals, and checks against a group.
+The vectors are in `testdata/sheet/vectors.json`: sheets with their secret, mark (`group`), text and
+QR code, reads and refusals.
 
 ### The recovery key on a YubiKey
 

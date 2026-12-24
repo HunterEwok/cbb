@@ -67,6 +67,7 @@ implementers, and security reviewers.
 | [Architecture decisions](decisions/README.md) | Numbered register of active architecture decisions and replaced historical decisions. |
 | [Threat model](threat-model.md) | Assets, adversaries, trust boundaries, threats with defences and source locations, and residual risks. |
 | [On the bus](bus.md) | The core's second level on the Ciphered Private Bus: its parts, its messages and the rule of the current copy. |
+| [The owner of a group](bus-owner.md) | How a group is made on the bus, its owner key and recovery key, and where each is kept. |
 | [Settings, commands and leaving](bus-group.md) | What the devices of a group on the bus say to each other beside copies: the group's settings, commands, what is turned off, leaving. |
 | [The server with mailboxes](mailbox.md) | The requests and answers between a device and the server. |
 | [That server on a hub](mailbox-hub.md) | The user, the folder and the socket of the server on each system, what is closed to it, and what the service tells it. |

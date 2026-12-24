@@ -9,8 +9,8 @@ All notable changes to cbb are documented in this file. The format follows
 ### Added
 - The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md), D-160): the
   core's module `bus` exchanges texts between the devices of a ready group, and the engine of the
-  phones and of the computers' service runs on it. What CBB cannot do yet, creating a group and
-  joining among it, answers "CBB cannot do this yet." and names the function of the bus it needs. A group may have
+  phones and of the computers' service runs on it. What CBB cannot do yet, joining a group among
+  it, answers "CBB cannot do this yet." and names the function of the bus it needs. A group may have
   65,535 devices, the limit of the bus.
 - A device keeps its group over a restart and a power cut ([docs/bus.md](docs/bus.md), "Records on a
   disk"): each record is a sealed file, its key under the computer's TPM or Secure Enclave or the
@@ -65,6 +65,11 @@ All notable changes to cbb are documented in this file. The format follows
 - A device that slept through more than 16 changes of the group's owner key waits instead of stopping
   for good ([docs/bus.md](docs/bus.md), "The end of a group and a new owner key"): its app says that the
   group stopped on it, and the log says why.
+- A computer makes a group again ([docs/bus-owner.md](docs/bus-owner.md)): `cbb new`, the Mac app and the
+  window on Linux and Windows show the recovery key once and make the group when it is kept, on paper
+  or on a YubiKey (`cbb new -yubikey`), or when the person goes on without it. A power cut
+  meanwhile leaves no half of a group. `cbb new` asks whether the key is kept; scripts say `-yes`.
+  No device can join the group yet.
 - A simulation of a group ([docs/testing.md](docs/testing.md), "The simulation"): four devices on the
   real core and the real bus, whose network, clocks, disks and power fail in every way one number
   gives. The same number repeats the run.

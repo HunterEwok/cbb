@@ -11,7 +11,7 @@ mod sim;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use sim::{Done, Failure, run};
+use sim::{Done, Failure, Life, made, run};
 
 /// The runs of an ordinary `cargo test`.
 const RUNS: u64 = 40;
@@ -19,13 +19,13 @@ const RUNS: u64 = 40;
 /// The first number that fails without the fix of a bug the simulation found.
 const FOUND: [(u64, &str); 8] = [
     (3, "a removed device did not start"),
-    (4, "no new session after a refused signature"),
     (6, "a busy loop for a stalled message"),
-    (7, "no word to a device that slept through more than 16 owner keys"),
+    (10, "no new session after a refused signature"),
+    (17, "no word to a device that slept through more than 16 owner keys"),
+    (32, "no new session after a record that was not written"),
     (46, "a device left behind that said it was well"),
-    (49, "no new session after a record that was not written"),
-    (65, "the news of a new epoch lost"),
-    (137, "a busy loop on a host with a full disk"),
+    (74, "the news of a new epoch lost"),
+    (465, "a busy loop on a host with a full disk"),
 ];
 
 fn number(name: &str) -> Option<u64> {
@@ -33,9 +33,8 @@ fn number(name: &str) -> Option<u64> {
     Some(value.parse().unwrap_or_else(|_| panic!("{name}={value} is no number")))
 }
 
-/// Runs these numbers, on every processor; `close`: with a close look at
-/// each.
-fn runs(numbers: &[u64], close: bool) -> Vec<Done> {
+/// Runs these numbers, on every processor.
+fn runs<T: Send>(numbers: &[u64], run: impl Fn(u64) -> Result<T, Failure> + Sync) -> Vec<T> {
     let (next, done, failed) = (AtomicUsize::new(0), Mutex::new(Vec::new()), Mutex::new(Vec::<Failure>::new()));
     let workers = std::thread::available_parallelism().map_or(1, usize::from);
     std::thread::scope(|s| {
@@ -43,7 +42,7 @@ fn runs(numbers: &[u64], close: bool) -> Vec<Done> {
             s.spawn(|| {
                 loop {
                     let Some(n) = numbers.get(next.fetch_add(1, Ordering::Relaxed)) else { return };
-                    match run(*n, close) {
+                    match run(*n) {
                         Ok(d) => done.lock().unwrap().push(d),
                         Err(f) => failed.lock().unwrap().push(f),
                     }
@@ -60,21 +59,25 @@ fn runs(numbers: &[u64], close: bool) -> Vec<Done> {
     done.into_inner().unwrap()
 }
 
+/// The numbers to run: from `CBB_SIM_FIRST` on, `CBB_SIM_RUNS` of them.
+fn numbers() -> Vec<u64> {
+    let first = number("CBB_SIM_FIRST").unwrap_or(1);
+    (first..first + number("CBB_SIM_RUNS").unwrap_or(RUNS)).collect()
+}
+
 /// Whatever happens to the devices, the network, the disks and the owner's
 /// work, once it is quiet the group is as its owner left it.
 #[test]
 fn a_group_in_any_trouble_ends_as_its_owner_left_it() {
     if let Some(n) = number("CBB_SIM_RUN") {
-        println!("run {n}: {:?}", runs(&[n], true));
+        println!("run {n}: {:?}", runs(&[n], |n| run(n, true)));
         return;
     }
-    let asked = (number("CBB_SIM_FIRST"), number("CBB_SIM_RUNS"));
-    let (first, count) = (asked.0.unwrap_or(1), asked.1.unwrap_or(RUNS));
-    let mut numbers: Vec<u64> = (first..first + count).collect();
-    if asked == (None, None) {
+    let mut numbers = numbers();
+    if number("CBB_SIM_FIRST").or(number("CBB_SIM_RUNS")).is_none() {
         numbers.extend(FOUND.iter().map(|(n, _)| *n).filter(|n| *n > RUNS));
     }
-    let done = runs(&numbers, false);
+    let done = runs(&numbers, |n| run(n, false));
     let sum = |of: fn(&Done) -> usize| done.iter().map(of).sum::<usize>();
     println!(
         "{} runs: {} messages, {} power cuts, {} owner keys, {} devices removed, {} groups closed, \
@@ -91,11 +94,38 @@ fn a_group_in_any_trouble_ends_as_its_owner_left_it() {
     );
 }
 
+/// Whatever goes wrong while a group is made, there is a whole one with a
+/// recovery key or none; and its host, alone in the group, stays what it is.
+#[test]
+fn a_group_made_in_any_trouble_is_whole_or_none() {
+    if let Some(n) = number("CBB_SIM_MADE") {
+        println!("run {n}: {:?}", runs(&[n], made));
+        return;
+    }
+    let numbers = numbers();
+    let done = runs(&numbers, made);
+    let sum = |of: fn(&Life) -> usize| done.iter().map(of).sum::<usize>();
+    println!(
+        "{} new groups: {} cut short by the power, {} by a full disk or a refusal, {} without a kept recovery key; \
+         {} starts, {} power cuts, {} messages, {} groups closed",
+        numbers.len(),
+        sum(|l| l.cut),
+        sum(|l| l.refused),
+        sum(|l| l.unkept),
+        sum(|l| l.starts),
+        sum(|l| l.cuts),
+        sum(|l| l.messages),
+        sum(|l| l.closed),
+    );
+}
+
 /// The same number is the same run, to the last byte on the network.
 #[test]
 fn a_number_repeats_its_run() {
     for n in [1, 2, 3] {
         let [a, b] = [0; 2].map(|_| run(n, false).unwrap_or_else(|f| panic!("{f}")));
         assert_eq!(a, b, "run {n}");
+        let [a, b] = [0; 2].map(|_| made(n).unwrap_or_else(|f| panic!("{f}")));
+        assert_eq!(a, b, "run {n} of a new group");
     }
 }

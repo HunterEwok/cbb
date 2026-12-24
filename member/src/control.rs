@@ -121,7 +121,8 @@ pub struct Header {
     /// In rename, the device's new name.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub new_name: String,
-    /// In remote code: the code a TV shows.
+    /// In remote code: the code a TV shows. In recovery_key, and in the answer
+    /// to new: which group is being made.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub code: String,
     /// In away hub: the hub's addresses on the internet.
@@ -733,6 +734,7 @@ pub mod op {
     pub const KEY_LEVEL: &str = "key_level";
     pub const MAKE_ADMIN: &str = "make_admin";
     pub const TAKE_ADMIN: &str = "take_admin";
+    pub const RECOVERY_KEY: &str = "recovery_key";
 }
 
 /// Whether an operation changes the group or this device's place in it, so
@@ -784,6 +786,9 @@ pub fn is_admin(op: &str) -> bool {
             // A notice of the group hidden on this device, as a phone's
             // user hides it: the other devices still show theirs.
             | "dismiss"
+            // What the person did with the recovery key of a group being
+            // made: only who made it knows the code of it.
+            | op::RECOVERY_KEY
     )
 }
 

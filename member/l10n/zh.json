@@ -347,7 +347,6 @@
  "-for is from 1ms to {}": "-for 的范围为 1ms 到 {}",
  "{}\ncbb sync off turns this device's own sync off.": "{}\ncbb sync off 会关闭此设备自身的同步。",
  "cbb config\n       cbb config max-copy|max-copy-away SIZE (such as 200MiB)": "cbb config\n       cbb config max-copy|max-copy-away SIZE（例如 200MiB）",
- "new takes no arguments": "new 不接受任何参数",
  "that is longer than {} characters": "长度超过了 {} 个字符",
  "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root": "cbb recovery [-yubikey] [-leave NAME]...，然后输入恢复单上的恢复密钥（或粘贴其 QR 码文本），如果带 -yubikey 则输入 YubiKey 的 PIN；-leave 用于指定不再留在群组中的设备，例如丢失的群组的根",
  "no PIN was typed": "未输入 PIN",
@@ -969,5 +968,16 @@
  "No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above.": "未添加防火墙规则。只有在防火墙允许上述规则时，中心节点的客户端才能访问它。",
  "Firewall: the hub's clients reach this device from the internet. CBB requires this rule:": "防火墙：中心节点的客户端会从互联网访问此设备。CBB 需要以下规则：",
  "run sudo cbb global allow": "请运行 sudo cbb global allow",
- "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "群组没有其他中心节点，因此通过互联网连接的设备将停止同步，直到有设备再次成为中心节点；请改为将中心节点移至另一台电脑（cbb global move DEVICE），或使用 -yes 强制停止"
+ "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "群组没有其他中心节点，因此通过互联网连接的设备将停止同步，直到有设备再次成为中心节点；请改为将中心节点移至另一台电脑（cbb global move DEVICE），或使用 -yes 强制停止",
+ "Did you keep the recovery key? [y/N] ": "你已保存恢复密钥吗？[y/N] ",
+ "No group was made.": "未创建群组。",
+ "Plug in the YubiKey for the group's recovery key, then type its PIN and press Enter: ": "插入用于保存群组恢复密钥的 YubiKey，然后输入其 PIN 并按 Enter：",
+ "The recovery key is not on the YubiKey: {}": "恢复密钥不在 YubiKey 上：{}",
+ "The recovery key is on the YubiKey.": "恢复密钥已在 YubiKey 上。",
+ "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Make the group without a kept recovery key? [y/N] ": "没有它，谁也无法把群组移到另一台设备：如果这台电脑丢失，你需要新建群组并重新添加每台设备。不保存恢复密钥就创建群组吗？[y/N] ",
+ "cbb new [-yes | -yubikey]\n  -yes      asks nothing: whoever reads the output keeps the recovery key\n  -yubikey  puts the recovery key on the YubiKey plugged in here; it asks for the PIN": "cbb new [-yes | -yubikey]\n  -yes      不提问：由读取输出的人保存恢复密钥\n  -yubikey  把恢复密钥存到插在此处的 YubiKey 上；会要求输入 PIN",
+ "no such answer about a recovery key: {}": "没有这种关于恢复密钥的回答：{}",
+ "the group is made already, and its recovery key shows no more": "群组已创建，其恢复密钥不再显示",
+ "the recovery key does not encode": "恢复密钥无法编码",
+ "the service gave no recovery key": "服务没有给出恢复密钥"
 }

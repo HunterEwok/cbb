@@ -65,7 +65,7 @@ func twoWindows(ctx context.Context, r *Report, f *Fleet) {
 			if hubs[i], err = f.Add(ctx); err != nil {
 				return err
 			}
-			if _, err := Run(ctx, hubs[i], "cbb new", ""); err != nil {
+			if _, err := Run(ctx, hubs[i], "cbb new -yes", ""); err != nil {
 				return err
 			}
 		}

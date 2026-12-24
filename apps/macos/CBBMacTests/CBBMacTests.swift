@@ -204,7 +204,7 @@ final class CBBMacTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("returned_after_removal", ["device": "cd34", "devices": "1"]), names: names)).contains("cd34"))
         XCTAssertNotNil(GroupNotices.text(notice("ack_owed", ["removals": "1", "days_left": "3"]), names: names))
         XCTAssertNil(GroupNotices.text(notice("later"), names: names))
-        for kind in ["change_arriving", "removals_waiting", "checkpoint_stuck"] {
+        for kind in ["change_arriving", "removals_waiting", "checkpoint_stuck", "recovery_not_saved"] {
             XCTAssertNotNil(GroupNotices.text(notice(kind), names: [:]), kind)
         }
         // A refusal names its sender; Allow only where the app turns the

@@ -144,7 +144,12 @@ another device appears where the exchange is off. Then the network is quiet, and
   the owner, the recovery key among them, was in a message or in a record.
 - No device asked for the time that is, over and over.
 
-`cargo test` makes 40 runs and those that found a bug before. A longer series:
+A second kind of run makes a group from nothing, with the power, the disk, the owner or the device key
+failing. Such a group is whole and has a recovery key, or there is none and the device makes another one.
+Its host then lives alone for days, among messages of another group, until the closure ends the group in
+some runs. No key of the owner and no closure is in a record of the bus or on the network.
+
+`cargo test` makes 40 runs of each kind and those that found a bug before. A longer series:
 
 ```sh
 CBB_SIM_FIRST=1000 CBB_SIM_RUNS=1000 cargo test --release -p cbb-core --test simulation -- --nocapture
@@ -154,6 +159,7 @@ A failure names its number, prints what happened in the run, and how to repeat i
 
 ```sh
 CBB_SIM_RUN=1359 cargo test -p cbb-core --test simulation -- --nocapture
+CBB_SIM_MADE=26 cargo test -p cbb-core --test simulation -- --nocapture   # of a new group
 ```
 
 A run repeated by its number shows each message and the log lines between them as well. A bug it finds

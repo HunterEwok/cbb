@@ -42,6 +42,7 @@ pub mod member;
 pub mod memory;
 pub mod message;
 pub mod node;
+pub mod owner;
 pub mod recognition;
 pub mod records;
 pub mod sealed;

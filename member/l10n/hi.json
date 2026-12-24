@@ -347,7 +347,6 @@
  "-for is from 1ms to {}": "-for 1ms से {} तक है",
  "{}\ncbb sync off turns this device's own sync off.": "{}\ncbb sync off इस डिवाइस का अपना सिंक बंद करता है।",
  "cbb config\n       cbb config max-copy|max-copy-away SIZE (such as 200MiB)": "cbb config\n       cbb config max-copy|max-copy-away SIZE (जैसे 200MiB)",
- "new takes no arguments": "new कोई तर्क नहीं लेता",
  "that is longer than {} characters": "यह {} वर्णों से लंबा है",
  "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root": "cbb recovery [-yubikey] [-leave NAME]..., फिर शीट से रिकवरी कुंजी टाइप करें (या उसके QR कोड का टेक्स्ट पेस्ट करें), या -yubikey के साथ YubiKey का PIN; -leave ऐसे डिवाइस का नाम लेता है जो समूह में नहीं रहता, जैसे खोया हुआ मुख्य डिवाइस",
  "no PIN was typed": "कोई PIN टाइप नहीं किया गया",
@@ -969,5 +968,16 @@
  "No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above.": "कोई फ़ायरवॉल नियम नहीं जोड़ा गया। हब के क्लाइंट इस तक तभी पहुँचते हैं जब फ़ायरवॉल ऊपर का नियम अनुमत करे।",
  "Firewall: the hub's clients reach this device from the internet. CBB requires this rule:": "फ़ायरवॉल: हब के क्लाइंट इंटरनेट से इस डिवाइस तक पहुँचते हैं। CBB को यह नियम चाहिए:",
  "run sudo cbb global allow": "sudo cbb global allow चलाएँ",
- "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "समूह का कोई दूसरा हब नहीं है, इसलिए किसी डिवाइस के फिर से हब बनने तक इंटरनेट से जुड़ने वाले इसके डिवाइस सिंक करना बंद कर देंगे; इसके बजाय हब को किसी दूसरे कंप्यूटर पर ले जाएँ (cbb global move DEVICE), या फिर भी -yes से इसे रोकें"
+ "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "समूह का कोई दूसरा हब नहीं है, इसलिए किसी डिवाइस के फिर से हब बनने तक इंटरनेट से जुड़ने वाले इसके डिवाइस सिंक करना बंद कर देंगे; इसके बजाय हब को किसी दूसरे कंप्यूटर पर ले जाएँ (cbb global move DEVICE), या फिर भी -yes से इसे रोकें",
+ "Did you keep the recovery key? [y/N] ": "क्या आपने रिकवरी कुंजी सहेज ली है? [y/N] ",
+ "No group was made.": "कोई समूह नहीं बनाया गया।",
+ "Plug in the YubiKey for the group's recovery key, then type its PIN and press Enter: ": "समूह की रिकवरी कुंजी के लिए YubiKey लगाएँ, फिर उसका PIN लिखें और Enter दबाएँ: ",
+ "The recovery key is not on the YubiKey: {}": "रिकवरी कुंजी YubiKey पर नहीं है: {}",
+ "The recovery key is on the YubiKey.": "रिकवरी कुंजी YubiKey पर है।",
+ "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Make the group without a kept recovery key? [y/N] ": "इसके बिना कोई भी समूह को दूसरे डिवाइस पर नहीं ले जा सकता: यह कंप्यूटर खो जाने पर आपको नया समूह बनाकर हर डिवाइस फिर से जोड़ना होगा। रिकवरी कुंजी सहेजे बिना समूह बनाएँ? [y/N] ",
+ "cbb new [-yes | -yubikey]\n  -yes      asks nothing: whoever reads the output keeps the recovery key\n  -yubikey  puts the recovery key on the YubiKey plugged in here; it asks for the PIN": "cbb new [-yes | -yubikey]\n  -yes      कुछ नहीं पूछता: जो आउटपुट पढ़ता है, वही रिकवरी कुंजी सहेजता है\n  -yubikey  रिकवरी कुंजी को यहाँ लगी YubiKey पर डालता है; PIN पूछता है",
+ "no such answer about a recovery key: {}": "रिकवरी कुंजी के बारे में ऐसा कोई उत्तर नहीं है: {}",
+ "the group is made already, and its recovery key shows no more": "समूह पहले ही बन चुका है, और उसकी रिकवरी कुंजी अब नहीं दिखाई जाती",
+ "the recovery key does not encode": "रिकवरी कुंजी को एन्कोड नहीं किया जा सका",
+ "the service gave no recovery key": "सेवा ने कोई रिकवरी कुंजी नहीं दी"
 }

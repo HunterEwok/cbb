@@ -19,10 +19,13 @@ use cbb_core::bus::local::Time;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts};
+use cbb_core::bus::records::{RecordName, Records};
+use cbb_core::bus::transport::Transport;
 
 use super::content::Shelf;
 use super::disk::Disk;
 use super::lan::{Gate, Lan};
+use super::owner::Safe;
 use super::show::time_of_day;
 use super::{bus_error, lock};
 use crate::{Log, error};
@@ -82,6 +85,18 @@ pub struct Start {
     /// A folder for the images and files of copies, sealed. What is in it
     /// after the end is of no use to anybody.
     pub content: PathBuf,
+    /// On the host, the keys of the group owner.
+    pub owner: Option<Safe>,
+}
+
+/// What the core of a device has around it. Its key is among its records.
+pub(super) fn parts(records: Box<dyn Records>, transport: Box<dyn Transport>, log: Log) -> Parts {
+    let diagnostics = match crate::error_mode(api::ErrorMode::Unspecified) {
+        api::ErrorMode::Debug => Diagnostics::Debug,
+        _ => Diagnostics::Release,
+    };
+    let log = Box::new(move |l: &str| log(l));
+    Parts { records, transport, key: DeviceKey::InRecords, log, diagnostics }
 }
 
 impl Start {
@@ -92,14 +107,9 @@ impl Start {
         let lan = Lan::new(clock.clone(), door.waker(), gate, log.clone());
         let lan = lan.map_err(|e| error::bug("engine/thread", e.to_string()))?;
         let (room, content) = (disk.room(), disk.folder().to_owned());
-        let diagnostics = match crate::error_mode(api::ErrorMode::Unspecified) {
-            api::ErrorMode::Debug => Diagnostics::Debug,
-            _ => Diagnostics::Release,
-        };
-        let log = Box::new(move |l: &str| log(l));
-        let transport = lan.transport();
-        let parts = Parts { records: Box::new(disk), transport, key: DeviceKey::InRecords, log, diagnostics };
-        Ok(Start { parts, room, times: Times::default(), clock, door, lan: Some(lan), content })
+        let owner = disk.read(RecordName::Owner).map(Safe::read).transpose()?;
+        let parts = parts(Box::new(disk), lan.transport(), log);
+        Ok(Start { parts, room, times: Times::default(), clock, door, lan: Some(lan), content, owner })
     }
 }
 

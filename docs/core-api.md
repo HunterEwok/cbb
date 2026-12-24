@@ -88,7 +88,7 @@ app draws its codes with it, since watchOS has no QR code filter (D-155).
 A computer's control socket ([Protocol](protocol.md), section 8) takes these operations. Text and
 binary payloads follow the JSON header according to `len`, and multi-message responses mark the
 final message with `done`. What is about the group and its clipboard, the engine answers
-([The app API](api.md), "The engine on the bus"). An operation that makes or changes the group ends
+([The app API](api.md), "The engine on the bus"). An operation that lets a device in or changes the group ends
 with the error `bus/not_built`, another one that CBB has not written with `engine/not_written`; in no group most end
 with `group/none` ([On the bus](bus.md), "Not built").
 
@@ -121,7 +121,8 @@ socket once the person at the screen confirms it.
 | `actions_off` | `device` or `all` | `{status}`. Turns every quick action off here, or on `device` or on `all`. Admin socket only. |
 | `keyboard` | `name`? (`on`, `off`, `pair`, `type`, or empty for status), `keyboard`? (`{layout?, rate?, pastes?}`) + payload for `type` | `{status}`. Manages the Linux BlueZ Bluetooth HID keyboard (`pair` stays discoverable for 2 minutes). Admin socket only. |
 | `remote` | `name`? (`add`, `code`, `cancel`, `remove`, `pastes`, `type`, or empty), `address`?, `value`?, `new_name`?, `consent`?, `code`?, `device`? + payload for `type` | `{status}` with `status.tvs` (`[{name?, kind, host, pastes?, pairing?}]`). Pairs and drives Android TV / Google TV and Roku (`value: "roku"`, requires `consent`) devices on the local network. Admin socket only. |
-| `new` | none | Makes a new group with this computer as its host. Not built yet. |
+| `new` | none | `{code}` and the payload `{sheet, qr}`: a new group with this computer as its host, which stays once `recovery_key` says so ([The owner of a group](bus-owner.md#making-a-group)). |
+| `recovery_key` | `code`, `name` (`saved`, `skip`, `yubikey` with the PIN as the payload, `show`, `close`) | What the person did with the recovery key of the group `code`: `{status}`. `show` answers like `new`; `close` lets go of the group. |
 | `pair` | none | Adds a device to the group. The host only. Not built yet. |
 | `join` | none | Joins a group. Not built yet. |
 | `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Not built yet. |
@@ -363,7 +364,7 @@ directly:
 
 | Entry | Purpose | Callers |
 |---|---|---|
-| `sheet::text`, `sheet::qr` | Formats a recovery sheet's 4-line text and QR text from the 32-byte recovery secret and group ID ([Protocol](protocol.md), section 9). | None yet: the bus makes no recovery key |
-| `sheet::read` | Parses typed or scanned recovery input (at most `sheet::MAX_INPUT`, 512 characters) into `sheet::Read` or a `sheet::Reason` with `.message()`. | None yet, as above |
+| `sheet::text`, `sheet::qr` | Formats a recovery sheet's 4-line text and QR text from the seed of the recovery key and its mark ([Protocol](protocol.md), section 9). | `engine/src/cpb/process.rs` |
+| `sheet::read` | Parses typed or scanned recovery input (at most `sheet::MAX_INPUT`, 512 characters) into `sheet::Read` or a `sheet::Reason` with `.message()`. | None yet: a group does not move |
 | `sheet::yubikey::seal`, `open`, `read`, `is_ours`, `ecdh`, `container`, `read_container`, `is_tag` | Encodes, seals and opens the recovery secret on a YubiKey with the card's key (card I/O stays in the caller). | `member/src/piv/recovery.rs`, `ffi/src/piv.rs` |
 | `cbor` | Reads and writes the one CBOR profile of CBB ([Protocol](protocol.md#conventions)). | `core/src/bus/message.rs` |

@@ -49,6 +49,7 @@ impl Dir {
         for (name, bytes) in g.records[device].clone().load().unwrap() {
             disk.write(name, true, &bytes).unwrap();
         }
+        disk.stand().unwrap();
     }
 }
 

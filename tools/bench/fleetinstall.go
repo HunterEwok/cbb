@@ -111,7 +111,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return fmt.Errorf("--no-firewall changed the rules:\n%s", footprintDiff(before, after))
 		}
 		// The member port opens once the device is in a group.
-		if _, err := Run(ctx, d, "cbb new", ""); err != nil {
+		if _, err := Run(ctx, d, "cbb new -yes", ""); err != nil {
 			return err
 		}
 		return listens("8764")
@@ -221,7 +221,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 		if err := runsVersion(ctx, d, "0.6.1"); err != nil {
 			return err
 		}
-		if _, err := Run(ctx, d, "cbb new", ""); err != nil {
+		if _, err := Run(ctx, d, "cbb new -yes", ""); err != nil {
 			return err
 		}
 		if err := listens("8764"); err != nil {

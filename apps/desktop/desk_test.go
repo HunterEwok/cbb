@@ -246,7 +246,6 @@ func TestDeskActions(t *testing.T) {
 		input string
 		says  string
 	}{
-		{d.CreateGroup, "new", "", "The group is made: this computer is its main device. Add a device with the + button."},
 		{func() { d.Leave(false) }, "leave -yes", "", "Left the group. This computer can join a group again."},
 		{func() { d.Leave(true) }, "leave -force -yes", "", "Left the group. Devices that were not connected keep the group until each one leaves it."},
 		{func() { d.Freeze("mac") }, "freeze mac", "", "Frozen."},

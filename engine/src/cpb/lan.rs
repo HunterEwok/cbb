@@ -402,6 +402,11 @@ impl Lan {
         Ok(number)
     }
 
+    /// Whether both are the way of the same group.
+    pub fn is(&self, other: &Lan) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
     /// The number of the open port.
     pub fn port(&self) -> Option<u16> {
         self.state().port.as_ref().map(|p| p.number)

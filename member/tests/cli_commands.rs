@@ -967,23 +967,66 @@ fn copy() {
     );
 }
 
+/// The service while a group is made: `new` gives the recovery key and the
+/// code of the group, and what the person does with the key ends it.
+fn making() -> Handler {
+    group_then("", |s| {
+        let made = |h: Value| {
+            let (h, _) = done(h);
+            vec![(h, json!({"sheet": SHEET, "qr": "CBBR1XYZ"}).to_string().into_bytes())]
+        };
+        match (s.op(), s.h["name"].as_str()) {
+            ("new", _) => made(json!({"code": "c0de"})),
+            (_, Some("close")) => vec![done(json!({}))],
+            (_, Some("yubikey")) if s.payload != b"123456" => vec![(json!({"error": "wrong PIN"}), Vec::new())],
+            _ => vec![done(status(json!({"group": "g1"})))],
+        }
+    })
+}
+
+const SHEET: &str = "AAAA BBBB CCCC DDDD\nEEEE FFFF GGGG HHHH";
+
+/// What was done with the recovery key, and that it was about that group.
+fn answers(r: &Run) -> Vec<&str> {
+    let of = r.sent.iter().filter(|s| s.op() == "recovery_key");
+    of.inspect(|s| assert_eq!(s.h["code"], "c0de")).map(|s| s.h["name"].as_str().unwrap()).collect()
+}
+
 #[test]
 fn new_group() {
     let dir = tempdir("new");
-    let r = run_with(&dir, &["new"], "", group_then("g1", |_| vec![done(status(json!({"group": "g1"})))]), &[]);
-    want("new", &r, 0, "group g1", "");
-    assert!(ops(&r).contains(&"new"), "new sent {:?}", ops(&r));
-    // The recovery sheet shows, once, as the service gives it.
-    let sheet = json!({"sheet": "AAAA BBBB CCCC DDDD\nEEEE FFFF GGGG HHHH", "qr": "CBBR1XYZ"}).to_string();
-    let with_sheet = group_then("g1", move |_| {
-        let (h, _) = done(status(json!({"group": "g1", "key_level": "hardware"})));
-        vec![(h, sheet.clone().into_bytes())]
-    });
-    let r = run_with(&dir, &["new"], "", with_sheet, &[]);
-    want("new with its sheet", &r, 0, "EEEE FFFF GGGG HHHH", "");
-    assert!(r.stdout.contains("recovery key") && !r.stdout.contains("root key is a file"), "{:?}", r.stdout);
-    let r = run_in(&dir, &["new", "x"], "", json!({}), b"");
-    want("new with an argument", &r, 2, "", "");
+    // The group is there once the person kept the key, or does without it.
+    for (args, typed, code, out, did) in [
+        (&["new"][..], "y\n", 0, "group g1", &["saved"][..]),
+        (&["new"], "n\nyes\n", 0, "group g1", &["skip"]),
+        (&["new"], "n\nn\n", 1, "No group was made", &["close"]),
+        (&["new"], "", 1, "No group was made", &["close"]),
+        (&["new", "-yes"], "", 0, "group g1", &["saved"]),
+        (&["new", "-yubikey"], "123456\n", 0, "on the YubiKey", &["yubikey"]),
+        // The card did not take it: the sheet is there still.
+        (&["new", "-yubikey"], "000000\ny\n", 0, "group g1", &["yubikey", "saved"]),
+    ] {
+        let r = run_with(&dir, args, typed, making(), &[]);
+        want(&format!("{args:?} {typed:?}"), &r, code, out, "");
+        assert_eq!(answers(&r), did, "{args:?} {typed:?}");
+        let shown = r.stdout.contains("EEEE FFFF GGGG HHHH") && r.stdout.contains("recovery key");
+        assert_eq!(shown, did != ["yubikey"], "{:?}", r.stdout);
+        assert!(!r.stdout.contains("root key is a file"), "{:?}", r.stdout);
+    }
+    // A window shows the key itself.
+    let file = dir.join("code");
+    let r = run_with(&dir, &["new", "-app", file.to_str().unwrap()], "", making(), &[]);
+    want("new for a window", &r, 0, "", "");
+    assert_eq!((std::fs::read_to_string(&file).unwrap().as_str(), answers(&r).len()), ("c0de", 0));
+    assert!(!r.stdout.contains("AAAA"), "{:?}", r.stdout);
+    let nowhere = dir.join("none").join("code");
+    let r = run_with(&dir, &["new", "-app", nowhere.to_str().unwrap()], "", making(), &[]);
+    want("new for a window that cannot read it", &r, 1, "", "code");
+    assert_eq!(answers(&r), ["close"]);
+    for args in [&["new", "x"][..], &["new", "-app"], &["new", "-yes", "-yubikey"], &["new", "-yes", "-app", "x"]] {
+        let r = run_in(&dir, args, "", json!({}), b"");
+        want(&format!("{args:?}"), &r, 2, "", "cbb new [-yes | -yubikey]");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 

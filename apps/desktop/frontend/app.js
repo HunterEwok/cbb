@@ -438,6 +438,7 @@ function noticeText(n) {
     case "ack_owed": return t("This computer has a removal to confirm; it does so with your next admin action.");
     case "frozen_holding": return t("The frozen admin %s holds removals back: unfreeze it or remove it.", device);
     case "checkpoint_stuck": return t("The main device's records wait for records no device has passed on.");
+    case "recovery_not_saved": return t("The group's recovery key is not saved yet: without it, losing this device means making the group again.");
     case "refused": return refusalText(a);
     // The device is gone from the list: its name comes with the notice.
     case "device_left": return t("%s left the group.", a.name ?? device);
@@ -1415,6 +1416,49 @@ async function joinNotice() {
   return true;
 }
 
+// A new group (newgroup.go): its recovery key, shown this once, and the
+// group once the person kept the key or goes without it (docs/scenario.md,
+// CR3 to CR5).
+async function newGroup() {
+  state.busy = true;
+  render();
+  let sheet = {};
+  try {
+    sheet = (await call("CreateGroup")) ?? {};
+  } catch (e) {
+    console.error("CreateGroup", e);
+  }
+  await refresh();
+  if (!sheet.image) return;
+  const dlg = $("new-group-dialog");
+  $("new-group-qr").src = sheet.image;
+  $("new-group-lines").replaceChildren(...sheet.lines.map((line) => {
+    const div = document.createElement("div");
+    div.textContent = line;
+    return div;
+  }));
+  for (let over = false; !over;) {
+    dlg.returnValue = "";
+    dlg.showModal();
+    await closed(dlg);
+    const kept = dlg.returnValue === "ok";
+    const sure = kept
+      ? await ask(t("Did you keep the sheet?"), "", t("I kept it"))
+      : await ask(t("Leave without saving the recovery key?"),
+        t("Without it, losing this device means making a new group and joining every device to it again."),
+        t("Leave without saving"));
+    if (!sure) continue;
+    over = await call("FinishGroup", kept);
+    await refresh();
+    // The key is there still: what went wrong, then the key once more.
+    if (!over) await ask(state.message, "", t("Back"));
+  }
+  $("new-group-qr").removeAttribute("src");
+  $("new-group-lines").replaceChildren();
+}
+
+$("new-group-print").addEventListener("click", () => window.print());
+
 // Joining a group (D-154): this computer shows its own code, which a
 // phone of the group scans with Add a device (JoinOwnCode, cbb pair -app
 // as the administrator, join.go); or the six digits or the link of a
@@ -1623,7 +1667,7 @@ document.addEventListener("click", async (e) => {
     case "update": return act("Update");
     case "add": return openAdd();
     case "invite": return invite();
-    case "create": return act("CreateGroup");
+    case "create": return newGroup();
     case "join": return joinGroup();
     case "join-invite": return joinInvite();
     case "recovery": case "advanced-recovery": $("settings-dialog").close(); return recovery();

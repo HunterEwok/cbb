@@ -374,38 +374,131 @@ pub(crate) fn network(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// cbb new: a group with this computer as its root.
-pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
-    if !args.is_empty() {
-        return Err(usage(tr!("new takes no arguments")));
+/// What the person did with the recovery key of a group being made.
+fn recovery_key(g: &Global, code: &str, name: &str, payload: Vec<u8>) -> Result<Message> {
+    let h = Header { code: code.into(), name: name.into(), ..header(crate::control::op::RECOVERY_KEY) };
+    request(g, &Message::new(h, payload))
+}
+
+/// Has the person keep the recovery key of the group `code`, on a YubiKey
+/// with `card` and else as they see it here; the group is made then. None when
+/// they want no group. Without `asks`, whoever reads the output keeps it.
+fn keep(g: &Global, code: &str, sheet: &RecoverySheet, asks: bool, card: bool) -> Result<Option<Message>> {
+    if card {
+        match on_yubikey(g, code) {
+            // The sheet is there still.
+            Err(e) => eprintln!("{}", tr!("The recovery key is not on the YubiKey: {}", e.message())),
+            made => return made.map(Some),
+        }
     }
-    let m = ask(g, header("new"))?;
-    let s = m.header.status.unwrap_or_default();
+    println!(
+        "{}",
+        tr!(
+            "The group's recovery key, shown this once and kept nowhere: write it on paper, or print this screen, and keep it apart from your devices. With it you take the group back if this computer is lost (cbb recovery)."
+        )
+    );
+    println!();
+    for line in sheet.sheet.lines() {
+        println!("    {line}");
+    }
+    println!();
+    print!("{}", crate::qr(&sheet.qr));
+    println!();
+    let without = tr!(
+        "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Make the group without a kept recovery key? [y/N] "
+    );
+    let how = if !asks || yes(tr!("Did you keep the recovery key? [y/N] "))? {
+        "saved"
+    } else if yes(without)? {
+        "skip"
+    } else {
+        return Ok(None);
+    };
+    recovery_key(g, code, how, Vec::new()).map(Some)
+}
+
+fn on_yubikey(g: &Global, code: &str) -> Result<Message> {
+    use std::io::IsTerminal as _;
+    let terminal = std::io::stdin().is_terminal();
+    if terminal {
+        eprint!("{}", tr!("Plug in the YubiKey for the group's recovery key, then type its PIN and press Enter: "));
+    }
+    let pin = read_secret_line(64)?;
+    if pin.is_empty() {
+        return Err(Error::msg(tr!("no PIN was typed")));
+    }
+    if terminal {
+        eprintln!("{}", tr!("Touch the YubiKey when it blinks."));
+    }
+    let made = recovery_key(g, code, "yubikey", pin.into_bytes())?;
+    println!("{}", tr!("The recovery key is on the YubiKey."));
+    Ok(made)
+}
+
+/// Prints the question and reads whether the answer is yes; no answer is no.
+fn yes(question: &str) -> Result<bool> {
+    use std::io::{BufRead as _, Write as _};
+    print!("{question}");
+    std::io::stdout().flush().ok();
+    let mut line = String::new();
+    let read = std::io::stdin().lock().read_line(&mut line);
+    if read.map_err(|e| Error::with(tr!("cannot read standard input"), e))? == 0 {
+        println!();
+    }
+    Ok(matches!(line.trim().to_lowercase().as_str(), "y" | "yes"))
+}
+
+fn new_usage() -> &'static str {
+    tr!("cbb new [-yes | -yubikey]
+  -yes      asks nothing: whoever reads the output keeps the recovery key
+  -yubikey  puts the recovery key on the YubiKey plugged in here; it asks for the PIN")
+}
+
+/// cbb new: a group with this computer as its root, once the person kept its
+/// recovery key. With -app the window that runs it shows the key: the file
+/// gets the code of the group being made, with which the window asks for it.
+pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
+    let (mut asks, mut card, mut app) = (true, false, None);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match flag(a) {
+            Some("yes") => asks = false,
+            Some("yubikey") => card = true,
+            Some("app") => app = Some(it.next().ok_or_else(|| usage(new_usage()))?),
+            _ => return Err(usage(new_usage())),
+        }
+    }
+    if card && (!asks || app.is_some()) || app.is_some() && !asks {
+        return Err(usage(new_usage()));
+    }
+    let m = ask(g, header(crate::control::op::NEW))?;
+    let code = m.header.code;
+    if let Some(app) = app {
+        return std::fs::write(app, &code).map_err(|e| {
+            let _ = recovery_key(g, &code, "close", Vec::new());
+            Error::with(tr!("cannot write {}", app), e)
+        });
+    }
+    let sheet = serde_json::from_slice::<RecoverySheet>(&m.payload);
+    let kept = sheet
+        .map_err(|e| Error::with(tr!("the service gave no recovery key"), e))
+        .and_then(|sheet| keep(g, &code, &sheet, asks, card));
+    let Ok(Some(made)) = kept else {
+        // Else the service lets go of it when it makes another one or stops.
+        let _ = recovery_key(g, &code, "close", Vec::new());
+        kept?;
+        println!("{}", tr!("No group was made."));
+        std::process::exit(1)
+    };
+    let s = made.header.status.unwrap_or_default();
     println!("{}", tr!("Created the group {}; this computer is its root.", s.group));
-    let sheet = serde_json::from_slice::<RecoverySheet>(&m.payload).ok();
-    if sheet.as_ref().is_some_and(|s| s.root_in_file) {
+    if s.keys_in == "file" {
         println!(
             "{}",
             tr!(
                 "Its root key is a file here: guard this computer, since whoever copies the file can act as the group's root. A group made on a phone keeps its root key in the phone's hardware."
             )
         );
-    }
-    if let Some(sheet) = sheet {
-        println!();
-        println!(
-            "{}",
-            tr!(
-                "The group's recovery key, shown this once and kept nowhere: write it on paper, or print this screen, and keep it apart from your devices. With it you take the group back if this computer is lost (cbb recovery)."
-            )
-        );
-        println!();
-        for line in sheet.sheet.lines() {
-            println!("    {line}");
-        }
-        println!();
-        print!("{}", crate::qr(&sheet.qr));
-        println!();
     }
     println!(
         "{}",
@@ -416,14 +509,11 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// The recovery sheet that cbb new shows once.
+/// The recovery key that cbb new shows once.
 #[derive(serde::Deserialize)]
 struct RecoverySheet {
     sheet: String,
     qr: String,
-    /// The root's key is in a file on this computer, which has no TPM.
-    #[serde(default)]
-    root_in_file: bool,
 }
 
 /// The most cbb recovery reads: the QR code's text with its admin CA fits
@@ -605,10 +695,12 @@ mod tests {
                     vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())]
                 }
                 "new" => {
-                    let s = Status { group: "home".into(), key_level: "hardware".into(), ..Default::default() };
-                    let sheet =
-                        br#"{"sheet":"AAAA BBBB\nCCCC DDDD","qr":"cbb-recovery:x","root_in_file":true}"#.to_vec();
-                    vec![control::reply(Header { status: Some(s), ..Default::default() }, sheet)]
+                    let sheet = br#"{"sheet":"AAAA BBBB\nCCCC DDDD","qr":"cbb-recovery:x"}"#.to_vec();
+                    vec![control::reply(Header { code: "being-made".into(), ..Default::default() }, sheet)]
+                }
+                "recovery_key" => {
+                    let s = Status { group: "home".into(), keys_in: "file".into(), ..Default::default() };
+                    vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())]
                 }
                 _ => vec![control::reply(named, Vec::new())],
             }
@@ -658,9 +750,9 @@ mod tests {
         // cbb resolve, cbb network and cbb new take no arguments.
         resolve(&g, &[]).unwrap();
         network(&g, &[]).unwrap();
-        new(&g, &[]).unwrap();
+        new(&g, &a(&["-yes"])).unwrap();
         let ops: Vec<_> = take().into_iter().map(|h| h.op).collect();
-        assert_eq!(ops, ["resolve", "network", "new"]);
+        assert_eq!(ops, ["resolve", "network", "new", "recovery_key"]);
         refused(resolve(&g, &a(&["x"])));
         refused(network(&g, &a(&["x"])));
         refused(new(&g, &a(&["x"])));

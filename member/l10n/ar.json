@@ -347,7 +347,6 @@
  "-for is from 1ms to {}": "تتراوح قيمة -for من 1ms إلى {}",
  "{}\ncbb sync off turns this device's own sync off.": "{}\nيُوقف cbb sync off مزامنة هذا الجهاز نفسه.",
  "cbb config\n       cbb config max-copy|max-copy-away SIZE (such as 200MiB)": "cbb config\n       cbb config max-copy|max-copy-away SIZE (مثل 200MiB)",
- "new takes no arguments": "لا يأخذ new أي وسائط",
  "that is longer than {} characters": "هذا أطول من {} حرف",
  "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root": "cbb recovery [-yubikey] [-leave NAME]...، ثم اكتب مفتاح الاسترداد من الورقة (أو الصق نص رمز QR الخاص به)، أو اكتب PIN الخاص بـ YubiKey مع -yubikey؛ يحدد -leave جهازًا لا يبقى في المجموعة، مثل جهاز رئيسي مفقود",
  "no PIN was typed": "لم يُكتب أي PIN",
@@ -969,5 +968,16 @@
  "No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above.": "لم تُضف أي قاعدة في جدار الحماية. لا يصل عملاء المحور إليه إلا ما دام جدار الحماية يسمح بالقاعدة أعلاه.",
  "Firewall: the hub's clients reach this device from the internet. CBB requires this rule:": "جدار الحماية: يصل عملاء المحور إلى هذا الجهاز من الإنترنت. يتطلب CBB هذه القاعدة:",
  "run sudo cbb global allow": "شغّل sudo cbb global allow",
- "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "ليس للمجموعة محور آخر، لذا ستتوقف أجهزتها التي تتصل عبر الإنترنت عن المزامنة حتى يصبح جهاز ما محورًا مجددًا؛ انقل المحور إلى حاسوب آخر بدلًا من ذلك (cbb global move DEVICE)، أو أوقفه على أي حال بـ -yes"
+ "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "ليس للمجموعة محور آخر، لذا ستتوقف أجهزتها التي تتصل عبر الإنترنت عن المزامنة حتى يصبح جهاز ما محورًا مجددًا؛ انقل المحور إلى حاسوب آخر بدلًا من ذلك (cbb global move DEVICE)، أو أوقفه على أي حال بـ -yes",
+ "Did you keep the recovery key? [y/N] ": "هل حفظت مفتاح الاسترداد؟ [y/N] ",
+ "No group was made.": "لم تُنشأ أي مجموعة.",
+ "Plug in the YubiKey for the group's recovery key, then type its PIN and press Enter: ": "أدخل مفتاح YubiKey المخصّص لمفتاح استرداد المجموعة، ثم اكتب رمز PIN الخاص به واضغط Enter: ",
+ "The recovery key is not on the YubiKey: {}": "مفتاح الاسترداد ليس على YubiKey: {}",
+ "The recovery key is on the YubiKey.": "مفتاح الاسترداد على YubiKey.",
+ "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Make the group without a kept recovery key? [y/N] ": "من دونه لا يستطيع أحد نقل المجموعة إلى جهاز آخر: إذا فُقد هذا الحاسوب فستُنشئ مجموعة جديدة وتضيف كل جهاز من جديد. هل تريد إنشاء المجموعة من دون حفظ مفتاح الاسترداد؟ [y/N] ",
+ "cbb new [-yes | -yubikey]\n  -yes      asks nothing: whoever reads the output keeps the recovery key\n  -yubikey  puts the recovery key on the YubiKey plugged in here; it asks for the PIN": "cbb new [-yes | -yubikey]\n  -yes      لا يسأل عن شيء: من يقرأ المخرجات يحفظ مفتاح الاسترداد\n  -yubikey  يضع مفتاح الاسترداد على YubiKey الموصول هنا؛ ويطلب رمز PIN",
+ "no such answer about a recovery key: {}": "لا توجد إجابة كهذه عن مفتاح الاسترداد: {}",
+ "the group is made already, and its recovery key shows no more": "أُنشئت المجموعة بالفعل، ولن يظهر مفتاح استردادها بعد الآن",
+ "the recovery key does not encode": "تعذّر ترميز مفتاح الاسترداد",
+ "the service gave no recovery key": "لم تُعطِ الخدمة مفتاح استرداد"
 }

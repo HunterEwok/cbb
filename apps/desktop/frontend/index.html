@@ -170,6 +170,22 @@
     </form>
   </dialog>
 
+  <dialog id="new-group-dialog">
+    <form method="dialog">
+      <h2 data-t>Save the group's recovery key</h2>
+      <p class="dim" data-t>Only with it can the group move to another main device if this device is lost. It is shown only now.</p>
+      <div id="new-group-sheet">
+        <img id="new-group-qr" alt="" data-t-title="QR code">
+        <div id="new-group-lines" class="mono" dir="ltr"></div>
+      </div>
+      <p data-t>Print this sheet or save it as a PDF now. It shows only this once.</p>
+      <menu>
+        <button type="button" class="glass" id="new-group-print" data-t>Print</button>
+        <button value="ok" class="accent" data-t>I kept it</button>
+      </menu>
+    </form>
+  </dialog>
+
   <dialog id="join-dialog">
     <form method="dialog">
       <h2 data-t>Join a group</h2>

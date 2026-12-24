@@ -67,5 +67,9 @@ name = "mailbox"
 required-features = ["cpb"]
 
 [[test]]
+name = "create"
+required-features = ["cpb", "faults"]
+
+[[test]]
 name = "disk"
 required-features = ["cpb", "faults"]

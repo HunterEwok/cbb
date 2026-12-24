@@ -27,6 +27,7 @@ use cpb::device::Core;
 use cpb::device::events::Event as BusEvent;
 use cpb::device::names::{DiagnosticsMode, KeyLocation, LogLevel, RecordKind, Rule, StoreOperation};
 pub use cpb::device::names::{Role, StopReason};
+use cpb::device::session::SIGNING_KEY_DEVICE;
 use cpb::device::transfers::{Direction, TransferId};
 use cpb::device::transmit::Destination;
 use cpb::status::Status;
@@ -39,7 +40,8 @@ use crate::bus::recognition::Shared;
 use crate::bus::records::{RecordName, Records};
 use crate::bus::transport::{Address, Path, To, Transport, announces};
 
-/// Random bytes given to the bus at a start; it needs 48 for its first seed.
+/// Random bytes given to the bus at a time; it needs 48 for its first seed and
+/// for a key of the group owner.
 const ENTROPY: usize = 64;
 /// A message whose packets stopped coming is given up after this long.
 const STALLED_MS: u64 = 30_000;
@@ -59,9 +61,9 @@ const UNANSWERED_MS: u64 = 60 * 60_000;
 /// change of the owner key that the device missed, all apart.
 const MAX_KEPT: usize = KEPT_EPOCHS as usize + 4;
 
-/// Signs with a device key held outside the bus: in a secure element, a TPM
-/// or an Android Keystore. A signature may wait for a person, so asking and
-/// answering are apart.
+/// Signs with a key held outside the bus: a device key in a secure element, a
+/// TPM or an Android Keystore, or a key of the group owner. A signature may
+/// wait for a person, so asking and answering are apart.
 pub trait Signer: Send {
     /// The public key.
     fn public_key(&self) -> &[u8];
@@ -282,11 +284,16 @@ fn announced_by(message: &[u8]) -> Option<DeviceId> {
     DeviceId::from_reference(device)
 }
 
-/// Gives the core the random bytes a start needs.
-fn add_entropy(core: &mut Core<'_>) -> Result<(), Error> {
+/// Random bytes, enough for what the bus draws from them at once.
+pub(crate) fn entropy() -> Result<Zeroizing<[u8; ENTROPY]>, Error> {
     let mut entropy = Zeroizing::new([0u8; ENTROPY]);
     crate::random::fill(entropy.as_mut_slice()).map_err(|e| Error::Random(format!("{e}")))?;
-    core.add_entropy(entropy.as_slice()).map_err(|s| Error::bus("give random bytes", s, None))
+    Ok(entropy)
+}
+
+/// Gives the core the random bytes a start needs.
+fn add_entropy(core: &mut Core<'_>) -> Result<(), Error> {
+    core.add_entropy(entropy()?.as_slice()).map_err(|s| Error::bus("give random bytes", s, None))
 }
 
 /// The core of the bus on this device, driven.
@@ -328,6 +335,14 @@ pub struct Node<'m> {
     fed: bool,
     /// On the host, the group as its record has it.
     hosted: Option<Hosted>,
+    /// The keys of the group owner that sign now.
+    owners: Vec<Box<dyn Signer>>,
+    /// The signatures the bus waits for from them.
+    asked: Vec<u32>,
+    /// One of them did not sign, so the bus undid what it was asked for.
+    unsigned: bool,
+    /// What the bus made for the group owner to keep.
+    made: Option<Zeroizing<Vec<u8>>>,
 }
 
 impl<'m> Node<'m> {
@@ -336,6 +351,45 @@ impl<'m> Node<'m> {
     /// here: without it the device announces nothing.
     pub fn start(
         now: u64,
+        memory: &'m mut Memory,
+        parts: Parts,
+        records: &[(RecordName, Zeroizing<Vec<u8>>)],
+        limits: &[(u16, u32)],
+    ) -> Result<Node<'m>, Error> {
+        let mut node = Node::load(memory, parts, records, limits)?;
+        node.name_outside_key()?;
+        node.begin(now)?;
+        node.pump(now)?;
+        match node.record_error.take() {
+            Some(e) => Err(e),
+            None => Ok(node),
+        }
+    }
+
+    /// A device that is in no group: it has no record and gets its key.
+    pub(crate) fn fresh(memory: &'m mut Memory, parts: Parts) -> Result<Node<'m>, Error> {
+        let mut node = Node::load(memory, parts, &[], &[])?;
+        if matches!(node.parts.key, DeviceKey::Outside(_)) {
+            node.name_outside_key()?;
+            return Ok(node);
+        }
+        // The key is made of the seed, which has to be on the disk before.
+        for last in [false, true] {
+            let made = node.core.generate_device_key(SUITE.value().into());
+            if last || made != Err(Status::SeedNotStored) {
+                node.check("make the device key", made)?;
+            }
+            node.store()?;
+            node.record_error.take().map_or(Ok(()), Err)?;
+            if made.is_ok() {
+                break;
+            }
+        }
+        Ok(node)
+    }
+
+    /// A new core with the records of the device, which does nothing yet.
+    fn load(
         memory: &'m mut Memory,
         mut parts: Parts,
         records: &[(RecordName, Zeroizing<Vec<u8>>)],
@@ -361,7 +415,7 @@ impl<'m> Node<'m> {
             core.set_receive_limit(*protocol, *packets)
                 .map_err(|s| Error::bus("set a receive limit", s, core.last_error()))?;
         }
-        let mut node = Node {
+        Ok(Node {
             core,
             parts,
             outgoing: VecDeque::new(),
@@ -382,14 +436,41 @@ impl<'m> Node<'m> {
             kept: BTreeMap::new(),
             fed: false,
             hosted: records.iter().find_map(|(name, bytes)| hosted(*name, bytes)),
-        };
-        node.name_outside_key()?;
-        node.begin(now)?;
-        node.pump(now)?;
-        match node.record_error.take() {
-            Some(e) => Err(e),
-            None => Ok(node),
+            owners: Vec::new(),
+            asked: Vec::new(),
+            unsigned: false,
+            made: None,
+        })
+    }
+
+    /// Does what the group owner decided: `change` calls the bus, which asks
+    /// `owners` for its signatures. They end with this call, so a key signs
+    /// in [`Signer::begin`]. An error leaves the group as it was, unless the
+    /// power or the disk failed after the change was approved: then the next
+    /// start goes on with it.
+    pub(crate) fn owner_does(
+        &mut self,
+        now: u64,
+        owners: Vec<Box<dyn Signer>>,
+        doing: &'static str,
+        change: impl FnOnce(&mut Core<'_>) -> Result<(), Status>,
+    ) -> Result<(), Error> {
+        (self.owners, self.unsigned) = (owners, false);
+        let done = change(&mut self.core);
+        let mut done = self.check(doing, done).and_then(|()| self.pump(now));
+        self.owners.clear();
+        // The bus takes no other change while it waits for a signature.
+        while let Some(request) = self.asked.pop() {
+            done = done.and_then(|()| self.unsigned(request)).and_then(|()| self.pump(now));
         }
+        done?;
+        self.record_error.take().map_or(Ok(()), Err)?;
+        if self.unsigned { Err(Error::Unsigned) } else { Ok(()) }
+    }
+
+    /// What the bus made for the group owner to keep, once.
+    pub(crate) fn made(&mut self) -> Option<Zeroizing<Vec<u8>>> {
+        self.made.take()
     }
 
     /// Begins a session. A device whose group is over for it begins none: the
@@ -766,7 +847,10 @@ impl<'m> Node<'m> {
             }
             let (id, secret, operation) = (p.store_id, p.secret, p.operation);
             let begins = p.record_kind == RecordKind::BootCountAndSeed;
-            let name = RecordName::Bus { kind: p.record_kind.value(), index: p.record_index };
+            let name = match p.record_kind {
+                RecordKind::GroupCopy => RecordName::GroupCopy,
+                kind => RecordName::Bus { kind: kind.value(), index: p.record_index },
+            };
             let done = match operation {
                 StoreOperation::Write => self.parts.records.write(name, secret, &whole),
                 StoreOperation::Delete => self.parts.records.delete(name),
@@ -816,9 +900,8 @@ impl<'m> Node<'m> {
                     Some(d) => To::Device(d, Some(address).filter(|a| a.length() > 0)),
                     None => continue,
                 },
-                // Only a call this core does not make has such an answer.
                 Destination::Application => {
-                    self.say("bus: a message for the application that nothing here asked for");
+                    self.made = Some(Zeroizing::new(whole.clone()));
                     continue;
                 }
             };
@@ -948,17 +1031,70 @@ impl<'m> Node<'m> {
     }
 
     fn sign(&mut self) -> Result<bool, Error> {
-        let DeviceKey::Outside(signer) = &mut self.parts.key else { return Ok(false) };
         let mut moved = false;
+        let mut nobody = Vec::new();
         while let Some(r) =
             self.core.poll_signature_request().map_err(|s| Error::bus("take a signature request", s, None))?
         {
             moved = true;
-            if r.message_kind == MessageKind::SessionAnnouncement {
-                self.announcing = Some(r.request_id);
+            let signer = match &mut self.parts.key {
+                DeviceKey::Outside(s) if r.signing_key == SIGNING_KEY_DEVICE => {
+                    if r.message_kind == MessageKind::SessionAnnouncement {
+                        self.announcing = Some(r.request_id);
+                    }
+                    Some(s)
+                }
+                _ => {
+                    let owner = self.owners.iter_mut().find(|o| o.public_key() == r.public_key);
+                    self.asked.extend(owner.as_ref().map(|_| r.request_id));
+                    owner
+                }
+            };
+            match signer {
+                Some(s) => s.begin(r.request_id, r.purpose.to_str().unwrap_or(""), r.signed_content),
+                None => nobody.push(r.request_id),
             }
-            signer.begin(r.request_id, r.purpose.to_str().unwrap_or(""), r.signed_content);
         }
+        for request in nobody {
+            self.unsigned(request)?;
+        }
+        moved |= self.owners_signed()?;
+        moved |= self.device_signed()?;
+        Ok(moved)
+    }
+
+    /// Gives the bus what the keys of the group owner signed. The bus checks
+    /// each signature before it uses it.
+    fn owners_signed(&mut self) -> Result<bool, Error> {
+        let mut moved = false;
+        while let Some((request, signature)) = self.owners.iter_mut().find_map(|o| o.ready()) {
+            moved = true;
+            self.asked.retain(|r| *r != request);
+            let given = signature.map(|s| self.core.supply_signature(request, &s));
+            if given == Some(Ok(())) {
+                continue;
+            }
+            if let Some(Err(s)) = given {
+                let e = Error::bus("give a signature of the owner key", s, self.core.last_error());
+                self.say(&format!("bus: {}", e.details()));
+            }
+            self.unsigned(request)?;
+        }
+        Ok(moved)
+    }
+
+    /// Tells the bus that a signature will not come: it undoes what it was
+    /// for.
+    fn unsigned(&mut self, request: u32) -> Result<(), Error> {
+        self.unsigned = true;
+        let cancelled = self.core.cancel_signature_request(request);
+        self.check("go without a signature", cancelled)
+    }
+
+    /// Gives the bus what a device key outside signed.
+    fn device_signed(&mut self) -> Result<bool, Error> {
+        let DeviceKey::Outside(signer) = &mut self.parts.key else { return Ok(false) };
+        let mut moved = false;
         let mut late = false;
         while let Some((request, signature)) = signer.ready() {
             moved = true;

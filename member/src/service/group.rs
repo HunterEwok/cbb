@@ -317,6 +317,61 @@ impl Service {
         Err(error(not_written("following a process on the control socket")))
     }
 
+    /// cbb new: the group is made, and stays once `recovery_key` says that its
+    /// recovery key is kept. The answer has the recovery key.
+    fn new_group(&self) -> Result<Message> {
+        let kind = process_open::Kind::CreateGroup(process_open::CreateGroup::default());
+        match self.ask(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) }))? {
+            R::ProcessOpen(p) => self.sheet(p.process, p.state),
+            _ => Err(other_answer("process.open")),
+        }
+    }
+
+    /// The recovery key of the group that `process` makes.
+    fn sheet(&self, process: String, state: Option<api::ProcessState>) -> Result<Message> {
+        use api::process_state::State;
+        let Some(State::ShowRecovery(r)) = state.and_then(|s| s.state) else {
+            return Err(Error::msg(cbb_core::en!("the group is made already, and its recovery key shows no more")));
+        };
+        let sheet = json!({ "sheet": r.text.join("\n"), "qr": r.qr });
+        let sheet = serde_json::to_vec(&sheet).context(cbb_core::en!("the recovery key does not encode"))?;
+        Ok(control::reply(Header { code: process, ..Default::default() }, sheet))
+    }
+
+    /// What the person did with the recovery key of the group that the
+    /// process `code` makes: `name` says it. `show` answers the key again.
+    fn recovery_key(&self, h: &Header, payload: &[u8]) -> Result<Message> {
+        use api::process_answer::{Answer, Card};
+        let process = h.code.clone();
+        let answer = match h.name.as_str() {
+            "show" => {
+                let now = api::ProcessNext { process: process.clone(), ..Default::default() };
+                let R::ProcessState(s) = self.ask(Op::ProcessNext(now))? else {
+                    return Err(other_answer("process.next"));
+                };
+                return self.sheet(process, Some(s));
+            }
+            "close" => {
+                self.ask(Op::ProcessClose(api::ProcessClose { process }))?;
+                return done();
+            }
+            "saved" => Answer::Saved(true),
+            "skip" => Answer::Skip(true),
+            "yubikey" => {
+                let pin = String::from_utf8_lossy(payload).into_owned();
+                Answer::Card(Card { pin, ..Default::default() })
+            }
+            n => return Err(Error::msg(cbb_core::en!("no such answer about a recovery key: {}", format!("{n:?}")))),
+        };
+        self.ask(Op::ProcessAnswer(api::ProcessAnswer {
+            process: process.clone(),
+            answer: Some(answer),
+            ..Default::default()
+        }))?;
+        self.ask(Op::ProcessClose(api::ProcessClose { process }))?;
+        Ok(control::reply(Header { status: Some(self.status()?), ..Default::default() }, Vec::new()))
+    }
+
     /// cbb paste -on.
     fn paste_on(&self, h: &Header, payload: &[u8]) -> Result<Message> {
         const HERE: &str = cbb_core::en!("remote paste is for another device; this one is where you type");
@@ -505,8 +560,9 @@ impl Service {
             op::NEW => {
                 // A device that may hold no key of a group's hears why first.
                 let may = if self.in_group() { Ok(()) } else { crate::admin::keys_allowed() };
-                may.and_then(|()| self.begin(process_open::Kind::CreateGroup(process_open::CreateGroup::default())))
+                may.and_then(|()| self.new_group())
             }
+            op::RECOVERY_KEY => self.recovery_key(h, &m.payload),
             op::RECOVER => self.begin(process_open::Kind::ChangeRoot(process_open::ChangeRoot::default())),
             "pair" => self.begin(process_open::Kind::AddDevice(process_open::AddDevice::default())),
             "join" => self.begin(process_open::Kind::Join(process_open::Join::default())),
@@ -661,7 +717,7 @@ impl Service {
             away,
             stop: if full { "full" } else { "" }.into(),
             key_level: "hardware".into(),
-            keys_in: self.keys_in.get().cloned().unwrap_or_default(),
+            keys_in: self.keys_in.lock().unwrap().clone(),
             ttl_ms: ms(g.copy_ttl_ms),
             secret_ttl_ms: ms(g.secret_ttl_ms),
             update_command: if update.is_empty() { String::new() } else { crate::update::install_command() },

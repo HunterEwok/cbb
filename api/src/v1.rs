@@ -2666,9 +2666,10 @@ pub mod process_open {
         #[prost(string, tag = "1")]
         pub request: ::prost::alloc::string::String,
     }
-    /// Create a group with this device as the main device. The group runs
-    /// from the start; the process ends once the person kept the recovery
-    /// sheet (saved, a YubiKey, or skip).
+    /// Create a group with this device as the main device. The group stays
+    /// and runs once the person kept the recovery sheet (saved, a YubiKey)
+    /// or goes on without it (skip); before that a closed process leaves no
+    /// group.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct CreateGroup {
         #[prost(string, tag = "1")]

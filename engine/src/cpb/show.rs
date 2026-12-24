@@ -244,6 +244,14 @@ pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
     left.collect()
 }
 
+/// The person made the group and kept no recovery key: only this device can
+/// change the group, for as long as it lives.
+pub fn recovery_not_saved(m: &Member<'_>) -> api::Notice {
+    let kind = "recovery_not_saved";
+    let device = m.standing().me.map(|d| cbb_core::bytes::hex(&d.0)).unwrap_or_default();
+    api::Notice { id: format!("{kind}/{device}"), kind: kind.into(), args: Default::default(), dismissable: true }
+}
+
 fn reason(code: &str, level: Level) -> api::Why {
     api::Why { code: code.into(), level: level as i32, ..Default::default() }
 }

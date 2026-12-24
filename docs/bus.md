@@ -3,10 +3,10 @@
 
 For engineers who work on the core. The core stands on the
 [Ciphered Private Bus](https://github.com/HunterEwok/ciphered-private-bus) (CPB): `cbb-core` (`core/`)
-is the second of three levels, and its module `bus` alone calls the bus. The module holds a
-group that exists already and exchanges texts, secrets, images and files in it. The service and the phones' apps
-run on it ([app API](api.md), "The engine on the bus"). Its settings, commands between devices, turning
-things off and leaving are on [a page of their own](bus-group.md).
+is the second of three levels, and its module `bus` alone calls the bus. The module makes a group and
+exchanges texts, secrets, images and files in it. The service and the phones' apps run on it
+([app API](api.md), "The engine on the bus"). Two more pages: [the owner of a group](bus-owner.md) and
+[settings, commands and leaving](bus-group.md).
 
 ## Three levels
 
@@ -37,7 +37,7 @@ Rust interface; no C is built.
 | `content` | Images and files on their way, range after range. |
 | `settings`, `command`, `switch`, `away` | [Settings, commands and what is turned off](bus-group.md). |
 | `member` | One device: its meetings, its copy, what waits for an answer. |
-| `group` | Making and changing the group: the calls CBB cannot do yet are here, and nowhere else. |
+| `group`, `owner` | [Making and changing the group](bus-owner.md), and the keys of its owner. The calls CBB cannot do yet are in `group`, and nowhere else. |
 | `error` | One error, with the cause under it. |
 
 The core needs an allocator and no operating system. Its feature `std` adds a network and a store in
@@ -52,9 +52,10 @@ twice as many devices as it knows, 16 at least. The stack comes on top.
 | 65,535 | 2.7 GiB | 0.6 GiB |
 
 - **Records.** The bus gives a record to write, and sends nothing that depends on it before the
-  store confirms it. Five records are CBB's own: `Copies` has the numbers and the IDs of copies,
-  `Local` [the local secret](#the-local-secret), `Devices`, at the host, who has that secret, and
-  `Settings` and `Switch` [the settings and what is turned off](bus-group.md).
+  store confirms it. Six records are CBB's own: `Copies` has the numbers and the IDs of copies,
+  `Local` [the local secret](#the-local-secret), `Devices`, at the host, who has that secret,
+  `Settings` and `Switch` [the settings and what is turned off](bus-group.md), and `Owner`, at the host,
+  [the keys of the group owner](bus-owner.md).
   The service and the phones keep them [on a disk](#records-on-a-disk).
 - **The device's key** is in the records, or outside behind the trait `Signer`: in a secure element,
   where a signature may wait for a person.
@@ -71,7 +72,7 @@ the state folder of the service or the folder of the app.
 
 | File | Holds |
 |---|---|
-| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record`, `away.record` | One record each. |
+| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record`, `away.record`, `owner.record`, `group-copy.record` | One record each. |
 | `index` | The names of the records there are. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |
@@ -455,21 +456,8 @@ in them comes only when a device asks.
 
 ## Not built
 
-**Making and changing the group.** Each call has its final form in `core/src/bus/group.rs` and answers
-`bus/not_built` ("CBB cannot do this yet."); the cause names the function of the bus it will call.
-CBB does nothing in its place. Once a call has its body, its line leaves this table.
-
-| Call | Function of the bus |
-|---|---|
-| `create`: a group, its owner key and its recovery key | `cpb_core_create_group` |
-| `join`: a new device shows its code or digits, or takes the host's code | `cpb_core_start_bootstrapping` |
-| `make_code`, `take_code`: the host's side of the same | `cpb_core_issue_bootstrapping_code` |
-| `admit`, `remove`: a change that the group owner signs | `cpb_core_approve_draft` |
-| `rename`: another name for a device | none: the bus lets the group owner name a device only when it is admitted |
-| `close`: the group ends for everybody | `cpb_core_sign_group_closure` |
-| `move_here`: another host, with the recovery key and the copy of the group | `cpb_core_take_group_copy` |
-
-**The rest that CBB has not written yet:**
+Changing a group and letting a device in: [the calls that CBB cannot do yet](bus-owner.md#not-built).
+The rest that CBB has not written yet:
 
 - freezing a device;
 - a device's name at joining, and everything allowed on it by default (D-152);
@@ -483,7 +471,10 @@ CBB does nothing in its place. Once a call has its body, its line leaves this ta
 - the sealed copy for a sleeping device, pushes and waking: the phones hand their push token to the
   core already;
 - the sealed copy of the group, which has the return secret, for the place that the
-  [server](mailbox.md#the-copy-of-the-group) keeps;
+  [server](mailbox.md#the-copy-of-the-group) keeps, and the keys that open it, which come from the
+  recovery key. Until then the host alone has the copy ([The owner of a group](bus-owner.md#not-kept-elsewhere-yet)),
+  and CBB is not released;
+- making a group on a phone;
 - the window in which a new device finds the group on the local network, and its first local secret.
 
 ## Tests

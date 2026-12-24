@@ -83,6 +83,9 @@ type Desk struct {
 	// it up.
 	ownPath      string
 	ownCancelled bool
+	// newGroup is the code of the group being made (newgroup.go), "" when
+	// none.
+	newGroup string
 
 	// ask is what the window asks for next, once it reads it (TakeAsk):
 	// the tray's Settings, or the question before sync over the internet.
@@ -273,12 +276,6 @@ func (d *Desk) requestHeader(h control.Header, payload []byte) (*control.Message
 		return nil, nil, err
 	}
 	return m, m.Payload, nil
-}
-
-// CreateGroup makes a new group with this computer as its root, as cbb
-// new does as the administrator.
-func (d *Desk) CreateGroup() {
-	d.admin([]string{"new"}, false, "The group is made: this computer is its main device. Add a device with the + button.")
 }
 
 // Rename, Remove, MakeAdmin, Freeze, Unfreeze, MakeHub, StopHub, SetAway and SetSync change the group:

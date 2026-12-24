@@ -300,8 +300,9 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `action_no_answer` | `device`, `action` | yes | From the app's state: the device did not answer an action in 30 seconds (NT8). |
 | `cancel_refused` | `device`, `action`, `code` | yes | From the app's state: the reverse of a cancelled action was refused (DC21). |
 | `root_changed` | `name`, `from` | yes | From the app's state: the main device is now `name`, before it was `from` (NT1). |
+| `recovery_not_saved` | none | yes | On the main device: its group was made and the recovery key not kept (CR5). |
 
-The phone apps also include UI text for `admins_silent` and `recovery_not_saved` if supplied.
+The phone apps also include UI text for `admins_silent` if supplied.
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
 without administrator elevation; non-dismissable notices stay until the condition clears. Unknown
 notice kinds are ignored. The Apple apps show one notice at a time, each with a close button: a

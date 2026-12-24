@@ -34,6 +34,7 @@ const (
 	OpPaste       = "paste"         // client → service: ask for the member's own clipboard text
 	OpStatus      = "status"        // client → service: ask for the status
 	OpNew         = "new"           // client → service: create a group with this device as its root
+	OpRecoveryKey = "recovery_key"  // client → service: what the person does with the recovery key of the group being made, whose code Code is: Name is one of Recovery…
 	OpPair        = "pair"          // client → service: open a pairing window; answers follow
 	OpJoin        = "join"          // client → service: join a group with a code
 	OpDevices     = "devices"       // client → service: list the group's devices
@@ -95,6 +96,15 @@ const (
 	OpMute        = "mute"          // client → service: mute Device for ForMS, 0 for until unmute: its copies then stay its own
 	OpUnmute      = "unmute"        // client → service: end the mute of Device
 	OpRemote      = "remote"        // client → service: Name "add" (Address, Value the kind, NewName, Consent), "code" (Code), "cancel", "remove", "pastes" (Value on or off), "type" (the payload), for the TV Device, or "" (status): this device as a TV's remote
+)
+
+// What OpRecoveryKey's Name asks: to see the recovery key of the group being
+// made, that the person kept it or goes without it, or that they want no group.
+const (
+	RecoveryShow  = "show"
+	RecoverySaved = "saved"
+	RecoverySkip  = "skip"
+	RecoveryClose = "close"
 )
 
 // RecoveryCard is OpRecover's Name when the recovery key is on a YubiKey.

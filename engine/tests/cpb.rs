@@ -222,6 +222,7 @@ impl App {
             door,
             lan: None,
             content: content.to_path_buf(),
+            owner: None,
         };
         App { _content: Some(content), ..App::open(group, me, Some(Ok(start))) }
     }
@@ -1066,11 +1067,7 @@ fn a_device_in_no_group_says_what_it_can_begin() {
     let s = a.status();
     assert_eq!((s.device.unwrap().name.as_str(), s.standing, s.why.len()), ("This phone", None, 0));
     assert_eq!(a.snapshot(), api::GroupSnapshotResult::default());
-    for kind in [
-        K::CreateGroup(p::CreateGroup { name: "This phone".into() }),
-        K::Join(p::Join::default()),
-        K::ChangeRoot(p::ChangeRoot {}),
-    ] {
+    for kind in [K::Join(p::Join::default()), K::ChangeRoot(p::ChangeRoot {})] {
         assert_eq!(a.code(open(kind)), "bus/not_built");
     }
     let invite = api::ProcessReadInvite { invite: "cbb".into() };

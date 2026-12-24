@@ -640,9 +640,8 @@ fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
     let mut parts = g.parts(ONE);
     let mut owner = g.element();
     let kept = g.records[ONE].load().unwrap();
-    let recovery = Recovery([7; 32].into());
+    let recovery = Recovery { seed: [7; 32].into(), mark: [7; 16] };
     let mut errors = vec![
-        making::create(&mut parts, &mut owner, "phone").err(),
         making::join(&mut parts, now, "phone", Meet::ShowDigits).err(),
         making::move_here(&mut parts, &mut owner, b"copy", &recovery, &[one]).err(),
     ];

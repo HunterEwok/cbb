@@ -347,7 +347,6 @@
  "-for is from 1ms to {}": "-for הוא מ־1ms עד {}",
  "{}\ncbb sync off turns this device's own sync off.": "{}\ncbb sync off מכבה את הסנכרון של המכשיר הזה עצמו.",
  "cbb config\n       cbb config max-copy|max-copy-away SIZE (such as 200MiB)": "cbb config\n       cbb config max-copy|max-copy-away SIZE (למשל 200MiB)",
- "new takes no arguments": "new לא מקבל ארגומנטים",
  "that is longer than {} characters": "זה ארוך מ־{} תווים",
  "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root": "cbb recovery [-yubikey] [-leave NAME]..., ואז הקלידו את מפתח השחזור מהדף (או הדביקו את הטקסט של קוד ה־QR שלו), או עם -yubikey את ה־PIN של ה־YubiKey; -leave מציין מכשיר שלא נשאר בקבוצה, למשל מכשיר ראשי שאבד",
  "no PIN was typed": "לא הוקלד PIN",
@@ -969,5 +968,16 @@
  "No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above.": "לא נוסף כלל לחומת האש. לקוחות הרכזת מגיעים אליה רק כל עוד חומת האש מאפשרת את הכלל שלמעלה.",
  "Firewall: the hub's clients reach this device from the internet. CBB requires this rule:": "חומת אש: לקוחות הרכזת מגיעים אל המכשיר הזה מהאינטרנט. CBB דורש את הכלל הזה:",
  "run sudo cbb global allow": "הריצו sudo cbb global allow",
- "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "לקבוצה אין רכזת אחרת, ולכן המכשירים שלה שמתחברים דרך האינטרנט יפסיקו להסתנכרן עד שמכשיר יהיה שוב רכזת; העבירו את הרכזת למחשב אחר במקום זאת (cbb global move DEVICE), או עצרו אותה בכל זאת עם -yes"
+ "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "לקבוצה אין רכזת אחרת, ולכן המכשירים שלה שמתחברים דרך האינטרנט יפסיקו להסתנכרן עד שמכשיר יהיה שוב רכזת; העבירו את הרכזת למחשב אחר במקום זאת (cbb global move DEVICE), או עצרו אותה בכל זאת עם -yes",
+ "Did you keep the recovery key? [y/N] ": "שמרתם את מפתח השחזור? [y/N] ",
+ "No group was made.": "לא נוצרה קבוצה.",
+ "Plug in the YubiKey for the group's recovery key, then type its PIN and press Enter: ": "חברו את ה-YubiKey עבור מפתח השחזור של הקבוצה, הקלידו את ה-PIN שלו והקישו Enter: ",
+ "The recovery key is not on the YubiKey: {}": "מפתח השחזור אינו ב-YubiKey: {}",
+ "The recovery key is on the YubiKey.": "מפתח השחזור נמצא ב-YubiKey.",
+ "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Make the group without a kept recovery key? [y/N] ": "בלעדיו איש לא יוכל להעביר את הקבוצה למכשיר אחר: אם המחשב הזה יאבד, תיצרו קבוצה חדשה ותוסיפו שוב כל מכשיר. ליצור את הקבוצה בלי לשמור את מפתח השחזור? [y/N] ",
+ "cbb new [-yes | -yubikey]\n  -yes      asks nothing: whoever reads the output keeps the recovery key\n  -yubikey  puts the recovery key on the YubiKey plugged in here; it asks for the PIN": "cbb new [-yes | -yubikey]\n  -yes      לא שואל דבר: מי שקורא את הפלט שומר את מפתח השחזור\n  -yubikey  שומר את מפתח השחזור ב-YubiKey שמחובר כאן; מבקש את ה-PIN",
+ "no such answer about a recovery key: {}": "אין תשובה כזו לגבי מפתח שחזור: {}",
+ "the group is made already, and its recovery key shows no more": "הקבוצה כבר נוצרה, ומפתח השחזור שלה לא יוצג עוד",
+ "the recovery key does not encode": "לא ניתן לקודד את מפתח השחזור",
+ "the service gave no recovery key": "השירות לא נתן מפתח שחזור"
 }

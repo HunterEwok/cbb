@@ -347,7 +347,6 @@
  "-for is from 1ms to {}": "-for ni kuanzia 1ms hadi {}",
  "{}\ncbb sync off turns this device's own sync off.": "{}\ncbb sync off huzima usawazishaji wa kifaa hiki chenyewe.",
  "cbb config\n       cbb config max-copy|max-copy-away SIZE (such as 200MiB)": "cbb config\n       cbb config max-copy|max-copy-away SIZE (kama 200MiB)",
- "new takes no arguments": "new haichukui hoja",
  "that is longer than {} characters": "hiyo ni ndefu kuliko herufi {}",
  "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root": "cbb recovery [-yubikey] [-leave NAME]..., kisha andika ufunguo wa urejeshaji kutoka kwenye karatasi (au bandika maandishi ya msimbo wake wa QR), au kwa -yubikey PIN ya YubiKey; -leave hutaja kifaa kisichobaki kwenye kikundi, kama kifaa kikuu kilichopotea",
  "no PIN was typed": "hakuna PIN iliyoandikwa",
@@ -969,5 +968,16 @@
  "No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above.": "Hakuna kanuni ya ngome iliyoongezwa. Wateja wa kitovu hukifikia tu ngome ikiruhusu kanuni iliyo hapo juu.",
  "Firewall: the hub's clients reach this device from the internet. CBB requires this rule:": "Ngome: wateja wa kitovu hufikia kifaa hiki kutoka intaneti. CBB inahitaji kanuni hii:",
  "run sudo cbb global allow": "endesha sudo cbb global allow",
- "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "kikundi hakina kitovu kingine, kwa hiyo vifaa vyake vinavyounganishwa kupitia intaneti vitaacha kusawazisha hadi kifaa kiwe kitovu tena; badala yake hamishia kitovu kwenye kompyuta nyingine (cbb global move DEVICE), au kisimamishe hata hivyo kwa -yes"
+ "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "kikundi hakina kitovu kingine, kwa hiyo vifaa vyake vinavyounganishwa kupitia intaneti vitaacha kusawazisha hadi kifaa kiwe kitovu tena; badala yake hamishia kitovu kwenye kompyuta nyingine (cbb global move DEVICE), au kisimamishe hata hivyo kwa -yes",
+ "Did you keep the recovery key? [y/N] ": "Je, umehifadhi ufunguo wa urejeshaji? [y/N] ",
+ "No group was made.": "Hakuna kikundi kilichoundwa.",
+ "Plug in the YubiKey for the group's recovery key, then type its PIN and press Enter: ": "Chomeka YubiKey ya ufunguo wa urejeshaji wa kikundi, kisha andika PIN yake na ubonyeze Enter: ",
+ "The recovery key is not on the YubiKey: {}": "Ufunguo wa urejeshaji haupo kwenye YubiKey: {}",
+ "The recovery key is on the YubiKey.": "Ufunguo wa urejeshaji upo kwenye YubiKey.",
+ "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Make the group without a kept recovery key? [y/N] ": "Bila huo hakuna anayeweza kuhamisha kikundi kwenda kifaa kingine: kompyuta hii ikipotea, utaunda kikundi kipya na kuongeza kila kifaa tena. Uunde kikundi bila kuhifadhi ufunguo wa urejeshaji? [y/N] ",
+ "cbb new [-yes | -yubikey]\n  -yes      asks nothing: whoever reads the output keeps the recovery key\n  -yubikey  puts the recovery key on the YubiKey plugged in here; it asks for the PIN": "cbb new [-yes | -yubikey]\n  -yes      haiulizi chochote: anayesoma matokeo ndiye anayehifadhi ufunguo wa urejeshaji\n  -yubikey  huweka ufunguo wa urejeshaji kwenye YubiKey iliyochomekwa hapa; huuliza PIN",
+ "no such answer about a recovery key: {}": "hakuna jibu kama hilo kuhusu ufunguo wa urejeshaji: {}",
+ "the group is made already, and its recovery key shows no more": "kikundi kimeshaundwa, na ufunguo wake wa urejeshaji hauonyeshwi tena",
+ "the recovery key does not encode": "ufunguo wa urejeshaji hauwezi kusimbwa",
+ "the service gave no recovery key": "huduma haikutoa ufunguo wa urejeshaji"
 }

@@ -4,6 +4,7 @@
 //! One run of the simulation (docs/testing.md, "The simulation"): the group of
 //! `tests/group` in troubles that all come from one number.
 
+mod made;
 mod watch;
 
 use std::collections::BTreeMap;
@@ -22,6 +23,7 @@ use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, Role, StopReason};
 
 use crate::group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO};
+pub use made::{Life, made};
 use watch::Watch;
 
 const ALL: [usize; 4] = [HOST, ONE, TWO, OUTSIDE];
@@ -77,6 +79,8 @@ const CALM: Weather = Weather { lost: 0, twice: 0, damaged: 0, delay: 10, mixed:
 /// Why a run failed, and what it did until then.
 pub struct Failure {
     pub number: u64,
+    /// The variable that repeats it.
+    again: &'static str,
     pub why: String,
     history: Vec<String>,
     logs: String,
@@ -85,7 +89,7 @@ pub struct Failure {
 impl std::fmt::Display for Failure {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         writeln!(f, "run {} of the simulation: {}", self.number, self.why)?;
-        writeln!(f, "again: CBB_SIM_RUN={} cargo test -p cbb-core --test simulation\n", self.number)?;
+        writeln!(f, "again: {}={} cargo test -p cbb-core --test simulation\n", self.again, self.number)?;
         for line in &self.history {
             writeln!(f, "{line}")?;
         }
@@ -128,7 +132,7 @@ pub fn run(number: u64, close: bool) -> Result<Done, Failure> {
             for d in ALL {
                 let _ = writeln!(logs, "\nthe log of {}:\n{}", NAMES[d], w.g.log(d));
             }
-            Err(Failure { number, why, history: std::mem::take(&mut w.history), logs })
+            Err(Failure { number, again: "CBB_SIM_RUN", why, history: std::mem::take(&mut w.history), logs })
         }
     }
 }

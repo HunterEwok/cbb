@@ -196,6 +196,7 @@ func TestNoTemporaryFolder(t *testing.T) {
 		"pairing window": func() { d.OpenWindow() },
 		"join":           func() { d.JoinInvite("cbb://join#x") },
 		"own code":       d.JoinOwnCode,
+		"new group":      func() { d.CreateGroup() },
 	} {
 		d.message = ""
 		do()

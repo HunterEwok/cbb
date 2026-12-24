@@ -127,16 +127,17 @@ what this device can do.
 | Code | When |
 |---|---|
 | `group/none` | The operation is about a group, and this device is in none. |
-| `bus/not_built` | CBB cannot do it yet: creating a group, joining, admitting, removing, renaming, closing and moving the group. `details` names the function of the bus it will call. |
+| `bus/not_built` | CBB cannot do it yet: joining, admitting, removing, renaming, closing and moving the group. `details` names the function of the bus it will call. |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
+| `group/…`, `process/…`, `recovery/card` | About [making a group](bus-owner.md#making-a-group). |
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 
 Every app shows `bus/not_built` and `engine/not_written` as "CBB cannot do this yet." Both have the
 kind `REFUSED`, but no device refused anything.
 
-[On the bus](bus.md), "Not built", lists both. The way between the devices is [the local network](bus.md#over-the-local-network), where the engine
+[On the bus](bus.md#not-built) lists both. The way between the devices is [the local network](bus.md#over-the-local-network), where the engine
 [finds them](bus.md#finding-each-other) itself. An app says when it comes to the screen and leaves it
 (`host.resume`, `host.pause`); one that opens a group is not on the screen until it says so. A host
 with `EngineConfig.no_mdns`, such as the watch and the tests, names the places itself (`host.found`,

@@ -12,15 +12,21 @@ struct Dir(PathBuf);
 impl Dir {
     /// The state folder of a computer that is the device ONE of the group.
     fn new(name: &str) -> Dir {
-        let dir = std::env::temp_dir().join(format!("cbb-saved-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = Dir::empty(name);
         testgroup::fill(
-            &dir,
+            &dir.0,
             ONE,
             &Hardware { enclave: None, tpm: crate::tpm::tests::none(), off: false, log: Arc::new(|_| {}) },
         )
         .unwrap();
+        dir
+    }
+
+    /// The state folder of a computer in no group.
+    fn empty(name: &str) -> Dir {
+        let dir = std::env::temp_dir().join(format!("cbb-saved-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
         Dir(dir)
     }
 
@@ -98,4 +104,69 @@ fn a_restart_waits_for_the_service_it_replaces() {
     assert_eq!(new.status().unwrap().why[0].code, "host_silent");
     ends.join().unwrap();
     cbb_engine::Engine::close(new.engine());
+}
+
+/// A request of the command line, or the code of the error.
+fn ask(svc: &Service, name: &str, code: &str) -> Result<Message, String> {
+    let op = if code.is_empty() { control::op::NEW } else { control::op::RECOVERY_KEY };
+    let h = Header { op: op.into(), name: name.into(), code: code.into(), ..Default::default() };
+    svc.group_request(&Message::new(h, Vec::new())).expect("a request about the group").map_err(|e| {
+        let e = e.find::<control::EngineError>().unwrap_or_else(|| panic!("{}", e.for_log()));
+        e.0.code.clone()
+    })
+}
+
+/// cbb new: the group is there, on the networks this computer is on, once its
+/// recovery key is kept, and the next start goes on in it.
+#[test]
+fn a_computer_makes_a_group() {
+    let dir = Dir::empty("makes");
+    let (svc, _) = dir.start();
+    let made = ask(&svc, "", "").unwrap();
+    let sheet: serde_json::Value = serde_json::from_slice(&made.payload).unwrap();
+    let text = cbb_core::sheet::read(sheet["sheet"].as_str().unwrap()).unwrap();
+    assert_eq!(text.secret, cbb_core::sheet::read(sheet["qr"].as_str().unwrap()).unwrap().secret);
+    assert!(!svc.in_group());
+    let code = made.header.code;
+    assert_eq!(ask(&svc, "show", &code).unwrap().payload, made.payload);
+    assert_eq!(ask(&svc, "show", "another").err().unwrap(), "process/unknown");
+
+    let st = ask(&svc, "saved", &code).unwrap().header.status.unwrap();
+    assert!(!st.group.is_empty() && !st.device.is_empty());
+    assert_eq!(st.keys_in, svc.status().unwrap().keys_in);
+    assert_eq!(ask(&svc, "show", &code).err().unwrap(), "process/unknown", "the key is gone from here");
+    assert_eq!(ask(&svc, "", "").err().unwrap(), "group/already");
+    assert!(svc.network.lock().unwrap().is_some(), "it looks for the others");
+    assert!(svc.networks.strange().is_empty(), "the networks here are the group's");
+    let device = &svc.devices().unwrap()[0];
+    assert!(device.this && device.root && device.name == "desk", "{device:?}");
+    *svc.lan.lock().unwrap() = None;
+    svc.leave_network();
+    cbb_engine::Engine::close(svc.engine());
+
+    let (svc, _) = dir.start();
+    assert_eq!(svc.status().unwrap().device, st.device);
+    cbb_engine::Engine::close(svc.engine());
+}
+
+#[test]
+fn a_group_nobody_wants_leaves_nothing() {
+    let dir = Dir::empty("unwanted");
+    let (svc, _) = dir.start();
+    let code = ask(&svc, "", "").unwrap().header.code;
+    ask(&svc, "close", &code).unwrap();
+    assert_eq!(ask(&svc, "saved", &code).err().unwrap(), "process/unknown");
+    // No YubiKey is plugged into the machine of the tests, or none may be
+    // read: the group waits for another answer.
+    let code = ask(&svc, "", "").unwrap().header.code;
+    assert!(crate::piv::one_piv_card().is_err(), "this test never writes to a card");
+    assert_eq!(ask(&svc, "yubikey", &code).err().unwrap(), "recovery/card");
+    ask(&svc, "skip", &code).unwrap();
+    assert!(svc.in_group());
+    let notices = svc.engine().call(Op::GroupNotices(api::GroupNotices {})).unwrap();
+    let cbb_api::v1::response::Result::GroupNotices(n) = notices else { panic!() };
+    assert_eq!(n.notices[0].kind, "recovery_not_saved");
+    *svc.lan.lock().unwrap() = None;
+    svc.leave_network();
+    cbb_engine::Engine::close(svc.engine());
 }

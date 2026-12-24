@@ -15135,6 +15135,52 @@
         }
       }
     },
+    "The group's recovery key is not saved yet: without it, losing this device means making the group again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُحفظ مفتاح استرداد المجموعة بعد: بدونه، فقدان هذا الجهاز يعني إنشاء المجموعة من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave de recuperación del grupo aún no está guardada: sin ella, perder este dispositivo significa crear el grupo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מפתח השחזור של הקבוצה עדיין לא נשמר: בלעדיו, אובדן המכשיר הזה פירושו ליצור את הקבוצה מחדש."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह की रिकवरी कुंजी अभी सहेजी नहीं गई है: इसके बिना यह डिवाइस खोने का मतलब है समूह फिर से बनाना।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ восстановления группы ещё не сохранён: без него при потере этого устройства группу придётся создавать заново."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo wa urejeshaji wa kikundi bado haujahifadhiwa: bila huo, kupoteza kifaa hiki kunamaanisha kuunda kikundi upya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组的恢复密钥尚未保存：没有它，丢失此设备就意味着要重新建立群组。"
+          }
+        }
+      }
+    },
     "The hub does not answer.": {
       "localizations": {
         "ar": {

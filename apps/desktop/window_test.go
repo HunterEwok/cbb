@@ -91,6 +91,7 @@ func TestWindow(t *testing.T) {
 	t.Run("admin", w.admin)
 	t.Run("switches", w.switches)
 	t.Run("add", w.add)
+	t.Run("new group", w.newGroup)
 	t.Run("join", w.joinGroup)
 	t.Run("notices", w.notices)
 	t.Run("why", w.why)
@@ -689,6 +690,97 @@ func (w *window) admin(t *testing.T) {
 	}
 }
 
+// newGroup: a new group shows its recovery key once, and stays when the
+// person kept the key or, asked once more, goes without it.
+func (w *window) newGroup(t *testing.T) {
+	w.t = t
+	w.svc.mu.Lock()
+	group := w.svc.status.Group
+	w.svc.status.Group = ""
+	w.svc.mu.Unlock()
+	old := adminRun
+	adminRun = func(args []string, _ string, _ bool) error {
+		if len(args) != 3 || args[0] != "new" || args[1] != "-app" {
+			return fmt.Errorf("ran cbb %q", args)
+		}
+		w.svc.mu.Lock()
+		w.svc.making = "c0de"
+		w.svc.mu.Unlock()
+		return os.WriteFile(args[2], []byte("c0de"), 0o600)
+	}
+	defer func() {
+		adminRun = old
+		w.svc.mu.Lock()
+		w.svc.status.Group, w.svc.making, w.svc.finish = group, "", ""
+		w.svc.mu.Unlock()
+	}()
+	answers := func() string {
+		var names []string
+		for _, m := range w.svc.requests() {
+			if m.Op == control.OpRecoveryKey {
+				names = append(names, m.Name)
+			}
+		}
+		return strings.Join(names, " ")
+	}
+	before := answers()
+	begin := func() {
+		w.wait(`$q("#create") && !$q("#create").disabled`)
+		w.eval(`$click("#create")`, nil)
+		w.wait(`$q("#new-group-dialog").open && $q("#new-group-qr").naturalWidth > 0 && $q("#new-group-lines").children.length === 4 && $q("#new-group-lines").textContent.includes("EEEE FFFF")`)
+	}
+	made := `!$q("dialog[open]") && $q("#message").textContent.startsWith("The group is made") && !$q("#new-group-lines").textContent`
+	w.open("en")
+
+	// Print is the browser's; the answer that the sheet is kept is asked for
+	// twice, and Back shows the sheet again.
+	begin()
+	w.eval(`(() => { window.print = () => { window.$printed = true; }; $click("#new-group-print"); return true; })()`, nil)
+	w.wait(`window.$printed && $q("#new-group-dialog").open`)
+	w.eval(`$clickText("#new-group-dialog menu button", "I kept it")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Did you keep the sheet?"`)
+	w.eval(`$click('#confirm button[value="cancel"]')`, nil)
+	w.wait(`!$q("#confirm").open && $q("#new-group-dialog").open`)
+	w.eval(`$clickText("#new-group-dialog menu button", "I kept it")`, nil)
+	w.wait(`$q("#confirm").open`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(made)
+
+	// Closed without keeping it: a warning first.
+	begin()
+	w.eval(`$q("#new-group-dialog").close(); true`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.startsWith("Without it, losing this device")`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(made)
+
+	// The disk took nothing: the window says so, and shows the sheet again.
+	w.svc.mu.Lock()
+	w.svc.finish = "the disk is full"
+	w.svc.mu.Unlock()
+	begin()
+	w.eval(`$clickText("#new-group-dialog menu button", "I kept it")`, nil)
+	w.wait(`$q("#confirm").open`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-ok").textContent === "Back"`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(`!$q("#confirm").open && $q("#new-group-dialog").open`)
+
+	// The service let go of the group: the window says so and is done.
+	w.svc.mu.Lock()
+	w.svc.making = "another"
+	w.svc.mu.Unlock()
+	w.eval(`$clickText("#new-group-dialog menu button", "I kept it")`, nil)
+	w.wait(`$q("#confirm").open`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.eval(`$settled()`, nil)
+	w.wait(`!$q("dialog[open]") && $q("#message").textContent !== "" && !$q("#message").textContent.startsWith("The group is made")`)
+
+	want := "show saved show skip show saved show saved show"
+	if got := strings.TrimSpace(strings.TrimPrefix(answers(), before)); got != want {
+		t.Errorf("the service heard %q, want %q", got, want)
+	}
+}
+
 // joinGroup joins a group from a computer in none, from the start window:
 // the window asks for the six digits of the group's pairing window and
 // runs cbb pair -code with them on standard input; Cancel runs nothing.
@@ -1090,10 +1182,14 @@ type fakeService struct {
 	sync control.Header
 	// arrangement is the user's order of the tiles, as the member keeps it.
 	arrangement Arrangement
-	// asked are the mute, unmute and bug requests, with their payloads.
+	// asked are the mute, unmute, bug and recovery key requests, with their
+	// payloads.
 	asked []control.Message
 	// bug is the bug report OpBug answers, nil for none.
 	bug []byte
+	// making is the code of the group being made, and finish the error of the
+	// next answer about its recovery key, "" for none.
+	making, finish string
 }
 
 // requests returns the mute, unmute and bug requests so far.
@@ -1302,6 +1398,19 @@ func (s *fakeService) serve(c net.Conn) {
 			if m.ForMS > 0 {
 				s.status.SyncUntilMS = time.Now().UnixMilli() + m.ForMS
 			}
+		}
+		s.mu.Unlock()
+	case control.OpRecoveryKey:
+		s.mu.Lock()
+		s.asked = append(s.asked, *m)
+		if m.Code != s.making {
+			a.Error = "there is no such process"
+		} else if m.Name == control.RecoveryShow {
+			a.Payload = []byte(`{"sheet":"AAAA BBBB\nCCCC DDDD\nEEEE FFFF\nGGGG HHHH","qr":"CBBR1XYZ"}`)
+		} else if s.finish != "" {
+			a.Error, s.finish = s.finish, ""
+		} else {
+			s.making = ""
 		}
 		s.mu.Unlock()
 	case control.OpMute, control.OpUnmute, control.OpBug, control.OpBugAllow, control.OpBugCancel, control.OpDismiss:

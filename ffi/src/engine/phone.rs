@@ -17,7 +17,7 @@ use cbb_api::v1::{self as api, request::Op, response::Result as R};
 use cbb_core::bus::member::About;
 use cbb_core::bytes::b64;
 use cbb_engine::cpb::disk::{Disk, KeyStore, Over};
-use cbb_engine::cpb::{Cpb, Place, Setup, Start};
+use cbb_engine::cpb::{Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::json::{At, Kind, b64_field, json_answer, put};
 use cbb_engine::{Answer, Log, capability};
@@ -222,6 +222,10 @@ impl Place for App {
         cbb_member::files::write_atomic(&self.dir.join(ARRANGEMENT), bytes, 0o600).map_err(|e| {
             error::failed("devices/arrange", "The order of the devices could not be kept.").details(e.for_log())
         })
+    }
+
+    fn home(&self) -> Result<Home, api::Error> {
+        Err(error::not_written("a new group on a phone"))
     }
 
     fn over(&self) -> Option<Over> {

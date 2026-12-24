@@ -106,9 +106,13 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     assert_eq!(h.capabilities, ["qr.read", "recovery.card", "presence"]);
     assert_eq!(c.code(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })), "group/none");
     assert_eq!(c.code(Op::HostPushFace(Default::default())), "group/none");
-    for kind in [K::CreateGroup(Default::default()), K::Join(Default::default()), K::ChangeRoot(Default::default())] {
+    for (kind, code) in [
+        (K::CreateGroup(Default::default()), "engine/not_written"),
+        (K::Join(Default::default()), "bus/not_built"),
+        (K::ChangeRoot(Default::default()), "bus/not_built"),
+    ] {
         let e = c.call(process(kind)).unwrap_err();
-        assert_eq!((e.code.as_str(), e.message.as_str()), ("bus/not_built", "CBB cannot do this yet."));
+        assert_eq!((e.code.as_str(), e.message.as_str()), (code, "CBB cannot do this yet."));
     }
     let settings = c.call(Op::SettingsGet(Default::default())).unwrap_err();
     assert_eq!((settings.code.as_str(), settings.kind), ("engine/unavailable", api::error::Kind::Unavailable as i32));
@@ -322,6 +326,7 @@ fn an_app_goes_on_in_the_group_its_folder_keeps() {
     for (name, bytes) in group::Group::new().records[group::ONE].load().unwrap() {
         disk.write(name, true, &bytes).unwrap();
     }
+    disk.stand().unwrap();
     drop(disk);
     let why = |c: &mut Calls| match c.ok(Op::DevicesWhy(Default::default())) {
         R::DevicesWhy(w) => w.why[0].clone(),
@@ -382,6 +387,7 @@ fn an_app_whose_group_is_over_erases_it() {
     for (name, bytes) in g.records[group::ONE].load().unwrap() {
         disk.write(name, true, &bytes).unwrap();
     }
+    disk.stand().unwrap();
     drop(disk);
     std::fs::write(Path::new(&d).join("arrangement.json"), "{}").unwrap();
     for start in ["the first", "the next"] {

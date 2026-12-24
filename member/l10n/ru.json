@@ -347,7 +347,6 @@
  "-for is from 1ms to {}": "-for должно быть от 1ms до {}",
  "{}\ncbb sync off turns this device's own sync off.": "{}\ncbb sync off выключает собственную синхронизацию этого устройства.",
  "cbb config\n       cbb config max-copy|max-copy-away SIZE (such as 200MiB)": "cbb config\n       cbb config max-copy|max-copy-away SIZE (например, 200MiB)",
- "new takes no arguments": "команда new не принимает аргументов",
  "that is longer than {} characters": "это длиннее {} символов",
  "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root": "cbb recovery [-yubikey] [-leave NAME]..., затем введите ключ восстановления с листа (или вставьте текст его QR-кода), а с -yubikey — PIN от YubiKey; -leave указывает устройство, которое не остаётся в группе, например потерянное главное устройство",
  "no PIN was typed": "PIN не введён",
@@ -969,5 +968,16 @@
  "No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above.": "Правило брандмауэра не добавлено. Клиенты хаба смогут подключаться к нему только при наличии этого правила.",
  "Firewall: the hub's clients reach this device from the internet. CBB requires this rule:": "Брандмауэр: клиенты хаба подключаются к этому устройству из интернета. CBB требуется следующее правило:",
  "run sudo cbb global allow": "выполните sudo cbb global allow",
- "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "у группы нет другого хаба, поэтому устройства, которые подключаются через интернет, перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом; вместо этого перенесите хаб на другой компьютер (cbb global move DEVICE) или остановите его всё равно с -yes"
+ "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "у группы нет другого хаба, поэтому устройства, которые подключаются через интернет, перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом; вместо этого перенесите хаб на другой компьютер (cbb global move DEVICE) или остановите его всё равно с -yes",
+ "Did you keep the recovery key? [y/N] ": "Вы сохранили ключ восстановления? [y/N] ",
+ "No group was made.": "Группа не создана.",
+ "Plug in the YubiKey for the group's recovery key, then type its PIN and press Enter: ": "Подключите YubiKey для ключа восстановления группы, затем введите его PIN и нажмите Enter: ",
+ "The recovery key is not on the YubiKey: {}": "Ключа восстановления нет на YubiKey: {}",
+ "The recovery key is on the YubiKey.": "Ключ восстановления на YubiKey.",
+ "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Make the group without a kept recovery key? [y/N] ": "Без него никто не сможет перенести группу на другое устройство: если этот компьютер пропадёт, придётся создать новую группу и снова добавить все устройства. Создать группу, не сохранив ключ восстановления? [y/N] ",
+ "cbb new [-yes | -yubikey]\n  -yes      asks nothing: whoever reads the output keeps the recovery key\n  -yubikey  puts the recovery key on the YubiKey plugged in here; it asks for the PIN": "cbb new [-yes | -yubikey]\n  -yes      ничего не спрашивает: ключ восстановления хранит тот, кто читает вывод\n  -yubikey  записывает ключ восстановления на YubiKey, подключённый здесь; спрашивает PIN",
+ "no such answer about a recovery key: {}": "нет такого ответа о ключе восстановления: {}",
+ "the group is made already, and its recovery key shows no more": "группа уже создана, и её ключ восстановления больше не показывается",
+ "the recovery key does not encode": "ключ восстановления не кодируется",
+ "the service gave no recovery key": "служба не дала ключ восстановления"
 }

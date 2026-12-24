@@ -128,6 +128,7 @@ impl Device {
             disk.write(name, true, &bytes).unwrap();
         }
         disk.write(RecordName::Local, true, &g.recognizes(device)).unwrap();
+        disk.stand().unwrap();
         drop(disk);
         let id = g.ids[device].0.to_vec();
         let (copies, lines, exchanges) = Default::default();
@@ -664,8 +665,11 @@ fn a_device_whose_group_is_over_erases_it() {
         one.off();
         assert!(Disk::open(&one.dir, &File).unwrap().is_none());
         assert_eq!(Disk::over(&one.dir), Some(over));
-        // It goes with the next group.
+        // It stays beside a group that is only begun, and goes with the next.
         drop(Disk::create(&one.dir, &File).unwrap());
+        assert_eq!(Disk::over(&one.dir), Some(over));
+        assert_eq!(files(&one), ["key.json", "lock"]);
+        Disk::create(&one.dir, &File).unwrap().stand().unwrap();
         assert_eq!(Disk::over(&one.dir), None);
         assert!(hello(&host).in_group, "the host stays in a group that is closed");
     }

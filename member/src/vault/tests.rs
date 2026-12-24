@@ -115,12 +115,16 @@ fn the_tpm_keeps_the_key_and_gives_it_back() {
 
     let dir = std::env::temp_dir().join(format!("cbb-tpm-folder-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let written = Disk::create(&dir, &h).unwrap().write(RecordName::Local, true, b"a record");
+    let mut disk = Disk::create(&dir, &h).unwrap();
+    let written = disk.write(RecordName::Local, true, b"a record");
+    let stands = disk.stand();
+    drop(disk);
     let opens = Disk::open(&dir, &h).map(|d| d.is_some());
     let moved = Disk::open(&dir, &hardware(other.tpm()).0).map(|_| ());
     let stays = dir.join(FOLDER).join("key.json").exists();
     let _ = std::fs::remove_dir_all(&dir);
     written.unwrap();
+    stands.unwrap();
     assert!(opens.unwrap());
     assert_eq!(moved.unwrap_err().code, "records/key_lost");
     assert!(stays, "nothing is erased by itself: the disk may go back");

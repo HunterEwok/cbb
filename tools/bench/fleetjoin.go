@@ -25,7 +25,7 @@ func killedJoiner(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		if hub, err = f.Add(ctx); err != nil {
 			return err
 		}
-		if _, err := Run(ctx, hub, "cbb new", ""); err != nil {
+		if _, err := Run(ctx, hub, "cbb new -yes", ""); err != nil {
 			return err
 		}
 		if err := setMode(ctx, hub, "shared"); err != nil {

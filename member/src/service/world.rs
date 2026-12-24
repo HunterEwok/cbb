@@ -42,6 +42,7 @@ fn start(group: &Group, me: usize, content: PathBuf) -> Start {
         door,
         lan: None,
         content,
+        owner: None,
     }
 }
 

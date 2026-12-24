@@ -347,7 +347,6 @@
  "-for is from 1ms to {}": "-for va de 1ms a {}",
  "{}\ncbb sync off turns this device's own sync off.": "{}\ncbb sync off desactiva la sincronización de este dispositivo.",
  "cbb config\n       cbb config max-copy|max-copy-away SIZE (such as 200MiB)": "cbb config\n       cbb config max-copy|max-copy-away SIZE (como 200MiB)",
- "new takes no arguments": "new no acepta argumentos",
  "that is longer than {} characters": "eso supera los {} caracteres",
  "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root": "cbb recovery [-yubikey] [-leave NAME]..., luego escribe la clave de recuperación de la hoja (o pega el texto de su código QR), o con -yubikey el PIN de la YubiKey; -leave indica un dispositivo que no permanece en el grupo, como una raíz perdida",
  "no PIN was typed": "no se escribió ningún PIN",
@@ -969,5 +968,16 @@
  "No firewall rule was added. The hub's clients reach it only while the firewall allows the rule above.": "No se añadió ninguna regla de cortafuegos. Los clientes del hub solo llegan a él mientras el cortafuegos permita la regla anterior.",
  "Firewall: the hub's clients reach this device from the internet. CBB requires this rule:": "Cortafuegos: los clientes del hub llegan a este dispositivo desde internet. CBB requiere esta regla:",
  "run sudo cbb global allow": "ejecuta sudo cbb global allow",
- "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "el grupo no tiene otro hub, así que sus dispositivos que se conectan por internet dejarán de sincronizar hasta que algún dispositivo vuelva a ser hub; mueve el hub a otro ordenador en su lugar (cbb global move DEVICE) o detenlo igualmente con -yes"
+ "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes": "el grupo no tiene otro hub, así que sus dispositivos que se conectan por internet dejarán de sincronizar hasta que algún dispositivo vuelva a ser hub; mueve el hub a otro ordenador en su lugar (cbb global move DEVICE) o detenlo igualmente con -yes",
+ "Did you keep the recovery key? [y/N] ": "¿Has guardado la clave de recuperación? [y/N] ",
+ "No group was made.": "No se ha creado ningún grupo.",
+ "Plug in the YubiKey for the group's recovery key, then type its PIN and press Enter: ": "Conecta la YubiKey para la clave de recuperación del grupo, luego escribe su PIN y pulsa Intro: ",
+ "The recovery key is not on the YubiKey: {}": "La clave de recuperación no está en la YubiKey: {}",
+ "The recovery key is on the YubiKey.": "La clave de recuperación está en la YubiKey.",
+ "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Make the group without a kept recovery key? [y/N] ": "Sin ella nadie puede pasar el grupo a otro dispositivo: si pierdes este ordenador, tendrás que crear un grupo nuevo y volver a añadir todos los dispositivos. ¿Crear el grupo sin haber guardado la clave de recuperación? [y/N] ",
+ "cbb new [-yes | -yubikey]\n  -yes      asks nothing: whoever reads the output keeps the recovery key\n  -yubikey  puts the recovery key on the YubiKey plugged in here; it asks for the PIN": "cbb new [-yes | -yubikey]\n  -yes      no pregunta nada: quien lee la salida guarda la clave de recuperación\n  -yubikey  pone la clave de recuperación en la YubiKey conectada aquí; pide el PIN",
+ "no such answer about a recovery key: {}": "no existe esa respuesta sobre una clave de recuperación: {}",
+ "the group is made already, and its recovery key shows no more": "el grupo ya está creado, y su clave de recuperación no se muestra más",
+ "the recovery key does not encode": "la clave de recuperación no se puede codificar",
+ "the service gave no recovery key": "el servicio no dio ninguna clave de recuperación"
 }

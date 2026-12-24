@@ -546,8 +546,8 @@ private slots:
         connect(&p, &Process::state, this, [&](const cbb_api_v1_ProcessState &st) { states.append(int(st.which_state)); });
         QSignalSpy refused(&p, &Process::refused);
 
-        // Making a group: it runs from the start, and the recovery sheet
-        // comes first (process.proto, CreateGroup).
+        // Making a group: the recovery sheet comes first, and the group
+        // stays once it is kept (process.proto, CreateGroup).
         Api::Arena a;
         cbb_api_v1_Request open = Api::request(cbb_api_v1_Request_process_open_tag);
         open.op.process_open.which_kind = cbb_api_v1_ProcessOpen_create_group_tag;
