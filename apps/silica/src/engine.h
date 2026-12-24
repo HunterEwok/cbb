@@ -129,9 +129,6 @@ public:
     struct Config
     {
         QString dir, name, os, osVersion, version;
-        // The member key's and the admin key's public points, 65 bytes;
-        // none for an engine without a group (tools).
-        QByteArray deviceKey, groupKey;
         // The key that wraps the folder's local key (EngineConfig.folder_key),
         // 32 bytes, or none.
         QByteArray folderKey;
@@ -169,12 +166,10 @@ public:
     QByteArray encode(cbb_api_v1_Request &request);
     bool send(const QByteArray &request, Api::Response &response, Failure *failure);
 
-    // The admin key's point, which the engine signs a group's changes with;
-    // empty for none (host.group.key). Any thread.
+    // The admin key's point, empty for none (host.group.key). Any thread.
     // With offer, the engine offers point to the group's root as this
     // phone's admin key (D-141).
     bool setGroupKey(const QByteArray &point, Failure *failure, bool offer = false);
-    QByteArray deviceKey() const { return m_deviceKey; }
     QByteArray groupKey() const;
 
     // Whether a key waited for its PIN since the last reset: the step that
@@ -191,14 +186,12 @@ private:
     // The tests call the host's callbacks as the engine would.
     friend class SilicaTest;
     explicit Engine(QObject *parent);
-    static int32_t sign(void *ctx, const uint8_t *key, size_t keyLen, const uint8_t *digest, uint8_t *sig, size_t *sigLen);
     static int32_t owner(void *ctx, int32_t open, const uint8_t *bytes, size_t len, uint8_t *out, size_t *outLen);
     static void onEvent(void *ctx, const uint8_t *bytes, size_t len);
     static void onLog(void *ctx, const uint8_t *bytes, size_t len);
     static int32_t transmit(void *ctx, const uint8_t *apdu, size_t len, uint8_t *out, size_t cap, size_t *outLen);
 
     cbb_engine *m_engine = nullptr;
-    QByteArray m_deviceKey;
     std::atomic<bool> m_pinNeeded{false};
     std::atomic<quint64> m_ids{0};
     // The host's context the engine calls back with: it outlives the engine,

@@ -273,16 +273,12 @@ final class LiveGroup: GroupController {
 
     // MARK: The engine
 
-    /// What the phone does for the engine (Engine.Host): it signs with the
-    /// member key, and uses the group's key it holds (the admin key, or on
-    /// the main device the one that opens the keys of the group owner) only
-    /// while an action the person asked for holds it unlocked; it passes the
-    /// engine's events on in order, logs its lines, and carries APDUs to the
-    /// YubiKey of a card step.
+    /// What the phone does for the engine (Engine.Host): it seals and opens
+    /// the keys of the group owner only while an action the person asked for
+    /// holds their key unlocked; it passes the engine's events on in order,
+    /// logs its lines, and carries APDUs to the YubiKey of a card step.
     final class PhoneHost: Engine.OwnerHost, @unchecked Sendable {
         private let lock = NSLock()
-        private var member: SecKeySigner?
-        private var unlocked: [UUID: SecKeySigner] = [:]
         private var owner: [UUID: LAContext] = [:]
         private var card: SmartCard?
         private let yield: AsyncStream<ApiEvent>.Continuation
@@ -292,16 +288,6 @@ final class LiveGroup: GroupController {
         init() {
             let (s, c) = AsyncStream<ApiEvent>.makeStream()
             (events, yield) = (s, c)
-        }
-
-        func setMember(_ s: SecKeySigner?) { lock.withLock { member = s } }
-
-        /// Lets the key s sign for the engine until `lock(_:)` with the
-        /// token it answers.
-        func unlock(_ s: SecKeySigner) -> UUID {
-            let t = UUID()
-            lock.withLock { unlocked[t] = s }
-            return t
         }
 
         /// Lets the engine seal and open the keys of the group owner by the
@@ -314,10 +300,7 @@ final class LiveGroup: GroupController {
         }
 
         func lock(_ token: UUID) {
-            lock.withLock {
-                unlocked.removeValue(forKey: token)
-                owner.removeValue(forKey: token)
-            }
+            _ = lock.withLock { owner.removeValue(forKey: token) }
         }
 
         /// Runs body with c as the card the engine reaches.
@@ -325,16 +308,6 @@ final class LiveGroup: GroupController {
             lock.withLock { card = c }
             defer { lock.withLock { card = nil } }
             return try body()
-        }
-
-        func sign(key: Data, digest: Data) throws -> Data {
-            let (m, keys) = lock.withLock { (member, Array(unlocked.values)) }
-            if let m, LiveGroup.point(m.publicKeyDER) == key { return try m.signature(digest: digest) }
-            guard let s = keys.first(where: { LiveGroup.point($0.publicKeyDER) == key }) else {
-                throw Engine.Failure(code: "app/locked", kind: .refused,
-                                     message: "The group's key signs only for an action the person asked for.")
-            }
-            return try s.signature(digest: digest)
         }
 
         /// The engine asks for a seal only where no group of this phone has
@@ -426,9 +399,8 @@ final class LiveGroup: GroupController {
     /// starts finding the computers.
     private func open() {
         eraseOldGroup()
-        let member: SecKeySigner
         do {
-            member = try memberSigner()
+            _ = try memberSigner()
             try FileManager.default.createDirectory(at: memberDir, withIntermediateDirectories: true)
             // The group's folder (the member's, the share queue) stays out
             // of the phone's backups.
@@ -438,7 +410,6 @@ final class LiveGroup: GroupController {
             keysLog.error("this phone's key: \(String(reflecting: error), privacy: .public)")
             return
         }
-        host.setMember(member)
         var c = Cbb_Api_V1_EngineConfig()
         c.dir = memberDir.path
         c.name = Self.validName(UIDevice.current.name)
@@ -446,7 +417,6 @@ final class LiveGroup: GroupController {
         c.osVersion = UIDevice.current.systemVersion
         c.version = Self.ownDevice.version ?? ""
         c.errors = Shared.showsErrorDetails ? .debug : .release
-        c.deviceKey = Self.point(member.publicKeyDER)
         // The key that wraps the folder's local key, kept in the keychain
         // of this phone only.
         c.folderKey = AppFolder.key()
@@ -611,8 +581,6 @@ final class LiveGroup: GroupController {
         offerAsked = true
         do {
             let s = try await signer(label: Self.adminLabel, reason: String(localized: "Allow this phone to be made an admin", bundle: .app))
-            let token = host.unlock(s)
-            defer { host.lock(token) }
             var k = Cbb_Api_V1_HostGroupKey()
             (k.key, k.offer) = (Self.point(s.publicKeyDER), true)
             try await call(.hostGroupKey(k))
@@ -837,7 +805,10 @@ final class LiveGroup: GroupController {
     private func unlockGroupKey(reason: String) async throws -> UUID {
         guard isAdmin, let label = groupKeyLabel else { throw Failure.notAdmin }
         if label == Self.caLabel { return try await unlockOwnerKey(reason: reason) }
-        return try await host.unlock(signer(label: label, reason: reason))
+        // An admin's key signs nothing for the engine: only the host changes
+        // the group. The check says that the person is there.
+        _ = try await signer(label: label, reason: reason)
+        return UUID()
     }
 
     /// Lets the engine use the key of the keys of the group owner after Face
@@ -1154,21 +1125,20 @@ final class LiveGroup: GroupController {
     /// joins and the root can make it an admin (D-141). A person who
     /// declines joins all the same, offering none.
     private func offeringAdminKey(_ join: () async throws -> Void) async throws {
-        var token: UUID?
+        var offered = false
         do {
             let s = try await signer(label: Self.adminLabel, reason: String(localized: "Allow this phone to be made an admin", bundle: .app))
             var k = Cbb_Api_V1_HostGroupKey()
             k.key = Self.point(s.publicKeyDER)
             try await call(.hostGroupKey(k))
-            token = host.unlock(s)
+            offered = true
         } catch {
             keysLog.notice("joining without an admin key: \(String(reflecting: error), privacy: .public)")
         }
-        defer { if let token { host.lock(token) } }
         do {
             try await join()
         } catch {
-            if token != nil { _ = try? await call(.hostGroupKey(.init())) }
+            if offered { _ = try? await call(.hostGroupKey(.init())) }
             throw error
         }
     }

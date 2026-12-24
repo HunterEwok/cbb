@@ -493,8 +493,6 @@ napi_value qrRead(napi_env env, napi_callback_info info)
 // the engine may call it a moment after cbb_engine_close; a closed one
 // drops what comes.
 struct EngineHost {
-    std::mutex mutex; // over the keys
-    std::vector<uint8_t> device, group;
     napi_threadsafe_function events = nullptr; // (event: ArrayBuffer) => void
     napi_threadsafe_function log = nullptr;    // (line: string) => void
     std::atomic<bool> open{true};
@@ -513,25 +511,6 @@ void callBytes(napi_env env, napi_value js, void *, void *data)
         napi_call_function(env, undefined(env), js, 1, &arg, nullptr);
     }
     delete b;
-}
-
-// The engine's sign: the key whose point it names, the member key without
-// asking, the admin key after the user's face, fingerprint or PIN.
-int32_t engineSign(void *ctx, const uint8_t *key, size_t keyLen, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
-{
-    auto *h = static_cast<EngineHost *>(ctx);
-    const std::vector<uint8_t> point(key, key + keyLen);
-    keys::Which which;
-    {
-        std::lock_guard<std::mutex> lock(h->mutex);
-        if (!h->device.empty() && point == h->device)
-            which = keys::Which::Member;
-        else if (!h->group.empty() && point == h->group)
-            which = keys::Which::Admin;
-        else
-            return 2;
-    }
-    return which == keys::Which::Admin ? keys::signAdmin(nullptr, digest, sig, sigLen) : keys::signMember(nullptr, digest, sig, sigLen);
 }
 
 void engineEvent(void *ctx, const uint8_t *bytes, size_t len)
@@ -568,22 +547,19 @@ int32_t engineOwner(void *ctx, int32_t open, const uint8_t *bytes, size_t len, u
     return static_cast<int32_t>(said);
 }
 
-// engineOpen(config: ArrayBuffer, deviceKey: ArrayBuffer, groupKey:
-// ArrayBuffer, onEvent: (event: ArrayBuffer) => void, onLog: (line: string)
-// => void): Promise<{handle, answer: ArrayBuffer}>, the engine over an
-// encoded EngineConfig; handle is null when it did not start, and answer,
-// an encoded Response, says why.
+// engineOpen(config: ArrayBuffer, onEvent: (event: ArrayBuffer) => void,
+// onLog: (line: string) => void): Promise<{handle, answer: ArrayBuffer}>, the
+// engine over an encoded EngineConfig; handle is null when it did not start,
+// and answer, an encoded Response, says why.
 napi_value engineOpen(napi_env env, napi_callback_info info)
 {
     Args a(env, info);
     const std::vector<uint8_t> config = bytesOf(env, a.v[0]);
     auto *host = new EngineHost;
-    host->device = bytesOf(env, a.v[1]);
-    host->group = bytesOf(env, a.v[2]);
-    napi_create_threadsafe_function(env, a.v[3], nullptr, str(env, "cbb-engine-events"), 0, 1, nullptr, nullptr, nullptr, callBytes,
+    napi_create_threadsafe_function(env, a.v[1], nullptr, str(env, "cbb-engine-events"), 0, 1, nullptr, nullptr, nullptr, callBytes,
                                     &host->events);
     napi_unref_threadsafe_function(env, host->events);
-    napi_create_threadsafe_function(env, a.v[4], nullptr, str(env, "cbb-engine-log"), 0, 1, nullptr, nullptr, nullptr, callEvent,
+    napi_create_threadsafe_function(env, a.v[2], nullptr, str(env, "cbb-engine-log"), 0, 1, nullptr, nullptr, nullptr, callEvent,
                                     &host->log);
     napi_unref_threadsafe_function(env, host->log);
     auto engine = std::make_shared<Engine *>(nullptr);
@@ -594,7 +570,6 @@ napi_value engineOpen(napi_env env, napi_callback_info info)
             cbb_host h;
             std::memset(&h, 0, sizeof h);
             h.ctx = host;
-            h.sign = engineSign;
             h.event = engineEvent;
             h.log = engineLog;
             h.transmit = transmitCard;
@@ -649,21 +624,6 @@ napi_value engineCall(napi_env env, napi_callback_info info)
         [out](napi_env env) { return buffer(env, *out); });
 }
 
-// engineKeys(handle, deviceKey: ArrayBuffer, groupKey: ArrayBuffer): void,
-// the keys' points the engine's sign takes from now on: the group key
-// changes when the phone becomes an admin or the root.
-napi_value engineKeys(napi_env env, napi_callback_info info)
-{
-    Args a(env, info);
-    Engine *engine = handleOf<Engine>(env, a.v[0]);
-    if (engine) {
-        std::lock_guard<std::mutex> lock(engine->host->mutex);
-        engine->host->device = bytesOf(env, a.v[1]);
-        engine->host->group = bytesOf(env, a.v[2]);
-    }
-    return undefined(env);
-}
-
 // engineClose(handle): Promise<void>. The engine stays valid for the rest
 // of the process (cbb_engine_close), so the handle is not freed, and its
 // events and log lines stop.
@@ -698,7 +658,6 @@ napi_value init(napi_env env, napi_value exports)
         {"qrRead", nullptr, qrRead, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"engineOpen", nullptr, engineOpen, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"engineCall", nullptr, engineCall, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"engineKeys", nullptr, engineKeys, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"engineClose", nullptr, engineClose, nullptr, nullptr, nullptr, napi_default, nullptr},
     };
     napi_define_properties(env, exports, sizeof(fns) / sizeof(fns[0]), fns);

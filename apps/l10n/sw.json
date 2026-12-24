@@ -1099,7 +1099,6 @@
   "The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.": "Kipengele salama cha simu hukagua PIN; PIN saba zisizo sahihi hufunga ufunguo wa msimamizi kabisa.",
   "The phone's secure element did not answer.": "Kipengele salama cha simu hakikujibu.",
   "The phone's secure element did not make a key.": "Kipengele salama cha simu hakikutengeneza ufunguo.",
-  "The phone's secure element did not sign.": "Kipengele salama cha simu hakikutia sahihi.",
   "The phone's secure element did not take the PIN.": "Kipengele salama cha simu hakikukubali PIN.",
   "The phone's secure element holds a broken key.": "Kipengele salama cha simu kina ufunguo ulioharibika.",
   "The picture could not be read, or is larger than 100 MB.": "Picha haikuweza kusomwa, au ni kubwa kuliko MB 100.",

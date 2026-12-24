@@ -453,17 +453,6 @@ public:
         return p.size() == 65 && p.at(0) == 0x04 ? p : QByteArray();
     }
 
-    QByteArray sign(CK_OBJECT_HANDLE priv, const QByteArray &digest, CK_RV *rv)
-    {
-        CK_MECHANISM m = {CKM_ECDSA, nullptr, 0};
-        unsigned char sig[72];
-        CK_ULONG len = sizeof sig;
-        *rv = m_f->C_SignInit(m_session, &m, priv);
-        if (*rv == CKR_OK)
-            *rv = m_f->C_Sign(m_session, reinterpret_cast<const unsigned char *>(digest.constData()), CK_ULONG(digest.size()), sig, &len);
-        return *rv == CKR_OK ? QByteArray(reinterpret_cast<const char *>(sig), int(len)) : QByteArray();
-    }
-
     State fail(Failure *failure, const QString &why)
     {
         *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."), QStringLiteral("tee: ") + why};
@@ -691,31 +680,6 @@ Key ensureAdmin()
     return key;
 }
 
-QByteArray signAdmin(const QByteArray &digest, Failure *failure, bool *pinNeeded)
-{
-    QByteArray out;
-    const bool logged = withLogin([&](Token &in) {
-        const QVector<CK_OBJECT_HANDLE> privs = in.find(CKO_PRIVATE_KEY, labelOf(Which::Admin));
-        if (privs.size() != 1) {
-            *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."), QStringLiteral("tee: %1 private admin keys").arg(privs.size())};
-            return;
-        }
-        CK_RV rv = CKR_OK;
-        const QByteArray raw = in.sign(privs.first(), digest, &rv);
-        if (raw.size() != 64) {
-            *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not sign."), QStringLiteral("tee: C_Sign admin: %1, %2 bytes").arg(hex(rv)).arg(raw.size())};
-            return;
-        }
-        out = derSignature(raw);
-    });
-    if (!logged) {
-        if (pinNeeded)
-            *pinNeeded = true;
-        *failure = pinMissing();
-    }
-    return out;
-}
-
 // Whether the secret key at h never leaves the token.
 bool staysInToken(Token &token, CK_OBJECT_HANDLE h)
 {
@@ -799,28 +763,6 @@ Key ensure(Which which)
         key.failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."), QStringLiteral("tee: the public key's point does not read")};
     }
     return key;
-}
-
-QByteArray sign(const QByteArray &digest, Failure *failure, Which which, bool *pinNeeded)
-{
-    if (which == Which::Admin)
-        return signAdmin(digest, failure, pinNeeded);
-    Token token;
-    if (token.openMember(failure) != State::Ready)
-        return QByteArray();
-    const QByteArray keyLabel = labelOf(which);
-    const QVector<CK_OBJECT_HANDLE> privs = token.find(CKO_PRIVATE_KEY, keyLabel);
-    if (privs.size() != 1) {
-        *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."), QStringLiteral("tee: %1 private keys labelled %2").arg(privs.size()).arg(QLatin1String(keyLabel))};
-        return QByteArray();
-    }
-    CK_RV rv = 0;
-    const QByteArray raw = token.sign(privs.first(), digest, &rv);
-    if (raw.size() != 64) {
-        *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not sign."), QStringLiteral("tee: C_Sign: %1, %2 bytes").arg(hex(rv)).arg(raw.size())};
-        return QByteArray();
-    }
-    return derSignature(raw);
 }
 
 Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, bool *pinNeeded)
@@ -1091,20 +1033,6 @@ bool forget(Failure *failure)
             in.destroy(h);
     });
     return true;
-}
-
-QByteArray derSignature(const QByteArray &raw)
-{
-    auto integer = [](QByteArray v) {
-        while (v.size() > 1 && v.at(0) == 0 && !(v.at(1) & 0x80))
-            v.remove(0, 1);
-        if (v.at(0) & 0x80)
-            v.prepend('\0');
-        return QByteArray(1, 0x02) + char(v.size()) + v;
-    };
-    const int half = raw.size() / 2;
-    const QByteArray body = integer(raw.left(half)) + integer(raw.mid(half));
-    return QByteArray(1, 0x30) + char(body.size()) + body;
 }
 
 } // namespace KeyStore

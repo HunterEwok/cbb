@@ -509,14 +509,6 @@ public nonisolated struct Cbb_Api_V1_EngineConfig: Sendable {
   /// the build.
   public var errors: Cbb_Api_V1_ErrorMode = .unspecified
 
-  /// This device's key, as its 65-byte uncompressed SEC1 point. The host
-  /// keeps the key and signs with it (cbb_host.sign).
-  public var deviceKey: Data = Data()
-
-  /// The admin key of this device, when it is an admin. The main device's key
-  /// is behind cbb_host.owner.
-  public var groupKey: Data = Data()
-
   /// What the host itself provides: "push", "attest", "recovery.card",
   /// "presence". The engine adds them to its capabilities.
   public var host: [String] = []
@@ -1230,7 +1222,7 @@ nonisolated extension Cbb_Api_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Cbb_Api_V1_EngineConfig: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EngineConfig"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}dir\0\u{1}name\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}errors\0\u{3}device_key\0\u{3}group_key\0\u{1}host\0\u{1}peers\0\u{3}no_mdns\0\u{1}fake\0\u{3}keys_in_file\0\u{3}folder_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}dir\0\u{1}name\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}errors\0\u{2}\u{3}host\0\u{1}peers\0\u{3}no_mdns\0\u{1}fake\0\u{3}keys_in_file\0\u{3}folder_key\0\u{b}device_key\0\u{b}group_key\0\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1244,8 +1236,6 @@ nonisolated extension Cbb_Api_V1_EngineConfig: SwiftProtobuf.Message, SwiftProto
       case 4: try { try decoder.decodeSingularStringField(value: &self.osVersion) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.version) }()
       case 6: try { try decoder.decodeSingularEnumField(value: &self.errors) }()
-      case 7: try { try decoder.decodeSingularBytesField(value: &self.deviceKey) }()
-      case 8: try { try decoder.decodeSingularBytesField(value: &self.groupKey) }()
       case 9: try { try decoder.decodeRepeatedStringField(value: &self.host) }()
       case 10: try { try decoder.decodeRepeatedStringField(value: &self.peers) }()
       case 11: try { try decoder.decodeSingularBoolField(value: &self.noMdns) }()
@@ -1280,12 +1270,6 @@ nonisolated extension Cbb_Api_V1_EngineConfig: SwiftProtobuf.Message, SwiftProto
     if self.errors != .unspecified {
       try visitor.visitSingularEnumField(value: self.errors, fieldNumber: 6)
     }
-    if !self.deviceKey.isEmpty {
-      try visitor.visitSingularBytesField(value: self.deviceKey, fieldNumber: 7)
-    }
-    if !self.groupKey.isEmpty {
-      try visitor.visitSingularBytesField(value: self.groupKey, fieldNumber: 8)
-    }
     if !self.host.isEmpty {
       try visitor.visitRepeatedStringField(value: self.host, fieldNumber: 9)
     }
@@ -1314,8 +1298,6 @@ nonisolated extension Cbb_Api_V1_EngineConfig: SwiftProtobuf.Message, SwiftProto
     if lhs.osVersion != rhs.osVersion {return false}
     if lhs.version != rhs.version {return false}
     if lhs.errors != rhs.errors {return false}
-    if lhs.deviceKey != rhs.deviceKey {return false}
-    if lhs.groupKey != rhs.groupKey {return false}
     if lhs.host != rhs.host {return false}
     if lhs.peers != rhs.peers {return false}
     if lhs.noMdns != rhs.noMdns {return false}

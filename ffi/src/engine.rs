@@ -18,19 +18,6 @@ mod near;
 mod owner;
 mod phone;
 
-/// Signs a 32-byte SHA-256 digest with ECDSA P-256 with the key whose
-/// 65-byte public point is at `key`: the DER signature goes to `sig`
-/// (72 bytes of room), its length to `sig_len`; 0 when it signed. The host
-/// asks the person first when the key needs it.
-pub type SignKeyFn = unsafe extern "C" fn(
-    ctx: *mut core::ffi::c_void,
-    key: *const u8,
-    key_len: usize,
-    digest: *const u8,
-    sig: *mut u8,
-    sig_len: *mut usize,
-) -> i32;
-
 /// Keeps the keys of the group owner under a key of the system's hardware
 /// that serves only after the person confirms: seals the `len` bytes at
 /// `bytes`, or with `open` 1 opens what it sealed. The answer goes to `out`
@@ -56,7 +43,6 @@ pub type BytesFn = unsafe extern "C" fn(ctx: *mut core::ffi::c_void, bytes: *con
 #[derive(Clone, Copy)]
 pub struct Host {
     pub ctx: *mut core::ffi::c_void,
-    pub sign: Option<SignKeyFn>,
     pub event: Option<BytesFn>,
     pub log: Option<BytesFn>,
     /// Carries an APDU to a YubiKey (`host.card`).

@@ -1099,7 +1099,6 @@
   "The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.": "يتحقق العنصر الآمن في الهاتف من رمز PIN؛ سبعة رموز خاطئة تقفل مفتاح المشرف نهائيًا.",
   "The phone's secure element did not answer.": "لم يستجب العنصر الآمن في الهاتف.",
   "The phone's secure element did not make a key.": "لم ينشئ العنصر الآمن في الهاتف مفتاحًا.",
-  "The phone's secure element did not sign.": "لم يوقّع العنصر الآمن في الهاتف.",
   "The phone's secure element did not take the PIN.": "لم يقبل العنصر الآمن في الهاتف رمز PIN.",
   "The phone's secure element holds a broken key.": "يحتوي العنصر الآمن في الهاتف على مفتاح تالف.",
   "The picture could not be read, or is larger than 100 MB.": "تعذّرت قراءة الصورة، أو حجمها أكبر من 100 ميغابايت.",

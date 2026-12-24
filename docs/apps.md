@@ -1160,9 +1160,8 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   new device (or moving the main device with the recovery key).
 - **Leaving and file-backed targets:** Leaving deletes the admin key and the owner's secret if the token
   is logged in; otherwise they stay unusable, and the next ones replace them. Aurora OS 4 and Sailfish OS
-  use `src/platform/keystore_file.cpp` (level `file`) and require no PIN; its keys are made and
-  used through the engine's `host.new_device_key` and `host.sign_digest` on the app's engine for
-  bug reports, which holds no group key.
+  use `src/platform/keystore_file.cpp` (level `file`) and require no PIN; its keys are made through
+  the engine's `host.new_device_key` on the app's engine for bug reports, which holds no group key.
 
 ## Collections and the order of the tiles
 
@@ -1271,8 +1270,8 @@ The app for HarmonyOS 5 and later (`apps/harmony`, native ArkTS/ArkUI without an
 compatibility layer) talks to its group only through the engine inside the app ([api.md](api.md),
 "The engine inside the app"). A Node-API native module (`libcbb_napi.so`,
 `entry/src/main/cpp/napi_init.cpp`) wraps `cbb_engine_open`, `cbb_engine_call` and
-`cbb_engine_close`, running calls on worker threads with Promises, and answers the engine's `sign`
-with the HUKS key whose point it is given, its `transmit` with the YubiKey of `setCard`, and its
+`cbb_engine_close`, running calls on worker threads with Promises, and answers the engine's `owner`
+with the HUKS key of the group owner's keys, its `transmit` with the YubiKey of `setCard`, and its
 events and log lines on the main thread. The messages are protobuf.js's static code
 (`entry/src/main/ets/api`, written by `apps/harmony/api/gen.sh`); `core/Engine.ets` sets each
 request's version and ID and turns an error into a `Failure` with its code and details. Pairing,
@@ -1285,8 +1284,8 @@ Invitations, Recovery key, Change main device, Arrange and collections, Settings
 sync, and Lab.
 
 - **Keys (`cpp/keys.cpp`, `ets/core/Keys.ets`):** P-256 keys in HUKS inside the TEE (level
-  `hardware`), and the AES key of the [group owner's keys](bus-owner.md#on-a-phone). The member key signs
-  silently; the admin key and the owner's require User Authentication Kit
+  `hardware`), and the AES key of the [group owner's keys](bus-owner.md#on-a-phone). The admin key and
+  the owner's require User Authentication Kit
   (face, fingerprint, or PIN at ATL3) with a 30-second auth timeout (`tokenReuse = 25` s) so
   multi-signature operations prompt once. The key that wraps the engine folder's local key
   (`EngineConfig.folder_key`, `Keys.folderKey`) is 32 random bytes in `${filesDir}/folder-key`,

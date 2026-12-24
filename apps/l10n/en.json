@@ -1101,7 +1101,6 @@
   "The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.": {"in": ["aurora:PinDialog"]},
   "The phone's secure element did not answer.": {"in": ["aurora:Errors"]},
   "The phone's secure element did not make a key.": {"in": ["aurora:Errors"]},
-  "The phone's secure element did not sign.": {"in": ["aurora:Errors"]},
   "The phone's secure element did not take the PIN.": {"in": ["aurora:Errors"]},
   "The phone's secure element holds a broken key.": {"in": ["aurora:Errors"]},
   "The picture could not be read, or is larger than 100 MB.": {"in": ["ios"]},

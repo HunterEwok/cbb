@@ -3286,3 +3286,5 @@ apps/android/shared/src/test/kotlin/tools/cbb/WatchStateValuesTest.kt syncAndSig
 apps/ios/CBBKit/Tests/CBBKitTests/AwayOn06Tests.swift testRelayStatus D-160: the blind relay of 0.6 is gone from the apps
 apps/ios/CBBKit/Tests/CBBKitTests/HubStateTests.swift testForwarderInput D-160: the hub's forwarder of 0.6 is gone from the apps
 apps/ios/CBBTests/AppModelTests.swift testWatchCan D-160: a watch has no admin key; its iPhone offers it the actions of its own card
+apps/ios/CBBKit/Tests/CBBKitTests/EngineCallbackTests.swift testNoSignatureIsLoggedAndOneTooLongIsRefused D-160: the engine asks the app for no signature; the bus signs with its own device key
+apps/ios/CBBKit/Tests/CBBKitTests/EngineCallbackTests.swift testTheCoreGetsASignature D-160: the engine asks the app for no signature; the bus signs with its own device key

@@ -46,11 +46,6 @@ struct Key
 // login lasts, and pinNeeded says so otherwise. Blocks; call it off the GUI thread.
 Key ensure(Which which = Which::Member);
 
-// Signs digest (SHA-256, 32 bytes) with the key: ECDSA P-256 in DER, as the
-// member protocol's signatures are. Empty on failure; the admin key signs
-// only while its PIN's login lasts, and pinNeeded is set when it was not.
-QByteArray sign(const QByteArray &digest, Failure *failure, Which which = Which::Member, bool *pinNeeded = nullptr);
-
 // The key of the group owner (docs/bus-owner.md, "On a phone"), to which
 // the phone that makes a group seals the keys of its owner: a secret key in
 // the admin key's token, behind the same PIN. The file store has none, so a
@@ -128,8 +123,5 @@ bool forget(Failure *failure);
 // then opens nothing a key wrapped, and the key is never made again over one
 // that is there. Blocks; call it off the GUI thread.
 QByteArray folderKey(Failure *failure);
-
-// ECDSA's raw r||s, as PKCS#11 gives it, in DER.
-QByteArray derSignature(const QByteArray &raw);
 
 } // namespace KeyStore

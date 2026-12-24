@@ -1099,7 +1099,6 @@
   "The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.": "הרכיב המאובטח של הטלפון בודק את ה-PIN; שבעה קודים שגויים נועלים את מפתח המנהל לתמיד.",
   "The phone's secure element did not answer.": "הרכיב המאובטח של הטלפון לא הגיב.",
   "The phone's secure element did not make a key.": "הרכיב המאובטח של הטלפון לא יצר מפתח.",
-  "The phone's secure element did not sign.": "הרכיב המאובטח של הטלפון לא חתם.",
   "The phone's secure element did not take the PIN.": "הרכיב המאובטח של הטלפון לא קיבל את ה-PIN.",
   "The phone's secure element holds a broken key.": "הרכיב המאובטח של הטלפון מחזיק מפתח פגום.",
   "The picture could not be read, or is larger than 100 MB.": "לא ניתן לקרוא את התמונה, או שהיא גדולה מ־100 MB.",

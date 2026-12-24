@@ -186,12 +186,8 @@ message EngineConfig {
   // The app's own switch (docs/reference/errors.md); unspecified follows
   // the build.
   ErrorMode errors = 6;
-  // This device's key, as its 65-byte uncompressed SEC1 point. The host
-  // keeps the key and signs with it (cbb_host.sign).
-  bytes device_key = 7;
-  // The admin key of this device, when it is an admin. The main device's key
-  // is behind cbb_host.owner.
-  bytes group_key = 8;
+  reserved 7, 8;
+  reserved "device_key", "group_key";
   // What the host itself provides: "push", "attest", "recovery.card",
   // "presence". The engine adds them to its capabilities.
   repeated string host = 9;

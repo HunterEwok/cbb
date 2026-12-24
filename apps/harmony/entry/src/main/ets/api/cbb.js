@@ -8695,8 +8695,6 @@ EngineConfig.prototype.os = "";
 EngineConfig.prototype.osVersion = "";
 EngineConfig.prototype.version = "";
 EngineConfig.prototype.errors = 0;
-EngineConfig.prototype.deviceKey = $util.newBuffer([]);
-EngineConfig.prototype.groupKey = $util.newBuffer([]);
 EngineConfig.prototype.host = $util.emptyArray;
 EngineConfig.prototype.peers = $util.emptyArray;
 EngineConfig.prototype.noMdns = false;
@@ -8727,10 +8725,6 @@ if (message.version != null && Object.hasOwnProperty.call(message, "version"))
 writer.uint32(42).string(message.version);
 if (message.errors != null && Object.hasOwnProperty.call(message, "errors"))
 writer.uint32(48).int32(message.errors);
-if (message.deviceKey != null && Object.hasOwnProperty.call(message, "deviceKey"))
-writer.uint32(58).bytes(message.deviceKey);
-if (message.groupKey != null && Object.hasOwnProperty.call(message, "groupKey"))
-writer.uint32(66).bytes(message.groupKey);
 if (message.host != null && message.host.length)
 for (let i = 0; i < message.host.length; ++i)
 writer.uint32(74).string(message.host[i]);
@@ -8793,14 +8787,6 @@ break;
 }
 case 6: {
 message.errors = reader.int32();
-break;
-}
-case 7: {
-message.deviceKey = reader.bytes();
-break;
-}
-case 8: {
-message.groupKey = reader.bytes();
 break;
 }
 case 9: {

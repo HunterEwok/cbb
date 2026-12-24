@@ -77,8 +77,6 @@ class RecoveryCardTest {
     private fun onCard(card: (ByteArray) -> ByteArray, block: (Engine) -> Unit) {
         val dir = Files.createTempDirectory("cbb-card").toFile()
         val host = object : Engine.Host {
-            override fun sign(key: ByteArray, digest: ByteArray): ByteArray = error("no key")
-
             override fun event(event: Event) {}
 
             override fun log(line: String) {}

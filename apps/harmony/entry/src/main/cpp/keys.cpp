@@ -81,16 +81,7 @@ OH_Huks_Param uintParam(uint32_t tag, uint32_t v)
     return p;
 }
 
-// The signing parameters: ECDSA over the digest the core already made, so
-// HUKS takes the 32 bytes as they are.
-const OH_Huks_Param signParams[] = {
-    uintParam(OH_HUKS_TAG_ALGORITHM, OH_HUKS_ALG_ECC),
-    uintParam(OH_HUKS_TAG_KEY_SIZE, OH_HUKS_ECC_KEY_SIZE_256),
-    uintParam(OH_HUKS_TAG_PURPOSE, OH_HUKS_KEY_PURPOSE_SIGN),
-    uintParam(OH_HUKS_TAG_DIGEST, OH_HUKS_DIGEST_NONE),
-};
-
-// How long the user's consent lets the admin key sign, and how long the app
+// How long the user's consent lets the owner's key serve, and how long the app
 // reuses the token it got for it: a little less, so that HUKS never sees a
 // token it already let lapse.
 constexpr uint32_t authTimeoutSeconds = 30;
@@ -357,7 +348,7 @@ void setAuth(AuthFn auth)
 
 namespace {
 
-// The token of the user's consent for the admin key: the last one while it
+// The token of the user's consent for the owner's key: the last one while it
 // is fresh, else a new one, for which the app asks the user.
 std::vector<uint8_t> consent(bool fresh, std::string *reason)
 {
@@ -381,100 +372,6 @@ std::vector<uint8_t> consent(bool fresh, std::string *reason)
         lastTokenAt = std::chrono::steady_clock::now();
     }
     return token;
-}
-
-// One signing session; token is the consent for the admin key, empty for the
-// member key.
-OH_Huks_Result signOnceAt(const std::string &aliasName, const uint8_t *digest, const std::vector<uint8_t> &token, uint8_t *out,
-                          uint32_t *outLen)
-{
-    OH_Huks_Blob alias = blobOf(aliasName);
-    Params init(signParams, sizeof(signParams) / sizeof(signParams[0]));
-    uint8_t handleBytes[8] = {};
-    OH_Huks_Blob handle{sizeof(handleBytes), handleBytes};
-    OH_Huks_Result r = OH_Huks_InitSession(&alias, init.get(), &handle, nullptr);
-    if (r.errorCode != OH_HUKS_SUCCESS)
-        return r;
-    std::vector<OH_Huks_Param> finishParams(signParams, signParams + sizeof(signParams) / sizeof(signParams[0]));
-    if (!token.empty()) {
-        OH_Huks_Param t{};
-        t.tag = OH_HUKS_TAG_AUTH_TOKEN;
-        t.blob = {uint32_t(token.size()), const_cast<uint8_t *>(token.data())};
-        finishParams.push_back(t);
-    }
-    Params finish(finishParams.data(), uint32_t(finishParams.size()));
-    OH_Huks_Blob in{32, const_cast<uint8_t *>(digest)};
-    OH_Huks_Blob sig{*outLen, out};
-    r = OH_Huks_FinishSession(&handle, finish.get(), &in, &sig);
-    *outLen = sig.size;
-    return r;
-}
-
-OH_Huks_Result signOnce(Which which, const uint8_t *digest, const std::vector<uint8_t> &token, uint8_t *out, uint32_t *outLen)
-{
-    return signOnceAt(aliasOf(which), digest, token, out, outLen);
-}
-
-// A signature HUKS gave as DER, or as r||s, which it turns into DER.
-bool derOf(const uint8_t *out, uint32_t outLen, std::vector<uint8_t> *der)
-{
-    if (outLen == 64 && out[0] != 0x30)
-        *der = derSignature(out);
-    else
-        der->assign(out, out + outLen);
-    return der->size() <= 72 && !der->empty() && (*der)[0] == 0x30;
-}
-
-} // namespace
-
-bool sign(Which which, const uint8_t *digest, std::vector<uint8_t> *der, Failure *failure)
-{
-    uint8_t out[128];
-    uint32_t outLen = sizeof(out);
-    std::vector<uint8_t> token;
-    std::string reason;
-    if (which == Which::Admin) {
-        token = consent(false, &reason);
-        if (token.empty()) {
-            *failure = {"The key did not sign without your consent.", reason};
-            return false;
-        }
-    }
-    OH_Huks_Result r = signOnce(which, digest, token, out, &outLen);
-    // A reused token HUKS no longer takes: ask the user once more.
-    if (which == Which::Admin &&
-        (r.errorCode == OH_HUKS_ERR_CODE_KEY_AUTH_TIME_OUT || r.errorCode == OH_HUKS_ERR_CODE_KEY_AUTH_VERIFY_FAILED)) {
-        token = consent(true, &reason);
-        if (token.empty()) {
-            *failure = {"The key did not sign without your consent.", reason};
-            return false;
-        }
-        outLen = sizeof(out);
-        r = signOnce(which, digest, token, out, &outLen);
-    }
-    if (r.errorCode != OH_HUKS_SUCCESS) {
-        *failure = {"The phone's key did not sign.", why(("sign with the " + nameOf(which)).c_str(), r)};
-        return false;
-    }
-    // HUKS gives ECDSA in DER; a raw r||s is turned into DER all the same.
-    if (!derOf(out, outLen, der)) {
-        *failure = {"The phone's key gave a signature CBB cannot read.", "huks: a signature of " + std::to_string(outLen) + " bytes"};
-        return false;
-    }
-    return true;
-}
-
-namespace {
-
-int32_t signFor(Which which, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
-{
-    std::vector<uint8_t> der;
-    Failure failure;
-    if (!sign(which, digest, &der, &failure))
-        return 1;
-    std::memcpy(sig, der.data(), der.size());
-    *sigLen = der.size();
-    return 0;
 }
 
 // Makes the key of the group owner's keys; one left from an earlier group
@@ -551,16 +448,6 @@ Owner owner(bool open, const uint8_t *in, size_t inLen, uint8_t *out, size_t *ou
     std::fill(result.begin(), result.end(), 0);
     *outLen = size_t(at - out);
     return Owner::Done;
-}
-
-int32_t signMember(void *, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
-{
-    return signFor(Which::Member, digest, sig, sigLen);
-}
-
-int32_t signAdmin(void *, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
-{
-    return signFor(Which::Admin, digest, sig, sigLen);
 }
 
 } // namespace keys

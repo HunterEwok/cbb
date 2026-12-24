@@ -24,8 +24,6 @@ class EngineTest {
     private class Quiet : Engine.Host {
         val events = mutableListOf<Event>()
 
-        override fun sign(key: ByteArray, digest: ByteArray): ByteArray = error("no key")
-
         override fun event(event: Event) {
             synchronized(events) { events.add(event) }
         }
@@ -114,8 +112,6 @@ class EngineTest {
             return turned(bytes.copyOfRange(1, bytes.size))
         }
 
-        override fun sign(key: ByteArray, digest: ByteArray): ByteArray = throw IllegalStateException("no key")
-
         override fun event(event: Event) {}
 
         override fun log(line: String) {
@@ -125,12 +121,11 @@ class EngineTest {
 
     @Test
     fun aPhoneHearsWhatTheBusCannotDoYet() {
-        val key = SoftwareSigner().publicKeyDER
         val dir = Files.createTempDirectory("cbb-kit-join").toFile()
         try {
             val config = EngineConfig(
                 dir = dir.path, name = "Pixel", os = "android", version = "0.7.0",
-                device_key = key.copyOfRange(key.size - 65, key.size).toByteString(), no_mdns = true,
+                no_mdns = true,
             )
             Engine.open(config, Quiet()).use { e ->
                 val f = assertFailsWith<Engine.Failure> {
@@ -151,12 +146,11 @@ class EngineTest {
      */
     @Test
     fun aPhoneMakesAGroup() {
-        fun point(s: SoftwareSigner) = s.publicKeyDER.copyOfRange(s.publicKeyDER.size - 65, s.publicKeyDER.size)
         val dir = Files.createTempDirectory("cbb-kit-group").toFile()
         try {
             val config = EngineConfig(
                 dir = dir.path, name = "Pixel", os = "android", version = "0.7.0",
-                device_key = point(SoftwareSigner()).toByteString(), folder_key = ByteArray(32) { 7 }.toByteString(), no_mdns = true,
+                folder_key = ByteArray(32) { 7 }.toByteString(), no_mdns = true,
             )
             fun hello(e: Engine) = e.call(Request(engine_hello = EngineHello())).engine_hello!!
             Engine.open(config, Quiet()).use { assertFalse("group.create" in hello(it).capabilities, "a host without such a key") }

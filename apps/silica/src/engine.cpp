@@ -240,14 +240,14 @@ QVariantMap notice(const cbb_api_v1_Notice &n)
 
 } // namespace Api
 
-// What the engine's callbacks reach: the keys to sign with and the engine
+// What the engine's callbacks reach: the admin key's point and the engine
 // to tell, cleared when the engine goes. It stays for the process, since
 // the engine may call a moment after cbb_engine_close.
 struct Engine::Host
 {
     std::atomic<Engine *> engine{nullptr};
-    QByteArray deviceKey, groupKey;
-    QMutex mutex; // over the keys
+    QByteArray groupKey;
+    QMutex mutex; // over groupKey
 };
 
 Engine::Engine(QObject *parent) : QObject(parent) {}
@@ -262,8 +262,6 @@ Engine *Engine::open(const Config &cfg, Failure *failure, QObject *parent)
     c.os_version = a.str(cfg.osVersion);
     c.version = a.str(cfg.version);
     c.errors = Errors::showDetails() ? cbb_api_v1_ErrorMode_DEBUG : cbb_api_v1_ErrorMode_RELEASE;
-    c.device_key = a.bytes(cfg.deviceKey);
-    c.group_key = a.bytes(cfg.groupKey);
     c.folder_key = a.bytes(cfg.folderKey);
     c.keys_in_file = cfg.keysInFile;
     c.host_count = pb_size_t(cfg.host.size());
@@ -278,15 +276,11 @@ Engine *Engine::open(const Config &cfg, Failure *failure, QObject *parent)
     const QByteArray bytes = Api::encode(cbb_api_v1_EngineConfig_fields, &c);
 
     auto *e = new Engine(parent);
-    e->m_deviceKey = cfg.deviceKey;
     e->m_host = new Host;
     e->m_host->engine.store(e);
-    e->m_host->deviceKey = cfg.deviceKey;
-    e->m_host->groupKey = cfg.groupKey;
     cbb_host host;
     std::memset(&host, 0, sizeof host);
     host.ctx = e->m_host;
-    host.sign = &Engine::sign;
     // Keys in a file own no group.
     if (!cfg.keysInFile)
         host.owner = &Engine::owner;
@@ -399,7 +393,6 @@ bool Engine::setGroupKey(const QByteArray &point, Failure *failure, bool offer)
     r.op.host_group_key.key = a.bytes(point);
     r.op.host_group_key.offer = offer;
     {
-        // The callback signs with the new key from now on.
         QMutexLocker lock(&m_host->mutex);
         m_host->groupKey = point;
     }
@@ -411,36 +404,6 @@ QByteArray Engine::groupKey() const
 {
     QMutexLocker lock(&m_host->mutex);
     return m_host->groupKey;
-}
-
-int32_t Engine::sign(void *ctx, const uint8_t *key, size_t keyLen, const uint8_t *digest, uint8_t *sig, size_t *sigLen)
-{
-    auto *h = static_cast<Host *>(ctx);
-    const QByteArray point(reinterpret_cast<const char *>(key), int(keyLen));
-    KeyStore::Which which;
-    {
-        QMutexLocker lock(&h->mutex);
-        if (!h->deviceKey.isEmpty() && point == h->deviceKey)
-            which = KeyStore::Which::Member;
-        else if (!h->groupKey.isEmpty() && point == h->groupKey)
-            which = KeyStore::Which::Admin;
-        else
-            return 2;
-    }
-    Failure failure;
-    bool pinNeeded = false;
-    const QByteArray der = KeyStore::sign(QByteArray(reinterpret_cast<const char *>(digest), 32), &failure, which, &pinNeeded);
-    if (pinNeeded) {
-        if (Engine *e = h->engine.load())
-            e->m_pinNeeded.store(true);
-    }
-    if (der.isEmpty() || der.size() > 72) {
-        Errors::log(QStringLiteral("key: the key did not sign: %1 %2").arg(failure.message, failure.details));
-        return 1;
-    }
-    std::memcpy(sig, der.constData(), size_t(der.size()));
-    *sigLen = size_t(der.size());
-    return 0;
 }
 
 int32_t Engine::owner(void *ctx, int32_t open, const uint8_t *bytes, size_t len, uint8_t *out, size_t *outLen)

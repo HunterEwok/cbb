@@ -19,7 +19,7 @@ use prost::Message;
 use crate::engine::{Engine, Host};
 
 fn host() -> Host {
-    Host { ctx: core::ptr::null_mut(), sign: None, event: None, log: None, transmit: None, owner: None }
+    Host { ctx: core::ptr::null_mut(), event: None, log: None, transmit: None, owner: None }
 }
 
 fn response(b: &[u8]) -> R {
@@ -44,7 +44,6 @@ fn config(dir: &str) -> api::EngineConfig {
         name: "iPhone".into(),
         os: "ios".into(),
         version: "0.7.0".into(),
-        device_key: public_key(),
         folder_key: vec![0x5f; 32],
         host: vec!["recovery.card".into(), "presence".into(), "push".into(), "attest".into()],
         ..Default::default()
@@ -400,12 +399,9 @@ fn the_key_for_a_group_is_a_point() {
 
 #[test]
 fn an_engine_needs_the_apps_folder() {
-    for cfg in [config(""), api::EngineConfig { group_key: vec![4; 10], ..config(&dir("badkey")) }] {
-        let (e, a) = Engine::open(&cfg.encode_to_vec(), host());
-        assert!(e.is_none());
-        assert!(matches!(response(&a), R::Error(err) if err.code == "api/args"));
-    }
-    let _ = std::fs::remove_dir_all(dir("badkey"));
+    let (e, a) = Engine::open(&config("").encode_to_vec(), host());
+    assert!(e.is_none());
+    assert!(matches!(response(&a), R::Error(err) if err.code == "api/args"));
 }
 
 #[test]

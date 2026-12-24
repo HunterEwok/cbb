@@ -96,30 +96,6 @@ public class EngineConfig(
     schemaIndex = 5,
   )
   public val errors: ErrorMode = ErrorMode.ERROR_MODE_UNSPECIFIED,
-  /**
-   * This device's key, as its 65-byte uncompressed SEC1 point. The host
-   * keeps the key and signs with it (cbb_host.sign).
-   */
-  @field:WireField(
-    tag = 7,
-    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "deviceKey",
-    schemaIndex = 6,
-  )
-  public val device_key: ByteString = ByteString.EMPTY,
-  /**
-   * The admin key of this device, when it is an admin. The main device's key
-   * is behind cbb_host.owner.
-   */
-  @field:WireField(
-    tag = 8,
-    adapter = "com.squareup.wire.ProtoAdapter#BYTES",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "groupKey",
-    schemaIndex = 7,
-  )
-  public val group_key: ByteString = ByteString.EMPTY,
   host: List<String> = emptyList(),
   peers: List<String> = emptyList(),
   /**
@@ -131,7 +107,7 @@ public class EngineConfig(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "noMdns",
-    schemaIndex = 10,
+    schemaIndex = 8,
   )
   public val no_mdns: Boolean = false,
   /**
@@ -141,7 +117,7 @@ public class EngineConfig(
     tag = 12,
     adapter = "cbb.api.v1.EngineConfig${'$'}Fake#ADAPTER",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 11,
+    schemaIndex = 9,
   )
   public val fake: Fake? = null,
   /**
@@ -153,7 +129,7 @@ public class EngineConfig(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "keysInFile",
-    schemaIndex = 12,
+    schemaIndex = 10,
   )
   public val keys_in_file: Boolean = false,
   /**
@@ -168,7 +144,7 @@ public class EngineConfig(
     adapter = "com.squareup.wire.ProtoAdapter#BYTES",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "folderKey",
-    schemaIndex = 13,
+    schemaIndex = 11,
   )
   public val folder_key: ByteString = ByteString.EMPTY,
   unknownFields: ByteString = ByteString.EMPTY,
@@ -181,7 +157,7 @@ public class EngineConfig(
     tag = 9,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.REPEATED,
-    schemaIndex = 8,
+    schemaIndex = 6,
   )
   public val host: List<String> = immutableCopyOf("host", host)
 
@@ -192,7 +168,7 @@ public class EngineConfig(
     tag = 10,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.REPEATED,
-    schemaIndex = 9,
+    schemaIndex = 7,
   )
   public val peers: List<String> = immutableCopyOf("peers", peers)
 
@@ -212,8 +188,6 @@ public class EngineConfig(
     if (os_version != other.os_version) return false
     if (version != other.version) return false
     if (errors != other.errors) return false
-    if (device_key != other.device_key) return false
-    if (group_key != other.group_key) return false
     if (host != other.host) return false
     if (peers != other.peers) return false
     if (no_mdns != other.no_mdns) return false
@@ -233,8 +207,6 @@ public class EngineConfig(
       result = result * 37 + os_version.hashCode()
       result = result * 37 + version.hashCode()
       result = result * 37 + errors.hashCode()
-      result = result * 37 + device_key.hashCode()
-      result = result * 37 + group_key.hashCode()
       result = result * 37 + host.hashCode()
       result = result * 37 + peers.hashCode()
       result = result * 37 + no_mdns.hashCode()
@@ -254,8 +226,6 @@ public class EngineConfig(
     result += """os_version=${sanitize(os_version)}"""
     result += """version=${sanitize(version)}"""
     result += """errors=$errors"""
-    result += """device_key=$device_key"""
-    result += """group_key=$group_key"""
     if (host.isNotEmpty()) result += """host=${sanitize(host)}"""
     if (peers.isNotEmpty()) result += """peers=${sanitize(peers)}"""
     result += """no_mdns=$no_mdns"""
@@ -272,8 +242,6 @@ public class EngineConfig(
     os_version: String = this.os_version,
     version: String = this.version,
     errors: ErrorMode = this.errors,
-    device_key: ByteString = this.device_key,
-    group_key: ByteString = this.group_key,
     host: List<String> = this.host,
     peers: List<String> = this.peers,
     no_mdns: Boolean = this.no_mdns,
@@ -281,7 +249,7 @@ public class EngineConfig(
     keys_in_file: Boolean = this.keys_in_file,
     folder_key: ByteString = this.folder_key,
     unknownFields: ByteString = this.unknownFields,
-  ): EngineConfig = EngineConfig(dir, name, os, os_version, version, errors, device_key, group_key, host, peers, no_mdns, fake, keys_in_file, folder_key, unknownFields)
+  ): EngineConfig = EngineConfig(dir, name, os, os_version, version, errors, host, peers, no_mdns, fake, keys_in_file, folder_key, unknownFields)
 
   public companion object {
     @JvmField
@@ -312,12 +280,6 @@ public class EngineConfig(
         }
         if (value.errors != cbb.api.v1.ErrorMode.ERROR_MODE_UNSPECIFIED) {
           size += ErrorMode.ADAPTER.encodedSizeWithTag(6, value.errors)
-        }
-        if (value.device_key != okio.ByteString.EMPTY) {
-          size += ProtoAdapter.BYTES.encodedSizeWithTag(7, value.device_key)
-        }
-        if (value.group_key != okio.ByteString.EMPTY) {
-          size += ProtoAdapter.BYTES.encodedSizeWithTag(8, value.group_key)
         }
         size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(9, value.host)
         size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(10, value.peers)
@@ -355,12 +317,6 @@ public class EngineConfig(
         if (value.errors != cbb.api.v1.ErrorMode.ERROR_MODE_UNSPECIFIED) {
           ErrorMode.ADAPTER.encodeWithTag(writer, 6, value.errors)
         }
-        if (value.device_key != okio.ByteString.EMPTY) {
-          ProtoAdapter.BYTES.encodeWithTag(writer, 7, value.device_key)
-        }
-        if (value.group_key != okio.ByteString.EMPTY) {
-          ProtoAdapter.BYTES.encodeWithTag(writer, 8, value.group_key)
-        }
         ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 9, value.host)
         ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 10, value.peers)
         if (value.no_mdns != false) {
@@ -394,12 +350,6 @@ public class EngineConfig(
         }
         ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 10, value.peers)
         ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 9, value.host)
-        if (value.group_key != okio.ByteString.EMPTY) {
-          ProtoAdapter.BYTES.encodeWithTag(writer, 8, value.group_key)
-        }
-        if (value.device_key != okio.ByteString.EMPTY) {
-          ProtoAdapter.BYTES.encodeWithTag(writer, 7, value.device_key)
-        }
         if (value.errors != cbb.api.v1.ErrorMode.ERROR_MODE_UNSPECIFIED) {
           ErrorMode.ADAPTER.encodeWithTag(writer, 6, value.errors)
         }
@@ -427,8 +377,6 @@ public class EngineConfig(
         var os_version: String = ""
         var version: String = ""
         var errors: ErrorMode = ErrorMode.ERROR_MODE_UNSPECIFIED
-        var device_key: ByteString = ByteString.EMPTY
-        var group_key: ByteString = ByteString.EMPTY
         val host = mutableListOf<String>()
         val peers = mutableListOf<String>()
         var no_mdns: Boolean = false
@@ -455,8 +403,6 @@ public class EngineConfig(
             } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
               reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
             }
-            7 -> device_key = ProtoAdapter.BYTES.decode(reader)
-            8 -> group_key = ProtoAdapter.BYTES.decode(reader)
             9 -> host.add(ProtoAdapter.STRING.decode(reader))
             10 -> peers.add(ProtoAdapter.STRING.decode(reader))
             11 -> no_mdns = ProtoAdapter.BOOL.decode(reader)
@@ -473,8 +419,6 @@ public class EngineConfig(
           os_version = os_version,
           version = version,
           errors = errors,
-          device_key = device_key,
-          group_key = group_key,
           host = host,
           peers = peers,
           no_mdns = no_mdns,

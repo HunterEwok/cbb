@@ -95,7 +95,7 @@ static int engine(void)
     uint8_t *config;
     if (!frame(&seq, &config, &len))
         return 1;
-    cbb_host host = { NULL, NULL, on_event, on_log, NULL, NULL };
+    cbb_host host = { NULL, on_event, on_log, NULL, NULL };
     uint8_t *answer = NULL;
     size_t answer_len = 0;
     cbb_engine *e = cbb_engine_open(config, len, &host, &answer, &answer_len);

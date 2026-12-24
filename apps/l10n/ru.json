@@ -1099,7 +1099,6 @@
   "The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.": "PIN проверяет защищённый элемент телефона; семь неверных PIN навсегда блокируют ключ администратора.",
   "The phone's secure element did not answer.": "Защищённый элемент телефона не ответил.",
   "The phone's secure element did not make a key.": "Защищённый элемент телефона не создал ключ.",
-  "The phone's secure element did not sign.": "Защищённый элемент телефона не подписал данные.",
   "The phone's secure element did not take the PIN.": "Защищённый элемент телефона не принял PIN.",
   "The phone's secure element holds a broken key.": "В защищённом элементе телефона повреждённый ключ.",
   "The picture could not be read, or is larger than 100 MB.": "Картинку не удалось прочитать, или она больше 100 МБ.",

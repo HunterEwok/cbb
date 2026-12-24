@@ -76,12 +76,8 @@ uint8_t *cbb_qr_make(const uint8_t *text, size_t len, size_t *answer_len);
  * cbb_host is what the platform code does for the engine. Every callback
  * may be called from any thread, also briefly after cbb_engine_close, so
  * ctx stays valid for the process; a NULL callback is a host without it.
- * sign signs a 32-byte SHA-256 digest with ECDSA P-256 with the key whose
- * 65-byte public point is at key: the DER signature goes to sig (72 bytes
- * of room), its length to sig_len; it returns 0 when it signed, and asks
- * the person first when the key needs it. event gets each encoded Event,
- * log each UTF-8 log line, transmit carries APDUs to a YubiKey as
- * cbb_transmit_fn does.
+ * event gets each encoded Event, log each UTF-8 log line, transmit carries
+ * APDUs to a YubiKey as cbb_transmit_fn does.
  * owner seals (open 0) and opens (open 1) the len bytes at bytes, the keys
  * of the group owner, with a key of the system's hardware that serves only
  * after the person confirms: it writes to out (512 bytes of room) and the
@@ -92,14 +88,11 @@ uint8_t *cbb_qr_make(const uint8_t *text, size_t len, size_t *answer_len);
  * key any more, another number for a failure of the moment. A device without
  * such hardware leaves owner NULL and makes no group.
  */
-typedef int32_t (*cbb_key_sign_fn)(void *ctx, const uint8_t *key, size_t key_len, const uint8_t *digest, uint8_t *sig,
-                                   size_t *sig_len);
 typedef void (*cbb_bytes_fn)(void *ctx, const uint8_t *bytes, size_t len);
 typedef int32_t (*cbb_owner_key_fn)(void *ctx, int32_t open, const uint8_t *bytes, size_t len, uint8_t *out,
                                     size_t *out_len);
 typedef struct cbb_host {
     void *ctx;
-    cbb_key_sign_fn sign;
     cbb_bytes_fn event;
     cbb_bytes_fn log;
     cbb_transmit_fn transmit;

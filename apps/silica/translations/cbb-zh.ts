@@ -725,10 +725,6 @@
         <translation>手机的安全元件未能生成密钥。</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>手机的安全元件未能签名。</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>手机的安全元件未接受该 PIN。</translation>
     </message>

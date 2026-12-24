@@ -309,14 +309,14 @@ describe('the engine\'s handle', () => {
   it('opens, passes on the events and says why it did not open', async () => {
     const events = [];
     const lines = [];
-    let restore = swap('engineOpen', async (_c, _d, _g, onEvent, onLog) => {
+    let restore = swap('engineOpen', async (_c, onEvent, onLog) => {
       onEvent(ab(V1.Event.encode(V1.Event.create({ id: 7 })).finish()));
       onEvent(new Uint8Array([0xff, 0xff, 0xff]).buffer);
       onLog('opened');
       return { handle: { h: 1 }, answer: new ArrayBuffer(0) };
     });
     try {
-      const r = await E.Engine.open({}, new Uint8Array(65), new Uint8Array(0), host(events, lines));
+      const r = await E.Engine.open({}, host(events, lines));
       assert.ok(r.ok !== undefined);
       assert.strictEqual(events.length, 1);
       assert.deepStrictEqual(lines, ['opened']);
@@ -326,20 +326,20 @@ describe('the engine\'s handle', () => {
     }
     restore = swap('engineOpen', async () => ({ handle: null, answer: err({ code: 'engine/locked', kind: 2, message: 'Locked.' }) }));
     try {
-      const f = (await E.Engine.open({}, new Uint8Array(0), new Uint8Array(0), host([], []))).failure;
+      const f = (await E.Engine.open({}, host([], []))).failure;
       assert.deepStrictEqual([f.message, f.details], ['error_generic', 'engine: open: engine/locked (FAILED)\nLocked.']);
     } finally {
       restore();
     }
     restore = swap('engineOpen', async () => ({ handle: null, answer: new ArrayBuffer(0) }));
     try {
-      assert.strictEqual((await E.Engine.open({}, new Uint8Array(0), new Uint8Array(0), host([], []))).failure.details, 'engine: open: no answer');
+      assert.strictEqual((await E.Engine.open({}, host([], []))).failure.details, 'engine: open: no answer');
     } finally {
       restore();
     }
     restore = swap('engineOpen', async () => { throw new TypeError('no such function'); });
     try {
-      const f = (await E.Engine.open({}, new Uint8Array(0), new Uint8Array(0), host([], []))).failure;
+      const f = (await E.Engine.open({}, host([], []))).failure;
       assert.deepStrictEqual([f.message, f.details], [BROKEN, 'TypeError: no such function']);
     } finally {
       restore();
@@ -349,13 +349,11 @@ describe('the engine\'s handle', () => {
   it('asks it, and takes only the answer to that request', async () => {
     const restores = [swap('engineOpen', async () => ({ handle: { h: 2 }, answer: new ArrayBuffer(0) }))];
     let answer = (req) => ab(V1.Response.encode(V1.Response.create({ id: req.id })).finish());
-    const keys = [];
     let closed = 0;
     restores.push(swap('engineCall', async (_h, bytes) => answer(V1.Request.decode(new Uint8Array(bytes)))));
-    restores.push(swap('engineKeys', (_h, d, g) => keys.push([d.byteLength, g.byteLength])));
     restores.push(swap('engineClose', async () => { closed++; }));
     try {
-      const e = (await E.Engine.open({}, new Uint8Array(0), new Uint8Array(0), host([], []))).ok;
+      const e = (await E.Engine.open({}, host([], []))).ok;
       const first = await e.call({ engineHello: {} }, 'hello');
       assert.strictEqual(first.ok.id, 1);
       assert.strictEqual((await e.call({ engineHello: {} }, 'hello')).ok.id, 2, 'each request its own id');
@@ -367,8 +365,6 @@ describe('the engine\'s handle', () => {
       assert.strictEqual((await e.call({}, 'clip')).failure.message, 'error_generic');
       answer = () => { throw new Error('gone'); };
       assert.strictEqual((await e.call({}, 'x')).failure.details, 'Error: gone');
-      e.keys(new Uint8Array(65), new Uint8Array(65));
-      assert.deepStrictEqual(keys, [[65, 65]]);
       await e.close();
       assert.strictEqual(closed, 1);
     } finally {

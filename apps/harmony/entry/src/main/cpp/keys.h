@@ -72,13 +72,4 @@ Owner owner(bool open, const uint8_t *in, size_t inLen, uint8_t *out, size_t *ou
 // reason is a failure, never replaced by a new key. Blocks.
 bool folderKey(const std::string &path, std::vector<uint8_t> *key, Failure *failure);
 
-// Signs a SHA-256 digest (32 bytes) with the key: ECDSA P-256 in DER, at
-// most 72 bytes. Blocks, for the admin key until the user answered.
-bool sign(Which which, const uint8_t *digest, std::vector<uint8_t> *der, Failure *failure);
-
-// The cbb_sign_fn of each key for the core (ffi/include/cbb_core.h); ctx is
-// ignored.
-int32_t signMember(void *ctx, const uint8_t *digest, uint8_t *sig, size_t *sigLen);
-int32_t signAdmin(void *ctx, const uint8_t *digest, uint8_t *sig, size_t *sigLen);
-
 } // namespace keys

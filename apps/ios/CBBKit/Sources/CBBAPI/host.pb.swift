@@ -179,9 +179,8 @@ public nonisolated struct Cbb_Api_V1_HostNewDeviceKeyResult: Sendable {
   public init() {}
 }
 
-/// host.group_key: the admin key of this device from
-/// now on, as EngineConfig.group_key names it: the device became an admin, or
-/// the app made a new key.
+/// host.group_key: the admin key of this device from now on: the device
+/// became an admin, or the app made a new key.
 public nonisolated struct Cbb_Api_V1_HostGroupKey: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

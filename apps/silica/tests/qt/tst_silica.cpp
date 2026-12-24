@@ -231,31 +231,19 @@ private slots:
 
     }
 
-    // The key in a file: made once, read back, signing a digest, and
-    // forgotten.
-    void fileKeySigns()
+    // The key in a file: made once, read back, and forgotten.
+    void fileKeyStays()
     {
         QCOMPARE(KeyStore::store(), QStringLiteral("file"));
-        const QByteArray digest(32, 1);
         Failure failure;
-        QVERIFY(KeyStore::sign(digest, &failure).isEmpty());
-        QCOMPARE(failure.details, QStringLiteral("key: sign before ensure"));
-
         const KeyStore::Key made = KeyStore::ensure();
         QVERIFY2(made.state == KeyStore::State::Ready, qPrintable(made.failure.details));
         QVERIFY(made.created);
         QCOMPARE(made.publicKey.size(), 65);
         const KeyStore::Key again = KeyStore::ensure();
         QVERIFY(!again.created && again.publicKey == made.publicKey);
-        const QByteArray sig = KeyStore::sign(digest, &failure);
-        QVERIFY(sig.size() > 8 && sig.size() <= 72 && sig.at(0) == 0x30);
-
-        bool pinNeeded = false;
-        QVERIFY(KeyStore::sign(digest, &failure, KeyStore::Which::Admin, &pinNeeded).isEmpty()); // no admin key yet
-        QVERIFY(KeyStore::ensure(KeyStore::Which::Admin).state == KeyStore::State::Ready);
-        failure = Failure();
-        QVERIFY(!KeyStore::sign(digest, &failure, KeyStore::Which::Admin, &pinNeeded).isEmpty());
-        QVERIFY(!pinNeeded);
+        const KeyStore::Key admin = KeyStore::ensure(KeyStore::Which::Admin);
+        QVERIFY(admin.state == KeyStore::State::Ready && admin.publicKey != made.publicKey);
 
         KeyStore::PinStatus after;
         QVERIFY(KeyStore::adminPin().state == KeyStore::PinState::None);
@@ -273,7 +261,8 @@ private slots:
         failure = Failure();
         QVERIFY(KeyStore::forget(&failure));
         QVERIFY(!QFileInfo::exists(dataFile(QStringLiteral("device.key"))));
-        QVERIFY(KeyStore::sign(digest, &failure).isEmpty());
+        QVERIFY(KeyStore::ensure().created);
+        QVERIFY(KeyStore::forget(&failure));
     }
 
     // The owner's key: what one key sealed, only it opens, whole and
@@ -500,7 +489,7 @@ private slots:
         failure = Failure();
         QScopedPointer<Engine> member(fake(QStringLiteral("member")));
         QVERIFY(member);
-        QVERIFY(member->deviceKey().isEmpty() && member->groupKey().isEmpty());
+        QVERIFY(member->groupKey().isEmpty());
         cbb_api_v1_Request hello = Api::request(cbb_api_v1_Request_engine_hello_tag);
         Api::Response hi(cbb_api_v1_Response_fields);
         QVERIFY2(member->call(hello, hi, &failure), qPrintable(failure.details));
@@ -666,7 +655,6 @@ private slots:
         c.dir = dir.path();
         c.name = QStringLiteral("Phone");
         c.os = QStringLiteral("sailfish");
-        c.deviceKey = KeyStore::ensure().publicKey;
         c.keysInFile = true;
         Failure failure;
         const EngineRef e = share(Engine::open(c, &failure));
@@ -714,39 +702,21 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!states.isEmpty(), 2000);
     }
 
-    // The host's callbacks as the engine calls them: signing with the
-    // member key or the admin key, a key it does not know, a log line, an
-    // event, and a YubiKey's APDU, which the app never carries.
+    // The host's callbacks as the engine calls them: the owner's keys, which a
+    // key in a file does not keep, a log line, an event, and a YubiKey's APDU,
+    // which the app never carries.
     void engineHost()
     {
-        const KeyStore::Key member = KeyStore::ensure();
-        const KeyStore::Key admin = KeyStore::ensure(KeyStore::Which::Admin);
-        QVERIFY(member.state == KeyStore::State::Ready && admin.state == KeyStore::State::Ready);
         Engine::Config c;
         c.dir = Membership::directory() + QStringLiteral("/fake");
         c.name = QStringLiteral("Phone");
         c.os = QStringLiteral("aurora");
         c.fakeScenario = QStringLiteral("member");
-        c.deviceKey = member.publicKey;
-        c.groupKey = admin.publicKey;
         Failure failure;
         QScopedPointer<Engine> e(Engine::open(c, &failure));
         QVERIFY(e);
-        QCOMPARE(e->deviceKey(), member.publicKey);
-        const auto sign = [&](const QByteArray &key, size_t *len) {
-            static uint8_t sig[72];
-            const uint8_t digest[32] = {7};
-            return Engine::sign(e->m_host, reinterpret_cast<const uint8_t *>(key.constData()), size_t(key.size()), digest, sig, len);
-        };
-        size_t len = 0;
-        QCOMPARE(sign(member.publicKey, &len), 0);
-        QVERIFY(len > 8 && len <= 72);
-        QCOMPARE(sign(admin.publicKey, &len), 0);
-        QCOMPARE(sign(QByteArray(65, 9), &len), 2);
-        QVERIFY(KeyStore::forget(&failure));
-        QCOMPARE(sign(member.publicKey, &len), 1); // the key is gone
         uint8_t room[512];
-        len = 0;
+        size_t len = 0;
         for (const int32_t open : {0, 1})
             QCOMPARE(Engine::owner(e->m_host, open, reinterpret_cast<const uint8_t *>("key"), 3, room, &len), 2);
         QCOMPARE(len, size_t(0));

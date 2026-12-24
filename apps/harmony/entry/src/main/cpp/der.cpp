@@ -17,26 +17,4 @@ std::vector<uint8_t> pointOf(const uint8_t *spki, size_t len)
     return {};
 }
 
-std::vector<uint8_t> derSignature(const uint8_t *raw)
-{
-    auto integer = [](const uint8_t *v) {
-        size_t i = 0;
-        while (i < 31 && v[i] == 0)
-            ++i;
-        std::vector<uint8_t> out{0x02};
-        const bool pad = v[i] & 0x80;
-        out.push_back(uint8_t(32 - i + (pad ? 1 : 0)));
-        if (pad)
-            out.push_back(0);
-        out.insert(out.end(), v + i, v + 32);
-        return out;
-    };
-    const std::vector<uint8_t> r = integer(raw);
-    const std::vector<uint8_t> s = integer(raw + 32);
-    std::vector<uint8_t> out{0x30, uint8_t(r.size() + s.size())};
-    out.insert(out.end(), r.begin(), r.end());
-    out.insert(out.end(), s.begin(), s.end());
-    return out;
-}
-
 } // namespace keys

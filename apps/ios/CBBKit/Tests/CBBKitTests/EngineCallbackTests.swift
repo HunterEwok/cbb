@@ -10,18 +10,10 @@ import XCTest
 /// which it logs, and nothing it cannot read or hold gets through.
 final class EngineCallbackTests: XCTestCase {
     private final class Phone: Engine.Host, @unchecked Sendable {
-        var signature: Data?
         var card: Data?
-        var signed: [Data] = []
         var sent: [Data] = []
         var events: [ApiEvent] = []
         var lines: [String] = []
-
-        func sign(key: Data, digest: Data) throws -> Data {
-            signed = [key, digest]
-            guard let signature else { throw Engine.Failure(code: "test/no_key", message: "no key") }
-            return signature
-        }
 
         func event(_ event: ApiEvent) { events.append(event) }
         func log(_ line: String) { lines.append(line) }
@@ -37,30 +29,6 @@ final class EngineCallbackTests: XCTestCase {
     override func tearDown() {
         Unmanaged<Box>.fromOpaque(ctx).release()
         super.tearDown()
-    }
-
-    private func sign() -> (code: Int32, sig: Data) {
-        let key = [UInt8](repeating: 4, count: 65), digest = [UInt8](repeating: 7, count: 32)
-        var sig = [UInt8](repeating: 0, count: 72)
-        var len = 0
-        let code = engineSign(ctx, key, key.count, digest, &sig, &len)
-        return (code, Data(sig.prefix(len)))
-    }
-
-    func testTheCoreGetsASignature() {
-        phone.signature = Data([1, 2, 3])
-        let got = sign()
-        XCTAssertEqual(got.code, 0)
-        XCTAssertEqual(got.sig, Data([1, 2, 3]))
-        XCTAssertEqual(phone.signed, [Data(repeating: 4, count: 65), Data(repeating: 7, count: 32)])
-    }
-
-    func testNoSignatureIsLoggedAndOneTooLongIsRefused() {
-        XCTAssertEqual(sign().code, -1)
-        XCTAssertTrue(phone.lines.first?.contains("test/no_key") ?? false, "\(phone.lines)")
-        phone.signature = Data(count: 73)
-        XCTAssertEqual(sign().code, -1)
-        XCTAssertEqual(engineSign(nil, nil, 0, nil, nil, nil), -1)
     }
 
     func testEventsAndLinesReachTheApp() throws {
@@ -101,7 +69,6 @@ final class EngineCallbackTests: XCTestCase {
             return try answer.get()
         }
 
-        func sign(key _: Data, digest _: Data) throws -> Data { Data() }
         func event(_: ApiEvent) {}
         func log(_ line: String) { lines.append(line) }
         func transmit(_: Data, cap _: Int) -> Data? { nil }
@@ -140,7 +107,7 @@ final class EngineCallbackTests: XCTestCase {
         XCTAssertEqual(Engine.take(nil, 0).error.code, "engine/bug")
     }
 
-    /// The host of an engine of no group logs, signs nothing and has no card.
+    /// The host of an engine of no group logs and has no card.
     func testTheToolsHost() {
         final class Lines: @unchecked Sendable { var all: [String] = [] }
         let lines = Lines()
@@ -149,6 +116,5 @@ final class EngineCallbackTests: XCTestCase {
         host.event(ApiEvent())
         XCTAssertEqual(lines.all, ["a line"])
         XCTAssertNil(host.transmit(Data([1]), cap: 1))
-        XCTAssertThrowsError(try host.sign(key: Data(), digest: Data())) { XCTAssertEqual(($0 as? Engine.Failure)?.code, "engine/bug") }
     }
 }

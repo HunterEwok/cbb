@@ -268,8 +268,6 @@ export class Member {
 
   private engine: Engine | null = null;
   private opening: boolean = false;
-  private deviceKey: Uint8Array = new Uint8Array(0);
-  private groupKey: Uint8Array = new Uint8Array(0);
   private processes: Map<string, ProcessFollower> = new Map<string, ProcessFollower>();
   // The last state of a process nobody follows yet: its events may come
   // before the answer that opened it.
@@ -341,13 +339,12 @@ export class Member {
       this.error = Errors.shown(key.failure as Failure);
       return;
     }
-    this.deviceKey = new Uint8Array(fromBase64(key.ok.public));
     const config: cbb.api.v1.IEngineConfig = {
       dir: dir, name: name, os: OS, osVersion: osVersion(), version: AppStorage.get<string>('version') ?? '',
       errors: Errors.showDetails() ? cbb.api.v1.ErrorMode.DEBUG : cbb.api.v1.ErrorMode.RELEASE,
-      deviceKey: this.deviceKey, host: ['recovery.card'], noMdns: false, folderKey: await this.folderKey(dir)
+      host: ['recovery.card'], noMdns: false, folderKey: await this.folderKey(dir)
     };
-    const opened = await Engine.open(config, this.deviceKey, new Uint8Array(0), {
+    const opened = await Engine.open(config, {
       event: (e: cbb.api.v1.Event) => this.event(e),
       log: (line: string) => this.logged(line)
     });
@@ -606,15 +603,12 @@ export class Member {
     }
   }
 
-  // The key the engine signs an admin's changes with from now on; empty for
-  // none. With offer, the engine offers it to the root as this phone's admin key.
+  // Tells the engine this phone's admin key; empty for none. With offer, the
+  // engine offers it to the root.
   async setGroupKey(key: Uint8Array, offer: boolean = false): Promise<Failure | undefined> {
-    const e = this.engine;
-    if (e === null) {
+    if (this.engine === null) {
       return new Failure(t('error_not_running'), 'engine: the group\'s key: no engine');
     }
-    this.groupKey = key;
-    e.keys(this.deviceKey, key);
     return (await this.req({ hostGroupKey: { key: key, offer: offer } }, 'engine: the group\'s key')).failure;
   }
 

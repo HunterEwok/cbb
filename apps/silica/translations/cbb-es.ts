@@ -725,10 +725,6 @@
         <translation>El elemento seguro del teléfono no creó una clave.</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>El elemento seguro del teléfono no firmó.</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>El elemento seguro del teléfono no aceptó el PIN.</translation>
     </message>

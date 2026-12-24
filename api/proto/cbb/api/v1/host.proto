@@ -66,9 +66,8 @@ message HostNewDeviceKeyResult {
   bytes public = 2;
 }
 
-// host.group_key: the admin key of this device from
-// now on, as EngineConfig.group_key names it: the device became an admin, or
-// the app made a new key.
+// host.group_key: the admin key of this device from now on: the device
+// became an admin, or the app made a new key.
 message HostGroupKey {
   // 65-byte uncompressed SEC1 point; empty for none.
   bytes key = 1;

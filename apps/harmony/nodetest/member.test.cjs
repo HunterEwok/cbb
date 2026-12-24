@@ -58,7 +58,6 @@ function scripted(answers) {
   const calls = [];
   const e = {
     calls,
-    keysSet: [],
     call: async (request, what) => {
       const op = Object.keys(request).find((k) => request[k] !== undefined && k !== 'api' && k !== 'id');
       calls.push(op);
@@ -68,7 +67,6 @@ function scripted(answers) {
       if (r instanceof Failure) return Result.failed(r);
       return Result.of(V1.Response.create(r));
     },
-    keys: (d, g) => { e.keysSet.push([d, g]); },
     close: async () => {},
   };
   return e;
@@ -434,14 +432,15 @@ describe('the phone on a scripted engine', () => {
 
   it('hands the group key by role, and a new one when the root took it back', async () => {
     const offers = [];
+    const keys = [];
     let answer = refused('admin/taken_back');
-    const { m, e } = onScript({
-      hostGroupKey: (r) => { offers.push(r.offer); const a = answer; answer = done(); return a; },
+    const { m } = onScript({
+      hostGroupKey: (r) => { offers.push(r.offer); keys.push(r.key.length); const a = answer; answer = done(); return a; },
     }, { role: 'member' });
     await m.handGroupKey();
     // The first offer was refused as taken back: a second with a new key.
     assert.deepStrictEqual(offers, [true, true]);
-    assert.strictEqual(e.keysSet.length, 2);
+    assert.deepStrictEqual(keys, [65, 65]);
     // Locked and other refusals only log.
     answer = refused('admin/locked');
     await m.handGroupKey();
@@ -450,7 +449,7 @@ describe('the phone on a scripted engine', () => {
     // In no role: no key at all.
     m.role = '';
     await m.handGroupKey();
-    assert.strictEqual(e.keysSet.at(-1)[1].length, 0);
+    assert.strictEqual(keys.at(-1), 0);
     // The root hands its key and offers nothing.
     m.role = 'root';
     await m.handGroupKey();

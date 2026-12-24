@@ -1302,7 +1302,6 @@ void App::startMember()
     cfg.os = phoneOs();
     cfg.osVersion = system();
     cfg.version = version();
-    cfg.deviceKey = m_publicKey;
     cfg.folderKey = m_folderKey;
     cfg.keysInFile = KeyStore::store() == QStringLiteral("file");
     // The recovery key on a YubiKey, through the system's pcscd.

@@ -46,16 +46,11 @@ export const folderKey: (path: string) => Promise<string>;
 export const setCard: (transmit: (apdu: ArrayBuffer) => Promise<ArrayBuffer>, bulk?: boolean) => void;
 export const qrRead: (gray: ArrayBuffer, width: number, height: number, stride: number) => string;
 
-// The engine of the app API over an encoded EngineConfig, with the points of
-// the keys its sign takes: the member key's, signing without a prompt, and
-// the group's key's (the admin or root key, after the user's face,
-// fingerprint or PIN), empty for none. Its events (encoded Events) and log
-// lines come to the functions on the main thread.
-export const engineOpen: (config: ArrayBuffer, deviceKey: ArrayBuffer, groupKey: ArrayBuffer,
+// The engine of the app API over an encoded EngineConfig. Its events (encoded
+// Events) and log lines come to the functions on the main thread.
+export const engineOpen: (config: ArrayBuffer,
   onEvent: (event: ArrayBuffer) => void, onLog: (line: string) => void) => Promise<Opened>;
 // An encoded Request's encoded Response, off the main thread.
 export const engineCall: (engine: Handle, request: ArrayBuffer) => Promise<ArrayBuffer>;
-// The keys' points the engine's sign takes from now on.
-export const engineKeys: (engine: Handle, deviceKey: ArrayBuffer, groupKey: ArrayBuffer) => void;
 // Stops the engine; its events and log lines stop.
 export const engineClose: (engine: Handle) => Promise<void>;

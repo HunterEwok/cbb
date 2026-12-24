@@ -429,12 +429,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /**
-     * What a group key signs for: an action the person asked for, whose
-     * every signature asks with reason; prompts counts them.
+     * What the key of the group owner opens for: an action the person asked
+     * for, which asks with reason; prompts counts how often.
      */
     private class Signing(val reason: Int, val subtitle: String?, val prompts: Prompts)
 
-    /** The actions the group key signs for now; none while the person asked for nothing, and then the group key signs nothing. */
+    /** The actions the key of the group owner opens for now; none while the person asked for nothing, and then it stays shut. */
     private val signing = Permits<Signing>()
 
     private fun allow(s: Signing): Signing = signing.allow(s)
@@ -442,9 +442,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private fun disallow(s: Signing) = signing.disallow(s)
 
     /**
-     * Runs block on Dispatchers.IO while the group key may sign for the
-     * person's action reason, each signature after the fingerprint, the
-     * face or the screen lock.
+     * Runs block on Dispatchers.IO while the key of the group owner may open
+     * for the person's action reason, after the fingerprint, the face or the
+     * screen lock.
      */
     private suspend fun <T> asking(reason: Int, subtitle: String? = null, prompts: Prompts = Prompts(), block: () -> T): T {
         if (activity == null) throw Failure(Failure.Kind.NO_SCREEN)
@@ -459,8 +459,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     }
 
     /** The key under alias, made now when there is none, whose every signature asks with reason. */
-    private fun authorized(alias: String, reason: Int, subtitle: String? = null, prompts: Prompts = Prompts()): KeystoreSigner =
-        Keys.loadOrCreateAuthorized(context, alias, authorize = prompter(reason, subtitle, prompts))
+    private fun authorized(alias: String, reason: Int): KeystoreSigner =
+        Keys.loadOrCreateAuthorized(context, alias, authorize = prompter(reason, null, Prompts()))
 
     /**
      * The prompts of one action, counted so that each says which it is
@@ -499,16 +499,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (!open) Keys.makeOwner(context)
             val key = Keys.owner(context) { ask(null) } ?: throw Engine.OwnerKeyLost()
             if (open) key.open(bytes) else key.seal(bytes)
-        }
-
-        override fun sign(key: ByteArray, digest: ByteArray): ByteArray {
-            val member = memberSigner()
-            if (point(member.publicKeyDER).contentEquals(key)) return member.signDigest(digest)
-            if (Keys.load(Keys.ADMIN)?.let { point(it.publicKeyDER).contentEquals(key) } != true) {
-                throw IllegalStateException("the engine named a key this phone does not have")
-            }
-            val s = signing.latest() ?: throw IllegalStateException("the group's key signs only for an action the person asked for")
-            return authorized(Keys.ADMIN, s.reason, s.subtitle, s.prompts).signDigest(digest)
         }
 
         override fun event(event: Event) {
@@ -563,7 +553,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private fun open() {
         openFailed = false
         eraseOldGroup()
-        val member = try {
+        try {
             memberSigner()
         } catch (x: Exception) {
             Log.e(TAG, "this phone's key", x)
@@ -574,7 +564,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val config = EngineConfig(
             dir = nodeDir.path, name = validName(deviceName), os = "android", os_version = Build.VERSION.RELEASE,
             version = ownDevice.version ?: "", errors = if (Settings(context).showsErrorDetails) ErrorMode.DEBUG else ErrorMode.RELEASE,
-            device_key = point(member.publicKeyDER).toByteString(), host = listOf("recovery.card", "push", "attest"),
+            host = listOf("recovery.card", "push", "attest"),
             folder_key = folderKey().toByteString(),
         )
         val e = try {

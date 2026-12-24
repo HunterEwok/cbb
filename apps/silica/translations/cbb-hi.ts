@@ -725,10 +725,6 @@
         <translation>फ़ोन के सुरक्षित तत्व ने कुंजी नहीं बनाई।</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>फ़ोन के सुरक्षित तत्व ने हस्ताक्षर नहीं किए।</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>फ़ोन के सुरक्षित तत्व ने PIN स्वीकार नहीं किया।</translation>
     </message>

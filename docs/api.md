@@ -89,9 +89,6 @@ answer `engine/unavailable`.
 Every answer goes back with `cbb_free`. The host (`cbb_host`) gives the engine its callbacks,
 each callable from any thread with its `ctx`, also briefly after `cbb_engine_close`:
 
-- `sign` signs a SHA-256 digest with ECDSA P-256 with the key whose public point it is given
-  (`EngineConfig.device_key` or `group_key`, or the key `host.group_key` named since); the keys stay in the platform's
-  key store, and the host asks the person first when the key needs it.
 - `owner` seals and opens the keys of the group owner with a key that serves only after the person
   confirms ([On a phone](bus-owner.md#on-a-phone)).
 - `event` gets each encoded `Event`; `log` each log line.

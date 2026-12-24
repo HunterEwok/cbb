@@ -11,9 +11,6 @@
 
 namespace keys {
 
-// ECDSA's raw r||s (64 bytes) in DER, for a keystore that gives it raw.
-std::vector<uint8_t> derSignature(const uint8_t *raw);
-
 // The uncompressed point of a P-256 SubjectPublicKeyInfo, as HUKS exports a
 // public key, or of a bare point; empty when it is neither.
 std::vector<uint8_t> pointOf(const uint8_t *spki, size_t len);

@@ -28,9 +28,6 @@ import java.util.concurrent.atomic.AtomicLong
 class Engine private constructor(private val handle: Pointer, @Suppress("unused") private val keep: HostStruct) : Closeable {
     /** What the platform does for the engine; each method may be called on any of its threads. */
     interface Host {
-        /** Signs the SHA-256 [digest] with the key whose public point is [key]: the DER signature. */
-        fun sign(key: ByteArray, digest: ByteArray): ByteArray
-
         /** Gets each event of the engine. */
         fun event(event: Event)
 
@@ -108,10 +105,6 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         fun cbb_free(answer: Pointer?, len: SizeT)
     }
 
-    fun interface SignFn : Callback {
-        fun invoke(ctx: Pointer?, key: Pointer, keyLen: SizeT, digest: Pointer, sig: Pointer, sigLen: Pointer): Int
-    }
-
     fun interface BytesFn : Callback {
         fun invoke(ctx: Pointer?, bytes: Pointer?, len: SizeT)
     }
@@ -125,11 +118,9 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
     }
 
     /** cbb_host, as ffi/include/cbb_core.h declares it. */
-    @Structure.FieldOrder("ctx", "sign", "event", "log", "transmit", "owner")
+    @Structure.FieldOrder("ctx", "event", "log", "transmit", "owner")
     class HostStruct : Structure() {
         @JvmField var ctx: Pointer? = null
-
-        @JvmField var sign: SignFn? = null
 
         @JvmField var event: BytesFn? = null
 
@@ -155,14 +146,12 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
          * the operations that need none (docs/api.md, "The engine without a
          * key"): push keys, registrations and bodies, bug reports, release
          * files. Code that runs without the app's group, such as the push
-         * receiver, opens it; it signs nothing.
+         * receiver, opens it.
          */
         fun tools(dir: String, log: (String) -> Unit = {}): Engine =
             open(
                 EngineConfig(dir = dir),
                 object : Host {
-                    override fun sign(key: ByteArray, digest: ByteArray): ByteArray = throw IllegalStateException("an engine of no group signs nothing")
-
                     override fun event(event: Event) {}
 
                     override fun log(line: String) = log(line)
@@ -172,18 +161,6 @@ class Engine private constructor(private val handle: Pointer, @Suppress("unused"
         /** Starts the engine [config] asks for; a refusal throws [Failure]. */
         fun open(config: EngineConfig, host: Host): Engine {
             val s = HostStruct()
-            s.sign = SignFn { _, key, keyLen, digest, sig, sigLen ->
-                try {
-                    val der = host.sign(key.getByteArray(0, keyLen.toInt()), digest.getByteArray(0, 32))
-                    if (der.size > 72) return@SignFn -1
-                    sig.write(0, der, 0, der.size)
-                    putSize(sigLen, der.size.toLong())
-                    0
-                } catch (e: Exception) {
-                    host.log("engine: signing failed: $e")
-                    -1
-                }
-            }
             s.event = BytesFn { _, bytes, len ->
                 val b = bytes?.getByteArray(0, len.toInt()) ?: return@BytesFn
                 val e = try {

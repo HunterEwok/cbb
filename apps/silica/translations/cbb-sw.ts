@@ -725,10 +725,6 @@
         <translation>Kipengele salama cha simu hakikutengeneza ufunguo.</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>Kipengele salama cha simu hakikutia sahihi.</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>Kipengele salama cha simu hakikukubali PIN.</translation>
     </message>

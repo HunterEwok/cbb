@@ -23,7 +23,6 @@ final class RecoveryCardTests: XCTestCase {
 
         init(_ card: @escaping @Sendable (Data) -> Data?) { self.card = card }
 
-        func sign(key _: Data, digest _: Data) throws -> Data { throw Engine.Failure(code: "test/no_key", message: "no key") }
         func event(_: ApiEvent) {}
         func log(_: String) {}
         func transmit(_ apdu: Data, cap _: Int) -> Data? {

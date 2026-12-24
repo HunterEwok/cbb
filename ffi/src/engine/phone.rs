@@ -42,8 +42,6 @@ struct App {
     os: String,
     os_version: String,
     version: String,
-    /// The key this device would sign a group's changes with.
-    group_key: Mutex<Vec<u8>>,
     /// What the app says it provides (EngineConfig.host).
     provides: Vec<String>,
     /// How the app opened the engine.
@@ -65,20 +63,12 @@ impl App {
             os: c.os.clone(),
             os_version: c.os_version.clone(),
             version: c.version.clone(),
-            group_key: Mutex::new(group_key(c.group_key.clone())?),
             provides: c.host.clone(),
             config: c.clone(),
             own,
             near: Mutex::new(near),
         })
     }
-}
-
-fn group_key(key: Vec<u8>) -> Result<Vec<u8>, api::Error> {
-    if key.is_empty() || key.len() == 65 {
-        return Ok(key);
-    }
-    Err(error::refused("api/args", "A group key is a 65-byte point."))
 }
 
 /// What the group on `disk` starts with.
@@ -205,10 +195,9 @@ impl Place for App {
             Op::SettingsGet(_) | Op::SettingsSet(_) => {
                 Err(error::unavailable("settings: on a phone the app keeps them"))
             }
-            Op::HostGroupKey(k) => {
-                *self.group_key.lock().unwrap_or_else(PoisonError::into_inner) = group_key(k.key)?;
-                done()
-            }
+            // No device but the host changes a group, so nothing signs with it.
+            Op::HostGroupKey(k) if k.key.is_empty() || k.key.len() == 65 => done(),
+            Op::HostGroupKey(_) => Err(error::refused("api/args", "A group key is a 65-byte point.")),
             Op::HostCard(c) => Ok(R::HostCard(self.card(c)?)),
             op => host::call(op),
         }

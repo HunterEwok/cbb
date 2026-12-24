@@ -725,10 +725,6 @@
         <translation>Защищённый элемент телефона не создал ключ.</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>Защищённый элемент телефона не подписал данные.</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>Защищённый элемент телефона не принял PIN.</translation>
     </message>

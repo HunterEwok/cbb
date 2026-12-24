@@ -15,7 +15,6 @@ final class EngineTests: XCTestCase {
         private var _events: [ApiEvent] = []
         var events: [ApiEvent] { lock.withLock { _events } }
 
-        func sign(key _: Data, digest _: Data) throws -> Data { throw Engine.Failure(code: "test/no_key", message: "no key") }
         func event(_ e: ApiEvent) { lock.withLock { _events.append(e) } }
         func log(_: String) {}
         func transmit(_: Data, cap _: Int) -> Data? { nil }
@@ -159,10 +158,6 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(good, 64)
     }
 
-    /// The point of a P-256 key, the last 65 bytes of its
-    /// SubjectPublicKeyInfo, as the engine names keys.
-    private func point(_ s: SoftwareSigner) -> Data { s.publicKeyDER.suffix(65) }
-
     /// A host that keeps the keys of the group owner as the app does: it
     /// makes a new key to seal, in place of the one before. It has none while
     /// `gone`.
@@ -190,7 +185,6 @@ final class EngineTests: XCTestCase {
             }
         }
 
-        func sign(key _: Data, digest _: Data) throws -> Data { throw Engine.Failure(code: "test/no_key", message: "no key") }
         func event(_: ApiEvent) {}
         func log(_: String) {}
         func transmit(_: Data, cap _: Int) -> Data? { nil }
@@ -202,7 +196,7 @@ final class EngineTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         var c = Cbb_Api_V1_EngineConfig()
         (c.dir, c.name, c.os, c.version) = (dir.path, "iPhone", "ios", "0.7.0")
-        (c.deviceKey, c.noMdns) = (point(SoftwareSigner(engine: Tools.engine)), true)
+        c.noMdns = true
         let e = try Engine.open(c, host: Quiet())
         defer { e.close() }
         var open = Cbb_Api_V1_ProcessOpen()
@@ -218,13 +212,12 @@ final class EngineTests: XCTestCase {
     /// A phone makes a group: its keys are sealed by the app's key, and the
     /// phone is in it once its person kept the recovery key, not before.
     func testAPhoneMakesAGroup() throws {
-        let device = SoftwareSigner(engine: Tools.engine)
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cbb-kit-group-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         var c = Cbb_Api_V1_EngineConfig()
         (c.dir, c.name, c.os, c.version) = (dir.path, "iPhone", "ios", "0.7.0")
-        (c.deviceKey, c.folderKey, c.noMdns) = (point(device), Data(repeating: 7, count: 32), true)
+        (c.folderKey, c.noMdns) = (Data(repeating: 7, count: 32), true)
         let none = try Engine.open(c, host: Quiet())
         XCTAssertFalse(try hello(none).capabilities.contains("group.create"), "a host without such a key")
         none.close()

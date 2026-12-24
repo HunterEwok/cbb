@@ -1692,8 +1692,6 @@ export namespace cbb {
                 osVersion?: (string|null);
                 version?: (string|null);
                 errors?: (cbb.api.v1.ErrorMode|null);
-                deviceKey?: (Uint8Array|null);
-                groupKey?: (Uint8Array|null);
                 host?: (string[]|null);
                 peers?: (string[]|null);
                 noMdns?: (boolean|null);
@@ -1710,8 +1708,6 @@ export namespace cbb {
                 public osVersion: string;
                 public version: string;
                 public errors: cbb.api.v1.ErrorMode;
-                public deviceKey: Uint8Array;
-                public groupKey: Uint8Array;
                 public host: string[];
                 public peers: string[];
                 public noMdns: boolean;

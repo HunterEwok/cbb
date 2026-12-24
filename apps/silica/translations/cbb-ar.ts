@@ -725,10 +725,6 @@
         <translation>لم ينشئ العنصر الآمن في الهاتف مفتاحًا.</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>لم يوقّع العنصر الآمن في الهاتف.</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>لم يقبل العنصر الآمن في الهاتف رمز PIN.</translation>
     </message>

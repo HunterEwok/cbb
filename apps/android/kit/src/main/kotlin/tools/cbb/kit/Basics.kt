@@ -20,7 +20,7 @@ interface CertificateSigner {
     /** An ECDSA signature with SHA-256 over data, DER. */
     fun signature(data: ByteArray): ByteArray
 
-    /** An ECDSA signature, DER, of a SHA-256 digest: what the Rust core's signing callback asks for; not every key gives one. */
+    /** An ECDSA signature, DER, of a SHA-256 digest; not every key gives one. */
     fun signDigest(digest: ByteArray): ByteArray = throw UnsupportedOperationException("this key signs only whole data")
 }
 

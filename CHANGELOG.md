@@ -568,6 +568,9 @@ All notable changes to cbb are documented in this file. The format follows
   build whose Gradle cache is empty. Builds outside CI, F-Droid's too, use Maven Central as before.
 
 ### Removed
+- The engine inside a phone's app asks the app for no signature: `sign` of `cbb_host`, and
+  `device_key` and `group_key` of `EngineConfig` ([docs/api.md](docs/api.md), "The engine inside the
+  app"). The bus signs with the device's own key.
 - The phones' member and engine on the records of 0.6: the C functions `cbb_member_*`,
   `cbb_window_*`, `cbb_joiner_*`, `cbb_invite_*`, `cbb_group_new` and `cbb_piv`, the features of
   `ffi/`, the example `phone-on-linux`, the watch's requests for the tunnel, and the apps' screen

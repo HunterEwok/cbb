@@ -67,7 +67,7 @@ const ok = (o) => Promise.resolve(JSON.stringify({ ok: o }));
 // The app API's engine: core-call engine (CBB_CORE_CALL), one process for
 // each engine, on the fake engine of the scenario globalThis.cbbScenario
 // (member unless a test names another), as the phone runs the real one.
-function engineOpen(config, _deviceKey, _groupKey, onEvent, onLog) {
+function engineOpen(config, onEvent, onLog) {
   const { cbb } = require(path.join(process.env.CBB_TEST_OUT, 'entry/src/main/ets/api/cbb.js'));
   const cfg = cbb.api.v1.EngineConfig.decode(new Uint8Array(config));
   cfg.fake = { scenario: globalThis.cbbScenario || 'member', stepMs: 0 };
@@ -134,7 +134,6 @@ const napi = new Proxy({
   folderKey: () => ok({ key: Buffer.alloc(32, 7).toString('base64') }),
   engineOpen,
   engineCall,
-  engineKeys: () => {},
   engineClose,
 }, {
   get: (t, k) => {

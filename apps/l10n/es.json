@@ -1099,7 +1099,6 @@
   "The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.": "El elemento seguro del teléfono comprueba el PIN; siete PIN incorrectos bloquean la clave de administrador para siempre.",
   "The phone's secure element did not answer.": "El elemento seguro del teléfono no respondió.",
   "The phone's secure element did not make a key.": "El elemento seguro del teléfono no creó una clave.",
-  "The phone's secure element did not sign.": "El elemento seguro del teléfono no firmó.",
   "The phone's secure element did not take the PIN.": "El elemento seguro del teléfono no aceptó el PIN.",
   "The phone's secure element holds a broken key.": "El elemento seguro del teléfono guarda una clave dañada.",
   "The picture could not be read, or is larger than 100 MB.": "No se pudo leer la imagen, o pesa más de 100 MB.",

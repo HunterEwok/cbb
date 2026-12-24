@@ -1101,14 +1101,6 @@ pub struct EngineConfig {
     /// the build.
     #[prost(enumeration = "ErrorMode", tag = "6")]
     pub errors: i32,
-    /// This device's key, as its 65-byte uncompressed SEC1 point. The host
-    /// keeps the key and signs with it (cbb_host.sign).
-    #[prost(bytes = "vec", tag = "7")]
-    pub device_key: ::prost::alloc::vec::Vec<u8>,
-    /// The admin key of this device, when it is an admin. The main device's key
-    /// is behind cbb_host.owner.
-    #[prost(bytes = "vec", tag = "8")]
-    pub group_key: ::prost::alloc::vec::Vec<u8>,
     /// What the host itself provides: "push", "attest", "recovery.card",
     /// "presence". The engine adds them to its capabilities.
     #[prost(string, repeated, tag = "9")]
@@ -1998,9 +1990,8 @@ pub struct HostNewDeviceKeyResult {
     #[prost(bytes = "vec", tag = "2")]
     pub public: ::prost::alloc::vec::Vec<u8>,
 }
-/// host.group_key: the admin key of this device from
-/// now on, as EngineConfig.group_key names it: the device became an admin, or
-/// the app made a new key.
+/// host.group_key: the admin key of this device from now on: the device
+/// became an admin, or the app made a new key.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostGroupKey {
     /// 65-byte uncompressed SEC1 point; empty for none.

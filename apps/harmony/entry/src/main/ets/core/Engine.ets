@@ -107,14 +107,12 @@ export class Engine {
     this.handle = handle;
   }
 
-  // Opens the engine over config, with the points of the member key and of
-  // the group's key it signs with (empty for none).
-  static async open(config: cbb.api.v1.IEngineConfig, deviceKey: Uint8Array, groupKey: Uint8Array,
-    host: EngineHost): Promise<Result<Engine>> {
+  // Opens the engine over config.
+  static async open(config: cbb.api.v1.IEngineConfig, host: EngineHost): Promise<Result<Engine>> {
     let opened: Opened;
     try {
-      opened = await native.engineOpen(buffer(cbb.api.v1.EngineConfig.encode(config).finish()), buffer(deviceKey),
-        buffer(groupKey), (bytes: ArrayBuffer) => {
+      opened = await native.engineOpen(buffer(cbb.api.v1.EngineConfig.encode(config).finish()),
+        (bytes: ArrayBuffer) => {
           let e: cbb.api.v1.Event;
           try {
             e = cbb.api.v1.Event.decode(new Uint8Array(bytes));
@@ -152,11 +150,6 @@ export class Engine {
       return Result.failed<cbb.api.v1.Response>(new Failure(BROKEN, `${what}: the answer is to another request`));
     }
     return r;
-  }
-
-  // The points of the keys the engine signs with from now on.
-  keys(deviceKey: Uint8Array, groupKey: Uint8Array): void {
-    native.engineKeys(this.handle, buffer(deviceKey), buffer(groupKey));
   }
 
   // Stops the engine: its threads end and it sends no more events.

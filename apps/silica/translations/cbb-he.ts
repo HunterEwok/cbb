@@ -725,10 +725,6 @@
         <translation>הרכיב המאובטח של הטלפון לא יצר מפתח.</translation>
     </message>
     <message>
-        <source>The phone's secure element did not sign.</source>
-        <translation>הרכיב המאובטח של הטלפון לא חתם.</translation>
-    </message>
-    <message>
         <source>The phone's secure element did not take the PIN.</source>
         <translation>הרכיב המאובטח של הטלפון לא קיבל את ה-PIN.</translation>
     </message>

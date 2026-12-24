@@ -100,30 +100,6 @@ Key ensure(Which which)
     return key;
 }
 
-QByteArray sign(const QByteArray &digest, Failure *failure, Which which, bool *)
-{
-    QByteArray secret;
-    {
-        QMutexLocker l(&lock);
-        secret = secretOf(which);
-    }
-    if (secret.isEmpty()) {
-        *failure = {QCoreApplication::translate("Errors", "The phone has no key yet."), QStringLiteral("key: sign before ensure")};
-        return QByteArray();
-    }
-    Engine *tools = Engine::tools(failure);
-    if (!tools)
-        return QByteArray();
-    Api::Arena a;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_host_sign_digest_tag);
-    r.op.host_sign_digest.pkcs8 = a.bytes(secret);
-    r.op.host_sign_digest.digest = a.bytes(digest);
-    Api::Response answer(cbb_api_v1_Response_fields);
-    if (!tools->call(r, answer, failure))
-        return QByteArray();
-    return Api::bytes(answer->result.host_sign_digest.sig);
-}
-
 // A key in a file is no key of a group's owner: whoever copies the file would
 // own the group.
 Owner owner(bool, const QByteArray &, QByteArray *, Failure *failure, bool *)

@@ -1099,7 +1099,6 @@
   "The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.": "फ़ोन का सुरक्षित तत्व PIN जाँचता है; सात गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देते हैं।",
   "The phone's secure element did not answer.": "फ़ोन के सुरक्षित तत्व ने जवाब नहीं दिया।",
   "The phone's secure element did not make a key.": "फ़ोन के सुरक्षित तत्व ने कुंजी नहीं बनाई।",
-  "The phone's secure element did not sign.": "फ़ोन के सुरक्षित तत्व ने हस्ताक्षर नहीं किए।",
   "The phone's secure element did not take the PIN.": "फ़ोन के सुरक्षित तत्व ने PIN स्वीकार नहीं किया।",
   "The phone's secure element holds a broken key.": "फ़ोन के सुरक्षित तत्व में एक खराब कुंजी है।",
   "The picture could not be read, or is larger than 100 MB.": "तस्वीर पढ़ी नहीं जा सकी, या वह 100 MB से बड़ी है।",

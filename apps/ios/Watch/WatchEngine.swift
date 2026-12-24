@@ -61,27 +61,23 @@ final class WatchEngine {
     }
 
     private func start() {
-        let member: SecKeySigner
         do {
-            guard let m = try WatchKey.memberKey() else {
+            guard try WatchKey.memberKey() != nil else {
                 log.notice("no member key of its own: the watch was added before it, and reaches the group only through its iPhone")
                 return
             }
-            member = m
             try FileManager.default.createDirectory(at: Self.dir, withIntermediateDirectories: true)
             AppFolder.protect(Self.dir)
         } catch {
             log.error("the watch's member key: \(String(reflecting: error), privacy: .public)")
             return
         }
-        host.member = member
         var c = Cbb_Api_V1_EngineConfig()
         c.dir = Self.dir.path
         c.name = WKInterfaceDevice.current().name
         c.os = "watchos"
         c.osVersion = WKInterfaceDevice.current().systemVersion
         c.version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        c.deviceKey = member.publicKeyDER.suffix(65)
         c.folderKey = AppFolder.key()
         let enclave = KeychainIdentity.inSecureEnclave(label: WatchKey.memberLabel)
         log.info("member key in the Secure Enclave: \(enclave.yes, privacy: .public) (\(enclave.found, privacy: .public))")
@@ -233,20 +229,8 @@ final class WatchEngine {
         try? FileManager.default.removeItem(at: Self.dir)
     }
 
-    /// Signs with the watch's key for the engine; the watch has no card.
+    /// What the watch does for the engine; it has no card and owns no group.
     private final class Host: Engine.Host, @unchecked Sendable {
-        private let lock = NSLock()
-        private var _member: SecKeySigner?
-        var member: SecKeySigner? {
-            get { lock.withLock { _member } }
-            set { lock.withLock { _member = newValue } }
-        }
-
-        func sign(key: Data, digest: Data) throws -> Data {
-            guard let m = member, m.publicKeyDER.suffix(65) == key else { throw KeychainIdentity.Failure.noIdentity }
-            return try m.signature(digest: digest)
-        }
-
         /// Hands each revision of the app's state to the screens; the
         /// member broke and the engine started it again: the iPhone offers
         /// the report.

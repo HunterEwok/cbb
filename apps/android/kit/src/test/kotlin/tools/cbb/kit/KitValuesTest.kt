@@ -147,7 +147,7 @@ class KitValuesTest {
         val k = SoftwareSigner()
         val data = "data".toByteArray()
         val spki = k.publicKeyDER
-        // The key signs a digest as the engine asks (Engine.Host.sign), and the signature checks.
+        // The key signs a digest and whole data, and the signatures check.
         val v = java.security.Signature.getInstance("SHA256withECDSA").apply { initVerify(k.keyPair.public); update(data) }
         assertTrue(v.verify(k.signDigest(sha256(data))))
         val w = java.security.Signature.getInstance("SHA256withECDSA").apply { initVerify(k.keyPair.public); update(data) }
