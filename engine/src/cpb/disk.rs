@@ -584,8 +584,9 @@ impl Records for Shared {
 impl Drop for Disk {
     fn drop(&mut self) {
         if let Some(b) = &self.begun {
-            // What stays has no key, and the next start removes it.
-            let _ = finish(&self.folder, b.over);
+            // The key may be there already: `stand` can fail after it wrote it.
+            // What stays has none, and the next start removes it.
+            let _ = erase(&self.folder, b.over);
         }
     }
 }
@@ -895,6 +896,33 @@ mod tests {
         Disk::erase(&dir.0, None).unwrap();
         assert_eq!(dir.files(), ["lock"]);
         assert!(dir.open().unwrap().is_none());
+    }
+
+    /// The disk refuses at any step, the last one after the key is there: the
+    /// group goes with its owner, and why the one before ended stays.
+    #[test]
+    fn a_group_that_did_not_come_to_stand_goes() {
+        let dir = Dir::new("unstood");
+        for over in [None, Some(Over::Removed)] {
+            for step in 0.. {
+                dir.group();
+                Disk::erase(&dir.0, over).unwrap();
+                let mut d = Disk::create(&dir.0, &Nothing).unwrap();
+                d.write(BOOTS, true, b"boots 1").unwrap();
+                whole::faults::at(step, whole::faults::How::Fails);
+                let stood = d.stand();
+                let never = whole::faults::off();
+                assert_eq!(stood.is_ok(), never, "step {step}");
+                drop(d);
+                if never {
+                    assert!(dir.open().unwrap().is_some());
+                    break;
+                }
+                assert!(dir.open().unwrap_or_else(|e| panic!("step {step}: {e:?}")).is_none());
+                assert_eq!(Disk::over(&dir.0), over, "step {step}");
+            }
+            Disk::erase(&dir.0, None).unwrap();
+        }
     }
 
     #[test]

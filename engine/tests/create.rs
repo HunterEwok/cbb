@@ -326,7 +326,10 @@ fn a_yubikey_keeps_the_key_or_the_person_tries_again() {
         let R::ProcessState(s) = engine.call(Op::ProcessNext(n)).unwrap() else { panic!() };
         assert!(matches!(s.state, Some(State::TouchCard(_))), "{s:?}");
         let again = api::ProcessAnswer { process: id.clone(), answer: Some(A::Saved(true)), ..Default::default() };
-        assert_eq!(engine.call(Op::ProcessAnswer(again)).unwrap_err().code, "process/answer");
+        assert_eq!(engine.call(Op::ProcessAnswer(again)).unwrap_err().code, "process/busy");
+        // Another group waits until this one is made or not.
+        let other = api::ProcessOpen { kind: Some(Kind::CreateGroup(CreateGroup::default())) };
+        assert_eq!(engine.call(Op::ProcessOpen(other)).unwrap_err().code, "process/busy");
         if c.pin == "right" { Ok(()) } else { Err(error::failed("card/pin", "The PIN is wrong.")) }
     }));
     let e = d.answer(&process, card("wrong")).unwrap_err();

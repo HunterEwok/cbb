@@ -53,7 +53,8 @@ stands, and `key.json` says that the folder is erased. So after a power cut at a
 start finds a group that stands or none, and removes the rest. Why the group before it ended
 stays in `key.json` until the new one stands.
 
-One group is made at a time; a second `create_group` ends the first one.
+One group is made at a time; a second `create_group` ends the first one, unless a YubiKey waits for its
+touch: then it is refused until that ended.
 
 | Code | When |
 |---|---|
@@ -64,6 +65,7 @@ One group is made at a time; a second `create_group` ends the first one.
 | `recovery/card` | The YubiKey did not take the key; the details say why. |
 | `process/unknown` | The process is over, or another one took its place. |
 | `process/answer` | The process waits for something else. |
+| `process/busy` | An answer is being carried out: the YubiKey waits for its touch. |
 
 ## Not built
 

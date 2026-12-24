@@ -9,7 +9,7 @@
 //! Whoever knows the ID of a process sees its recovery key, so the ID is
 //! random, and only the state a process ended in goes to every listener.
 
-use std::sync::{Condvar, Mutex};
+use std::sync::{Condvar, Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
 
 use cbb_api::v1::process_answer::Answer as A;
@@ -82,9 +82,22 @@ pub(super) struct Processes {
     news: Condvar,
     /// Held while a group is made.
     making: Mutex<()>,
+    /// Held while an answer is carried out: its group is not in `open` then.
+    answering: Mutex<()>,
 }
 
 impl Processes {
+    /// Begins to carry out an answer, or to leave the process there is.
+    fn alone(&self) -> Result<MutexGuard<'_, ()>, api::Error> {
+        self.answering.try_lock().or_else(|e| match e {
+            TryLockError::Poisoned(p) => Ok(p.into_inner()),
+            TryLockError::WouldBlock => {
+                let m = "CBB is still finishing the last step. Touch the YubiKey if it blinks, then try again.";
+                Err(error::refused("process/busy", m))
+            }
+        })
+    }
+
     /// Drops the process, and the group that was only begun with it.
     pub(super) fn stop(&self) {
         drop(lock(&self.open).take());
@@ -112,7 +125,10 @@ impl Cpb {
         let s = &self.inner;
         let _held = lock(&s.processes.making);
         // The one who left the screen of another begins again.
-        s.processes.stop();
+        {
+            let _alone = s.processes.alone()?;
+            s.processes.stop();
+        }
         if s.in_group() {
             return Err(error::refused("group/already", "This device is already in a group."));
         }
@@ -143,6 +159,7 @@ impl Cpb {
         let s = &self.inner;
         let answer = a.answer.ok_or_else(|| args("Give the answer."))?;
         let find = |p: &&mut Process| p.id == a.process;
+        let _alone = s.processes.alone()?;
         let mut begun = {
             let mut open = lock(&s.processes.open);
             let p = open.as_mut().filter(find).ok_or_else(unknown)?;
