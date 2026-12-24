@@ -254,6 +254,21 @@ App::App(QObject *parent)
     connect(&m_create, &Process::refused, this, [this](const Failure &f, bool pinNeeded) {
         m_busy = false;
         emit keyChanged();
+        if (f.code == QLatin1String("process/unknown")) {
+            // The engine started again meanwhile: the key on the sheet is no
+            // group's.
+            m_sealing = m_finishing = false;
+            dropRecovery();
+            show(Errors::shown(f));
+            emit recoveryDone();
+            return;
+        }
+        if (m_finishing) {
+            // No group yet: the sheet stays, to answer again.
+            m_finishing = false;
+            show(Errors::shown(f));
+            return;
+        }
         if (m_sealing) {
             m_sealing = false;
             show(Errors::shown(cardFailure(f)));
@@ -555,7 +570,7 @@ void App::runAdmin(const QString &action, const QString &device, std::function<v
             done(t.response);
         m_node.pollDevices();
         emit managed(action, device, true);
-    }, true);
+    }, m_node.changeKey());
 }
 
 void App::changePreview(const QVariantMap &recovery, const QStringList &leaveOut)
@@ -697,7 +712,7 @@ void App::changeRoot(const QVariantMap &recovery, const QStringList &leaveOut, b
     Q_UNUSED(overWaiting);
     if (m_node.isRoot() || !m_change.active() || m_busy)
         return;
-    // The admin key in the TEE, behind its PIN, becomes the root key.
+    // The new key in the TEE that keeps the owner's keys is behind the PIN.
     if (askPin([this, recovery, leaveOut, overWaiting]() { changeRoot(recovery, leaveOut, overWaiting); },
                [this]() { emit rootChangedHere(false); }))
         return;
@@ -707,7 +722,7 @@ void App::changeRoot(const QVariantMap &recovery, const QStringList &leaveOut, b
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
     r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_confirm_tag;
     r.op.process_answer.answer.confirm = true;
-    m_change.answer(r, true);
+    m_change.answer(r, EngineThread::Key::NewOwner);
 }
 
 void App::cancelChangeRoot()
@@ -869,22 +884,41 @@ QString App::saveSheet()
     return path;
 }
 
-void App::forgetRecovery()
+void App::finishGroup(bool kept)
 {
-    // The sheet is shown once; nothing of the key stays in the app.
+    if (m_busy)
+        return;
+    if (!m_create.active()) {
+        // On a YubiKey already: the group runs.
+        dropRecovery();
+        emit recoveryDone();
+        return;
+    }
+    m_busy = true;
+    m_finishing = true;
+    emit keyChanged();
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
+    if (kept) {
+        r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_saved_tag;
+        r.op.process_answer.answer.saved = true;
+    } else {
+        r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_skip_tag;
+        r.op.process_answer.answer.skip = true;
+    }
+    m_create.answer(r);
+}
+
+void App::dropRecovery()
+{
     m_recoveryText.fill(QLatin1Char('0'));
     m_recoveryText.clear();
     for (QString &row : m_recoveryModules)
         row.fill(QLatin1Char('0'));
     m_recoveryModules.clear();
     emit recoveryChanged();
-    // The person kept the sheet, or chose to have no copy: the making ends.
-    if (m_create.active() && !m_sealing) {
-        cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
-        r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_saved_tag;
-        r.op.process_answer.answer.saved = true;
-        m_create.answer(r);
-    }
+    // An answer under way makes the group.
+    if (!m_finishing && !m_sealing)
+        m_create.close();
 }
 
 void App::makeGroup()
@@ -899,19 +933,20 @@ void App::makeGroup()
         return;
     m_busy = true;
     emit keyChanged();
-    // The admin key in the TEE stands as the group's root key, which the
-    // engine signs the first records with.
     Api::Arena a;
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_open_tag);
     r.op.process_open.which_kind = cbb_api_v1_ProcessOpen_create_group_tag;
     r.op.process_open.kind.create_group.name = a.str(phoneName());
-    m_create.open(m_node.engine(), r, true);
+    m_create.open(m_node.engine(), r, EngineThread::Key::NewOwner);
 }
 
 void App::onCreated(const cbb_api_v1_ProcessState &st)
 {
     switch (st.which_state) {
     case cbb_api_v1_ProcessState_show_recovery_tag: {
+        // The same sheet again, after an answer that failed.
+        if (!m_recoveryModules.isEmpty())
+            return;
         m_busy = false;
         emit keyChanged();
         // The recovery sheet, shown once and then forgotten (RecoveryPage).
@@ -923,25 +958,29 @@ void App::onCreated(const cbb_api_v1_ProcessState &st)
         m_recoveryModules.clear();
         for (pb_size_t i = 0; i < sheet.modules_count; ++i)
             m_recoveryModules << Api::text(sheet.modules[i]);
-        // The group runs from now on.
+        show(QString());
+        emit recoveryChanged();
+        emit recoveryReady();
+        return;
+    }
+    case cbb_api_v1_ProcessState_done_tag: {
+        const bool sealed = m_sealing;
+        m_busy = m_sealing = m_finishing = false;
+        emit keyChanged();
         m_node.joined();
         Errors::log(QStringLiteral("group: made %1 as its root").arg(m_node.group().left(16)));
         show(QString());
         emit groupChanged();
-        emit recoveryChanged();
-        emit groupMade();
-        return;
-    }
-    case cbb_api_v1_ProcessState_done_tag:
-        if (m_sealing) {
-            m_sealing = false;
-            m_busy = false;
-            emit keyChanged();
+        if (sealed) {
+            // The sheet stays until the page goes: it can be kept too.
             Errors::log(QStringLiteral("yubikey: sealed the recovery key"));
-            show(QString());
             emit cardSealed(true);
+        } else {
+            dropRecovery();
+            emit recoveryDone();
         }
         return;
+    }
     case cbb_api_v1_ProcessState_failed_tag:
         if (st.state.failed.retry)
             return;
@@ -953,6 +992,7 @@ void App::onCreated(const cbb_api_v1_ProcessState &st)
             emit cardSealed(false);
             return;
         }
+        m_finishing = false;
         show(Errors::shown(failureOf(st)));
         return;
     default:
@@ -974,7 +1014,7 @@ void App::openWindow()
                        QStringLiteral("member: not running")});
         return;
     }
-    m_window.open(m_node.engine());
+    m_window.open(m_node.engine(), m_node.changeKey());
 }
 
 void App::joinByWindow(const QString &text)
@@ -1074,7 +1114,7 @@ void App::forgetGroup()
             show(Errors::shown(failure));
             return;
         }
-        Errors::log(QStringLiteral("key: deleted the member and admin keys"));
+        Errors::log(QStringLiteral("key: deleted the phone's keys"));
         QSettings().remove(memberKey);
         setUpKey();
     });

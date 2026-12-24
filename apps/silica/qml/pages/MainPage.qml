@@ -137,10 +137,10 @@ Page {
         color: Theme.rgba(Theme.primaryColor, 0.2)
     }
 
-    // A group just made: its recovery sheet, shown once (RecoveryPage).
+    // A group being made: its recovery sheet, shown once (RecoveryPage).
     Connections {
         target: app
-        onGroupMade: {
+        onRecoveryReady: {
             pageStack.completeAnimation()
             pageStack.push(Qt.resolvedUrl("RecoveryPage.qml"))
         }

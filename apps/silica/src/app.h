@@ -149,9 +149,10 @@ public:
     Q_INVOKABLE void startInvite(int seconds = 3600);
     // Joins by a remote invitation's text, which the user accepted.
     Q_INVOKABLE void startJoinByInvite(const QString &text);
-    // Makes a group of 0.6 of the phone's own, its root key the admin key
-    // in the TEE (docs/protocol.md, section 3), shows its recovery sheet
-    // (recoveryText, recoveryModules) and starts the member as its root.
+    // Begins to make a group of the phone's own (docs/bus-owner.md, "On a
+    // phone") with a new key in the TEE, behind the PIN: recoveryReady once
+    // its recovery sheet is here (recoveryText, recoveryModules), after
+    // which finishGroup or sealCard makes it.
     Q_INVOKABLE void makeGroup();
     // As an admin of a group of 0.6: opens the member's pairing window with
     // the admin key, found off the GUI thread behind the admin PIN.
@@ -191,8 +192,8 @@ public:
     // recovery key, the sheet's {qr} or {text} (docs/apps.md, "Changing the
     // main device"), as the engine's change_root process: changePreview
     // asks who stays with leaveOut unticked, signing nothing
-    // (changePreviewed); changeRoot, after the admin PIN, makes the admin
-    // key in the TEE the root key and signs the change (rootChangedHere);
+    // (changePreviewed); changeRoot, after the admin PIN, signs the change,
+    // and a new key in the TEE keeps the owner's keys (rootChangedHere);
     // cancelChangeRoot ends a change the person left. The recovery is the
     // sheet, or a YubiKey on USB-C (openCard).
     Q_INVOKABLE void changePreview(const QVariantMap &recovery, const QStringList &leaveOut);
@@ -202,9 +203,9 @@ public:
     // system's pcscd (the engine's card transport pcsc; docs/apps.md):
     // openCard opens it after the PIN and a touch for a change of the main
     // device, with leaveOut unticked (cardOpened, then changePreviewed);
-    // sealCard seals the sheet just made onto it, in its first empty
+    // sealCard seals the recovery key of the group being made onto it, in its first empty
     // retired slot, with its management key as the card keeps it
-    // (cardSealed), which ends the group's making.
+    // (cardSealed), with which the group is made.
     Q_INVOKABLE void openCard(const QString &pin, const QStringList &leaveOut);
     Q_INVOKABLE void sealCard(const QString &pin);
     // Saves the sheet just made as a PDF in Documents and returns its path,
@@ -212,13 +213,19 @@ public:
     Q_INVOKABLE QString saveSheet();
     // The root's own record, built and signed in the core with the root
     // key, off the GUI thread: which keys may be admins (proven, hardware or
-    // files). forgetRecovery drops the sheet the new group showed
-    // (recoveryText, recoveryModules).
+    // files).
     Q_INVOKABLE void setGroupKeyLevel(const QString &level);
     // How long a copy (ttlMs) or a secret (secretTtlMs) lives for the whole
     // group (D-129), in milliseconds; 0 leaves it as it is.
     Q_INVOKABLE void setGroupTtl(double ttlMs, double secretTtlMs);
-    Q_INVOKABLE void forgetRecovery();
+    // The person kept the recovery key of the group being made, or with kept
+    // false goes on without a copy, which the group then reminds of: the
+    // group is made, and recoveryDone lets the page go. After an error the
+    // sheet stays, since there is no group yet, and the answer can be given
+    // again.
+    Q_INVOKABLE void finishGroup(bool kept);
+    // Forgets the sheet. A group still being made is none.
+    Q_INVOKABLE void dropRecovery();
     QString recoveryText() const { return m_recoveryText; }
     QStringList recoveryModules() const { return m_recoveryModules; }
     // Leaves the group on this phone: the engine deletes its files of the
@@ -265,8 +272,10 @@ signals:
     void pinAccepted();
     void pinChanged(bool ok, bool locked, int triesLeft);
     void recoveryChanged();
-    // makeGroup made the group; its recovery sheet waits to be shown.
-    void groupMade();
+    // makeGroup has the sheet of the group being made, and the page that
+    // shows it (RecoveryPage) can go.
+    void recoveryReady();
+    void recoveryDone();
     void leaveRemovesChanged();
 
 private:
@@ -338,6 +347,8 @@ private:
     // way seals the sheet on a YubiKey.
     Process m_create;
     bool m_sealing = false;
+    // Whether the answer under way makes the group.
+    bool m_finishing = false;
     // The change of the main device: its process, the recovery key it reads
     // ({qr}, {text} or {card: pin}), the devices to leave out, whether they
     // were sent, and the last preview.

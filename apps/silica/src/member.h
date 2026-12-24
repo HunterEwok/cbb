@@ -93,6 +93,8 @@ public:
     QString group() const { return m_group; }
     bool admin() const { return m_role == QLatin1String("admin") || isRoot(); }
     bool isRoot() const { return m_role == QLatin1String("root"); }
+    // The key that a change of the group by this phone takes.
+    EngineThread::Key changeKey() const { return isRoot() ? EngineThread::Key::Owner : EngineThread::Key::Admin; }
     // The names of the devices connected now.
     QStringList peers() const { return m_peers; }
     QVariantList devices() const { return m_devices; }

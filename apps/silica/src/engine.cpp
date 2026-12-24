@@ -113,6 +113,14 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "A newer version of CBB saved this group. Update CBB on this device.");
     if (code == QLatin1String("records/key_lost"))
         return QCoreApplication::translate("Errors", "This device's security chip does not have the key to its group.");
+    if (code == QLatin1String("records/key"))
+        return QCoreApplication::translate("Errors", "This phone's security chip did not answer. Try again.");
+    if (code == QLatin1String("owner/declined"))
+        return QCoreApplication::translate("Errors", "You did not confirm it, so nothing changed.");
+    if (code == QLatin1String("group/keys"))
+        return QCoreApplication::translate("Errors", "This device keeps its keys in a file, so it cannot make a group.");
+    if (code == QLatin1String("process/unknown"))
+        return QCoreApplication::translate("Errors", "This was not finished. Start it again.");
     if (code == QLatin1String("group/already"))
         return QCoreApplication::translate("Errors", "This device is already in a group.");
     if (code == QLatin1String("group/none"))
@@ -277,6 +285,9 @@ Engine *Engine::open(const Config &cfg, Failure *failure, QObject *parent)
     std::memset(&host, 0, sizeof host);
     host.ctx = e->m_host;
     host.sign = &Engine::sign;
+    // Keys in a file own no group.
+    if (!cfg.keysInFile)
+        host.owner = &Engine::owner;
     host.event = &Engine::onEvent;
     host.log = &Engine::onLog;
     host.transmit = &Engine::transmit;
@@ -430,6 +441,30 @@ int32_t Engine::sign(void *ctx, const uint8_t *key, size_t keyLen, const uint8_t
     return 0;
 }
 
+int32_t Engine::owner(void *ctx, int32_t open, const uint8_t *bytes, size_t len, uint8_t *out, size_t *outLen)
+{
+    auto *h = static_cast<Host *>(ctx);
+    Failure failure;
+    bool pinNeeded = false;
+    QByteArray in(reinterpret_cast<const char *>(bytes), int(len)), done;
+    const KeyStore::Owner did = KeyStore::owner(open != 0, in, &done, &failure, &pinNeeded);
+    if (pinNeeded) {
+        if (Engine *e = h->engine.load())
+            e->m_pinNeeded.store(true);
+    }
+    int32_t code = did == KeyStore::Owner::Lost ? 2 : 3;
+    if (did == KeyStore::Owner::Done && done.size() <= 512) {
+        std::memcpy(out, done.constData(), size_t(done.size()));
+        *outLen = size_t(done.size());
+        code = 0;
+    } else {
+        Errors::log(QStringLiteral("key: the owner's key: %1 %2").arg(failure.message, failure.details));
+    }
+    in.fill('\0');
+    done.fill('\0');
+    return code;
+}
+
 void Engine::onEvent(void *ctx, const uint8_t *bytes, size_t len)
 {
     auto *h = static_cast<Host *>(ctx);
@@ -464,17 +499,17 @@ EngineRef share(Engine *engine)
     return EngineRef(engine, &deleteLater);
 }
 
-EngineThread::EngineThread(const EngineRef &engine, cbb_api_v1_Request &request, bool admin)
-    : response(cbb_api_v1_Response_fields), m_engine(engine), m_admin(admin)
+EngineThread::EngineThread(const EngineRef &engine, cbb_api_v1_Request &request, Key key)
+    : response(cbb_api_v1_Response_fields), m_engine(engine), m_key(key)
 {
     if (m_engine)
         m_request = m_engine->encode(request);
 }
 
 void EngineThread::launch(const EngineRef &engine, cbb_api_v1_Request &request, QObject *context,
-                         std::function<void(EngineThread &)> done, bool admin)
+                         std::function<void(EngineThread &)> done, Key key)
 {
-    auto *t = new EngineThread(engine, request, admin);
+    auto *t = new EngineThread(engine, request, key);
     QObject::connect(t, &QThread::finished, context, [t, done]() {
         if (done)
             done(*t);
@@ -492,7 +527,7 @@ void EngineThread::run()
                    QStringLiteral("engine: not running")};
         return;
     }
-    if (m_admin) {
+    if (m_key == Key::Admin) {
         const KeyStore::Key key = KeyStore::ensure(KeyStore::Which::Admin);
         if (key.state != KeyStore::State::Ready) {
             pinNeeded = key.pinNeeded;
@@ -501,10 +536,13 @@ void EngineThread::run()
         }
         if (m_engine->groupKey() != key.publicKey && !m_engine->setGroupKey(key.publicKey, &failure))
             return;
-        m_engine->resetPinNeeded();
     }
+    if (m_key == Key::NewOwner && !KeyStore::makeOwner(&failure, &pinNeeded))
+        return;
+    if (m_key != Key::None)
+        m_engine->resetPinNeeded();
     m_engine->send(m_request, response, &failure);
-    if (m_admin)
+    if (m_key != Key::None)
         pinNeeded = !failure.isNull() && m_engine->pinNeeded();
 }
 
@@ -515,7 +553,7 @@ Process::~Process()
     close();
 }
 
-void Process::open(const EngineRef &engine, cbb_api_v1_Request &request, bool admin)
+void Process::open(const EngineRef &engine, cbb_api_v1_Request &request, EngineThread::Key key)
 {
     close();
     m_engine = engine;
@@ -563,10 +601,10 @@ void Process::open(const EngineRef &engine, cbb_api_v1_Request &request, bool ad
         Failure f;
         if (m_engine->call(next, r, &f) && r->which_result == cbb_api_v1_Response_process_state_tag)
             take(r->result.process_state);
-    }, admin);
+    }, key);
 }
 
-void Process::answer(cbb_api_v1_Request &request, bool admin)
+void Process::answer(cbb_api_v1_Request &request, EngineThread::Key key)
 {
     if (m_id.isEmpty() || !m_engine)
         return;
@@ -576,7 +614,7 @@ void Process::answer(cbb_api_v1_Request &request, bool admin)
     EngineThread::launch(m_engine, request, this, [this, generation](EngineThread &t) {
         if (generation == m_generation && !t.failure.isNull())
             emit refused(t.failure, t.pinNeeded);
-    }, admin);
+    }, key);
 }
 
 void Process::close()

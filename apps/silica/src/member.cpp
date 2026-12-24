@@ -300,7 +300,7 @@ void Member::handGroupKey()
     if (!m_engine)
         return;
     const bool member = m_role == QLatin1String("member");
-    if (!admin() && !member) {
+    if (!member && m_role != QLatin1String("admin")) {
         if (!m_engine->groupKey().isEmpty()) {
             Failure failure;
             m_engine->setGroupKey(QByteArray(), &failure);

@@ -72,6 +72,7 @@ HEADERS += \
     src/membership.h \
     src/pairing06.h \
     src/platform/keystore.h \
+    src/ownerseal.h \
     src/pinrule.h \
     src/platform/osinfo.h \
     src/platform/shell.h \

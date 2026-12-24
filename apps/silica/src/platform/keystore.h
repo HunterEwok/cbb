@@ -51,6 +51,26 @@ Key ensure(Which which = Which::Member);
 // only while its PIN's login lasts, and pinNeeded is set when it was not.
 QByteArray sign(const QByteArray &digest, Failure *failure, Which which = Which::Member, bool *pinNeeded = nullptr);
 
+// The key of the group owner (docs/bus-owner.md, "On a phone"), to which
+// the phone that makes a group seals the keys of its owner: a secret key in
+// the admin key's token, behind the same PIN. The file store has none, so a
+// phone without a TEE makes no group.
+//
+// Makes a new one, which replaces the one before: only for a phone that
+// owns no group yet. False with failure set, and pinNeeded while the PIN's
+// login does not last. Blocks.
+bool makeOwner(Failure *failure, bool *pinNeeded);
+
+enum class Owner {
+    Done,
+    Lost,   // the token has no such key any more
+    Failed, // now; pinNeeded says whether for want of the PIN
+};
+
+// Seals in, 32 bytes, with the owner's key, or with open opens what it
+// sealed. Blocks.
+Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, bool *pinNeeded);
+
 // The admin key's PIN. Aurora 5.1.5 lets no regular app ask the system to
 // confirm the user (docs/parity.md), so the admin and root key sits in a
 // second OP-TEE token of the app, whose user PIN the user chooses and the
@@ -94,10 +114,10 @@ PinResult changeAdminPin(const QByteArray &old, const QByteArray &pin, PinStatus
 bool adminPinHeld();
 void dropAdminPin();
 
-// Deletes both keys, the member key and the admin key, when the phone
+// Deletes the member key, the admin key and the owner's, when the phone
 // leaves its group (D-83): the next ensure makes a new member key, so the
-// phone joins again as a new device. An admin key whose PIN's login ended
-// stays in its token, unusable without the PIN, and the next admin key
+// phone joins again as a new device. An admin or owner's key whose PIN's
+// login ended stays in its token, unusable without the PIN, and the next one
 // replaces it. Its old key stays in the group's
 // records until an admin removes it, and removing it then revokes only that
 // key. Missing keys are no failure. Blocks; call it off the GUI thread.

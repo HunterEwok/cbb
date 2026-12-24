@@ -12,15 +12,18 @@
 #include "../../src/events.h"
 #include "../../src/imagefit.h"
 #include "../../src/membership.h"
+#include "../../src/ownerseal.h"
 #include "../../src/platform/keystore.h"
 
 #include <cbb_core.h>
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
 #include <QImage>
+#include <QMessageAuthenticationCode>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -273,6 +276,55 @@ private slots:
         QVERIFY(KeyStore::sign(digest, &failure).isEmpty());
     }
 
+    // The owner's key: what one key sealed, only it opens, whole and
+    // unchanged; twice the same is not the same bytes. A file has none.
+    void ownerKeySeals()
+    {
+        const auto mac = [](const QByteArray &secret) {
+            return [secret](const QByteArray &data) {
+                return QMessageAuthenticationCode::hash(data, secret, QCryptographicHash::Sha256);
+            };
+        };
+        const auto chip = mac(QByteArray(32, 5)), other = mac(QByteArray(32, 6));
+        const auto dead = [](const QByteArray &) { return QByteArray(); };
+        const QByteArray key = QByteArray::fromHex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1eff");
+        const QByteArray sealed = OwnerSeal::seal(chip, QByteArray(32, 1), key);
+        QCOMPARE(sealed.size(), 96);
+        QVERIFY(!sealed.contains(key.left(8)));
+        QVERIFY(sealed.mid(32) != OwnerSeal::seal(chip, QByteArray(32, 2), key).mid(32));
+        QByteArray out;
+        QVERIFY(OwnerSeal::open(chip, sealed, &out) == OwnerSeal::Opened::Yes);
+        QCOMPARE(out, key);
+
+        QVERIFY(OwnerSeal::open(other, sealed, &out) == OwnerSeal::Opened::No);
+        QVERIFY(out.isEmpty());
+        for (int i = 0; i < sealed.size(); ++i) {
+            QByteArray changed = sealed;
+            changed[i] = char(changed.at(i) ^ 1);
+            QVERIFY(OwnerSeal::open(chip, changed, &out) == OwnerSeal::Opened::No);
+        }
+        QVERIFY(OwnerSeal::open(chip, sealed.left(95), &out) == OwnerSeal::Opened::No);
+        QVERIFY(OwnerSeal::open(chip, QByteArray(), &out) == OwnerSeal::Opened::No);
+        QVERIFY(OwnerSeal::open(dead, sealed, &out) == OwnerSeal::Opened::Failed);
+        // The chip stops between the two calls.
+        int calls = 0;
+        const auto dying = [&](const QByteArray &data) { return calls++ == 0 ? chip(data) : QByteArray(); };
+        QVERIFY(OwnerSeal::open(dying, sealed, &out) == OwnerSeal::Opened::Failed);
+        QVERIFY(out.isEmpty());
+        calls = 0;
+        QVERIFY(OwnerSeal::seal(dying, QByteArray(32, 1), key).isEmpty());
+        QVERIFY(OwnerSeal::seal(dead, QByteArray(32, 1), key).isEmpty());
+        QVERIFY(OwnerSeal::seal(chip, QByteArray(), key).isEmpty()); // no random bytes
+        QVERIFY(OwnerSeal::seal(chip, QByteArray(32, 1), key.left(31)).isEmpty());
+
+        Failure failure;
+        bool pinNeeded = false;
+        QVERIFY(!KeyStore::makeOwner(&failure, &pinNeeded));
+        QCOMPARE(failure.message, QStringLiteral("This device keeps its keys in a file, so it cannot make a group."));
+        QVERIFY(KeyStore::owner(false, key, &out, &failure, &pinNeeded) == KeyStore::Owner::Lost);
+        QVERIFY(out.isEmpty() && !pinNeeded);
+    }
+
     // The schema's messages as the app builds and reads them: strings and
     // bytes from the arena, a round trip, and the engine's error.
     void apiMessages()
@@ -320,6 +372,10 @@ private slots:
             {QStringLiteral("clip/too_long"), QStringLiteral("This text is too long.")},
             {QStringLiteral("records/newer"), QStringLiteral("A newer version of CBB saved this group. Update CBB on this device.")},
             {QStringLiteral("records/key_lost"), QStringLiteral("This device's security chip does not have the key to its group.")},
+            {QStringLiteral("records/key"), QStringLiteral("This phone's security chip did not answer. Try again.")},
+            {QStringLiteral("owner/declined"), QStringLiteral("You did not confirm it, so nothing changed.")},
+            {QStringLiteral("group/keys"), QStringLiteral("This device keeps its keys in a file, so it cannot make a group.")},
+            {QStringLiteral("process/unknown"), QStringLiteral("This was not finished. Start it again.")},
             {QStringLiteral("group/already"), QStringLiteral("This device is already in a group.")},
             {QStringLiteral("group/none"), QStringLiteral("This device is in no group.")},
             {QStringLiteral("away/consent"), QStringLiteral("Allow sync over the internet first.")},
@@ -520,10 +576,27 @@ private slots:
         EngineThread::launch(e, hello, &context, [&](EngineThread &t) {
             ran = t.failure.isNull() && !t.pinNeeded;
             loop.quit();
-        }, true);
+        }, EngineThread::Key::Admin);
         loop.exec();
         QVERIFY(ran);
         QCOMPARE(e->groupKey(), KeyStore::ensure(KeyStore::Which::Admin).publicKey);
+
+        // The owner's own changes ask for no admin key; a new owner's key
+        // that cannot be made stops the request.
+        ran = false;
+        EngineThread::launch(e, hello, &context, [&](EngineThread &t) {
+            ran = t.failure.isNull() && !t.pinNeeded;
+            loop.quit();
+        }, EngineThread::Key::Owner);
+        loop.exec();
+        QVERIFY(ran);
+        ran = false;
+        EngineThread::launch(e, hello, &context, [&](EngineThread &t) {
+            ran = t.failure.details == QStringLiteral("key: no owner's key in a file") && t.response->which_result == 0;
+            loop.quit();
+        }, EngineThread::Key::NewOwner);
+        loop.exec();
+        QVERIFY(ran);
 
         ran = false;
         EngineThread::launch(EngineRef(), hello, &context, [&](EngineThread &t) {
@@ -588,6 +661,32 @@ private slots:
         QCOMPARE(refused.size(), 1);
     }
 
+    // An engine whose keys are in files has no key for a group's owner, so it
+    // begins no group.
+    void keysInAFileMakeNoGroup()
+    {
+        QTemporaryDir dir;
+        Engine::Config c;
+        c.dir = dir.path();
+        c.name = QStringLiteral("Phone");
+        c.os = QStringLiteral("sailfish");
+        c.deviceKey = KeyStore::ensure().publicKey;
+        c.keysInFile = true;
+        Failure failure;
+        const EngineRef e = share(Engine::open(c, &failure));
+        QVERIFY2(e, qPrintable(failure.details));
+        Process p;
+        QSignalSpy refused(&p, &Process::refused);
+        connect(&p, &Process::refused, this, [&](const Failure &f) { failure = f; });
+        cbb_api_v1_Request open = Api::request(cbb_api_v1_Request_process_open_tag);
+        open.op.process_open.which_kind = cbb_api_v1_ProcessOpen_create_group_tag;
+        p.open(e, open);
+        QVERIFY(next(refused));
+        QCOMPARE(failure.message,
+                 QStringLiteral("This device keeps its keys in a file, so it cannot make a group."));
+        QVERIFY(!p.active());
+    }
+
     // A joiner's process steps itself; its states come as the engine's
     // events. Closing one still opening closes it on the engine too.
     void processEvents()
@@ -650,6 +749,11 @@ private slots:
         QCOMPARE(sign(QByteArray(65, 9), &len), 2);
         QVERIFY(KeyStore::forget(&failure));
         QCOMPARE(sign(member.publicKey, &len), 1); // the key is gone
+        uint8_t room[512];
+        len = 0;
+        for (const int32_t open : {0, 1})
+            QCOMPARE(Engine::owner(e->m_host, open, reinterpret_cast<const uint8_t *>("key"), 3, room, &len), 2);
+        QCOMPARE(len, size_t(0));
         QVERIFY(!e->pinNeeded());
 
         Engine::onLog(e->m_host, reinterpret_cast<const uint8_t *>("hello"), 5);

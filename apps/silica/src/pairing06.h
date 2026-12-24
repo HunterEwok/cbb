@@ -41,9 +41,9 @@ public:
     QString joined() const { return m_joined; }
     QString error() const { return m_error; }
 
-    // Opens the window on engine, whose member port listens; the admin key
-    // signs the device that joins.
-    void open(const EngineRef &engine);
+    // Opens the window on engine, whose member port listens; key is
+    // what signs the device that joins.
+    void open(const EngineRef &engine, EngineThread::Key key);
     // Closes it, or forgets how the last one ended.
     Q_INVOKABLE void close();
     void fail(const Failure &f);

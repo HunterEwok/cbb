@@ -3,6 +3,7 @@
 
 #include "keystore.h"
 
+#include "../ownerseal.h"
 #include "../pinrule.h"
 
 #include "pkcs11.h"
@@ -33,6 +34,9 @@ QByteArray labelOf(Which which)
 {
     return which == Which::Admin ? QByteArrayLiteral("cbb-admin") : QByteArrayLiteral("cbb-member");
 }
+
+// The label of the secret key that seals the keys of a group's owner.
+const char ownerLabel[] = "cbb-owner";
 
 // The admin key's token: the slot Aurora's TA names "APP", the app's own
 // as the QCA token "USERAPP" is (measured on the R570E, 2026-11-09: another
@@ -93,13 +97,19 @@ void *libHandle = nullptr;
 CK_FUNCTION_LIST *libList = nullptr;
 int libUsers = 0;
 
-QByteArray randomPin()
+// n random bytes, or none.
+QByteArray randomBytes(int n)
 {
     QFile f(QStringLiteral("/dev/urandom"));
     if (!f.open(QIODevice::ReadOnly))
         return QByteArray();
-    const QByteArray raw = f.read(24);
-    return raw.size() == 24 ? raw.toBase64() : QByteArray();
+    const QByteArray raw = f.read(n);
+    return raw.size() == n ? raw : QByteArray();
+}
+
+QByteArray randomPin()
+{
+    return randomBytes(24).toBase64();
 }
 
 const unsigned char *bytes(const QByteArray &b) { return reinterpret_cast<const unsigned char *>(b.constData()); }
@@ -706,6 +716,12 @@ QByteArray signAdmin(const QByteArray &digest, Failure *failure, bool *pinNeeded
     return out;
 }
 
+// Whether the secret key at h never leaves the token.
+bool staysInToken(Token &token, CK_OBJECT_HANDLE h)
+{
+    return token.flag(h, CKA_TOKEN) && token.flag(h, CKA_NEVER_EXTRACTABLE) && token.flag(h, CKA_ALWAYS_SENSITIVE);
+}
+
 } // namespace
 
 QString store()
@@ -778,6 +794,72 @@ QByteArray sign(const QByteArray &digest, Failure *failure, Which which, bool *p
         return QByteArray();
     }
     return derSignature(raw);
+}
+
+bool makeOwner(Failure *failure, bool *pinNeeded)
+{
+    bool made = false;
+    const bool logged = withLogin([&](Token &in) {
+        const QVector<CK_OBJECT_HANDLE> old = in.find(CKO_SECRET_KEY, ownerLabel);
+        CK_OBJECT_HANDLE h = 0;
+        const CK_RV rv = in.generateSecret(&h, ownerLabel);
+        if (rv != CKR_OK) {
+            *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not make a key."), QStringLiteral("tee: C_GenerateKey owner: %1").arg(hex(rv))};
+            return;
+        }
+        if (!staysInToken(in, h)) {
+            in.destroy(h);
+            *failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
+                        QStringLiteral("tee: the owner's key is not a token key that is never extractable and always sensitive")};
+            return;
+        }
+        for (const CK_OBJECT_HANDLE before : old) {
+            const CK_RV gone = in.destroy(before);
+            if (gone != CKR_OK) {
+                in.destroy(h);
+                *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."), QStringLiteral("tee: C_DestroyObject owner: %1").arg(hex(gone))};
+                return;
+            }
+        }
+        made = true;
+    });
+    if (!logged) {
+        *pinNeeded = true;
+        *failure = pinMissing();
+    }
+    return made;
+}
+
+Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, bool *pinNeeded)
+{
+    Owner did = Owner::Failed;
+    out->clear();
+    const bool logged = withLogin([&](Token &token) {
+        const QVector<CK_OBJECT_HANDLE> keys = token.find(CKO_SECRET_KEY, ownerLabel);
+        if (keys.size() != 1) {
+            *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."), QStringLiteral("tee: %1 owner's keys").arg(keys.size())};
+            did = keys.isEmpty() ? Owner::Lost : Owner::Failed;
+            return;
+        }
+        CK_RV rv = CKR_OK;
+        const auto mac = [&](const QByteArray &data) { return token.hmac(keys.first(), data, &rv); };
+        if (!open) {
+            *out = OwnerSeal::seal(mac, randomBytes(OwnerSeal::part), in);
+            did = out->isEmpty() ? Owner::Failed : Owner::Done;
+        } else {
+            const OwnerSeal::Opened opened = OwnerSeal::open(mac, in, out);
+            // Sealed by a key that another one replaced.
+            did = opened == OwnerSeal::Opened::Yes ? Owner::Done : opened == OwnerSeal::Opened::No ? Owner::Lost : Owner::Failed;
+        }
+        if (did != Owner::Done)
+            *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not answer."),
+                        QStringLiteral("tee: the owner's key did not %1: %2").arg(open ? QStringLiteral("open") : QStringLiteral("seal"), hex(rv))};
+    });
+    if (!logged) {
+        *pinNeeded = true;
+        *failure = pinMissing();
+    }
+    return did;
 }
 
 PinStatus adminPin()
@@ -967,7 +1049,7 @@ QByteArray folderKey(Failure *failure)
                     QStringLiteral("tee: %1 secret keys labelled %2").arg(keys.size()).arg(QLatin1String(label))};
         return QByteArray();
     }
-    if (!token.flag(keys.first(), CKA_TOKEN) || !token.flag(keys.first(), CKA_NEVER_EXTRACTABLE) || !token.flag(keys.first(), CKA_ALWAYS_SENSITIVE)) {
+    if (!staysInToken(token, keys.first())) {
         *failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
                     QStringLiteral("tee: the folder's key is not a token key that is never extractable and always sensitive")};
         return QByteArray();
@@ -1000,8 +1082,8 @@ bool forget(Failure *failure)
             }
         }
     }
-    // The admin key goes while its login lasts; otherwise the next admin
-    // key replaces it, and until then it signs nothing without the PIN.
+    // The admin key and the owner's go while the login lasts; otherwise the
+    // next ones replace them, and until then they do nothing without the PIN.
     QSettings().setValue(staleKey, true);
     withLogin([](Token &in) {
         bool all = true;
@@ -1010,6 +1092,8 @@ bool forget(Failure *failure)
                 all = in.destroy(h) == CKR_OK && all;
         if (all)
             QSettings().remove(staleKey);
+        for (const CK_OBJECT_HANDLE h : in.find(CKO_SECRET_KEY, ownerLabel))
+            in.destroy(h);
     });
     return true;
 }

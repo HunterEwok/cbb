@@ -45,7 +45,7 @@ void Invite::open(int seconds)
     r.op.process_open.kind.invite.expires_s = uint32_t(qMax(0, seconds));
     // The invitation's kind of device stays the default, a computer.
     setState(QStringLiteral("opening"));
-    m_process.open(m_member->engine(), r, true);
+    m_process.open(m_member->engine(), r, m_member->changeKey());
 }
 
 void Invite::onState(const cbb_api_v1_ProcessState &st)
@@ -101,8 +101,8 @@ void Invite::answer(bool yes)
     // The version of the question asked, so that a late answer never
     // answers the next device's.
     r.op.process_answer.version = m_askedVersion;
-    // Yes signs the device's record with the admin key.
-    m_process.answer(r, yes);
+    // Yes signs the device's record.
+    m_process.answer(r, yes ? m_member->changeKey() : EngineThread::Key::None);
 }
 
 void Invite::cancel()

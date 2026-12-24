@@ -57,7 +57,7 @@ PairWindow::~PairWindow()
     free();
 }
 
-void PairWindow::open(const EngineRef &engine)
+void PairWindow::open(const EngineRef &engine, EngineThread::Key key)
 {
     free();
     m_error.clear();
@@ -75,7 +75,7 @@ void PairWindow::open(const EngineRef &engine)
     for (int i = 0; i < addrs.size(); ++i)
         d.addrs[i] = a.str(addrs.at(i));
     setState(QStringLiteral("preparing"));
-    m_process.open(engine, r, true);
+    m_process.open(engine, r, key);
 }
 
 void PairWindow::onState(const cbb_api_v1_ProcessState &st)

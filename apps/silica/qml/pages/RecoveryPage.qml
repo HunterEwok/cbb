@@ -4,11 +4,12 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
-// The group's recovery key, on the root phone (docs/protocol.md, section 9): made with the group and fixed in its ID. Right
-// after the group is made the page offers to save it on a sheet (shown here,
-// saved as a PDF in Documents), on a YubiKey plugged into the USB-C port
-// (app.sealCard, through the system's pcscd), or both; leaving without
-// either asks first. Then the app forgets the sheet. Later the page only
+// The recovery key of the group this phone is making (docs/bus-owner.md, "On
+// a phone"): the page offers to save it on a sheet (shown here, saved as a
+// PDF in Documents), on a YubiKey plugged into the USB-C port (app.sealCard,
+// through the system's pcscd), or both; leaving without either asks first.
+// The group is made as the page is left or the YubiKey is written, and the
+// page stays until it is; then the app forgets the sheet. Later the page only
 // says that the key was made with the group (D-126).
 Page {
     id: page
@@ -27,20 +28,19 @@ Page {
     Connections {
         target: app
         onCardSealed: if (ok) page.sealed = true
+        onRecoveryDone: {
+            pageStack.completeAnimation()
+            pageStack.pop(pageStack.previousPage(page))
+        }
     }
 
-    // Leaving the page forgets the sheet.
-    Component.onDestruction: app.forgetRecovery()
-
-    function leave() {
-        app.forgetRecovery()
-        pageStack.pop()
-    }
+    // The app ends: a group not made by then is none.
+    Component.onDestruction: app.dropRecovery()
 
     Component {
         id: unsaved
         Dialog {
-            onAccepted: page.leave()
+            onAccepted: app.finishGroup(false)
             Column {
                 width: parent.width
                 spacing: Theme.paddingLarge
@@ -239,7 +239,7 @@ Page {
                 // Once the key is on the YubiKey the work is done: straight out.
                 text: page.step === "yubikey" && page.sealed ? qsTr("Done") : qsTr("Back")
                 enabled: !app.busy
-                onClicked: page.step === "yubikey" && page.sealed ? page.leave() : page.step = "choice"
+                onClicked: page.step === "yubikey" && page.sealed ? app.finishGroup(true) : page.step = "choice"
             }
             // Done: straight out once something is saved; after only looking
             // at the sheet it means it was written down; else it asks.
@@ -250,7 +250,7 @@ Page {
                 enabled: !app.busy
                 onClicked: {
                     if (page.saved || page.sheetSeen)
-                        page.leave()
+                        app.finishGroup(true)
                     else
                         pageStack.push(unsaved)
                 }
