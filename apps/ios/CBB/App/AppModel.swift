@@ -71,7 +71,7 @@ protocol GroupController: AnyObject {
     /// it keeps the password of the phone's root or admin key (D-145).
     var watchActsNear: Bool { get }
     /// Whether the phone's admin key has a password its watch can keep; the
-    /// main device's key has none (LiveGroup.newOwnerKey).
+    /// main device's key has none (LiveGroup.makeOwnerKey).
     var keyHasPassword: Bool { get }
     /// The password of the phone's root or admin key, after Face ID, for
     /// its watch to keep (D-145).

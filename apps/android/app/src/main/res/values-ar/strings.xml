@@ -120,6 +120,7 @@
     <string name="error_device_not_connected">الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.</string>
     <string name="error_file_key">يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكن أن يكون مشرفًا. لكن يمكن أن يكون مركزًا.</string>
     <string name="error_generic">حدث خطأ ما. حاول مرة أخرى.</string>
+    <string name="error_group_keys">يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكنه إنشاء مجموعة.</string>
     <string name="error_group_refused">لا تسمح المجموعة بهذا الآن.</string>
     <string name="error_hub_unreachable">لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</string>
     <string name="error_image_too_large">هذه الصورة أكبر من 100 ميغابايت، لذا تبقى على الحاسوب.</string>

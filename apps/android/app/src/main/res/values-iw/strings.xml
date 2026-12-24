@@ -120,6 +120,7 @@
     <string name="error_device_not_connected">המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר.</string>
     <string name="error_file_key">המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אינו יכול להיות מנהל. הוא עדיין יכול להיות רכזת.</string>
     <string name="error_generic">משהו השתבש. נסו שוב.</string>
+    <string name="error_group_keys">המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אי אפשר ליצור בו קבוצה.</string>
     <string name="error_group_refused">הקבוצה לא מאפשרת זאת כרגע.</string>
     <string name="error_hub_unreachable">הרכזת של הקבוצה לא ענתה. ודאו שההזמנה עדיין בתוקף ושהרכזת פועלת, ונסו שוב.</string>
     <string name="error_image_too_large">התמונה הזו גדולה מ-100 MB, ולכן היא נשארת במחשב.</string>

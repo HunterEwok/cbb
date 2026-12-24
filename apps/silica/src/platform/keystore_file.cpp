@@ -126,16 +126,10 @@ QByteArray sign(const QByteArray &digest, Failure *failure, Which which, bool *)
 
 // A key in a file is no key of a group's owner: whoever copies the file would
 // own the group.
-bool makeOwner(Failure *failure, bool *)
+Owner owner(bool, const QByteArray &, QByteArray *, Failure *failure, bool *)
 {
     *failure = {QCoreApplication::translate("Errors", "This device keeps its keys in a file, so it cannot make a group."),
                 QStringLiteral("key: no owner's key in a file")};
-    return false;
-}
-
-Owner owner(bool, const QByteArray &, QByteArray *, Failure *failure, bool *)
-{
-    *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."), QStringLiteral("key: no owner's key in a file")};
     return Owner::Lost;
 }
 

@@ -122,6 +122,7 @@
     <string name="error_device_not_connected">The device is not connected. Try again when it shows as connected.</string>
     <string name="error_file_key">This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.</string>
     <string name="error_generic">Something went wrong. Try again.</string>
+    <string name="error_group_keys">This device keeps its keys in a file, so it cannot make a group.</string>
     <string name="error_group_refused">The group does not allow this now.</string>
     <string name="error_hub_unreachable">The group\'s hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</string>
     <string name="error_image_too_large">This image is larger than 100 MB, so it stays on the computer.</string>

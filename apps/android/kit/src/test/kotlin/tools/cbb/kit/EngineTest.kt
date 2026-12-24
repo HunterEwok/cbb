@@ -93,14 +93,25 @@ class EngineTest {
         }
     }
 
-    /** A host that keeps the keys of the group owner: it turns their bits over, unless it [fails]. */
+    /**
+     * A host that keeps the keys of the group owner as the app does: it makes
+     * a new key to seal, in place of the one before. The number of the key
+     * goes before the bytes, whose bits it turns over, unless it [fails].
+     */
     private class Keeper : Engine.OwnerHost {
         @Volatile var fails: Exception? = null
+        @Volatile private var made: Byte = 0
+
+        /** What it sealed last; the engine wipes the bytes it got. */
+        @Volatile var sealed = ByteArray(0)
         val lines = java.util.Collections.synchronizedList(ArrayList<String>())
 
         override fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray {
             fails?.let { throw it }
-            return ByteArray(bytes.size) { (bytes[it].toInt() xor 0x5a).toByte() }
+            fun turned(b: ByteArray) = ByteArray(b.size) { (b[it].toInt() xor 0x5a).toByte() }
+            if (!open) return (byteArrayOf(++made) + turned(bytes)).also { sealed = it.copyOf() }
+            if (bytes[0] != made) throw Engine.OwnerKeyLost()
+            return turned(bytes.copyOfRange(1, bytes.size))
         }
 
         override fun sign(key: ByteArray, digest: ByteArray): ByteArray = throw IllegalStateException("no key")
@@ -170,6 +181,10 @@ class EngineTest {
                 e.call(Request(process_answer = ProcessAnswer(process = opened.process, saved = true)))
                 assertTrue(hello(e).in_group)
                 assertEquals(cbb.api.v1.EngineHelloResult.Role.ROOT, hello(e).role)
+                // Another group is refused before the app is asked for a key:
+                // the one of this group still opens.
+                assertEquals("group/already", assertFailsWith<Engine.Failure> { e.call(create) }.code)
+                assertEquals(32, keeper.ownerKey(true, keeper.sealed).size)
             }
         } finally {
             dir.deleteRecursively()

@@ -290,6 +290,10 @@ private slots:
         const QByteArray key = QByteArray::fromHex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1eff");
         const QByteArray sealed = OwnerSeal::seal(chip, QByteArray(32, 1), key);
         QCOMPARE(sealed.size(), 96);
+        // The bytes as Python's hmac makes them of the same formula.
+        QCOMPARE(sealed.toHex(), QByteArray("0101010101010101010101010101010101010101010101010101010101010101"
+                                            "fc351067b15cfaff3e4194d5125c9052fae6ba512e7b8cf388a7d069dfc8eea3"
+                                            "0b4b2ecf573684f28e340ae59194fa60d6009463006cbaf386dd7bc6ab5cbcac"));
         QVERIFY(!sealed.contains(key.left(8)));
         QVERIFY(sealed.mid(32) != OwnerSeal::seal(chip, QByteArray(32, 2), key).mid(32));
         QByteArray out;
@@ -319,9 +323,8 @@ private slots:
 
         Failure failure;
         bool pinNeeded = false;
-        QVERIFY(!KeyStore::makeOwner(&failure, &pinNeeded));
-        QCOMPARE(failure.message, QStringLiteral("This device keeps its keys in a file, so it cannot make a group."));
         QVERIFY(KeyStore::owner(false, key, &out, &failure, &pinNeeded) == KeyStore::Owner::Lost);
+        QCOMPARE(failure.message, QStringLiteral("This device keeps its keys in a file, so it cannot make a group."));
         QVERIFY(out.isEmpty() && !pinNeeded);
     }
 
@@ -581,20 +584,12 @@ private slots:
         QVERIFY(ran);
         QCOMPARE(e->groupKey(), KeyStore::ensure(KeyStore::Which::Admin).publicKey);
 
-        // The owner's own changes ask for no admin key; a new owner's key
-        // that cannot be made stops the request.
+        // The owner's own changes ask for no admin key.
         ran = false;
         EngineThread::launch(e, hello, &context, [&](EngineThread &t) {
             ran = t.failure.isNull() && !t.pinNeeded;
             loop.quit();
         }, EngineThread::Key::Owner);
-        loop.exec();
-        QVERIFY(ran);
-        ran = false;
-        EngineThread::launch(e, hello, &context, [&](EngineThread &t) {
-            ran = t.failure.details == QStringLiteral("key: no owner's key in a file") && t.response->which_result == 0;
-            loop.quit();
-        }, EngineThread::Key::NewOwner);
         loop.exec();
         QVERIFY(ran);
 

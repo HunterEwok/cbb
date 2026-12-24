@@ -38,6 +38,7 @@ and storage location. What passes between two devices is sealed by the
 | A YubiKey's management key | AES-128/192/256 (firmware 5.7+) or Triple DES (up to 5.6), for the challenge only | NIST SP 800-73 | `member/src/piv/recovery.rs` |
 | Secrets sealed by a TPM | Session: P-256 ECDH, KDFe and KDFa with SHA-256, HMAC-SHA-256, AES-128-CFB | TPM 2.0 Library Specification, version 185 | [Keys in the TPM](tpm.md) |
 | Secrets sealed by a Mac | Secure Enclave: P-256 ECDH, HKDF-SHA256, AES-256-GCM | NIST SP 800-56A, SP 800-38D | [Protocol](protocol.md), section 17 |
+| The key of the group owner's keys on Aurora OS | HMAC-SHA256 under a secret `K` of OP-TEE: `nonce ‖ s ‖ HMAC(K, "cbb owner check" ‖ nonce ‖ s)` with `s = key ⊕ HMAC(K, "cbb owner seal" ‖ nonce)`; the nonce is 32 random bytes, the key too | RFC 2104 | `apps/silica/src/ownerseal.h` |
 | Hardware key attestation | Android Key Attestation, TPM 2.0 quotes and credential activation | Android, TCG | [Protocol](protocol.md), section 17 |
 | The push platforms | ES256 JWT for APNs, RS256 OAuth assertion for FCM, RFC 8291 P-256 ECDH for UnifiedPush with a VAPID signature (ES256 JWT) | RFC 7515, RFC 8291, RFC 8292 | `member/src/pushd` |
 | Copy and file identity, fingerprints | SHA-256 | FIPS 180-4 | [Protocol](protocol.md) |

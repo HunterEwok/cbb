@@ -1173,7 +1173,7 @@
   "This device is the group's main device, so leaving removes every other device first: %s. Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.": {"in": ["tray"]},
   "This device is the group's main device: leaving removes every other device first.": {"in": ["mac", "tray"]},
   "This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.": {"in": ["android:error_file_key", "ios"]},
-  "This device keeps its keys in a file, so it cannot make a group.": {"in": ["aurora:Errors", "aurora:NewGroupPage", "ios"]},
+  "This device keeps its keys in a file, so it cannot make a group.": {"in": ["android:error_group_keys", "aurora:Errors", "aurora:NewGroupPage", "ios"]},
   "This device was removed from the group.": {"in": ["android:why_removed_t", "aurora:WhySection", "harmony:why_removed_t", "ios", "mac", "tray", "ios-watch"]},
   "This device was removed from the group. It can join a group again.": {"in": ["android:start_removed", "aurora:MainPage", "harmony:start_removed", "ios", "mac", "tray"]},
   "This device's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it.": {"in": ["mac"]},

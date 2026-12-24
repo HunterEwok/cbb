@@ -637,12 +637,6 @@ describe('the app on a scripted engine', () => {
     open = () => refused('process/x');
     assert.strictEqual(await a.makeGroup(), false);
     assert.match(a.error, /^refused process\/x/);
-    // HUKS makes no key.
-    const make = napi.ownerKeyMake;
-    napi.ownerKeyMake = async () => JSON.stringify({ error: { message: 'No key.', details: 'huks: x' } });
-    assert.strictEqual(await a.makeGroup(), false);
-    assert.match(a.error, /^No key\./);
-    napi.ownerKeyMake = make;
     a.member.engine = real;
   });
 

@@ -47,12 +47,6 @@ export function drop(which: Which): Promise<Result<Object>> {
   return cbb.keyDrop(which).then((text: string) => read<Object>(text, `key: drop ${which}`));
 }
 
-// Makes the key that the keys of the group owner are sealed to
-// (docs/bus-owner.md, "On a phone"), for a new group or one that moves here.
-export function makeOwner(): Promise<Result<Object>> {
-  return cbb.ownerKeyMake().then((text: string) => read<Object>(text, 'key: owner'));
-}
-
 // What a person who does not confirm leaves the system's dialog with; any
 // other result is the phone's own failure.
 const DECLINED: number[] = [

@@ -722,7 +722,7 @@ void App::changeRoot(const QVariantMap &recovery, const QStringList &leaveOut, b
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_answer_tag);
     r.op.process_answer.which_answer = cbb_api_v1_ProcessAnswer_confirm_tag;
     r.op.process_answer.answer.confirm = true;
-    m_change.answer(r, EngineThread::Key::NewOwner);
+    m_change.answer(r, EngineThread::Key::Owner);
 }
 
 void App::cancelChangeRoot()
@@ -937,7 +937,7 @@ void App::makeGroup()
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_open_tag);
     r.op.process_open.which_kind = cbb_api_v1_ProcessOpen_create_group_tag;
     r.op.process_open.kind.create_group.name = a.str(phoneName());
-    m_create.open(m_node.engine(), r, EngineThread::Key::NewOwner);
+    m_create.open(m_node.engine(), r, EngineThread::Key::Owner);
 }
 
 void App::onCreated(const cbb_api_v1_ProcessState &st)

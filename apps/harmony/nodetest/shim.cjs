@@ -131,7 +131,6 @@ const napi = new Proxy({
   keyEnsure: (which) => ok({ public: keyOf(which).getPublicKey().toString('base64'), created: true }),
   keyForget: () => { keys.clear(); return ok({}); },
   keyDrop: (which) => { keys.delete(which); return ok({}); },
-  ownerKeyMake: () => ok({}),
   folderKey: () => ok({ key: Buffer.alloc(32, 7).toString('base64') }),
   engineOpen,
   engineCall,

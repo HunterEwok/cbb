@@ -53,17 +53,14 @@ bool drop(Which which, Failure *failure);
 using AuthFn = std::function<std::vector<uint8_t>(const std::vector<uint8_t> &challenge, std::string *why)>;
 void setAuth(AuthFn auth);
 
-// Makes the key that the keys of the group owner are sealed to
-// (docs/bus-owner.md, "On a phone"), for a new group or one that moves here:
-// an AES key in HUKS that serves only after the user's face, fingerprint or
-// PIN. One left from an earlier group goes. Blocks.
-bool makeOwner(Failure *failure);
-
 // What came of owner: the numbers are what cbb_owner_key_fn answers.
 enum class Owner : int32_t { Done = 0, Declined = 1, Lost = 2, Failed = 3 };
 
-// Seals the key in to makeOwner's key, or opens what it sealed, after the
-// user confirmed. outLen says how much out holds, and then how much it got;
+// Seals the key in to the key of the group owner's keys (docs/bus-owner.md,
+// "On a phone"), or opens what it sealed, after the user confirmed: an AES key
+// in HUKS that serves only after the user's face, fingerprint or PIN. Sealing
+// makes a new one in place of the one before, so only the engine calls it.
+// outLen says how much out holds, and then how much it got;
 // details says why it failed. Blocks until the user answered.
 Owner owner(bool open, const uint8_t *in, size_t inLen, uint8_t *out, size_t *outLen, std::string *details);
 

@@ -120,6 +120,7 @@
     <string name="error_device_not_connected">Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa.</string>
     <string name="error_file_key">Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuwa msimamizi. Bado kinaweza kuwa kitovu.</string>
     <string name="error_generic">Hitilafu imetokea. Jaribu tena.</string>
+    <string name="error_group_keys">Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuunda kikundi.</string>
     <string name="error_group_refused">Kikundi hakiruhusu hili sasa.</string>
     <string name="error_hub_unreachable">Kitovu cha kikundi hakikujibu. Hakikisha mwaliko bado ni halali na kitovu kimewashwa, kisha jaribu tena.</string>
     <string name="error_image_too_large">Picha hii ni kubwa kuliko MB 100, kwa hivyo inabaki kwenye kompyuta.</string>

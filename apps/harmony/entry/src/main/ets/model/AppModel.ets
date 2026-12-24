@@ -13,7 +13,7 @@ import { cbb } from '../api/cbb';
 import { Result } from '../core/Core';
 import { failureOf, hex, unhex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
-import { forget, makeOwner } from '../core/Keys';
+import { forget } from '../core/Keys';
 import { cardFailure, withCard } from '../common/YubiKey';
 import { Membership } from '../core/Membership';
 import { osVersion, phoneName } from '../core/Phone';
@@ -314,19 +314,15 @@ export class AppModel {
     return true;
   }
 
-  // A new group (the engine's process create_group): a new key in HUKS, to
-  // which the engine seals the keys of the group owner, and which it asks to
-  // open them once, after the face, the fingerprint or the PIN; and the
-  // recovery sheet, in memory only. An app that ends before finishGroup
+  // A new group (the engine's process create_group). The engine has a new key
+  // made in HUKS (keys.h, owner), to which the keys of the group owner are
+  // sealed, and which opens them once, after the face, the fingerprint or the
+  // PIN. The recovery sheet is in memory only. An app that ends before finishGroup
   // leaves no group.
   private async newGroup(): Promise<Failure | undefined> {
     await this.member.open(this.dir, phoneName());
     if (!this.member.isOpen()) {
       return new Failure(this.member.error.length > 0 ? this.member.error : t('error_not_running'), 'group: no engine');
-    }
-    const key = await makeOwner();
-    if (key.ok === undefined) {
-      return key.failure;
     }
     const got = new Created();
     const opened = await this.member.openProcess({ createGroup: { name: phoneName() } }, 'group',
@@ -704,11 +700,7 @@ export class AppModel {
       return false;
     }
     this.busy = true;
-    const key = await makeOwner();
-    let failure = key.failure;
-    if (failure === undefined) {
-      failure = await this.member.answer({ process: p, confirm: true }, 'change root: confirm');
-    }
+    let failure = await this.member.answer({ process: p, confirm: true }, 'change root: confirm');
     if (failure === undefined) {
       const st = await this.changeState();
       if (st instanceof Failure) {

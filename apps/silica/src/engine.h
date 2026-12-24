@@ -222,9 +222,8 @@ class EngineThread : public QThread
 public:
     enum class Key {
         None,
-        Admin,    // found first (KeyStore::ensure) and handed to the engine as the group's key
-        Owner,    // of the group's owner, which the engine asks for
-        NewOwner, // the same, made first (KeyStore::makeOwner)
+        Admin, // found first (KeyStore::ensure) and handed to the engine as the group's key
+        Owner, // of the group's owner, which the engine asks for (KeyStore::owner)
     };
 
     EngineThread(const EngineRef &engine, cbb_api_v1_Request &request, Key key = Key::None);

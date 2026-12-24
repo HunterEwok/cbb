@@ -85,10 +85,12 @@ uint8_t *cbb_qr_make(const uint8_t *text, size_t len, size_t *answer_len);
  * owner seals (open 0) and opens (open 1) the len bytes at bytes, the keys
  * of the group owner, with a key of the system's hardware that serves only
  * after the person confirms: it writes to out (512 bytes of room) and the
- * length to out_len. It returns 0 when it did, 1 when the person declined,
- * 2 when the hardware has no such key any more, another number for a
- * failure of the moment. A device without such hardware leaves owner NULL
- * and makes no group.
+ * length to out_len. To seal it makes a new key in the hardware, in place of
+ * the one before: the engine asks for it only once it knows that no group of
+ * this device needs that one, and the app makes none by itself. It returns 0
+ * when it did, 1 when the person declined, 2 when the hardware has no such
+ * key any more, another number for a failure of the moment. A device without
+ * such hardware leaves owner NULL and makes no group.
  */
 typedef int32_t (*cbb_key_sign_fn)(void *ctx, const uint8_t *key, size_t key_len, const uint8_t *digest, uint8_t *sig,
                                    size_t *sig_len);

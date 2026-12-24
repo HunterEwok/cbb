@@ -445,16 +445,6 @@ napi_value keyDrop(napi_env env, napi_callback_info info)
     });
 }
 
-// ownerKeyMake(): Promise<string>, {"ok":{}} or an error: a new key that the
-// keys of the group owner are sealed to (keys::makeOwner).
-napi_value ownerKeyMake(napi_env env, napi_callback_info)
-{
-    return laterString(env, []() {
-        keys::Failure f;
-        return keys::makeOwner(&f) ? std::string("{\"ok\":{}}") : errorAnswer(f);
-    });
-}
-
 // setCard(fn: (apdu: ArrayBuffer) => Promise<ArrayBuffer>, bulk?: boolean):
 // void, the YubiKey that the engine speaks to; bulk when fn moves the bytes
 // of its CCID interface on USB.
@@ -703,7 +693,6 @@ napi_value init(napi_env env, napi_value exports)
         {"keyEnsure", nullptr, keyEnsure, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyForget", nullptr, keyForget, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"keyDrop", nullptr, keyDrop, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"ownerKeyMake", nullptr, ownerKeyMake, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"folderKey", nullptr, folderKey, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setCard", nullptr, setCard, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"qrRead", nullptr, qrRead, nullptr, nullptr, nullptr, napi_default, nullptr},

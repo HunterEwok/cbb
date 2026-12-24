@@ -495,6 +495,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         override fun ownerKey(open: Boolean, bytes: ByteArray): ByteArray = OwnerKey.used {
             val s = signing.latest() ?: throw IllegalStateException("the group's key opens only for an action the person asked for")
             val ask = prompter(s.reason, s.subtitle, s.prompts)
+            // The engine asks for a seal only where no group of this phone has a key yet.
+            if (!open) Keys.makeOwner(context)
             val key = Keys.owner(context) { ask(null) } ?: throw Engine.OwnerKeyLost()
             if (open) key.open(bytes) else key.seal(bytes)
         }
@@ -800,8 +802,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     suspend fun newGroup(): RecoverySheet {
         check(!hasGroup) { "this phone is in a group already" }
         Log.i(TAG, "making a group")
+        Keys.checkOwner(context)
         return asking(R.string.create_group) {
-            Keys.makeOwner(context)
             val opened = call(Request(process_open = ProcessOpen(create_group = ProcessOpen.CreateGroup(name = validName(deviceName))))).process_open
                 ?: throw Failure(Failure.Kind.UNREACHABLE)
             val st = opened.state
@@ -1514,8 +1516,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      */
     suspend fun changeRoot() {
         val p = changing ?: throw Failure(Failure.Kind.UNREACHABLE)
+        Keys.checkOwner(context)
         asking(R.string.reason_change_root) {
-            Keys.makeOwner(context)
             call(Request(process_answer = ProcessAnswer(process = p, confirm = true)))
             val st = call(Request(process_next = ProcessNext(process = p, version = 0, timeout_ms = 0))).process_state
             st?.failed?.let { throw Engine.Failure(it.error ?: cbb.api.v1.Error(message = "the change of root failed")) }

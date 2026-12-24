@@ -55,20 +55,15 @@ QByteArray sign(const QByteArray &digest, Failure *failure, Which which = Which:
 // the phone that makes a group seals the keys of its owner: a secret key in
 // the admin key's token, behind the same PIN. The file store has none, so a
 // phone without a TEE makes no group.
-//
-// Makes a new one, which replaces the one before: only for a phone that
-// owns no group yet. False with failure set, and pinNeeded while the PIN's
-// login does not last. Blocks.
-bool makeOwner(Failure *failure, bool *pinNeeded);
-
 enum class Owner {
     Done,
     Lost,   // the token has no such key any more
     Failed, // now; pinNeeded says whether for want of the PIN
 };
 
-// Seals in, 32 bytes, with the owner's key, or with open opens what it
-// sealed. Blocks.
+// Seals in, 32 bytes, with a new key, which replaces the one before, or with
+// open opens what the key sealed. Only the engine asks for a seal, where no
+// group of this phone needs the key before. Blocks.
 Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, bool *pinNeeded);
 
 // The admin key's PIN. Aurora 5.1.5 lets no regular app ask the system to

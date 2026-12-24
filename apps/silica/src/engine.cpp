@@ -537,8 +537,6 @@ void EngineThread::run()
         if (m_engine->groupKey() != key.publicKey && !m_engine->setGroupKey(key.publicKey, &failure))
             return;
     }
-    if (m_key == Key::NewOwner && !KeyStore::makeOwner(&failure, &pinNeeded))
-        return;
     if (m_key != Key::None)
         m_engine->resetPinNeeded();
     m_engine->send(m_request, response, &failure);

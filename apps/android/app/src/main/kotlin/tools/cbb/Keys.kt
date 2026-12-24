@@ -14,8 +14,10 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
 import android.security.keystore.StrongBoxUnavailableException
+import cbb.api.v1.Error
 import tools.cbb.kit.Attestation
 import tools.cbb.kit.CertificateSigner
+import tools.cbb.kit.Engine
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -206,14 +208,31 @@ object Keys {
     }
 
     /**
+     * Throws when this device may not own a group (docs/bus-owner.md, "On a
+     * phone"): without a screen lock, or with keys in software alone. A debug
+     * build may, for the emulator. Changes nothing.
+     */
+    fun checkOwner(context: Context) {
+        if (isDebuggable(context)) return
+        if (!isSecure(context)) throw NoScreenLock()
+        if (keyInHardware() == false) {
+            val m = "This device keeps its keys in a file, so it cannot make a group."
+            throw Engine.Failure(Error(kind = Error.Kind.REFUSED, code = "group/keys", message = m, details = "the Keystore keeps its keys in software"))
+        }
+    }
+
+    private fun isSecure(context: Context) = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
+
+    /**
      * Makes the key that the keys of the group owner are sealed to, for a new
-     * group or one that moves here; one left from an earlier group goes. A
-     * phone without a screen lock makes none, but for a debug build, whose
-     * key then asks nobody.
+     * group or one that moves here; one left from an earlier group goes, so
+     * only the engine asks for it (LiveGroup.Host.ownerKey), once it knows
+     * that no group of this phone needs that one. The key of a debug build on
+     * a phone without a screen lock asks nobody.
      */
     fun makeOwner(context: Context) {
-        val secure = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
-        if (!secure && !isDebuggable(context)) throw NoScreenLock()
+        checkOwner(context)
+        val secure = isSecure(context)
         remove(ROOT)
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {
             try {

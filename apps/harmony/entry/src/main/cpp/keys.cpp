@@ -477,8 +477,8 @@ int32_t signFor(Which which, const uint8_t *digest, uint8_t *sig, size_t *sigLen
     return 0;
 }
 
-} // namespace
-
+// Makes the key of the group owner's keys; one left from an earlier group
+// goes.
 bool makeOwner(Failure *failure)
 {
     if (!dropAt(ownerAlias, "owner's key", failure))
@@ -499,6 +499,8 @@ bool makeOwner(Failure *failure)
     return true;
 }
 
+} // namespace
+
 Owner owner(bool open, const uint8_t *in, size_t inLen, uint8_t *out, size_t *outLen, std::string *details)
 {
     // The sealed bytes are the nonce, the key and GCM's tag, as in the
@@ -514,6 +516,10 @@ Owner owner(bool open, const uint8_t *in, size_t inLen, uint8_t *out, size_t *ou
         std::copy(in, in + nonceLen, nonce.begin());
     else if (getrandom(nonce.data(), nonce.size(), 0) != ssize_t(nonce.size())) {
         *details = "huks: no random bytes for the owner's key";
+        return Owner::Failed;
+    }
+    if (Failure failure; !open && !makeOwner(&failure)) {
+        *details = failure.details;
         return Owner::Failed;
     }
     std::vector<uint8_t> result(n + tagLen);

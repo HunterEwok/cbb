@@ -722,6 +722,33 @@ bool staysInToken(Token &token, CK_OBJECT_HANDLE h)
     return token.flag(h, CKA_TOKEN) && token.flag(h, CKA_NEVER_EXTRACTABLE) && token.flag(h, CKA_ALWAYS_SENSITIVE);
 }
 
+// Makes the secret of the group owner's keys in place of those there are.
+bool makeOwner(Token &token, Failure *failure)
+{
+    const QVector<CK_OBJECT_HANDLE> old = token.find(CKO_SECRET_KEY, ownerLabel);
+    CK_OBJECT_HANDLE h = 0;
+    const CK_RV rv = token.generateSecret(&h, ownerLabel);
+    if (rv != CKR_OK) {
+        *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not make a key."), QStringLiteral("tee: C_GenerateKey owner: %1").arg(hex(rv))};
+        return false;
+    }
+    if (!staysInToken(token, h)) {
+        token.destroy(h);
+        *failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
+                    QStringLiteral("tee: the owner's key is not a token key that is never extractable and always sensitive")};
+        return false;
+    }
+    for (const CK_OBJECT_HANDLE before : old) {
+        const CK_RV gone = token.destroy(before);
+        if (gone != CKR_OK) {
+            token.destroy(h);
+            *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."), QStringLiteral("tee: C_DestroyObject owner: %1").arg(hex(gone))};
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 QString store()
@@ -796,45 +823,13 @@ QByteArray sign(const QByteArray &digest, Failure *failure, Which which, bool *p
     return derSignature(raw);
 }
 
-bool makeOwner(Failure *failure, bool *pinNeeded)
-{
-    bool made = false;
-    const bool logged = withLogin([&](Token &in) {
-        const QVector<CK_OBJECT_HANDLE> old = in.find(CKO_SECRET_KEY, ownerLabel);
-        CK_OBJECT_HANDLE h = 0;
-        const CK_RV rv = in.generateSecret(&h, ownerLabel);
-        if (rv != CKR_OK) {
-            *failure = {QCoreApplication::translate("Errors", "The phone's secure element did not make a key."), QStringLiteral("tee: C_GenerateKey owner: %1").arg(hex(rv))};
-            return;
-        }
-        if (!staysInToken(in, h)) {
-            in.destroy(h);
-            *failure = {QCoreApplication::translate("Errors", "The phone's key is not kept in its secure element."),
-                        QStringLiteral("tee: the owner's key is not a token key that is never extractable and always sensitive")};
-            return;
-        }
-        for (const CK_OBJECT_HANDLE before : old) {
-            const CK_RV gone = in.destroy(before);
-            if (gone != CKR_OK) {
-                in.destroy(h);
-                *failure = {QCoreApplication::translate("Errors", "The phone could not delete its key."), QStringLiteral("tee: C_DestroyObject owner: %1").arg(hex(gone))};
-                return;
-            }
-        }
-        made = true;
-    });
-    if (!logged) {
-        *pinNeeded = true;
-        *failure = pinMissing();
-    }
-    return made;
-}
-
 Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, bool *pinNeeded)
 {
     Owner did = Owner::Failed;
     out->clear();
     const bool logged = withLogin([&](Token &token) {
+        if (!open && !makeOwner(token, failure))
+            return;
         const QVector<CK_OBJECT_HANDLE> keys = token.find(CKO_SECRET_KEY, ownerLabel);
         if (keys.size() != 1) {
             *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."), QStringLiteral("tee: %1 owner's keys").arg(keys.size())};

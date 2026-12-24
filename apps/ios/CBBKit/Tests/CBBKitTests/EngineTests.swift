@@ -163,15 +163,31 @@ final class EngineTests: XCTestCase {
     /// SubjectPublicKeyInfo, as the engine names keys.
     private func point(_ s: SoftwareSigner) -> Data { s.publicKeyDER.suffix(65) }
 
-    /// A host that keeps the keys of the group owner, once it has a key.
+    /// A host that keeps the keys of the group owner as the app does: it
+    /// makes a new key to seal, in place of the one before. It has none while
+    /// `gone`.
     private final class Keeper: Engine.OwnerHost, @unchecked Sendable {
         private let lock = NSLock()
         private var key: SymmetricKey?
+        private var last = Data()
+        private var none = true
 
-        func keep(_ k: SymmetricKey) { lock.withLock { key = k } }
+        var gone: Bool {
+            get { lock.withLock { none } }
+            set { lock.withLock { none = newValue } }
+        }
+
+        /// What it sealed last.
+        var sealed: Data { lock.withLock { last } }
+
         func ownerKey(open: Bool, _ bytes: Data) throws -> Data {
-            guard let k = lock.withLock({ key }) else { throw OwnerKeyFailure.lost }
-            return try open ? ChaChaPoly.open(ChaChaPoly.SealedBox(combined: bytes), using: k) : ChaChaPoly.seal(bytes, using: k).combined
+            try lock.withLock {
+                if !open { key = SymmetricKey(size: .bits256) }
+                guard let key, !none else { throw OwnerKeyFailure.lost }
+                if open { return try ChaChaPoly.open(ChaChaPoly.SealedBox(combined: bytes), using: key) }
+                last = try ChaChaPoly.seal(bytes, using: key).combined
+                return last
+            }
         }
 
         func sign(key _: Data, digest _: Data) throws -> Data { throw Engine.Failure(code: "test/no_key", message: "no key") }
@@ -219,7 +235,7 @@ final class EngineTests: XCTestCase {
         var open = Cbb_Api_V1_ProcessOpen()
         open.createGroup = .init()
         XCTAssertThrowsError(try e.call(.processOpen(open))) { XCTAssertEqual(($0 as? Engine.Failure)?.code, "records/key_lost") }
-        keeper.keep(SymmetricKey(size: .bits256))
+        keeper.gone = false
         let opened = try e.ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
         guard case let .showRecovery(sheet)? = opened.state.state else { return XCTFail("no recovery key: \(opened)") }
         XCTAssertEqual(sheet.text.count, 4)
@@ -229,5 +245,9 @@ final class EngineTests: XCTestCase {
         try e.call(.processAnswer(a))
         XCTAssertTrue(try hello(e).inGroup)
         XCTAssertEqual(try hello(e).role, .root)
+        // Another group is refused before the app is asked for a key: the one
+        // of this group still opens.
+        XCTAssertThrowsError(try e.call(.processOpen(open))) { XCTAssertEqual(($0 as? Engine.Failure)?.code, "group/already") }
+        XCTAssertEqual(try keeper.ownerKey(open: true, keeper.sealed).count, 32)
     }
 }

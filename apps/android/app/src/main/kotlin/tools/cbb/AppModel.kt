@@ -1341,6 +1341,7 @@ class AppModel(private val app: Context) {
                 e.code == "records/key" -> R.string.error_chip
                 e.code == "owner/declined" -> R.string.error_not_authenticated
                 e.code == "group/already" -> R.string.error_in_group
+                e.code == "group/keys" -> R.string.error_group_keys
                 e.code == "group/none" -> R.string.why_not_in_group_t
                 e.code == "away/consent" -> R.string.error_consent
                 // The engine cannot do it on this phone (engine/unavailable):

@@ -120,6 +120,7 @@
     <string name="error_device_not_connected">Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи.</string>
     <string name="error_file_key">Это устройство хранит ключи в файле, поэтому не может быть администратором. Хабом оно быть может.</string>
     <string name="error_generic">Что-то пошло не так. Попробуйте ещё раз.</string>
+    <string name="error_group_keys">Это устройство хранит ключи в файле, поэтому создать группу на нём нельзя.</string>
     <string name="error_group_refused">Группа сейчас этого не разрешает.</string>
     <string name="error_hub_unreachable">Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</string>
     <string name="error_image_too_large">Картинка больше 100 МБ, поэтому она осталась на компьютере.</string>

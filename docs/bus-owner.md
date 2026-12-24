@@ -64,7 +64,7 @@ touch: then it is refused until that ended.
 |---|---|
 | `group/already` | This device is in a group. |
 | `group/unsigned` | A key of the group owner did not sign. Nothing changed. |
-| `group/keys` | This device keeps no such keys: a container without `CBB_KEYS_IN_FILE=yes`, a service without root, or a phone whose keys are in a file. |
+| `group/keys` | This device keeps no such keys: a container without `CBB_KEYS_IN_FILE=yes`, a service without root, or a phone without hardware for them. |
 | `owner/declined` | The person did not confirm on the phone. Nothing changed. |
 | `records/key` | The hardware did not answer now; it can be tried again. |
 | `records/key_lost` | The hardware does not have the key of the owner's keys any more. |
@@ -85,9 +85,15 @@ bytes: the random key inside the record `Owner`.
 - **One confirmation** does for 30 seconds (D-156), so making a group asks once. The opened bytes are not
   kept for that time: each change of the group opens them again.
 - **A person who declines** is no error of the key: the app says so quietly, and nothing changed.
-- **The app makes the key anew** for each group it begins, in place of the one before.
-- **No key in a file.** Aurora OS 4, Sailfish OS and the iPhone simulator make no group (`group/keys`) and
-  can only join one.
+- **A new key comes with each sealing**, in place of the one before. The app makes none by itself: the
+  engine asks for a sealing only once it knows that the phone is in no group, so the key of a group that
+  runs stays.
+- **While a group runs, the new key lives beside the old one.** So it has to be when the owner key changes
+  or the group moves here: the old one goes once the new state of the group is on the disk. CBB does
+  [neither yet](#not-built).
+- **No key in a file.** Aurora OS 4, Sailfish OS, an Android device whose Keystore has no secure hardware
+  and the iPhone simulator make no group (`group/keys`) and can only join one. A debug build for Android
+  may, for the emulator.
 - **The app in the background** goes on: the sheet is there when the person comes back. An app that the
   system ends before the person's answer leaves no group.
 

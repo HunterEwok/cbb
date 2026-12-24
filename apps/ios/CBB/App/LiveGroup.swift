@@ -151,7 +151,7 @@ final class LiveGroup: GroupController {
     }
 
     /// Whether the key this phone holds by its role has a password, so that
-    /// its watch can keep one: the main device's has none (newOwnerKey).
+    /// its watch can keep one: the main device's has none (makeOwnerKey).
     var keyHasPassword: Bool {
         guard isAdmin, let label = groupKeyLabel else { return false }
         return KeyPassword.exists(label: label)
@@ -283,7 +283,7 @@ final class LiveGroup: GroupController {
         private let lock = NSLock()
         private var member: SecKeySigner?
         private var unlocked: [UUID: SecKeySigner] = [:]
-        private var owner: [UUID: OwnerKey] = [:]
+        private var owner: [UUID: LAContext] = [:]
         private var card: SmartCard?
         private let yield: AsyncStream<ApiEvent>.Continuation
         /// The engine's events, in the order it sent them.
@@ -304,11 +304,12 @@ final class LiveGroup: GroupController {
             return t
         }
 
-        /// Lets the key k open the keys of the group owner until `lock(_:)`
-        /// with the token it answers.
-        func unlock(_ k: OwnerKey) -> UUID {
+        /// Lets the engine seal and open the keys of the group owner by the
+        /// check that the person passed, until `lock(_:)` with the token it
+        /// answers.
+        func unlock(owner check: LAContext) -> UUID {
             let t = UUID()
-            lock.withLock { owner[t] = k }
+            lock.withLock { owner[t] = check }
             return t
         }
 
@@ -336,11 +337,17 @@ final class LiveGroup: GroupController {
             return try s.signature(digest: digest)
         }
 
+        /// The engine asks for a seal only where no group of this phone has
+        /// a key yet, so the new key is made here and nowhere before. A key
+        /// that is gone is none, and the engine says so (records/key_lost):
+        /// a new one would open nothing.
         func ownerKey(open: Bool, _ bytes: Data) throws -> Data {
-            guard let k = lock.withLock({ owner.values.first }) else {
+            guard let check = lock.withLock({ owner.values.first }) else {
                 throw Engine.Failure(code: "app/locked", kind: .refused,
                                      message: "The group's key opens only for an action the person asked for.")
             }
+            if !open { try LiveGroup.makeOwnerKey() }
+            let k = try OwnerKey(KeychainIdentity.loadKey(label: LiveGroup.caLabel, context: check))
             return try open ? k.open(bytes) : k.seal(bytes)
         }
 
@@ -829,17 +836,16 @@ final class LiveGroup: GroupController {
     /// good for the next 30 seconds. A phone that is no admin has no such key.
     private func unlockGroupKey(reason: String) async throws -> UUID {
         guard isAdmin, let label = groupKeyLabel else { throw Failure.notAdmin }
-        if label == Self.caLabel { return try await host.unlock(ownerKey(reason: reason)) }
+        if label == Self.caLabel { return try await unlockOwnerKey(reason: reason) }
         return try await host.unlock(signer(label: label, reason: reason))
     }
 
-    /// The key that opens the keys of the group owner, after Face ID. One
-    /// that is gone is none here, and the engine says so
-    /// (records/key_lost): a new one would open nothing.
-    private func ownerKey(reason: String) async throws -> OwnerKey {
+    /// Lets the engine use the key of the keys of the group owner after Face
+    /// ID, until host.lock. The phone makes no key here: a new one comes when
+    /// the engine asks to seal (PhoneHost.ownerKey).
+    private func unlockOwnerKey(reason: String) async throws -> UUID {
         guard Self.secureEnclave else { throw Self.keysInFile }
-        let context = try await authorized(reason: reason)
-        return try OwnerKey(KeychainIdentity.loadKey(label: Self.caLabel, context: context))
+        return try await host.unlock(owner: authorized(reason: reason))
     }
 
     /// A phone without a Secure Enclave, as the simulator, makes no group and
@@ -923,13 +929,10 @@ final class LiveGroup: GroupController {
     /// goes. It opens after Face ID and has no password for a watch, since
     /// nobody has seen a password open what is sealed to such a key yet:
     /// the watch approves nothing of this phone until then.
-    private func newOwnerKey(reason: String) async throws -> OwnerKey {
-        guard Self.secureEnclave else { throw Self.keysInFile }
-        _ = try await authorized(reason: reason)
-        KeychainIdentity.removeKey(label: Self.caLabel)
-        KeyPassword.remove(label: Self.caLabel)
-        _ = try KeychainIdentity.makeKey(label: Self.caLabel, secureEnclave: true, userPresence: true)
-        return try await ownerKey(reason: reason)
+    nonisolated static func makeOwnerKey() throws {
+        KeychainIdentity.removeKey(label: caLabel)
+        KeyPassword.remove(label: caLabel)
+        _ = try KeychainIdentity.makeKey(label: caLabel, secureEnclave: true, userPresence: true)
     }
 
     func prepare() throws {
@@ -963,8 +966,7 @@ final class LiveGroup: GroupController {
     /// did; an app that ends before leaves no group.
     func newGroup() async throws -> RecoverySheet {
         guard !inGroup, engine != nil else { throw Failure.noGroup }
-        let owner = try await newOwnerKey(reason: String(localized: "Create a group", bundle: .app))
-        let token = host.unlock(owner)
+        let token = try await unlockOwnerKey(reason: String(localized: "Create a group", bundle: .app))
         defer { host.lock(token) }
         var open = Cbb_Api_V1_ProcessOpen()
         open.createGroup.name = Self.validName(UIDevice.current.name)
@@ -1668,8 +1670,7 @@ final class LiveGroup: GroupController {
     func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting _: Bool) async throws {
         _ = try await changePreview(recovery, leaveOut: leaveOut, plugged: {})
         guard let p = changing?.process else { throw Failure.unreachable }
-        let owner = try await newOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
-        let token = host.unlock(owner)
+        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
         defer { host.lock(token) }
         var a = Cbb_Api_V1_ProcessAnswer()
         (a.process, a.confirm) = (p, true)
@@ -1698,8 +1699,7 @@ final class LiveGroup: GroupController {
     /// phone its main device. Every device stays; the group runs at once.
     func restoreGroup(_ recovery: RecoveryInput) async throws {
         guard !inGroup, engine != nil else { return }
-        let owner = try await newOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
-        let token = host.unlock(owner)
+        let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
         defer { host.lock(token) }
         do {
             var open = Cbb_Api_V1_ProcessOpen()
