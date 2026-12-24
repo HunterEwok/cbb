@@ -146,6 +146,10 @@ pub struct Header {
     /// answer has it when the group is closed and this device still in it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub close: bool,
+    /// In leave, on the main device whose system lost the keys of the group
+    /// owner: leave although the group goes on without it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub without_closing: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub forward_only: bool,
     /// In hubs: the table of main hubs, names or device IDs in order.
@@ -218,6 +222,7 @@ impl core::fmt::Debug for Header {
             .field("address", &self.address)
             .field("force", &self.force)
             .field("close", &self.close)
+            .field("without_closing", &self.without_closing)
             .field("forward_only", &self.forward_only)
             .field("hubs", &self.hubs)
             .field("keys", &self.keys)

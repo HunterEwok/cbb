@@ -1019,34 +1019,57 @@ void App::joinByWindow(const QString &text)
 
 void App::leave(bool closing)
 {
+    leaveAs(closing ? Member::Leaving::Close : Member::Leaving::Leave);
+}
+
+void App::leaveWithoutClosing()
+{
+    leaveAs(Member::Leaving::WithoutClosing);
+}
+
+void App::leaveAs(Member::Leaving how)
+{
     if (m_busy)
         return;
-    if (closing && askPin([this]() { leave(true); }))
-        return;
+    // Where no PIN opens the owner's key any more, none is asked: the engine
+    // finds that out itself and says so (records/key_lost).
+    if (how != Member::Leaving::Leave) {
+        const QString pin = knownAdminPin();
+        if (pin != QStringLiteral("locked") && pin != QStringLiteral("not_set") && askPin([this, how]() { leaveAs(how); }))
+            return;
+    }
     if (!m_covering.isEmpty())
         return;
     // The cover goes up first and paints before the engine's call, which
     // holds this thread while the phone tells its group.
-    m_covering = closing ? QCoreApplication::translate("App", "Closing the group…") : QCoreApplication::translate("App", "Leaving the group…");
+    m_covering = how == Member::Leaving::Close ? QCoreApplication::translate("App", "Closing the group…") : QCoreApplication::translate("App", "Leaving the group…");
     emit coveringChanged();
-    QTimer::singleShot(50, this, [this, closing]() {
-        leaveHere(closing);
+    QTimer::singleShot(50, this, [this, how]() {
+        leaveHere(how);
         m_covering.clear();
         emit coveringChanged();
     });
 }
 
-void App::leaveHere(bool closing)
+void App::leaveHere(Member::Leaving how)
 {
     m_closesFor.clear();
     emit closesForChanged();
+    m_keysGone = false;
+    emit keysGoneChanged();
     Failure failure;
     QStringList others;
     bool closed = false;
-    if (!m_node.leave(closing, &others, &closed, &failure)) {
+    if (!m_node.leave(how, &others, &closed, &failure)) {
         if (!others.isEmpty()) {
             m_closesFor = others;
             emit closesForChanged();
+            return;
+        }
+        if (how == Member::Leaving::Close && failure.code == QLatin1String("records/key_lost")) {
+            Errors::log(QStringLiteral("group: not closed, the key is gone: %1").arg(failure.details));
+            m_keysGone = true;
+            emit keysGoneChanged();
             return;
         }
         show(Errors::shown(failure));
@@ -1105,15 +1128,19 @@ void App::forgetGroup()
     thread->start();
 }
 
-bool App::askPin(std::function<void()> run, std::function<void()> cancel, const QString &reason)
+QString App::knownAdminPin()
 {
     if (m_adminPin == QStringLiteral("unknown")) {
-        // Before the first answer came: asked here, a short call to the TEE.
         const KeyStore::PinStatus status = KeyStore::adminPin();
         if (status.state != KeyStore::PinState::Failed)
             setAdminPin(pinStateName(status.state));
     }
-    if (m_adminPin == QStringLiteral("none") || KeyStore::adminPinHeld())
+    return m_adminPin;
+}
+
+bool App::askPin(std::function<void()> run, std::function<void()> cancel, const QString &reason)
+{
+    if (knownAdminPin() == QStringLiteral("none") || KeyStore::adminPinHeld())
         return false;
     if (m_adminPin == QStringLiteral("locked")) {
         show(Errors::shown({QCoreApplication::translate("Errors", "Seven wrong PINs locked the admin key for good; the phone stays in the group as a member."),

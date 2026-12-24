@@ -1646,6 +1646,12 @@ pub struct GroupLeave {
     /// group with another group.leave. Alone in the group it forgets it at once.
     #[prost(bool, tag = "3")]
     pub close: bool,
+    /// The main device, when close answered records/key_lost: the person agreed
+    /// to forget the group here although it goes on for the others, which do not
+    /// hear of it. Only when the engine finds the keys of the group owner gone
+    /// for good as it does this; else the refusal is as without it.
+    #[prost(bool, tag = "4")]
+    pub without_closing: bool,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupLeaveResult {

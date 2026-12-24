@@ -1191,16 +1191,36 @@
         <translation>¿Cerrar el grupo?</translation>
     </message>
     <message>
+        <source>If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1.</source>
+        <translation>Si este dispositivo abandona el grupo ahora, los demás no se enteran. Conservan el grupo, sin dispositivo principal, hasta que lo abandones en cada uno: %1.</translation>
+    </message>
+    <message>
+        <source>If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.</source>
+        <translation>Si tienes la clave de recuperación del grupo, úsala primero: con ella, otro dispositivo del grupo pasa a ser el principal y el grupo sigue.</translation>
+    </message>
+    <message>
         <source>Leave the group</source>
         <translation>Abandonar el grupo</translation>
+    </message>
+    <message>
+        <source>Leave the group without closing it?</source>
+        <translation>¿Abandonar el grupo sin cerrarlo?</translation>
     </message>
     <message>
         <source>Leave the group?</source>
         <translation>¿Abandonar el grupo?</translation>
     </message>
     <message>
+        <source>Leave without closing</source>
+        <translation>Abandonar sin cerrar</translation>
+    </message>
+    <message>
         <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
         <translation>El grupo está cerrado. Los dispositivos que estaban apagados solo lo saben por este dispositivo: cuando lo abandone, ya no lo sabrán. Se borran las claves y los datos del grupo en este dispositivo; los ajustes se mantienen.</translation>
+    </message>
+    <message>
+        <source>The key that closes the group is gone from this device for good, so the group cannot be closed.</source>
+        <translation>La clave que cierra el grupo ya no está en este dispositivo y no se puede recuperar, así que el grupo no se puede cerrar.</translation>
     </message>
     <message>
         <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>

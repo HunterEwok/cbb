@@ -23,6 +23,7 @@ const { napi, out } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
 const { AppModel, Tile, refusal } = require(path.join(ets, 'model/AppModel.js'));
 const { Membership } = require(path.join(ets, 'core/Membership.js'));
+const { Leaving } = require(path.join(ets, 'model/Member.js'));
 const { cbb } = require(path.join(ets, 'api/cbb.js'));
 const { Result } = require(path.join(ets, 'core/Core.js'));
 const { Failure } = require(path.join(ets, 'core/Errors.js'));
@@ -249,7 +250,7 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(await a.leave(), false);
     assert.deepStrictEqual(a.closesFor, ['Mac', 'Office PC']);
     // Closed: the phone is still in the group and tells those that were off.
-    assert.strictEqual(await a.leave(true), false);
+    assert.strictEqual(await a.leave(Leaving.CLOSE), false);
     assert.strictEqual(a.error, '');
     assert.strictEqual(a.covering, '');
     assert.ok(a.membership !== undefined);
@@ -265,6 +266,19 @@ describe('the app on the fake engine', () => {
     // The engine opens again for the next join.
     assert.strictEqual(a.member.isOpen(), true);
     assert.strictEqual(a.member.running, false);
+  });
+
+  it('the root whose key for closing is gone is asked, and then leaves the group to the others', async () => {
+    const a = await started('root_key_lost', Membership.of(ME, GROUP, true));
+    assert.strictEqual(await a.leave(Leaving.CLOSE), false);
+    assert.strictEqual(a.keysGone, true);
+    assert.match(a.error, /key_lost/);
+    assert.ok(a.membership !== undefined);
+    globalThis.cbbScenario = 'no_group';
+    assert.strictEqual(await a.leave(Leaving.WITHOUT_CLOSING), true);
+    assert.strictEqual(a.keysGone, false);
+    assert.strictEqual(a.membership, undefined);
+    assert.strictEqual(a.error, '');
   });
 
   it('a member becomes the root with the recovery key', async () => {
@@ -526,7 +540,7 @@ describe('the app on a scripted engine', () => {
     const no = onScript({ groupLeave: () => refused('group/x') });
     assert.strictEqual(await no.a.leave(), false);
     assert.match(no.a.error, /^refused group\/x/);
-    assert.strictEqual(await no.a.leave(true), false);
+    assert.strictEqual(await no.a.leave(Leaving.CLOSE), false);
     assert.match(no.a.error, /^refused group\/x/);
     assert.ok(no.a.membership !== undefined);
   });

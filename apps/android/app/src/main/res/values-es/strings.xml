@@ -277,6 +277,11 @@
     <string name="layout_list">Lista</string>
     <string name="layout_orbit">Órbita</string>
     <string name="layout_tiles">Mosaicos</string>
+    <string name="leave_behind">Abandonar sin cerrar</string>
+    <string name="leave_behind_key">La clave que cierra el grupo ya no está en este dispositivo y no se puede recuperar, así que el grupo no se puede cerrar.</string>
+    <string name="leave_behind_recovery">Si tienes la clave de recuperación del grupo, úsala primero: con ella, otro dispositivo del grupo pasa a ser el principal y el grupo sigue.</string>
+    <string name="leave_behind_text">Si este dispositivo abandona el grupo ahora, los demás no se enteran. Conservan el grupo, sin dispositivo principal, hasta que lo abandones en cada uno: %1$s.</string>
+    <string name="leave_behind_title">¿Abandonar el grupo sin cerrarlo?</string>
     <string name="leave_closed_text">El grupo está cerrado. Los dispositivos que estaban apagados solo lo saben por este dispositivo: cuando lo abandone, ya no lo sabrán. Se borran las claves y los datos del grupo en este dispositivo; los ajustes se mantienen.</string>
     <string name="leave_footer">Borra aquí las claves de este teléfono y los datos del grupo; los ajustes se mantienen.</string>
     <string name="leave_footer_root">Este es el dispositivo principal del grupo: al cerrar el grupo, termina para todos los dispositivos.</string>

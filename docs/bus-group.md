@@ -170,7 +170,8 @@ A device leaves by itself (`Cpb::leave` in the engine).
 - **Those who were away** see it as away: nobody tells them.
 - **The host** of a group with other devices does not leave it, because nobody could change the group
   any more: `group/root_leaves` names the others, and the person [closes the group](#closing-the-group).
-  Alone in its group it erases it at once.
+  Alone in its group it erases it at once. One that cannot close it any more
+  [leaves without that](#when-the-key-for-closing-is-gone).
 - **Records that do not open** are erased without a word to the others, whatever the device was.
 - **When erasing fails** the group stays stopped on the device, the error says why, and the person can try
   again.
@@ -193,6 +194,22 @@ nobody is asked for that key.
 - **A record that is not written:** the error `group/unfinished`. The host takes the closure again a
   minute later, then after twice the time, up to 10 minutes. A start before that finds the group as it was.
 - **Records that do not open:** the group cannot be closed, only left on this device.
+
+## When the key for closing is gone
+
+The hardware of a host can lose the key of the owner's keys for good
+([On a phone](bus-owner.md#on-a-phone)). Closing then answers `records/key_lost`, and there is no other
+way to close: the host leaves with `group.leave` and `without_closing`, and the group goes on without it.
+
+- **The engine finds it out itself**, in the call that leaves: it asks the hardware for the key, and only
+  `records/key_lost` lets the host go. With a key that opens the answer is `group/root_leaves`; a key that
+  does not open now, one the person did not confirm and a damaged record answer with their own errors.
+- **The person is asked after closing failed**, never before. The question says that the group cannot be
+  closed, that the others do not hear of it, and names them: they keep the group, without a main device,
+  until it is left on each.
+- **The recovery key comes first** in that question: it moves the group to another device. The question
+  leaves it out where the notice `recovery_not_saved` says that nobody kept one.
+- The others see the host as away, as after a device that was lost.
 
 ## When the group is over
 

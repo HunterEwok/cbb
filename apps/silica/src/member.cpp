@@ -189,13 +189,14 @@ void Member::joined()
     emit changed();
 }
 
-bool Member::leave(bool closing, QStringList *others, bool *closed, Failure *failure)
+bool Member::leave(Leaving how, QStringList *others, bool *closed, Failure *failure)
 {
     cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_group_leave_tag);
-    r.op.group_leave.close = closing;
+    r.op.group_leave.close = how == Leaving::Close;
+    r.op.group_leave.without_closing = how == Leaving::WithoutClosing;
     Api::Response a(cbb_api_v1_Response_fields);
     if (!ask(r, a, failure)) {
-        if (!closing && failure->code == QLatin1String("group/root_leaves")) {
+        if (how != Leaving::Close && failure->code == QLatin1String("group/root_leaves")) {
             for (const QString &name : failure->engineDetails.split(QLatin1Char('\n'))) {
                 if (!name.isEmpty())
                     others->append(name);

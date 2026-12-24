@@ -94,6 +94,11 @@ message GroupLeave {
   // group itself, to tell each other device that connects, and forgets the
   // group with another group.leave. Alone in the group it forgets it at once.
   bool close = 3;
+  // The main device, when close answered records/key_lost: the person agreed
+  // to forget the group here although it goes on for the others, which do not
+  // hear of it. Only when the engine finds the keys of the group owner gone
+  // for good as it does this; else the refusal is as without it.
+  bool without_closing = 4;
 }
 
 message GroupLeaveResult {

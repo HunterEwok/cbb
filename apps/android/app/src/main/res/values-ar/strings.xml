@@ -277,6 +277,11 @@
     <string name="layout_list">قائمة</string>
     <string name="layout_orbit">مدار</string>
     <string name="layout_tiles">مربعات</string>
+    <string name="leave_behind">مغادرة من دون إغلاق</string>
+    <string name="leave_behind_key">فُقد من هذا الجهاز نهائيًا المفتاح الذي يغلق المجموعة، لذلك لا يمكن إغلاقها.</string>
+    <string name="leave_behind_recovery">إذا كان لديك مفتاح استرداد المجموعة، فاستخدمه أولًا: به يصبح جهاز آخر في المجموعة هو الرئيسي، وتستمر المجموعة.</string>
+    <string name="leave_behind_text">إذا غادر هذا الجهاز الآن فلن تعرف الأجهزة الأخرى بذلك. تبقى المجموعة لديها، من دون جهاز رئيسي، إلى أن تغادرها على كل منها: %1$s.</string>
+    <string name="leave_behind_title">مغادرة المجموعة من دون إغلاقها؟</string>
     <string name="leave_closed_text">المجموعة مغلقة. الأجهزة التي كانت مطفأة لا تعرف ذلك إلا من هذا الجهاز: بعد مغادرته لن تعرف. تُحذف المفاتيح وبيانات المجموعة على هذا الجهاز، وتبقى الإعدادات.</string>
     <string name="leave_footer">يحذف مفاتيح هذا الهاتف وبيانات المجموعة هنا؛ وتبقى الإعدادات.</string>
     <string name="leave_footer_root">هذا هو الجهاز الرئيسي للمجموعة: إغلاق المجموعة ينهيها لكل الأجهزة.</string>

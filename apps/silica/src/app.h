@@ -85,6 +85,9 @@ class App : public QObject
     // The other devices for which the group ends when this phone closes it,
     // as the engine named them when it refused to leave.
     Q_PROPERTY(QStringList closesFor READ closesFor NOTIFY closesForChanged)
+    // The key that closes the group is gone from this phone for good: the page
+    // asks whether to leave the group to the others.
+    Q_PROPERTY(bool keysGone READ keysGone NOTIFY keysGoneChanged)
 
 public:
     explicit App(QObject *parent = nullptr);
@@ -235,7 +238,11 @@ public:
     // devices closes the group instead (closing), after the admin PIN, and
     // the phone stays in the closed group: a leave without closing fills
     // closesFor with the devices the engine named, which the page asks about.
+    // Where the key for that is gone, it sets keysGone, and the page asks
+    // before leaveWithoutClosing.
     Q_INVOKABLE void leave(bool closing = false);
+    Q_INVOKABLE void leaveWithoutClosing();
+    bool keysGone() const { return m_keysGone; }
     QStringList closesFor() const { return m_closesFor; }
     // The admin key's PIN, which the TEE checks (docs/protocol.md, section
     // 3): pinNeeded asks for it before the admin key signs; enterPin hands
@@ -278,6 +285,7 @@ signals:
     void recoveryReady();
     void recoveryDone();
     void closesForChanged();
+    void keysGoneChanged();
 
 private:
     // Before the admin key signs: true when the PIN is asked first, run
@@ -286,10 +294,14 @@ private:
     bool askPin(std::function<void()> run, std::function<void()> cancel = std::function<void()>(),
                 const QString &reason = QString());
     void refreshAdminPin();
+    // The state of the admin PIN, asked of the key store before its first
+    // answer came: a short call to the TEE.
+    QString knownAdminPin();
     void setAdminPin(const QString &state);
     void show(const QString &error);
-    // The leave itself, under the cover leave() put up.
-    void leaveHere(bool closing);
+    // The PIN when the key needs it, then the leave itself, under the cover leave() put up.
+    void leaveAs(Member::Leaving how);
+    void leaveHere(Member::Leaving how);
     // The engine erased a group that is over for this phone.
     void groupOver();
     // Forgets the keys of a group the engine has erased; the engine opens
@@ -343,6 +355,7 @@ private:
     QString m_recoveryText;
     QStringList m_recoveryModules;
     QStringList m_closesFor;
+    bool m_keysGone = false;
     int m_inviteSeconds = 3600;
     // The making of the group: its process, and whether the answer under
     // way seals the sheet on a YubiKey.

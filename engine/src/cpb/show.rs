@@ -14,7 +14,7 @@ use cbb_core::bus::message::{Carries, Mac};
 use cbb_core::bus::node::{Role as BusRole, StopReason};
 
 use super::Setup;
-use super::disk::Over;
+use super::disk::{KEY_LOST, Over};
 
 /// What the devices are called: another device by the name the group owner
 /// gave it, this one by its own.
@@ -275,7 +275,7 @@ pub fn over(over: Over) -> api::Why {
 /// reason of its own: the person leaves the group and joins it again.
 pub fn broken(e: &api::Error) -> api::Why {
     let detail = format!("{}: {} ({})", e.code, e.message, e.details);
-    let code = if e.code == "records/key_lost" { "key_lost" } else { "broken" };
+    let code = if e.code == KEY_LOST { "key_lost" } else { "broken" };
     api::Why { value: e.code.clone(), detail, ..reason(code, Level::Stop) }
 }
 

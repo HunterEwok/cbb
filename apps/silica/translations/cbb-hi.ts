@@ -1191,16 +1191,36 @@
         <translation>समूह बंद करें?</translation>
     </message>
     <message>
+        <source>If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1.</source>
+        <translation>यदि यह डिवाइस अभी समूह छोड़ता है, तो बाकी डिवाइसों को पता नहीं चलेगा। उनके पास समूह बिना मुख्य डिवाइस के बना रहेगा, जब तक आप उसे हर एक पर नहीं छोड़ते: %1।</translation>
+    </message>
+    <message>
+        <source>If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.</source>
+        <translation>यदि आपके पास समूह की रिकवरी कुंजी है, तो पहले उसका उपयोग करें: उससे समूह का कोई दूसरा डिवाइस मुख्य बन जाता है और समूह चलता रहता है।</translation>
+    </message>
+    <message>
         <source>Leave the group</source>
         <translation>समूह छोड़ें</translation>
+    </message>
+    <message>
+        <source>Leave the group without closing it?</source>
+        <translation>समूह को बंद किए बिना छोड़ें?</translation>
     </message>
     <message>
         <source>Leave the group?</source>
         <translation>समूह छोड़ें?</translation>
     </message>
     <message>
+        <source>Leave without closing</source>
+        <translation>बंद किए बिना छोड़ें</translation>
+    </message>
+    <message>
         <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
         <translation>समूह बंद है। जो डिवाइस बंद थे, उन्हें यह केवल इसी डिवाइस से पता चलता है: इसके छोड़ने के बाद उन्हें पता नहीं चलेगा। इस डिवाइस पर कुंजियाँ और समूह का डेटा मिटा दिया जाता है; सेटिंग्स बनी रहती हैं।</translation>
+    </message>
+    <message>
+        <source>The key that closes the group is gone from this device for good, so the group cannot be closed.</source>
+        <translation>समूह बंद करने वाली कुंजी इस डिवाइस से हमेशा के लिए चली गई है, इसलिए समूह बंद नहीं किया जा सकता।</translation>
     </message>
     <message>
         <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>

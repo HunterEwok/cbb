@@ -47,6 +47,20 @@ public class GroupLeave(
     schemaIndex = 0,
   )
   public val close: Boolean = false,
+  /**
+   * The main device, when close answered records/key_lost: the person agreed
+   * to forget the group here although it goes on for the others, which do not
+   * hear of it. Only when the engine finds the keys of the group owner gone
+   * for good as it does this; else the refusal is as without it.
+   */
+  @field:WireField(
+    tag = 4,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "withoutClosing",
+    schemaIndex = 1,
+  )
+  public val without_closing: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<GroupLeave, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -60,6 +74,7 @@ public class GroupLeave(
     if (other !is GroupLeave) return false
     if (unknownFields != other.unknownFields) return false
     if (close != other.close) return false
+    if (without_closing != other.without_closing) return false
     return true
   }
 
@@ -68,6 +83,7 @@ public class GroupLeave(
     if (result == 0) {
       result = unknownFields.hashCode()
       result = result * 37 + close.hashCode()
+      result = result * 37 + without_closing.hashCode()
       super.hashCode = result
     }
     return result
@@ -76,10 +92,15 @@ public class GroupLeave(
   override fun toString(): String {
     val result = mutableListOf<String>()
     result += """close=$close"""
+    result += """without_closing=$without_closing"""
     return result.joinToString(prefix = "GroupLeave{", separator = ", ", postfix = "}")
   }
 
-  public fun copy(close: Boolean = this.close, unknownFields: ByteString = this.unknownFields): GroupLeave = GroupLeave(close, unknownFields)
+  public fun copy(
+    close: Boolean = this.close,
+    without_closing: Boolean = this.without_closing,
+    unknownFields: ByteString = this.unknownFields,
+  ): GroupLeave = GroupLeave(close, without_closing, unknownFields)
 
   public companion object {
     @JvmField
@@ -96,6 +117,9 @@ public class GroupLeave(
         if (value.close != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.close)
         }
+        if (value.without_closing != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(4, value.without_closing)
+        }
         return size
       }
 
@@ -103,11 +127,17 @@ public class GroupLeave(
         if (value.close != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.close)
         }
+        if (value.without_closing != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.without_closing)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: GroupLeave) {
         writer.writeBytes(value.unknownFields)
+        if (value.without_closing != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 4, value.without_closing)
+        }
         if (value.close != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.close)
         }
@@ -115,10 +145,11 @@ public class GroupLeave(
 
       override fun decode(reader: ProtoReader): GroupLeave {
         var close: Boolean = false
+        var without_closing: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              3 -> {
+              3, 4 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -126,11 +157,13 @@ public class GroupLeave(
           }
           when (tag) {
             3 -> close = ProtoAdapter.BOOL.decode(reader)
+            4 -> without_closing = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
         return GroupLeave(
           close = close,
+          without_closing = without_closing,
           unknownFields = unknownFields
         )
       }

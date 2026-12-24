@@ -70,6 +70,10 @@ All notable changes to cbb are documented in this file. The format follows
   [docs/bus-group.md](docs/bus-group.md), "Closing the group"), after a question that names the other
   devices. Each of them erases the group when it hears of it. The main device stays in the closed group to
   tell those that were off, until its person leaves it there (D-163).
+- A main device whose key for closing the group is gone for good, for example because its phone's screen
+  lock was removed, leaves the group to the others (`cbb leave -without-closing` and a second question in
+  the apps; [docs/bus-group.md](docs/bus-group.md), "When the key for closing is gone"). The question says
+  that the others do not hear of it, and names the recovery key first.
 - A device that slept through more than 16 changes of the group's owner key waits instead of stopping
   for good ([docs/bus.md](docs/bus.md), "The end of a group and a new owner key"): its app says that the
   group stopped on it, and the log says why.

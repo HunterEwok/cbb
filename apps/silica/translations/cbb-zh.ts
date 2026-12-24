@@ -1191,16 +1191,36 @@
         <translation>关闭群组？</translation>
     </message>
     <message>
+        <source>If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1.</source>
+        <translation>如果本设备现在退出，其他设备不会得知。它们会保留没有主设备的群组，直到你在每台设备上退出：%1。</translation>
+    </message>
+    <message>
+        <source>If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.</source>
+        <translation>如果你有群组的恢复密钥，请先使用它：凭它可以让群组中的另一台设备成为主设备，群组会继续存在。</translation>
+    </message>
+    <message>
         <source>Leave the group</source>
         <translation>退出群组</translation>
+    </message>
+    <message>
+        <source>Leave the group without closing it?</source>
+        <translation>不关闭群组就退出？</translation>
     </message>
     <message>
         <source>Leave the group?</source>
         <translation>退出群组？</translation>
     </message>
     <message>
+        <source>Leave without closing</source>
+        <translation>不关闭直接退出</translation>
+    </message>
+    <message>
         <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
         <translation>群组已关闭。当时关机的设备只能从本设备得知此事：本设备退出后，它们就无法得知了。本设备上的密钥和群组数据会被删除，设置保留。</translation>
+    </message>
+    <message>
+        <source>The key that closes the group is gone from this device for good, so the group cannot be closed.</source>
+        <translation>用于关闭群组的密钥已从本设备上永久消失，因此无法关闭群组。</translation>
     </message>
     <message>
         <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>

@@ -290,15 +290,33 @@ func (d *Desk) MakeAdmin(id string) {
 // and the group's files go, its settings stay, and it may join again. The
 // main device of a group with other devices closes the group instead
 // (cbb leave -close), after the window named them, and stays in it so that
-// those that were off learn it.
-func (d *Desk) Leave(closing bool) {
-	if closing {
-		d.admin([]string{"leave", "-close", "-yes"}, false,
-			"The group is closed. Keep this device on until the others have all been on, then leave the group.")
-		return
+// those that were off learn it. It answers true when the key that closes the
+// group is gone from this computer for good, and nothing changed: the window
+// then asks about LeaveWithoutClosing.
+func (d *Desk) Leave(closing bool) (keysGone bool) {
+	if !closing {
+		d.admin([]string{"leave", "-yes"}, false, leftGroup)
+		return false
 	}
-	d.admin([]string{"leave", "-yes"}, false, "Left the group. This computer can join a group again.")
+	details := d.showDetails()
+	d.act(func() (string, error) {
+		err := adminRun([]string{"leave", "-close", "-yes"}, "", details)
+		if keysGone = errors.Is(err, errKeysGone); keysGone {
+			return "", nil
+		}
+		return d.T("The group is closed. Keep this device on until the others have all been on, then leave the group."), err
+	})
+	return keysGone
 }
+
+// LeaveWithoutClosing takes this computer, the group's main device whose key
+// for closing it is gone, out of the group, which stays with the others
+// (cbb leave -without-closing).
+func (d *Desk) LeaveWithoutClosing() {
+	d.admin([]string{"leave", "-without-closing", "-yes"}, false, leftGroup)
+}
+
+const leftGroup = "Left the group. This computer can join a group again."
 
 // SetTTL sets how long a copy and a secret live in the group (cbb ttl,
 // D-129), in milliseconds; 0 keeps one as it is.

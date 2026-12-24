@@ -697,6 +697,40 @@ func (w *window) admin(t *testing.T) {
 	w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Close the group?" && $q("#confirm-text").textContent.includes("ends for every device: MacBook")`)
 	w.eval(`$clickText("#confirm menu button", "Close the group")`, nil)
 	waitRan("closing the group", [][]string{{"leave", "-close", "-yes"}})
+
+	// The key for closing is gone: the window asks once more, and a no
+	// changes nothing. The recovery key is named unless nobody kept one.
+	closeWithoutKey := func(recovery bool) {
+		w.mu.Lock()
+		w.fail = errKeysGone
+		w.mu.Unlock()
+		w.eval(`$click("#settings-leave")`, nil)
+		w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Close the group?"`)
+		w.eval(`$clickText("#confirm menu button", "Close the group")`, nil)
+		w.wait(fmt.Sprintf(`$q("#confirm").open && $q("#confirm-title").textContent === "Leave the group without closing it?" && $q("#confirm-text").textContent.includes("on each of them: MacBook") && $q("#confirm-text").textContent.includes("recovery key") === %t`, recovery))
+		waitRan("closing without the key", [][]string{{"leave", "-close", "-yes"}})
+	}
+	closeWithoutKey(true)
+	w.eval(`$clickText("#confirm menu button", "Cancel")`, nil)
+	w.wait(`!$q("#confirm").open`)
+	w.eval(`$settled()`, nil)
+	if r := ran(); len(r) != 0 {
+		t.Errorf("a no to leaving without closing ran %q", r)
+	}
+	w.svc.mu.Lock()
+	notices := w.svc.status.Notices
+	w.svc.status.Notices = []control.Notice{{ID: "n", Kind: "recovery_not_saved"}}
+	w.svc.mu.Unlock()
+	w.open("en")
+	w.eval(`$click("#settings"); true`, nil)
+	w.wait(`$q("#settings-dialog").open && $q("#settings-leave").textContent === "Close the group"`)
+	closeWithoutKey(false)
+	w.eval(`$clickText("#confirm menu button", "Leave without closing")`, nil)
+	waitRan("leaving without closing", [][]string{{"leave", "-without-closing", "-yes"}})
+	w.svc.mu.Lock()
+	w.svc.status.Notices = notices
+	w.svc.mu.Unlock()
+
 	w.svc.mu.Lock()
 	w.svc.status.Why = []control.WhyReason{{Code: "group_closed", Level: "stop"}}
 	w.svc.mu.Unlock()

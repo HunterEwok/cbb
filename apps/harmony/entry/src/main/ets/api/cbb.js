@@ -11494,6 +11494,7 @@ this[keys[i]] = properties[keys[i]];
 }
 
 GroupLeave.prototype.close = false;
+GroupLeave.prototype.withoutClosing = false;
 
 GroupLeave.create = function create(properties) {
 return new GroupLeave(properties);
@@ -11508,6 +11509,8 @@ if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
 if (message.close != null && Object.hasOwnProperty.call(message, "close"))
 writer.uint32(24).bool(message.close);
+if (message.withoutClosing != null && Object.hasOwnProperty.call(message, "withoutClosing"))
+writer.uint32(32).bool(message.withoutClosing);
 return writer;
 };
 
@@ -11536,6 +11539,10 @@ break;
 switch (tag >>> 3) {
 case 3: {
 message.close = reader.bool();
+break;
+}
+case 4: {
+message.withoutClosing = reader.bool();
 break;
 }
 default:

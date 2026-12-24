@@ -294,7 +294,7 @@ fn the_main_device_manages_and_the_group_reports_it() {
     let others: Vec<String> = app.devices().iter().filter(|d| !d.self_).map(|d| d.name.clone()).collect();
     let refused = app.call(Op::GroupLeave(Default::default())).unwrap_err();
     assert_eq!(refused.details.lines().collect::<Vec<_>>(), others);
-    let close = Op::GroupLeave(api::GroupLeave { close: true });
+    let close = Op::GroupLeave(api::GroupLeave { close: true, ..Default::default() });
     let R::GroupLeave(left) = app.ok(close) else { panic!() };
     assert!(left.closed, "it stays in the closed group");
     let R::EngineStatus(s) = app.ok(Op::EngineStatus(Default::default())) else { panic!() };
@@ -303,6 +303,21 @@ fn the_main_device_manages_and_the_group_reports_it() {
     let R::GroupLeave(left) = app.ok(Op::GroupLeave(Default::default())) else { panic!() };
     assert!(!left.closed);
     assert_eq!(app.code(Op::GroupLeave(Default::default())), "group/none");
+}
+
+#[test]
+fn a_main_device_without_its_key_leaves_when_the_person_agrees() {
+    let leave = |close, without_closing| Op::GroupLeave(api::GroupLeave { close, without_closing });
+    let mut app = App::new("root");
+    assert_eq!(app.code(leave(false, true)), "group/root_leaves", "its key is there");
+    let mut app = App::new("root_key_lost");
+    let mac = app.devices().iter().find(|d| d.name == "Mac").unwrap().id.clone();
+    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: mac })), "records/key_lost");
+    assert_eq!(app.code(leave(false, false)), "group/root_leaves");
+    assert_eq!(app.code(leave(true, false)), "records/key_lost");
+    let R::GroupLeave(left) = app.ok(leave(false, true)) else { panic!() };
+    assert!(!left.closed);
+    assert_eq!(app.code(leave(false, false)), "group/none");
 }
 
 #[test]

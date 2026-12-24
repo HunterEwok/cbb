@@ -280,6 +280,11 @@
     <string name="layout_list">List</string>
     <string name="layout_orbit">Orbit</string>
     <string name="layout_tiles">Tiles</string>
+    <string name="leave_behind">Leave without closing</string>
+    <string name="leave_behind_key">The key that closes the group is gone from this device for good, so the group cannot be closed.</string>
+    <string name="leave_behind_recovery">If you have the group\'s recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.</string>
+    <string name="leave_behind_text">If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1$s.</string>
+    <string name="leave_behind_title">Leave the group without closing it?</string>
     <string name="leave_closed_text">The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group\'s data on this device are deleted; the settings stay.</string>
     <string name="leave_footer">Deletes this phone\'s keys and the group\'s data here; the settings stay.</string>
     <string name="leave_footer_root">This is the group\'s main device: closing the group ends it for every device.</string>

@@ -793,6 +793,14 @@ Owner owner(bool open, const QByteArray &in, QByteArray *out, Failure *failure, 
                         QStringLiteral("tee: the owner's key did not %1: %2").arg(open ? QStringLiteral("open") : QStringLiteral("seal"), hex(rv))};
     });
     if (!logged) {
+        // No PIN opens a token that is locked for good, or that was emptied,
+        // its PIN with it: the key in it is gone.
+        const PinState pin = open ? adminPin().state : PinState::Set;
+        if (pin == PinState::Locked || pin == PinState::NotSet) {
+            *failure = {QCoreApplication::translate("Errors", "The phone's key is missing."),
+                        pin == PinState::Locked ? QStringLiteral("tee: the PIN is locked") : QStringLiteral("tee: the token has no PIN")};
+            return Owner::Lost;
+        }
         *pinNeeded = true;
         *failure = pinMissing();
     }

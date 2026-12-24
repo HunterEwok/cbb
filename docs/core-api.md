@@ -127,7 +127,7 @@ socket once the person at the screen confirms it.
 | `join` | payload: the `cbb://pair?` line of the host; or empty | Joins a group: `{code}` and the payload as for `process`. Empty shows this device's own code and digits. |
 | `process` | `code`, `name` (`next`, `yes`, `no`, `digits`, `close`), `seq` (the last version seen) | The person's part in the joining `code`: `{}` and the payload `{version, state, qr?, digits?, expires_ms?, name?, error?}` (`control::Process`). `next` waits up to half a second for a newer version, `yes` and `no` answer about the device `name`, `digits` shows other ones, `close` ends it. A joining nobody asks about for 30 seconds ends. |
 | `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Not built yet. |
-| `leave` | optional `close` (bool) | `{close?}`, true when the group is closed and this device still in it. Leaves the group. On the host of a group with other devices only with `close`: it ends the group for everybody and stays in it until the next `leave`. |
+| `leave` | optional `close`, `without_closing` (bool) | `{close?}`, true when the group is closed and this device still in it. Leaves the group. On the host of a group with other devices only with `close`: it ends the group for everybody and stays in it until the next `leave`. When the key for closing is gone for good, only with `without_closing`: the others keep the group. |
 | `recover` | none | Makes this computer the group's host with the recovery key. Not built yet. |
 | `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. |
 | `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Not built yet. |

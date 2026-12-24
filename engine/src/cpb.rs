@@ -1141,7 +1141,14 @@ impl Cpb {
     /// The host of a group with other devices only closes it, when the person
     /// says so with `close`: it stays to tell the others, and the answer is
     /// true. It leaves the closed group when it is asked again.
-    fn leave(&self, close: bool) -> Result<bool, api::Error> {
+    ///
+    /// A host whose system lost the keys of the group owner for good can never
+    /// close the group. It leaves without that, when the person says so with
+    /// `without_closing`, and the others keep the group.
+    fn leave(&self, api::GroupLeave { close, without_closing }: api::GroupLeave) -> Result<bool, api::Error> {
+        if close && without_closing {
+            return Err(args("Close the group or leave it without that, not both."));
+        }
         let s = &self.inner;
         let _held = lock(&s.leaving);
         let group = s.group()?;
@@ -1166,6 +1173,13 @@ impl Cpb {
                     (s.setup.log)("the group is closed; this device stays in it to tell the others");
                     return Ok(true);
                 }
+                BusRole::Host if without_closing => match s.opened() {
+                    Err(e) if e.code == disk::KEY_LOST => {
+                        (s.setup.log)("the keys of the group owner are gone; the group goes on without this device")
+                    }
+                    Err(e) => return Err(e),
+                    Ok(_) => return Err(error::root_leaves(&others)),
+                },
                 BusRole::Host => return Err(error::root_leaves(&others)),
                 _ if close => return Err(error::not_root()),
                 _ => s.farewell()?,
@@ -1199,7 +1213,7 @@ impl Cpb {
                 s.group()?;
                 R::Done(api::Done {})
             }
-            Op::GroupLeave(l) => R::GroupLeave(api::GroupLeaveResult { closed: self.leave(l.close)? }),
+            Op::GroupLeave(l) => R::GroupLeave(api::GroupLeaveResult { closed: self.leave(l)? }),
             Op::GroupLifetimes(l) => {
                 self.host()?;
                 R::GroupLifetimes(self.set(move |m, now, _| {

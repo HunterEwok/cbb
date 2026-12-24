@@ -65,6 +65,28 @@ final class EngineTests: XCTestCase {
         }
     }
 
+    /// The main device whose key for closing the group is gone: closing says
+    /// so, leaving is still refused, and leaving without closing works. Where
+    /// the key opens, leaving without closing is refused like leaving.
+    func testAMainDeviceWithoutItsKeyLeavesWithoutClosing() throws {
+        func refusal(_ e: Engine, _ how: Leaving) -> Error? {
+            do { try e.call(.groupLeave(how.request)) } catch { return error }
+            return nil
+        }
+        let e = try fake("root_key_lost")
+        defer { e.close() }
+        let unclosed = try XCTUnwrap(refusal(e, .close))
+        XCTAssertTrue(Leaving.close.keysGone(unclosed), "\(unclosed)")
+        XCTAssertFalse(Leaving.leave.keysGone(unclosed), "only closing asks the question")
+        XCTAssertEqual((refusal(e, .leave) as? Engine.Failure)?.code, "group/root_leaves")
+        XCTAssertNil(refusal(e, .withoutClosing))
+        let keyed = try fake("root")
+        defer { keyed.close() }
+        let refused = try XCTUnwrap(refusal(keyed, .withoutClosing) as? Engine.Failure)
+        XCTAssertEqual(refused.code, "group/root_leaves")
+        XCTAssertFalse(Leaving.close.keysGone(refused))
+    }
+
     /// A config the engine refuses throws its Failure, and the Failure says
     /// all of it.
     func testAConfigTheEngineRefuses() {

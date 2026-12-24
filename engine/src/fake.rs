@@ -105,6 +105,8 @@ struct State {
     in_group: bool,
     /// The person closed the group on this device, its main one.
     closed: bool,
+    /// This device's system lost the keys of the group owner.
+    key_lost: bool,
     me: usize,
     devices: Vec<Dev>,
     current: Option<api::Copy>,
@@ -154,6 +156,14 @@ impl State {
     fn open(&self) -> Result<(), api::Error> {
         self.in_group()?;
         if self.closed { Err(error::group_closed()) } else { Ok(()) }
+    }
+
+    /// The keys of the group owner, which close the group and remove a device.
+    fn owner_key(&self) -> Result<(), api::Error> {
+        if self.key_lost {
+            return Err(error::refused("records/key_lost", "This device's security chip does not have the key."));
+        }
+        Ok(())
     }
 
     fn root(&self) -> Result<(), api::Error> {
@@ -302,7 +312,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
             mac.rights.relay = true;
             (true, vec![me, mac, office])
         }
-        "root" => {
+        "root" | "root_key_lost" => {
             me.root = true;
             mac.admin = true;
             mac.rights.relay = true;
@@ -310,7 +320,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         }
         other => {
             return Err(error::refused("engine/scenario", "The fake engine has no such scenario.")
-                .details(format!("scenario {other:?}; known: no_group, member, root")));
+                .details(format!("scenario {other:?}; known: no_group, member, root, root_key_lost")));
         }
     };
     let current = in_group.then(|| api::Copy {
@@ -325,6 +335,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
     Ok(State {
         in_group,
         closed: false,
+        key_lost: name == "root_key_lost",
         me: 0,
         devices,
         current,
@@ -976,10 +987,12 @@ impl Fake {
                 if l.close && !st.me().root {
                     return Err(error::not_root());
                 }
-                if !others.is_empty() && !st.closed && !l.close {
+                let goes_on = l.without_closing && st.key_lost;
+                if !others.is_empty() && !st.closed && !l.close && !goes_on {
                     return Err(error::root_leaves(&others));
                 }
                 if !others.is_empty() && l.close {
+                    st.owner_key()?;
                     st.closed = true;
                     let shown = st.snapshot();
                     drop(st);
@@ -1017,6 +1030,7 @@ impl Fake {
             }
             Op::MembersRemove(m) => {
                 st.admin()?;
+                st.owner_key()?;
                 let i = st.other(&m.device)?;
                 if st.devices[i].root {
                     return Err(error::refused("rights/remove_root", "The main device cannot be removed."));

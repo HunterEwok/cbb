@@ -26,13 +26,17 @@ import kotlinx.coroutines.launch
  * Settings; what went wrong shows under it, and it may be pressed again. The
  * main device of a group with other devices closes the group instead: the
  * question names them. Once the group is closed, the question says what
- * leaving means for those that were off. One dialog asks in every case.
+ * leaving means for those that were off. A main device whose key for closing
+ * is gone is asked whether to leave the group to the others. One dialog asks
+ * in every case.
  */
 @Composable
 internal fun LeaveButton(model: AppModel) {
     val palette = LocalPalette.current
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
+    // The group's devices as the last question named them.
+    var named by remember { mutableStateOf(emptyList<String>()) }
     var failed by remember { mutableStateOf<AppModel.Note?>(null) }
     // The other devices for which the group ends: the main device names them
     // from its list, or the engine named them when it refused to leave.
@@ -41,17 +45,30 @@ internal fun LeaveButton(model: AppModel) {
     val action = stringResource(if (closes) R.string.close_group else R.string.leave_group)
     QuietButton(action, enabled = !model.busy, onClick = { asking = true }, modifier = Modifier.fillMaxWidth())
     failed?.let { NoteText(it) }
-    if (asking || model.closesFor.isNotEmpty()) {
+    if (asking || model.closesFor.isNotEmpty() || model.keysGone) {
+        val behind = model.keysGone
         val dismiss = {
             asking = false
             model.closesFor = emptyList()
+            model.keysGone = false
         }
         AlertDialog(
             onDismissRequest = dismiss,
-            title = { Text(stringResource(if (closes) R.string.close_group_question else R.string.leave_question)) },
+            title = {
+                Text(
+                    stringResource(
+                        when {
+                            behind -> R.string.leave_behind_title
+                            closes -> R.string.close_group_question
+                            else -> R.string.leave_question
+                        },
+                    ),
+                )
+            },
             text = {
                 Text(
                     when {
+                        behind -> leaveBehindText(model, named.ifEmpty { names })
                         closes -> stringResource(R.string.close_group_text, names.joinToString(", "))
                         model.groupClosed -> stringResource(R.string.leave_closed_text)
                         else -> stringResource(R.string.leave_text)
@@ -60,15 +77,21 @@ internal fun LeaveButton(model: AppModel) {
             },
             confirmButton = {
                 TextButton(onClick = {
+                    named = names
                     dismiss()
+                    val how = when {
+                        behind -> LiveGroup.Leaving.WITHOUT_CLOSING
+                        closes -> LiveGroup.Leaving.CLOSE
+                        else -> LiveGroup.Leaving.LEAVE
+                    }
                     scope.launch {
                         failed = when {
-                            model.leave(closing = closes) -> null
-                            model.closesFor.isNotEmpty() -> null
+                            model.leave(how) -> null
+                            model.closesFor.isNotEmpty() || model.keysGone -> null
                             else -> model.message
                         }
                     }
-                }) { Text(action, color = palette.danger) }
+                }) { Text(if (behind) stringResource(R.string.leave_behind) else action, color = palette.danger) }
             },
             dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.back)) } },
             containerColor = palette.surface,
@@ -77,6 +100,14 @@ internal fun LeaveButton(model: AppModel) {
         )
     }
 }
+
+/** What leaving without closing means. The recovery key comes first, unless the group says that nobody kept one. */
+@Composable
+private fun leaveBehindText(model: AppModel, others: List<String>): String = listOfNotNull(
+    stringResource(R.string.leave_behind_key),
+    if (model.notices.any { it.kind == "recovery_not_saved" }) null else stringResource(R.string.leave_behind_recovery),
+    stringResource(R.string.leave_behind_text, others.joinToString(", ")),
+).joinToString("\n\n")
 
 /** The group is closed and this phone still in it: what that means, and the button to leave (LV3). */
 @Composable

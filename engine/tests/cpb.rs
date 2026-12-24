@@ -921,8 +921,9 @@ fn the_app_goes_on_while_the_person_confirms() {
     }
 }
 
-const LEAVE: Op = Op::GroupLeave(api::GroupLeave { close: false });
-const CLOSE: Op = Op::GroupLeave(api::GroupLeave { close: true });
+const LEAVE: Op = Op::GroupLeave(api::GroupLeave { close: false, without_closing: false });
+const CLOSE: Op = Op::GroupLeave(api::GroupLeave { close: true, without_closing: false });
+const LEAVE_WITHOUT_CLOSING: Op = Op::GroupLeave(api::GroupLeave { close: false, without_closing: true });
 /// The main device is still in the group that is closed.
 const STAYS: R = R::GroupLeave(api::GroupLeaveResult { closed: true });
 
@@ -996,6 +997,49 @@ fn a_group_is_closed_by_its_main_device_for_the_others() {
     }
     assert_eq!(a.call(CLOSE), Ok(R::GroupLeave(api::GroupLeaveResult { closed: false })));
     assert!(!a.hello().in_group);
+}
+
+/// A main device whose system lost the keys of the group owner can neither
+/// close the group nor remove a device. It leaves when the person agrees to
+/// leave the others behind, who keep the group. The engine takes that word
+/// only once it saw itself that the keys are gone for good.
+#[test]
+fn a_main_device_whose_keys_are_gone_leaves_without_closing() {
+    let hosts = |others: &[usize], why| App::hosts(others, Chip(Arc::default(), why, Arc::default()));
+    let opened = |a: &App| a.around.5.lock().unwrap().as_ref().unwrap().0.load(Ordering::Relaxed);
+    for (why, code) in [
+        (None, "group/root_leaves"),
+        (Some(Unopened::Now("busy".into())), "records/key"),
+        (Some(Unopened::Damaged("cut".into())), "records/damaged"),
+        (Some(Unopened::Declined), "owner/declined"),
+    ] {
+        let a = hosts(&[], why);
+        let e = a.call(LEAVE_WITHOUT_CLOSING).unwrap_err();
+        assert_eq!(e.code, code);
+        assert!(code != "group/root_leaves" || e.details.lines().count() == 3, "it names the others: {e:?}");
+        assert!(a.hello().in_group && !a.snapshot().halted, "{code}: the group goes on");
+        assert_eq!(opened(&a), 1, "the engine looked itself");
+    }
+
+    let mut a = hosts(&[ONE], Some(Unopened::Lost("no such key".into())));
+    a.meet(1);
+    assert_eq!(a.code(LEAVE), "group/root_leaves");
+    assert_eq!(opened(&a), 0, "nobody is asked for a leave that is refused anyway");
+    assert_eq!(a.code(remove(a.id(TWO))), "records/key_lost");
+    assert_eq!(a.code(CLOSE), "records/key_lost");
+    assert_eq!(a.code(LEAVE), "group/root_leaves", "that the keys are gone is not the person's word");
+    let both = Op::GroupLeave(api::GroupLeave { close: true, without_closing: true });
+    assert_eq!(a.code(both), "api/args");
+    assert!(a.hello().in_group);
+    assert_eq!(a.call(LEAVE_WITHOUT_CLOSING), Ok(R::GroupLeave(api::GroupLeaveResult { closed: false })));
+    assert!(!a.hello().in_group);
+    assert_eq!((a.snapshot(), a.status().why), (api::GroupSnapshotResult::default(), Vec::new()));
+    assert_eq!(a.group.member(ONE).waiting(), None, "the other one keeps the group");
+
+    // A device that is not the main one leaves as always.
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    assert_eq!(a.wait(LEAVE_WITHOUT_CLOSING), Ok(R::GroupLeave(api::GroupLeaveResult { closed: false })));
 }
 
 /// What could not be erased is a group still, which says why, and the person

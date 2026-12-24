@@ -2690,7 +2690,7 @@ fn leave() {
     want("in no group", &r, 1, "", "this device is in no group");
     assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
     let r = run_in(&dir, &["leave", "-now"], "", json!({}), b"");
-    want("usage", &r, 2, "", "usage: cbb leave [-close] [-yes]");
+    want("usage", &r, 2, "", "usage: cbb leave [-close | -without-closing] [-yes]");
     let member = || in_group(json!({}));
     let r = run_in(&dir, &["leave"], "n\n", member(), b"");
     want("no", &r, 1, "Leave the group? [y/N] Nothing changed.", "");
@@ -2730,6 +2730,51 @@ fn leave() {
     want("a closed group", &r, 0, "learn it only from this device", "");
     want("a closed group", &r, 0, "Left the group: cbb pair joins one.", "");
     assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("close")));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A main device whose key for closing the group is gone: cbb leave says so,
+/// names the recovery key where somebody may have kept one, and asks whether
+/// to leave the group to the others.
+#[test]
+fn leave_without_closing() {
+    let dir = tempdir("leave-behind");
+    let service = |kept: bool| -> Handler {
+        let unsaved = json!([{"id": "n", "kind": "recovery_not_saved", "dismissable": true}]);
+        let mut h = in_group(json!({ "notices": if kept { json!([]) } else { unsaved } }));
+        h["devices"] = json!([{"id": "a", "name": "desk", "self": true, "root": true}, {"id": "b", "name": "nas"}]);
+        Arc::new(move |s: &Sent| {
+            let gone = json!({"error": "no key", "details": "records/key_lost: the chip has none (EngineError)"});
+            vec![(if s.op() == "leave" && s.b("close") { gone } else { h.clone() }, Vec::new())]
+        })
+    };
+    let leaves = |r: &Run| -> Vec<(bool, bool)> {
+        r.sent.iter().filter(|s| s.op() == "leave").map(|s| (s.b("close"), s.b("without_closing"))).collect()
+    };
+    let run = |args: &[&str], input, kept| run_with(&dir, args, input, service(kept), &[]);
+
+    let r = run(&["leave"], "y\ny\n", true);
+    want("both answers yes", &r, 0, "gone from this device for good.", "");
+    want("both answers yes", &r, 0, "(cbb recovery), and the group goes on.", "");
+    want("both answers yes", &r, 0, "until you leave it on each of them: nas.", "");
+    want("both answers yes", &r, 0, "Left the group: cbb pair joins one.", "");
+    assert_eq!(leaves(&r), [(true, false), (false, true)]);
+    let r = run(&["leave"], "y\nn\n", false);
+    want("no at the second", &r, 1, "without closing it? [y/N] Nothing changed.", "");
+    assert!(!r.stdout.contains("recovery key"), "nobody kept one: {}", r.stdout);
+    assert_eq!(leaves(&r), [(true, false)]);
+
+    // The window: exit code 78 has it ask, then it leaves with the flag.
+    let r = run(&["leave", "-close", "-yes"], "", true);
+    want("the window closes", &r, 78, "", "cbb leave -without-closing");
+    assert_eq!(leaves(&r), [(true, false)]);
+    let r = run(&["leave", "-without-closing", "-yes"], "", true);
+    want("the window leaves", &r, 0, "Left the group", "");
+    assert_eq!(leaves(&r), [(false, true)]);
+    let r = run(&["leave", "-without-closing"], "n\n", true);
+    want("the flag alone asks", &r, 1, "without closing it? [y/N] Nothing changed.", "");
+    assert_eq!(leaves(&r), []);
+    want("one of the two", &run(&["leave", "-close", "-without-closing"], "", true), 2, "", "usage: cbb leave");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2956,7 +3001,7 @@ fn usage_and_refusals() {
                 name: "leave, an unknown flag",
                 args: &["leave", "-now"],
                 code: 2,
-                stderr: "cbb leave [-close] [-yes]",
+                stderr: "cbb leave [-close | -without-closing] [-yes]",
                 ..Case::default()
             },
             Case {

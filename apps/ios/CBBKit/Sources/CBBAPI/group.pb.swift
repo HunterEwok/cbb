@@ -292,6 +292,12 @@ public nonisolated struct Cbb_Api_V1_GroupLeave: Sendable {
   /// group with another group.leave. Alone in the group it forgets it at once.
   public var close: Bool = false
 
+  /// The main device, when close answered records/key_lost: the person agreed
+  /// to forget the group here although it goes on for the others, which do not
+  /// hear of it. Only when the engine finds the keys of the group owner gone
+  /// for good as it does this; else the refusal is as without it.
+  public var withoutClosing: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1148,7 +1154,7 @@ nonisolated extension Cbb_Api_V1_GroupRootChangeSeen: SwiftProtobuf.Message, Swi
 
 nonisolated extension Cbb_Api_V1_GroupLeave: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GroupLeave"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\u{3}close\0\u{c}\u{1}\u{1}\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\u{3}close\0\u{3}without_closing\0\u{c}\u{1}\u{1}\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1157,6 +1163,7 @@ nonisolated extension Cbb_Api_V1_GroupLeave: SwiftProtobuf.Message, SwiftProtobu
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 3: try { try decoder.decodeSingularBoolField(value: &self.close) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.withoutClosing) }()
       default: break
       }
     }
@@ -1166,11 +1173,15 @@ nonisolated extension Cbb_Api_V1_GroupLeave: SwiftProtobuf.Message, SwiftProtobu
     if self.close != false {
       try visitor.visitSingularBoolField(value: self.close, fieldNumber: 3)
     }
+    if self.withoutClosing != false {
+      try visitor.visitSingularBoolField(value: self.withoutClosing, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_GroupLeave, rhs: Cbb_Api_V1_GroupLeave) -> Bool {
     if lhs.close != rhs.close {return false}
+    if lhs.withoutClosing != rhs.withoutClosing {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -495,7 +495,7 @@ fn can_names_why_not() {
 #[test]
 fn lv2_lv3_the_main_device_closes_the_group_and_leaves_later() {
     let app = App::new("root", "ios");
-    let close = |close| Op::GroupLeave(api::GroupLeave { close });
+    let close = |close| Op::GroupLeave(api::GroupLeave { close, ..Default::default() });
     app.call(close(true)).unwrap();
     let s = app.until(|s| s.group.as_ref().is_some_and(|g| g.halted));
     let can = s.can.as_ref().unwrap();

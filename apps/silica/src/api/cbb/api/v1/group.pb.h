@@ -128,6 +128,11 @@ typedef struct _cbb_api_v1_GroupLeave {
  group itself, to tell each other device that connects, and forgets the
  group with another group.leave. Alone in the group it forgets it at once. */
     bool close;
+    /* The main device, when close answered records/key_lost: the person agreed
+ to forget the group here although it goes on for the others, which do not
+ hear of it. Only when the engine finds the keys of the group owner gone
+ for good as it does this; else the refusal is as without it. */
+    bool without_closing;
 } cbb_api_v1_GroupLeave;
 
 typedef struct _cbb_api_v1_GroupLeaveResult {
@@ -342,7 +347,7 @@ extern "C" {
 #define cbb_api_v1_Notice_ArgsEntry_init_default {NULL, NULL}
 #define cbb_api_v1_GroupDismiss_init_default     {NULL}
 #define cbb_api_v1_GroupRootChangeSeen_init_default {0}
-#define cbb_api_v1_GroupLeave_init_default       {0}
+#define cbb_api_v1_GroupLeave_init_default       {0, 0}
 #define cbb_api_v1_GroupLeaveResult_init_default {0}
 #define cbb_api_v1_GroupLifetimes_init_default   {false, 0, false, 0}
 #define cbb_api_v1_GroupLifetimesResult_init_default {0, 0}
@@ -377,7 +382,7 @@ extern "C" {
 #define cbb_api_v1_Notice_ArgsEntry_init_zero    {NULL, NULL}
 #define cbb_api_v1_GroupDismiss_init_zero        {NULL}
 #define cbb_api_v1_GroupRootChangeSeen_init_zero {0}
-#define cbb_api_v1_GroupLeave_init_zero          {0}
+#define cbb_api_v1_GroupLeave_init_zero          {0, 0}
 #define cbb_api_v1_GroupLeaveResult_init_zero    {0}
 #define cbb_api_v1_GroupLifetimes_init_zero      {false, 0, false, 0}
 #define cbb_api_v1_GroupLifetimesResult_init_zero {0, 0}
@@ -431,6 +436,7 @@ extern "C" {
 #define cbb_api_v1_Notice_ArgsEntry_value_tag    2
 #define cbb_api_v1_GroupDismiss_id_tag           1
 #define cbb_api_v1_GroupLeave_close_tag          3
+#define cbb_api_v1_GroupLeave_without_closing_tag 4
 #define cbb_api_v1_GroupLeaveResult_closed_tag   3
 #define cbb_api_v1_GroupLifetimes_copy_ms_tag    1
 #define cbb_api_v1_GroupLifetimes_secret_ms_tag  2
@@ -532,7 +538,8 @@ X(a, POINTER,  SINGULAR, STRING,   id,                1)
 #define cbb_api_v1_GroupRootChangeSeen_DEFAULT NULL
 
 #define cbb_api_v1_GroupLeave_FIELDLIST(X, a) \
-X(a, STATIC,   SINGULAR, BOOL,     close,             3)
+X(a, STATIC,   SINGULAR, BOOL,     close,             3) \
+X(a, STATIC,   SINGULAR, BOOL,     without_closing,   4)
 #define cbb_api_v1_GroupLeave_CALLBACK NULL
 #define cbb_api_v1_GroupLeave_DEFAULT NULL
 
@@ -774,7 +781,7 @@ extern const pb_msgdesc_t cbb_api_v1_Command_msg;
 #define cbb_api_v1_GroupKeyLevelResult_size      0
 #define cbb_api_v1_GroupKeyLevel_size            2
 #define cbb_api_v1_GroupLeaveResult_size         2
-#define cbb_api_v1_GroupLeave_size               2
+#define cbb_api_v1_GroupLeave_size               4
 #define cbb_api_v1_GroupLifetimesResult_size     22
 #define cbb_api_v1_GroupLifetimes_size           22
 #define cbb_api_v1_GroupNotices_size             0

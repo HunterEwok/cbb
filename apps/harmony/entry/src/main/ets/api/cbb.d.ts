@@ -2327,11 +2327,13 @@ export namespace cbb {
 
             interface IGroupLeave {
                 close?: (boolean|null);
+                withoutClosing?: (boolean|null);
             }
 
             class GroupLeave implements IGroupLeave {
                 constructor(properties?: cbb.api.v1.IGroupLeave);
                 public close: boolean;
+                public withoutClosing: boolean;
                 public static create(properties?: cbb.api.v1.IGroupLeave): cbb.api.v1.GroupLeave;
                 public static encode(message: cbb.api.v1.IGroupLeave, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.GroupLeave;

@@ -969,14 +969,16 @@ function closed(dlg) {
 }
 
 async function act(method, ...args) {
+  let answer;
   state.busy = true;
   render();
   try {
-    await call(method, ...args);
+    answer = await call(method, ...args);
   } catch (e) {
     console.error(method, e);
   }
   await refresh();
+  return answer;
 }
 
 // waitAct sends a change that the device d must confirm (hub, admin,
@@ -1005,7 +1007,8 @@ function closesFor() {
 
 // leave asks, then takes this computer out of its group. The main device of a
 // group with other devices names them and closes the group for all of them
-// (cbb leave -close). Meanwhile "Leaving the group…" covers the window.
+// (cbb leave -close). Where the key for that is gone, it asks whether to
+// leave the group to them.
 async function leave() {
   const others = closesFor();
   const yes = others.length
@@ -1015,9 +1018,28 @@ async function leave() {
       : await ask(t("Leave the group?"), t("This computer's keys and the group's files here are deleted, and remote paste and the quick actions are turned off; the rest of the settings stay. It can then join this group or another one. The group lists it until an admin removes it."), t("Leave"));
   if (!yes) return;
   selected = null;
-  state.covering = others.length ? t("Closing the group…") : t("Leaving the group…");
+  const keysGone = await actCovered(others.length ? t("Closing the group…") : t("Leaving the group…"), "Leave", others.length > 0);
+  if (keysGone && await ask(t("Leave the group without closing it?"), leaveBehindText(others), t("Leave without closing"))) {
+    await actCovered(t("Leaving the group…"), "LeaveWithoutClosing");
+  }
+}
+
+// What leaving without closing means. The recovery key comes first, unless
+// the group says that nobody kept one.
+function leaveBehindText(others) {
+  const lost = (state.status?.notices ?? []).some((n) => n.kind === "recovery_not_saved");
+  return [
+    t("The key that closes the group is gone from this device for good, so the group cannot be closed."),
+    ...(lost ? [] : [t("If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.")]),
+    t("If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %s.", others.join(", ")),
+  ].join("\n\n");
+}
+
+// actCovered covers the window with text while the action runs.
+async function actCovered(text, method, ...args) {
+  state.covering = text;
   try {
-    await act("Leave", others.length > 0);
+    return await act(method, ...args);
   } finally {
     state.covering = "";
     render();

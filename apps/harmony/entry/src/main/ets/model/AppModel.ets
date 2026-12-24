@@ -24,7 +24,7 @@ import { Invite } from './Invite';
 import { Join } from './Join';
 import { Joiner, PairWindow } from './Pairing06';
 import { Keyboard } from './Keyboard';
-import { Device, levelOf, Member } from './Member';
+import { Device, Leaving, levelOf, Member } from './Member';
 import { dropShare, queuedShares } from './ShareQueue';
 
 // The root's duty (what the phones' attestations show) is never urgent, so
@@ -88,6 +88,9 @@ export class AppModel {
   // The other devices for which the group ends when this phone closes it, as
   // the engine named them; the page asks about them (leave).
   @Trace closesFor: string[] = [];
+  // The key that closes the group is gone from this phone for good, as the
+  // last leave found: the page asks whether to leave the group to the others.
+  @Trace keysGone: boolean = false;
   // What runs while the phone leaves or closes the group, as "Leaving the
   // group…": the pages show it over everything instead of the old screen
   // (Cover).
@@ -809,24 +812,26 @@ export class AppModel {
   // phone until an admin removes it. True once the phone is in no group.
   //
   // The main device of a group with other devices closes the group instead,
-  // with closing: the phone stays in the closed group. A leave without it
+  // with CLOSE: the phone stays in the closed group. A leave without it
   // fills closesFor with the devices the engine named, which the page asks
-  // about.
-  async leave(closing: boolean = false): Promise<boolean> {
+  // about; a CLOSE whose key is gone sets keysGone, and the page asks before
+  // WITHOUT_CLOSING.
+  async leave(how: Leaving = Leaving.LEAVE): Promise<boolean> {
     if (this.busy) {
       return false;
     }
-    this.covering = t(closing ? 'closing_now' : 'leaving_now');
+    this.covering = t(how === Leaving.CLOSE ? 'closing_now' : 'leaving_now');
     try {
-      return await this.leaveHere(closing);
+      return await this.leaveHere(how);
     } finally {
       this.covering = '';
     }
   }
 
-  private async leaveHere(closing: boolean): Promise<boolean> {
+  private async leaveHere(how: Leaving): Promise<boolean> {
     this.closesFor = [];
-    const left = await this.member.leave(closing);
+    const left = await this.member.leave(how);
+    this.keysGone = left.keysGone;
     if (left.others.length > 0) {
       this.closesFor = left.others;
       return false;

@@ -146,7 +146,7 @@ class AppModel(private val app: Context) {
 
     /** The member's notices about the group (docs/apps.md, "Notices"), on Home. */
     var notices by mutableStateOf<List<Notice>>(emptyList())
-        private set
+        internal set
 
     /** The group's root changed, until the person saw it (docs/apps.md, "Changing the main device"). */
     var rootChanged by mutableStateOf<LiveGroup.RootChange?>(null)
@@ -745,6 +745,9 @@ class AppModel(private val app: Context) {
     /** The other devices for which the group ends when this phone closes it, as the engine named them when it refused to leave; LeaveButton asks about them. */
     var closesFor by mutableStateOf(emptyList<String>())
 
+    /** The key that closes the group is gone from this phone for good: LeaveButton asks whether to leave the group to the others. */
+    var keysGone by mutableStateOf(false)
+
     /** The group is closed and this phone still in it, so that the devices that were off learn it. */
     var groupClosed by mutableStateOf(false)
         internal set
@@ -761,23 +764,25 @@ class AppModel(private val app: Context) {
      * screen, with a new key of its own for the next group. True when it
      * left. The main device of a group with other devices closes the group
      * instead, after the person saw them ([closesFor]): true once it is
-     * closed, with the phone still in it.
+     * closed, with the phone still in it. Where the key for that is gone,
+     * [keysGone] asks once more.
      */
-    suspend fun leave(closing: Boolean = false): Boolean {
-        covering = if (closing) R.string.closing_now else R.string.leaving_now
+    suspend fun leave(how: LiveGroup.Leaving = LiveGroup.Leaving.LEAVE): Boolean {
+        covering = if (how == LiveGroup.Leaving.CLOSE) R.string.closing_now else R.string.leaving_now
         try {
-            return leaveHere(closing)
+            return leaveHere(how)
         } finally {
             covering = null
         }
     }
 
-    private suspend fun leaveHere(closing: Boolean): Boolean {
+    private suspend fun leaveHere(how: LiveGroup.Leaving): Boolean {
         busy = true
         closesFor = emptyList()
+        keysGone = false
         val closed: Boolean
         try {
-            closed = group.leave(closing)
+            closed = group.leave(how)
         } catch (e: CancellationException) {
             throw e
         } catch (e: LiveGroup.RootLeaves) {
@@ -786,6 +791,7 @@ class AppModel(private val app: Context) {
             return false
         } catch (e: Exception) {
             message = describe(e)
+            keysGone = how == LiveGroup.Leaving.CLOSE && (e as? Engine.Failure)?.code == "records/key_lost"
             return false
         } finally {
             busy = false

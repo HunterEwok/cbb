@@ -550,6 +550,28 @@ private slots:
         QVERIFY(!gone->result.group_leave.closed);
     }
 
+    // The main device whose key for closing is gone: closing says so, and only
+    // then the leave without closing works; where the key opens, it is refused.
+    void rootWithoutItsKey()
+    {
+        const auto code = [](Engine *e, bool close, bool withoutClosing) {
+            cbb_api_v1_Request leave = Api::request(cbb_api_v1_Request_group_leave_tag);
+            leave.op.group_leave.close = close;
+            leave.op.group_leave.without_closing = withoutClosing;
+            Api::Response a(cbb_api_v1_Response_fields);
+            Failure failure;
+            return e->call(leave, a, &failure) ? QString() : failure.code;
+        };
+        QScopedPointer<Engine> root(fake(QStringLiteral("root_key_lost")));
+        QVERIFY(root);
+        QCOMPARE(code(root.data(), true, false), QStringLiteral("records/key_lost"));
+        QCOMPARE(code(root.data(), false, false), QStringLiteral("group/root_leaves"));
+        QCOMPARE(code(root.data(), false, true), QString());
+        QScopedPointer<Engine> keyed(fake(QStringLiteral("root")));
+        QVERIFY(keyed);
+        QCOMPARE(code(keyed.data(), false, true), QStringLiteral("group/root_leaves"));
+    }
+
     // One call off the GUI thread, also with the admin key handed to the
     // engine first, and without an engine; done runs on the context's
     // thread.

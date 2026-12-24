@@ -317,10 +317,13 @@ final class AppModelTests: XCTestCase {
         var closed = false
         /// What the next close fails with.
         var unclosed: Error?
-        func leave(closing: Bool) async throws -> Bool {
+        /// How the phone was asked to leave.
+        var leaves: [Leaving] = []
+        func leave(_ how: Leaving) async throws -> Bool {
+            leaves.append(how)
             guard hasGroup else { throw LiveGroup.Failure.noGroup }
-            if isRoot, !computers.isEmpty, !closed {
-                guard closing else { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
+            if isRoot, !computers.isEmpty, !closed, how != .withoutClosing {
+                guard how == .close else { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
                 if let e = unclosed { throw e }
                 closed = true
                 tiles = .init(warnings: [WhyReason(code: "group_closed", level: "stop")])
@@ -496,12 +499,12 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(left)
         XCTAssertEqual(m.closesFor, ["pi", "tv"])
         g.unclosed = Engine.Failure(code: "group/unfinished", kind: .unavailable, message: "")
-        left = await m.leave(closing: true)
+        left = await m.leave(.close)
         XCTAssertFalse(left)
         XCTAssertEqual(m.message, String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app))
         g.unclosed = nil
         XCTAssertTrue(m.closes)
-        left = await m.leave(closing: true)
+        left = await m.leave(.close)
         XCTAssertTrue(left)
         XCTAssertEqual(m.phase, .home)
         XCTAssertTrue(m.groupClosed)
@@ -512,6 +515,33 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(left)
         XCTAssertEqual(m.phase, .start)
         XCTAssertNil(m.message)
+    }
+
+    /// The main device whose key for closing is gone is asked once more, and
+    /// leaves the group to the others only after that; another failure to
+    /// close asks nothing.
+    func testRootWithoutItsKeyLeavesTheGroupToTheOthers() async {
+        let g = FakeGroup()
+        let m = AppModel(group: g)
+        let ok = await m.joinByWindow(qr)
+        XCTAssertTrue(ok)
+        g.isRoot = true
+        g.computers = [.init(id: "a", name: "pi", online: true)]
+        await m.refresh()
+        g.unclosed = Engine.Failure(code: "records/key", kind: .unavailable, message: "")
+        var left = await m.leave(.close)
+        XCTAssertFalse(left)
+        XCTAssertFalse(m.keysGone, "the key may open later")
+        g.unclosed = Engine.Failure(code: "records/key_lost", kind: .unavailable, message: "")
+        left = await m.leave(.close)
+        XCTAssertFalse(left)
+        XCTAssertTrue(m.keysGone)
+        XCTAssertEqual(m.phase, .home)
+        left = await m.leave(.withoutClosing)
+        XCTAssertTrue(left)
+        XCTAssertFalse(m.keysGone)
+        XCTAssertEqual(m.phase, .start)
+        XCTAssertEqual(g.leaves, [.close, .close, .withoutClosing])
     }
 
     func testRename() async {

@@ -7,6 +7,8 @@ use cbb_core::bus::message::Carries;
 use cbb_core::bus::node::StopReason;
 use zeroize::Zeroizing;
 
+use cbb_engine::cpb::disk::KEY_LOST;
+
 use super::super::world::{HOST, ONE, OUTSIDE, TWO, World, op};
 use super::*;
 
@@ -99,6 +101,25 @@ fn the_host_closes_its_group_and_leaves_later() {
     let s = header(&w, op("status")).status.unwrap();
     assert!(s.group.is_empty());
     assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["not_in_group"]);
+}
+
+/// `cbb leave -without-closing` reaches the engine as the user's word, which
+/// the engine does not take while the key for closing opens. Where that key is
+/// gone, cbb knows it by the code in the service's answer.
+#[test]
+fn the_host_leaves_without_closing_only_when_its_key_is_gone() {
+    let w = World::with("behind", HOST, &[ONE]);
+    let behind = || Header { without_closing: true, ..op(op::LEAVE) };
+    assert_eq!(w.code(behind()), "group/root_leaves");
+    assert_eq!(w.code(Header { close: true, ..behind() }), "api/args", "the engine hears both words");
+    assert!(!header(&w, op("status")).status.unwrap().group.is_empty());
+
+    for details in ["", "another TPM"] {
+        let (code, message) = (KEY_LOST.into(), "This device does not have the key.".into());
+        let gone = api::Error { code, message, details: details.into(), ..Default::default() };
+        let answer = crate::check(control::failure(&error(gone))).unwrap_err();
+        assert!(answer.details().starts_with(KEY_LOST), "{}", answer.for_log());
+    }
 }
 
 /// The user's order of the tiles is kept in the state folder; a change that

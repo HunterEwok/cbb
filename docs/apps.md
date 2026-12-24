@@ -270,8 +270,10 @@ In the user interface, the device that holds the group's root key is called the 
      HarmonyOS prompt or the Aurora admin PIN) and the phone stays in the closed group
      ([Closing the group](bus-group.md#closing-the-group)): Home says **The group was closed.** and
      what to do, with **Leave the group**, whose question warns that devices that were off learn it
-     from this phone alone. No text says which devices know. The Mac app and the tray app do the
-     same. From the answer until it is done, **Leaving the group…** or **Closing the group…** with
+     from this phone alone. No text says which devices know. When closing fails with
+     `records/key_lost`, the app asks **Leave the group without closing it?**, with the group's recovery key
+     first ([When the key for closing is gone](bus-group.md#when-the-key-for-closing-is-gone)). The Mac app
+     and the tray app do the same; the tray app knows it by exit code `78` of `cbb leave -close -yes`. From the answer until it is done, **Leaving the group…** or **Closing the group…** with
      a spinner covers the whole window, so the old screen never stays in sight. If it fails, the app
      shows why and the button stays.
    - **A group that is over** ([bus-group.md](bus-group.md#when-the-group-is-over)): the engine of a
@@ -1157,7 +1159,8 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   current PIN.
 - **Wrong PIN lockout:** OP-TEE enforces 7 attempts. The dialog reports remaining tries from token
   flags and the app's counter (saying only that some tries were used if the local counter was lost).
-  A seventh wrong PIN locks the admin token permanently; the phone remains in the group as a member,
+  A seventh wrong PIN locks the admin token permanently, the owner's secret in it too, so the engine hears that
+  this key is gone and no PIN is asked for it; the phone remains in the group as a member,
   Settings reports the lockout, and restoring admin rights requires reinstalling and joining as a
   new device (or moving the main device with the recovery key).
 - **Leaving and file-backed targets:** Leaving deletes the admin key and the owner's secret if the token

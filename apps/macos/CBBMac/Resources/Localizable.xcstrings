@@ -5797,6 +5797,98 @@
         }
       }
     },
+    "If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا غادر هذا الجهاز الآن فلن تعرف الأجهزة الأخرى بذلك. تبقى المجموعة لديها، من دون جهاز رئيسي، إلى أن تغادرها على كل منها: %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si este dispositivo abandona el grupo ahora, los demás no se enteran. Conservan el grupo, sin dispositivo principal, hasta que lo abandones en cada uno: %@."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אם המכשיר הזה יעזוב עכשיו, האחרים לא יידעו על כך. הקבוצה תישאר אצלם, בלי מכשיר ראשי, עד שתעזבו אותה בכל אחד מהם: %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यदि यह डिवाइस अभी समूह छोड़ता है, तो बाकी डिवाइसों को पता नहीं चलेगा। उनके पास समूह बिना मुख्य डिवाइस के बना रहेगा, जब तक आप उसे हर एक पर नहीं छोड़ते: %@।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если это устройство выйдет сейчас, остальные об этом не узнают. У них останется группа без главного устройства, пока вы не выйдете из неё на каждом: %@."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki kikiondoka sasa, vingine havitajua. Vitabaki na kikundi, bila kifaa kikuu, hadi uondoke kwenye kila kimoja: %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果本设备现在退出，其他设备不会得知。它们会保留没有主设备的群组，直到你在每台设备上退出：%@。"
+          }
+        }
+      }
+    },
+    "If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا كان لديك مفتاح استرداد المجموعة، فاستخدمه أولًا: به يصبح جهاز آخر في المجموعة هو الرئيسي، وتستمر المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si tienes la clave de recuperación del grupo, úsala primero: con ella, otro dispositivo del grupo pasa a ser el principal y el grupo sigue."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אם יש לכם מפתח שחזור של הקבוצה, השתמשו בו קודם: בעזרתו מכשיר אחר בקבוצה נעשה הראשי, והקבוצה ממשיכה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यदि आपके पास समूह की रिकवरी कुंजी है, तो पहले उसका उपयोग करें: उससे समूह का कोई दूसरा डिवाइस मुख्य बन जाता है और समूह चलता रहता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если у вас есть ключ восстановления группы, сначала используйте его: с ним главным станет другое устройство группы, и группа продолжит работать."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikiwa una ufunguo wa urejeshaji wa kikundi, utumie kwanza: kwa huo kifaa kingine cha kikundi kinakuwa kikuu, na kikundi kinaendelea."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果你有群组的恢复密钥，请先使用它：凭它可以让群组中的另一台设备成为主设备，群组会继续存在。"
+          }
+        }
+      }
+    },
     "If you trust this network, mark it as trusted.": {
       "localizations": {
         "ar": {
@@ -7315,6 +7407,52 @@
         }
       }
     },
+    "Leave the group without closing it?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مغادرة المجموعة من دون إغلاقها؟"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Abandonar el grupo sin cerrarlo?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לעזוב את הקבוצה בלי לסגור אותה?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह को बंद किए बिना छोड़ें?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти из группы, не закрывая её?"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uondoke kwenye kikundi bila kukifunga?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不关闭群组就退出？"
+          }
+        }
+      }
+    },
     "Leave the group?": {
       "localizations": {
         "ar": {
@@ -7357,6 +7495,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出群组？"
+          }
+        }
+      }
+    },
+    "Leave without closing": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مغادرة من دون إغلاق"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandonar sin cerrar"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עזיבה בלי לסגור"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बंद किए बिना छोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйти без закрытия"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ondoka bila kufunga"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不关闭直接退出"
           }
         }
       }
@@ -15637,6 +15821,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "邀请文本"
+          }
+        }
+      }
+    },
+    "The key that closes the group is gone from this device for good, so the group cannot be closed.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فُقد من هذا الجهاز نهائيًا المفتاح الذي يغلق المجموعة، لذلك لا يمكن إغلاقها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave que cierra el grupo ya no está en este dispositivo y no se puede recuperar, así que el grupo no se puede cerrar."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המפתח שסוגר את הקבוצה אבד לתמיד מהמכשיר הזה, ולכן אי אפשר לסגור את הקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह बंद करने वाली कुंजी इस डिवाइस से हमेशा के लिए चली गई है, इसलिए समूह बंद नहीं किया जा सकता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ, которым закрывают группу, пропал с этого устройства навсегда, поэтому закрыть группу нельзя."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ufunguo unaofunga kikundi umepotea kabisa kwenye kifaa hiki, kwa hiyo kikundi hakiwezi kufungwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于关闭群组的密钥已从本设备上永久消失，因此无法关闭群组。"
           }
         }
       }

@@ -136,7 +136,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** The group's key level does not let the device's keys be an admin or the root; the root sets another level first. */
     class BelowKeyLevel : Exception("the group's key level does not let these keys in")
 
-    /** The main device's leave without closing while the group has [others]. */
+    /** How a phone ends its time in a group: as a member, by closing the group as its main device, or as a main device that cannot close it any more. */
+    enum class Leaving { LEAVE, CLOSE, WITHOUT_CLOSING }
+
+    /** The main device's [Leaving.LEAVE] while the group has [others]. */
     class RootLeaves(val others: List<String>, cause: Throwable? = null) : Exception("group/root_leaves", cause)
 
     class Failure(val kind: Kind, cause: Throwable? = null) : Exception(kind.name, cause) {
@@ -1125,25 +1128,28 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * group"): the engine stops and deletes the group's files, and the
      * phone deletes its keys, its member key among them; the sync mode and the other settings stay. The phone joins
      * again as a new device. The main device of a group with other devices
-     * does not leave it: [closing], after the fingerprint, ends the group for
+     * does not leave it: [Leaving.CLOSE], after the fingerprint, ends the group for
      * all of them, and the phone stays in the closed group so that those that
-     * were off learn it, until it leaves. Without [closing] the engine refuses
+     * were off learn it, until it leaves. Without that the engine refuses
      * and names the others ([RootLeaves]). Gives whether the group is closed
      * and the phone still in it. The group keeps listing a phone that was no
-     * main device until an admin removes it.
+     * main device until an admin removes it. A main device whose key for
+     * closing is gone leaves the group to the others
+     * ([Leaving.WITHOUT_CLOSING]); the engine looks for the key first, so it
+     * may ask for the fingerprint.
      */
-    suspend fun leave(closing: Boolean = false): Boolean {
+    suspend fun leave(how: Leaving = Leaving.LEAVE): Boolean {
         if (!hasGroup) throw Failure(Failure.Kind.NO_GROUP)
-        val l = GroupLeave(close = closing)
+        val r = Request(group_leave = GroupLeave(close = how == Leaving.CLOSE, without_closing = how == Leaving.WITHOUT_CLOSING))
         try {
-            if (closing) {
-                val done = asking(R.string.close_group) { call(Request(group_leave = l)).group_leave }
-                if (done?.closed == true) {
-                    Log.i(TAG, "the group is closed; this phone stays in it to tell the others")
-                    return true
-                }
-            } else {
-                withContext(Dispatchers.IO) { call(Request(group_leave = l)) }
+            val done = when (how) {
+                Leaving.LEAVE -> withContext(Dispatchers.IO) { call(r) }
+                Leaving.CLOSE -> asking(R.string.close_group) { call(r) }
+                Leaving.WITHOUT_CLOSING -> asking(R.string.leave_behind) { call(r) }
+            }.group_leave
+            if (done?.closed == true) {
+                Log.i(TAG, "the group is closed; this phone stays in it to tell the others")
+                return true
             }
         } catch (e: Engine.Failure) {
             if (e.code == "group/root_leaves") throw RootLeaves(e.error.details.split("\n").filter { it.isNotEmpty() }, e)

@@ -105,14 +105,15 @@ bytes: the random key inside the record `Owner`.
 | Aurora OS 5 | A secret for HMAC-SHA256 in OP-TEE; `src/ownerseal.h` seals with it | The [app's PIN](apps.md#the-admin-pin-on-aurora) |
 
 A key that is gone cannot be made again: the engine then says `records/key_lost`, and the group needs its
-recovery key. What the makers of the systems say about it:
+recovery key. Without one the phone can only
+[leave the group to the others](bus-group.md#when-the-key-for-closing-is-gone). What the makers of the systems say about it:
 
 | Change on the phone | iPhone, iPad | Android | HarmonyOS | Aurora OS 5 |
 |---|---|---|---|---|
 | A new face or fingerprint | stays | stays | stays | nothing changes |
 | Another passcode or screen lock | stays | stays | stays | nothing changes |
 | No passcode or screen lock any more | serves nobody until there is one again | gone, also when an administrator resets it | gone | nothing changes |
-| Seven wrong PINs of the app | | | | locked for good |
+| Seven wrong PINs of the app | | | | gone: its token is locked for good |
 
 ## Not built
 

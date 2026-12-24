@@ -434,13 +434,13 @@ fn a_group_that_is_closed_lets_nobody_in() {
     let (waits, code) = late.shows();
     let (adds, _) = host.open_process(scanned(&code.qr)).unwrap();
     host.asked(&adds);
-    let leave = |d: &Device, close| d.engine.call(Op::GroupLeave(api::GroupLeave { close }));
+    let leave = |d: &Device, close| d.engine.call(Op::GroupLeave(api::GroupLeave { close, ..Default::default() }));
     let done = |closed| Ok(R::GroupLeave(api::GroupLeaveResult { closed }));
     assert_eq!(leave(&host, true), done(true));
     assert_eq!(host.fails(&adds), "group/closed");
     assert_eq!(late.fails(&waits), "join/refused");
     until("it erases the group", &[&host, &new], || !new.hello().in_group);
-    assert!(late.engine.call(Op::GroupLeave(api::GroupLeave { close: false })).is_err());
+    assert!(late.engine.call(Op::GroupLeave(api::GroupLeave { close: false, ..Default::default() })).is_err());
 
     host.restart();
     let refused = |kind| host.open_process(kind).unwrap_err().code;

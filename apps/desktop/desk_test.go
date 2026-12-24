@@ -253,6 +253,7 @@ func TestDeskActions(t *testing.T) {
 	}{
 		{func() { d.Leave(false) }, "leave -yes", "", "Left the group. This computer can join a group again."},
 		{func() { d.Leave(true) }, "leave -close -yes", "", "The group is closed. Keep this device on until the others have all been on, then leave the group."},
+		{d.LeaveWithoutClosing, "leave -without-closing -yes", "", "Left the group. This computer can join a group again."},
 		{func() { d.Freeze("mac") }, "freeze mac", "", "Frozen."},
 		{func() { d.Unfreeze("mac") }, "unfreeze mac", "", "Unfrozen."},
 		{func() { d.MakeHub("mac", false, true) }, "global hub -on mac -forward-only", "", "It is a hub now that only passes the copies on, and reads none of them."},

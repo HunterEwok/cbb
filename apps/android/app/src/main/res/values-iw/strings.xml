@@ -277,6 +277,11 @@
     <string name="layout_list">רשימה</string>
     <string name="layout_orbit">מסלול</string>
     <string name="layout_tiles">אריחים</string>
+    <string name="leave_behind">עזיבה בלי לסגור</string>
+    <string name="leave_behind_key">המפתח שסוגר את הקבוצה אבד לתמיד מהמכשיר הזה, ולכן אי אפשר לסגור את הקבוצה.</string>
+    <string name="leave_behind_recovery">אם יש לכם מפתח שחזור של הקבוצה, השתמשו בו קודם: בעזרתו מכשיר אחר בקבוצה נעשה הראשי, והקבוצה ממשיכה.</string>
+    <string name="leave_behind_text">אם המכשיר הזה יעזוב עכשיו, האחרים לא יידעו על כך. הקבוצה תישאר אצלם, בלי מכשיר ראשי, עד שתעזבו אותה בכל אחד מהם: %1$s.</string>
+    <string name="leave_behind_title">לעזוב את הקבוצה בלי לסגור אותה?</string>
     <string name="leave_closed_text">הקבוצה סגורה. מכשירים שהיו כבויים לומדים על כך רק מהמכשיר הזה: אחרי שהוא יעזוב הם לא ילמדו. המפתחות ונתוני הקבוצה במכשיר הזה נמחקים; ההגדרות נשארות.</string>
     <string name="leave_footer">מוחק כאן את המפתחות של הטלפון הזה ואת נתוני הקבוצה; ההגדרות נשארות.</string>
     <string name="leave_footer_root">זה המכשיר הראשי של הקבוצה: סגירת הקבוצה מסיימת אותה לכל המכשירים.</string>

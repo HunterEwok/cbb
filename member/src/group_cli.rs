@@ -73,22 +73,32 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
 
 /// cbb leave: this device leaves its group; with -close the main device
 /// closes the group for every device and stays in it, so that those that
-/// were off learn it.
+/// were off learn it. A main device that cannot close the group any more,
+/// since the keys for it are gone, leaves it to the others, with
+/// -without-closing.
 pub(crate) fn leave(g: &Global, args: &[String]) -> Result<()> {
-    let (mut yes, mut close) = (false, false);
+    let (mut yes, mut close, mut behind) = (false, false, false);
     for a in args {
         match flag(a) {
             Some("yes") => yes = true,
             Some("close") => close = true,
-            _ => return Err(usage("cbb leave [-close] [-yes]")),
+            Some("without-closing") => behind = true,
+            _ => return Err(usage(LEAVE_USE)),
         }
+    }
+    if close && behind {
+        return Err(usage(LEAVE_USE));
     }
     let st = status(g)?;
     if st.group.is_empty() {
         return Err(Error::msg(tr!("this device is in no group, so there is nothing to leave; cbb pair joins one")));
     }
     let closed = st.why.first().is_some_and(|r| r.code == "group_closed");
-    if !yes && closed {
+    if behind {
+        if !yes {
+            leave_behind(g, &st)?;
+        }
+    } else if !yes && closed {
         confirm(tr!("The group is closed. Devices that were off learn it only from this device: once it leaves, they
 do not. Its keys and the group's files here are deleted, remote paste and the quick actions are
 turned off, and the rest of the settings stay.
@@ -114,7 +124,19 @@ group again or another one (cbb pair).
 Leave the group? [y/N] "))?;
         }
     }
-    if ask(g, Header { close: close && !closed, ..header("leave") })?.header.close {
+    let sent = ask(g, Header { close: close && !closed, without_closing: behind, ..header("leave") });
+    let left = match sent {
+        Err(e) if close && e.details().starts_with(cbb_engine::cpb::disk::KEY_LOST) => {
+            if yes {
+                return Err(e.context(KEYS_GONE));
+            }
+            println!("{}\n", tr!("The key that closes the group is gone from this device for good."));
+            leave_behind(g, &st)?;
+            ask(g, Header { without_closing: true, ..header("leave") })?
+        }
+        sent => sent?,
+    };
+    if left.header.close {
         println!(
             "{}",
             tr!("The group is closed. Keep this device on until the others have all been on, then leave (cbb leave).")
@@ -123,6 +145,36 @@ Leave the group? [y/N] "))?;
     }
     println!("{}", tr!("Left the group: cbb pair joins one."));
     crate::global_cli::follow(g, &crate::awaynet::Net::system(), None, Mode::No)
+}
+
+const LEAVE_USE: &str = "cbb leave [-close | -without-closing] [-yes]";
+
+/// The main device cannot close its group any more: the window asks the
+/// person whether to leave it to the others ([`crate::confirm::exit_code`]).
+pub(crate) const KEYS_GONE: &str = cbb_core::en!(
+    "the key that closes the group is gone from this device for good; cbb leave -without-closing leaves the group to the other devices, which do not hear of it"
+);
+
+/// Asks whether this device, the group's main one, leaves the group to the
+/// others. With the recovery key the group can still go on, so that comes
+/// first, unless the group says that nobody kept one.
+fn leave_behind(g: &Global, st: &Status) -> Result<()> {
+    if !st.notices.iter().any(|n| n["kind"] == "recovery_not_saved") {
+        println!(
+            "{}\n",
+            tr!(
+                "If you have the group's recovery key, use it first: with it, another device of the group becomes the main
+one (cbb recovery), and the group goes on."
+            )
+        );
+    }
+    let others = ask(g, header("devices"))?.header.devices.into_iter().filter(|d| !d.this);
+    confirm(&tr!(
+        "If this device leaves now, the others do not hear of it. They keep the group, without a main device,
+until you leave it on each of them: {}.
+Leave the group without closing it? [y/N] ",
+        others.map(|d| d.name).collect::<Vec<_>>().join(", ")
+    ))
 }
 
 #[cfg(all(test, unix))]

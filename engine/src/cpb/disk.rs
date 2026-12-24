@@ -275,6 +275,9 @@ fn vault_error(what: impl Into<String>) -> api::Error {
     error::failed("records/key", "This device cannot open its saved group.").details(what)
 }
 
+/// The code of a key that the system lost for good ([`Unopened::Lost`]).
+pub const KEY_LOST: &str = "records/key_lost";
+
 /// The error of a vault that does not take a key, or that has it `by`
 /// something and does not give it back.
 fn unopened(by: &str, why: Unopened) -> api::Error {
@@ -282,7 +285,7 @@ fn unopened(by: &str, why: Unopened) -> api::Error {
         Unopened::Now(why) => (vault_error(""), why),
         Unopened::Lost(why) => {
             let m = "This device's security chip does not have the key to its saved group.";
-            (error::refused("records/key_lost", m), why)
+            (error::refused(KEY_LOST, m), why)
         }
         Unopened::Damaged(why) => (damaged(""), why),
         Unopened::Declined => return error::refused("owner/declined", "You did not confirm it, so nothing changed."),

@@ -277,6 +277,11 @@
     <string name="layout_list">列表</string>
     <string name="layout_orbit">轨道</string>
     <string name="layout_tiles">磁贴</string>
+    <string name="leave_behind">不关闭直接退出</string>
+    <string name="leave_behind_key">用于关闭群组的密钥已从本设备上永久消失，因此无法关闭群组。</string>
+    <string name="leave_behind_recovery">如果你有群组的恢复密钥，请先使用它：凭它可以让群组中的另一台设备成为主设备，群组会继续存在。</string>
+    <string name="leave_behind_text">如果本设备现在退出，其他设备不会得知。它们会保留没有主设备的群组，直到你在每台设备上退出：%1$s。</string>
+    <string name="leave_behind_title">不关闭群组就退出？</string>
     <string name="leave_closed_text">群组已关闭。当时关机的设备只能从本设备得知此事：本设备退出后，它们就无法得知了。本设备上的密钥和群组数据会被删除，设置保留。</string>
     <string name="leave_footer">删除这里的本机密钥和群组数据；设置会保留。</string>
     <string name="leave_footer_root">这是群组的主设备：关闭群组后，群组对所有设备都会结束。</string>

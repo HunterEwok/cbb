@@ -347,6 +347,7 @@ Shows: one question, then "Leaving the group…" or "Closing the group…" over 
 | LV4 | Leaving or closing failed | One line with the reason; the group stays. When the closing waits only for its record, the line says that CBB finishes it by itself |
 | LV5 | Cancel | SE |
 | LV6 | The main device removed this one, or closed the group | This device erases the group by itself; ST shows "This device was removed from the group. It can join a group again." or "The group was closed. This device can join a group again." |
+| LV7 | The main device's key for closing is gone for good | A second question: the group cannot be closed; with the recovery key another device goes on as the main one (left out when nobody kept that key); the others, by name, do not hear of the leaving and keep the group. "Leave without closing", then as LV1 |
 
 ### NT. Group notices
 
@@ -470,4 +471,4 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | DC12 | `cbb remove NAME` |
 | SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action` |
 | MV | `cbb recovery` |
-| LV | `cbb leave`, `cbb leave -close` |
+| LV | `cbb leave`, `cbb leave -close`, `cbb leave -without-closing` |

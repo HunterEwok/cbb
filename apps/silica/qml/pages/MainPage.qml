@@ -152,6 +152,14 @@ Page {
             pageStack.completeAnimation()
             pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { others: app.closesFor })
         }
+        // The key that closes the group is gone from this phone for good.
+        onKeysGoneChanged: {
+            if (!app.keysGone)
+                return
+            pageStack.completeAnimation()
+            pageStack.push(Qt.resolvedUrl("LeaveDialog.qml"), { behind: true,
+                others: app.member.devices.filter(function(d) { return !d.self }).map(function(d) { return d.name }) })
+        }
     }
 
     // Aurora lets an app read the clipboard only in the foreground: as the

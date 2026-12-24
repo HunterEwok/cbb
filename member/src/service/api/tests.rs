@@ -450,8 +450,10 @@ fn group_and_computer_operations_run_as_their_requests() {
 
     let (op, h, _) = op_of(Op::GroupDismiss(api::GroupDismiss { id: "AAEC".into() }));
     assert_eq!((op.as_str(), h["value"].as_str()), ("dismiss", Some("AAEC")));
-    let (op, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: true }));
-    assert_eq!((op.as_str(), h["close"].as_bool()), ("leave", Some(true)));
+    let (op, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: true, without_closing: false }));
+    assert_eq!((op.as_str(), h["close"].as_bool(), h["without_closing"].as_bool()), ("leave", Some(true), None));
+    let (_, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: false, without_closing: true }));
+    assert_eq!((h["close"].as_bool(), h["without_closing"].as_bool()), (None, Some(true)));
     let (_, h, _) = op_of(Op::GroupLifetimes(api::GroupLifetimes { copy_ms: None, secret_ms: Some(30_000) }));
     assert_eq!(h["value"].as_str(), Some("- 30000ms"));
 

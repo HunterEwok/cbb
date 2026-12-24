@@ -66,6 +66,7 @@ the process. Its clock stands at `NOW_MS`.
 | `no_group` | A new device: it joins (by any code) or creates a group. |
 | `member` | A member of a group whose main device is a Mac, with a computer offline and a copy waiting. |
 | `root` | The main device, with an admin Mac and a computer offline. |
+| `root_key_lost` | The same, but the keys of the group owner are gone from it for good. |
 
 Its processes follow the states of the real ones: adding a device and inviting one show a code,
 connect, and wait for the person's `confirm`; joining connects, shows the fingerprint to compare and
@@ -127,7 +128,7 @@ what this device can do.
 | `group/none` | The operation is about a group, and this device is in none. |
 | `bus/not_built` | CBB cannot do it yet: renaming and moving the group. `details` names the function of the bus it will call. |
 | `group/unfinished` | The owner's change of the group is signed, and a record of it is not written yet: the host goes on by itself. |
-| `group/root_leaves` | `group.leave` without `close` on the host while other devices are in the group: `details` names them, one a line. |
+| `group/root_leaves` | `group.leave` without `close` on the host while other devices are in the group: `details` names them, one a line. Also with `without_closing`, unless the engine finds the [key for closing gone](bus-group.md#when-the-key-for-closing-is-gone). |
 | `group/closed` | A change of a group that is [closed](bus-group.md#closing-the-group). |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
 | `host/port` | The port for the local network does not open: `details` has the system's error. |

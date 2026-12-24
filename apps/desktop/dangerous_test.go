@@ -171,6 +171,19 @@ var dangerousScreens = []dangerousScreen{
 		tearDown: closeConfirm,
 	},
 	{
+		id: "leave-behind", title: "The main device whose key for closing the group is gone: leaving the group to the others",
+		setUp: func(w *window, _ string) {
+			w.wait(`$all("#devices .tile").length === 14`)
+			w.eval(`$click("#settings")`, nil)
+			w.wait(`$q("#settings-dialog").open && !$q("#leave-box").hidden`)
+			w.eval(`$click("#settings-leave")`, nil)
+			w.wait(`$q("#confirm").open`)
+			w.eval(`$q("#confirm-text").textContent = ""; $click("#confirm-ok")`, nil)
+			w.wait(`$q("#confirm").open && $q("#confirm-text").textContent !== ""`)
+		},
+		tearDown: closeConfirm,
+	},
+	{
 		id: "leave-closed", title: "Leaving the closed group: those that were off learn it from nobody else",
 		setUp: func(w *window, lang string) {
 			w.svc.mu.Lock()
@@ -305,6 +318,8 @@ func fakeDangerousRun(args []string, _ string, _ bool) error {
 		}
 		line = appInvite{Invite: "cbb://join#pAFQq83vEjRWeJA", Expires: inviteSeconds,
 			Joining: &InviteJoining{Name: "Anna's laptop", OS: "Windows", Fingerprint: "3F9A 1C2E 88B0 D45E 7A19"}}
+	case len(args) > 1 && args[0] == "leave" && args[1] == "-close":
+		return errKeysGone
 	default:
 		return errCancelled
 	}

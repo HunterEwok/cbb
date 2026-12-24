@@ -277,6 +277,11 @@
     <string name="layout_list">Orodha</string>
     <string name="layout_orbit">Obiti</string>
     <string name="layout_tiles">Vigae</string>
+    <string name="leave_behind">Ondoka bila kufunga</string>
+    <string name="leave_behind_key">Ufunguo unaofunga kikundi umepotea kabisa kwenye kifaa hiki, kwa hiyo kikundi hakiwezi kufungwa.</string>
+    <string name="leave_behind_recovery">Ikiwa una ufunguo wa urejeshaji wa kikundi, utumie kwanza: kwa huo kifaa kingine cha kikundi kinakuwa kikuu, na kikundi kinaendelea.</string>
+    <string name="leave_behind_text">Kifaa hiki kikiondoka sasa, vingine havitajua. Vitabaki na kikundi, bila kifaa kikuu, hadi uondoke kwenye kila kimoja: %1$s.</string>
+    <string name="leave_behind_title">Uondoke kwenye kikundi bila kukifunga?</string>
     <string name="leave_closed_text">Kikundi kimefungwa. Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki pekee: kikiondoka havitajulishwa. Funguo na data ya kikundi kwenye kifaa hiki zinafutwa; mipangilio inabaki.</string>
     <string name="leave_footer">Hufuta funguo za simu hii na data ya kikundi hapa; mipangilio inabaki.</string>
     <string name="leave_footer_root">Hiki ni kifaa kikuu cha kikundi: kufunga kikundi kunakimaliza kwa vifaa vyote.</string>

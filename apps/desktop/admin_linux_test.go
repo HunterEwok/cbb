@@ -94,6 +94,9 @@ func TestRunAsUser(t *testing.T) {
 	if err := runAsUser(fake("exit 77"), nil, "", false); !errors.Is(err, errNeedsAdmin) {
 		t.Fatalf("an action for the administrator: %v", err)
 	}
+	if err := runAsUser(fake("exit 78"), nil, "", false); !errors.Is(err, errKeysGone) {
+		t.Fatalf("a group that cannot be closed: %v", err)
+	}
 	var ae *adminError
 	if err := runAsUser(fake(`echo "cbb: no device \"x\" in the group" >&2; exit 1`), nil, "", false); !errors.As(err, &ae) || ae.msg != `no device "x" in the group` {
 		t.Fatalf("a failure: %v", err)

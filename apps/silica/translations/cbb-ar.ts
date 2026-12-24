@@ -1191,16 +1191,36 @@
         <translation>إغلاق المجموعة؟</translation>
     </message>
     <message>
+        <source>If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1.</source>
+        <translation>إذا غادر هذا الجهاز الآن فلن تعرف الأجهزة الأخرى بذلك. تبقى المجموعة لديها، من دون جهاز رئيسي، إلى أن تغادرها على كل منها: %1.</translation>
+    </message>
+    <message>
+        <source>If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.</source>
+        <translation>إذا كان لديك مفتاح استرداد المجموعة، فاستخدمه أولًا: به يصبح جهاز آخر في المجموعة هو الرئيسي، وتستمر المجموعة.</translation>
+    </message>
+    <message>
         <source>Leave the group</source>
         <translation>مغادرة المجموعة</translation>
+    </message>
+    <message>
+        <source>Leave the group without closing it?</source>
+        <translation>مغادرة المجموعة من دون إغلاقها؟</translation>
     </message>
     <message>
         <source>Leave the group?</source>
         <translation>مغادرة المجموعة؟</translation>
     </message>
     <message>
+        <source>Leave without closing</source>
+        <translation>مغادرة من دون إغلاق</translation>
+    </message>
+    <message>
         <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
         <translation>المجموعة مغلقة. الأجهزة التي كانت مطفأة لا تعرف ذلك إلا من هذا الجهاز: بعد مغادرته لن تعرف. تُحذف المفاتيح وبيانات المجموعة على هذا الجهاز، وتبقى الإعدادات.</translation>
+    </message>
+    <message>
+        <source>The key that closes the group is gone from this device for good, so the group cannot be closed.</source>
+        <translation>فُقد من هذا الجهاز نهائيًا المفتاح الذي يغلق المجموعة، لذلك لا يمكن إغلاقها.</translation>
     </message>
     <message>
         <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>

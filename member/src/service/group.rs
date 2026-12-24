@@ -661,7 +661,7 @@ impl Service {
             }
             op::MAKE_ADMIN => Op::AdminsMake(api::AdminsMake { device: device()? }),
             op::TAKE_ADMIN => Op::AdminsTake(api::AdminsTake { device: device()? }),
-            op::LEAVE => Op::GroupLeave(api::GroupLeave { close: h.close }),
+            op::LEAVE => Op::GroupLeave(api::GroupLeave { close: h.close, without_closing: h.without_closing }),
             n => return Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", n)))),
         })?;
         let name = |d: Option<api::DeviceRef>| d.map(|d| d.name).unwrap_or_default();

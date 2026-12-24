@@ -21,7 +21,7 @@ const { later, pasteData, board, pasteboard, images, fileIo, web, reset, until }
 const { out } = require('./shim.cjs');
 const ets = path.join(out, 'entry/src/main/ets');
 const M = require(path.join(ets, 'model/Member.js'));
-const { Member, Left } = M;
+const { Member, Leaving, Left } = M;
 const { cbb } = require(path.join(ets, 'api/cbb.js'));
 const { Result } = require(path.join(ets, 'core/Core.js'));
 const { Errors, Failure } = require(path.join(ets, 'core/Errors.js'));
@@ -127,7 +127,7 @@ describe('the phone in the fake group', () => {
     assert.deepStrictEqual(m.devices, []);
     assert.strictEqual(await m.sendPasteboard(), false);
     assert.strictEqual(await m.sendDropped('text', [], []), false);
-    const left = await m.leave(false);
+    const left = await m.leave(Leaving.LEAVE);
     assert.ok(left instanceof Left);
     assert.strictEqual(left.failure, undefined);
     const paste = await m.copyForPaste(['a'], ['text/plain']);
@@ -167,12 +167,12 @@ describe('the phone in the fake group', () => {
 
   it('the root closes the group for the others, stays in it and leaves later', async () => {
     const m = await opened('root');
-    const alone = await m.leave(false);
+    const alone = await m.leave(Leaving.LEAVE);
     assert.strictEqual(alone.failure.code, 'group/root_leaves');
     assert.deepStrictEqual(alone.others, ['Mac', 'Office PC']);
     assert.strictEqual(m.running, true);
     assert.strictEqual(m.groupClosed(), false);
-    const closed = await m.leave(true);
+    const closed = await m.leave(Leaving.CLOSE);
     assert.strictEqual(closed.failure, undefined);
     assert.strictEqual(closed.closed, true);
     assert.strictEqual(m.running, true);
@@ -180,7 +180,7 @@ describe('the phone in the fake group', () => {
     assert.strictEqual(m.devices.length, 3);
     const refused = await m.manage({ membersRemove: { device: Buffer.from(OFFICE, 'hex') } }, 'remove');
     assert.strictEqual(refused.failure.code, 'group/closed');
-    const left = await m.leave(false);
+    const left = await m.leave(Leaving.LEAVE);
     assert.strictEqual(left.failure, undefined);
     assert.strictEqual(left.closed, false);
     assert.strictEqual(m.groupClosed(), false);
@@ -189,9 +189,29 @@ describe('the phone in the fake group', () => {
     assert.deepStrictEqual(m.devices, []);
   });
 
+  it('the root whose key for closing is gone leaves the group to the others, and only it', async () => {
+    const m = await opened('root_key_lost');
+    const unclosed = await m.leave(Leaving.CLOSE);
+    assert.strictEqual(unclosed.failure.code, 'records/key_lost');
+    assert.strictEqual(unclosed.keysGone, true);
+    const alone = await m.leave(Leaving.LEAVE);
+    assert.strictEqual(alone.failure.code, 'group/root_leaves');
+    assert.strictEqual(alone.keysGone, false);
+    assert.strictEqual(m.running, true);
+    const left = await m.leave(Leaving.WITHOUT_CLOSING);
+    assert.strictEqual(left.failure, undefined);
+    assert.strictEqual(left.closed, false);
+    assert.strictEqual(m.running, false);
+    const keyed = await opened('root');
+    const refused = await keyed.leave(Leaving.WITHOUT_CLOSING);
+    assert.strictEqual(refused.failure.code, 'group/root_leaves');
+    assert.strictEqual(refused.keysGone, false);
+    assert.strictEqual(keyed.running, true);
+  });
+
   it('a member leaves alone', async () => {
     const m = await opened('member');
-    const left = await m.leave(false);
+    const left = await m.leave(Leaving.LEAVE);
     assert.strictEqual(left.failure, undefined);
     assert.deepStrictEqual(left.others, []);
     assert.strictEqual(m.running, false);

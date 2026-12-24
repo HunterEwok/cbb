@@ -37,9 +37,9 @@ protocol GroupController: AnyObject {
     var over: String? { get }
     /// Takes this phone out of its group: deletes its keys and the
     /// group's files and keeps the settings. The main device of a group with
-    /// others only closes it, with closing: true when the group is closed and
-    /// this phone still in it.
-    func leave(closing: Bool) async throws -> Bool
+    /// others only closes it: true when the group is closed and this phone
+    /// still in it.
+    func leave(_ how: Leaving) async throws -> Bool
     /// Makes a computer an admin; only the root phone does.
     func makeAdmin(_ id: String) async throws
     /// The group's key level (Records.keyLevels) on the root phone; nil elsewhere.
@@ -242,7 +242,7 @@ extension GroupController {
     func stopHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
     var over: String? { nil }
-    func leave(closing: Bool) async throws -> Bool { throw LiveGroup.Failure.noGroup }
+    func leave(_ how: Leaving) async throws -> Bool { throw LiveGroup.Failure.noGroup }
     var isRoot: Bool { false }
     var keyLevel: String? { nil }
     func setKeyLevel(_ level: String) async throws { throw LiveGroup.Failure.notRoot }
@@ -1392,6 +1392,10 @@ final class AppModel: ObservableObject {
     /// LeaveButton asks about them.
     @Published var closesFor: [String] = []
 
+    /// The key that closes the group is gone from this phone for good:
+    /// LeaveButton asks whether to leave the group to the others.
+    @Published var keysGone = false
+
     /// The group is closed and this phone still in it, so that the devices
     /// that were off learn it.
     var groupClosed: Bool { warnings.contains { $0.code == "group_closed" } }
@@ -1448,23 +1452,26 @@ final class AppModel: ObservableObject {
     /// screen, with a new key of its own for the next group. True when it
     /// left. The main device of a group with other devices closes the group
     /// instead, after the person saw them (closesFor): true once it is
-    /// closed, with the phone still in it.
-    func leave(closing: Bool = false) async -> Bool {
+    /// closed, with the phone still in it. Where the key for that is gone,
+    /// keysGone asks once more.
+    func leave(_ how: Leaving = .leave) async -> Bool {
         busy = true
-        covering = closing ? String(localized: "Closing the group…", bundle: .app) : String(localized: "Leaving the group…", bundle: .app)
+        covering = how == .close ? String(localized: "Closing the group…", bundle: .app) : String(localized: "Leaving the group…", bundle: .app)
         defer {
             busy = false
             covering = nil
         }
         closesFor = []
+        keysGone = false
         let closed: Bool
         do {
-            closed = try await group.leave(closing: closing)
-        } catch let LiveGroup.Failure.rootLeaves(others) where !closing {
+            closed = try await group.leave(how)
+        } catch let LiveGroup.Failure.rootLeaves(others) where how != .close {
             closesFor = others
             message = Self.describe(LiveGroup.Failure.rootLeaves(others))
             return false
         } catch {
+            keysGone = how.keysGone(error)
             message = Self.describe(error)
             return false
         }

@@ -20,9 +20,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import cbb.api.v1.Notice
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -125,6 +128,44 @@ class ScreensTest {
         compose.onAllNodes(hasText(str(R.string.leave_group)) and hasClickAction())[0].performClick()
         compose.onNodeWithText(str(R.string.leave_closed_text)).assertExists()
         compose.onNodeWithText(str(R.string.close_group_question)).assertDoesNotExist()
+    }
+
+    /**
+     * The main device whose key for closing is gone: one more question says
+     * what leaving without closing means, names the recovery key unless
+     * nobody kept one, and a no changes nothing.
+     */
+    @Test
+    fun aMainDeviceWithoutItsKeyIsAskedToLeaveTheGroupToTheOthers() {
+        model = AppModel(context)
+        model.showcase(
+            listOf(
+                LiveGroup.Device("me", "phone", online = true, role = "phone", os = "android", isSelf = true, admin = true, isRoot = true),
+                LiveGroup.Device("nas", "nas", online = false, role = "computer", os = "linux"),
+            ),
+        )
+        compose.setContent { AppTheme("terminal", Appearance.DARK) { Column { LeaveSection(model) } } }
+        val others = context.getString(R.string.leave_behind_text, "nas")
+        model.keysGone = true
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.leave_behind_title)).assertExists()
+        for (part in listOf(str(R.string.leave_behind_key), str(R.string.leave_behind_recovery), others)) {
+            compose.onNodeWithText(part, substring = true).assertExists()
+        }
+        compose.onNodeWithText(str(R.string.back)).performClick()
+        compose.onNodeWithText(others, substring = true).assertDoesNotExist()
+        assertFalse(model.keysGone)
+        assertNull(model.message)
+
+        model.notices = listOf(Notice(id = "n", kind = "recovery_not_saved"))
+        model.keysGone = true
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.leave_behind_recovery), substring = true).assertDoesNotExist()
+        compose.onNodeWithText(others, substring = true).assertExists()
+        compose.onNodeWithText(str(R.string.leave_behind)).performClick()
+        // Robolectric has no group: the phone tried to leave, and the way stays.
+        compose.waitUntil { compose.onAllNodes(hasText(str(R.string.error_nothing_to_leave), substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(others, substring = true).assertDoesNotExist()
     }
 
     /** D-152: Join a group says first what the phone allows once it joins; Cancel goes back to the start. */

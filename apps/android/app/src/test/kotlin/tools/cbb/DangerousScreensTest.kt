@@ -99,8 +99,8 @@ class DangerousScreensTest(private val lang: String) {
         shoot("remove")
     }
 
-    /** The main device's button, and its question before it closes the group or, once that is [closed], leaves it. */
-    private fun leaving(closed: Boolean) {
+    /** The main device's button, and its question before it closes the group or, once that is [closed], leaves it; or, with [keysGone], whether to leave it to the others. */
+    private fun leaving(closed: Boolean, keysGone: Boolean = false) {
         val model = AppModel(context)
         model.showcase(
             listOf(
@@ -110,7 +110,9 @@ class DangerousScreensTest(private val lang: String) {
             ),
         )
         model.groupClosed = closed
+        model.keysGone = keysGone
         show { LeaveButton(model) }
+        if (keysGone) return
         compose.onNodeWithText(context.getString(if (closed) R.string.leave_group else R.string.close_group)).performClick()
         compose.waitForIdle()
     }
@@ -119,6 +121,12 @@ class DangerousScreensTest(private val lang: String) {
     fun closeGroup() {
         leaving(closed = false)
         shoot("close-group")
+    }
+
+    @Test
+    fun leaveWithoutClosing() {
+        leaving(closed = false, keysGone = true)
+        shoot("leave-behind")
     }
 
     @Test

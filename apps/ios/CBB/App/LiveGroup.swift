@@ -804,7 +804,12 @@ final class LiveGroup: GroupController {
     /// good for the next 30 seconds. A phone that is no admin has no such key.
     private func unlockGroupKey(reason: String) async throws -> UUID {
         guard isAdmin, let label = groupKeyLabel else { throw Failure.notAdmin }
-        if label == Self.caLabel { return try await unlockOwnerKey(reason: reason) }
+        if label == Self.caLabel {
+            // With no key there is nothing for Face ID to open: the engine
+            // finds that out itself and says so (records/key_lost).
+            if Self.secureEnclave, try KeychainIdentity.loadKey(label: label) == nil { return host.unlock(owner: LAContext()) }
+            return try await unlockOwnerKey(reason: reason)
+        }
         // An admin's key signs nothing for the engine: only the host changes
         // the group. The check says that the person is there.
         _ = try await signer(label: label, reason: reason)
@@ -1323,28 +1328,26 @@ final class LiveGroup: GroupController {
     /// the group"): the engine stops and deletes the group's files, and the
     /// phone deletes its keys; the sync mode stays. The phone can then make
     /// a group or join one again, as a new device. The main device of a group
-    /// with other devices does not leave it: closing, after Face ID, ends the
+    /// with other devices does not leave it: `close`, after Face ID, ends the
     /// group for all of them, and the phone stays in the closed group so that
-    /// those that were off learn it, until it leaves. Without closing the
-    /// engine refuses, naming the others (rootLeaves). Gives whether the
+    /// those that were off learn it, until it leaves. `leave` the
+    /// engine refuses, naming the others (rootLeaves). A main device whose key
+    /// for closing is gone leaves the group to them (`withoutClosing`). Gives whether the
     /// group is closed and the phone still in it. The group keeps listing a
     /// phone that was no main device until an admin removes it.
     @discardableResult
-    func leave(closing: Bool) async throws -> Bool {
+    func leave(_ how: Leaving) async throws -> Bool {
         guard hasGroup else { throw Failure.noGroup }
         do {
-            var l = Cbb_Api_V1_GroupLeave()
-            l.close = closing
-            if closing {
-                let r = try await asking(String(localized: "Close the group", bundle: .app)) {
-                    try await call(.groupLeave(l))
-                }
-                if case let .groupLeave(done)? = r, done.closed {
-                    keysLog.notice("the group is closed; this phone stays in it to tell the others")
-                    return true
-                }
-            } else {
-                try await call(.groupLeave(l))
+            let l = ApiRequest.OneOf_Op.groupLeave(how.request)
+            let r = switch how {
+            case .leave: try await call(l)
+            case .close: try await asking(String(localized: "Close the group", bundle: .app)) { try await call(l) }
+            case .withoutClosing: try await asking(String(localized: "Leave without closing", bundle: .app)) { try await call(l) }
+            }
+            if case let .groupLeave(done)? = r, done.closed {
+                keysLog.notice("the group is closed; this phone stays in it to tell the others")
+                return true
             }
         } catch let f as Engine.Failure where f.code == "group/root_leaves" {
             throw Failure.rootLeaves(f.error.details.split(separator: "\n").map(String.init))

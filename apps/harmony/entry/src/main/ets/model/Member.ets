@@ -181,12 +181,21 @@ export function levelOf(name: string): cbb.api.v1.KeyLevel {
   return cbb.api.v1.KeyLevel.KEY_HARDWARE;
 }
 
+// How a phone ends its time in a group: as a member, by closing the group as
+// its main device, or as a main device that cannot close it any more.
+export enum Leaving {
+  LEAVE,
+  CLOSE,
+  WITHOUT_CLOSING
+}
+
 // What a leave did: why it failed, the other devices for which the group
-// ends (when it was refused for them), and whether the group is closed and
-// the phone still in it.
+// ends (when it was refused for them), whether the key that closes the group
+// is gone for good, and whether the group is closed and the phone still in it.
 export class Left {
   failure: Failure | undefined = undefined;
   others: string[] = [];
+  keysGone: boolean = false;
   closed: boolean = false;
 }
 
@@ -462,17 +471,19 @@ export class Member {
 
   // Takes this phone out of its group (D-83): the engine stops and deletes
   // the group's files. The main device of a group with other devices does not
-  // leave it: closing ends the group for all of them, and the phone stays in
+  // leave it: CLOSE ends the group for all of them, and the phone stays in
   // the closed group so that those that were off learn it, until it leaves.
-  // Without closing the engine refuses and names the others.
-  async leave(closing: boolean): Promise<Left> {
+  // LEAVE the engine refuses and names the others. A main device whose key for
+  // closing is gone leaves the group to them (WITHOUT_CLOSING).
+  async leave(how: Leaving): Promise<Left> {
     const out = new Left();
     if (!this.running) {
       return out;
     }
-    const r = await this.req({ groupLeave: { close: closing } }, 'group: leave');
+    const r = await this.req({ groupLeave: { close: how === Leaving.CLOSE, withoutClosing: how === Leaving.WITHOUT_CLOSING } }, 'group: leave');
     if (r.failure !== undefined) {
-      if (r.failure.code === 'group/root_leaves' && !closing) {
+      out.keysGone = how === Leaving.CLOSE && r.failure.code === 'records/key_lost';
+      if (r.failure.code === 'group/root_leaves' && how !== Leaving.CLOSE) {
         out.others = r.failure.engineDetails.split('\n').filter((n: string) => n.length > 0);
       }
       out.failure = r.failure;

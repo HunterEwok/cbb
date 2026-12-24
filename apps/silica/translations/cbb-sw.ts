@@ -1191,16 +1191,36 @@
         <translation>Ufunge kikundi?</translation>
     </message>
     <message>
+        <source>If this device leaves now, the others do not hear of it. They keep the group, without a main device, until you leave it on each of them: %1.</source>
+        <translation>Kifaa hiki kikiondoka sasa, vingine havitajua. Vitabaki na kikundi, bila kifaa kikuu, hadi uondoke kwenye kila kimoja: %1.</translation>
+    </message>
+    <message>
+        <source>If you have the group's recovery key, use it first: with it, another device of the group becomes the main one, and the group goes on.</source>
+        <translation>Ikiwa una ufunguo wa urejeshaji wa kikundi, utumie kwanza: kwa huo kifaa kingine cha kikundi kinakuwa kikuu, na kikundi kinaendelea.</translation>
+    </message>
+    <message>
         <source>Leave the group</source>
         <translation>Ondoka kwenye kikundi</translation>
+    </message>
+    <message>
+        <source>Leave the group without closing it?</source>
+        <translation>Uondoke kwenye kikundi bila kukifunga?</translation>
     </message>
     <message>
         <source>Leave the group?</source>
         <translation>Uondoke kwenye kikundi?</translation>
     </message>
     <message>
+        <source>Leave without closing</source>
+        <translation>Ondoka bila kufunga</translation>
+    </message>
+    <message>
         <source>The group is closed. Devices that were off learn it only from this device: once it leaves, they do not. The keys and the group's data on this device are deleted; the settings stay.</source>
         <translation>Kikundi kimefungwa. Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki pekee: kikiondoka havitajulishwa. Funguo na data ya kikundi kwenye kifaa hiki zinafutwa; mipangilio inabaki.</translation>
+    </message>
+    <message>
+        <source>The key that closes the group is gone from this device for good, so the group cannot be closed.</source>
+        <translation>Ufunguo unaofunga kikundi umepotea kabisa kwenye kifaa hiki, kwa hiyo kikundi hakiwezi kufungwa.</translation>
     </message>
     <message>
         <source>This is the group's main device, so the group ends for every device: %1. Devices that are on erase it now, those that are off when they next reach this device. Nothing undoes this. This device stays in the closed group until you leave it.</source>
