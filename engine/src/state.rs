@@ -425,7 +425,7 @@ impl Keeper {
             return answer;
         };
         let id = self.start(spec)?;
-        let answer = run(op).and_then(refused_command);
+        let answer = run(op);
         self.answered(&id, answer.as_ref().err());
         if answer.is_ok() {
             self.end_if_shown(&id);
@@ -564,7 +564,7 @@ impl Keeper {
         let id = id.to_string();
         let _ = std::thread::Builder::new().name("cbb-state-cancel".into()).spawn(move || {
             let Some(k) = weak.upgrade() else { return };
-            let answer = send(reverse).and_then(refused_command);
+            let answer = send(reverse);
             let mut st = k.lock();
             if let Err(e) = answer
                 && let Some(i) = st.intents.iter().position(|i| i.id == id)
@@ -838,24 +838,6 @@ fn push_notice(st: &mut St, it: &Intent, kind: &str, args: &[(&str, String)]) {
 
 fn cbb_hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
-}
-
-/// A command the device refused or did not take answers success with its
-/// status; as an intent's outcome it is a refusal.
-fn refused_command(r: R) -> Answer {
-    if let R::CommandSend(c) = &r
-        && c.status != api::CommandStatus::Done as i32
-    {
-        let code = if c.why.is_empty() { "commands/not_done".to_string() } else { format!("command/{}", c.why) };
-        let message = cbb_core::refusal::advice(&c.why).unwrap_or("The device did not do it.");
-        return Err(api::Error {
-            code,
-            kind: api::error::Kind::Failed as i32,
-            message: message.into(),
-            details: c.reason.clone(),
-        });
-    }
-    Ok(r)
 }
 
 fn reverse_outcome(o: &Outcome) -> Outcome {

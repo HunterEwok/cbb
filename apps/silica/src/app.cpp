@@ -536,28 +536,10 @@ void App::runAdmin(const QString &action, const QString &device, std::function<v
         Failure failure = t.failure;
         if (!failure.isNull() && t.pinNeeded && askPin(again, cancel))
             return;
-        // A command the device refused answers with its reason.
-        if (failure.isNull() && t.response->which_result == cbb_api_v1_Response_command_send_tag) {
-            const cbb_api_v1_CommandSendResult &c = t.response->result.command_send;
-            if (c.status == cbb_api_v1_CommandStatus_REFUSED_BY_TARGET) {
-                // What to do about it, by the catalogue's word; the device's
-                // own text goes to the log and the details.
-                const QString why = Api::text(c.why);
-                failure = Failure{refusal(why, m_node.deviceName(device)),
-                                  QStringLiteral("manage: refused: %1: %2").arg(why, Api::text(c.reason))};
-            } else if (c.status != cbb_api_v1_CommandStatus_DONE) {
-                failure = Failure{QCoreApplication::translate("Errors", "The device did not take the command."),
-                                  QStringLiteral("manage: status %1: %2").arg(int(c.status)).arg(Api::text(c.reason))};
-            }
-        }
-        // A command the device did not do, as the engine says it (code
-        // commands/not_done, with the reason), such as an offline device.
-        if (!failure.isNull() && failure.code == QStringLiteral("commands/not_done"))
-            failure.message = QCoreApplication::translate("Errors", "The device did not take the command.");
-        // A hub command the computer refused: the engine's code command/<word>.
+        // A command the device refused: the engine's code command/<word>.
         if (!failure.isNull() && failure.code.startsWith(QStringLiteral("command/"))) {
             const QString word = failure.code.mid(int(sizeof("command/")) - 1);
-            failure.message = refusal(word == QStringLiteral("refused") ? QString() : word, m_node.deviceName(device));
+            failure.message = refusal(word, m_node.deviceName(device));
         }
         if (!failure.isNull()) {
             show(Errors::shown(failure));

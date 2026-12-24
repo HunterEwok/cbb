@@ -96,6 +96,12 @@ pub fn command_refused(word: &str, reason: &str) -> api::Error {
     }
 }
 
+/// A command that did not reach the target device, or that it did not take
+/// in time: another try may help.
+pub fn command_not_done(why: &str) -> api::Error {
+    failed("commands/not_done", "The device is not connected.").details(why.to_string())
+}
+
 /// The main device's leave without `close` while the group has other
 /// devices, which the details name, one per line (docs/api.md,
 /// "group.leave").

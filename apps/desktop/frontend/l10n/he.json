@@ -271,6 +271,7 @@
   "The code's text": "טקסט הקוד",
   "The collection is kept on this computer only.": "האוסף נשמר במחשב הזה בלבד.",
   "The date or time is wrong on this device or on another one of the group.": "התאריך או השעה שגויים במכשיר הזה או במכשיר אחר של הקבוצה.",
+  "The device is not connected. Try again when it shows as connected.": "המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר.",
   "The device joined the group; it appears in the list once it connects.": "המכשיר הצטרף לקבוצה; הוא יופיע ברשימה כשיתחבר.",
   "The frozen admin %s holds removals back: unfreeze it or remove it.": "המנהל המוקפא %s מעכב הסרות: הפשירו אותו או הסירו אותו.",
   "The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": "לקבוצה אין רכזת אחרת: המכשירים שלכם שמתחברים דרך האינטרנט מפסיקים לסנכרן עד שמכשיר יהפוך שוב לרכזת. כדי שימשיכו לסנכרן, הפכו קודם מחשב אחר לרכזת.",

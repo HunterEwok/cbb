@@ -135,7 +135,6 @@
     <string name="error_in_group">This device is already in a group.</string>
     <string name="error_muted">This device is muted: its copies do not reach the group.</string>
     <string name="error_nfc_off">NFC is off. Turn it on in the phone\'s settings, then try again.</string>
-    <string name="error_no_answer">The computer did not answer. It may be offline, or run an older version of CBB.</string>
     <string name="error_no_biometric">Add a fingerprint or face on this phone first: on Android 10 the group\'s keys need one.</string>
     <string name="error_no_network">Connect this phone to the same local network as your computers, then try again.</string>
     <string name="error_no_nfc">This phone has neither NFC nor a USB port that takes a YubiKey.</string>

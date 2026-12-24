@@ -14169,52 +14169,6 @@
         }
       }
     },
-    "The command did not reach the device. Try again when it is online.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لم يصل الأمر إلى الجهاز. حاول مرة أخرى عندما يكون متصلًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El comando no llegó al dispositivo. Inténtalo de nuevo cuando esté en línea."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפקודה לא הגיעה למכשיר. נסו שוב כשהוא מחובר."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "कमांड डिवाइस तक नहीं पहुँची। जब वह ऑनलाइन हो, फिर से कोशिश करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Команда не дошла до устройства. Попробуйте снова, когда оно будет в сети."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Amri haikufika kwenye kifaa. Jaribu tena kikiwa mtandaoni."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "命令没有送达该设备。请在它在线时重试。"
-          }
-        }
-      }
-    },
     "The date or time is wrong on this device or on another one of the group.": {
       "localizations": {
         "ar": {

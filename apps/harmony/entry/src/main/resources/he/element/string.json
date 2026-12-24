@@ -116,7 +116,6 @@
     {"name": "error_broken", "value": "גרסת ה-CBB הזו פגומה."},
     {"name": "error_chip", "value": "שבב האבטחה של הטלפון הזה לא ענה. נסו שוב."},
     {"name": "error_clipboard_unreadable", "value": "בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט או תמונה, או שתפו קבצים עם CBB."},
-    {"name": "error_command_refused", "value": "המכשיר לא קיבל את הפקודה."},
     {"name": "error_consent", "value": "אשרו קודם סנכרון דרך האינטרנט."},
     {"name": "error_device_not_connected", "value": "המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר."},
     {"name": "error_generic", "value": "משהו השתבש. נסו שוב."},

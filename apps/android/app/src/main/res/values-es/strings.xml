@@ -133,7 +133,6 @@
     <string name="error_in_group">Este dispositivo ya está en un grupo.</string>
     <string name="error_muted">Este dispositivo está silenciado: sus copias no llegan al grupo.</string>
     <string name="error_nfc_off">El NFC está desactivado. Actívalo en los ajustes del teléfono y vuelve a intentarlo.</string>
-    <string name="error_no_answer">El ordenador no respondió. Puede estar desconectado o tener una versión antigua de CBB.</string>
     <string name="error_no_biometric">Primero añade una huella o una cara en este teléfono: en Android 10 las claves del grupo lo necesitan.</string>
     <string name="error_no_network">Conecta este teléfono a la misma red local que tus ordenadores y vuelve a intentarlo.</string>
     <string name="error_no_nfc">Este teléfono no tiene NFC ni un puerto USB que admita una YubiKey.</string>

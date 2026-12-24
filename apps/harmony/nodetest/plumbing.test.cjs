@@ -287,7 +287,7 @@ describe('the engine\'s handle', () => {
     const f = E.failureOf({ code: 'group/refused', kind: V1.Error.Kind.REFUSED, message: 'No.', details: 'why' }, 'manage');
     assert.deepStrictEqual([f.message, f.details, f.code, f.engineDetails], ['error_group_refused', 'manage: group/refused (REFUSED)\nNo.\nwhy', 'group/refused', 'why']);
     const words = (code, kind, message) => E.failureOf({ code, kind, message }, 'x').message;
-    assert.strictEqual(words('core/failed', V1.Error.Kind.FAILED, 'Desk: the device is not connected'), 'error_device_not_connected');
+    assert.strictEqual(words('commands/not_done', V1.Error.Kind.FAILED, 'no'), 'error_device_not_connected');
     assert.strictEqual(words('join/not_invite', V1.Error.Kind.REFUSED, 'no'), 'error_invite_not');
     assert.strictEqual(words('rights/admin', V1.Error.Kind.REFUSED, 'no'), 'error_only_admin');
     assert.strictEqual(words('bus/not_built', V1.Error.Kind.REFUSED, 'no'), 'error_not_yet');

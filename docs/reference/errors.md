@@ -52,8 +52,7 @@ answers with a word of this catalogue ([Commands](../bus-group.md#commands)). Ev
 the user's language, naming the device; the device's own reason goes to the log, and under the
 message only with details on. The words live in `core/src/refusal.rs`; the apps keep their
 texts in `apps/l10n` (`refused_*`), `cbb` in `member/src/cli.rs` (`refusal`). Through the app
-API a refused `command.send` answers `RefusedByTarget` with `why`, and a refused hub command is
-the error `command/<word>` ([the app API](../api.md)).
+API a refusal is the error `command/<word>` ([the app API](../api.md)).
 
 | Word | Meaning | What to do |
 |---|---|---|

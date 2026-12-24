@@ -665,10 +665,6 @@
         <translation>डिवाइस</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>डिवाइस ने आदेश स्वीकार नहीं किया।</translation>
-    </message>
-    <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
         <translation>डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।</translation>
     </message>

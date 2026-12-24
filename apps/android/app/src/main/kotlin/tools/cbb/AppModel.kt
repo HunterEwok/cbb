@@ -844,8 +844,6 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(refused), e)
             refusal(e)
-        } catch (e: LiveGroup.NotConnected) {
-            describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
             describe(e)
         }
@@ -865,8 +863,6 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_paste_refused), e)
             refusal(e)
-        } catch (e: LiveGroup.NotConnected) {
-            describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
             describe(e)
         }
@@ -886,8 +882,6 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_paste_refused), e)
             refusal(e)
-        } catch (e: LiveGroup.NotConnected) {
-            describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
             describe(e)
         }
@@ -1073,8 +1067,6 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_command_refused), e)
             refusal(e)
-        } catch (e: LiveGroup.NotConnected) {
-            describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
             describe(e)
         }
@@ -1092,8 +1084,6 @@ class AppModel(private val app: Context) {
         } catch (e: LiveGroup.CommandRefused) {
             Log.e(TAG, app.getString(R.string.error_command_refused), e)
             refusal(e)
-        } catch (e: LiveGroup.NotConnected) {
-            describe(e, R.string.error_no_answer)
         } catch (e: Exception) {
             describe(e)
         }
@@ -1336,10 +1326,9 @@ class AppModel(private val app: Context) {
             is Content.TooLarge -> R.string.error_image_too_large
             is Content.Unread -> R.string.error_copy_unread
             is LiveGroup.Muted -> R.string.error_muted
-            is LiveGroup.Unavailable, is LiveGroup.NotConnected -> R.string.error_image_unavailable
+            is LiveGroup.Unavailable -> R.string.error_image_unavailable
             is Engine.Failure -> when {
-                // The core tells this one in words only.
-                e.error.message.contains("the device is not connected") -> R.string.error_device_not_connected
+                e.code == "commands/not_done" -> R.string.error_device_not_connected
                 e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code.startsWith("rights/") -> R.string.error_not_admin
                 e.code == "group/refused" -> R.string.error_group_refused

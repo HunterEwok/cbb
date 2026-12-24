@@ -271,6 +271,7 @@
   "The code's text": "代码文本",
   "The collection is kept on this computer only.": "该合集只保存在这台电脑上。",
   "The date or time is wrong on this device or on another one of the group.": "这台设备或群组中另一台设备的日期或时间不正确。",
+  "The device is not connected. Try again when it shows as connected.": "该设备未连接。请在它显示为已连接时重试。",
   "The device joined the group; it appears in the list once it connects.": "设备已加入群组；连接后会出现在列表中。",
   "The frozen admin %s holds removals back: unfreeze it or remove it.": "被冻结的管理员 %s 阻碍了移除操作：请解冻或移除它。",
   "The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": "群组没有其他中心节点：你通过互联网连接的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。",

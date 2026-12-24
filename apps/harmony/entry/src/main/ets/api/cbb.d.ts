@@ -262,14 +262,6 @@ export namespace cbb {
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 
-            enum CommandStatus {
-                COMMAND_STATUS_UNSPECIFIED = 0,
-                DONE = 1,
-                REFUSED_BY_TARGET = 2,
-                FAILED_TO_REACH = 3,
-                UNKNOWN = 4
-            }
-
             interface ICopy {
                 id?: (Uint8Array|null);
                 origin?: (cbb.api.v1.IDeviceRef|null);
@@ -641,25 +633,6 @@ export namespace cbb {
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.CommandSend.Relay;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
                 }
-            }
-
-            interface ICommandSendResult {
-                device?: (cbb.api.v1.IDeviceRef|null);
-                status?: (cbb.api.v1.CommandStatus|null);
-                reason?: (string|null);
-                why?: (string|null);
-            }
-
-            class CommandSendResult implements ICommandSendResult {
-                constructor(properties?: cbb.api.v1.ICommandSendResult);
-                public device?: (cbb.api.v1.IDeviceRef|null);
-                public status: cbb.api.v1.CommandStatus;
-                public reason: string;
-                public why: string;
-                public static create(properties?: cbb.api.v1.ICommandSendResult): cbb.api.v1.CommandSendResult;
-                public static encode(message: cbb.api.v1.ICommandSendResult, writer?: $protobuf.Writer): $protobuf.Writer;
-                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.CommandSendResult;
-                public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 
             interface IActionInfo {
@@ -1998,7 +1971,6 @@ export namespace cbb {
                 adminsFreeze?: (cbb.api.v1.IAdminsFreezeResult|null);
                 adminsResolve?: (cbb.api.v1.IAdminsResolveResult|null);
                 adminsTake?: (cbb.api.v1.IAdminsTakeResult|null);
-                commandSend?: (cbb.api.v1.ICommandSendResult|null);
                 actionsList?: (cbb.api.v1.IActionsListResult|null);
                 away?: (cbb.api.v1.IAway|null);
                 awayRelays?: (cbb.api.v1.IAwayRelaysResult|null);
@@ -2067,7 +2039,6 @@ export namespace cbb {
                 public adminsFreeze?: (cbb.api.v1.IAdminsFreezeResult|null);
                 public adminsResolve?: (cbb.api.v1.IAdminsResolveResult|null);
                 public adminsTake?: (cbb.api.v1.IAdminsTakeResult|null);
-                public commandSend?: (cbb.api.v1.ICommandSendResult|null);
                 public actionsList?: (cbb.api.v1.IActionsListResult|null);
                 public away?: (cbb.api.v1.IAway|null);
                 public awayRelays?: (cbb.api.v1.IAwayRelaysResult|null);
@@ -2102,7 +2073,7 @@ export namespace cbb {
                 public hostReleaseWanted?: (cbb.api.v1.IHostReleaseWantedResult|null);
                 public hostReleaseUpdateWay?: (cbb.api.v1.IHostReleaseUpdateWayResult|null);
                 public hostAdminConfirm?: (cbb.api.v1.IHostAdminConfirmResult|null);
-                public result?: ("error"|"done"|"engineHello"|"engineStatus"|"settings"|"engineBug"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"standing"|"devicesList"|"devicesView"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupLifetimes"|"groupKeyLevel"|"groupHardwareForHelpers"|"groupLeave"|"membersRemove"|"membersRights"|"adminsMake"|"adminsFreeze"|"adminsResolve"|"adminsTake"|"commandSend"|"actionsList"|"away"|"awayRelays"|"processOpen"|"processState"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"computerHubAllow"|"state"|"hostListen"|"hostWait"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostAttestStatus"|"hostAttestVerify"|"hostPeriod"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseHeld"|"hostReleaseWanted"|"hostReleaseUpdateWay"|"hostAdminConfirm");
+                public result?: ("error"|"done"|"engineHello"|"engineStatus"|"settings"|"engineBug"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"standing"|"devicesList"|"devicesView"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupLifetimes"|"groupKeyLevel"|"groupHardwareForHelpers"|"groupLeave"|"membersRemove"|"membersRights"|"adminsMake"|"adminsFreeze"|"adminsResolve"|"adminsTake"|"actionsList"|"away"|"awayRelays"|"processOpen"|"processState"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"computerHubAllow"|"state"|"hostListen"|"hostWait"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostAttestStatus"|"hostAttestVerify"|"hostPeriod"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseHeld"|"hostReleaseWanted"|"hostReleaseUpdateWay"|"hostAdminConfirm");
                 public static create(properties?: cbb.api.v1.IResponse): cbb.api.v1.Response;
                 public static encode(message: cbb.api.v1.IResponse, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Response;

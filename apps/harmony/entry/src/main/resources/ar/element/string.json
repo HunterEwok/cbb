@@ -116,7 +116,6 @@
     {"name": "error_broken", "value": "هذا الإصدار من CBB معطوب."},
     {"name": "error_chip", "value": "لم تستجب شريحة الأمان في هذا الهاتف. حاول مرة أخرى."},
     {"name": "error_clipboard_unreadable", "value": "تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB."},
-    {"name": "error_command_refused", "value": "لم يقبل الجهاز الأمر."},
     {"name": "error_consent", "value": "اسمح بالمزامنة عبر الإنترنت أولًا."},
     {"name": "error_device_not_connected", "value": "الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا."},
     {"name": "error_generic", "value": "حدث خطأ ما. حاول مرة أخرى."},

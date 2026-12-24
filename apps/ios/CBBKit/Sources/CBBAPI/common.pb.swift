@@ -75,56 +75,6 @@ public nonisolated enum Cbb_Api_V1_ErrorMode: SwiftProtobuf.Enum, Swift.CaseIter
 
 }
 
-/// The outcome of a command sent to another device.
-public nonisolated enum Cbb_Api_V1_CommandStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case done // = 1
-  case refusedByTarget // = 2
-  case failedToReach // = 3
-
-  /// The target may or may not have run it: the reply was lost. A command
-  /// that needs a person is never repeated on its own.
-  case unknown // = 4
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .done
-    case 2: self = .refusedByTarget
-    case 3: self = .failedToReach
-    case 4: self = .unknown
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .done: return 1
-    case .refusedByTarget: return 2
-    case .failedToReach: return 3
-    case .unknown: return 4
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [Cbb_Api_V1_CommandStatus] = [
-    .unspecified,
-    .done,
-    .refusedByTarget,
-    .failedToReach,
-    .unknown,
-  ]
-
-}
-
 /// Every refusal and failure the engine answers.
 public nonisolated struct Cbb_Api_V1_Error: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -306,10 +256,6 @@ fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
 nonisolated extension Cbb_Api_V1_ErrorMode: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ERROR_MODE_UNSPECIFIED\0\u{1}DEBUG\0\u{1}RELEASE\0")
-}
-
-nonisolated extension Cbb_Api_V1_CommandStatus: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0COMMAND_STATUS_UNSPECIFIED\0\u{1}DONE\0\u{1}REFUSED_BY_TARGET\0\u{1}FAILED_TO_REACH\0\u{1}UNKNOWN\0")
 }
 
 nonisolated extension Cbb_Api_V1_Error: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

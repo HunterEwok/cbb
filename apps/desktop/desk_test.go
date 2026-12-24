@@ -90,6 +90,7 @@ func TestDescribe(t *testing.T) {
 	}
 	// The other codes of the engine that have words of their own.
 	for code, text := range map[string]string{
+		"commands/not_done": "The device is not connected. Try again when it shows as connected.",
 		"clip/too_long":     "This text is too long.",
 		"process/unknown":   "This was not finished. Start it again.",
 		"records/newer":     "A newer version of CBB saved this group. Update CBB on this device.",

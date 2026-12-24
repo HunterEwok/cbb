@@ -29,8 +29,8 @@ use cbb_engine::cpb::disk::{Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::owner::Safe;
 use cbb_engine::cpb::{Command, Commander, Cpb, Door, Home, Place, Setup, Start};
 use cbb_engine::error::Details;
-use cbb_engine::state::{Stateful, Timing};
-use cbb_engine::{API, Answer, Dispatcher, error};
+use cbb_engine::state::{Keeper, Stateful, Timing};
+use cbb_engine::{API, Answer, Dispatcher, Engine, error};
 use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Owner, TWO};
 use zeroize::Zeroizing;
 
@@ -1131,22 +1131,70 @@ fn action(id: &str) -> Command {
     Command::Action(api::command_send::Action { id: id.into() })
 }
 
-/// The app pastes on another device and hears how it ended.
+/// An app that asks before the first state went out to it: its keeper knows
+/// no device.
+struct Untold {
+    engine: Arc<Cpb>,
+    keeper: Arc<Keeper>,
+}
+
+impl Engine for Untold {
+    fn hello(&self, hello: &api::EngineHello) -> api::EngineHelloResult {
+        self.engine.hello(hello)
+    }
+
+    fn call(&self, op: Op) -> Answer {
+        self.keeper.run(op, |op| self.engine.call(op))
+    }
+}
+
+impl App {
+    fn untold(&self) -> Arc<Dispatcher> {
+        let nothing = Arc::new(|_| Err(error::closed()));
+        let keeper = Keeper::new(nothing, Arc::new(|_| {}), Timing::default());
+        let engine = Arc::new(Untold { engine: self.engine.clone(), keeper });
+        Arc::new(Dispatcher::new(engine, api::ErrorMode::Debug, Arc::new(|_: &str| {})))
+    }
+}
+
+/// The app pastes on another device and hears how it ended; what the device
+/// did not do is the same error for every command, and whether the app was
+/// told of the device before or not.
 #[test]
 fn a_command_of_the_app_is_carried_out_and_its_end_comes_back() {
     let mut a = App::start(ONE, &[HOST, TWO]);
     a.meet(2);
     let two = a.id(TWO);
-    let refused = Outcome::Refused { word: "locked".into(), reason: "nobody is here".into() };
-    let r = |a: Answer| if let Ok(R::CommandSend(r)) = a { r } else { panic!("{a:?}") };
-    let done = r(a.wait_with(tell(&two, paste("ls\n")), TWO, &Outcome::Done));
-    assert_eq!((done.status, done.device.unwrap().id), (api::CommandStatus::Done as i32, two.clone()));
-    let not = a.wait_with(tell(&two, paste("ls\n")), TWO, &refused).unwrap_err();
-    assert_eq!((not.code.as_str(), not.details.as_str()), ("command/locked", "nobody is here"));
+    a.until("the state has the device", |a| match a.call(Op::StateGet(api::StateGet {})) {
+        Ok(R::State(s)) => s.devices.iter().any(|d| d.id == two).then_some(()),
+        r => panic!("{r:?}"),
+    });
+    let ends = [
+        (
+            Outcome::Refused { word: "locked".into(), reason: "nobody is here".into() },
+            "command/locked",
+            "nobody is here",
+        ),
+        (Outcome::Refused { word: String::new(), reason: "not now".into() }, "command/refused", "not now"),
+    ];
+    let both = [a.d.clone(), a.untold()];
+    for d in &both {
+        a.d = d.clone();
+        for command in [paste("ls\n"), Command::PasteOff(api::command_send::Empty {})] {
+            assert_eq!(a.wait_with(tell(&two, command.clone()), TWO, &Outcome::Done), Ok(R::Done(api::Done {})));
+            for (end, code, details) in &ends {
+                let not = a.wait_with(tell(&two, command.clone()), TWO, end).unwrap_err();
+                assert_eq!((not.code.as_str(), not.details.as_str()), (*code, *details));
+            }
+        }
+    }
     a.group.stop(TWO);
     a.until("it is away", |a| a.devices().iter().any(|d| d.id == two && !d.online).then_some(()));
-    let away = a.call(tell(&two, paste("x"))).unwrap_err();
-    assert_eq!((away.code.as_str(), away.details.as_str()), ("commands/not_done", "the device is offline"));
+    for d in both {
+        a.d = d;
+        let away = a.call(tell(&two, paste("x"))).unwrap_err();
+        assert_eq!((away.code.as_str(), away.details.as_str()), ("commands/not_done", "the device is offline"));
+    }
     assert_eq!(a.code(tell(b"nobody", paste("x"))), "devices/unknown");
     assert_eq!(a.code(tell(&[9; 32], paste("x"))), "devices/unknown");
     assert_eq!(a.code(tell(&a.id(ONE), paste("x"))), "api/args", "not on itself");
@@ -1206,7 +1254,7 @@ fn a_mute_shows_on_both_ends_and_the_device_ends_it() {
     let muted = |a: &App| a.devices().into_iter().find(|d| d.id == host).unwrap();
     assert_eq!(muted(&a).actions, ["mute", "make_hub"]);
     let r = a.wait(tell(&host, Command::Mute(api::command_send::Mute { for_ms: 60_000 })));
-    assert!(matches!(r, Ok(R::CommandSend(r)) if r.status == api::CommandStatus::Done as i32));
+    assert_eq!(r, Ok(R::Done(api::Done {})));
     a.until("the other shows as muted", |a| muted(a).standing.filter(|s| s.muted && s.muted_until_ms > 0));
     assert_eq!(muted(&a).actions, ["unmute", "make_hub"]);
     assert!(a.why().iter().any(|w| w.code == "devices_muted" && w.devices[0].id == host));
@@ -1588,8 +1636,7 @@ fn a_computer_is_made_a_hub_from_another_device() {
     let (host, one) = (a.id(HOST), a.group.ids[ONE]);
     let serve = |more| Op::AwayServe(api::AwayServe { device: host.clone(), on: true, ..more });
     assert_eq!(a.code(serve(api::AwayServe { addrs: vec!["a:1".into()], ..Default::default() })), "api/args");
-    let done = a.wait_with(serve(Default::default()), HOST, &Outcome::Done).unwrap();
-    assert!(matches!(done, R::CommandSend(c) if c.status == api::CommandStatus::Done as i32));
+    assert_eq!(a.wait_with(serve(Default::default()), HOST, &Outcome::Done), Ok(R::Done(api::Done {})));
     // And this one from there.
     for on in [true, false] {
         let (now, order) = (a.group.now, Order::Set(Set { switch: Switch::Hub, on, for_ms: 0 }));

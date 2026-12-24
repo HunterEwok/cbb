@@ -624,6 +624,8 @@ func (d *Desk) engineText(details string) string {
 		// Not built on the bus, or not written in CBB (docs/bus.md, "Not
 		// built").
 		return d.T("CBB cannot do this yet.")
+	case "commands/not_done":
+		return d.T("The device is not connected. Try again when it shows as connected.")
 	case "clip/too_long":
 		return d.T("This text is too long.")
 	case "process/unknown":

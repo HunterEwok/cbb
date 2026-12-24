@@ -133,44 +133,6 @@ impl ErrorMode {
         }
     }
 }
-/// The outcome of a command sent to another device.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum CommandStatus {
-    Unspecified = 0,
-    Done = 1,
-    RefusedByTarget = 2,
-    FailedToReach = 3,
-    /// The target may or may not have run it: the reply was lost. A command
-    /// that needs a person is never repeated on its own.
-    Unknown = 4,
-}
-impl CommandStatus {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "COMMAND_STATUS_UNSPECIFIED",
-            Self::Done => "DONE",
-            Self::RefusedByTarget => "REFUSED_BY_TARGET",
-            Self::FailedToReach => "FAILED_TO_REACH",
-            Self::Unknown => "UNKNOWN",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "COMMAND_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
-            "DONE" => Some(Self::Done),
-            "REFUSED_BY_TARGET" => Some(Self::RefusedByTarget),
-            "FAILED_TO_REACH" => Some(Self::FailedToReach),
-            "UNKNOWN" => Some(Self::Unknown),
-            _ => None,
-        }
-    }
-}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Away {
     #[prost(bool, tag = "1")]
@@ -499,7 +461,13 @@ impl CopyKind {
         }
     }
 }
-/// command.send: the target checks that the sender may send it.
+/// command.send: the target checks that the sender may send it. Done once the
+/// target did it. What it did not do is an error: `command/<word>` with the
+/// word of the message catalogue (cbb_core::refusal, docs/reference/errors.md,
+/// "Refused commands"), from which the app gives its own advice,
+/// `command/refused` when the target gave no word, and `commands/not_done`
+/// when the command did not reach it. The target's own reason is in the
+/// details.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CommandSend {
     #[prost(bytes = "vec", tag = "1")]
@@ -584,23 +552,6 @@ pub mod command_send {
         #[prost(message, tag = "12")]
         Relay(Relay),
     }
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CommandSendResult {
-    #[prost(message, optional, tag = "1")]
-    pub device: ::core::option::Option<DeviceRef>,
-    #[prost(enumeration = "CommandStatus", tag = "2")]
-    pub status: i32,
-    /// Why the target refused or could not be reached; never the target's
-    /// rule (it stays in the target's log).
-    #[prost(string, tag = "3")]
-    pub reason: ::prost::alloc::string::String,
-    /// For a refusal, the word of the message catalogue (cbb_core::refusal,
-    /// docs/reference/errors.md, "Refused commands"), from which the app gives
-    /// its own advice and keeps the reason for the log and the details; empty
-    /// when the target gave none, and the app shows the reason.
-    #[prost(string, tag = "4")]
-    pub why: ::prost::alloc::string::String,
 }
 /// A quick action of a computer.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3530,7 +3481,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 81, 82, 83, 90, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 81, 82, 83, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3596,8 +3547,6 @@ pub mod response {
         AdminsResolve(super::AdminsResolveResult),
         #[prost(message, tag = "83")]
         AdminsTake(super::AdminsTakeResult),
-        #[prost(message, tag = "90")]
-        CommandSend(super::CommandSendResult),
         #[prost(message, tag = "91")]
         ActionsList(super::ActionsListResult),
         #[prost(message, tag = "100")]

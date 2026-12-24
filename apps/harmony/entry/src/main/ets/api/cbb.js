@@ -1267,16 +1267,6 @@ return typeUrlPrefix + "/cbb.api.v1.Standing";
 return Standing;
 })();
 
-v1.CommandStatus = (function() {
-const valuesById = {}, values = Object.create(valuesById);
-values[valuesById[0] = "COMMAND_STATUS_UNSPECIFIED"] = 0;
-values[valuesById[1] = "DONE"] = 1;
-values[valuesById[2] = "REFUSED_BY_TARGET"] = 2;
-values[valuesById[3] = "FAILED_TO_REACH"] = 3;
-values[valuesById[4] = "UNKNOWN"] = 4;
-return values;
-})();
-
 v1.Copy = (function() {
 
 function Copy(properties) {
@@ -3289,104 +3279,6 @@ return Relay;
 })();
 
 return CommandSend;
-})();
-
-v1.CommandSendResult = (function() {
-
-function CommandSendResult(properties) {
-if (properties)
-for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
-if (properties[keys[i]] != null && keys[i] !== "__proto__")
-this[keys[i]] = properties[keys[i]];
-}
-
-CommandSendResult.prototype.device = null;
-CommandSendResult.prototype.status = 0;
-CommandSendResult.prototype.reason = "";
-CommandSendResult.prototype.why = "";
-
-CommandSendResult.create = function create(properties) {
-return new CommandSendResult(properties);
-};
-
-CommandSendResult.encode = function encode(message, writer, q) {
-if (!writer)
-writer = $Writer.create();
-if (q === undefined)
-q = 0;
-if (q > $util.recursionLimit)
-throw Error("max depth exceeded");
-if (message.device != null && Object.hasOwnProperty.call(message, "device"))
-$root.cbb.api.v1.DeviceRef.encode(message.device, writer.uint32(10).fork(), q + 1).ldelim();
-if (message.status != null && Object.hasOwnProperty.call(message, "status"))
-writer.uint32(16).int32(message.status);
-if (message.reason != null && Object.hasOwnProperty.call(message, "reason"))
-writer.uint32(26).string(message.reason);
-if (message.why != null && Object.hasOwnProperty.call(message, "why"))
-writer.uint32(34).string(message.why);
-return writer;
-};
-
-CommandSendResult.decode = function decode(reader, length, error, long) {
-if (!(reader instanceof $Reader))
-reader = $Reader.create(reader);
-if (long === undefined)
-long = 0;
-if (long > $Reader.recursionLimit)
-throw Error("maximum nesting depth exceeded");
-let end, message;
-if (length === undefined)
-end = reader.len;
-else {
-end = reader.pos + length;
-if (end > reader.len)
-throw RangeError("index out of range");
-length = reader.len;
-reader.len = end;
-}
-message = new $root.cbb.api.v1.CommandSendResult();
-while (reader.pos < end) {
-let tag = reader.uint32();
-if (tag === error)
-break;
-switch (tag >>> 3) {
-case 1: {
-message.device = $root.cbb.api.v1.DeviceRef.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 2: {
-message.status = reader.int32();
-break;
-}
-case 3: {
-message.reason = reader.string();
-break;
-}
-case 4: {
-message.why = reader.string();
-break;
-}
-default:
-reader.skipType(tag & 7, long);
-break;
-}
-}
-if (length !== undefined) {
-if (reader.pos !== end)
-throw RangeError("index out of range");
-reader.len = length;
-}
-return message;
-};
-
-CommandSendResult.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
-if (typeUrlPrefix === undefined) {
-typeUrlPrefix = "type.googleapis.com";
-}
-return typeUrlPrefix + "/cbb.api.v1.CommandSendResult";
-};
-
-return CommandSendResult;
 })();
 
 v1.ActionInfo = (function() {
@@ -9830,7 +9722,6 @@ Response.prototype.adminsMake = null;
 Response.prototype.adminsFreeze = null;
 Response.prototype.adminsResolve = null;
 Response.prototype.adminsTake = null;
-Response.prototype.commandSend = null;
 Response.prototype.actionsList = null;
 Response.prototype.away = null;
 Response.prototype.awayRelays = null;
@@ -9869,7 +9760,7 @@ Response.prototype.hostAdminConfirm = null;
 let $oneOfFields;
 
 Object.defineProperty(Response.prototype, "result", {
-get: $util.oneOfGetter($oneOfFields = ["error", "done", "engineHello", "engineStatus", "settings", "engineBug", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "standing", "devicesList", "devicesView", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "groupLeave", "membersRemove", "membersRights", "adminsMake", "adminsFreeze", "adminsResolve", "adminsTake", "commandSend", "actionsList", "away", "awayRelays", "processOpen", "processState", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "computerHubAllow", "state", "hostListen", "hostWait", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushRenewals", "hostPushOpen", "hostPushOpening", "hostBugOutbox", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseHeld", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm"]),
+get: $util.oneOfGetter($oneOfFields = ["error", "done", "engineHello", "engineStatus", "settings", "engineBug", "clipSend", "clipSendMedia", "clipCurrent", "clipMedia", "clipButton", "standing", "devicesList", "devicesView", "devicesDisplayName", "devicesWhy", "devicesAddWatch", "groupSnapshot", "groupNotices", "groupLifetimes", "groupKeyLevel", "groupHardwareForHelpers", "groupLeave", "membersRemove", "membersRights", "adminsMake", "adminsFreeze", "adminsResolve", "adminsTake", "actionsList", "away", "awayRelays", "processOpen", "processState", "processReadInvite", "computerPasteReceive", "computerKeyboard", "computerTv", "computerHubAllow", "state", "hostListen", "hostWait", "hostNewDeviceKey", "hostSignDigest", "hostQrRead", "hostCard", "hostAttestStatus", "hostAttestVerify", "hostPeriod", "hostPushFace", "hostPushKey", "hostPushLimits", "hostPushRegistration", "hostPushRenewals", "hostPushOpen", "hostPushOpening", "hostBugOutbox", "hostReleaseCheck", "hostReleaseNamed", "hostReleaseHeld", "hostReleaseWanted", "hostReleaseUpdateWay", "hostAdminConfirm"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -9944,8 +9835,6 @@ if (message.adminsResolve != null && Object.hasOwnProperty.call(message, "admins
 $root.cbb.api.v1.AdminsResolveResult.encode(message.adminsResolve, writer.uint32(658).fork(), q + 1).ldelim();
 if (message.adminsTake != null && Object.hasOwnProperty.call(message, "adminsTake"))
 $root.cbb.api.v1.AdminsTakeResult.encode(message.adminsTake, writer.uint32(666).fork(), q + 1).ldelim();
-if (message.commandSend != null && Object.hasOwnProperty.call(message, "commandSend"))
-$root.cbb.api.v1.CommandSendResult.encode(message.commandSend, writer.uint32(722).fork(), q + 1).ldelim();
 if (message.actionsList != null && Object.hasOwnProperty.call(message, "actionsList"))
 $root.cbb.api.v1.ActionsListResult.encode(message.actionsList, writer.uint32(730).fork(), q + 1).ldelim();
 if (message.away != null && Object.hasOwnProperty.call(message, "away"))
@@ -10158,10 +10047,6 @@ break;
 }
 case 83: {
 message.adminsTake = $root.cbb.api.v1.AdminsTakeResult.decode(reader, reader.uint32(), undefined, long + 1);
-break;
-}
-case 90: {
-message.commandSend = $root.cbb.api.v1.CommandSendResult.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
 case 91: {

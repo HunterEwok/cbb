@@ -494,7 +494,7 @@ impl Fake {
                 return Err(error::refused("hub/not_computer", "A hub is a computer."));
             }
             if !st.devices[i].online {
-                return Err(error::failed("commands/not_done", "The device is not connected."));
+                return Err(error::command_not_done("the device is offline"));
             }
         }
         if !self.device_answers() {
@@ -883,13 +883,8 @@ impl Fake {
     fn command(&self, c: api::CommandSend) -> Answer {
         use api::command_send::Command as C;
         if !self.device_answers() {
-            let d = self.lock().devices.iter().find(|d| d.id == c.device).map(Dev::r);
-            return Ok(R::CommandSend(api::CommandSendResult {
-                device: d,
-                status: api::CommandStatus::RefusedByTarget as i32,
-                reason: "the device's person turned this off".into(),
-                why: String::new(),
-            }));
+            return Err(error::refused("command/refused", "The device refused it.")
+                .details("the device's person turned this off".to_string()));
         }
         let st = self.lock();
         let command = c.command.ok_or_else(|| error::refused("api/args", "Say which command to send."))?;
@@ -899,18 +894,10 @@ impl Fake {
             C::Attest(_) | C::Relay(_) => st.root()?,
         }
         let i = st.other(&c.device)?;
-        let d = &st.devices[i];
-        let (status, reason) = if d.online {
-            (api::CommandStatus::Done, String::new())
-        } else {
-            (api::CommandStatus::FailedToReach, "the device is offline".into())
-        };
-        Ok(R::CommandSend(api::CommandSendResult {
-            device: Some(d.r()),
-            status: status as i32,
-            reason,
-            why: String::new(),
-        }))
+        if !st.devices[i].online {
+            return Err(error::command_not_done("the device is offline"));
+        }
+        Ok(R::Done(api::Done {}))
     }
 
     fn clip(&self, op: Op) -> Answer {

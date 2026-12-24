@@ -232,6 +232,9 @@ final class WatchModel: NSObject, ObservableObject {
         } catch WatchEngine.Failure.refused(let why) {
             let name = state.devices.first { $0.id == device }?.name ?? ""
             actionNote = detailed(String(localized: "\(name) refused it."), ActionFailure.refused(why))
+        } catch WatchEngine.Failure.notReached {
+            actionNote = detailed(
+                String(localized: "The device is not connected. Try again when it shows as connected."), WatchEngine.Failure.notReached)
         } catch {
             log.error("action on the watch's own engine failed: \(String(reflecting: error), privacy: .public)")
             actionNote = detailed(String(localized: "The action was not approved. Keep the watch on your wrist, then try again."), error)

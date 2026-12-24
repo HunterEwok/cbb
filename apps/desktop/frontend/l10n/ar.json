@@ -271,6 +271,7 @@
   "The code's text": "نص الرمز",
   "The collection is kept on this computer only.": "تُحفظ التجميعة على هذا الحاسوب فقط.",
   "The date or time is wrong on this device or on another one of the group.": "التاريخ أو الوقت غير صحيح على هذا الجهاز أو على جهاز آخر من المجموعة.",
+  "The device is not connected. Try again when it shows as connected.": "الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.",
   "The device joined the group; it appears in the list once it connects.": "انضم الجهاز إلى المجموعة؛ يظهر في القائمة حين يتصل.",
   "The frozen admin %s holds removals back: unfreeze it or remove it.": "المشرف المجمّد %s يؤخر عمليات الإزالة: ألغِ تجميده أو أزله.",
   "The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": "ليس للمجموعة محور آخر: تتوقف أجهزتك التي تتصل عبر الإنترنت عن المزامنة حتى يصبح جهاز ما محورًا مرة أخرى. لإبقائها متزامنة، اجعل حاسوبًا آخر محورًا أولًا.",

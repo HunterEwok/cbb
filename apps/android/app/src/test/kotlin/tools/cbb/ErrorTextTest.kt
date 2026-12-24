@@ -24,6 +24,7 @@ class ErrorTextTest {
 
     @Test
     fun codesWithTheirOwnWords() {
+        assertEquals(R.string.error_device_not_connected, text("commands/not_done", Error.Kind.FAILED))
         assertEquals(R.string.error_too_long, text("clip/too_long", Error.Kind.REFUSED))
         assertEquals(R.string.error_saved_newer, text("records/newer", Error.Kind.REFUSED))
         assertEquals(R.string.why_key_lost_t, text("records/key_lost", Error.Kind.REFUSED))

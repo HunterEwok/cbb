@@ -260,16 +260,9 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert!(me.root);
 
     let mute = |for_ms| Some(api::command_send::Command::Mute(api::command_send::Mute { for_ms }));
-    let R::CommandSend(r) = app.ok(Op::CommandSend(api::CommandSend { device: mac.id.clone(), command: mute(0) }))
-    else {
-        panic!()
-    };
-    assert_eq!(r.status, api::CommandStatus::Done as i32);
-    let R::CommandSend(r) = app.ok(Op::CommandSend(api::CommandSend { device: office.id.clone(), command: mute(0) }))
-    else {
-        panic!()
-    };
-    assert_eq!(r.status, api::CommandStatus::FailedToReach as i32);
+    app.ok(Op::CommandSend(api::CommandSend { device: mac.id.clone(), command: mute(0) }));
+    let away = Op::CommandSend(api::CommandSend { device: office.id.clone(), command: mute(0) });
+    assert_eq!(app.code(away), "commands/not_done");
     assert_eq!(app.code(Op::CommandSend(api::CommandSend { device: me.id.clone(), command: mute(0) })), "devices/self");
 
     assert_eq!(app.code(Op::AdminsFreeze(api::AdminsFreeze { device: office.id.clone() })), "rights/freeze");

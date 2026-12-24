@@ -70,14 +70,3 @@ message Standing {
   // Who muted this device or turned its sync off, when another device did.
   DeviceRef by = 5;
 }
-
-// The outcome of a command sent to another device.
-enum CommandStatus {
-  COMMAND_STATUS_UNSPECIFIED = 0;
-  DONE = 1;
-  REFUSED_BY_TARGET = 2;
-  FAILED_TO_REACH = 3;
-  // The target may or may not have run it: the reply was lost. A command
-  // that needs a person is never repeated on its own.
-  UNKNOWN = 4;
-}

@@ -117,7 +117,6 @@
     {"name": "error_broken", "value": "This build of CBB is broken."},
     {"name": "error_chip", "value": "This phone's security chip did not answer. Try again."},
     {"name": "error_clipboard_unreadable", "value": "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB."},
-    {"name": "error_command_refused", "value": "The device did not take the command."},
     {"name": "error_consent", "value": "Allow sync over the internet first."},
     {"name": "error_device_not_connected", "value": "The device is not connected. Try again when it shows as connected."},
     {"name": "error_generic", "value": "Something went wrong. Try again."},

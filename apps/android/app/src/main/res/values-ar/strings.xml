@@ -133,7 +133,6 @@
     <string name="error_in_group">هذا الجهاز موجود في مجموعة بالفعل.</string>
     <string name="error_muted">هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</string>
     <string name="error_nfc_off">NFC متوقف. شغّله في إعدادات الهاتف، ثم حاول مرة أخرى.</string>
-    <string name="error_no_answer">لم يُجب الحاسوب. قد يكون غير متصل، أو يشغّل إصدارًا أقدم من CBB.</string>
     <string name="error_no_biometric">أضف بصمة أو وجهًا على هذا الهاتف أولًا: على Android 10 تحتاج مفاتيح المجموعة إلى ذلك.</string>
     <string name="error_no_network">صِل هذا الهاتف بالشبكة المحلية نفسها التي عليها حواسيبك، ثم حاول مجددًا.</string>
     <string name="error_no_nfc">لا يحتوي هذا الهاتف على NFC ولا على منفذ USB يقبل YubiKey.</string>

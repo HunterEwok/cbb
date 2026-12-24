@@ -665,10 +665,6 @@
         <translation>המכשיר</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>המכשיר לא קיבל את הפקודה.</translation>
-    </message>
-    <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
         <translation>המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר.</translation>
     </message>

@@ -133,7 +133,6 @@
     <string name="error_in_group">Это устройство уже в группе.</string>
     <string name="error_muted">Это устройство заглушено: его копии не доходят до группы.</string>
     <string name="error_nfc_off">NFC выключен. Включите его в настройках телефона и попробуйте снова.</string>
-    <string name="error_no_answer">Компьютер не ответил. Возможно, он не в сети или на нём старая версия CBB.</string>
     <string name="error_no_biometric">Сначала добавьте на телефоне отпечаток или лицо: на Android 10 они нужны ключам группы.</string>
     <string name="error_no_network">Подключите телефон к той же локальной сети, что и компьютеры, и попробуйте снова.</string>
     <string name="error_no_nfc">В этом телефоне нет ни NFC, ни порта USB, к которому можно подключить YubiKey.</string>

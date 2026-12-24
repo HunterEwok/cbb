@@ -116,7 +116,6 @@
     {"name": "error_broken", "value": "Muundo huu wa CBB umeharibika."},
     {"name": "error_chip", "value": "Chipu ya usalama ya simu hii haikujibu. Jaribu tena."},
     {"name": "error_clipboard_unreadable", "value": "Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB."},
-    {"name": "error_command_refused", "value": "Kifaa hakikukubali amri."},
     {"name": "error_consent", "value": "Kwanza ruhusu usawazishaji kupitia intaneti."},
     {"name": "error_device_not_connected", "value": "Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa."},
     {"name": "error_generic", "value": "Hitilafu imetokea. Jaribu tena."},

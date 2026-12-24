@@ -76,12 +76,12 @@ final class LiveGroup: GroupController {
 
     /// A device refused a command (docs/protocol.md, section 15): why is
     /// the catalogue's word the app gives advice for (docs/reference/errors.md,
-    /// "Refused commands"), empty for one it does not know; reason is the
-    /// device's own text, for the log; device is its name.
+    /// "Refused commands"), "refused" when the device gave none; reason is
+    /// the device's own text, for the log; device is its name.
     struct CommandRefused: Error {
         let reason: String
-        var why = ""
-        var device = ""
+        let why: String
+        let device: String
     }
 
     /// The clipboard holds something the app could not read as text: the
@@ -1285,15 +1285,18 @@ final class LiveGroup: GroupController {
     private func command(_ reason: String, _ device: String, _ c: Cbb_Api_V1_CommandSend) async throws {
         var c = c
         c.device = Data(hex: device) ?? Data()
-        let r = try await asking(reason) {
-            try await ask(.commandSend(c), "command.send") { if case let .commandSend(r) = $0 { r } else { nil } }
-        }
-        switch r.status {
-        case .done: break
-        case .failedToReach: throw Failure.notConnected
-        default:
-            let name = r.hasDevice ? name(of: r.device) : (devices.first { $0.id == device }?.name ?? "")
-            throw CommandRefused(reason: r.reason.isEmpty ? "refused" : r.reason, why: r.why, device: name)
+        try await answered(device) { try await asking(reason) { _ = try await call(.commandSend(c)) } }
+    }
+
+    /// Runs work, which device answers: its refusal (the code command/<word>,
+    /// with the catalogue's word) throws CommandRefused.
+    private func answered(_ device: String, _ work: () async throws -> Void) async throws {
+        do {
+            try await work()
+        } catch let f as Engine.Failure where f.code.hasPrefix("command/") {
+            throw CommandRefused(
+                reason: f.error.details, why: String(f.code.dropFirst("command/".count)),
+                device: devices.first { $0.id == device }?.name ?? "")
         }
     }
 
@@ -1370,25 +1373,13 @@ final class LiveGroup: GroupController {
         try await admin(String(localized: "Freeze an admin computer", bundle: .app), .adminsFreeze(f))
     }
 
-    /// A hub command the computer refused or did not take, with the
-    /// catalogue's word when the engine gave one (code command/<word>).
-    private func refused(_ f: Engine.Failure, _ id: String) -> CommandRefused {
-        let word = f.code.hasPrefix("command/") ? String(f.code.dropFirst("command/".count)) : ""
-        return CommandRefused(
-            reason: f.error.details.isEmpty ? f.message : f.error.details,
-            why: word == "refused" ? "" : word,
-            device: devices.first { $0.id == id }?.name ?? "")
-    }
-
     /// Makes an admin computer a hub through the project's forwarder; the
     /// computer answers whether it is one.
     func makeHub(_ id: String) async throws {
         var s = Cbb_Api_V1_AwayServe()
         (s.device, s.on) = (Data(hex: id) ?? Data(), true)
-        do {
+        try await answered(id) {
             try await admin(String(localized: "Make a computer a hub", bundle: .app), .awayServe(s))
-        } catch let f as Engine.Failure where f.code == "commands/not_done" || f.code.hasPrefix("command/") {
-            throw refused(f, id)
         }
     }
 
@@ -1398,10 +1389,8 @@ final class LiveGroup: GroupController {
         var s = Cbb_Api_V1_AwayServe()
         // The person saw whether the group keeps another hub.
         (s.device, s.on, s.force) = (Data(hex: id) ?? Data(), false, true)
-        do {
+        try await answered(id) {
             try await admin(String(localized: "Stop a computer being a hub", bundle: .app), .awayServe(s))
-        } catch let f as Engine.Failure where f.code == "commands/not_done" || f.code.hasPrefix("command/") {
-            throw refused(f, id)
         }
     }
 

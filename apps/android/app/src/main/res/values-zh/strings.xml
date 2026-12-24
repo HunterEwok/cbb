@@ -133,7 +133,6 @@
     <string name="error_in_group">此设备已在群组中。</string>
     <string name="error_muted">此设备已静音：它的副本不会到达群组。</string>
     <string name="error_nfc_off">NFC 已关闭。请在手机设置中开启，然后重试。</string>
-    <string name="error_no_answer">电脑没有响应。它可能已离线，或运行的是旧版 CBB。</string>
     <string name="error_no_biometric">请先在这部手机上添加指纹或面容：在 Android 10 上，群组的密钥需要它。</string>
     <string name="error_no_network">把这部手机连到与你的电脑相同的本地网络，然后重试。</string>
     <string name="error_no_nfc">这部手机既没有 NFC，也没有可连接 YubiKey 的 USB 接口。</string>

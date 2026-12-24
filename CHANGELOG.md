@@ -601,6 +601,10 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone's rights, after its own passcode; the watches of Wear OS and HarmonyOS show the group.
 
 ### Fixed
+- What another device did not do is always an error with a code, whatever the command and whenever it
+  goes. A refusal could come back as a success with a status when the app sent the command before it
+  was told of the device. A command to a device that is not connected says so in every app; the watch
+  said that the action was not approved.
 - A group that was made or joined right after another one was left or erased could be refused with "CBB
   runs on this device already.", when CBB was starting another program at that moment.
 - Of two copies made within one second of each other, the later one stays on every device of a group on

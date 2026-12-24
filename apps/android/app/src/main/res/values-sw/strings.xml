@@ -133,7 +133,6 @@
     <string name="error_in_group">Kifaa hiki tayari kimo kwenye kikundi.</string>
     <string name="error_muted">Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</string>
     <string name="error_nfc_off">NFC imezimwa. Iwashe katika mipangilio ya simu, kisha ujaribu tena.</string>
-    <string name="error_no_answer">Kompyuta haikujibu. Huenda iko nje ya mtandao, au inaendesha toleo la zamani la CBB.</string>
     <string name="error_no_biometric">Kwanza ongeza alama ya kidole au uso kwenye simu hii: kwenye Android 10 funguo za kikundi zinahitaji hilo.</string>
     <string name="error_no_network">Unganisha simu hii kwenye mtandao wa karibu sawa na kompyuta zako, kisha ujaribu tena.</string>
     <string name="error_no_nfc">Simu hii haina NFC wala mlango wa USB unaopokea YubiKey.</string>

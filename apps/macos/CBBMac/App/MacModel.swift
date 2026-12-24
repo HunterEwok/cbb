@@ -1098,8 +1098,8 @@ final class MacModel: ObservableObject {
     /// Sends op, which changes something, and says done.
     /// A device refused a command (docs/protocol.md, section 15): why is
     /// the catalogue's word the app gives advice for (docs/reference/errors.md,
-    /// "Refused commands"), empty for one it does not know; reason is the
-    /// device's own text, for the log; device is its name.
+    /// "Refused commands"), "refused" when the device gave none; reason is
+    /// the device's own text, for the log; device is its name.
     struct CommandRefused: Error {
         let why: String
         let reason: String
@@ -1111,17 +1111,8 @@ final class MacModel: ObservableObject {
     private func send(_ c: Cbb_Api_V1_CommandSend, done: String) async {
         let name = devices.first { $0.id == c.device.hex }?.name ?? ""
         await act { [self] in
-            let r = try await refusing(name) {
-                try await engine.ask(.commandSend(c), "command.send") { if case let .commandSend(r) = $0 { r } else { nil } }
-            }
-            switch r.status {
-            case .done: return done
-            case .failedToReach:
-                throw ApiFailure(code: "command/unreached", kind: .failed,
-                                 message: String(localized: "The command did not reach the device. Try again when it is online."),
-                                 details: r.reason)
-            default: throw CommandRefused(why: r.why, reason: r.reason, device: name)
-            }
+            _ = try await refusing(name) { try await engine.call(.commandSend(c)) }
+            return done
         }
     }
 
@@ -1131,9 +1122,8 @@ final class MacModel: ObservableObject {
     private func refusing<T>(_ device: String, _ work: () async throws -> T) async throws -> T {
         do {
             return try await work()
-        } catch let f as ApiFailure where f.code.hasPrefix("command/") && f.code != "command/unreached" {
-            let word = String(f.code.dropFirst("command/".count))
-            throw CommandRefused(why: word == "refused" ? "" : word, reason: f.error.details, device: device)
+        } catch let f as ApiFailure where f.code.hasPrefix("command/") {
+            throw CommandRefused(why: String(f.code.dropFirst("command/".count)), reason: f.error.details, device: device)
         }
     }
 
@@ -1222,11 +1212,6 @@ final class MacModel: ObservableObject {
 
     /// The app's own text for an engine's error, by its code and kind.
     nonisolated static func ownText(_ f: ApiFailure) -> String {
-        // The core tells some failures in words only.
-        let words = f.error.message + " " + f.error.details
-        if words.contains("the device is not connected") {
-            return String(localized: "The device is not connected. Try again when it shows as connected.")
-        }
         if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
         if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
         if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
@@ -1234,6 +1219,7 @@ final class MacModel: ObservableObject {
         // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
         if f.code == "bus/not_built" || f.code == "engine/not_written" { return String(localized: "CBB cannot do this yet.") }
         switch f.code {
+        case "commands/not_done": return String(localized: "The device is not connected. Try again when it shows as connected.")
         case "clip/too_long": return String(localized: "This text is too long.")
         case "process/unknown": return String(localized: "This was not finished. Start it again.")
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")

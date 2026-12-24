@@ -665,10 +665,6 @@
         <translation>Устройство</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>Устройство не приняло команду.</translation>
-    </message>
-    <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
         <translation>Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи.</translation>
     </message>

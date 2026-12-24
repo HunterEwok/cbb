@@ -2116,10 +2116,6 @@ final class AppModel: ObservableObject {
             return refusal(r.why, on: r.device)
         }
         if let f = error as? Engine.Failure {
-            let words = f.error.message + " " + f.error.details
-            if words.contains("the device is not connected") {
-                return String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app)
-            }
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
             if f.code == "group/refused" {
@@ -2133,6 +2129,7 @@ final class AppModel: ObservableObject {
                 return String(localized: "CBB cannot do this yet.", bundle: .app)
             }
             switch f.code {
+            case "commands/not_done": return String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app)
             case "clip/too_long": return String(localized: "This text is too long.", bundle: .app)
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)

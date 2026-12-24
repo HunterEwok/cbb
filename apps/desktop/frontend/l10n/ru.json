@@ -271,6 +271,7 @@
   "The code's text": "Текст кода",
   "The collection is kept on this computer only.": "Коллекция хранится только на этом компьютере.",
   "The date or time is wrong on this device or on another one of the group.": "Неверная дата или время: это устройство или другое устройство группы.",
+  "The device is not connected. Try again when it shows as connected.": "Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи.",
   "The device joined the group; it appears in the list once it connects.": "Устройство вступило в группу; оно появится в списке, когда подключится.",
   "The frozen admin %s holds removals back: unfreeze it or remove it.": "Замороженный администратор %s задерживает удаления: разморозьте его или удалите.",
   "The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": "Другого хаба в группе нет: устройства, которые подключаются через интернет, перестанут синхронизироваться, пока какое-нибудь устройство снова не станет хабом. Чтобы они не теряли связь, сначала сделайте хабом другой компьютер.",

@@ -133,7 +133,6 @@
     <string name="error_in_group">यह डिवाइस पहले से एक समूह में है।</string>
     <string name="error_muted">यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>
     <string name="error_nfc_off">NFC बंद है। इसे फ़ोन की सेटिंग्स में चालू करें, फिर दोबारा कोशिश करें।</string>
-    <string name="error_no_answer">कंप्यूटर ने जवाब नहीं दिया। वह ऑफ़लाइन हो सकता है, या CBB का पुराना संस्करण चला रहा हो सकता है।</string>
     <string name="error_no_biometric">पहले इस फ़ोन पर फ़िंगरप्रिंट या चेहरा जोड़ें: Android 10 पर समूह की कुंजियों को इसकी ज़रूरत है।</string>
     <string name="error_no_network">इस फ़ोन को उसी लोकल नेटवर्क से जोड़ें जिस पर आपके कंप्यूटर हैं, फिर दोबारा कोशिश करें।</string>
     <string name="error_no_nfc">इस फ़ोन में न NFC है, न ऐसा USB पोर्ट जिसमें YubiKey लगे।</string>

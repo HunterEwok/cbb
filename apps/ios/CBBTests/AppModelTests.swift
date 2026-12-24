@@ -676,6 +676,7 @@ final class AppModelTests: XCTestCase {
         let own = [
             "clip/too_long": String(localized: "This text is too long.", bundle: .app),
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app),
+            "commands/not_done": String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app),
             "records/key_lost": String(localized: "This device's security chip does not have the key to its group.", bundle: .app),
             "group/already": String(localized: "This device is already in a group.", bundle: .app),
             "group/closed": String(localized: "The group is closed.", bundle: .app),

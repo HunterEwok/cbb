@@ -188,13 +188,12 @@ final class WatchEngine {
         default:
             throw Failure.unknown(action)
         }
-        let r = try await Task.detached { try e.call(op) }.value
-        if case let .commandSend(c)? = r {
-            switch c.status {
-            case .done: break
-            case .failedToReach: throw Failure.notReached
-            default: throw Failure.refused(c.reason)
-            }
+        do {
+            _ = try await Task.detached { try e.call(op) }.value
+        } catch let f as Engine.Failure where f.code.hasPrefix("command/") {
+            throw Failure.refused(f.error.details)
+        } catch let f as Engine.Failure where f.code == "commands/not_done" {
+            throw Failure.notReached
         }
     }
 

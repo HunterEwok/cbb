@@ -271,6 +271,7 @@
   "The code's text": "कोड का टेक्स्ट",
   "The collection is kept on this computer only.": "संग्रह केवल इस कंप्यूटर पर रखा जाता है।",
   "The date or time is wrong on this device or on another one of the group.": "इस डिवाइस पर या समूह के किसी दूसरे डिवाइस पर तारीख या समय गलत है।",
+  "The device is not connected. Try again when it shows as connected.": "डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।",
   "The device joined the group; it appears in the list once it connects.": "डिवाइस समूह में जुड़ गया; जुड़ने पर यह सूची में दिखेगा।",
   "The frozen admin %s holds removals back: unfreeze it or remove it.": "फ़्रीज़ किया गया एडमिन %s हटाने को रोक रहा है: उसे अनफ़्रीज़ करें या हटाएँ।",
   "The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": "समूह में कोई दूसरा हब नहीं है: इंटरनेट से जुड़ने वाले आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।",

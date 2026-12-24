@@ -133,7 +133,6 @@
     <string name="error_in_group">המכשיר הזה כבר בקבוצה.</string>
     <string name="error_muted">המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</string>
     <string name="error_nfc_off">NFC כבוי. הפעילו אותו בהגדרות הטלפון ונסו שוב.</string>
-    <string name="error_no_answer">המחשב לא ענה. ייתכן שהוא לא מחובר, או מריץ גרסה ישנה יותר של CBB.</string>
     <string name="error_no_biometric">הוסיפו קודם טביעת אצבע או פנים בטלפון הזה: ב־Android 10 מפתחות הקבוצה צריכים זאת.</string>
     <string name="error_no_network">חברו את הטלפון הזה לאותה רשת מקומית כמו המחשבים שלכם, ואז נסו שוב.</string>
     <string name="error_no_nfc">בטלפון הזה אין NFC וגם לא יציאת USB שמקבלת YubiKey.</string>

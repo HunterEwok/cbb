@@ -665,10 +665,6 @@
         <translation>Kifaa</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>Kifaa hakikukubali amri.</translation>
-    </message>
-    <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
         <translation>Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa.</translation>
     </message>

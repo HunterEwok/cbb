@@ -10,7 +10,7 @@ use cbb_core::bytes::hex;
 use cbb_core::why::{Level, Reason};
 use cbb_engine::Engine;
 use cbb_engine::cpb::Command;
-use cbb_engine::error::{Details, command_refused, failed, not_written};
+use cbb_engine::error::not_written;
 use serde_json::{Value, json};
 
 use super::*;
@@ -289,19 +289,13 @@ impl Service {
     /// Tells the device `d` to do `command`: its name once it did.
     fn tell(&self, d: &Device, command: Command) -> Result<String> {
         let device = crate::releases::unhex(&d.id).unwrap_or_default();
-        match self.ask(Op::CommandSend(api::CommandSend { device, command: Some(command) }))? {
-            R::CommandSend(r) if r.status == api::CommandStatus::Done as i32 => Ok(d.name.clone()),
-            R::CommandSend(r) => {
-                let e = match r.status() {
-                    api::CommandStatus::RefusedByTarget | api::CommandStatus::Unknown => {
-                        command_refused(&r.why, &r.reason)
-                    }
-                    _ => failed("command/failed", "The device could not do it.").details(r.reason),
-                };
-                let said = format!("{}: {}", d.name, e.message);
-                Err(error(e).context(said))
+        match self.ask(Op::CommandSend(api::CommandSend { device, command: Some(command) })) {
+            Ok(R::Done(_)) => Ok(d.name.clone()),
+            Ok(_) => Err(other_answer("command.send")),
+            Err(e) => {
+                let said = format!("{}: {}", d.name, e.message());
+                Err(e.context(said))
             }
-            _ => Err(other_answer("command.send")),
         }
     }
 

@@ -45,7 +45,13 @@ typedef struct _cbb_api_v1_CommandSend_Relay {
     bool on;
 } cbb_api_v1_CommandSend_Relay;
 
-/* command.send: the target checks that the sender may send it. */
+/* command.send: the target checks that the sender may send it. Done once the
+ target did it. What it did not do is an error: `command/<word>` with the
+ word of the message catalogue (cbb_core::refusal, docs/reference/errors.md,
+ "Refused commands"), from which the app gives its own advice,
+ `command/refused` when the target gave no word, and `commands/not_done`
+ when the command did not reach it. The target's own reason is in the
+ details. */
 typedef struct _cbb_api_v1_CommandSend {
     pb_bytes_array_t *device;
     pb_size_t which_command;
@@ -65,20 +71,6 @@ typedef struct _cbb_api_v1_CommandSend {
         cbb_api_v1_CommandSend_Relay relay;
     } command;
 } cbb_api_v1_CommandSend;
-
-typedef struct _cbb_api_v1_CommandSendResult {
-    bool has_device;
-    cbb_api_v1_DeviceRef device;
-    cbb_api_v1_CommandStatus status;
-    /* Why the target refused or could not be reached; never the target's
- rule (it stays in the target's log). */
-    char *reason;
-    /* For a refusal, the word of the message catalogue (cbb_core::refusal,
- docs/reference/errors.md, "Refused commands"), from which the app gives
- its own advice and keeps the reason for the log and the details; empty
- when the target gave none, and the app shows the reason. */
-    char *why;
-} cbb_api_v1_CommandSendResult;
 
 /* A quick action of a computer. */
 typedef struct _cbb_api_v1_ActionInfo {
@@ -130,7 +122,6 @@ extern "C" {
 #define cbb_api_v1_CommandSend_Paste_init_default {0, {NULL}, 0, 0, 0}
 #define cbb_api_v1_CommandSend_Action_init_default {NULL}
 #define cbb_api_v1_CommandSend_Relay_init_default {0}
-#define cbb_api_v1_CommandSendResult_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_CommandStatus_MIN, NULL, NULL}
 #define cbb_api_v1_ActionInfo_init_default       {NULL, NULL, 0, 0, 0, NULL, 0, NULL}
 #define cbb_api_v1_ActionsList_init_default      {0}
 #define cbb_api_v1_ActionsListResult_init_default {0, NULL}
@@ -142,7 +133,6 @@ extern "C" {
 #define cbb_api_v1_CommandSend_Paste_init_zero   {0, {NULL}, 0, 0, 0}
 #define cbb_api_v1_CommandSend_Action_init_zero  {NULL}
 #define cbb_api_v1_CommandSend_Relay_init_zero   {0}
-#define cbb_api_v1_CommandSendResult_init_zero   {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_CommandStatus_MIN, NULL, NULL}
 #define cbb_api_v1_ActionInfo_init_zero          {NULL, NULL, 0, 0, 0, NULL, 0, NULL}
 #define cbb_api_v1_ActionsList_init_zero         {0}
 #define cbb_api_v1_ActionsListResult_init_zero   {0, NULL}
@@ -170,10 +160,6 @@ extern "C" {
 #define cbb_api_v1_CommandSend_action_tag        10
 #define cbb_api_v1_CommandSend_attest_tag        11
 #define cbb_api_v1_CommandSend_relay_tag         12
-#define cbb_api_v1_CommandSendResult_device_tag  1
-#define cbb_api_v1_CommandSendResult_status_tag  2
-#define cbb_api_v1_CommandSendResult_reason_tag  3
-#define cbb_api_v1_CommandSendResult_why_tag     4
 #define cbb_api_v1_ActionInfo_id_tag             1
 #define cbb_api_v1_ActionInfo_name_tag           2
 #define cbb_api_v1_ActionInfo_on_tag             3
@@ -242,15 +228,6 @@ X(a, STATIC,   SINGULAR, BOOL,     on,                1)
 #define cbb_api_v1_CommandSend_Relay_CALLBACK NULL
 #define cbb_api_v1_CommandSend_Relay_DEFAULT NULL
 
-#define cbb_api_v1_CommandSendResult_FIELDLIST(X, a) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1) \
-X(a, STATIC,   SINGULAR, UENUM,    status,            2) \
-X(a, POINTER,  SINGULAR, STRING,   reason,            3) \
-X(a, POINTER,  SINGULAR, STRING,   why,               4)
-#define cbb_api_v1_CommandSendResult_CALLBACK NULL
-#define cbb_api_v1_CommandSendResult_DEFAULT NULL
-#define cbb_api_v1_CommandSendResult_device_MSGTYPE cbb_api_v1_DeviceRef
-
 #define cbb_api_v1_ActionInfo_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   id,                1) \
 X(a, POINTER,  SINGULAR, STRING,   name,              2) \
@@ -290,7 +267,6 @@ extern const pb_msgdesc_t cbb_api_v1_CommandSend_Mute_msg;
 extern const pb_msgdesc_t cbb_api_v1_CommandSend_Paste_msg;
 extern const pb_msgdesc_t cbb_api_v1_CommandSend_Action_msg;
 extern const pb_msgdesc_t cbb_api_v1_CommandSend_Relay_msg;
-extern const pb_msgdesc_t cbb_api_v1_CommandSendResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_ActionInfo_msg;
 extern const pb_msgdesc_t cbb_api_v1_ActionsList_msg;
 extern const pb_msgdesc_t cbb_api_v1_ActionsListResult_msg;
@@ -304,7 +280,6 @@ extern const pb_msgdesc_t cbb_api_v1_ActionsRemove_msg;
 #define cbb_api_v1_CommandSend_Paste_fields &cbb_api_v1_CommandSend_Paste_msg
 #define cbb_api_v1_CommandSend_Action_fields &cbb_api_v1_CommandSend_Action_msg
 #define cbb_api_v1_CommandSend_Relay_fields &cbb_api_v1_CommandSend_Relay_msg
-#define cbb_api_v1_CommandSendResult_fields &cbb_api_v1_CommandSendResult_msg
 #define cbb_api_v1_ActionInfo_fields &cbb_api_v1_ActionInfo_msg
 #define cbb_api_v1_ActionsList_fields &cbb_api_v1_ActionsList_msg
 #define cbb_api_v1_ActionsListResult_fields &cbb_api_v1_ActionsListResult_msg
@@ -315,7 +290,6 @@ extern const pb_msgdesc_t cbb_api_v1_ActionsRemove_msg;
 /* cbb_api_v1_CommandSend_size depends on runtime parameters */
 /* cbb_api_v1_CommandSend_Paste_size depends on runtime parameters */
 /* cbb_api_v1_CommandSend_Action_size depends on runtime parameters */
-/* cbb_api_v1_CommandSendResult_size depends on runtime parameters */
 /* cbb_api_v1_ActionInfo_size depends on runtime parameters */
 /* cbb_api_v1_ActionsListResult_size depends on runtime parameters */
 /* cbb_api_v1_ActionsSet_size depends on runtime parameters */

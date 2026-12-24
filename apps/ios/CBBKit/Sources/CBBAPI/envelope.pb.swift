@@ -1229,14 +1229,6 @@ public nonisolated struct Cbb_Api_V1_Response: Sendable {
     set {result = .adminsTake(newValue)}
   }
 
-  public var commandSend: Cbb_Api_V1_CommandSendResult {
-    get {
-      if case .commandSend(let v)? = result {return v}
-      return Cbb_Api_V1_CommandSendResult()
-    }
-    set {result = .commandSend(newValue)}
-  }
-
   public var actionsList: Cbb_Api_V1_ActionsListResult {
     get {
       if case .actionsList(let v)? = result {return v}
@@ -1541,7 +1533,6 @@ public nonisolated struct Cbb_Api_V1_Response: Sendable {
     case adminsFreeze(Cbb_Api_V1_AdminsFreezeResult)
     case adminsResolve(Cbb_Api_V1_AdminsResolveResult)
     case adminsTake(Cbb_Api_V1_AdminsTakeResult)
-    case commandSend(Cbb_Api_V1_CommandSendResult)
     case actionsList(Cbb_Api_V1_ActionsListResult)
     case away(Cbb_Api_V1_Away)
     case awayRelays(Cbb_Api_V1_AwayRelaysResult)
@@ -3624,7 +3615,7 @@ nonisolated extension Cbb_Api_V1_Done: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}done\0\u{3}engine_hello\0\u{3}engine_status\0\u{1}settings\0\u{3}engine_bug\0\u{4}\u{d}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{1}standing\0\u{4}\u{f}devices_list\0\u{3}devices_view\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{f}group_snapshot\0\u{3}group_notices\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{3}group_hardware_for_helpers\0\u{3}group_leave\0\u{4}\u{5}members_remove\0\u{3}members_rights\0\u{4}\u{9}admins_make\0\u{3}admins_freeze\0\u{3}admins_resolve\0\u{3}admins_take\0\u{4}\u{7}command_send\0\u{3}actions_list\0\u{2}\u{9}away\0\u{3}away_relays\0\u{4}\u{9}process_open\0\u{3}process_state\0\u{3}process_read_invite\0\u{4}\u{8}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{3}computer_hub_allow\0\u{2}\u{7}state\0\u{4}F\u{1}host_listen\0\u{3}host_wait\0\u{4}\u{9}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{8}host_attest_status\0\u{3}host_attest_verify\0\u{3}host_period\0\u{4}\u{7}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{4}\u{2}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{4}\u{a}host_release_check\0\u{3}host_release_named\0\u{4}\u{2}host_release_held\0\u{4}\u{3}host_release_wanted\0\u{3}host_release_update_way\0\u{4}\u{3}host_admin_confirm\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}done\0\u{3}engine_hello\0\u{3}engine_status\0\u{1}settings\0\u{3}engine_bug\0\u{4}\u{d}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{1}standing\0\u{4}\u{f}devices_list\0\u{3}devices_view\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{f}group_snapshot\0\u{3}group_notices\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{3}group_hardware_for_helpers\0\u{3}group_leave\0\u{4}\u{5}members_remove\0\u{3}members_rights\0\u{4}\u{9}admins_make\0\u{3}admins_freeze\0\u{3}admins_resolve\0\u{3}admins_take\0\u{4}\u{8}actions_list\0\u{2}\u{9}away\0\u{3}away_relays\0\u{4}\u{9}process_open\0\u{3}process_state\0\u{3}process_read_invite\0\u{4}\u{8}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{3}computer_hub_allow\0\u{2}\u{7}state\0\u{4}F\u{1}host_listen\0\u{3}host_wait\0\u{4}\u{9}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{8}host_attest_status\0\u{3}host_attest_verify\0\u{3}host_period\0\u{4}\u{7}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{4}\u{2}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{4}\u{a}host_release_check\0\u{3}host_release_named\0\u{4}\u{2}host_release_held\0\u{4}\u{3}host_release_wanted\0\u{3}host_release_update_way\0\u{4}\u{3}host_admin_confirm\0\u{b}command_send\0\u{c}Z\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4008,19 +3999,6 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.result = .adminsTake(v)
-        }
-      }()
-      case 90: try {
-        var v: Cbb_Api_V1_CommandSendResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .commandSend(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .commandSend(v)
         }
       }()
       case 91: try {
@@ -4594,10 +4572,6 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
     case .adminsTake?: try {
       guard case .adminsTake(let v)? = self.result else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 83)
-    }()
-    case .commandSend?: try {
-      guard case .commandSend(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 90)
     }()
     case .actionsList?: try {
       guard case .actionsList(let v)? = self.result else { preconditionFailure() }

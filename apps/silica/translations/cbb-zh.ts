@@ -665,10 +665,6 @@
         <translation>该设备</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>设备未接受该命令。</translation>
-    </message>
-    <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
         <translation>该设备未连接。请在它显示为已连接时重试。</translation>
     </message>

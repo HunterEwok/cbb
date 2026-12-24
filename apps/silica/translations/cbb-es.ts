@@ -665,10 +665,6 @@
         <translation>El dispositivo</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>El dispositivo no aceptó la orden.</translation>
-    </message>
-    <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
         <translation>El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado.</translation>
     </message>

@@ -116,7 +116,6 @@
     {"name": "error_broken", "value": "Esta compilación de CBB está dañada."},
     {"name": "error_chip", "value": "El chip de seguridad de este teléfono no respondió. Inténtalo de nuevo."},
     {"name": "error_clipboard_unreadable", "value": "El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB."},
-    {"name": "error_command_refused", "value": "El dispositivo no aceptó la orden."},
     {"name": "error_consent", "value": "Primero permite la sincronización por internet."},
     {"name": "error_device_not_connected", "value": "El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado."},
     {"name": "error_generic", "value": "Algo salió mal. Vuelve a intentarlo."},

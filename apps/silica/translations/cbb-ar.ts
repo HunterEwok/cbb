@@ -665,10 +665,6 @@
         <translation>الجهاز</translation>
     </message>
     <message>
-        <source>The device did not take the command.</source>
-        <translation>لم يقبل الجهاز الأمر.</translation>
-    </message>
-    <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
         <translation>الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.</translation>
     </message>

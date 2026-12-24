@@ -27,8 +27,7 @@ export interface EngineHost {
 // (docs/api.md, "Errors and logs"), as the iPhone's and Android's: the
 // engine's message is an English fallback, which goes to the details.
 function ownText(code: string, kind: number, words: string): string {
-  // The core tells some failures in words only.
-  if (words.includes('the device is not connected')) {
+  if (code === 'commands/not_done') {
     return t('error_device_not_connected');
   }
   if (code === 'join/not_invite') {

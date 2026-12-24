@@ -359,7 +359,7 @@ fn a_command_goes_to_another_device_and_its_end_is_said() {
     w.group.stop(TWO);
     w.until("it is away", |w| w.svc.devices().unwrap().iter().any(|d| d.name == two && !d.online).then_some(()));
     let e = w.ask(lock).unwrap_err();
-    assert_eq!(e.find::<EngineError>().unwrap().0.code, "command/failed");
+    assert_eq!(e.find::<EngineError>().unwrap().0.code, "commands/not_done");
     assert!(e.for_log().contains("the device is offline"), "{}", e.for_log());
 }
 

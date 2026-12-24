@@ -106,20 +106,21 @@ fn ended(r: Result<(), api::Error>) -> Outcome {
     Outcome::Refused { word: String::new(), reason: format!("{}: {} ({})", e.code, e.message, e.details) }
 }
 
-fn status(o: Outcome) -> (api::CommandStatus, String, String) {
-    match o {
-        Outcome::Done => (api::CommandStatus::Done, String::new(), String::new()),
+/// What the app hears of how its command ended.
+fn answer(o: Outcome) -> Answer {
+    Err(match o {
+        Outcome::Done => return Ok(R::Done(api::Done {})),
         Outcome::Refused { word, reason } if refusal::ALL.contains(&word.as_str()) => {
-            (api::CommandStatus::RefusedByTarget, reason, word)
+            error::command_refused(&word, &reason)
         }
+        // A word of a later version says something in the log at least.
         Outcome::Refused { word, reason } => {
-            // A word of a later version says something in the log at least.
             let reason = [word, reason].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(": ");
-            (api::CommandStatus::RefusedByTarget, reason, String::new())
+            error::command_refused("", &reason)
         }
-        Outcome::Away => (api::CommandStatus::FailedToReach, "the device did not answer".into(), String::new()),
-        Outcome::Unknown => (api::CommandStatus::Unknown, "no answer came".into(), NO_ANSWER.into()),
-    }
+        Outcome::Away => error::command_not_done("the device did not answer"),
+        Outcome::Unknown => error::command_refused(NO_ANSWER, "no answer came"),
+    })
 }
 
 impl super::Cpb {
@@ -129,23 +130,17 @@ impl super::Cpb {
         let order = order(send.command.ok_or_else(|| args("Say which command to send."))?)?;
         let unknown = || error::refused("devices/unknown", "There is no such device in the group.");
         let to = DeviceId::from_reference(&send.device).ok_or_else(unknown)?;
-        let known = s.ask(move |m, _, names| {
+        let (near, me) = s.ask(move |m, _, _| {
             let met = m.devices().iter().find(|d| d.peer.id == to).map(|d| d.near);
-            (met, m.standing().me == Some(to), names.device(to))
+            (met, m.standing().me == Some(to))
         })?;
-        let (near, me, device) = known;
-        let result = |(status, reason, why): (api::CommandStatus, String, String)| {
-            Ok(R::CommandSend(api::CommandSendResult { device: Some(device), status: status as i32, reason, why }))
-        };
         match near {
             _ if me => {
                 s.here(order)?;
-                return result(status(Outcome::Done));
+                return answer(Outcome::Done);
             }
             None => return Err(unknown()),
-            Some(false) => {
-                return result((api::CommandStatus::FailedToReach, "the device is offline".into(), "".into()));
-            }
+            Some(false) => return Err(error::command_not_done("the device is offline")),
             Some(true) => {}
         }
         let (tell, told) = channel();
@@ -153,7 +148,7 @@ impl super::Cpb {
         s.ask(move |m, now, _| m.command(now, to, order, end))?.map_err(|e| bus_error(&e))?;
         let waits = Duration::from_millis(command::WAIT_MS).saturating_add(GRACE);
         // A group that stopped says nothing any more, and may have sent it.
-        result(status(told.recv_timeout(waits).unwrap_or(Outcome::Unknown)))
+        answer(told.recv_timeout(waits).unwrap_or(Outcome::Unknown))
     }
 }
 
@@ -257,7 +252,6 @@ mod tests {
 
     #[test]
     fn every_end_has_its_status() {
-        use api::CommandStatus as S;
         let refused = |word: &str, reason: &str| Outcome::Refused { word: word.into(), reason: reason.into() };
         assert_eq!(ended(Ok(())), Outcome::Done);
         assert_eq!(ended(Err(error::command_refused("locked", "nobody"))), refused("locked", "nobody"));
@@ -265,14 +259,16 @@ mod tests {
         assert_eq!(ended(Err(error::unavailable("x"))), Outcome::refused(NO_COMMAND));
         let failed = ended(Err(error::failed("a/b", "No.").details("why")));
         assert_eq!(failed, refused("", "a/b: No. (why)"));
-        for (o, want, reason, why) in [
-            (Outcome::Done, S::Done, "", ""),
-            (refused("locked", "nobody"), S::RefusedByTarget, "nobody", "locked"),
-            (refused("of_later", "x"), S::RefusedByTarget, "of_later: x", ""),
-            (Outcome::Away, S::FailedToReach, "the device did not answer", ""),
-            (Outcome::Unknown, S::Unknown, "no answer came", "no_answer"),
+        assert_eq!(answer(Outcome::Done), Ok(R::Done(api::Done {})));
+        for (o, code, details) in [
+            (refused("locked", "nobody"), "command/locked", "nobody"),
+            (refused("of_later", "x"), "command/refused", "of_later: x"),
+            (refused("", "x"), "command/refused", "x"),
+            (Outcome::Away, "commands/not_done", "the device did not answer"),
+            (Outcome::Unknown, "command/no_answer", "no answer came"),
         ] {
-            assert_eq!(status(o), (want, reason.into(), why.into()));
+            let e = answer(o).unwrap_err();
+            assert_eq!((e.code.as_str(), e.details.as_str()), (code, details));
         }
     }
 }

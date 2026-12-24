@@ -26,7 +26,6 @@ import cbb.api.v1.ClipStanding
 import cbb.api.v1.ClipSync
 import cbb.api.v1.ClipTook
 import cbb.api.v1.CommandSend
-import cbb.api.v1.CommandStatus
 import cbb.api.v1.Copy
 import cbb.api.v1.CopyKind
 import cbb.api.v1.DeviceKind
@@ -113,13 +112,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /**
      * A device refused a command (docs/protocol.md, section 15): why is the
      * catalogue's word the app gives advice for (docs/reference/errors.md,
-     * "Refused commands"), empty for one it does not know; reason is the
-     * device's own text, for the log; device is its ID in hex.
+     * "Refused commands"), "refused" when the device gave none; reason is
+     * the device's own text, for the log; device is its ID in hex.
      */
-    class CommandRefused(val reason: String, val why: String = "", val device: String = "") : Exception(if (why.isEmpty()) reason else "$why: $reason")
-
-    /** The device a command or a fetch needs is not connected, nor is a hub that passes it on. */
-    class NotConnected(message: String, cause: Throwable? = null) : Exception(message, cause)
+    class CommandRefused(val reason: String, val why: String, val device: String) : Exception("$why: $reason")
 
     /** The images or files of a copy could not be fetched from the connected devices. */
     class Unavailable(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -1178,31 +1174,15 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** Makes a computer a hub; the computer answers. */
     suspend fun makeHub(id: String) {
         admin(R.string.reason_make_hub) {
-            try {
-                call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true)))
-            } catch (e: Engine.Failure) {
-                if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
-                    val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""
-                    throw CommandRefused(e.error.details.ifEmpty { e.error.message }, word, id)
-                }
-                throw e
-            }
+            answered(id) { call(Request(away_serve = AwayServe(device = id.decodeHex(), on = true))) }
         }
     }
 
     /** Stops a computer being a hub with the hub command off; the computer answers. */
     suspend fun stopHub(id: String) {
         admin(R.string.reason_stop_hub) {
-            try {
-                // The person saw whether the group keeps another hub.
-                call(Request(away_serve = AwayServe(device = id.decodeHex(), on = false, force = true)))
-            } catch (e: Engine.Failure) {
-                if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
-                    val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""
-                    throw CommandRefused(e.error.details.ifEmpty { e.error.message }, word, id)
-                }
-                throw e
-            }
+            // The person saw whether the group keeps another hub.
+            answered(id) { call(Request(away_serve = AwayServe(device = id.decodeHex(), on = false, force = true))) }
         }
     }
 
@@ -1225,22 +1205,15 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Sends a command to device; one it refused or that did not reach it throws. */
     private suspend fun command(reason: Int, device: String, c: CommandSend) {
-        val r = try {
-            admin(reason) { call(Request(command_send = c.copy(device = device.decodeHex()))).command_send }
-        } catch (e: Engine.Failure) {
-            // The engine's word for a command the device did not do
-            // (commands/not_done, or command/<word> with the catalogue's word).
-            if (e.code == "commands/not_done" || e.code.startsWith("command/")) {
-                val word = e.code.removePrefix("command/").takeIf { e.code.startsWith("command/") && it != "refused" } ?: ""
-                throw CommandRefused(e.error.details.ifEmpty { e.error.message }, word, device)
-            }
-            throw e
-        }
-        when (r?.status) {
-            CommandStatus.DONE -> {}
-            CommandStatus.FAILED_TO_REACH -> throw NotConnected(r.reason.ifEmpty { "the device is not connected" })
-            else -> throw CommandRefused(r?.reason?.ifEmpty { null } ?: "refused", r?.why.orEmpty(), device)
-        }
+        admin(reason) { answered(device) { call(Request(command_send = c.copy(device = device.decodeHex()))) } }
+    }
+
+    /** Runs a call that device answers: its refusal (the code command/<word>, with the catalogue's word) throws [CommandRefused]. */
+    private fun answered(device: String, call: () -> Unit) = try {
+        call()
+    } catch (e: Engine.Failure) {
+        if (!e.code.startsWith("command/")) throw e
+        throw CommandRefused(e.error.details, e.code.removePrefix("command/"), device)
     }
 
     /** Sets this phone's own sync mode and keeps it; with tell, the member hears at once whether it syncs. */

@@ -271,6 +271,7 @@
   "The code's text": "Texto del código",
   "The collection is kept on this computer only.": "La colección se guarda solo en este ordenador.",
   "The date or time is wrong on this device or on another one of the group.": "La fecha o la hora no es correcta en este dispositivo o en otro del grupo.",
+  "The device is not connected. Try again when it shows as connected.": "El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado.",
   "The device joined the group; it appears in the list once it connects.": "El dispositivo se unió al grupo; aparece en la lista cuando se conecta.",
   "The frozen admin %s holds removals back: unfreeze it or remove it.": "El administrador congelado %s retiene las eliminaciones: descongélalo o quítalo.",
   "The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": "El grupo no tiene otro hub: tus dispositivos que se conectan por internet dejan de sincronizar hasta que un dispositivo vuelva a ser hub. Para que sigan sincronizando, convierte antes otro ordenador en hub.",

@@ -150,6 +150,8 @@ message Request {
 message Done {}
 
 message Response {
+  reserved 90;
+  reserved "command_send";
   uint64 id = 1;
   oneof result {
     Error error = 2;
@@ -186,7 +188,6 @@ message Response {
     AdminsResolveResult admins_resolve = 82;
     AdminsTakeResult admins_take = 83;
 
-    CommandSendResult command_send = 90;
     ActionsListResult actions_list = 91;
 
     Away away = 100;

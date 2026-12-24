@@ -212,12 +212,11 @@ Its `paste` and `hub_allow` are the computer's remote paste and whether the grou
 make it a hub (`computer.paste_receive`, `computer.hub_allow`), which the app's Advanced settings
 show; `computer.hub_allow` without `on` reads it, and with it changes it after the user confirms.
 
-A device that refused a command answers `command.send` with `RefusedByTarget`, its `reason` and,
-where it gave one, `why`, a word of the message catalogue
-([errors](reference/errors.md#refused-commands)); the app shows the advice for the word and logs
-the reason. The service refuses a hub command the computer refused (`away.serve` with a device)
-with the error code `command/<word>`, its message the English advice and its details the reason;
-the phones' engine does the same.
+`command.send`, and `away.serve` with another device, answer `Done` once that device did it. Anything
+else is an error, whatever the command: `command/<word>` with a word of the message catalogue
+([errors](reference/errors.md#refused-commands)), `command/refused` when the device gave none, and
+`commands/not_done` when the command did not reach it. The app shows the advice for the word, naming
+the device; `details` is the device's own reason, for the log.
 
 ## Messages
 

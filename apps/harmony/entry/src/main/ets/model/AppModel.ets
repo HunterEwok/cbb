@@ -746,28 +746,12 @@ export class AppModel {
     const a: Result<cbb.api.v1.Response> = await this.member.manage(request, what);
     this.busy = false;
     let failure = a.failure;
-    // A command the device refused answers with its status and reason.
-    const sent = a.ok?.commandSend;
     const target = request.commandSend?.device ?? request.awayServe?.device;
     const name = target !== null && target !== undefined ? this.member.nameOf(hex(target)) : '';
-    if (failure === undefined && sent !== null && sent !== undefined && sent.status !== cbb.api.v1.CommandStatus.DONE) {
-      const status = cbb.api.v1.CommandStatus[sent.status ?? 0] ?? String(sent.status ?? 0);
-      if (sent.status === cbb.api.v1.CommandStatus.REFUSED_BY_TARGET) {
-        failure = new Failure(refusal(sent.why ?? '', name), `${what}: ${status}: ${sent.why ?? ''}: ${sent.reason ?? ''}`);
-      } else {
-        failure = new Failure(t('error_command_refused'), `${what}: ${status}: ${sent.reason ?? ''}`);
-      }
-    }
-    // A command the device did not do: the engine's code commands/not_done,
-    // with the reason, such as an offline device.
-    if (failure !== undefined && failure.code === 'commands/not_done') {
-      failure = new Failure(t('error_command_refused'), `${what}: ${failure.code}: ${failure.engineDetails}`,
-        failure.code, failure.engineDetails);
-    }
-    // A hub command the computer refused: the engine's code command/<word>.
+    // A command the device refused: the engine's code command/<word>.
     if (failure !== undefined && failure.code.startsWith('command/')) {
       const word = failure.code.substring('command/'.length);
-      failure = new Failure(refusal(word === 'refused' ? '' : word, name), `${what}: ${failure.code}: ${failure.engineDetails}`,
+      failure = new Failure(refusal(word, name), `${what}: ${failure.code}: ${failure.engineDetails}`,
         failure.code, failure.engineDetails);
     }
     if (failure !== undefined) {

@@ -96,7 +96,7 @@ static QString ownText(const QString &code, int kind, const QString &words)
 {
     if (words.trimmed().isEmpty())
         return QCoreApplication::translate("Errors", "This build of CBB is broken.");
-    if (words.contains(QLatin1String("the device is not connected")))
+    if (code == QLatin1String("commands/not_done"))
         return QCoreApplication::translate("Errors", "The device is not connected. Try again when it shows as connected.");
     if (code == QLatin1String("join/not_invite"))
         return QCoreApplication::translate("Errors", "This is not a CBB invitation.");
