@@ -110,9 +110,9 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     assert_eq!(c.code(Op::HostPushFace(Default::default())), "group/none");
     // This app keeps no key of a group owner.
     assert_eq!(c.code(process(K::CreateGroup(Default::default()))), "records/key");
-    for (kind, code) in
-        [(K::Join(Default::default()), "bus/not_built"), (K::ChangeRoot(Default::default()), "bus/not_built")]
-    {
+    let invite = api::process_open::join::Code::Invite("x".into());
+    let join = K::Join(api::process_open::Join { code: Some(invite), ..Default::default() });
+    for (kind, code) in [(join, "engine/not_written"), (K::ChangeRoot(Default::default()), "bus/not_built")] {
         let e = c.call(process(kind)).unwrap_err();
         assert_eq!((e.code.as_str(), e.message.as_str()), (code, "CBB cannot do this yet."));
     }

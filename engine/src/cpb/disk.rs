@@ -214,7 +214,7 @@ pub struct Disk {
     /// What the start read, until the bus takes it.
     loaded: Option<Vec<Stored>>,
     /// There while the group is only begun.
-    begun: Option<Begun>,
+    begun: Arc<Mutex<Option<Begun>>>,
     /// Held as long as the records are.
     _lock: Option<Held>,
 }
@@ -378,7 +378,8 @@ impl Disk {
             return Ok(None);
         }
         let Some((key, by)) = file.key.key(vault)? else { return Ok(None) };
-        let mut disk = Disk { folder, key, names: BTreeSet::new(), by, loaded: None, begun: None, _lock: held };
+        let mut disk =
+            Disk { folder, key, names: BTreeSet::new(), by, loaded: None, begun: Arc::default(), _lock: held };
         let index = disk.sealed(INDEX, &disk.folder.join(INDEX))?;
         let index = std::str::from_utf8(&index).map_err(|e| damaged(format!("the index: {e}")))?;
         disk.names = index.lines().map(str::to_owned).collect();
@@ -415,7 +416,7 @@ impl Disk {
         // Why the last group is over is said until this one stands.
         let over = Disk::over(dir);
         write_key(&folder, &How::Erased { over })?;
-        let begun = Some(Begun { how, over });
+        let begun = Arc::new(Mutex::new(Some(Begun { how, over })));
         let disk = Disk { folder, key, names: BTreeSet::new(), by, loaded: None, begun, _lock: held };
         disk.write_index(&disk.names).map_err(|e| unsaved(e.to_string()))?;
         Ok(disk)
@@ -424,12 +425,18 @@ impl Disk {
     /// The group that was begun here stays from now on. After an error it is
     /// begun still.
     pub fn stand(&mut self) -> Result<(), api::Error> {
-        if let Some(b) = &self.begun {
+        let mut begun = super::lock(&self.begun);
+        if let Some(b) = &*begun {
             self.loaded = Some(self.read_all()?);
             write_key(&self.folder, &b.how)?;
-            self.begun = None;
+            *begun = None;
         }
         Ok(())
+    }
+
+    /// Has the group that is begun here stay while a device runs from it.
+    pub(super) fn begins(&self) -> Begins {
+        Begins { folder: self.folder.clone(), begun: self.begun.clone() }
     }
 
     /// What the system keeps the key of the records under, in a word; None for
@@ -554,6 +561,25 @@ fn failed(doing: &'static str, e: &std::io::Error) -> RecordError {
     RecordError { code: e.raw_os_error().unwrap_or(0), doing }
 }
 
+/// The group that a running device begins in a [`Disk`], for the engine to
+/// have it stay.
+pub(super) struct Begins {
+    folder: PathBuf,
+    begun: Arc<Mutex<Option<Begun>>>,
+}
+
+impl Begins {
+    /// As [`Disk::stand`]. An error when the disk is gone already, and the group
+    /// with it.
+    pub(super) fn stand(&self) -> Result<(), api::Error> {
+        let mut begun = super::lock(&self.begun);
+        let b = begun.as_ref().ok_or_else(|| unsaved("the group that was begun is gone"))?;
+        write_key(&self.folder, &b.how)?;
+        *begun = None;
+        Ok(())
+    }
+}
+
 /// Records that two have: the core that makes a group, and the engine that
 /// then has it stand.
 #[derive(Clone)]
@@ -586,7 +612,7 @@ impl Records for Shared {
 
 impl Drop for Disk {
     fn drop(&mut self) {
-        if let Some(b) = &self.begun {
+        if let Some(b) = super::lock(&self.begun).take() {
             // The key may be there already: `stand` can fail after it wrote it.
             // What stays has none, and the next start removes it.
             let _ = erase(&self.folder, b.over);
@@ -941,7 +967,7 @@ mod tests {
         // The power went: nobody tidied up.
         let mut d = Disk::create(&dir.0, &Nothing).unwrap();
         d.write(BOOTS, true, b"boots 1").unwrap();
-        d.begun = None;
+        *d.begun.lock().unwrap() = None;
         drop(d);
         assert_eq!(dir.files(), ["2-0.record", "index", "key.json", "lock"]);
         assert!(dir.open().unwrap().is_none());

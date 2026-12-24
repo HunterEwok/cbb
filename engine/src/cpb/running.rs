@@ -6,6 +6,7 @@
 //! it what to do and wait for the answer. Between two askings it sleeps
 //! until the device is due or its transport wakes it.
 
+use std::net::SocketAddr;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
@@ -15,12 +16,15 @@ use std::time::Duration;
 
 use cbb_api::v1 as api;
 use cbb_core::bus::clip::Times;
+use cbb_core::bus::group::Meet;
 use cbb_core::bus::local::Time;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::Room;
+use cbb_core::bus::node::joining::Shown;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts};
 use cbb_core::bus::records::{RecordName, Records};
 use cbb_core::bus::transport::Transport;
+use zeroize::Zeroizing;
 
 use super::content::Shelf;
 use super::disk::Disk;
@@ -113,6 +117,16 @@ impl Start {
     }
 }
 
+/// How a device that is in no group comes into one ([`Member::join`]).
+pub(super) struct Joins {
+    /// What it calls itself.
+    pub name: String,
+    /// The line of the code it scanned; without one it shows a code of its own.
+    pub link: Option<Zeroizing<String>>,
+    /// Where it listens, for its own code.
+    pub addrs: Vec<SocketAddr>,
+}
+
 /// A group that runs.
 pub struct Running {
     ask: Sender<Ask>,
@@ -128,12 +142,24 @@ fn panicked(panic: &Box<dyn std::any::Any + Send>) -> api::Error {
 impl Running {
     /// Starts the device from its records, on a thread of its own.
     pub fn start(start: Start, about: About, shelf: Shelf, told: Told, broke: Broke) -> Result<Running, api::Error> {
+        Running::begin(start, None, about, shelf, told, broke).map(|(running, _)| running)
+    }
+
+    /// The same for a device that joins a group: with it comes what it shows.
+    pub(super) fn begin(
+        start: Start,
+        joins: Option<Joins>,
+        about: About,
+        shelf: Shelf,
+        told: Told,
+        broke: Broke,
+    ) -> Result<(Running, Option<Shown>), api::Error> {
         let ask = start.door.ask.clone();
         let broken: Arc<Mutex<Option<api::Error>>> = Arc::default();
         let (ready, started) = channel();
         let end = broken.clone();
         let run = move || {
-            let ran = catch_unwind(AssertUnwindSafe(|| run(start, about, &shelf, &told, &ready)));
+            let ran = catch_unwind(AssertUnwindSafe(|| run(start, joins, about, &shelf, &told, &ready)));
             let e = match ran {
                 Ok(Ok(())) => return,
                 Ok(Err(e)) => bus_error(&e),
@@ -147,8 +173,9 @@ impl Running {
         };
         let thread = std::thread::Builder::new().name("cbb-group".into()).spawn(run);
         let thread = thread.map_err(|e| error::bug("engine/thread", e.to_string()))?;
-        started.recv().unwrap_or_else(|_| Err(error::bug("engine/thread", "the group's thread said nothing")))?;
-        Ok(Running { ask, broken, thread: Mutex::new(Some(thread)) })
+        let shown = started.recv();
+        let shown = shown.unwrap_or_else(|_| Err(error::bug("engine/thread", "the group's thread said nothing")))?;
+        Ok((Running { ask, broken, thread: Mutex::new(Some(thread)) }, shown))
     }
 
     /// A group that did not start, by the error `e`: it answers with it.
@@ -198,10 +225,11 @@ impl Running {
     }
 }
 
-type Ready = Sender<Result<(), api::Error>>;
+type Ready = Sender<Result<Option<Shown>, api::Error>>;
 
 fn run(
     start: Start,
+    joins: Option<Joins>,
     about: About,
     shelf: &Shelf,
     told: &Told,
@@ -210,9 +238,17 @@ fn run(
     let Start { parts, room, times, clock, door, .. } = start;
     let mut memory = parts.memory(room)?;
     let time = Time { now: clock(), wall: time_of_day() };
-    let mut m = Member::start(time, &mut memory, parts, about, times)?;
+    let (mut m, shown) = match &joins {
+        None => (Member::start(time, &mut memory, parts, about, times)?, None),
+        Some(j) => {
+            let meet = j.link.as_ref().map_or_else(|| Meet::Show(j.addrs.clone()), |line| Meet::Link(line));
+            let (m, shown) = Member::join(time, &mut memory, parts, about, times, &j.name, meet)?;
+            (m, Some(shown))
+        }
+    };
+    drop(joins);
     m.gives(Box::new(shelf.clone()));
-    drop(ready.send(Ok(())));
+    drop(ready.send(Ok(shown)));
     loop {
         let now = clock();
         if let Some(wall) = time_of_day() {

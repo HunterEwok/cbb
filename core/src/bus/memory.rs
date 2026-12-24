@@ -167,8 +167,10 @@ impl Plan {
             // A device that may become the host keeps them before it is.
             kept_owner_key_updates: if room.host { KEPT_EPOCHS } else { 0 },
             max_hosted_epochs: if room.host { TOLD_EPOCHS } else { 0 },
-            // Admitting a device is not built yet.
-            ..Limits::default()
+            // One new device at a time; the second place is of one that was
+            // refused, until its record is gone.
+            max_admission_requests: if room.host { 2 } else { 0 },
+            max_bootstrapping_codes: if room.host { 1 } else { 0 },
         };
         Config::new(&[SUITE], limits, key, 0)
             .map(|config| Plan { config })

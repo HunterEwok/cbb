@@ -2585,23 +2585,29 @@ pub struct ProcessOpen {
 }
 /// Nested message and enum types in `ProcessOpen`.
 pub mod process_open {
-    /// Add a device on the local network (the main device; with core 0.6 also an admin).
-    /// The device joins as a plain member; the root makes it an admin later.
+    /// Add a device on the local network (the main device alone). The device
+    /// joins as a plain member; the main device makes it an admin later. With
+    /// the code or the digits of the new device this one looks for it
+    /// (connecting); with neither it shows a code of its own (show_code).
+    /// confirm asks about the device that came. done: it is in the group and
+    /// has all it needs.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct AddDevice {
         /// 0 for the default (5 minutes); at most an hour.
         #[prost(uint32, tag = "1")]
         pub expires_s: u32,
-        /// This device's home addresses without a port, best first, which the
-        /// QR code names with the member port's: a phone's app knows them, and
-        /// opens the port first (host.listen).
+        /// The addresses of this device for its QR code, without a port, best
+        /// first, where the app looks for the devices itself
+        /// (EngineConfig.no_mdns) and opened the port (host.listen).
         #[prost(string, repeated, tag = "2")]
         pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
         /// The code a joining device shows, which this device scanned
-        /// (cbb://joiner?…, D-154): the window takes that device's key alone,
-        /// and show_code then carries no code of its own.
+        /// (cbb://joiner?…).
         #[prost(string, tag = "4")]
         pub joiner: ::prost::alloc::string::String,
+        /// The digits a joining device shows, as the person typed them.
+        #[prost(string, tag = "5")]
+        pub digits: ::prost::alloc::string::String,
     }
     /// Join a group from this device.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2620,17 +2626,17 @@ pub mod process_open {
         pub struct OwnCode {}
         #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
         pub enum Code {
+            /// The code that the main device shows (cbb://pair?…).
             #[prost(string, tag = "1")]
             Qr(::prost::alloc::string::String),
+            /// Refused (join/host_digits): the digits are those of the new device,
+            /// and a person types them on the main device.
             #[prost(string, tag = "2")]
             Digits(::prost::alloc::string::String),
             #[prost(string, tag = "3")]
             Invite(::prost::alloc::string::String),
-            /// Show this device's own code (D-154): show_code carries it in qr
-            /// with its modules, for a device with a camera to scan; the device
-            /// then dials the window that one opens for it. A host that browses
-            /// itself (EngineConfig.no_mdns) finds that window, whose ID
-            /// show_code.announce.window names, and answers with found.
+            /// Show this device's own code and digits (show_code), for the main
+            /// device to scan or for a person to type there.
             #[prost(message, tag = "6")]
             OwnCode(OwnCode),
         }
@@ -2751,7 +2757,7 @@ pub struct ProcessAnswer {
     /// the next device's.
     #[prost(uint64, tag = "8")]
     pub version: u64,
-    #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7, 9, 10")]
+    #[prost(oneof = "process_answer::Answer", tags = "2, 3, 4, 5, 6, 7, 9, 10, 11")]
     pub answer: ::core::option::Option<process_answer::Answer>,
 }
 /// Nested message and enum types in `ProcessAnswer`.
@@ -2831,6 +2837,9 @@ pub mod process_answer {
         /// browses itself: the window it found.
         #[prost(message, tag = "10")]
         Found(Found),
+        /// show_code of a join: the person has this device show other digits.
+        #[prost(bool, tag = "11")]
+        Digits(bool),
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2888,6 +2897,11 @@ pub mod process_state {
         /// puts in its announcement (docs/protocol.md, section 3).
         #[prost(message, optional, tag = "6")]
         pub announce: ::core::option::Option<show_code::Announce>,
+        /// Of a join: why the digits are of no use, join/digits_wrong,
+        /// join/digits_late or join/digits_tried. The person has the device show
+        /// other ones (the answer digits); the QR code is still good.
+        #[prost(message, optional, tag = "7")]
+        pub digits_error: ::core::option::Option<super::Error>,
     }
     /// Nested message and enum types in `ShowCode`.
     pub mod show_code {
@@ -2935,7 +2949,8 @@ pub mod process_state {
         #[prost(message, optional, tag = "4")]
         pub accepted_by: ::core::option::Option<super::DeviceRef>,
     }
-    /// Core cpb: the request went to the main device.
+    /// Of a join: the main device knows this one, and the person there decides
+    /// about it.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct SentToRoot {
         #[prost(string, tag = "1")]

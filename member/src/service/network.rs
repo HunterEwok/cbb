@@ -110,6 +110,13 @@ impl Service {
         Ok(control::reply(Header::default(), Vec::new()))
     }
 
+    /// Where a new device reaches this computer: in the networks of its group.
+    pub(super) fn reached(&self, lan: &Lan) -> Vec<std::net::SocketAddr> {
+        let Some(port) = self.reach.port else { return Vec::new() };
+        let log = self.log.clone();
+        crate::nearby::reached(lan, &self.networks.here(), port, &move |l| log(&cbb_core::said!("cbb: {}", l)))
+    }
+
     /// The interfaces in other networks, while this computer is on none of
     /// its group's and so nobody can connect to it.
     pub(super) fn quiet(&self) -> Vec<String> {

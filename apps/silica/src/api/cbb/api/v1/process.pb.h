@@ -14,20 +14,25 @@
 #endif
 
 /* Struct definitions */
-/* Add a device on the local network (the main device; with core 0.6 also an admin).
- The device joins as a plain member; the root makes it an admin later. */
+/* Add a device on the local network (the main device alone). The device
+ joins as a plain member; the main device makes it an admin later. With
+ the code or the digits of the new device this one looks for it
+ (connecting); with neither it shows a code of its own (show_code).
+ confirm asks about the device that came. done: it is in the group and
+ has all it needs. */
 typedef struct _cbb_api_v1_ProcessOpen_AddDevice {
     /* 0 for the default (5 minutes); at most an hour. */
     uint32_t expires_s;
-    /* This device's home addresses without a port, best first, which the
- QR code names with the member port's: a phone's app knows them, and
- opens the port first (host.listen). */
+    /* The addresses of this device for its QR code, without a port, best
+ first, where the app looks for the devices itself
+ (EngineConfig.no_mdns) and opened the port (host.listen). */
     pb_size_t addrs_count;
     char **addrs;
     /* The code a joining device shows, which this device scanned
- (cbb://joiner?…, D-154): the window takes that device's key alone,
- and show_code then carries no code of its own. */
+ (cbb://joiner?…). */
     char *joiner;
+    /* The digits a joining device shows, as the person typed them. */
+    char *digits;
 } cbb_api_v1_ProcessOpen_AddDevice;
 
 typedef struct _cbb_api_v1_ProcessOpen_Join_OwnCode {
@@ -38,14 +43,14 @@ typedef struct _cbb_api_v1_ProcessOpen_Join_OwnCode {
 typedef struct _cbb_api_v1_ProcessOpen_Join {
     pb_size_t which_code;
     union {
+        /* The code that the main device shows (cbb://pair?…). */
         char *qr;
+        /* Refused (join/host_digits): the digits are those of the new device,
+     and a person types them on the main device. */
         char *digits;
         char *invite;
-        /* Show this device's own code (D-154): show_code carries it in qr
-     with its modules, for a device with a camera to scan; the device
-     then dials the window that one opens for it. A host that browses
-     itself (EngineConfig.no_mdns) finds that window, whose ID
-     show_code.announce.window names, and answers with found. */
+        /* Show this device's own code and digits (show_code), for the main
+     device to scan or for a person to type there. */
         cbb_api_v1_ProcessOpen_Join_OwnCode own_code;
     } code;
     char *name;
@@ -191,6 +196,8 @@ typedef struct _cbb_api_v1_ProcessAnswer {
         /* show_code of a join by this device's own code, on a host that
      browses itself: the window it found. */
         cbb_api_v1_ProcessAnswer_Found found;
+        /* show_code of a join: the person has this device show other digits. */
+        bool digits;
     } answer;
     /* The version of the state the answer is to (ProcessState.version). A
  confirm whose version is not the process's now is refused
@@ -242,6 +249,11 @@ typedef struct _cbb_api_v1_ProcessState_ShowCode {
  puts in its announcement (docs/protocol.md, section 3). */
     bool has_announce;
     cbb_api_v1_ProcessState_ShowCode_Announce announce;
+    /* Of a join: why the digits are of no use, join/digits_wrong,
+ join/digits_late or join/digits_tried. The person has the device show
+ other ones (the answer digits); the QR code is still good. */
+    bool has_digits_error;
+    cbb_api_v1_Error digits_error;
 } cbb_api_v1_ProcessState_ShowCode;
 
 typedef struct _cbb_api_v1_ProcessState_Connecting_Browse {
@@ -270,7 +282,8 @@ typedef struct _cbb_api_v1_ProcessState_Confirm {
     cbb_api_v1_DeviceRef accepted_by;
 } cbb_api_v1_ProcessState_Confirm;
 
-/* Core cpb: the request went to the main device. */
+/* Of a join: the main device knows this one, and the person there decides
+ about it. */
 typedef struct _cbb_api_v1_ProcessState_SentToRoot {
     char *name;
 } cbb_api_v1_ProcessState_SentToRoot;
@@ -380,7 +393,7 @@ extern "C" {
 
 /* Initializer values for message structs */
 #define cbb_api_v1_ProcessOpen_init_default      {0, {cbb_api_v1_ProcessOpen_AddDevice_init_default}}
-#define cbb_api_v1_ProcessOpen_AddDevice_init_default {0, 0, NULL, NULL}
+#define cbb_api_v1_ProcessOpen_AddDevice_init_default {0, 0, NULL, NULL, NULL}
 #define cbb_api_v1_ProcessOpen_Join_init_default {0, {NULL}, NULL, 0}
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_default {0}
 #define cbb_api_v1_ProcessOpen_Invite_init_default {0, NULL}
@@ -402,7 +415,7 @@ extern "C" {
 #define cbb_api_v1_ProcessCloseResult_init_default {0}
 #define cbb_api_v1_ProcessState_init_default     {NULL, 0, 0, {cbb_api_v1_ProcessState_Starting_init_default}}
 #define cbb_api_v1_ProcessState_Starting_init_default {0}
-#define cbb_api_v1_ProcessState_ShowCode_init_default {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_default}
+#define cbb_api_v1_ProcessState_ShowCode_init_default {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_default, false, cbb_api_v1_Error_init_default}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_default {0, NULL, NULL}
 #define cbb_api_v1_ProcessState_Connecting_init_default {NULL, false, cbb_api_v1_ProcessState_Connecting_Browse_init_default}
 #define cbb_api_v1_ProcessState_Connecting_Browse_init_default {NULL}
@@ -419,7 +432,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Failed_init_default {false, cbb_api_v1_Error_init_default, 0}
 #define cbb_api_v1_ProcessState_Closed_init_default {NULL}
 #define cbb_api_v1_ProcessOpen_init_zero         {0, {cbb_api_v1_ProcessOpen_AddDevice_init_zero}}
-#define cbb_api_v1_ProcessOpen_AddDevice_init_zero {0, 0, NULL, NULL}
+#define cbb_api_v1_ProcessOpen_AddDevice_init_zero {0, 0, NULL, NULL, NULL}
 #define cbb_api_v1_ProcessOpen_Join_init_zero    {0, {NULL}, NULL, 0}
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_zero {0}
 #define cbb_api_v1_ProcessOpen_Invite_init_zero  {0, NULL}
@@ -441,7 +454,7 @@ extern "C" {
 #define cbb_api_v1_ProcessCloseResult_init_zero  {0}
 #define cbb_api_v1_ProcessState_init_zero        {NULL, 0, 0, {cbb_api_v1_ProcessState_Starting_init_zero}}
 #define cbb_api_v1_ProcessState_Starting_init_zero {0}
-#define cbb_api_v1_ProcessState_ShowCode_init_zero {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_zero}
+#define cbb_api_v1_ProcessState_ShowCode_init_zero {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_zero, false, cbb_api_v1_Error_init_zero}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_zero {0, NULL, NULL}
 #define cbb_api_v1_ProcessState_Connecting_init_zero {NULL, false, cbb_api_v1_ProcessState_Connecting_Browse_init_zero}
 #define cbb_api_v1_ProcessState_Connecting_Browse_init_zero {NULL}
@@ -462,6 +475,7 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_AddDevice_expires_s_tag 1
 #define cbb_api_v1_ProcessOpen_AddDevice_addrs_tag 2
 #define cbb_api_v1_ProcessOpen_AddDevice_joiner_tag 4
+#define cbb_api_v1_ProcessOpen_AddDevice_digits_tag 5
 #define cbb_api_v1_ProcessOpen_Join_qr_tag       1
 #define cbb_api_v1_ProcessOpen_Join_digits_tag   2
 #define cbb_api_v1_ProcessOpen_Join_invite_tag   3
@@ -506,6 +520,7 @@ extern "C" {
 #define cbb_api_v1_ProcessAnswer_leave_out_tag   7
 #define cbb_api_v1_ProcessAnswer_signature_tag   9
 #define cbb_api_v1_ProcessAnswer_found_tag       10
+#define cbb_api_v1_ProcessAnswer_digits_tag      11
 #define cbb_api_v1_ProcessAnswer_version_tag     8
 #define cbb_api_v1_ProcessNext_process_tag       1
 #define cbb_api_v1_ProcessNext_version_tag       2
@@ -520,6 +535,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowCode_expires_ms_tag 4
 #define cbb_api_v1_ProcessState_ShowCode_modules_tag 5
 #define cbb_api_v1_ProcessState_ShowCode_announce_tag 6
+#define cbb_api_v1_ProcessState_ShowCode_digits_error_tag 7
 #define cbb_api_v1_ProcessState_Connecting_Browse_group_tag 1
 #define cbb_api_v1_ProcessState_Connecting_name_tag 1
 #define cbb_api_v1_ProcessState_Connecting_browse_tag 2
@@ -587,7 +603,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (kind,watch_sign,kind.watch_sign),   7)
 #define cbb_api_v1_ProcessOpen_AddDevice_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   expires_s,         1) \
 X(a, POINTER,  REPEATED, STRING,   addrs,             2) \
-X(a, POINTER,  SINGULAR, STRING,   joiner,            4)
+X(a, POINTER,  SINGULAR, STRING,   joiner,            4) \
+X(a, POINTER,  SINGULAR, STRING,   digits,            5)
 #define cbb_api_v1_ProcessOpen_AddDevice_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_AddDevice_DEFAULT NULL
 
@@ -675,7 +692,8 @@ X(a, STATIC,   ONEOF,    BOOL,     (answer,skip,answer.skip),   6) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (answer,leave_out,answer.leave_out),   7) \
 X(a, STATIC,   SINGULAR, UINT64,   version,           8) \
 X(a, POINTER,  ONEOF,    BYTES,    (answer,signature,answer.signature),   9) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (answer,found,answer.found),  10)
+X(a, STATIC,   ONEOF,    MESSAGE,  (answer,found,answer.found),  10) \
+X(a, STATIC,   ONEOF,    BOOL,     (answer,digits,answer.digits),  11)
 #define cbb_api_v1_ProcessAnswer_CALLBACK NULL
 #define cbb_api_v1_ProcessAnswer_DEFAULT NULL
 #define cbb_api_v1_ProcessAnswer_answer_sheet_MSGTYPE cbb_api_v1_ProcessAnswer_Sheet
@@ -774,10 +792,12 @@ X(a, POINTER,  SINGULAR, STRING,   digits,            2) \
 X(a, POINTER,  SINGULAR, STRING,   invite,            3) \
 X(a, STATIC,   SINGULAR, UINT64,   expires_ms,        4) \
 X(a, POINTER,  REPEATED, STRING,   modules,           5) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  announce,          6)
+X(a, STATIC,   OPTIONAL, MESSAGE,  announce,          6) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  digits_error,      7)
 #define cbb_api_v1_ProcessState_ShowCode_CALLBACK NULL
 #define cbb_api_v1_ProcessState_ShowCode_DEFAULT NULL
 #define cbb_api_v1_ProcessState_ShowCode_announce_MSGTYPE cbb_api_v1_ProcessState_ShowCode_Announce
+#define cbb_api_v1_ProcessState_ShowCode_digits_error_MSGTYPE cbb_api_v1_Error
 
 #define cbb_api_v1_ProcessState_ShowCode_Announce_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   port,              1) \

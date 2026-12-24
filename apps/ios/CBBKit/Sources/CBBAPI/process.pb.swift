@@ -109,8 +109,12 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
 
   }
 
-  /// Add a device on the local network (the main device; with core 0.6 also an admin).
-  /// The device joins as a plain member; the root makes it an admin later.
+  /// Add a device on the local network (the main device alone). The device
+  /// joins as a plain member; the main device makes it an admin later. With
+  /// the code or the digits of the new device this one looks for it
+  /// (connecting); with neither it shows a code of its own (show_code).
+  /// confirm asks about the device that came. done: it is in the group and
+  /// has all it needs.
   public nonisolated struct AddDevice: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -119,15 +123,17 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     /// 0 for the default (5 minutes); at most an hour.
     public var expiresS: UInt32 = 0
 
-    /// This device's home addresses without a port, best first, which the
-    /// QR code names with the member port's: a phone's app knows them, and
-    /// opens the port first (host.listen).
+    /// The addresses of this device for its QR code, without a port, best
+    /// first, where the app looks for the devices itself
+    /// (EngineConfig.no_mdns) and opened the port (host.listen).
     public var addrs: [String] = []
 
     /// The code a joining device shows, which this device scanned
-    /// (cbb://joiner?…, D-154): the window takes that device's key alone,
-    /// and show_code then carries no code of its own.
+    /// (cbb://joiner?…).
     public var joiner: String = String()
+
+    /// The digits a joining device shows, as the person typed them.
+    public var digits: String = String()
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -142,6 +148,7 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
 
     public var code: Cbb_Api_V1_ProcessOpen.Join.OneOf_Code? = nil
 
+    /// The code that the main device shows (cbb://pair?…).
     public var qr: String {
       get {
         if case .qr(let v)? = code {return v}
@@ -150,6 +157,8 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
       set {code = .qr(newValue)}
     }
 
+    /// Refused (join/host_digits): the digits are those of the new device,
+    /// and a person types them on the main device.
     public var digits: String {
       get {
         if case .digits(let v)? = code {return v}
@@ -166,11 +175,8 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
       set {code = .invite(newValue)}
     }
 
-    /// Show this device's own code (D-154): show_code carries it in qr
-    /// with its modules, for a device with a camera to scan; the device
-    /// then dials the window that one opens for it. A host that browses
-    /// itself (EngineConfig.no_mdns) finds that window, whose ID
-    /// show_code.announce.window names, and answers with found.
+    /// Show this device's own code and digits (show_code), for the main
+    /// device to scan or for a person to type there.
     public var ownCode: Cbb_Api_V1_ProcessOpen.Join.OwnCode {
       get {
         if case .ownCode(let v)? = code {return v}
@@ -187,14 +193,14 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public nonisolated enum OneOf_Code: Equatable, Sendable {
+      /// The code that the main device shows (cbb://pair?…).
       case qr(String)
+      /// Refused (join/host_digits): the digits are those of the new device,
+      /// and a person types them on the main device.
       case digits(String)
       case invite(String)
-      /// Show this device's own code (D-154): show_code carries it in qr
-      /// with its modules, for a device with a camera to scan; the device
-      /// then dials the window that one opens for it. A host that browses
-      /// itself (EngineConfig.no_mdns) finds that window, whose ID
-      /// show_code.announce.window names, and answers with found.
+      /// Show this device's own code and digits (show_code), for the main
+      /// device to scan or for a person to type there.
       case ownCode(Cbb_Api_V1_ProcessOpen.Join.OwnCode)
 
     }
@@ -505,6 +511,15 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     set {answer = .found(newValue)}
   }
 
+  /// show_code of a join: the person has this device show other digits.
+  public var digits: Bool {
+    get {
+      if case .digits(let v)? = answer {return v}
+      return false
+    }
+    set {answer = .digits(newValue)}
+  }
+
   /// The version of the state the answer is to (ProcessState.version). A
   /// confirm whose version is not the process's now is refused
   /// (process/stale): a late answer to a question that ended never answers
@@ -537,6 +552,8 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     /// show_code of a join by this device's own code, on a host that
     /// browses itself: the window it found.
     case found(Cbb_Api_V1_ProcessAnswer.Found)
+    /// show_code of a join: the person has this device show other digits.
+    case digits(Bool)
 
   }
 
@@ -857,6 +874,18 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     /// Clears the value of `announce`. Subsequent reads from it will return its default value.
     public mutating func clearAnnounce() {self._announce = nil}
 
+    /// Of a join: why the digits are of no use, join/digits_wrong,
+    /// join/digits_late or join/digits_tried. The person has the device show
+    /// other ones (the answer digits); the QR code is still good.
+    public var digitsError: Cbb_Api_V1_Error {
+      get {_digitsError ?? Cbb_Api_V1_Error()}
+      set {_digitsError = newValue}
+    }
+    /// Returns true if `digitsError` has been explicitly set.
+    public var hasDigitsError: Bool {self._digitsError != nil}
+    /// Clears the value of `digitsError`. Subsequent reads from it will return its default value.
+    public mutating func clearDigitsError() {self._digitsError = nil}
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public nonisolated struct Announce: Sendable {
@@ -878,6 +907,7 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     public init() {}
 
     fileprivate var _announce: Cbb_Api_V1_ProcessState.ShowCode.Announce? = nil
+    fileprivate var _digitsError: Cbb_Api_V1_Error? = nil
   }
 
   public nonisolated struct Connecting: Sendable {
@@ -950,7 +980,8 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     fileprivate var _acceptedBy: Cbb_Api_V1_DeviceRef? = nil
   }
 
-  /// Core cpb: the request went to the main device.
+  /// Of a join: the main device knows this one, and the person there decides
+  /// about it.
   public nonisolated struct SentToRoot: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1307,7 +1338,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".AddDevice"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}addrs\0\u{2}\u{2}joiner\0\u{b}admin\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}expires_s\0\u{1}addrs\0\u{2}\u{2}joiner\0\u{1}digits\0\u{b}admin\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1318,6 +1349,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
       case 1: try { try decoder.decodeSingularUInt32Field(value: &self.expiresS) }()
       case 2: try { try decoder.decodeRepeatedStringField(value: &self.addrs) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.joiner) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.digits) }()
       default: break
       }
     }
@@ -1333,6 +1365,9 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
     if !self.joiner.isEmpty {
       try visitor.visitSingularStringField(value: self.joiner, fieldNumber: 4)
     }
+    if !self.digits.isEmpty {
+      try visitor.visitSingularStringField(value: self.digits, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1340,6 +1375,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AddDevice: SwiftProtobuf.Message, S
     if lhs.expiresS != rhs.expiresS {return false}
     if lhs.addrs != rhs.addrs {return false}
     if lhs.joiner != rhs.joiner {return false}
+    if lhs.digits != rhs.digits {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1825,7 +1861,7 @@ nonisolated extension Cbb_Api_V1_ProcessReadInviteResult: SwiftProtobuf.Message,
 
 nonisolated extension Cbb_Api_V1_ProcessAnswer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProcessAnswer"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}confirm\0\u{1}saved\0\u{1}sheet\0\u{1}card\0\u{1}skip\0\u{3}leave_out\0\u{1}version\0\u{1}signature\0\u{1}found\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}confirm\0\u{1}saved\0\u{1}sheet\0\u{1}card\0\u{1}skip\0\u{3}leave_out\0\u{1}version\0\u{1}signature\0\u{1}found\0\u{1}digits\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1919,6 +1955,14 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer: SwiftProtobuf.Message, SwiftProt
           self.answer = .found(v)
         }
       }()
+      case 11: try {
+        var v: Bool?
+        try decoder.decodeSingularBoolField(value: &v)
+        if let v = v {
+          if self.answer != nil {try decoder.handleConflictingOneOf()}
+          self.answer = .digits(v)
+        }
+      }()
       default: break
       }
     }
@@ -1970,6 +2014,10 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer: SwiftProtobuf.Message, SwiftProt
     case .found?: try {
       guard case .found(let v)? = self.answer else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    }()
+    case .digits?: try {
+      guard case .digits(let v)? = self.answer else { preconditionFailure() }
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 11)
     }()
     default: break
     }
@@ -2557,7 +2605,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Starting: SwiftProtobuf.Message, S
 
 nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".ShowCode"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}qr\0\u{1}digits\0\u{1}invite\0\u{3}expires_ms\0\u{1}modules\0\u{1}announce\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}qr\0\u{1}digits\0\u{1}invite\0\u{3}expires_ms\0\u{1}modules\0\u{1}announce\0\u{3}digits_error\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2571,6 +2619,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, S
       case 4: try { try decoder.decodeSingularUInt64Field(value: &self.expiresMs) }()
       case 5: try { try decoder.decodeRepeatedStringField(value: &self.modules) }()
       case 6: try { try decoder.decodeSingularMessageField(value: &self._announce) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._digitsError) }()
       default: break
       }
     }
@@ -2599,6 +2648,9 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, S
     try { if let v = self._announce {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     } }()
+    try { if let v = self._digitsError {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2609,6 +2661,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, S
     if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.modules != rhs.modules {return false}
     if lhs._announce != rhs._announce {return false}
+    if lhs._digitsError != rhs._digitsError {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

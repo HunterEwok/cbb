@@ -123,8 +123,9 @@ socket once the person at the screen confirms it.
 | `remote` | `name`? (`add`, `code`, `cancel`, `remove`, `pastes`, `type`, or empty), `address`?, `value`?, `new_name`?, `consent`?, `code`?, `device`? + payload for `type` | `{status}` with `status.tvs` (`[{name?, kind, host, pastes?, pairing?}]`). Pairs and drives Android TV / Google TV and Roku (`value: "roku"`, requires `consent`) devices on the local network. Admin socket only. |
 | `new` | none | `{code}` and the payload `{sheet, qr}`: a new group with this computer as its host, which stays once `recovery_key` says so ([The owner of a group](bus-owner.md#making-a-group)). |
 | `recovery_key` | `code`, `name` (`saved`, `skip`, `yubikey` with the PIN as the payload, `show`, `close`) | What the person did with the recovery key of the group `code`: `{status}`. `show` answers like `new`; `close` lets go of the group. |
-| `pair` | none | Adds a device to the group. The host only. Not built yet. |
-| `join` | none | Joins a group. Not built yet. |
+| `pair` | payload: the digits or the `cbb://joiner?` line of a new device; or empty | Adds a device to the group: `{code}` and the payload as for `process`. Empty shows a code of this device. The host only. |
+| `join` | payload: the `cbb://pair?` line of the host; or empty | Joins a group: `{code}` and the payload as for `process`. Empty shows this device's own code and digits. |
+| `process` | `code`, `name` (`next`, `yes`, `no`, `digits`, `close`), `seq` (the last version seen) | The person's part in the joining `code`: `{}` and the payload `{version, state, qr?, digits?, expires_ms?, name?, error?}` (`control::Process`). `next` waits up to half a second for a newer version, `yes` and `no` answer about the device `name`, `digits` shows other ones, `close` ends it. A joining nobody asks about for 30 seconds ends. |
 | `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Not built yet. |
 | `leave` | optional `close` (bool) | `{close?}`, true when the group is closed and this device still in it. Leaves the group. On the host of a group with other devices only with `close`: it ends the group for everybody and stays in it until the next `leave`. |
 | `recover` | none | Makes this computer the group's host with the recovery key. Not built yet. |

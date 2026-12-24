@@ -16,10 +16,10 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::ptr;
 use std::time::{Duration, Instant};
 
-use cbb_core::bus::recognition::{Marks, Place as Announced, txt};
+use cbb_core::bus::recognition::{Place as Announced, txt};
 use cbb_core::bytes::{hex, random_bytes};
 
-use super::{At, Change, MAX_NAMES, MAX_PLACES, Marker, SIGNS, VERSION};
+use super::{At, Change, MAX_NAMES, MAX_PLACES, Marker, Says, VERSION};
 use crate::networks::Interface;
 
 const SERVICE: &CStr = c"_cbb._tcp";
@@ -339,8 +339,7 @@ struct Look {
     since: Instant,
     /// Its port, once the system said it; then the addresses come.
     port: Option<u16>,
-    /// Its marks, as it writes them.
-    marks: Option<String>,
+    says: Option<Says>,
     addrs: BTreeSet<SocketAddr>,
     first: Option<Instant>,
 }
@@ -349,7 +348,7 @@ impl Look {
     /// What it found as `name`.
     fn change(self, name: String) -> Change {
         let addrs = self.addrs.into_iter().collect();
-        Change::found(name, addrs, self.port.unwrap_or(0), self.marks.as_deref())
+        Change::found(name, addrs, self.port.unwrap_or(0), self.says.unwrap_or_else(|| Says::read(|_| None)))
     }
 }
 
@@ -440,24 +439,24 @@ impl Finder {
         Ok(())
     }
 
-    /// Announces this device, and changes what it says whenever its marks are
-    /// other ones. Without marks nobody would connect to it.
+    /// Announces this device, and changes what it says whenever that is
+    /// something else. With nothing to say nobody would connect to it.
     fn announce(&mut self) -> Result<(), Code> {
         let Some((port, at)) = self.at.announces() else { return Ok(()) };
         match &mut self.own {
             None => {
                 let place = Announced { name: random_bytes(), port };
-                let Some((of, marks)) = (self.marker)(&place) else { return Ok(()) };
+                let Some((of, says)) = (self.marker)(&place) else { return Ok(()) };
                 self.names.push_front(hex(&place.name));
                 self.names.truncate(MAX_NAMES);
-                let (services, hosts) = announce(&place, &marks, at)?;
+                let (services, hosts) = announce(&place, &says, at)?;
                 self.own = Some(Own { place, of, services, hosts });
             }
             Some(own) => {
-                let Some((of, marks)) = (self.marker)(&own.place).filter(|(of, _)| *of != own.of) else {
+                let Some((of, says)) = (self.marker)(&own.place).filter(|(of, _)| *of != own.of) else {
                     return Ok(());
                 };
-                let txt = record(&marks);
+                let txt = record(&says);
                 for t in &own.services {
                     // SAFETY: t.sd is a service that is announced, whose TXT
                     // record goes without a reference; txt lives for the call.
@@ -546,7 +545,7 @@ impl Finder {
                     Said::At { host, port, txt: t } if l.port.is_none() => match addresses(&host, p.interface) {
                         Ok(talk) => {
                             (l.talk, l.port) = (talk, Some(port));
-                            l.marks = txt(&t, SIGNS).map(str::to_owned);
+                            l.says = Some(Says::read(|key| txt(&t, key)));
                         }
                         Err(_) => p.look = None,
                     },
@@ -617,7 +616,7 @@ impl Finder {
                 talk,
                 since: Instant::now(),
                 port: None,
-                marks: None,
+                says: None,
                 addrs: BTreeSet::new(),
                 first: None,
             });
@@ -632,20 +631,21 @@ fn addresses(host: &CStr, interface: u32) -> Result<Talk, Code> {
     Talk::new(|sd, c| unsafe { DNSServiceGetAddrInfo(sd, 0, interface, BOTH_IP, host.as_ptr(), on_address, c) })
 }
 
-/// The TXT record of an announcement with `marks`.
-fn record(marks: &Marks) -> Vec<u8> {
+/// The TXT record of an announcement.
+fn record(says: &Says) -> Vec<u8> {
     let of = |(key, value): (&str, &str)| {
         let one = format!("{key}={value}").into_bytes();
         [vec![one.len() as u8], one].concat()
     };
-    [of(VERSION), of((SIGNS, &marks.text()))].concat()
+    let (key, value) = says.entry();
+    [of(VERSION), of((key, &value))].concat()
 }
 
-/// Announces `place` with `marks` on each interface of `at`, with the
+/// Announces `place`, which says `says`, on each interface of `at`, with the
 /// addresses it has there.
-fn announce(place: &Announced, marks: &Marks, at: &[Interface]) -> Result<(Vec<Talk>, Talk), Code> {
+fn announce(place: &Announced, says: &Says, at: &[Interface]) -> Result<(Vec<Talk>, Talk), Code> {
     let c = |s: String| CString::new(s).unwrap_or_default();
-    let (name, port, txt) = (hex(&place.name), place.port, record(marks));
+    let (name, port, txt) = (hex(&place.name), place.port, record(says));
     let (host, service) = (c(format!("{name}.local.")), c(name));
     // SAFETY: the reference is written by the call alone.
     let hosts = Talk::new(|sd, _| unsafe { DNSServiceCreateConnection(sd) })?;
@@ -726,14 +726,17 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicU64, Ordering};
 
+    use cbb_core::bus::recognition::Marks;
+
     use super::*;
 
     #[test]
     fn the_txt_record_of_an_announcement() {
-        let marks = Marks([[1; 16], [2; 16], [3; 16]]);
-        let r = record(&marks);
-        assert_eq!(txt(&r, VERSION.0), Some(VERSION.1));
-        assert_eq!(txt(&r, SIGNS).and_then(Marks::read), Some(marks));
+        for says in [Says::Marks(Marks([[1; 16], [2; 16], [3; 16]])), Says::New] {
+            let r = record(&says);
+            assert_eq!(txt(&r, VERSION.0), Some(VERSION.1));
+            assert_eq!(Says::read(|key| txt(&r, key)), says);
+        }
     }
 
     /// Two devices on this computer find each other through the system's
@@ -746,7 +749,7 @@ mod tests {
             return;
         }
         let mark = Arc::new(AtomicU64::new(1));
-        let marks = |n: u64| Marks([[n as u8; 16], [2; 16], [3; 16]]);
+        let marks = |n: u64| Says::Marks(Marks([[n as u8; 16], [2; 16], [3; 16]]));
         let finder = || {
             let mark = mark.clone();
             let marker = move |_: &Announced| {

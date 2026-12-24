@@ -10,6 +10,7 @@
 //! (`cbb_engine::cpb::disk`). It finds the devices of its local network itself
 //! ([`near`]), unless the app does (`EngineConfig.no_mdns`).
 
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -17,12 +18,14 @@ use cbb_api::v1::{self as api, process_answer, request::Op, response::Result as 
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::member::About;
 use cbb_core::bytes::b64;
-use cbb_engine::cpb::disk::{Disk, KeyStore, Over};
+use cbb_engine::cpb::disk::{Disk, KeyStore, Over, Vault};
+use cbb_engine::cpb::lan::{Lan, PORT};
 use cbb_engine::cpb::{Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::json::{At, Kind, b64_field, json_answer, put};
 use cbb_engine::{Answer, Log, capability};
 use cbb_member::bugs::Bugs;
+use cbb_member::nearby::{self, of_phone};
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
@@ -245,15 +248,19 @@ impl Place for App {
     }
 
     fn home(&self) -> Result<Home, api::Error> {
+        Ok(Home { dir: self.dir.clone(), vault: Box::new(key_store(&self.config)?) })
+    }
+
+    fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
         if self.config.keys_in_file {
             let m = "This device keeps its keys in a file, so it can be in a group and cannot make one.";
             return Err(error::refused("group/keys", m));
         }
-        Ok(Home {
-            dir: self.dir.clone(),
-            vault: Box::new(key_store(&self.config)?),
-            owner: Box::new(Person(self.host)),
-        })
+        Ok(Box::new(Person(self.host)))
+    }
+
+    fn reached(&self, lan: &Lan) -> Vec<SocketAddr> {
+        nearby::reached(lan, &of_phone(), PORT, &*self.log)
     }
 
     fn start(&self, disk: Disk) -> Result<Start, api::Error> {

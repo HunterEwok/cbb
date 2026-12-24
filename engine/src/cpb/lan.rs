@@ -19,9 +19,9 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use cbb_core::bus::DeviceId;
-use cbb_core::bus::link::{Act, Conn, Links, Tag, Why};
+use cbb_core::bus::link::{Act, Conn, Links, Tag, Way, Why};
 use cbb_core::bus::recognition::{EXPORTER, Exported, Marks, Place, Shared as Recognized};
-use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
+use cbb_core::bus::transport::{Address, Door, Guest, Path, SendError, To, Transport};
 use cbb_core::bytes::sha256;
 use cbb_core::certs::{new_key, self_signed, signing_key};
 use cbb_core::error::{Context, Error, Result};
@@ -36,6 +36,17 @@ use crate::Log;
 /// of the bus in frames ([`cbb_core::bus::link`]). Another version of them
 /// gets another name.
 const PROTOCOL: &[u8] = b"cbb/5";
+/// The same between a new device and the host ([`Way::Door`]), which prove
+/// nothing to each other before the bus does.
+const JOINING: &[u8] = b"cbb-join/1";
+
+/// The name of a way in the TLS.
+fn protocol(way: Way) -> &'static [u8] {
+    match way {
+        Way::Group => PROTOCOL,
+        Way::Door => JOINING,
+    }
+}
 
 /// The port, where nothing else is set and it is free.
 pub const PORT: u16 = 8764;
@@ -182,6 +193,8 @@ struct Shared {
     gate: Box<dyn Gate>,
     log: Log,
     said: Mutex<Said>,
+    /// Held while the port opens.
+    opening: Mutex<()>,
 }
 
 /// The way over the local network; every copy is the same one.
@@ -267,6 +280,7 @@ impl Lan {
             gate,
             log,
             said: Mutex::default(),
+            opening: Mutex::default(),
         });
         let lan = Lan(shared);
         let me = lan.clone();
@@ -316,6 +330,11 @@ impl Lan {
         self.timed().links.marks(self.now(), place)
     }
 
+    /// Whether this device is in no group yet and waits for a host to find it.
+    pub fn is_new(&self) -> bool {
+        self.state().links.is_new()
+    }
+
     /// A place whose clock is off, or else the one here, and by how many
     /// minutes it is ahead.
     pub fn clock_off(&self) -> Option<(String, i64)> {
@@ -345,8 +364,23 @@ impl Lan {
         self.find(name, addrs, Some((place, marks)));
     }
 
+    /// A new device announced itself on the network as `name`, at `addrs`: a
+    /// place to look for the device whose digits a person typed.
+    pub fn announced_new(&self, name: &str, addrs: &[SocketAddr]) {
+        let addrs = self.allowed(addrs);
+        if !addrs.is_empty() && !self.state().links.found_new(self.now(), name, addrs) {
+            self.log_once("too many new devices on the network: the last ones are passed over");
+        }
+        self.0.due.notify_all();
+    }
+
+    /// The addresses this device may connect to, in the order it tries them.
+    fn allowed(&self, addrs: &[SocketAddr]) -> Vec<SocketAddr> {
+        in_order(addrs.iter().copied().filter(|a| self.0.gate.dials(a.ip())).collect())
+    }
+
     fn find(&self, name: &str, addrs: &[SocketAddr], marked: Option<(Place, Marks)>) {
-        let addrs = in_order(addrs.iter().copied().filter(|a| self.0.gate.dials(a.ip())).collect());
+        let addrs = self.allowed(addrs);
         if addrs.is_empty() {
             return self.log_once(&cbb_core::said!("{} has no address of the local network", name));
         }
@@ -360,6 +394,19 @@ impl Lan {
     /// The network no longer has `name`.
     pub fn lost(&self, name: &str) {
         self.state().links.lost(name);
+    }
+
+    /// Has the port open: `port`, or another one when that is taken. One that
+    /// is open already stays.
+    pub fn open(&self, port: u16) -> io::Result<u16> {
+        let _held = lock(&self.0.opening);
+        if let Some(open) = self.port() {
+            return Ok(open);
+        }
+        self.listen(port).or_else(|e| {
+            self.log(&cbb_core::said!("port {} is not free, so another one opens: {}", port, e));
+            self.listen(0)
+        })
     }
 
     /// Opens `port`, or with 0 any free one, on every address; the gate says
@@ -381,7 +428,8 @@ impl Lan {
             Err(e) => return Err(e),
         }
         let config = throw_away().and_then(|(cert, key)| tls::server(&cert, &key, PROTOCOL, &tls_clock()));
-        let config = config.map_err(|e| io::Error::other(e.for_log()))?;
+        let mut config = config.map_err(|e| io::Error::other(e.for_log()))?;
+        config.alpn_protocols.push(JOINING.to_vec());
         let mut s = self.state();
         if s.over {
             return Err(io::Error::other("the group stopped"));
@@ -466,10 +514,10 @@ impl Lan {
         let mut gone = false;
         while let Some(a) = s.links.act() {
             match a {
-                Act::Dial(c, addrs) => {
+                Act::Dial(c, addrs, way) => {
                     let me = self.clone();
                     let dial = std::thread::Builder::new().name("cbb-dial".into());
-                    if let Err(e) = dial.spawn(move || me.dial(c, &addrs)) {
+                    if let Err(e) = dial.spawn(move || me.dial(c, &addrs, way)) {
                         self.log_once(&cbb_core::said!("cannot connect: {}", e));
                         s.links.closed(self.now(), c);
                     }
@@ -603,13 +651,13 @@ impl Lan {
     }
 
     /// Connects to the first address that answers.
-    fn dial(&self, c: Conn, addrs: &[SocketAddr]) {
+    fn dial(&self, c: Conn, addrs: &[SocketAddr], way: Way) {
         let mut why = String::new();
         for a in addrs {
             match TcpStream::connect_timeout(a, CONNECT) {
                 Ok(sock) => {
                     let made = throw_away().and_then(|(cert, key)| {
-                        let config = tls::client(&cert, &key, PROTOCOL, &tls_clock())?;
+                        let config = tls::client(&cert, &key, protocol(way), &tls_clock())?;
                         Ok((Session::exporting_client(config, tls::server_name())?, sha256(&cert)))
                     });
                     let (session, tag) = match made {
@@ -642,7 +690,8 @@ impl Lan {
             let tag = tag.or(theirs).unwrap_or_default();
             let exported = session.exported(EXPORTER);
             let exported = exported.ok_or_else(|| Error::msg("the TLS connection gave no exporter"))?;
-            self.read(c, sock, at, session, (tag, exported)).context("the connection broke off")
+            let way = if session.alpn_protocol() == Some(JOINING) { Way::Door } else { Way::Group };
+            self.read(c, sock, at, session, (tag, exported, way)).context("the connection broke off")
         });
         if let Err(e) = ended {
             self.log_once(&cbb_core::said!("the connection with {}: {}", plain(at.ip()), e.for_log()));
@@ -662,8 +711,16 @@ impl Lan {
         (self.0.waker)();
     }
 
-    /// `of` is what both ends call the connection, and what its TLS gave them.
-    fn read(&self, c: Conn, sock: TcpStream, at: SocketAddr, session: Session, of: (Tag, Exported)) -> io::Result<()> {
+    /// `of` is what both ends call the connection, what its TLS gave them, and
+    /// what it is for.
+    fn read(
+        &self,
+        c: Conn,
+        sock: TcpStream,
+        at: SocketAddr,
+        session: Session,
+        of: (Tag, Exported, Way),
+    ) -> io::Result<()> {
         let mut from = sock.try_clone()?;
         let line =
             Arc::new(Line { sock, session: Mutex::new(session), queue: Mutex::default(), ready: Condvar::new() });
@@ -671,7 +728,7 @@ impl Lan {
         std::thread::Builder::new().name("cbb-write".into()).spawn(move || me.write(c, &writes))?;
         {
             let mut s = self.state();
-            if !s.links.opened(self.now(), c, of.0, of.1) {
+            if !s.links.opened(self.now(), c, of.0, of.1, of.2) {
                 line.push(|q| q.ends = true);
                 return Ok(());
             }
@@ -679,6 +736,10 @@ impl Lan {
             s.addrs.insert(c, at);
             self.act(&mut s);
             self.0.due.notify_all();
+        }
+        if of.2 == Way::Door {
+            // Whoever dialed speaks first.
+            (self.0.waker)();
         }
         let (mut sealed, mut clear) = (vec![0u8; 16 << 10], Vec::new());
         // What came behind the last byte of the handshake is in the session.
@@ -791,6 +852,28 @@ impl Transport for Lan {
         self.act(&mut s);
         self.0.due.notify_all();
         new
+    }
+
+    fn door(&mut self, door: Door) {
+        let door = match door {
+            Door::To(addrs) => Door::To(self.allowed(&addrs)),
+            other => other,
+        };
+        let mut s = self.state();
+        s.links.set_door(self.now(), door);
+        self.act(&mut s);
+        self.0.due.notify_all();
+    }
+
+    fn guests(&self) -> Vec<Guest> {
+        self.state().links.guests()
+    }
+
+    fn dismiss(&mut self, guest: &Address) {
+        let mut s = self.state();
+        s.links.dismiss(self.now(), guest);
+        self.act(&mut s);
+        self.0.due.notify_all();
     }
 
     fn end(&mut self, device: DeviceId) {

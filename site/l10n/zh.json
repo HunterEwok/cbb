@@ -400,6 +400,8 @@
   "The app comes in version 0.7. Until then a computer can hold the group: see %s.": "应用将在 0.7 版推出。在此之前，可以由电脑管理群组：见%s。",
   "The app comes in version 0.7: one press of the Action button or a double tap on the back, then paste.": "应用将在 0.7 版推出：按一下操作按钮或轻点两下背面，然后粘贴。",
   "How a group is made on the bus, its owner key and recovery key, and where each is kept.": "如何在总线上创建群组、群组的所有者密钥和恢复密钥，以及它们各自的保存位置。",
+  "Joining a group": "加入群组",
+  "How a new device and the host find each other, what the person carries between them, and what happens when it fails.": "新设备与主机如何找到彼此、由用户在两者之间传递什么，以及失败时会发生什么。",
   "The app for HarmonyOS 5 phones, tablets and watches is ready and waits for AppGallery, the only place HarmonyOS installs apps from.": "适用于 HarmonyOS 5 手机、平板和手表的应用已经就绪，正在等待上架 AppGallery，这是 HarmonyOS 安装应用的唯一渠道。",
   "The installer checks the download, starts Connect Beyond Borders and asks before it opens the firewall for it. Then tap + and Add a device in the app, run %s and type the six digits the phone shows.": "安装程序会校验下载、启动 Connect Beyond Borders，并在为它打开防火墙之前询问你。然后在应用中点按 + 和“添加设备”，运行 %s，并输入手机显示的六位数字。",
   "The installers check every file against the release's checksums, and the checksums against the project's signatures, made with keys kept offline: one with today's cryptography and, where OpenSSL 3.5 or later is installed, one post-quantum. Each file also has a build attestation that ties it to this repository and the build that made it, which %s checks:": "安装程序会用版本的校验和核对每个文件，并用项目的签名核对校验和；这些签名由离线保存的密钥生成：一份采用现有密码学，在安装了 OpenSSL 3.5 或更高版本时还会核对一份抗量子签名。每个文件还有一份构建证明，把它与本仓库及生成它的构建关联起来，可以用 %s 检查：",

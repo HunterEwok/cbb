@@ -12,7 +12,7 @@ use cbb_core::bus::recognition::Place;
 use cbb_core::bytes::{hex, random_bytes};
 use mdns_sd::{IfKind, Receiver, ScopedIp, ServiceDaemon, ServiceEvent, ServiceInfo};
 
-use super::{At, Change, MAX_NAMES, MAX_PLACES, Marker, SIGNS, VERSION};
+use super::{At, Change, MAX_NAMES, MAX_PLACES, Marker, Says, VERSION};
 use crate::networks::{Interface, within};
 
 const SERVICE: &str = "_cbb._tcp.local.";
@@ -158,16 +158,16 @@ impl Finder {
         Ok(())
     }
 
-    /// Announces this device, and again whenever its marks are other ones.
-    /// Without marks nobody would connect to it.
+    /// Announces this device, and again whenever it says something else. With
+    /// nothing to say nobody would connect to it.
     fn announce(&mut self) -> Result<(), mdns_sd::Error> {
         let (Some(m), Some(own)) = (&self.mdns, &mut self.own) else { return Ok(()) };
-        let Some((of, marks)) = (self.marker)(&own.place).filter(|(of, _)| own.of != Some(*of)) else {
+        let Some((of, says)) = (self.marker)(&own.place).filter(|(of, _)| own.of != Some(*of)) else {
             return Ok(());
         };
         let name = hex(&own.place.name);
-        let (host, marks) = (format!("{name}.local."), marks.text());
-        let txt = [VERSION, (SIGNS, marks.as_str())];
+        let (host, (key, value)) = (format!("{name}.local."), says.entry());
+        let txt = [VERSION, (key, value.as_str())];
         let mut info = ServiceInfo::new(SERVICE, &name, &host, &own.addrs[..], own.place.port, &txt[..])?;
         // Nobody else has this name. Asking the network for it would hold
         // each new announcement back, and mdns-sd keeps what it asked for.
@@ -224,7 +224,8 @@ impl Finder {
                 }
                 let addrs: Vec<SocketAddr> = s.get_addresses().iter().map(|a| dialed(a, s.port)).collect();
                 self.places.insert(s.fullname.clone());
-                Some(Change::found(s.fullname.clone(), addrs, s.port, s.get_property_val_str(SIGNS)))
+                let says = Says::read(|key| s.get_property_val_str(key));
+                Some(Change::found(s.fullname.clone(), addrs, s.port, says))
             }
             Ok(ServiceEvent::ServiceRemoved(_, name)) => self.places.remove(&name).then_some(Change::Lost(name)),
             _ => None,
@@ -422,7 +423,7 @@ mod tests {
         let marks = |n: u64| Marks([[n as u8; MARK], [2; MARK], [3; MARK]]);
         let (mut a, _) = finder(Box::new(move |_| {
             let n = now.load(Ordering::SeqCst);
-            Some(((n, 0), marks(n)))
+            Some(((n, 0), Says::Marks(marks(n))))
         }));
         let (mut b, _) = finder(Box::new(|_| panic!("it announces nothing")));
         a.go(At { looks: all.clone(), serves: all.clone(), port: Some(18_770) });
@@ -437,7 +438,7 @@ mod tests {
                     !matches!(a.next(Duration::from_millis(20)), Some(Change::Found(_, a, ..)) if a[0].port() == 18_771)
                 );
                 let Some(Change::Found(full, _, place, m)) = b.next(Duration::from_millis(20)) else { continue };
-                if place.port == 18_770 && m == marks(n) {
+                if place.port == 18_770 && m == Says::Marks(marks(n)) {
                     assert_eq!(Place::of(&full, 18_770), Some(place));
                     assert_eq!(*name.get_or_insert(full.clone()), full);
                     break;

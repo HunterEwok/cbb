@@ -125,7 +125,7 @@ what this device can do.
 | Code | When |
 |---|---|
 | `group/none` | The operation is about a group, and this device is in none. |
-| `bus/not_built` | CBB cannot do it yet: joining, admitting, renaming and moving the group. `details` names the function of the bus it will call. |
+| `bus/not_built` | CBB cannot do it yet: renaming and moving the group. `details` names the function of the bus it will call. |
 | `group/unfinished` | The owner's change of the group is signed, and a record of it is not written yet: the host goes on by itself. |
 | `group/root_leaves` | `group.leave` without `close` on the host while other devices are in the group: `details` names them, one a line. |
 | `group/closed` | A change of a group that is [closed](bus-group.md#closing-the-group). |
@@ -263,14 +263,18 @@ refused with `process/stale`, so a late answer never admits the next device. The
 answer to the device's fingerprint as well, and on a computer `cbb invite` answers with the
 device's ID.
 
-A device in no group that joins by its own code (D-154) opens `join` with `own_code`: its
-`show_code` state carries the code (`cbb://joiner?...`) in `qr` with its modules. The device of
-the group that scanned it opens `add_device` with `joiner`, whose `show_code` has no digits and
-no QR code, only the announcement for a host that announces itself; the joiner then dials that
-window. On a host that browses itself (`EngineConfig.no_mdns`) the joiner's `show_code` names the
-window to look for in `announce.window`, and the app answers with `found` (the window's
-addresses and its `f`); otherwise the engine looks itself. The service shows a computer's own
-code the same way and opens no window for one: a computer has no camera to scan with.
+[Joining](bus-joining.md) has two processes. On the new device `join` with `own_code` shows its QR code and eight
+digits (`show_code`), and with `qr` it takes the code of the main device. On the main device `add_device`
+with `joiner` or `digits` looks for the new device (`connecting`), and with neither shows a code of its own.
+Then the main device is in `confirm` with the name of the device, and the new one in `sent_to_root`, until the person
+answers.
+
+- **Wrong digits** put the main device in `failed` with `join/wrong_digits` and `retry`; the person types the
+  new ones in another process. The new device stays in `show_code` with `digits_error`, and the
+  answer `digits` shows other ones. Only a person's press may send that answer: a client never
+  sends it by itself ([why](bus-joining.md#wrong-digits)).
+- **A host that looks for devices itself** (`EngineConfig.no_mdns`) gives the engine the addresses for the
+  QR code in `addresses`, and calls `host.listen` before.
 
 A watch that is an admin signs an admin operation on the wrist through the process `watch_sign`
 on its phone (D-140): it names the watch, its key and the operation (`admins.make`,

@@ -31,6 +31,7 @@ pub(crate) mod group;
 mod media;
 mod network;
 mod orders;
+mod pairing;
 #[cfg(any(all(test, unix), feature = "testhooks"))]
 mod testgroup;
 #[cfg(all(test, unix))]
@@ -176,6 +177,8 @@ pub struct Config {
 struct Service {
     /// The engine on the bus, which `run` opens before the sockets.
     engine: OnceLock<cbb_engine::cpb::Cpb>,
+    /// The process that joins a device, which somebody follows (pairing.rs).
+    followed: pairing::Followed,
     /// What this computer's clipboard holds.
     clipboard: clipboard::Clipboard,
     /// The app API's subscribers and the app's state (api.rs).
@@ -514,6 +517,7 @@ impl Service {
                 )
             },
             engine: OnceLock::new(),
+            followed: pairing::Followed::new(me.clone()),
             clipboard: clipboard::Clipboard::default(),
             watchers: Mutex::new(Vec::new()),
             api: api::Api::default(),

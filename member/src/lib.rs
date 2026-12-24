@@ -52,6 +52,7 @@ mod nextimage;
 #[cfg(unix)]
 mod nextlink;
 
+mod pair_cli;
 #[cfg(unix)]
 mod pastehelper;
 mod peer;
@@ -103,8 +104,7 @@ Usage: cbb <command> [arguments]
 
 Start
   new                  Create a group, with this computer as its main device
-  pair                 Join a group: show this device's code to a phone
-  pair -code           Join a group: type the six digits a group device shows
+  pair                 Join a group: show this device's code and digits
   leave                Leave the group
 
 Every day
@@ -115,7 +115,7 @@ Every day
   status               Show this device, its group and the group's devices
 
 Devices
-  pair                 Add a device: show six digits and a QR code
+  pair                 Add a device, on the group's main device
   invite               Add a device from afar
   rename DEVICE NAME   Give a device another name
   remove DEVICE        Remove a device from the group
@@ -191,10 +191,9 @@ fn help_all_first() -> &'static str {
 
 Start
   new                     Create a group with this computer as its main device.
-  pair                    In no group: show this device's code (a QR code here) for a phone
-                          of the group to scan on Add a device; this device then joins.
-  pair -code [ADDRESS:PORT]
-                          In no group: join a pairing window by its six digits, typed here.
+  pair                    In no group: show this device's QR code and eight digits, which
+                          the group's main device scans or takes; this device then joins.
+  pair -code              In no group: join by the code of the main device, typed here.
   pair -invite FILE|- [-app FILE]
                           Join from afar with an invitation from cbb invite
                           (its file, or with - its text pasted on standard input);
@@ -219,8 +218,10 @@ Every day
   status                  Show this device, its group and the group's devices.
 
 Devices
-  pair                    In a group, on its main device or an admin: open a pairing window,
-                          whose six digits and QR code a new computer or phone joins by.
+  pair                    In a group, on its main device: add a device. It shows a QR code
+                          for the new device, and takes the digits that one shows; you
+                          confirm the device by its name.
+  pair -code              The same, with the digits or the code of the new one typed first.
   invite [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]
                           Invite a device from afar, on the main device or an admin: shows a
                           QR code for the app and writes a file for a computer. Through the
@@ -377,7 +378,7 @@ pub fn main() {
         Some(cmd) => {
             let rest = &args[1..];
             let res = match cmd {
-                "pair" => group_cli::pair(&g, rest),
+                "pair" => pair_cli::pair(&g, rest),
                 "invite" => group_cli::invite(&g, rest),
                 "keyboard" => devices_cli::keyboard(&g, rest),
                 "recovery" => cli::recovery(&g, rest),

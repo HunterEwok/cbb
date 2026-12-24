@@ -148,8 +148,12 @@ impl Place for Around {
     }
 
     fn home(&self) -> Result<Home, api::Error> {
+        Ok(Home { dir: PathBuf::new(), vault: Box::new(Closed) })
+    }
+
+    fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
         let chip = self.5.lock().unwrap().clone().ok_or_else(|| error::unavailable("a chip"))?;
-        Ok(Home { dir: PathBuf::new(), vault: Box::new(Closed), owner: Box::new(chip) })
+        Ok(Box::new(chip))
     }
 
     fn over(&self) -> Option<Over> {
@@ -776,15 +780,6 @@ fn the_order_of_the_tiles_is_kept_with_this_device_first() {
 #[test]
 fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     use api::process_open::{self as p, Kind as K};
-    let change = |id: &[u8]| {
-        let name = api::DevicesDisplayName { device: id.to_vec(), name: "New".into() };
-        vec![
-            Op::DevicesDisplayName(name),
-            open(K::AddDevice(p::AddDevice::default())),
-            open(K::Invite(p::Invite::default())),
-            open(K::AdmitRequest(p::AdmitRequest::default())),
-        ]
-    };
     let hides = |hides: api::AwayServe| Op::AwayServe(hides);
     let unwritten = || {
         vec![
@@ -800,14 +795,16 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     let mut member = App::start(ONE, &[HOST]);
     member.meet(1);
     let before = (host.snapshot(), host.devices().len());
-    for op in change(&host.id(ONE)) {
-        let e = host.call(op.clone()).unwrap_err();
-        assert_eq!((e.code.as_str(), e.message.as_str()), ("bus/not_built", "CBB cannot do this yet."), "{op:?}");
-        let rename = matches!(op, Op::DevicesDisplayName(_));
-        let cause = if rename { "the bus has no function" } else { "CBB does not call cpb_core_" };
-        assert!(e.details.contains(cause), "{e:?}");
-        assert_eq!(member.code(op), "rights/not_root");
+    let rename = Op::DevicesDisplayName(api::DevicesDisplayName { device: host.id(ONE), name: "New".into() });
+    let e = host.call(rename.clone()).unwrap_err();
+    assert_eq!((e.code.as_str(), e.message.as_str()), ("bus/not_built", "CBB cannot do this yet."));
+    assert!(e.details.contains("the bus has no function"), "{e:?}");
+    assert_eq!(member.code(rename), "rights/not_root");
+    for op in [open(K::Invite(p::Invite::default())), open(K::AdmitRequest(p::AdmitRequest::default()))] {
+        assert_eq!((host.code(op.clone()), member.code(op)), ("engine/not_written".into(), "rights/not_root".into()));
     }
+    let add = p::AddDevice { digits: "55667788".into(), ..Default::default() };
+    assert_eq!(member.code(open(K::AddDevice(add))), "rights/not_root");
     for a in [&host, &member] {
         for op in unwritten() {
             let e = a.call(op.clone()).unwrap_err();
@@ -1311,11 +1308,18 @@ fn a_device_in_no_group_says_what_it_can_begin() {
     let s = a.status();
     assert_eq!((s.device.unwrap().name.as_str(), s.standing, s.why.len()), ("This phone", None, 0));
     assert_eq!(a.snapshot(), api::GroupSnapshotResult::default());
-    for kind in [K::Join(p::Join::default()), K::ChangeRoot(p::ChangeRoot {})] {
-        assert_eq!(a.code(open(kind)), "bus/not_built");
+    let join = |code| open(K::Join(p::Join { code, ..Default::default() }));
+    use p::join::Code;
+    for (op, code) in [
+        (join(None), "api/args"),
+        (join(Some(Code::Digits("55667788".into()))), "join/host_digits"),
+        (join(Some(Code::Invite("x".into()))), "engine/not_written"),
+        (open(K::ChangeRoot(p::ChangeRoot {})), "bus/not_built"),
+    ] {
+        assert_eq!(a.code(op), code);
     }
     let invite = api::ProcessReadInvite { invite: "cbb".into() };
-    assert_eq!(a.code(Op::ProcessReadInvite(invite)), "bus/not_built");
+    assert_eq!(a.code(Op::ProcessReadInvite(invite)), "engine/not_written");
     for op in [
         send("nobody hears"),
         press("x"),

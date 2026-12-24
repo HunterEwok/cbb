@@ -179,6 +179,39 @@ fn a_watcher_of_the_control_socket_is_served() {
     served.join().unwrap();
 }
 
+/// cbb pair on the main device: a process goes on while somebody asks about
+/// it, and is left when nobody does.
+#[test]
+fn the_main_device_looks_for_a_new_one_while_somebody_asks() {
+    let w = World::with("pairing", HOST, &[ONE]);
+    let pair = |typed: &str| w.svc.request(&Message::new(op("pair"), typed.into()));
+    let e = pair("12345678").unwrap_err();
+    assert_eq!(e.find::<EngineError>().unwrap().0.code, "join/digits");
+    assert!(e.message().contains("type all that it shows"), "{}", e.for_log());
+    let state = |m: &Message| serde_json::from_slice::<control::Process>(&m.payload).unwrap();
+
+    let begun = pair("5566 7788").unwrap();
+    let (code, first) = (begun.header.code.clone(), state(&begun));
+    assert_eq!((first.state.as_str(), first.qr.as_str()), ("connecting", ""));
+    let asks =
+        |code: &str, name: &str| Header { code: code.into(), name: name.into(), seq: first.version, ..op(op::PROCESS) };
+    let next = w.ask(asks(&code, "next")).unwrap();
+    assert_eq!((next.header.code.as_str(), state(&next).version), (code.as_str(), first.version));
+    assert_eq!(w.code(asks(&code, "yes")), "process/answer");
+    w.refused(asks(&code, "dance"), "no such answer");
+    let me = Arc::downgrade(&w.svc);
+    let leave = |code: &str| super::pairing::leave_unasked(&me, code, Duration::ZERO);
+    leave("another");
+    w.ask(asks(&code, "next")).unwrap();
+    leave(&code);
+    assert_eq!(w.code(asks(&code, "next")), "process/unknown");
+    assert!(w.said("nobody waits for the device"));
+
+    let code = pair("5566 7788").unwrap().header.code;
+    w.ask(asks(&code, "close")).unwrap();
+    assert_eq!(w.code(asks(&code, "next")), "process/unknown");
+}
+
 /// In a group, the requests that change the group and the others that CBB
 /// has not written yet say which of both they are, and those that say too little or too much
 /// are refused in the service's own words before the engine is asked.
@@ -186,7 +219,7 @@ fn a_watcher_of_the_control_socket_is_served() {
 fn what_cannot_be_done_says_why() {
     let w = World::with("refused", HOST, &[ONE]);
     let one = "device 1";
-    for h in [on(one, Header { name: "New".into(), ..op("rename") }), op("pair"), op("invite"), op(op::RECOVER)] {
+    for h in [on(one, Header { name: "New".into(), ..op("rename") }), op(op::RECOVER)] {
         assert_eq!(w.code(h.clone()), "bus/not_built", "{h:?}");
     }
     let e = w.svc.request(&Message::new(op(op::LEAVE), Vec::new())).unwrap_err();
@@ -200,6 +233,7 @@ fn what_cannot_be_done_says_why() {
         Header { hubs: vec![one.into()], ..op("hubs") },
         op("entries"),
         op("update_way"),
+        op("invite"),
     ] {
         assert_eq!(w.code(h.clone()), "engine/not_written", "{h:?}");
     }
@@ -518,8 +552,9 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
         assert!(e.message().contains("cbb pair to join one"), "{h:?}: {}", e.for_log());
         assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/none", "{h:?}");
     }
-    for h in [op("join"), op(op::RECOVER)] {
-        assert_eq!(w.code(h.clone()), "bus/not_built", "{h:?}");
+    let invite = Header { kind: "invite".into(), ..op("join") };
+    for (h, code) in [(invite, "engine/not_written"), (op(op::RECOVER), "bus/not_built")] {
+        assert_eq!(w.code(h), code);
     }
     header(&w, op("version"));
     header(&w, Header { name: "max-copy".into(), value: "200MB".into(), ..op("config") });

@@ -129,9 +129,9 @@ class EngineTest {
             )
             Engine.open(config, Quiet()).use { e ->
                 val f = assertFailsWith<Engine.Failure> {
-                    e.call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(digits = "123456"))))
+                    e.call(Request(process_open = ProcessOpen(join = ProcessOpen.Join(invite = "cbb://join#AAAA"))))
                 }
-                assertEquals("bus/not_built", f.code)
+                assertEquals("engine/not_written", f.code)
                 assertTrue(f.error.details.isNotEmpty(), "the details name what it waits for")
                 assertFalse(e.call(Request(engine_hello = EngineHello())).engine_hello!!.in_group)
             }

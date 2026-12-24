@@ -10,12 +10,14 @@
 //! The records of the group are in the service's state folder
 //! (`cbb_engine::cpb::disk`), and `network` has the group's other devices.
 
+use std::net::SocketAddr;
 use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::message::Carries;
-use cbb_engine::cpb::disk::{Disk, FOLDER, Over};
+use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Vault};
+use cbb_engine::cpb::lan::Lan;
 use cbb_engine::cpb::{Command, Commander, Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
@@ -86,16 +88,25 @@ impl Place for Around {
 
     fn home(&self) -> Result<Home, api::Error> {
         let s = self.service()?;
+        Ok(Home { dir: s.state_dir.clone(), vault: Box::new(crate::vault::Hardware::here(s.log.clone())) })
+    }
+
+    fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
+        let s = self.service()?;
         crate::admin::keys_allowed().map_err(|e| error::refused("group/keys", e.message()).details(e.details()))?;
-        let vault = || Box::new(crate::vault::Hardware::here(s.log.clone()));
-        Ok(Home { dir: s.state_dir.clone(), vault: vault(), owner: vault() })
+        Ok(Box::new(crate::vault::Hardware::here(s.log.clone())))
+    }
+
+    fn reached(&self, lan: &Lan) -> Vec<SocketAddr> {
+        self.0.upgrade().map(|s| s.reached(lan)).unwrap_or_default()
     }
 
     fn start(&self, disk: Disk) -> Result<Start, api::Error> {
         self.service()?.start_of(disk)
     }
 
-    /// The networks this computer is on are those of its new group.
+    /// The networks this computer is on are those of its new group, or of the
+    /// one that it joins.
     fn runs(&self) {
         if let Some(s) = self.0.upgrade() {
             s.networks.learn();

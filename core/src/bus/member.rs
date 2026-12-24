@@ -27,12 +27,15 @@ use crate::bus::clip::{Clip, Content, Held, Taken, Times};
 use crate::bus::command::{Commands, End, Order, Outcome, Set, Switch};
 use crate::bus::content::{Contents, Fetch, Given, Item, Sink, Step};
 use crate::bus::error::Error;
+use crate::bus::group::Meet;
+use crate::bus::joining::{self, Link};
 use crate::bus::local::{DAY_MS, Local, Number, Time};
 use crate::bus::memory::Memory;
 use crate::bus::message::{
     self, Body, Carries, Copy, Get, Hello, Id, LIMITS, Last, LocalSecret, MAX_ALT_TEXT, MAX_RANGE, MAX_TEXT, Mac,
     Message, Range, Refused, SecretMark, Takes, protocol,
 };
+use crate::bus::node::joining::Shown;
 use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
 use crate::bus::records::{RecordError, RecordName};
 use crate::bus::settings::Settings;
@@ -147,6 +150,8 @@ pub enum Event {
     /// the device keeps of the group can go (api.md 3.4 of the bus). The host
     /// of a closed group stays in it and never says this.
     Over(StopReason),
+    /// A new device joins, this one or another.
+    Joining(joining::Step),
     /// Something did not work and nobody asked for it, so nobody has its
     /// error yet.
     Problem(Error),
@@ -284,52 +289,87 @@ impl<'m> Member<'m> {
         let local = Local::restore(of(RecordName::Local), of(RecordName::Devices))?;
         parts.transport.recognizes(&local.shared());
         let node = Node::start(now, memory, parts, &records, &LIMITS)?;
-        let me = node.standing().me.ok_or(Error::Broken("device/key"))?;
-        let mut clip = Clip::new(me, times);
+        let mut member = Member::around(node, local, about, times)?;
         if let Some(kept) = of(RecordName::Copies) {
-            clip.restore(now, kept)?;
+            member.clip.restore(now, kept)?;
         }
-        let away = of(RecordName::Away).map_or(Ok(Away::default()), Away::restore)?;
-        let settings = of(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
-        if settings.number > 0 {
-            clip.lifetimes(settings.copy_ms, settings.secret_ms);
+        member.away = of(RecordName::Away).map_or(Ok(Away::default()), Away::restore)?;
+        member.settings = of(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
+        if member.settings.number > 0 {
+            member.clip.lifetimes(member.settings.copy_ms, member.settings.secret_ms);
         }
+        member.switches = of(RecordName::Switch).map_or(Ok(Switches::default()), switch::read)?;
+        member.begin(time)?;
+        Ok(member)
+    }
+
+    /// A device of no group begins to join one: `link` is what it scanned, or
+    /// None when it shows a code and digits of its own, with the addresses
+    /// `addrs` it listens at. The records of `parts` are those of a device that
+    /// was never in a group, and of no use before [`joining::Step::In`]: whatever ends
+    /// the joining before, a power cut among it, the caller drops them.
+    pub fn join(
+        time: Time,
+        memory: &'m mut Memory,
+        parts: Parts,
+        about: About,
+        times: Times,
+        name: &str,
+        meet: Meet<'_>,
+    ) -> Result<(Member<'m>, Shown), Error> {
+        let (link, addrs) = match meet {
+            Meet::Show(addrs) => (None, addrs),
+            Meet::Link(line) => (Some(Link::read(line)?), Vec::new()),
+        };
+        let mut node = Node::fresh(memory, parts, &LIMITS)?;
+        let shown = node.join(time.now, link, name, addrs)?;
+        let mut member = Member::around(node, Local::restore(None, None)?, about, times)?;
+        member.begin(time)?;
+        Ok((member, shown))
+    }
+
+    /// Takes the first steps of a device that has what it keeps.
+    fn begin(&mut self, time: Time) -> Result<(), Error> {
+        let now = time.now;
+        if let Some(wall) = time.wall {
+            self.time_of_day(now, wall);
+        }
+        // Those there is a path to have what the start sent.
+        for p in self.node.reached() {
+            let o = self.others.entry(p.device).or_default();
+            (o.near, o.proven) = (true, p.proven);
+            o.meet(now);
+        }
+        self.drive(now)?;
+        Ok(())
+    }
+
+    fn around(node: Node<'m>, local: Local, about: About, times: Times) -> Result<Member<'m>, Error> {
+        let me = node.standing().me.ok_or(Error::Broken("device/key"))?;
         let listed = node.hosted().map(|h| h.devices.iter().copied().collect()).unwrap_or_default();
-        let switches = of(RecordName::Switch).map_or(Ok(Switches::default()), switch::read)?;
-        let mut member = Member {
+        Ok(Member {
             node,
-            clip,
+            clip: Clip::new(me, times),
             about,
             others: BTreeMap::new(),
             events: VecDeque::new(),
             waiting: Some(Waiting::Host),
-            switches,
+            switches: Switches::default(),
             takes: Takes { copies: true, secrets: true, carries: Carries::default() },
             commands: Commands::default(),
             contents: Box::new(Nothing),
             given: Given::default(),
             fetches: Vec::new(),
             local,
-            settings,
+            settings: Settings::default(),
             listed,
-            away,
+            away: Away::default(),
             wall: None,
             local_again: None,
             ending: None,
             note_at: None,
             leaving: false,
-        };
-        if let Some(wall) = time.wall {
-            member.time_of_day(now, wall);
-        }
-        // Those there is a path to have what the start sent.
-        for p in member.node.reached() {
-            let o = member.others.entry(p.device).or_default();
-            (o.near, o.proven) = (true, p.proven);
-            o.meet(now);
-        }
-        member.drive(now)?;
-        Ok(member)
+        })
     }
 
     /// What the bus says of this device.
@@ -833,6 +873,7 @@ impl<'m> Member<'m> {
             self.look(now);
             self.turn_on_when_due(now);
             self.local_secret(now);
+            self.is_in();
             self.hubs(now);
             self.end(now);
             if self.clip.tick(now)
@@ -850,6 +891,20 @@ impl<'m> Member<'m> {
             if !moved {
                 return Ok(self.deadline(now, bus));
             }
+        }
+    }
+
+    /// A joining is done once the new device is recognized on the local network.
+    fn is_in(&mut self) {
+        let standing = self.node.standing();
+        let device = if self.node.is_new() {
+            standing.me.filter(|_| standing.role == Role::Member && self.local.number().is_some())
+        } else {
+            self.node.waits_for().filter(|d| self.node.has(*d) && self.local.for_device(*d).is_none())
+        };
+        if let Some(d) = device {
+            self.node.joined(d);
+            self.events.push_back(Event::Devices);
         }
     }
 
@@ -1062,6 +1117,7 @@ impl<'m> Member<'m> {
                     o.meet(now);
                 }
             }
+            Happened::Joining(step) => self.events.push_back(Event::Joining(step)),
             Happened::Name(..) => self.events.push_back(Event::Devices),
             Happened::Stopped(reason) => {
                 self.waiting = Some(Waiting::Stopped(reason));

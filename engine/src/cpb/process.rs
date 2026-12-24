@@ -2,14 +2,15 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The processes of the app API (docs/api.md, "Processes"). One is open at a
-//! time, the making of a group: the group is whole before the person sees its
+//! time: the making of a group, which is here, or a joining on either side
+//! ([`super::joining`]). A new group is whole before the person sees its
 //! recovery key, and stays once they kept it or went without
 //! ([`Disk::stand`]).
 //!
-//! Whoever knows the ID of a process sees its recovery key, so the ID is
-//! random, and only the state a process ended in goes to every listener.
+//! Whoever knows the ID of a process sees its recovery key or its code, so the
+//! ID is random, and only the state a process ended in goes to every listener.
 
-use std::sync::{Condvar, Mutex, MutexGuard, TryLockError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
 
 use cbb_api::v1::process_answer::Answer as A;
@@ -24,14 +25,15 @@ use cbb_core::bytes::hex;
 use cbb_core::sheet;
 
 use super::disk::{Disk, Shared, unsaved};
+use super::joining::{LetsIn, New};
 use super::owner::Safe;
-use super::running::parts;
-use super::{Cpb, Place, args, bus_error, done, lock, show};
+use super::running::{Running, parts};
+use super::{Cpb, Inner, Place, args, bus_error, done, lock, show};
 use crate::Answer;
 use crate::error;
 
 /// A group that is made and does not stand yet.
-struct Begun {
+pub(super) struct Begun {
     disk: Disk,
     safe: Safe,
     recovery: Recovery,
@@ -54,26 +56,52 @@ impl Begun {
     }
 }
 
-struct Process {
-    id: String,
+/// What a process does.
+pub(super) enum Doing {
+    /// Makes a group; None while an answer is carried out, and at the end.
+    Makes(Option<Box<Begun>>),
+    /// Lets a device into the group of this host.
+    LetsIn(LetsIn),
+    /// Brings this device into a group; None before it runs, and at the end.
+    Joins(Option<New>),
+}
+
+pub(super) struct Process {
+    pub id: String,
     version: u64,
-    state: State,
-    /// None while an answer is carried out, and at the end.
-    begun: Option<Begun>,
+    pub state: State,
+    pub doing: Doing,
 }
 
 impl Process {
-    fn go(&mut self, state: State) {
+    pub(super) fn new(id: String, state: State, doing: Doing) -> Process {
+        Process { id, version: 1, state, doing }
+    }
+
+    pub(super) fn go(&mut self, state: State) {
         self.version += 1;
         self.state = state;
     }
 
-    fn shown(&self) -> api::ProcessState {
+    pub(super) fn shown(&self) -> api::ProcessState {
         api::ProcessState { process: self.id.clone(), version: self.version, state: Some(self.state.clone()) }
     }
 
-    fn ended(&self) -> bool {
-        matches!(self.state, State::Done(_) | State::Failed(_) | State::Closed(_))
+    pub(super) fn version(&self) -> u64 {
+        self.version
+    }
+
+    pub(super) fn opened(&self) -> Answer {
+        Ok(R::ProcessOpen(api::ProcessOpenResult { process: self.id.clone(), state: Some(self.shown()) }))
+    }
+
+    /// A failure after which the person may try again is no end.
+    pub(super) fn ended(&self) -> bool {
+        match &self.state {
+            State::Done(_) | State::Closed(_) => true,
+            State::Failed(f) => !f.retry,
+            _ => false,
+        }
     }
 }
 
@@ -81,15 +109,16 @@ impl Process {
 pub(super) struct Processes {
     open: Mutex<Option<Process>>,
     news: Condvar,
-    /// Held while a group is made.
-    making: Mutex<()>,
+    /// Held while a group is made, and while a device begins to join one or
+    /// ends that.
+    pub(super) making: Mutex<()>,
     /// Held while an answer is carried out: its group is not in `open` then.
     answering: Mutex<()>,
 }
 
 impl Processes {
     /// Begins to carry out an answer, or to leave the process there is.
-    fn alone(&self) -> Result<MutexGuard<'_, ()>, api::Error> {
+    pub(super) fn alone(&self) -> Result<MutexGuard<'_, ()>, api::Error> {
         self.answering.try_lock().or_else(|e| match e {
             TryLockError::Poisoned(p) => Ok(p.into_inner()),
             TryLockError::WouldBlock => {
@@ -99,21 +128,73 @@ impl Processes {
         })
     }
 
-    /// Drops the process, and the group that was only begun with it.
-    pub(super) fn stop(&self) {
-        drop(lock(&self.open).take());
+    /// Has `p` be the process, in place of the one before.
+    pub(super) fn begin(&self, p: Process) {
+        let before = lock(&self.open).replace(p);
         self.news.notify_all();
+        drop(before);
+    }
+
+    /// Takes the process, if there is one and `takes` takes it.
+    pub(super) fn take(&self, takes: impl FnOnce(&Process) -> bool) -> Option<Process> {
+        let p = lock(&self.open).take_if(|p| takes(p));
+        self.news.notify_all();
+        p
+    }
+
+    /// Does `f` with the process that `finds` finds, unless it ended. It may run
+    /// on the thread of the group, so `f` asks nobody.
+    pub(super) fn with<T>(&self, finds: impl FnOnce(&Process) -> bool, f: impl FnOnce(&mut Process) -> T) -> Option<T> {
+        let mut open = lock(&self.open);
+        let done = open.as_mut().filter(|p| !p.ended() && finds(p)).map(f);
+        self.news.notify_all();
+        done
+    }
+
+    /// Does `f` with the process `id`, also when it ended.
+    pub(super) fn with_any<T>(&self, id: &str, f: impl FnOnce(&mut Process) -> T) -> Option<T> {
+        lock(&self.open).as_mut().filter(|p| p.id == id).map(f)
+    }
+
+    /// The thread of the device that joins a group.
+    pub(super) fn joins(&self) -> Option<Arc<Running>> {
+        let open = lock(&self.open);
+        let Doing::Joins(Some(new)) = &open.as_ref()?.doing else { return None };
+        Some(new.running.clone())
     }
 }
 
-fn random_id() -> Result<String, api::Error> {
+pub(super) fn random_id() -> Result<String, api::Error> {
     let mut id = [0; 16];
     getrandom::fill(&mut id).map_err(|e| error::bug("engine/random", e.to_string()))?;
     Ok(hex(&id))
 }
 
-fn unknown() -> api::Error {
+pub(super) fn unknown() -> api::Error {
     error::refused("process/unknown", "There is no such process.")
+}
+
+pub(super) fn unfit() -> api::Error {
+    error::refused("process/answer", "This step does not take that answer.")
+}
+
+impl Inner {
+    /// Ends the process there is, and what is only begun with it. Whoever calls
+    /// holds `making`, unless the engine closes.
+    pub(super) fn end_process(self: &Arc<Self>) {
+        if let Some(p) = self.processes.take(|_| true) {
+            self.let_go(p);
+        }
+    }
+
+    /// Ends what `p` does; a group that is only begun goes.
+    fn let_go(self: &Arc<Self>, p: Process) {
+        match p.doing {
+            Doing::Makes(begun) => drop(begun),
+            Doing::LetsIn(l) => self.stop_letting_in(&l),
+            Doing::Joins(new) => new.into_iter().for_each(|n| self.stop_joining(n)),
+        }
+    }
 }
 
 /// What a group is made at, by a clock of its own: it runs from its records,
@@ -128,12 +209,12 @@ impl Cpb {
         // The one who left the screen of another begins again.
         {
             let _alone = s.processes.alone()?;
-            s.processes.stop();
+            s.end_process();
         }
         if s.in_group() {
             return Err(error::refused("group/already", "This device is already in a group."));
         }
-        let home = s.place.home()?;
+        let (home, vault) = (s.place.home()?, s.place.owner()?);
         let name = if c.name.is_empty() { &s.setup.name } else { &c.name };
         let owner = OwnerKey::random().map_err(|e| bus_error(&e))?;
         let signs =
@@ -143,45 +224,52 @@ impl Cpb {
         let made = group::create(NOW, around, Box::new(signs), name).map_err(|e| bus_error(&e))?;
         let begun = Begun {
             disk: disk.alone().ok_or_else(|| error::bug("group/disk", "the records are still in use"))?,
-            safe: Safe::new(&*home.owner, owner.private(), owner.public_key(), &made.closure)?,
+            safe: Safe::new(&*vault, owner.private(), owner.public_key(), &made.closure)?,
             recovery: made.recovery,
         };
-        let id = random_id()?;
-        let p = Process { id, version: 1, state: begun.sheet(&*s.place), begun: Some(begun) };
-        let opened = api::ProcessOpenResult { process: p.id.clone(), state: Some(p.shown()) };
-        *lock(&s.processes.open) = Some(p);
+        let p = Process::new(random_id()?, begun.sheet(&*s.place), Doing::Makes(Some(Box::new(begun))));
+        let opened = p.opened();
+        s.processes.begin(p);
         // An engine that closed meanwhile takes the group with it.
-        s.open().inspect_err(|_| s.processes.stop())?;
-        Ok(R::ProcessOpen(opened))
+        s.open().inspect_err(|_| s.end_process())?;
+        opened
+    }
+
+    /// What the person says to the process.
+    pub(super) fn answer(&self, a: api::ProcessAnswer) -> Answer {
+        let answer = a.answer.ok_or_else(|| args("Give the answer."))?;
+        match answer {
+            A::Confirm(yes) => self.decide(&a.process, a.version, yes),
+            A::Digits(true) => self.show_digits(&a.process),
+            answer => self.keep(&a.process, &answer),
+        }
     }
 
     /// What the person did with the recovery key.
-    pub(super) fn answer(&self, a: api::ProcessAnswer) -> Answer {
+    fn keep(&self, process: &str, answer: &A) -> Answer {
         let s = &self.inner;
-        let answer = a.answer.ok_or_else(|| args("Give the answer."))?;
-        let find = |p: &&mut Process| p.id == a.process;
+        let find = |p: &&mut Process| p.id == process;
         let _alone = s.processes.alone()?;
         let mut begun = {
             let mut open = lock(&s.processes.open);
             let p = open.as_mut().filter(find).filter(|p| !p.ended()).ok_or_else(unknown)?;
             let fits = matches!(answer, A::Saved(true) | A::Skip(true) | A::Card(_));
-            let begun = p.begun.take_if(|_| fits);
-            let begun = begun.ok_or_else(|| error::refused("process/answer", "This step does not take that answer."));
-            let begun = begun?;
+            let Doing::Makes(kept) = &mut p.doing else { return Err(unfit()) };
+            let begun = kept.take_if(|_| fits).ok_or_else(unfit)?;
             if matches!(answer, A::Card(_)) {
                 p.go(State::TouchCard(state::TouchCard {}));
                 s.processes.news.notify_all();
             }
             begun
         };
-        let sealed = if let A::Card(card) = &answer { s.place.seal(card, &begun.recovery) } else { Ok(()) };
+        let sealed = if let A::Card(card) = answer { s.place.seal(card, &begun.recovery) } else { Ok(()) };
         let disk = {
             let mut open = lock(&s.processes.open);
             // The person closed it meanwhile, so the group is gone.
             let p = open.as_mut().filter(find).ok_or_else(unknown)?;
             if let Err(e) = sealed.and_then(|()| begun.stand(matches!(answer, A::Skip(_)))) {
                 p.go(begun.sheet(&*s.place));
-                p.begun = Some(begun);
+                p.doing = Doing::Makes(Some(begun));
                 s.processes.news.notify_all();
                 return Err(e);
             }
@@ -190,6 +278,16 @@ impl Cpb {
         s.run(s.place.start(disk));
         s.open().inspect_err(|_| s.stop())?;
         s.place.runs();
+        self.inner.came_in(process, "this device made a group")?;
+        done()
+    }
+}
+
+impl Inner {
+    /// The group this device came into runs: the process ends with that, and
+    /// everybody hears it.
+    pub(super) fn came_in(self: &Arc<Self>, process: &str, line: &str) -> Result<(), api::Error> {
+        let s = self;
         let known = s.ask(|m, _, names| (names.me(), show::group(m, names), show::snapshot(m, names)));
         let end = match &known {
             Ok((me, group, _)) => {
@@ -197,22 +295,29 @@ impl Cpb {
             }
             Err(e) => State::Failed(state::Failed { error: Some(e.clone()), retry: false }),
         };
-        let ended = lock(&s.processes.open).as_mut().filter(find).map(|p| {
-            p.go(end);
-            p.shown()
-        });
-        s.processes.news.notify_all();
-        if let Some(state) = ended {
-            s.emit(E::Process(state));
-        }
+        s.end(process, end);
         s.poke();
         s.count();
         let (_, _, snapshot) = known?;
-        (s.setup.log)("this device made a group");
+        (s.setup.log)(line);
         s.emit(E::GroupChanged(snapshot));
-        done()
+        Ok(())
     }
 
+    /// The process with this ID ends in `state`, which everybody hears.
+    pub(super) fn end(&self, id: &str, state: State) {
+        let ended = self.processes.with(
+            |p| p.id == id,
+            |p| {
+                p.go(state);
+                p.shown()
+            },
+        );
+        ended.into_iter().for_each(|s| self.emit(E::Process(s)));
+    }
+}
+
+impl Cpb {
     /// The state of the process, once it is newer than the one the asker has
     /// or the time is up.
     pub(super) fn next(&self, n: &api::ProcessNext) -> Answer {
@@ -233,13 +338,18 @@ impl Cpb {
     /// Lets go of the process: a group that is only begun goes with it.
     pub(super) fn end(&self, id: &str) -> Answer {
         let s = &self.inner;
-        let p = lock(&s.processes.open).take_if(|p| p.id == id);
-        let mut p = p.ok_or_else(unknown)?;
+        let is = |p: &Process| p.id == id;
+        if !lock(&s.processes.open).as_ref().is_some_and(is) {
+            return Err(unknown());
+        }
+        // The next process begins once this one is gone for good.
+        let _held = lock(&s.processes.making);
+        let mut p = s.processes.take(is).ok_or_else(unknown)?;
         if !p.ended() {
             p.go(State::Closed(state::Closed { reason: "closed".into() }));
             s.emit(E::Process(p.shown()));
         }
-        s.processes.news.notify_all();
+        s.let_go(p);
         done()
     }
 }

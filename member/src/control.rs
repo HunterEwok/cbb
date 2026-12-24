@@ -23,6 +23,7 @@ pub struct Header {
     pub kind: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub via: String,
+    /// In process: the version of the state that the asker has.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub seq: u64,
     #[serde(default, skip_serializing_if = "is_zero_i")]
@@ -122,7 +123,8 @@ pub struct Header {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub new_name: String,
     /// In remote code: the code a TV shows. In recovery_key, and in the answer
-    /// to new: which group is being made.
+    /// to new: which group is being made. In process, and in the answers to
+    /// pair and join: which process it is.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub code: String,
     /// In away hub: the hub's addresses on the internet.
@@ -251,6 +253,31 @@ impl core::fmt::Display for EngineError {
 }
 
 impl core::error::Error for EngineError {}
+
+/// Where a process that joins a device stands: the payload of the answers to
+/// pair, join and process.
+#[derive(Serialize, Deserialize, Default, Clone)]
+#[serde(default)]
+pub struct Process {
+    pub version: u64,
+    /// show (a code), connecting, confirm (the person decides), asked (the
+    /// person at the main device does), failed (another try may do), done or
+    /// closed.
+    pub state: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub qr: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub digits: String,
+    /// When the code is over, in ms since 1970.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub expires_ms: u64,
+    /// The other device's name.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    /// Why the digits are of no use, or what failed.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub error: String,
+}
 
 /// A part of a copy of images or files on the socket, as Go's
 /// control.Part: clipboard data of a type, or a file or folder at a path.
@@ -739,6 +766,7 @@ pub mod op {
     pub const MAKE_ADMIN: &str = "make_admin";
     pub const TAKE_ADMIN: &str = "take_admin";
     pub const RECOVERY_KEY: &str = "recovery_key";
+    pub const PROCESS: &str = "process";
 }
 
 /// Whether an operation changes the group or this device's place in it, so
@@ -793,6 +821,8 @@ pub fn is_admin(op: &str) -> bool {
             // What the person did with the recovery key of a group being
             // made: only who made it knows the code of it.
             | op::RECOVERY_KEY
+            // The same about a device that joins, which who may do that began.
+            | op::PROCESS
     )
 }
 

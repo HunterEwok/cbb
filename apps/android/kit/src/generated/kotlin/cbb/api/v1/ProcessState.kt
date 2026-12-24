@@ -638,6 +638,19 @@ public class ProcessState(
       schemaIndex = 5,
     )
     public val announce: Announce? = null,
+    /**
+     * Of a join: why the digits are of no use, join/digits_wrong,
+     * join/digits_late or join/digits_tried. The person has the device show
+     * other ones (the answer digits); the QR code is still good.
+     */
+    @field:WireField(
+      tag = 7,
+      adapter = "cbb.api.v1.Error#ADAPTER",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "digitsError",
+      schemaIndex = 6,
+    )
+    public val digits_error: Error? = null,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<ShowCode, Nothing>(ADAPTER, unknownFields) {
     /**
@@ -667,6 +680,7 @@ public class ProcessState(
       if (expires_ms != other.expires_ms) return false
       if (modules != other.modules) return false
       if (announce != other.announce) return false
+      if (digits_error != other.digits_error) return false
       return true
     }
 
@@ -680,6 +694,7 @@ public class ProcessState(
         result = result * 37 + expires_ms.hashCode()
         result = result * 37 + modules.hashCode()
         result = result * 37 + (announce?.hashCode() ?: 0)
+        result = result * 37 + (digits_error?.hashCode() ?: 0)
         super.hashCode = result
       }
       return result
@@ -693,6 +708,7 @@ public class ProcessState(
       result += """expires_ms=$expires_ms"""
       if (modules.isNotEmpty()) result += """modules=${sanitize(modules)}"""
       if (announce != null) result += """announce=$announce"""
+      if (digits_error != null) result += """digits_error=$digits_error"""
       return result.joinToString(prefix = "ShowCode{", separator = ", ", postfix = "}")
     }
 
@@ -703,8 +719,9 @@ public class ProcessState(
       expires_ms: Long = this.expires_ms,
       modules: List<String> = this.modules,
       announce: Announce? = this.announce,
+      digits_error: Error? = this.digits_error,
       unknownFields: ByteString = this.unknownFields,
-    ): ShowCode = ShowCode(qr, digits, invite, expires_ms, modules, announce, unknownFields)
+    ): ShowCode = ShowCode(qr, digits, invite, expires_ms, modules, announce, digits_error, unknownFields)
 
     public companion object {
       @JvmField
@@ -734,6 +751,9 @@ public class ProcessState(
           if (value.announce != null) {
             size += Announce.ADAPTER.encodedSizeWithTag(6, value.announce)
           }
+          if (value.digits_error != null) {
+            size += Error.ADAPTER.encodedSizeWithTag(7, value.digits_error)
+          }
           return size
         }
 
@@ -754,11 +774,17 @@ public class ProcessState(
           if (value.announce != null) {
             Announce.ADAPTER.encodeWithTag(writer, 6, value.announce)
           }
+          if (value.digits_error != null) {
+            Error.ADAPTER.encodeWithTag(writer, 7, value.digits_error)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: ShowCode) {
           writer.writeBytes(value.unknownFields)
+          if (value.digits_error != null) {
+            Error.ADAPTER.encodeWithTag(writer, 7, value.digits_error)
+          }
           if (value.announce != null) {
             Announce.ADAPTER.encodeWithTag(writer, 6, value.announce)
           }
@@ -784,6 +810,7 @@ public class ProcessState(
           var expires_ms: Long = 0L
           val modules = mutableListOf<String>()
           var announce: Announce? = null
+          var digits_error: Error? = null
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
@@ -800,6 +827,7 @@ public class ProcessState(
               4 -> expires_ms = ProtoAdapter.UINT64.decode(reader)
               5 -> modules.add(ProtoAdapter.STRING.decode(reader))
               6 -> announce = decodeMessageOrMerge(Announce.ADAPTER, reader, announce)
+              7 -> digits_error = decodeMessageOrMerge(Error.ADAPTER, reader, digits_error)
               else -> reader.readUnknownField(tag)
             }
           }
@@ -810,12 +838,14 @@ public class ProcessState(
             expires_ms = expires_ms,
             modules = modules,
             announce = announce,
+            digits_error = digits_error,
             unknownFields = unknownFields
           )
         }
 
         override fun redact(`value`: ShowCode): ShowCode = value.copy(
           announce = value.announce?.let(Announce.ADAPTER::redact),
+          digits_error = value.digits_error?.let(Error.ADAPTER::redact),
           unknownFields = ByteString.EMPTY
         )
       }
@@ -1385,7 +1415,8 @@ public class ProcessState(
   }
 
   /**
-   * Core cpb: the request went to the main device.
+   * Of a join: the main device knows this one, and the person there decides
+   * about it.
    */
   public class SentToRoot(
     @field:WireField(

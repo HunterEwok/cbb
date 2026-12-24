@@ -134,6 +134,16 @@ public class ProcessAnswer(
   )
   public val found: Found? = null,
   /**
+   * show_code of a join: the person has this device show other digits.
+   */
+  @field:WireField(
+    tag = 11,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    oneofName = "answer",
+    schemaIndex = 9,
+  )
+  public val digits: Boolean? = null,
+  /**
    * The version of the state the answer is to (ProcessState.version). A
    * confirm whose version is not the process's now is refused
    * (process/stale): a late answer to a question that ended never answers
@@ -143,14 +153,14 @@ public class ProcessAnswer(
     tag = 8,
     adapter = "com.squareup.wire.ProtoAdapter#UINT64",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 9,
+    schemaIndex = 10,
   )
   public val version: Long = 0L,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ProcessAnswer, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(confirm, saved, sheet, card, skip, leave_out, signature, found) <= 1) {
-      "At most one of confirm, saved, sheet, card, skip, leave_out, signature, found may be non-null"
+    require(countNonNull(confirm, saved, sheet, card, skip, leave_out, signature, found, digits) <= 1) {
+      "At most one of confirm, saved, sheet, card, skip, leave_out, signature, found, digits may be non-null"
     }
   }
 
@@ -173,6 +183,7 @@ public class ProcessAnswer(
     if (leave_out != other.leave_out) return false
     if (signature != other.signature) return false
     if (found != other.found) return false
+    if (digits != other.digits) return false
     if (version != other.version) return false
     return true
   }
@@ -190,6 +201,7 @@ public class ProcessAnswer(
       result = result * 37 + (leave_out?.hashCode() ?: 0)
       result = result * 37 + (signature?.hashCode() ?: 0)
       result = result * 37 + (found?.hashCode() ?: 0)
+      result = result * 37 + (digits?.hashCode() ?: 0)
       result = result * 37 + version.hashCode()
       super.hashCode = result
     }
@@ -207,6 +219,7 @@ public class ProcessAnswer(
     if (leave_out != null) result += """leave_out=$leave_out"""
     if (signature != null) result += """signature=$signature"""
     if (found != null) result += """found=$found"""
+    if (digits != null) result += """digits=$digits"""
     result += """version=$version"""
     return result.joinToString(prefix = "ProcessAnswer{", separator = ", ", postfix = "}")
   }
@@ -221,9 +234,10 @@ public class ProcessAnswer(
     leave_out: LeaveOut? = this.leave_out,
     signature: ByteString? = this.signature,
     found: Found? = this.found,
+    digits: Boolean? = this.digits,
     version: Long = this.version,
     unknownFields: ByteString = this.unknownFields,
-  ): ProcessAnswer = ProcessAnswer(process, confirm, saved, sheet, card, skip, leave_out, signature, found, version, unknownFields)
+  ): ProcessAnswer = ProcessAnswer(process, confirm, saved, sheet, card, skip, leave_out, signature, found, digits, version, unknownFields)
 
   public companion object {
     @JvmField
@@ -248,6 +262,7 @@ public class ProcessAnswer(
         size += LeaveOut.ADAPTER.encodedSizeWithTag(7, value.leave_out)
         size += ProtoAdapter.BYTES.encodedSizeWithTag(9, value.signature)
         size += Found.ADAPTER.encodedSizeWithTag(10, value.found)
+        size += ProtoAdapter.BOOL.encodedSizeWithTag(11, value.digits)
         if (value.version != 0L) {
           size += ProtoAdapter.UINT64.encodedSizeWithTag(8, value.version)
         }
@@ -269,11 +284,13 @@ public class ProcessAnswer(
         LeaveOut.ADAPTER.encodeWithTag(writer, 7, value.leave_out)
         ProtoAdapter.BYTES.encodeWithTag(writer, 9, value.signature)
         Found.ADAPTER.encodeWithTag(writer, 10, value.found)
+        ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.digits)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ProcessAnswer) {
         writer.writeBytes(value.unknownFields)
+        ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.digits)
         Found.ADAPTER.encodeWithTag(writer, 10, value.found)
         ProtoAdapter.BYTES.encodeWithTag(writer, 9, value.signature)
         LeaveOut.ADAPTER.encodeWithTag(writer, 7, value.leave_out)
@@ -300,12 +317,13 @@ public class ProcessAnswer(
         var leave_out: LeaveOut? = null
         var signature: ByteString? = null
         var found: Found? = null
+        var digits: Boolean? = null
         var version: Long = 0L
         var answer_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              8, 2, 3, 6 -> {
+              8, 2, 3, 6, 11 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -365,6 +383,11 @@ public class ProcessAnswer(
               answer_tag = 10
             }
 
+            11 -> run {
+              digits = ProtoAdapter.BOOL.decode(reader)
+              answer_tag = 11
+            }
+
             8 -> version = ProtoAdapter.UINT64.decode(reader)
             else -> reader.readUnknownField(tag)
           }
@@ -379,6 +402,7 @@ public class ProcessAnswer(
           leave_out = if (answer_tag == 7) leave_out else null,
           signature = if (answer_tag == 9) signature else null,
           found = if (answer_tag == 10) found else null,
+          digits = if (answer_tag == 11) digits else null,
           version = version,
           unknownFields = unknownFields
         )

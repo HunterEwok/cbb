@@ -120,13 +120,13 @@ allowed on this device, and each permission turns off in Settings.
 | JN1 | Sheet: "Continue" | JN opens |
 | JN2 | Sheet: "Cancel" | Back to ST |
 | JN3 | Sheet: "Don't show again" | The sheet no longer appears on this device |
-| JN4 | The screen opens on a device that is no phone or tablet, or without a camera, or "Show QR Code" | The own code shows (a QR code and eight digits), and from now on the device looks for the window opened for it. On a phone or tablet with a camera, before the press, no code shows and no window is sought |
-| JN5 | A device of the group scanned the code and confirmed | "Joining…", then JN9 |
-| JN6 | "Scan QR Code" | The camera; the group window's code leads to "Joining…" |
-| JN7 | A device of the group had the eight digits typed and confirmed | "Joining…", then JN9 |
-| JN8 | Wrong code | One line with the reason; three mistakes close the window on the other side |
+| JN4 | The screen opens on a device that is no phone or tablet, or without a camera, or "Show QR Code" | The own code shows (a QR code and eight digits), and from now on the main device can find this one. On a phone or tablet with a camera, before the press, no code shows and nobody finds the device |
+| JN5 | The main device scanned the code | "Confirm on the main device", and after "Add" there JN9 |
+| JN6 | "Scan QR Code" | The camera; the main device's code leads to JN5 |
+| JN7 | The eight digits were typed on the main device | As JN5 |
+| JN8 | Other digits were typed on the main device, or their time is over | One line with the reason in place of the digits, and "Show new digits", which alone shows other ones; the QR code stays |
 | JN9 | The join succeeded | HM; the device is a member, everything allowed |
-| JN10 | No window found in time | One line: open "Add a device" on a device of the group; the screen stays |
+| JN10 | The main device said no, or is out of reach for two minutes | One line with the reason; "Try again" shows a new code |
 | JN11 | Back | ST, nothing written |
 
 A device with a hardware key asks once for a face or a finger before JN5 to JN7, to offer its
@@ -187,12 +187,12 @@ go only this way, never from the group to the new device. The window lives 5 min
 | Row | Press or event | What happens |
 |---|---|---|
 | AD1 | The screen opens on a phone or tablet with a camera, or "Scan QR Code" | The camera is open |
-| AD2 | The joining device's code is scanned, or its eight digits typed | "Add NAME?" |
+| AD2 | The joining device's code is scanned, or its eight digits typed | "Looking for the device…", then "Add NAME?" |
 | AD3 | "Add" | Human confirmation, then "Waiting for NAME…" |
-| AD4 | "Cancel" in AD2 | The camera again |
+| AD4 | "Cancel" in AD2 | The new device hears that it was refused; the camera again |
 | AD5 | "Show QR Code", or no camera | The window: QR code, time left |
 | AD6 | The device joined | "NAME joined", the screen closes to HM, the tile is there |
-| AD7 | Three wrong codes | The window closes, one line with the reason, "Open again" |
+| AD7 | The digits are not those of the new device | One line: they do not match, press "Show new digits" on the new device; the field takes the next ones |
 | AD8 | The window's time ran out | The window closes, "Open again" |
 | AD9 | Human confirmation refused | One line with the reason; the screen stays |
 | AD10 | Close | The window closes, HM |

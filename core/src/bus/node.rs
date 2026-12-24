@@ -27,6 +27,7 @@ use cpb::device::Core;
 use cpb::device::events::Event as BusEvent;
 use cpb::device::names::{DiagnosticsMode, KeyLocation, LogLevel, RecordKind, Rule, StoreOperation};
 pub use cpb::device::names::{Role, StopReason};
+use cpb::device::peers::PeerLink;
 use cpb::device::session::SIGNING_KEY_DEVICE;
 use cpb::device::transfers::{Direction, TransferId};
 use cpb::device::transmit::Destination;
@@ -35,10 +36,13 @@ use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
+use crate::bus::joining::Step;
 use crate::bus::memory::{Hosted, KEPT_EPOCHS, Memory, Plan, Room, SUITE, hosted};
 use crate::bus::recognition::Shared;
 use crate::bus::records::{RecordName, Records};
 use crate::bus::transport::{Address, Path, To, Transport, announces};
+
+pub mod joining;
 
 /// Random bytes given to the bus at a time; it needs 48 for its first seed and
 /// for a key of the group owner.
@@ -165,6 +169,8 @@ pub enum Happened {
     Unsent(u64, Error),
     /// The device takes no further step in its group.
     Stopped(StopReason),
+    /// A new device joins, this one or another.
+    Joining(Step),
 }
 
 struct Outgoing {
@@ -293,6 +299,13 @@ pub(crate) fn entropy() -> Result<Zeroizing<[u8; ENTROPY]>, Error> {
     Ok(entropy)
 }
 
+/// Whether a device the bus has a session of is in the group. A group of `cbb`
+/// lets every device exchange with every other one, and only a device that asks
+/// to join has no such permission.
+fn in_group(link: PeerLink) -> bool {
+    link.is_host || link.may_send_to || link.may_receive_from
+}
+
 /// Gives the core the random bytes a start needs.
 fn add_entropy(core: &mut Core<'_>) -> Result<(), Error> {
     core.add_entropy(entropy()?.as_slice()).map_err(|s| Error::bus("give random bytes", s, None))
@@ -382,6 +395,18 @@ pub struct Node<'m> {
     unsigned: bool,
     /// What the bus made for the group owner to keep.
     made: Option<Zeroizing<Vec<u8>>>,
+    /// The joining that goes on.
+    joining: Option<joining::Joining>,
+    /// The device that used a code, the number of its request and its name,
+    /// until the bus says which code that was.
+    came: Option<(DeviceId, Vec<u8>, String)>,
+    /// The request of a new device that the disk did not take: its record, and
+    /// whether that is secret. The bus writes it again when a session begins
+    /// (format 8.5) and has no room for another code until then.
+    unsaved: Option<(RecordName, bool, Zeroizing<Vec<u8>>)>,
+    /// Where the message the bus took last came from, and whether it was a
+    /// packet, which nobody but its device can have sent now.
+    taken: Option<(Address, bool)>,
 }
 
 impl<'m> Node<'m> {
@@ -399,6 +424,7 @@ impl<'m> Node<'m> {
         node.name_outside_key()?;
         node.begin(now)?;
         node.pump(now)?;
+        node.drop_requests(now)?;
         match node.record_error.take() {
             Some(e) => Err(e),
             None => Ok(node),
@@ -406,24 +432,13 @@ impl<'m> Node<'m> {
     }
 
     /// A device that is in no group: it has no record and gets its key.
-    pub(crate) fn fresh(memory: &'m mut Memory, parts: Parts) -> Result<Node<'m>, Error> {
-        let mut node = Node::load(memory, parts, &[], &[])?;
+    pub(crate) fn fresh(memory: &'m mut Memory, parts: Parts, limits: &[(u16, u32)]) -> Result<Node<'m>, Error> {
+        let mut node = Node::load(memory, parts, &[], limits)?;
         if matches!(node.parts.key, DeviceKey::Outside(_)) {
             node.name_outside_key()?;
             return Ok(node);
         }
-        // The key is made of the seed, which has to be on the disk before.
-        for last in [false, true] {
-            let made = node.core.generate_device_key(SUITE.value().into());
-            if last || made != Err(Status::SeedNotStored) {
-                node.check("make the device key", made)?;
-            }
-            node.store()?;
-            node.record_error.take().map_or(Ok(()), Err)?;
-            if made.is_ok() {
-                break;
-            }
-        }
+        node.make(|bus| bus.generate_device_key(SUITE.value().into()), "make the device key")?;
         Ok(node)
     }
 
@@ -484,6 +499,10 @@ impl<'m> Node<'m> {
             asked: Vec::new(),
             unsigned: false,
             made: None,
+            joining: None,
+            came: None,
+            unsaved: None,
+            taken: None,
         })
     }
 
@@ -574,13 +593,15 @@ impl<'m> Node<'m> {
         }
     }
 
-    /// The devices whose sessions this one holds.
+    /// The devices whose sessions this one holds. One that only asks to join is
+    /// none of them.
     pub fn peers(&self) -> Vec<Peer> {
         (0..self.core.peer_count())
             .filter_map(|i| {
-                let p = self.core.peer(i).ok()?;
+                let p = self.core.peer(i).ok().filter(|p| in_group(p.link))?;
+                let id = DeviceId::from_reference(p.device.as_bytes())?;
                 Some(Peer {
-                    id: DeviceId::from_reference(p.device.as_bytes())?,
+                    id,
                     name: String::from_utf8_lossy(p.display_name).into_owned(),
                     host: p.link.is_host,
                     heard: Some(p.last_received),
@@ -588,6 +609,13 @@ impl<'m> Node<'m> {
                 })
             })
             .collect()
+    }
+
+    /// What the group in force says of `device`, when the bus has a session of
+    /// it.
+    fn session_of(&self, device: DeviceId) -> Option<PeerLink> {
+        let mut peers = (0..self.core.peer_count()).filter_map(|i| self.core.peer(i).ok());
+        peers.find(|p| DeviceId::from_reference(p.device.as_bytes()) == Some(device)).map(|p| p.link)
     }
 
     /// The whole group in the state in force, on its host.
@@ -742,13 +770,25 @@ impl<'m> Node<'m> {
         if self.finish.is_some_and(|t| t <= now) {
             self.finish_left(now)?;
         }
+        self.at_door(now)?;
         while self.happened.is_empty()
             && let Some((from, message)) = self.next_message(now)
         {
+            if !self.passes(now, from, &message)? {
+                continue;
+            }
             match self.receive(now, &from, &message) {
                 // A message the bus discards is normal on a network anybody
                 // may write to; the log says why.
-                Ok(()) => self.say_whose(now, &from, message.get(2).copied()),
+                Ok(()) => {
+                    let kind = message.get(2).copied();
+                    self.taken = Some((from, kind == Some(MessageKind::Packet.value())));
+                    self.say_whose(now, &from, kind);
+                }
+                Err(Status::Discarded) if self.joining.is_some() => {
+                    self.discarded(from);
+                    self.happened.extend(self.later(&message).map(Happened::Later));
+                }
                 Err(Status::Discarded) => self.happened.extend(self.later(&message).map(Happened::Later)),
                 Err(s) => {
                     let e = Error::bus("take a message", s, self.core.last_error());
@@ -757,6 +797,9 @@ impl<'m> Node<'m> {
                 }
             }
             self.receive_again(now, from, message)?;
+        }
+        if self.happened.is_empty() {
+            self.forget_guests();
         }
         if self.core.poll_deadline().ok().flatten().is_some_and(|d| d <= now) {
             let r = self.core.handle_timeout(now);
@@ -774,7 +817,7 @@ impl<'m> Node<'m> {
         let stalled = self.incoming.iter().map(|i| self.stalls(i)).min();
         let again = self.again.0.front().map(|(at, ..)| *at);
         let due = bus.into_iter().chain(stalled).chain(self.begin_again).chain(answer);
-        Ok(due.chain(again).chain(self.finish).min())
+        Ok(due.chain(again).chain(self.finish).chain(self.joining_due()).min())
     }
 
     fn receive(&mut self, now: u64, from: &Address, message: &[u8]) -> Result<(), Status> {
@@ -975,6 +1018,7 @@ impl<'m> Node<'m> {
                 kind => RecordName::Bus { kind: kind.value(), index: p.record_index },
             };
             let certifies = p.record_kind == RecordKind::GroupStateCertificate;
+            let asks = p.record_kind == RecordKind::AdmissionRequest;
             let done = match operation {
                 StoreOperation::Write => self.parts.records.write(name, secret, &whole),
                 StoreOperation::Delete => self.parts.records.delete(name),
@@ -993,6 +1037,13 @@ impl<'m> Node<'m> {
                 self.left.certificate = done.is_err();
             } else if !begins {
                 self.left.records |= done.is_err();
+            }
+            if asks {
+                let failed = done.is_err() && operation == StoreOperation::Write;
+                self.unsaved = failed.then(|| (name, secret, core::mem::take(&mut whole)));
+                if failed {
+                    self.request_unsaved();
+                }
             }
             let confirmed = match done {
                 Ok(()) => self.core.confirm_store(id, Status::Ok.value(), 0),
@@ -1041,6 +1092,10 @@ impl<'m> Node<'m> {
                     continue;
                 }
             };
+            if to == To::All && self.tell_guests(&whole) {
+                continue;
+            }
+            self.names(to, &whole);
             self.keep(to, &whole);
             if let Err(e) = self.parts.transport.send(to, &whole) {
                 self.say(&format!("bus: a message did not go, code {}", e.code));
@@ -1054,11 +1109,11 @@ impl<'m> Node<'m> {
             let polled = self.core.poll_event();
             let Some((event, _)) = self.check("take an event", polled)? else { return Ok(moved) };
             moved = true;
-            self.event(now, event);
+            self.event(now, event)?;
         }
     }
 
-    fn event(&mut self, now: u64, event: BusEvent) {
+    fn event(&mut self, now: u64, event: BusEvent) -> Result<(), Error> {
         let id = |r: &cpb::device::log::KeyReference| DeviceId::from_reference(r.as_bytes());
         match event {
             BusEvent::Ready => self.happened.push_back(Happened::Ready),
@@ -1067,7 +1122,8 @@ impl<'m> Node<'m> {
                 self.happened.push_back(Happened::Began);
             }
             BusEvent::PeerSessionStarted { device } => {
-                self.happened.extend(id(&device).map(Happened::Session));
+                let device = id(&device).filter(|d| self.session_of(*d).is_some_and(in_group));
+                self.happened.extend(device.map(Happened::Session));
             }
             BusEvent::PeerDisplayName { device, name } => {
                 let name = String::from_utf8_lossy(self.core.event_bytes(name)).into_owned();
@@ -1087,7 +1143,7 @@ impl<'m> Node<'m> {
             BusEvent::Stopped { reason } => self.happened.push_back(Happened::Stopped(reason)),
             BusEvent::TransferOpened { transfer, max_transfer_length, receive_limit, application_protocol } => {
                 let limit = max_transfer_length.min(receive_limit);
-                let (Some(from), Ok(limit)) = (id(&transfer.device), usize::try_from(limit)) else { return };
+                let (Some(from), Ok(limit)) = (id(&transfer.device), usize::try_from(limit)) else { return Ok(()) };
                 let taken = max_transfer_length <= receive_limit;
                 if !taken {
                     self.say(&format!(
@@ -1108,16 +1164,16 @@ impl<'m> Node<'m> {
                 });
             }
             BusEvent::PacketAccepted { transfer, packet_number, end_of_transfer, payload } => {
-                let Some(place) = self.incoming.iter().position(|i| i.id == transfer) else { return };
+                let Some(place) = self.incoming.iter().position(|i| i.id == transfer) else { return Ok(()) };
                 let payload = self.core.event_bytes(payload);
-                let Some(i) = self.incoming.get_mut(place) else { return };
+                let Some(i) = self.incoming.get_mut(place) else { return Ok(()) };
                 i.heard = now;
                 if !i.taken {
-                    return;
+                    return Ok(());
                 }
                 let fits = i.put(usize::try_from(packet_number).unwrap_or(usize::MAX), end_of_transfer, payload);
                 if fits && !i.whole() {
-                    return;
+                    return Ok(());
                 }
                 let i = self.incoming.swap_remove(place);
                 if fits {
@@ -1130,7 +1186,7 @@ impl<'m> Node<'m> {
             BusEvent::TransferEnded { transfer, reason } => {
                 self.incoming.retain(|i| i.id != transfer);
                 if transfer.direction != Direction::Outgoing {
-                    return;
+                    return Ok(());
                 }
                 let to = id(&transfer.device);
                 let number = Some(transfer.transfer_number);
@@ -1148,15 +1204,12 @@ impl<'m> Node<'m> {
                      it waits for them",
                 );
             }
-            // Nothing here admits a device or asks to be admitted, and the
-            // plan has room for no code and no request (crate::bus::group).
             BusEvent::Bootstrapped { .. }
             | BusEvent::AdmissionRequestHeld { .. }
             | BusEvent::BootstrappingCodeClosed { .. }
-            | BusEvent::ShortCodeAttemptFailed { .. }
-            | BusEvent::ShortCodeWindowClosed { .. } => {
-                self.say(&format!("bus: event {} that nothing here asked for", event.kind()));
-            }
+            | BusEvent::ShortCodeWindowClosed { .. } => return self.joining_event(event),
+            // The window it was in says how it ended.
+            BusEvent::ShortCodeAttemptFailed { .. } => {}
             // The feed after the events sees the room itself; the rest is in
             // the standing and the log.
             BusEvent::TransferWritable { .. }
@@ -1164,6 +1217,7 @@ impl<'m> Node<'m> {
             | BusEvent::CopiedKeyEvidence { .. }
             | BusEvent::KeyDropped { .. } => {}
         }
+        Ok(())
     }
 
     fn sign(&mut self) -> Result<bool, Error> {

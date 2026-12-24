@@ -9,7 +9,7 @@ All notable changes to cbb are documented in this file. The format follows
 ### Added
 - The first step of the core on the Ciphered Private Bus ([docs/bus.md](docs/bus.md), D-160): the
   core's module `bus` exchanges texts between the devices of a ready group, and the engine of the
-  phones and of the computers' service runs on it. What CBB cannot do yet, joining a group among
+  phones and of the computers' service runs on it. What CBB cannot do yet, renaming a device among
   it, answers "CBB cannot do this yet." and names the function of the bus it needs. A group may have
   65,535 devices, the limit of the bus.
 - A device keeps its group over a restart and a power cut ([docs/bus.md](docs/bus.md), "Records on a
@@ -80,7 +80,11 @@ All notable changes to cbb are documented in this file. The format follows
   phone the keys of the group open only after the face, the fingerprint, the passcode or, on Aurora OS,
   the app's PIN; a phone that keeps its keys in a file makes no group. An Apple Watch does not approve
   the changes of a group that its iPhone made yet. `cbb new` asks whether the key is kept; scripts say `-yes`.
-  No device can join the group yet.
+- A device joins the group again ([docs/bus-joining.md](docs/bus-joining.md)): `cbb pair` on the new
+  computer shows a QR code and eight digits, `cbb pair` on the main device takes the digits or shows a
+  code of its own, and the person there confirms the device by its name. After wrong digits the new
+  computer shows other ones when its person presses Enter. The two find each other on the local network. The
+  screens of the apps do not do it yet.
 - A simulation of a group ([docs/testing.md](docs/testing.md), "The simulation"): four devices on the
   real core and the real bus, whose network, clocks, disks and power fail in every way one number
   gives. The same number repeats the run.

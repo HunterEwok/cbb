@@ -1,0 +1,687 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! A new device and the host of a group at the door ([`crate::bus::joining`]),
+//! as the bus needs it: it makes, takes and checks the codes, repeats what got
+//! lost, and holds the new device until the group owner decides. Here is who
+//! may speak when.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::net::SocketAddr;
+
+use cpb::device::bootstrap_codes::CodeCloseReason;
+use cpb::device::events::Event as BusEvent;
+use cpb::device::names::{Role, Rule};
+use cpb::device::short_code_device::WindowCloseReason;
+use cpb::status::Status;
+use zeroize::Zeroizing;
+
+use super::{Happened, Node, add_entropy, announced_by};
+use crate::bus::DeviceId;
+use crate::bus::error::Error;
+use crate::bus::joining::{
+    CODE_S, LOST_MS, Link, MAX_DIGITS, NO_DIGITS, Over, ROUNDS, SECRET, SECRET_AT, Step, Word, clean, hails, is_answer,
+    is_of_host, is_of_new, is_word, typed,
+};
+use crate::bus::transport::{Address, Door, Guest, To};
+use crate::bytes::sha256;
+
+/// A new session for the sake of a new connection waits this long after the
+/// one before.
+const RENEW_MS: u64 = 2_000;
+
+/// A joining that goes on.
+pub(super) enum Joining {
+    /// Of another device, on the host.
+    Host(Host),
+    /// Of this one.
+    New(New),
+}
+
+/// What the host has open.
+#[derive(Default)]
+pub(super) struct Host {
+    /// The number of the open code in the bus.
+    code: Option<u32>,
+    /// What it says first to a device it went to.
+    word: Option<Word>,
+    /// The code it shows, without the secret, by the SHA-256 of the whole.
+    shown: Option<([u8; 32], Vec<u8>)>,
+    /// The guests it has seen.
+    met: Vec<Address>,
+    /// The device that has the code, and the number by which the bus names its
+    /// request.
+    asks: Option<(DeviceId, Vec<u8>)>,
+    /// The device that is in the group, and until when the host waits for it to
+    /// have everything.
+    admitted: Option<(DeviceId, u64)>,
+}
+
+/// What a new device joins with.
+enum By {
+    /// The code it shows, and the digits beside it, which the bus keeps.
+    Own(Zeroizing<Vec<u8>>),
+    /// The host's code: what the QR code had of it, and the whole once the host
+    /// told the rest.
+    Host { secret: Zeroizing<[u8; SECRET]>, hash: [u8; 32], code: Option<Zeroizing<Vec<u8>>> },
+}
+
+/// What a new device has open.
+pub(super) struct New {
+    name: String,
+    by: By,
+    /// The guests it has seen.
+    met: Vec<Address>,
+    /// The guests that get what the bus says to everybody.
+    hears: Vec<Address>,
+    /// What it said last, for the next one.
+    said: Option<Vec<u8>>,
+    /// Its answer to the host, which the host may not have: then it is said
+    /// again, and the bus of the host answers it again (format 9.9 of the bus).
+    answer: Option<Vec<u8>>,
+    /// Whether the window for the digits is open in the bus. Only a person opens
+    /// it ([`Node::show_digits`]), so that the bus's count of wrong tries holds.
+    window: bool,
+    /// The host that knows this device.
+    host: Option<DeviceId>,
+    /// Since when there is no connection to it.
+    alone: Option<u64>,
+    /// When a new session begins for the sake of a new connection: the answer
+    /// said again was of no use.
+    renews: Option<u64>,
+}
+
+/// What a new device shows.
+pub struct Shown {
+    /// The line of its QR code.
+    pub link: Zeroizing<String>,
+    /// Its digits.
+    pub digits: Zeroizing<String>,
+}
+
+impl New {
+    fn begin(name: &str, by: By) -> New {
+        New {
+            name: name.into(),
+            by,
+            met: Vec::new(),
+            hears: Vec::new(),
+            said: None,
+            answer: None,
+            window: false,
+            host: None,
+            alone: None,
+            renews: None,
+        }
+    }
+}
+
+impl Node<'_> {
+    fn joins(&mut self) -> Option<&mut New> {
+        if let Some(Joining::New(n)) = &mut self.joining { Some(n) } else { None }
+    }
+
+    fn lets_in(&mut self) -> Option<&mut Host> {
+        if let Some(Joining::Host(h)) = &mut self.joining { Some(h) } else { None }
+    }
+
+    fn step(&mut self, step: Step) {
+        self.happened.push_back(Happened::Joining(step));
+    }
+
+    /// Says a word to an end. A lost one ends the attempt, no more.
+    fn tell(&mut self, to: Address, word: &Word) {
+        let _ = self.parts.transport.send(To::Reply(to), &word.encode());
+    }
+
+    /// Whether the end at `from` is at the door and has no device yet.
+    fn is_guest(&self, from: &Address) -> bool {
+        self.joining.is_some() && self.parts.transport.guests().iter().any(|g| g.address == *from)
+    }
+
+    /// When something of a joining is due.
+    pub(super) fn joining_due(&self) -> Option<u64> {
+        match self.joining.as_ref()? {
+            Joining::Host(h) => h.admitted.map(|(_, until)| until),
+            Joining::New(n) => n.alone.map(|since| since.saturating_add(LOST_MS)).into_iter().chain(n.renews).min(),
+        }
+    }
+
+    /// Begins to join a group as a new device that calls itself `name`: with
+    /// the host's code, or with one of its own, which it shows with the
+    /// addresses `addrs` it listens at.
+    pub(crate) fn join(
+        &mut self,
+        now: u64,
+        link: Option<Link>,
+        name: &str,
+        addrs: Vec<SocketAddr>,
+    ) -> Result<Shown, Error> {
+        let mut shown = Shown { link: Zeroizing::default(), digits: Zeroizing::default() };
+        let (by, door) = match link {
+            Some(Link::Host { secret, hash, addrs }) => (By::Host { secret, hash, code: None }, Door::To(addrs)),
+            Some(Link::Joiner { .. }) => {
+                let message = "This is the code of a new device. Scan it with a device that is in the group.";
+                return Err(Error::Rule { code: "join/own_code", message });
+            }
+            None => {
+                let length = self.core.device_code_length().ok_or(Error::Broken("join/code"))?;
+                let mut code = Zeroizing::new(vec![0; length]);
+                add_entropy(&mut self.core)?;
+                self.make(|bus| bus.issue_device_bootstrapping_code(&mut code).map(drop), "make a code")?;
+                shown.link = Link::Joiner { code: code.clone(), addrs }.text();
+                (By::Own(code), Door::Open)
+            }
+        };
+        self.joining = Some(Joining::New(New::begin(name, by)));
+        if door == Door::Open {
+            shown.digits = self.show_digits(now)?;
+        }
+        self.parts.transport.door(door);
+        Ok(shown)
+    }
+
+    /// Makes digits for this new device and takes them for a while. Only a
+    /// person asks for it, by opening the screen that shows them or by its
+    /// button for other ones: the bus counts the wrong tries of one window, and
+    /// somebody has to be there who sees that they were wrong (format 8.6 of
+    /// the bus).
+    pub(crate) fn show_digits(&mut self, now: u64) -> Result<Zeroizing<String>, Error> {
+        let name = match self.joins() {
+            Some(n) if n.host.is_none() && matches!(n.by, By::Own(_)) => n.name.clone(),
+            _ => return Err(Error::Rule { code: "join/no_digits", message: "This device shows no digits now." }),
+        };
+        let mut digits = Zeroizing::new([0; MAX_DIGITS]);
+        let mut count = 0;
+        add_entropy(&mut self.core)?;
+        let make = |bus: &mut cpb::device::Core<'_>| {
+            count = bus.issue_short_code(ROUNDS, digits.as_mut_slice())?;
+            Ok(())
+        };
+        self.make(make, "make the digits")?;
+        add_entropy(&mut self.core)?;
+        let opened = self.core.open_short_code_window(now, CODE_S, name.as_bytes());
+        self.check("take the digits of this device", opened)?;
+        self.pump(now)?;
+        if let Some(n) = self.joins() {
+            n.window = true;
+        }
+        let text = digits.get(..count).and_then(|d| core::str::from_utf8(d).ok());
+        Ok(Zeroizing::new(text.ok_or(Error::Broken("join/digits"))?.into()))
+    }
+
+    /// Has the bus make something that takes its seed, which has to be on the
+    /// disk before.
+    pub(super) fn make(
+        &mut self,
+        mut make: impl FnMut(&mut cpb::device::Core<'_>) -> Result<(), Status>,
+        doing: &'static str,
+    ) -> Result<(), Error> {
+        for last in [false, true] {
+            let made = make(&mut self.core);
+            if last || made != Err(Status::SeedNotStored) {
+                self.check(doing, made)?;
+            }
+            self.store()?;
+            self.record_error.take().map_or(Ok(()), Err)?;
+            if made.is_ok() {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// The host makes a code for one new device, good for `seconds`, and shows
+    /// it with the addresses `addrs` it listens at.
+    pub(crate) fn make_code(
+        &mut self,
+        now: u64,
+        seconds: u32,
+        addrs: Vec<SocketAddr>,
+    ) -> Result<Zeroizing<String>, Error> {
+        self.close_door(now)?;
+        self.room_for_code(now)?;
+        let length = self.core.issued_code_length(false).ok_or(Error::Broken("join/code"))?;
+        let mut code = Zeroizing::new(vec![0; length]);
+        add_entropy(&mut self.core)?;
+        let mut id = 0;
+        let make = |bus: &mut cpb::device::Core<'_>| {
+            id = bus.issue_bootstrapping_code(now, seconds, None, &mut code)?.1;
+            Ok(())
+        };
+        self.make(make, "make a code")?;
+        let link = Link::host(&code, addrs)?;
+        let hash = sha256(&code);
+        code.get_mut(SECRET_AT).ok_or(Error::Broken("join/code"))?.fill(0);
+        let shown = Some((hash, code.to_vec()));
+        self.joining = Some(Joining::Host(Host { code: Some(id), shown, ..Host::default() }));
+        self.parts.transport.door(Door::Open);
+        self.pump(now)?;
+        Ok(link.text())
+    }
+
+    /// The host takes the code of a new device, good for `seconds`: the QR code
+    /// it shows.
+    pub(crate) fn take_link(&mut self, now: u64, seconds: u32, link: Link) -> Result<(), Error> {
+        let Link::Joiner { code, addrs } = link else {
+            let message = "This is the code of a group. Scan it with the new device.";
+            return Err(Error::Rule { code: "join/group_code", message });
+        };
+        self.close_door(now)?;
+        self.room_for_code(now)?;
+        let id = self.core.accept_bootstrapping_code(now, seconds, &code);
+        let id = self.check("take the code of a new device", id)?;
+        self.visits(now, id, Word::Code(sha256(&code)), Door::To(addrs))
+    }
+
+    /// The same for the digits a person typed.
+    pub(crate) fn take_digits(&mut self, now: u64, seconds: u32, digits: &str) -> Result<(), Error> {
+        let digits = typed(digits)?;
+        self.close_door(now)?;
+        self.room_for_code(now)?;
+        let id = match self.core.enter_short_code(now, seconds, &digits) {
+            Err(Status::InvalidArgument) => return Err(NO_DIGITS),
+            id => self.check("take the digits", id)?,
+        };
+        self.visits(now, id, Word::Digits, Door::Search)
+    }
+
+    fn visits(&mut self, now: u64, id: u32, word: Word, door: Door) -> Result<(), Error> {
+        self.joining = Some(Joining::Host(Host { code: Some(id), word: Some(word), ..Host::default() }));
+        self.parts.transport.door(door);
+        self.pump(now)
+    }
+
+    /// Ends a joining, whoever's it is. The host refuses the device that waits
+    /// for its owner, and says so.
+    pub(crate) fn close_door(&mut self, now: u64) -> Result<(), Error> {
+        let joining = self.joining.take();
+        self.parts.transport.door(Door::Closed);
+        let Some(Joining::Host(h)) = joining else { return Ok(()) };
+        if let Some(id) = h.code {
+            match self.core.revoke_bootstrapping_code(now, id) {
+                // It is closed already: its time is over now, or a device used
+                // it and the disk does not take the request, which the bus
+                // tells of later.
+                Err(Status::InvalidArgument) => {}
+                revoked => self.check("close a code", revoked)?,
+            }
+        }
+        if let Some((device, number)) = h.asks {
+            self.refuse(device, &number)?;
+        }
+        self.pump(now)
+    }
+
+    /// The disk did not take the request of a new device: the person tries
+    /// again once it does.
+    pub(super) fn request_unsaved(&mut self) {
+        if self.lets_in().is_some() {
+            self.over(Step::Over(Over::Unsaved));
+        }
+    }
+
+    /// Makes room for a code when a request of before still waits for the disk:
+    /// a new session has the bus write it, and it is refused then. A session is
+    /// not given up for a disk that is still full, so the record is tried first.
+    fn room_for_code(&mut self, now: u64) -> Result<(), Error> {
+        let Some((name, secret, record)) = &self.unsaved else { return Ok(()) };
+        let name = *name;
+        self.parts.records.write(name, *secret, record).map_err(|error| Error::Record { name, error })?;
+        self.renew(now)?;
+        self.pump(now)
+    }
+
+    /// Refuses the device whose request has `number`, and says so to it.
+    fn refuse(&mut self, device: DeviceId, number: &[u8]) -> Result<(), Error> {
+        let _ = self.parts.transport.send(To::Device(device, None), &Word::Refused.encode());
+        let dropped = self.core.drop_admission_request(number);
+        self.check("refuse a new device", dropped)?;
+        self.kept.remove(&device);
+        self.parts.transport.end(device);
+        Ok(())
+    }
+
+    /// Refuses the devices that asked before this start: the person whom it
+    /// was asked is gone, and so is the way to the device.
+    pub(super) fn drop_requests(&mut self, now: u64) -> Result<(), Error> {
+        while let Ok(request) = self.core.admission_request(0) {
+            let number = request.code_number.to_vec();
+            let dropped = self.core.drop_admission_request(&number);
+            self.check("refuse a new device", dropped)?;
+            self.pump(now)?;
+        }
+        Ok(())
+    }
+
+    /// The number of the request of `device`, for the draft that admits it.
+    pub(crate) fn request_of(&self, device: DeviceId) -> Option<Vec<u8>> {
+        let Some(Joining::Host(h)) = &self.joining else { return None };
+        h.asks.as_ref().filter(|(d, _)| *d == device).map(|(_, number)| number.clone())
+    }
+
+    /// The group owner admitted the device that asked.
+    pub(crate) fn admitted(&mut self, now: u64) {
+        let Some(h) = self.lets_in() else { return };
+        let Some((device, _)) = h.asks.take() else { return };
+        h.admitted = Some((device, now.saturating_add(LOST_MS)));
+        // The bus told of its session while it was none of the group.
+        if self.session_of(device).is_some() {
+            self.happened.push_back(Happened::Session(device));
+        }
+    }
+
+    /// The device the host admitted and still waits for.
+    pub(crate) fn waits_for(&self) -> Option<DeviceId> {
+        let Some(Joining::Host(h)) = &self.joining else { return None };
+        h.admitted.map(|(d, _)| d)
+    }
+
+    /// Whether this device joins a group now.
+    pub(crate) fn is_new(&self) -> bool {
+        matches!(self.joining, Some(Joining::New(_)))
+    }
+
+    /// `device` is in the group and has all it needs.
+    pub(crate) fn joined(&mut self, device: DeviceId) {
+        self.over(Step::In(device));
+    }
+
+    /// The joining ends with `step`.
+    fn over(&mut self, step: Step) {
+        self.joining = None;
+        self.parts.transport.door(Door::Closed);
+        self.step(step);
+    }
+
+    /// Sees to who came to the door and who left it.
+    pub(super) fn at_door(&mut self, now: u64) -> Result<(), Error> {
+        if self.joining.is_none() {
+            return Ok(());
+        }
+        let guests = self.parts.transport.guests();
+        let there = |a: &Address| guests.iter().any(|g| g.address == *a);
+        let met = match &mut self.joining {
+            Some(Joining::Host(h)) => &mut h.met,
+            Some(Joining::New(n)) => &mut n.met,
+            None => return Ok(()),
+        };
+        met.retain(there);
+        let fresh: Vec<Guest> = guests.iter().filter(|g| !met.contains(&g.address)).copied().collect();
+        met.extend(fresh.iter().map(|g| g.address));
+        let visited: Vec<Address> = fresh.iter().filter(|g| g.visited).map(|g| g.address).collect();
+        if let Some(h) = self.lets_in() {
+            if h.admitted.is_some_and(|(_, until)| until <= now) {
+                self.over(Step::Over(Over::Lost));
+                return Ok(());
+            }
+            if let Some(word) = h.word.clone() {
+                visited.iter().for_each(|a| self.tell(*a, &word));
+            }
+            return Ok(());
+        }
+        for a in visited {
+            let Some(n) = self.joins() else { break };
+            match &n.by {
+                _ if n.host.is_some() => self.call_host(now, a),
+                By::Host { code: None, hash, .. } => {
+                    let ask = Word::Ask(*hash);
+                    self.tell(a, &ask);
+                }
+                _ => self.begin_to_join(now, a)?,
+            }
+        }
+        self.look_for_host(now);
+        self.renew_for_host(now)
+    }
+
+    /// Forgets the guests that are gone, once all they said is taken: the last
+    /// word of one may be why it left.
+    pub(super) fn forget_guests(&mut self) {
+        if self.is_new() {
+            let guests = self.parts.transport.guests();
+            if let Some(n) = self.joins() {
+                n.hears.retain(|a| guests.iter().any(|g| g.address == *a));
+            }
+        }
+    }
+
+    /// Begins to join with the code, over the connection to `a`.
+    fn begin_to_join(&mut self, now: u64, a: Address) -> Result<(), Error> {
+        let Some(n) = self.joins() else { return Ok(()) };
+        let (By::Own(code) | By::Host { code: Some(code), .. }) = &n.by else { return Ok(()) };
+        let (code, name) = (code.clone(), n.name.clone());
+        // The one that heard of the try before hears of this one too.
+        if !n.hears.contains(&a) {
+            n.hears.push(a);
+        }
+        (n.window, n.answer) = (false, None);
+        add_entropy(&mut self.core)?;
+        let begun = self.core.start_bootstrapping(now, &code, name.as_bytes());
+        self.check("begin to join", begun)?;
+        self.pump(now)
+    }
+
+    /// Counts how long the host that knows this device is out of reach.
+    fn look_for_host(&mut self, now: u64) {
+        let reached = self.parts.transport.reached();
+        let Some(n) = self.joins() else { return };
+        let Some(host) = n.host else { return };
+        if reached.iter().any(|p| p.device == host) {
+            n.alone = None;
+            return;
+        }
+        let since = *n.alone.get_or_insert(now);
+        if since.saturating_add(LOST_MS) <= now {
+            self.over(Step::Over(Over::Lost));
+        }
+    }
+
+    /// The host may be at `a` again. It may lack the last answer of this device,
+    /// or have it and take nothing but a new session: the answer goes first, as
+    /// a new session would end what it belongs to.
+    fn call_host(&mut self, now: u64, a: Address) {
+        let known = self.parts.transport.reached();
+        let Some(n) = self.joins() else { return };
+        if known.iter().any(|p| Some(p.device) == n.host) {
+            return;
+        }
+        if !n.hears.contains(&a) {
+            n.hears.push(a);
+        }
+        n.renews.get_or_insert(now.saturating_add(RENEW_MS));
+        if let Some(answer) = n.answer.clone() {
+            let _ = self.parts.transport.send(To::Reply(a), &answer);
+        }
+    }
+
+    /// Begins a session for the host when it is time.
+    fn renew_for_host(&mut self, now: u64) -> Result<(), Error> {
+        let Some(n) = self.joins().filter(|n| n.renews.is_some_and(|at| at <= now)) else { return Ok(()) };
+        n.renews = None;
+        if n.alone.is_none() || n.hears.is_empty() {
+            return Ok(());
+        }
+        n.answer = None;
+        self.renew(now)?;
+        self.pump(now)
+    }
+
+    /// Whether the message goes to the bus. Words of the door do not, and
+    /// neither does what a guest has no reason to say to the host.
+    pub(super) fn passes(&mut self, now: u64, from: Address, message: &[u8]) -> Result<bool, Error> {
+        let guest = self.is_guest(&from);
+        if is_word(message) {
+            match Word::decode(message) {
+                Some(word) => self.word(now, from, guest, word)?,
+                None => self.say("an end at the door says a word that this version does not know"),
+            }
+            return Ok(false);
+        }
+        if !guest {
+            return Ok(true);
+        }
+        let said_by = announced_by(message);
+        Ok(match &self.joining {
+            Some(Joining::Host(h)) => {
+                let known =
+                    |d| h.asks.as_ref().is_some_and(|(a, _)| *a == d) || h.admitted.is_some_and(|(a, _)| a == d);
+                is_of_new(message) || said_by.is_some_and(known)
+            }
+            Some(Joining::New(n)) => is_of_host(message) || said_by.is_some() && said_by == n.host,
+            None => false,
+        })
+    }
+
+    fn word(&mut self, now: u64, from: Address, guest: bool, word: Word) -> Result<(), Error> {
+        if let Some(h) = self.lets_in() {
+            if let (Word::Ask(hash), true) = (word, guest) {
+                match &h.shown {
+                    Some((of, code)) if *of == hash => {
+                        let rest = Word::Rest(code.clone());
+                        self.tell(from, &rest);
+                    }
+                    // It scanned a code that is over.
+                    _ => self.parts.transport.dismiss(&from),
+                }
+            }
+            return Ok(());
+        }
+        let Some(n) = self.joins() else { return Ok(()) };
+        match (word, n.host) {
+            (Word::Refused, Some(host)) => {
+                let address = self.core.peer_address(&host.0, 0);
+                if address.is_ok_and(|(a, _)| a == from) {
+                    self.over(Step::Refused);
+                }
+            }
+            (Word::Code(_) | Word::Digits, Some(_)) if guest => self.call_host(now, from),
+            // Whoever does not have the code ends no try with the digits.
+            (Word::Code(hash), None) if guest && matches!(&n.by, By::Own(code) if sha256(code) == hash) => {
+                self.begin_to_join(now, from)?;
+            }
+            (Word::Digits, None) if guest && n.window && !n.hears.contains(&from) => {
+                n.hears.push(from);
+                if let Some(said) = n.said.clone() {
+                    let _ = self.parts.transport.send(To::Reply(from), &said);
+                }
+            }
+            (Word::Rest(mut whole), None) if guest => {
+                let By::Host { secret, hash, code } = &mut n.by else { return Ok(()) };
+                if let Some(place) = whole.get_mut(SECRET_AT) {
+                    place.copy_from_slice(secret.as_slice());
+                }
+                let whole = Zeroizing::new(whole);
+                if sha256(&whole) != *hash {
+                    self.say("the code that came is not the one the QR code named");
+                    return Ok(());
+                }
+                *code = Some(whole);
+                self.begin_to_join(now, from)?;
+            }
+            (Word::Wrong, None) if n.window && n.hears.contains(&from) => self.step(Step::Wrong),
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// The bus discarded a message of `from`. When its digits were the reason,
+    /// both ends hear it: the bus tells it nobody.
+    pub(super) fn discarded(&mut self, from: Address) {
+        let wrong = self.core.last_error().is_some_and(|l| l.rule == Rule::ShortCode);
+        if wrong && self.lets_in().is_some() && self.is_guest(&from) {
+            self.tell(from, &Word::Wrong);
+            self.parts.transport.dismiss(&from);
+            self.step(Step::Wrong);
+        }
+    }
+
+    /// Gives a message of the bus to everybody to those at the door that it is
+    /// for. True when it is for nobody else.
+    pub(super) fn tell_guests(&mut self, message: &[u8]) -> bool {
+        let Some(n) = self.joins() else { return false };
+        n.said = Some(message.to_vec());
+        for a in n.hears.clone() {
+            // The bus says it again.
+            let _ = self.parts.transport.send(To::Reply(a), message);
+        }
+        hails(message)
+    }
+
+    /// The bus answers `device` at `to` for the first time, while it has no
+    /// place for it among its peers yet: whose the connection is comes from it.
+    pub(super) fn names(&mut self, to: To, message: &[u8]) {
+        if let Some(n) = self.joins()
+            && is_answer(message)
+        {
+            n.answer = Some(message.to_vec());
+        }
+        let (To::Device(device, Some(at)), Some((from, packet))) = (to, self.taken) else { return };
+        if at == from && self.is_guest(&at) {
+            self.parts.transport.whose(&at, device, packet);
+        }
+    }
+
+    /// What the bus says of a joining.
+    pub(super) fn joining_event(&mut self, event: BusEvent) -> Result<(), Error> {
+        let id = |r: &cpb::device::log::KeyReference| DeviceId::from_reference(r.as_bytes());
+        match event {
+            BusEvent::AdmissionRequestHeld { device, code_number, name } => {
+                let name = clean(&String::from_utf8_lossy(self.core.event_bytes(name)));
+                // Which code it had comes next.
+                self.came = id(&device).map(|d| (d, code_number.as_bytes().to_vec(), name));
+            }
+            BusEvent::BootstrappingCodeClosed { code_id, reason: CodeCloseReason::Used, .. } => {
+                let Some((device, number, name)) = self.came.take() else { return Ok(()) };
+                let Some(h) = self.lets_in().filter(|h| h.code == Some(code_id)) else {
+                    // The person closed that code before the request was on the
+                    // disk.
+                    return self.refuse(device, &number);
+                };
+                (h.code, h.shown, h.asks) = (None, None, Some((device, number)));
+                self.say(&format!("{device:?} asks to join the group"));
+                self.step(Step::Asks { device, name });
+            }
+            BusEvent::BootstrappingCodeClosed { code_id, reason, .. } => {
+                let Some(h) = self.lets_in().filter(|h| h.code == Some(code_id)) else { return Ok(()) };
+                (h.code, h.shown) = (None, None);
+                match reason {
+                    CodeCloseReason::TimePassed => self.over(Step::Over(Over::Late)),
+                    CodeCloseReason::FailedChecks => self.over(Step::Over(Over::Tried)),
+                    CodeCloseReason::Used | CodeCloseReason::Revoked => {}
+                }
+            }
+            BusEvent::Bootstrapped { device, .. } => {
+                let (Some(host), Some(n)) = (id(&device), self.joins()) else { return Ok(()) };
+                (n.host, n.window) = (Some(host), false);
+                self.say(&format!("the host {host:?} knows this device"));
+                self.step(Step::Waits);
+            }
+            BusEvent::ShortCodeWindowClosed { reason, .. } => {
+                let Some(n) = self.joins().filter(|n| n.window) else { return Ok(()) };
+                let over = match reason {
+                    WindowCloseReason::Succeeded | WindowCloseReason::ClosedEarly => return Ok(()),
+                    WindowCloseReason::TimePassed => Over::Late,
+                    WindowCloseReason::FailuresInARow | WindowCloseReason::Spent => Over::Tried,
+                };
+                n.window = false;
+                self.step(Step::Digits(over));
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// Whether this device is the host of a group that goes on, which alone
+    /// changes the group.
+    pub(crate) fn check_host(&self) -> Result<(), Error> {
+        match self.standing().role {
+            Role::Host => Ok(()),
+            Role::HostAfterClosure => Err(Error::Rule { code: "group/closed", message: "The group is closed." }),
+            _ => Err(Error::Rule { code: "rights/not_root", message: "Only the main device can do this." }),
+        }
+    }
+}

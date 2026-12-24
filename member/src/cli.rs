@@ -450,13 +450,21 @@ fn yes(question: &str) -> Result<bool> {
     Ok(matches!(line.trim().to_lowercase().as_str(), "y" | "yes"))
 }
 
+/// Writes the code of a process for the window that made the file `app`: it
+/// follows the process by that.
+pub(crate) fn hand_over(app: &str, mut file: std::fs::File, code: &str) -> Result<()> {
+    use std::io::Write as _;
+    let wrote = file.set_len(0).and_then(|()| file.write_all(code.as_bytes())).and_then(|()| file.sync_all());
+    wrote.map_err(|e| Error::with(tr!("cannot write {}", app), e))
+}
+
 /// Opens the file that a window made for what cbb answers it: a regular file,
 /// the one the path named when cbb looked, and never one that a link put in
 /// its place leads to, since cbb runs as the administrator and the file's
 /// folder may be the user's. It makes no file: Linux does not let the
 /// administrator open one of another user in /tmp that way
 /// (fs.protected_regular).
-fn open_app_file(path: &Path) -> Result<std::fs::File> {
+pub(crate) fn open_app_file(path: &Path) -> Result<std::fs::File> {
     let failed = |e| Error::with(tr!("cannot open {}", path.display()), e);
     let before = std::fs::symlink_metadata(path).map_err(failed)?;
     if !before.file_type().is_file() {
@@ -511,12 +519,9 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     let window = app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
     let m = ask(g, header(crate::control::op::NEW))?;
     let code = m.header.code;
-    if let Some((app, mut file)) = window {
-        use std::io::Write as _;
-        let wrote = file.set_len(0).and_then(|()| file.write_all(code.as_bytes())).and_then(|()| file.sync_all());
-        return wrote.map_err(|e| {
+    if let Some((app, file)) = window {
+        return hand_over(app, file, &code).inspect_err(|_| {
             let _ = recovery_key(g, &code, "close", Vec::new());
-            Error::with(tr!("cannot write {}", app), e)
         });
     }
     let sheet = serde_json::from_slice::<RecoverySheet>(&m.payload);
@@ -543,7 +548,7 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     println!(
         "{}",
         tr!(
-            "Add a device: cbb pair here opens a pairing window; on the new computer type its six digits (cbb pair -code), or scan its QR code with the new phone."
+            "Add a device: run cbb pair here, and scan its QR code with the new phone; on a new computer run cbb pair too, and type here the digits it shows."
         )
     );
     Ok(())

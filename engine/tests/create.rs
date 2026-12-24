@@ -96,7 +96,11 @@ impl Place for Around {
     }
 
     fn home(&self) -> Result<Home, api::Error> {
-        Ok(Home { dir: self.dir.clone(), vault: Box::new(self.chip.clone()), owner: Box::new(self.owner.clone()) })
+        Ok(Home { dir: self.dir.clone(), vault: Box::new(self.chip.clone()) })
+    }
+
+    fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
+        Ok(Box::new(self.owner.clone()))
     }
 
     fn start(&self, disk: Disk) -> Result<Start, api::Error> {

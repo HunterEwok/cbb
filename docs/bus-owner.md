@@ -122,9 +122,6 @@ CBB does nothing in its place. Once a call has its body, its line leaves this ta
 
 | Call | Function of the bus |
 |---|---|
-| `join`: a new device shows its code or digits, or takes the host's code | `cpb_core_start_bootstrapping` |
-| `make_code`, `take_code`: the host's side of the same | `cpb_core_issue_bootstrapping_code` |
-| `admit`: a change that the group owner signs | `cpb_core_approve_draft` |
 | `rename`: another name for a device | none: the bus lets the group owner name a device only when it is admitted |
 | `move_here`: another host, with the recovery key and the copy of the group | `cpb_core_take_group_copy` |
 

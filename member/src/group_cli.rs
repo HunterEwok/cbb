@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The command line's commands that join a group, add a device to it, or
-//! leave it: cbb pair, cbb invite and cbb leave. Each sends the service one
-//! request and says what it answered.
+//! The command line's commands that invite a device to the group, or leave
+//! it: cbb invite and cbb leave. Each sends the service one request and says
+//! what it answered.
 
 use std::io::{BufRead, Write};
 
@@ -44,45 +44,6 @@ pub(crate) fn confirm(question: &str) -> Result<()> {
     }
     println!("{}", tr!("Nothing changed."));
     std::process::exit(1)
-}
-
-/// What cbb pair takes.
-fn pair_usage() -> &'static str {
-    tr!("cbb pair [-app FILE]   in a group: add a device; in no group: show this device's code
-       cbb pair -code [ADDRESS:PORT]   in no group: join by the digits a group device shows
-       cbb pair -invite FILE|- [-app FILE]   in no group: join from afar with an invitation")
-}
-
-/// cbb pair: adds a device to the group this one is in, or joins a group.
-pub(crate) fn pair(g: &Global, args: &[String]) -> Result<()> {
-    let (mut by, mut app) = (None, false);
-    let mut it = args.iter().peekable();
-    while let Some(a) = it.next() {
-        match flag(a) {
-            Some("code") if by.is_none() => {
-                it.next_if(|a| !a.starts_with('-'));
-                by = Some("code");
-            }
-            Some("invite") if by.is_none() => {
-                it.next().ok_or_else(|| usage(pair_usage()))?;
-                by = Some("invite");
-            }
-            Some("app") => {
-                it.next().ok_or_else(|| usage(pair_usage()))?;
-                app = true;
-            }
-            _ => return Err(usage(pair_usage())),
-        }
-    }
-    if by == Some("code") && app {
-        return Err(usage(pair_usage()));
-    }
-    let in_group = !status(g)?.group.is_empty();
-    if in_group && by.is_some() {
-        return Err(Error::msg(tr!("this device is in a group already: leave it first (cbb leave)")));
-    }
-    ask(g, header(if in_group { "pair" } else { "join" }))?;
-    Ok(())
 }
 
 /// cbb invite: an invitation for a device far from here.
@@ -169,6 +130,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::cli::is_usage;
     use crate::control;
+    use crate::pair_cli::pair;
     use crate::tests::fake_service;
     use std::sync::{Arc, Mutex};
 
@@ -199,18 +161,13 @@ pub(crate) mod tests {
         std::mem::take(&mut *asked.lock().unwrap())
     }
 
-    /// cbb pair adds a device where this one is in a group, and joins one
-    /// where it is not, each way its usage names; cbb invite asks for the
-    /// invitation with its time and hub.
+    /// cbb invite asks for the invitation with its time and hub, and cbb pair
+    /// takes one only in no group (what else it does is in pair_cli).
     #[test]
     fn pair_and_invite_ask_the_service_what_their_usage_says() {
         let (g, asked) = service("group-cli-in", "home");
-        for ok in [&[][..], &["-app", "window.json"]] {
-            pair(&g, &args(ok)).unwrap();
-            assert_eq!(take(&asked).pop().unwrap().op, "pair", "{ok:?}");
-        }
-        let e = pair(&g, &args(&["-code"])).unwrap_err();
-        assert!(e.message().contains("in a group"), "{}", e.message());
+        let e = pair(&g, &args(&["-invite", "-"])).unwrap_err();
+        assert!(e.message().contains("in a group already"), "{}", e.message());
         invite(&g, &args(&["-for", "2h", "-hub", "nas"])).unwrap();
         invite(&g, &args(&["-app", "a.json", "-answers", "b.json"])).unwrap();
         let sent: Vec<_> = take(&asked).into_iter().map(|h| (h.op, h.expires, h.device)).collect();
@@ -221,17 +178,9 @@ pub(crate) mod tests {
         std::fs::remove_dir_all(&g.state).unwrap();
 
         let (g, asked) = service("group-cli-out", "");
-        for ok in [
-            &[][..],
-            &["-app", "code.json"],
-            &["-code"],
-            &["-code", "192.168.0.5:8764"],
-            &["-invite", "-"],
-            &["-invite", "cbb.cbbinvite", "-app", "join.json"],
-        ] {
-            pair(&g, &args(ok)).unwrap();
-            assert_eq!(take(&asked).pop().unwrap().op, "join", "{ok:?}");
-        }
+        pair(&g, &args(&["-invite", "cbb.cbbinvite", "-app", "join.json"])).unwrap();
+        let sent: Vec<_> = take(&asked).into_iter().map(|h| (h.op, h.kind)).collect();
+        assert_eq!(sent, [("join".to_string(), "invite".to_string())]);
         for bad in [&["-invite"][..], &["-app"], &["-code", "-app", "x"], &["-code", "-invite", "-"], &["x"]] {
             assert!(pair(&g, &args(bad)).is_err_and(|e| is_usage(&e)), "{bad:?}");
         }

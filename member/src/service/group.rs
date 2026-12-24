@@ -37,6 +37,38 @@ pub(super) fn error(e: api::Error) -> Error {
             "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close"
         )
         .into(),
+        "join/wrong_digits" => {
+            cbb_core::en!("these are not the digits of the new device; show new ones there, and type them here").into()
+        }
+        "join/digits_wrong" => cbb_core::en!("other digits were typed on the main device").into(),
+        "join/digits_late" => cbb_core::en!("the digits are over").into(),
+        "join/digits_tried" => cbb_core::en!("wrong digits were typed too often").into(),
+        "join/digits" => cbb_core::en!("these are not the digits of a new device; type all that it shows").into(),
+        "join/not_code" => cbb_core::en!("this is not a code of CBB").into(),
+        "join/newer" => {
+            cbb_core::en!("this code is of a newer version of CBB: update CBB on this device (cbb update)").into()
+        }
+        "join/own_code" => {
+            cbb_core::en!("this is the code of a new device: it goes to a device that is in the group").into()
+        }
+        "join/group_code" => cbb_core::en!("this is the code of a group: it goes to the new device").into(),
+        "join/no_network" => cbb_core::en!(
+            "this device is on no local network where others reach it; connect it to the network of the other device"
+        )
+        .into(),
+        "join/late" => cbb_core::en!("no device joined in time").into(),
+        "join/not_saved" => cbb_core::en!(
+            "this device could not save the request of the new one; check its disk, then add the device again"
+        )
+        .into(),
+        "join/tried" => cbb_core::en!("the code was wrong too often").into(),
+        "join/unfinished" => cbb_core::en!(
+            "the device is in the group, but it did not get all it needs: remove it (cbb remove), and add it again"
+        )
+        .into(),
+        "join/gone" => cbb_core::en!("the device no longer asks to join").into(),
+        "join/refused" => cbb_core::en!("the person at the main device did not let this device in").into(),
+        "join/lost" => cbb_core::en!("the main device is out of reach; add this device once more").into(),
         "group/closed" => cbb_core::en!("the group is closed").into(),
         "group/unfinished" => cbb_core::en!("the change is not saved yet; cbb will finish it by itself").into(),
         _ => e.message.clone(),
@@ -193,7 +225,7 @@ fn for_ms(ms: i64) -> Result<u64> {
 }
 
 impl Service {
-    fn ask(&self, op: Op) -> Result<R> {
+    pub(super) fn ask(&self, op: Op) -> Result<R> {
         self.engine().call(op).map_err(error)
     }
 
@@ -314,13 +346,6 @@ impl Service {
             (self.log)("cbb: remote paste is off here");
             Ok(())
         })
-    }
-
-    /// A process of the group, which the engine begins. What the command
-    /// line does with one that began comes with the bus's own processes.
-    fn begin(&self, kind: process_open::Kind) -> Result<Message> {
-        self.ask(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind) }))?;
-        Err(error(not_written("following a process on the control socket")))
     }
 
     /// cbb new: the group is made, and stays once `recovery_key` says that its
@@ -570,8 +595,9 @@ impl Service {
             }
             op::RECOVERY_KEY => self.recovery_key(h, &m.payload),
             op::RECOVER => self.begin(process_open::Kind::ChangeRoot(process_open::ChangeRoot::default())),
-            "pair" => self.begin(process_open::Kind::AddDevice(process_open::AddDevice::default())),
-            "join" => self.begin(process_open::Kind::Join(process_open::Join::default())),
+            "pair" => self.pair(&m.payload),
+            "join" => self.join(h, &m.payload),
+            op::PROCESS => self.process(h),
             "invite" => self.begin(process_open::Kind::Invite(process_open::Invite::default())),
             _ => return None,
         })

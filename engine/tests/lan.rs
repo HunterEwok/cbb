@@ -94,7 +94,11 @@ impl Place for Around {
     }
 
     fn home(&self) -> Result<cpb::Home, api::Error> {
-        Ok(cpb::Home { dir: self.dir.clone(), vault: Box::new(File), owner: Box::new(File) })
+        Ok(cpb::Home { dir: self.dir.clone(), vault: Box::new(File) })
+    }
+
+    fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
+        Ok(Box::new(File))
     }
 }
 

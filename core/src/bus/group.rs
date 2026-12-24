@@ -12,33 +12,30 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
+use core::net::SocketAddr;
 
 use cpb::codec::{Element as _, EncodeError, NextOwnerKey, Place, RefHashInput, RefHashValue, Sink, label};
 use cpb::crypto::schedule::ref_hash;
 use cpb::crypto::suite_crypto;
-use cpb::device::names::RecordKind;
+use cpb::device::names::{RecordKind, Role};
 use cpb::status::Status;
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
+use crate::bus::joining::Link;
 use crate::bus::member::Member;
 use crate::bus::memory::{Room, SUITE};
-use crate::bus::node::{Node, Parts, Role, Signer};
+use crate::bus::node::{Node, Parts, Signer};
 use crate::bus::owner::{OwnerKey, SEED};
 use crate::bus::records::RecordName;
 use crate::bytes::hex;
+use crate::names::device_ok;
 use crate::sheet::yubikey::TAG_LEN;
 
 /// What CBB cannot do yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Missing {
-    /// A new device cannot make a code or begin with one.
-    Join,
-    /// The host cannot make or take the code of a new device.
-    Code,
-    /// The group owner cannot admit a device.
-    Change,
     /// The group owner cannot give a device another name.
     Rename,
     /// The group cannot go to another host with the recovery key.
@@ -47,15 +44,12 @@ pub enum Missing {
 
 impl Missing {
     /// All of them.
-    pub const ALL: [Missing; 5] = [Missing::Join, Missing::Code, Missing::Change, Missing::Rename, Missing::Move];
+    pub const ALL: [Missing; 2] = [Missing::Rename, Missing::Move];
 
     /// What was asked for, and the function of the bus it will call; None
     /// where the bus has none.
     fn words(self) -> (&'static str, Option<&'static str>) {
         match self {
-            Missing::Join => ("join a group", Some("cpb_core_start_bootstrapping")),
-            Missing::Code => ("add a device", Some("cpb_core_issue_bootstrapping_code")),
-            Missing::Change => ("admit a device", Some("cpb_core_approve_draft")),
             Missing::Rename => ("rename a device", None),
             Missing::Move => ("move the group to this device", Some("cpb_core_take_group_copy")),
         }
@@ -109,28 +103,17 @@ const SESSION: u32 = 24 * 60 * 60;
 
 /// How a new device meets its group.
 pub enum Meet<'a> {
-    /// It shows a code of its own, which the group's side scans.
-    ShowCode,
-    /// It shows digits, which a person types on the group's side.
-    ShowDigits,
-    /// It scanned the code the host made.
-    Code(&'a [u8]),
+    /// It shows a code and digits of its own, and listens at these addresses, the
+    /// best one first.
+    Show(Vec<SocketAddr>),
+    /// It scanned the code that the host shows: its line.
+    Link(&'a str),
 }
 
-/// What a new device shows, while it waits to be admitted.
-pub enum Shown {
-    /// The bytes of its code.
-    Code(Zeroizing<Vec<u8>>),
-    /// Its digits.
-    Digits(Zeroizing<String>),
-    /// Nothing: it began with the host's code.
-    Nothing,
-}
-
-/// The code of a new device, as it came to the group's side.
+/// The code of a new device, as it came to the host.
 pub enum Came<'a> {
-    /// The bytes a person scanned.
-    Code(&'a [u8]),
+    /// The line of the QR code a person scanned.
+    Link(&'a str),
     /// The digits a person typed.
     Digits(&'a str),
 }
@@ -152,7 +135,7 @@ pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str) -> Res
     let again = OwnerKey::of(recovery.private(), &next).ok_or(Error::Broken("group/recovery"))?;
 
     let mut memory = parts.memory(Room::of(&[]))?;
-    let mut node = Node::fresh(&mut memory, parts)?;
+    let mut node = Node::fresh(&mut memory, parts, &[])?;
     node.owner_does(now, vec![Box::new(recovery)], "create the group", |bus| {
         bus.create_group(SUITE.value().into(), &this, &next)
     })?;
@@ -194,11 +177,6 @@ impl Sink for Bytes {
     }
 }
 
-/// Begins to join a group as the new device `name`.
-pub fn join(_parts: &mut Parts, _now: u64, _name: &str, _by: Meet<'_>) -> Result<Shown, Error> {
-    Err(Missing::Join.error())
-}
-
 /// Moves the group of `copy`, the copy of the group its host gave out, to
 /// this device: it becomes the host under the new key `owner`, and the
 /// devices of `without` leave. The answer is the new recovery key.
@@ -212,24 +190,98 @@ pub fn move_here(
     Err(Missing::Move.error())
 }
 
-const NOT_ROOT: Error = Error::Rule { code: "rights/not_root", message: "Only the main device can do this." };
-const CLOSED: Error = Error::Rule { code: "group/closed", message: "The group is closed." };
-
 /// What the group owner does on the host.
 impl Member<'_> {
-    /// Makes a code for one new device, good for `seconds`.
-    pub fn make_code(&mut self, _now: u64, _seconds: u32) -> Result<Zeroizing<Vec<u8>>, Error> {
-        Err(Missing::Code.error())
+    /// Makes a code for one new device, good for `seconds`, and gives the line of
+    /// its QR code with the addresses `addrs` this device listens at. How the
+    /// joining goes on says [`Event::Joining`](crate::bus::member::Event). One
+    /// that went on before ends.
+    pub fn make_code(&mut self, now: u64, seconds: u32, addrs: Vec<SocketAddr>) -> Result<Zeroizing<String>, Error> {
+        self.node.check_host()?;
+        let line = self.node.make_code(now, seconds, addrs)?;
+        self.drive(now)?;
+        Ok(line)
     }
 
-    /// Takes the code of a new device, good for `seconds`.
-    pub fn take_code(&mut self, _now: u64, _seconds: u32, _code: Came<'_>) -> Result<(), Error> {
-        Err(Missing::Code.error())
+    /// Takes the code of a new device, good for `seconds`, and looks for the
+    /// device, as [`Member::make_code`].
+    pub fn take_code(&mut self, now: u64, seconds: u32, code: Came<'_>) -> Result<(), Error> {
+        self.node.check_host()?;
+        match code {
+            Came::Link(line) => self.node.take_link(now, seconds, Link::read(line)?)?,
+            Came::Digits(digits) => self.node.take_digits(now, seconds, digits)?,
+        }
+        self.drive(now)?;
+        Ok(())
     }
 
-    /// Admits the device that asks, under `name`; `owner` signs.
-    pub fn admit(&mut self, _owner: &mut dyn Signer, _device: DeviceId, _name: &str) -> Result<(), Error> {
-        Err(Missing::Change.error())
+    /// The person closed the screen of a joining, or refused the device that
+    /// asks: it hears so.
+    pub fn stop_joining(&mut self, now: u64) -> Result<(), Error> {
+        self.node.close_door(now)?;
+        self.drive(now)?;
+        Ok(())
+    }
+
+    /// The person has this new device show other digits, for as long as the
+    /// first ones.
+    pub fn show_digits(&mut self, now: u64) -> Result<Zeroizing<String>, Error> {
+        let digits = self.node.show_digits(now)?;
+        self.drive(now)?;
+        Ok(digits)
+    }
+
+    /// Admits the device that asks, under `name`; `owner` signs, in
+    /// [`Signer::begin`]. Everybody may send it everything, and it everybody:
+    /// what a device takes is its own to say. The errors are those of
+    /// [`Member::remove`].
+    pub fn admit(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId, name: &str) -> Result<(), Error> {
+        self.node.check_host()?;
+        if !device_ok(name) {
+            return Err(Error::Rule { code: "devices/name", message: "A device cannot have this name." });
+        }
+        // The bus takes no other change before one that is signed.
+        let late = self.node.finish_change(now).err();
+        if !self.node.has(device) {
+            let Some(number) = self.node.request_of(device) else {
+                return Err(Error::Rule { code: "join/gone", message: "The device no longer asks to join." });
+            };
+            let done = self.node.owner_does(now, vec![owner], "admit a device", |bus| {
+                bus.draft_begin()?;
+                let line = bus.draft_add_member(Some(&number), name.as_bytes())?;
+                bus.draft_set_permissions(line, 0, line, true)?;
+                for other in 0..line {
+                    bus.draft_set_permissions(other, line, 1, true)?;
+                }
+                bus.approve_draft(now)
+            });
+            self.unfinished(done, late, |node| node.has(device))?;
+        }
+        self.node.admitted(now);
+        self.drive(now)?;
+        Ok(())
+    }
+
+    /// The outcome `done` of a change of the group, before which `late` was
+    /// still not finished; `made` says whether the group has it.
+    fn unfinished(
+        &mut self,
+        done: Result<(), Error>,
+        late: Option<Error>,
+        made: impl FnOnce(&Node<'_>) -> bool,
+    ) -> Result<(), Error> {
+        let approval = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
+        match (done, late) {
+            // What failed comes after the change, such as the certificate of
+            // the new group state.
+            (Err(e), _) if made(&self.node) => {
+                self.problem(e);
+                Ok(())
+            }
+            (Err(Error::Bus { status: Status::WrongState, .. }), Some(e)) => Err(Error::Unfinished(Box::new(e))),
+            (Err(e @ Error::Record { name, .. }), _) if name != approval => Err(Error::Unfinished(Box::new(e))),
+            (done, _) => done,
+        }
     }
 
     /// Removes a device; `owner` signs, in [`Signer::begin`]. Every device
@@ -241,13 +293,8 @@ impl Member<'_> {
     /// by itself, also after a restart, and at once when it is asked again.
     /// Any other error leaves the group as it was.
     pub fn remove(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId) -> Result<(), Error> {
-        let standing = self.node.standing();
-        match standing.role {
-            Role::Host => {}
-            Role::HostAfterClosure => return Err(CLOSED),
-            _ => return Err(NOT_ROOT),
-        }
-        if !self.node.has(device) || standing.me == Some(device) {
+        self.node.check_host()?;
+        if !self.node.has(device) || self.node.standing().me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
         // The bus takes no other change before one that is signed.
@@ -260,18 +307,7 @@ impl Member<'_> {
             bus.draft_remove_member(&device.0)?;
             bus.approve_draft(now)
         });
-        let approval = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
-        match (done, late) {
-            // What failed comes after the removal, such as the certificate of
-            // the new group state.
-            (Err(e), _) if !self.node.has(device) => {
-                self.problem(e);
-                Ok(())
-            }
-            (Err(Error::Bus { status: Status::WrongState, .. }), Some(e)) => Err(Error::Unfinished(Box::new(e))),
-            (Err(e @ Error::Record { name, .. }), _) if name != approval => Err(Error::Unfinished(Box::new(e))),
-            (done, _) => done,
-        }
+        self.unfinished(done, late, |node| !node.has(device))
     }
 
     /// Gives a device another name; `owner` signs.
@@ -288,11 +324,12 @@ impl Member<'_> {
     /// device takes it again by itself until it is there. A restart before
     /// that leaves the group as it was, and so does any other error.
     pub fn close(&mut self, now: u64, closure: &[u8]) -> Result<(), Error> {
-        match self.node.standing().role {
-            Role::HostAfterClosure => return Ok(()),
-            Role::Host => {}
-            _ => return Err(NOT_ROOT),
+        if self.node.standing().role == Role::HostAfterClosure {
+            return Ok(());
         }
+        self.node.check_host()?;
+        // A device that asks to join hears that it is refused.
+        self.node.close_door(now)?;
         match self.node.take(now, "close the group", closure) {
             Err(e @ Error::Record { .. }) => Err(Error::Unfinished(Box::new(e))),
             done => done,
@@ -305,7 +342,7 @@ mod tests {
     use cpb::crypto::Signer as Whose;
 
     use super::*;
-    use crate::bus::node::{DeviceKey, Diagnostics};
+    use crate::bus::node::{DeviceKey, Diagnostics, Role};
     use crate::bus::records::{MemoryRecords, Records as _};
     use crate::bus::transport::Nowhere;
 
@@ -347,7 +384,7 @@ mod tests {
         for (key, taken) in [(public(&[7; SEED]), Err(Status::Discarded)), (recovery, Ok(()))] {
             let parts = parts(&MemoryRecords::default());
             let mut memory = parts.memory(Room::group(4)).unwrap();
-            let mut other = Node::fresh(&mut memory, parts).unwrap();
+            let mut other = Node::fresh(&mut memory, parts, &[]).unwrap();
             let mut tried = None;
             other
                 .owner_does(1, Vec::new(), "take the copy", |bus| {

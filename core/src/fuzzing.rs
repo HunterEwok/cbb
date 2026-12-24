@@ -212,7 +212,7 @@ pub fn announcement(data: &[u8]) {
 /// Without the proof nothing reaches the bus and nothing is answered, and
 /// how the bytes were cut changes nothing.
 pub fn connection(data: &[u8]) {
-    use crate::bus::link::{Act, Links};
+    use crate::bus::link::{Act, Links, Way};
     use crate::bus::recognition::{DIAL, Exported, Secret, Shared};
     use core::net::{IpAddr, Ipv4Addr};
     let Some((&step, data)) = data.split_first() else { return };
@@ -225,7 +225,7 @@ pub fn connection(data: &[u8]) {
         let mut l = Links::default();
         l.recognize(&by);
         let c = l.accepted(IpAddr::V4(Ipv4Addr::new(192, 168, 0, 9))).expect("the first connection is taken");
-        assert!(l.opened(0, c, [3; 32], exported.clone()), "an open connection");
+        assert!(l.opened(0, c, [3; 32], exported.clone(), Way::Group), "an open connection");
         if proves {
             let length = u32::try_from(DIAL).unwrap_or_default().to_be_bytes();
             l.came(0, c, &length);

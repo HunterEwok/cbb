@@ -14,6 +14,7 @@
 //!   into whole messages;
 //! - [`link`] is the rules of the connections a transport over a network
 //!   makes;
+//! - [`joining`] is how a new device and the host of a group find each other;
 //! - [`recognition`] is how devices of a group recognize each other before one
 //!   says who it is, and [`local`] the secrets for it;
 //! - [`sealed`] is how a store seals the records;
@@ -36,6 +37,7 @@ pub mod command;
 pub mod content;
 pub mod error;
 pub mod group;
+pub mod joining;
 pub mod link;
 pub mod local;
 pub mod member;

@@ -301,8 +301,12 @@ public class ProcessOpen(
   }
 
   /**
-   * Add a device on the local network (the main device; with core 0.6 also an admin).
-   * The device joins as a plain member; the root makes it an admin later.
+   * Add a device on the local network (the main device alone). The device
+   * joins as a plain member; the main device makes it an admin later. With
+   * the code or the digits of the new device this one looks for it
+   * (connecting); with neither it shows a code of its own (show_code).
+   * confirm asks about the device that came. done: it is in the group and
+   * has all it needs.
    */
   public class AddDevice(
     /**
@@ -319,8 +323,7 @@ public class ProcessOpen(
     addrs: List<String> = emptyList(),
     /**
      * The code a joining device shows, which this device scanned
-     * (cbb://joiner?…, D-154): the window takes that device's key alone,
-     * and show_code then carries no code of its own.
+     * (cbb://joiner?…).
      */
     @SecretOption(true)
     @field:WireField(
@@ -330,12 +333,23 @@ public class ProcessOpen(
       schemaIndex = 2,
     )
     public val joiner: String = "",
+    /**
+     * The digits a joining device shows, as the person typed them.
+     */
+    @SecretOption(true)
+    @field:WireField(
+      tag = 5,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 3,
+    )
+    public val digits: String = "",
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<AddDevice, Nothing>(ADAPTER, unknownFields) {
     /**
-     * This device's home addresses without a port, best first, which the
-     * QR code names with the member port's: a phone's app knows them, and
-     * opens the port first (host.listen).
+     * The addresses of this device for its QR code, without a port, best
+     * first, where the app looks for the devices itself
+     * (EngineConfig.no_mdns) and opened the port (host.listen).
      */
     @field:WireField(
       tag = 2,
@@ -358,6 +372,7 @@ public class ProcessOpen(
       if (expires_s != other.expires_s) return false
       if (addrs != other.addrs) return false
       if (joiner != other.joiner) return false
+      if (digits != other.digits) return false
       return true
     }
 
@@ -368,6 +383,7 @@ public class ProcessOpen(
         result = result * 37 + expires_s.hashCode()
         result = result * 37 + addrs.hashCode()
         result = result * 37 + joiner.hashCode()
+        result = result * 37 + digits.hashCode()
         super.hashCode = result
       }
       return result
@@ -378,6 +394,7 @@ public class ProcessOpen(
       result += """expires_s=$expires_s"""
       if (addrs.isNotEmpty()) result += """addrs=${sanitize(addrs)}"""
       result += """joiner=${sanitize(joiner)}"""
+      result += """digits=${sanitize(digits)}"""
       return result.joinToString(prefix = "AddDevice{", separator = ", ", postfix = "}")
     }
 
@@ -385,8 +402,9 @@ public class ProcessOpen(
       expires_s: Int = this.expires_s,
       addrs: List<String> = this.addrs,
       joiner: String = this.joiner,
+      digits: String = this.digits,
       unknownFields: ByteString = this.unknownFields,
-    ): AddDevice = AddDevice(expires_s, addrs, joiner, unknownFields)
+    ): AddDevice = AddDevice(expires_s, addrs, joiner, digits, unknownFields)
 
     public companion object {
       @JvmField
@@ -407,6 +425,9 @@ public class ProcessOpen(
           if (value.joiner != "") {
             size += ProtoAdapter.STRING.encodedSizeWithTag(4, value.joiner)
           }
+          if (value.digits != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(5, value.digits)
+          }
           return size
         }
 
@@ -418,11 +439,17 @@ public class ProcessOpen(
           if (value.joiner != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 4, value.joiner)
           }
+          if (value.digits != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 5, value.digits)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: AddDevice) {
           writer.writeBytes(value.unknownFields)
+          if (value.digits != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 5, value.digits)
+          }
           if (value.joiner != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 4, value.joiner)
           }
@@ -436,6 +463,7 @@ public class ProcessOpen(
           var expires_s: Int = 0
           val addrs = mutableListOf<String>()
           var joiner: String = ""
+          var digits: String = ""
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
@@ -449,6 +477,7 @@ public class ProcessOpen(
               1 -> expires_s = ProtoAdapter.UINT32.decode(reader)
               2 -> addrs.add(ProtoAdapter.STRING.decode(reader))
               4 -> joiner = ProtoAdapter.STRING.decode(reader)
+              5 -> digits = ProtoAdapter.STRING.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
@@ -456,6 +485,7 @@ public class ProcessOpen(
             expires_s = expires_s,
             addrs = addrs,
             joiner = joiner,
+            digits = digits,
             unknownFields = unknownFields
           )
         }
@@ -473,6 +503,9 @@ public class ProcessOpen(
    * Join a group from this device.
    */
   public class Join(
+    /**
+     * The code that the main device shows (cbb://pair?…).
+     */
     @field:WireField(
       tag = 1,
       adapter = "com.squareup.wire.ProtoAdapter#STRING",
@@ -480,6 +513,10 @@ public class ProcessOpen(
       schemaIndex = 0,
     )
     public val qr: String? = null,
+    /**
+     * Refused (join/host_digits): the digits are those of the new device,
+     * and a person types them on the main device.
+     */
     @field:WireField(
       tag = 2,
       adapter = "com.squareup.wire.ProtoAdapter#STRING",
@@ -496,11 +533,8 @@ public class ProcessOpen(
     )
     public val invite: String? = null,
     /**
-     * Show this device's own code (D-154): show_code carries it in qr
-     * with its modules, for a device with a camera to scan; the device
-     * then dials the window that one opens for it. A host that browses
-     * itself (EngineConfig.no_mdns) finds that window, whose ID
-     * show_code.announce.window names, and answers with found.
+     * Show this device's own code and digits (show_code), for the main
+     * device to scan or for a person to type there.
      */
     @field:WireField(
       tag = 6,

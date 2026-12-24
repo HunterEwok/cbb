@@ -10,7 +10,7 @@ mod group;
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::away::Hub;
 use cbb_core::bus::error::{Error, Kind};
-use cbb_core::bus::group::{self as making, Came, Meet, Missing, Recovery};
+use cbb_core::bus::group::{self as making, Came, Missing, Recovery};
 use cbb_core::bus::member::{About, Event, Member, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::message::{Carries, MAX_TEXT};
@@ -641,22 +641,14 @@ fn the_memory_follows_the_devices_and_the_host_takes_more() {
 #[test]
 fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
     let mut g = Group::with(&[HOST, ONE]);
-    let (now, one) = (g.now, g.ids[ONE]);
+    let one = g.ids[ONE];
     let mut parts = g.parts(ONE);
     let mut owner = g.element();
     let kept = g.records[ONE].load().unwrap();
     let recovery = Recovery { seed: [7; 32].into(), mark: [7; 16] };
-    let mut errors = vec![
-        making::join(&mut parts, now, "phone", Meet::ShowDigits).err(),
-        making::move_here(&mut parts, &mut owner, b"copy", &recovery, &[one]).err(),
-    ];
+    let mut errors = vec![making::move_here(&mut parts, &mut owner, b"copy", &recovery, &[one]).err()];
     let host = g.member(HOST);
-    errors.extend([
-        host.make_code(now, 300).err(),
-        host.take_code(now, 300, Came::Digits("12345678")).err(),
-        host.admit(&mut owner, one, "phone").err(),
-        host.rename(&mut owner, one, "laptop").err(),
-    ]);
+    errors.extend([host.rename(&mut owner, one, "laptop").err()]);
     for e in errors {
         let e = e.expect("CBB cannot do it");
         assert_eq!((e.code().as_str(), e.kind()), ("bus/not_built", Kind::Refused));
@@ -670,6 +662,22 @@ fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
     g.copy(ONE, "still in the group");
     g.settle();
     assert_eq!(g.shown(HOST).as_deref(), Some("still in the group"));
+}
+
+/// Any other device than the host lets nobody in, and says so.
+#[test]
+fn only_the_host_lets_a_device_in() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let (now, two, owner) = (g.now, g.ids[TWO], Box::new(g.element()));
+    let one = g.member(ONE);
+    let errors = [
+        one.make_code(now, 300, Vec::new()).err(),
+        one.take_code(now, 300, Came::Digits("12345678")).err(),
+        one.admit(now, owner, two, "phone").err(),
+    ];
+    for e in errors {
+        assert_eq!(e.expect("it is not the host").code(), "rights/not_root");
+    }
 }
 
 #[test]

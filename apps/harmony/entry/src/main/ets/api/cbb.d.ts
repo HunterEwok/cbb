@@ -3867,6 +3867,7 @@ export namespace cbb {
                     expiresS?: (number|null);
                     addrs?: (string[]|null);
                     joiner?: (string|null);
+                    digits?: (string|null);
                 }
 
                 class AddDevice implements IAddDevice {
@@ -3874,6 +3875,7 @@ export namespace cbb {
                     public expiresS: number;
                     public addrs: string[];
                     public joiner: string;
+                    public digits: string;
                     public static create(properties?: cbb.api.v1.ProcessOpen.IAddDevice): cbb.api.v1.ProcessOpen.AddDevice;
                     public static encode(message: cbb.api.v1.ProcessOpen.IAddDevice, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.AddDevice;
@@ -4050,6 +4052,7 @@ export namespace cbb {
                 leaveOut?: (cbb.api.v1.ProcessAnswer.ILeaveOut|null);
                 signature?: (Uint8Array|null);
                 found?: (cbb.api.v1.ProcessAnswer.IFound|null);
+                digits?: (boolean|null);
                 version?: (number|null);
             }
 
@@ -4064,8 +4067,9 @@ export namespace cbb {
                 public leaveOut?: (cbb.api.v1.ProcessAnswer.ILeaveOut|null);
                 public signature?: (Uint8Array|null);
                 public found?: (cbb.api.v1.ProcessAnswer.IFound|null);
+                public digits?: (boolean|null);
                 public version: number;
-                public answer?: ("confirm"|"saved"|"sheet"|"card"|"skip"|"leaveOut"|"signature"|"found");
+                public answer?: ("confirm"|"saved"|"sheet"|"card"|"skip"|"leaveOut"|"signature"|"found"|"digits");
                 public static create(properties?: cbb.api.v1.IProcessAnswer): cbb.api.v1.ProcessAnswer;
                 public static encode(message: cbb.api.v1.IProcessAnswer, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessAnswer;
@@ -4252,6 +4256,7 @@ export namespace cbb {
                     expiresMs?: (number|null);
                     modules?: (string[]|null);
                     announce?: (cbb.api.v1.ProcessState.ShowCode.IAnnounce|null);
+                    digitsError?: (cbb.api.v1.IError|null);
                 }
 
                 class ShowCode implements IShowCode {
@@ -4262,6 +4267,7 @@ export namespace cbb {
                     public expiresMs: number;
                     public modules: string[];
                     public announce?: (cbb.api.v1.ProcessState.ShowCode.IAnnounce|null);
+                    public digitsError?: (cbb.api.v1.IError|null);
                     public static create(properties?: cbb.api.v1.ProcessState.IShowCode): cbb.api.v1.ProcessState.ShowCode;
                     public static encode(message: cbb.api.v1.ProcessState.IShowCode, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.ShowCode;

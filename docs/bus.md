@@ -5,8 +5,8 @@ For engineers who work on the core. The core stands on the
 [Ciphered Private Bus](https://github.com/HunterEwok/ciphered-private-bus) (CPB): `cbb-core` (`core/`)
 is the second of three levels, and its module `bus` alone calls the bus. The module makes a group and
 exchanges texts, secrets, images and files in it. The service and the phones' apps run on it
-([app API](api.md), "The engine on the bus"). Two more pages: [the owner of a group](bus-owner.md) and
-[settings, commands and leaving](bus-group.md).
+([app API](api.md), "The engine on the bus"). Three more pages: [the owner of a group](bus-owner.md),
+[joining a group](bus-joining.md) and [settings, commands and leaving](bus-group.md).
 
 ## Three levels
 
@@ -237,7 +237,7 @@ computer in every network, a phone while its app runs
 - **What it announces.** The service `_cbb._tcp`, its port, its private addresses, as its name and its
   host's name 8 random bytes in hex, and in the TXT record `v=3` and the marks, `m`. The name is new at
   each start and after each change of network, port or address. Nothing of the device, its system or
-  its group is in it.
+  its group is in it. A device that [joins a group](bus-joining.md) has `j=1` in place of the marks.
 - **The marks** are three times 16 bytes, 64 characters of base64url: with the present local secret,
   with the one before and with the device's return key, or random bytes for one that is missing. The
   TXT record gets new ones every 10 minutes, under the same name.
@@ -330,7 +330,7 @@ no new one. The simulation allows this one case (`apart` in `core/tests/sim/mod.
   to 16 of them. A move of the host takes two. One that missed more waits (`Behind`): it exchanges
   nothing, the person sees the group as stopped, and the log names the cause. Its host tells it so
   again after each start, for up to 64 missed keys; after more the device hears nothing and waits for
-  its host (`Host`). To exchange again it joins as a new device. Only the host it knows can tell
+  its host (`Host`). To exchange again it [joins as a new device](bus-joining.md). Only the host it knows can tell
   it. If the group has another host by then, the device goes on waiting for the old one (`Host`).
 - **Another host.** A device that is the host no longer goes on as a member.
 
@@ -455,11 +455,12 @@ in them comes only when a device asks.
 
 ## Not built
 
-Changing a group and letting a device in: [the calls that CBB cannot do yet](bus-owner.md#not-built).
+Changing a group: [the calls that CBB cannot do yet](bus-owner.md#not-built).
 The rest that CBB has not written yet:
 
 - freezing a device;
-- a device's name at joining, and everything allowed on it by default (D-152);
+- everything allowed on a new device by default (D-152);
+- joining [on the screens of the apps](bus-joining.md#not-built);
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;
 - the proof that a device's key is in its hardware;
@@ -472,8 +473,7 @@ The rest that CBB has not written yet:
 - the sealed copy of the group, which has the return secret, for the place that the
   [server](mailbox.md#the-copy-of-the-group) keeps, and the keys that open it, which come from the
   recovery key. Until then the host alone has the copy ([The owner of a group](bus-owner.md#not-kept-elsewhere-yet)),
-  and CBB is not released;
-- the window in which a new device finds the group on the local network, and its first local secret.
+  and CBB is not released.
 
 ## Tests
 

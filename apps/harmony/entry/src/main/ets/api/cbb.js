@@ -19983,6 +19983,7 @@ this[keys[i]] = properties[keys[i]];
 AddDevice.prototype.expiresS = 0;
 AddDevice.prototype.addrs = $util.emptyArray;
 AddDevice.prototype.joiner = "";
+AddDevice.prototype.digits = "";
 
 AddDevice.create = function create(properties) {
 return new AddDevice(properties);
@@ -20002,6 +20003,8 @@ for (let i = 0; i < message.addrs.length; ++i)
 writer.uint32(18).string(message.addrs[i]);
 if (message.joiner != null && Object.hasOwnProperty.call(message, "joiner"))
 writer.uint32(34).string(message.joiner);
+if (message.digits != null && Object.hasOwnProperty.call(message, "digits"))
+writer.uint32(42).string(message.digits);
 return writer;
 };
 
@@ -20040,6 +20043,10 @@ break;
 }
 case 4: {
 message.joiner = reader.string();
+break;
+}
+case 5: {
+message.digits = reader.string();
 break;
 }
 default:
@@ -20951,12 +20958,13 @@ ProcessAnswer.prototype.skip = null;
 ProcessAnswer.prototype.leaveOut = null;
 ProcessAnswer.prototype.signature = null;
 ProcessAnswer.prototype.found = null;
+ProcessAnswer.prototype.digits = null;
 ProcessAnswer.prototype.version = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 
 let $oneOfFields;
 
 Object.defineProperty(ProcessAnswer.prototype, "answer", {
-get: $util.oneOfGetter($oneOfFields = ["confirm", "saved", "sheet", "card", "skip", "leaveOut", "signature", "found"]),
+get: $util.oneOfGetter($oneOfFields = ["confirm", "saved", "sheet", "card", "skip", "leaveOut", "signature", "found", "digits"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -20991,6 +20999,8 @@ if (message.signature != null && Object.hasOwnProperty.call(message, "signature"
 writer.uint32(74).bytes(message.signature);
 if (message.found != null && Object.hasOwnProperty.call(message, "found"))
 $root.cbb.api.v1.ProcessAnswer.Found.encode(message.found, writer.uint32(82).fork(), q + 1).ldelim();
+if (message.digits != null && Object.hasOwnProperty.call(message, "digits"))
+writer.uint32(88).bool(message.digits);
 return writer;
 };
 
@@ -21051,6 +21061,10 @@ break;
 }
 case 10: {
 message.found = $root.cbb.api.v1.ProcessAnswer.Found.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 11: {
+message.digits = reader.bool();
 break;
 }
 case 8: {
@@ -22008,6 +22022,7 @@ ShowCode.prototype.invite = "";
 ShowCode.prototype.expiresMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 ShowCode.prototype.modules = $util.emptyArray;
 ShowCode.prototype.announce = null;
+ShowCode.prototype.digitsError = null;
 
 ShowCode.create = function create(properties) {
 return new ShowCode(properties);
@@ -22033,6 +22048,8 @@ for (let i = 0; i < message.modules.length; ++i)
 writer.uint32(42).string(message.modules[i]);
 if (message.announce != null && Object.hasOwnProperty.call(message, "announce"))
 $root.cbb.api.v1.ProcessState.ShowCode.Announce.encode(message.announce, writer.uint32(50).fork(), q + 1).ldelim();
+if (message.digitsError != null && Object.hasOwnProperty.call(message, "digitsError"))
+$root.cbb.api.v1.Error.encode(message.digitsError, writer.uint32(58).fork(), q + 1).ldelim();
 return writer;
 };
 
@@ -22083,6 +22100,10 @@ break;
 }
 case 6: {
 message.announce = $root.cbb.api.v1.ProcessState.ShowCode.Announce.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 7: {
+message.digitsError = $root.cbb.api.v1.Error.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
 default:
