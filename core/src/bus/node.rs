@@ -716,10 +716,12 @@ impl<'m> Node<'m> {
             .find(sent);
         let Some(d) = device else { return };
         let beside = self.parts.transport.reached().iter().any(|p| p.device == d && !p.proven);
-        self.parts.transport.whose(from, d, kind == Some(MessageKind::Packet.value()));
-        if beside {
+        let new = self.parts.transport.whose(from, d, kind == Some(MessageKind::Packet.value()));
+        if new && beside {
             // What went out before may have gone to somebody else only, who
-            // repeats what the device once said.
+            // repeats what the device once said. Once for each connection:
+            // the other end does the same, and two that answer everything
+            // never end.
             self.repeat(d);
         }
     }

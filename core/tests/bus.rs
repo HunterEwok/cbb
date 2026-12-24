@@ -11,12 +11,13 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::away::Hub;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self as making, Came, Meet, Missing, Recovery};
-use cbb_core::bus::member::{About, Event, Met, Waiting};
+use cbb_core::bus::member::{About, Event, Member, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::message::{Carries, MAX_TEXT};
 use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cbb_core::bus::settings::Settings;
 use cbb_core::bus::switch::Off;
+use cbb_core::bus::transport::{Address as Place, Path, SendError, To, Transport};
 use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::names::hash;
 use cpb::device::names::{KeyLocation, Role, StopReason};
@@ -1042,6 +1043,60 @@ fn a_lost_message_of_the_bus_goes_again() {
             assert_eq!(g.shown(d).as_deref(), Some("after the loss"), "{lost} lost, device {d}");
         }
     }
+}
+
+/// A network none of whose paths is proven: nobody knows yet whether the end
+/// is the device or somebody who repeats what it once said. So it looks while
+/// two devices have a second connection that brings what the first one did.
+struct Unproven {
+    net: Box<dyn Transport>,
+    known: Vec<Place>,
+}
+
+impl Transport for Unproven {
+    fn send(&mut self, to: To, message: &[u8]) -> Result<(), SendError> {
+        self.net.send(to, message)
+    }
+
+    fn receive(&mut self) -> Option<(Place, Vec<u8>)> {
+        self.net.receive()
+    }
+
+    fn reached(&self) -> Vec<Path> {
+        self.net.reached().into_iter().map(|p| Path { proven: false, ..p }).collect()
+    }
+
+    fn asks(&self, _: &Place) -> bool {
+        true
+    }
+
+    fn whose(&mut self, from: &Place, _: DeviceId, _: bool) -> bool {
+        let new = !self.known.contains(from);
+        if new {
+            self.known.push(*from);
+        }
+        new
+    }
+}
+
+/// Each of two devices says again what it said when it learns whose an
+/// unproven path is. They do it once, not at every message of the other.
+#[test]
+fn devices_on_unproven_paths_come_to_rest() {
+    let mut g = Group::new();
+    for d in [HOST, ONE, TWO] {
+        let mut parts = g.parts(d);
+        parts.transport = Box::new(Unproven { net: parts.transport, known: Vec::new() });
+        let memory = Box::leak(Box::new(parts.memory(Room::group(4)).unwrap()));
+        g.members[d] = Some(Member::start(g.time(d), memory, parts, g.about.clone(), g.times).unwrap());
+    }
+    g.settle();
+    g.copy(ONE, "x");
+    g.settle();
+    assert_eq!([HOST, TWO].map(|d| g.shown(d).unwrap()), ["x", "x"]);
+    let sent = g.net.sent();
+    g.pass(600_000);
+    assert_eq!(g.net.sent(), sent, "{}", g.log(ONE));
 }
 
 /// Loss, separations, starts and copies in any order: nothing breaks, the

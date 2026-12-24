@@ -39,7 +39,7 @@ fn frame(m: &[u8]) -> Vec<u8> {
 }
 
 fn received(l: &mut Links) -> Vec<Vec<u8>> {
-    core::iter::from_fn(|| l.receive()).map(|(_, m)| m).collect()
+    core::iter::from_fn(|| l.receive(0)).map(|(_, m)| m).collect()
 }
 
 fn secret(n: u8) -> Secret {
@@ -171,8 +171,8 @@ fn what_a_stranger_may_do() {
     for _ in 0..=MAX_STRANGE_MESSAGES {
         l.came(1, c, &frame(b"x"));
     }
+    assert_eq!(received(&mut l).len(), MAX_STRANGE_MESSAGES);
     assert_eq!(acts(&mut l), [Act::Close(c, Why::Broken)]);
-    assert_eq!(received(&mut l), [] as [Vec<u8>; 0]);
 
     let c = taken(&mut l, 0, 1);
     for at in (1_000..STRANGER_MS).step_by(1_000) {
@@ -357,7 +357,7 @@ fn off_and_on() {
     let closed: Vec<Act> = acts(&mut l);
     assert_eq!(closed.len(), 2);
     assert!(closed.iter().all(|a| matches!(a, Act::Close(_, Why::Off))));
-    assert_eq!((l.tick(1), l.receive()), (None, None));
+    assert_eq!((l.tick(1), l.receive(1)), (None, None));
     assert_eq!(l.accepted(ip(9)), None);
     l.turn_on(500);
     l.tick(500);
@@ -420,7 +420,7 @@ fn an_unproven_connection_has_little_room() {
     assert!(!whose(&mut l, 100_001, c, B, true));
     for n in 0..200 {
         l.came(100_002 + n * 5_000, c, &frame(&vec![1; 10_000]));
-        l.receive().unwrap();
+        l.receive(0).unwrap();
         l.tick(100_002 + n * 5_000);
     }
     assert_eq!(live(&l), 1);
@@ -452,6 +452,34 @@ fn what_an_unproven_end_may_send() {
     assert_eq!(received(&mut l).len(), MAX_UNPROVEN_MESSAGES);
     l.came(1, c, &frame(b"m"));
     assert!(acts(&mut l).contains(&Act::Close(c, Why::Broken)));
+}
+
+/// A device that comes back and sends all it has at once, before the bus
+/// looked at the first of it: the rest waits until the bus is done with that.
+#[test]
+fn who_proves_itself_in_time_may_send_much_at_once() {
+    let mut l = device();
+    let c = taken(&mut l, 0, 1);
+    let many: Vec<Vec<u8>> = (0..200u32).map(|n| n.to_be_bytes().repeat(100)).collect();
+    let all: Vec<u8> = many.iter().flat_map(|m| frame(m)).collect();
+    let mut pieces = all.chunks(3_000);
+    let mut got: Vec<Vec<u8>> = Vec::new();
+    loop {
+        while !l.is_full(c) {
+            let Some(piece) = pieces.next() else { break };
+            l.came(1, c, piece);
+        }
+        let Some((from, m)) = l.receive(1) else { break };
+        got.push(m);
+        // The first message names the device, and one of the later ones
+        // proves it, each at the last moment.
+        l.whose(1, &from, B, got.len() >= MAX_UNPROVEN_MESSAGES);
+        if got.len() < MAX_STRANGE_MESSAGES {
+            l.links.get_mut(&c).unwrap().device = None;
+        }
+    }
+    assert_eq!(got, many);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))));
 }
 
 /// Places that prove nothing hold up neither the others nor the place where
@@ -518,7 +546,7 @@ impl End {
 
     /// What the bus would do.
     fn take(&mut self, now: u64) {
-        while let Some((from, m)) = self.links.receive() {
+        while let Some((from, m)) = self.links.receive(0) {
             let packet = !announces(&m);
             if packet && self.seen.contains(&m) {
                 continue;

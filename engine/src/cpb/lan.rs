@@ -760,9 +760,11 @@ impl Transport for Lan {
     }
 
     fn receive(&mut self) -> Option<(Address, Vec<u8>)> {
-        let got = self.state().links.receive()?;
+        let mut s = self.state();
+        let got = s.links.receive(self.now());
+        self.act(&mut s);
         self.0.room.notify_all();
-        Some(got)
+        got
     }
 
     fn reached(&self) -> Vec<Path> {
@@ -773,15 +775,17 @@ impl Transport for Lan {
         self.state().links.asks(from)
     }
 
-    fn whose(&mut self, from: &Address, device: DeviceId, proven: bool) {
+    fn whose(&mut self, from: &Address, device: DeviceId, proven: bool) -> bool {
         let mut s = self.state();
-        if s.links.whose(self.now(), from, device, proven) {
+        let new = s.links.whose(self.now(), from, device, proven);
+        if new {
             let conn = from.as_bytes().try_into().ok().map(Conn::from_be_bytes);
             let at = conn.and_then(|c| s.addrs.get(&c)).map(SocketAddr::to_string).unwrap_or_default();
             self.log(&cbb_core::said!("connected to {} at {}", format!("{device:?}"), at));
         }
         self.act(&mut s);
         self.0.due.notify_all();
+        new
     }
 
     fn turn_off(&mut self) {

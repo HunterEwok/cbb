@@ -232,7 +232,7 @@ pub fn connection(data: &[u8]) {
             l.came(0, c, &dial);
         }
         data.chunks(size).for_each(|piece| l.came(1, c, piece));
-        let got: Vec<Vec<u8>> = core::iter::from_fn(|| l.receive()).map(|(_, m)| m).collect();
+        let got: Vec<Vec<u8>> = core::iter::from_fn(|| l.receive(1)).map(|(_, m)| m).collect();
         let answers = core::iter::from_fn(|| l.act()).filter(|a| matches!(a, Act::Write(..))).count();
         (got, answers)
     };

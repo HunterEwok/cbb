@@ -69,8 +69,11 @@ pub trait Transport: Send {
 
     /// The bus took a message of `device` that came from `from`. `proven`
     /// says that nobody but the device can have sent it now; an announcement
-    /// anybody can send again who heard it.
-    fn whose(&mut self, _from: &Address, _device: DeviceId, _proven: bool) {}
+    /// anybody can send again who heard it. True when `from` was nobody's
+    /// before.
+    fn whose(&mut self, _from: &Address, _device: DeviceId, _proven: bool) -> bool {
+        false
+    }
 
     /// What this device recognizes the devices of its group by, before the
     /// bus says who they are; called again after each change of it.

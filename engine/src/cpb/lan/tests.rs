@@ -67,7 +67,9 @@ impl End {
         while let Some((from, m)) = self.lan.receive() {
             let device = m.get(3..35).and_then(|d| d.try_into().ok()).map(DeviceId);
             match device {
-                Some(d) if announces(&m) => self.lan.whose(&from, d, true),
+                Some(d) if announces(&m) => {
+                    self.lan.whose(&from, d, true);
+                }
                 _ => got.push(m),
             }
         }

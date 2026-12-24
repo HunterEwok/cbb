@@ -232,6 +232,7 @@ fn copies_go_over_the_home_network() {
     }
     for d in all {
         assert_eq!(d.copies.lock().unwrap().len(), 2, "each copy once: {:?}", d.copies);
+        assert_eq!(d.said("what it sent is no message"), 0, "{:#?}", d.lines);
     }
 }
 

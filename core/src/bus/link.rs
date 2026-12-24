@@ -221,6 +221,10 @@ struct Link {
     messages: usize,
     bytes: usize,
     unread: usize,
+    /// The messages the bus is not done with.
+    undone: usize,
+    /// The next message is too much unless one of those proves the device.
+    held: bool,
     unwritten: usize,
 }
 
@@ -241,6 +245,8 @@ impl Link {
             messages: 0,
             bytes: 0,
             unread: 0,
+            undone: 0,
+            held: false,
             unwritten: 0,
         }
     }
@@ -286,6 +292,8 @@ pub struct Links {
     /// The announcement of this session, for the ends this device dials.
     announced: Option<Vec<u8>>,
     inbox: VecDeque<(Conn, Vec<u8>)>,
+    /// Where the message came from that the bus has now.
+    given: Option<Conn>,
     acts: VecDeque<Act>,
     last: Conn,
     on: bool,
@@ -311,6 +319,7 @@ impl Default for Links {
             found: BTreeMap::new(),
             announced: None,
             inbox: VecDeque::new(),
+            given: None,
             acts: VecDeque::new(),
             last: 0,
             on: true,
@@ -625,12 +634,25 @@ impl Links {
         let Some(l) = self.links.get_mut(&conn).filter(|l| l.is_open()) else { return };
         l.heard = now;
         l.part.extend_from_slice(bytes);
+        if !l.held {
+            self.split(now, conn);
+        }
+    }
+
+    /// Takes the messages that are whole out of what came over `conn`.
+    fn split(&mut self, now: u64, conn: Conn) {
         while let Some(l) = self.links.get_mut(&conn)
             && let Some((head, _)) = l.part.split_first_chunk::<HEAD>()
         {
             let length = usize::try_from(u32::from_be_bytes(*head)).unwrap_or(usize::MAX);
             // Before the message is there, so that nobody has it kept.
             if length > 0 && l.is_too_much(length) {
+                // A device that sends much at once may have proven itself
+                // with what the bus has still to look at.
+                if l.undone > 0 {
+                    l.held = true;
+                    return;
+                }
                 return self.close(now, conn, Why::Broken);
             }
             let end = HEAD.saturating_add(length);
@@ -648,6 +670,7 @@ impl Links {
             l.messages = l.messages.saturating_add(1);
             l.bytes = l.bytes.saturating_add(length);
             l.unread = l.unread.saturating_add(length);
+            l.undone = l.undone.saturating_add(1);
             self.inbox.push_back((conn, message));
         }
     }
@@ -656,7 +679,8 @@ impl Links {
     /// not taken what came. Before the proof that is little, so that a device
     /// that sends much at once is proven before it sent too much.
     pub fn is_full(&self, conn: Conn) -> bool {
-        self.links.get(&conn).is_some_and(|l| l.unread >= if l.proven { MAX_UNREAD } else { MAX_STRANGE_MESSAGE })
+        let most = |l: &Link| if l.proven { MAX_UNREAD } else { MAX_STRANGE_MESSAGE };
+        self.links.get(&conn).is_some_and(|l| l.held || l.unread >= most(l))
     }
 
     /// The network took `length` bytes of [`Act::Write`].
@@ -719,9 +743,20 @@ impl Links {
         one.map_or(Ok(()), |c| self.write(now, c, message))
     }
 
-    /// The next message that came, and the address of its connection.
-    pub fn receive(&mut self) -> Option<(Address, Vec<u8>)> {
+    /// The next message that came, and the address of its connection. The
+    /// bus is done with the one before, and has said whose it was
+    /// ([`Links::whose`]).
+    pub fn receive(&mut self, now: u64) -> Option<(Address, Vec<u8>)> {
+        if let Some(conn) = self.given.take()
+            && let Some(l) = self.links.get_mut(&conn)
+        {
+            l.undone = l.undone.saturating_sub(1);
+            if l.undone == 0 && core::mem::take(&mut l.held) {
+                self.split(now, conn);
+            }
+        }
         let (conn, message) = self.inbox.pop_front()?;
+        self.given = Some(conn);
         if let Some(l) = self.links.get_mut(&conn) {
             l.unread = l.unread.saturating_sub(message.len());
         }
