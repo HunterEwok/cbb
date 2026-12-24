@@ -26,7 +26,7 @@ use cbb_core::bus::transport::{Door, Endpoint, Flying, Network, Nowhere, To, Tra
 use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, StopReason};
 
-use super::{Failure, MINUTE, RESTLESS, Random, SECOND, watch::Watch, watch::holds};
+use super::{DAY, Failure, MINUTE, RESTLESS, Random, SECOND, watch::Watch, watch::holds};
 
 const HOST: usize = 0;
 /// The devices of a run at most, its host among them; the last ones join when
@@ -753,7 +753,24 @@ impl<'m> House<'m> {
                 self.remove(id)?;
             }
         }
-        self.pass(MINUTE)
+        self.pass(MINUTE)?;
+        // The host and a device prove a removal to each other once in a session
+        // (format 7.6). When the connection breaks at that moment, the device
+        // hears it in the next one, within a day.
+        if self.unheard().is_some() {
+            self.tell("a day more".into());
+            self.pass(DAY + MINUTE)?;
+        }
+        match self.unheard() {
+            Some(d) => Err(format!("{} never hears that it is removed", self.devices[d].name)),
+            None => Ok(()),
+        }
+    }
+
+    /// A device that is out of the group and does not know it.
+    fn unheard(&self) -> Option<usize> {
+        let has = self.devices[HOST].member.as_ref()?.devices();
+        self.those(Is::In).into_iter().find(|d| !has.iter().any(|h| h.peer.id == self.devices[*d].id))
     }
 
     /// Everybody who came in is in the group, and the next ones join at once,

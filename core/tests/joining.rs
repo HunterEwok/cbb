@@ -84,6 +84,9 @@ struct Home {
     log: Lines,
     owner: OwnerKey,
     devices: Vec<Device>,
+    /// The windows for digits that new devices opened, each once, as the
+    /// network saw them; None while nobody looks.
+    windows: Option<Vec<Vec<u8>>>,
 }
 
 const HOST: usize = 0;
@@ -94,7 +97,7 @@ impl Home {
         let owner = OwnerKey::random().unwrap();
         let signs = Box::new(OwnerKey::of(owner.private(), owner.public_key()).unwrap());
         group::create(1, parts(&records, Box::new(Nowhere), &log, "host"), signs, "Mac").unwrap();
-        let mut home = Home { net: Network::default(), now: 1_000, log, owner, devices: Vec::new() };
+        let mut home = Home { net: Network::default(), now: 1_000, log, owner, devices: Vec::new(), windows: None };
         let host = home.start(&records, "host");
         home.devices.push(host);
         home.run();
@@ -144,17 +147,43 @@ impl Home {
     fn run(&mut self) -> Option<u64> {
         loop {
             let before = self.net.sent();
+            let came = self.look();
             let due = self.drive();
-            if self.net.sent() == before {
+            if !came && self.net.sent() == before {
                 return due;
             }
         }
     }
 
+    /// Counts the windows for digits from now on.
+    fn count_windows(&mut self) {
+        self.net.hold();
+        self.windows = Some(Vec::new());
+    }
+
+    /// Looks at every message on its way, and lets it go on. False when there
+    /// is none.
+    fn look(&mut self) -> bool {
+        let Some(windows) = &mut self.windows else { return false };
+        let held = self.net.take_held();
+        for m in &held {
+            let opens = m.bytes.starts_with(&[1, 0, MessageKind::ShortCodeAnnouncement.value()]);
+            if opens && !windows.contains(&m.bytes) {
+                windows.push(m.bytes.clone());
+            }
+            self.net.deliver(m);
+        }
+        !held.is_empty()
+    }
+
     /// A device that is in has the local secret: on the network it is one of
     /// the group from then on.
     fn drive(&mut self) -> Option<u64> {
-        let due = self.devices.iter_mut().filter_map(|d| d.drive(self.now)).min();
+        let mut due = None;
+        for d in 0..self.devices.len() {
+            due = due.into_iter().chain(self.devices[d].drive(self.now)).min();
+            self.look();
+        }
         for d in &self.devices[1..] {
             if let Some(Step::In(id)) = d.steps.last() {
                 self.net.admitted(*id);
@@ -348,6 +377,19 @@ fn the_code_outlives_the_digits() {
     home.is_in(new);
 }
 
+/// The host asks about a new device by a name that a list can show, whatever
+/// the device calls itself.
+#[test]
+fn the_host_cleans_the_name_of_a_new_device() {
+    for (says, asked) in [("Pho\u{202e}ne\u{200b}\n of\u{7} Ann\u{2066} ", "Phone of Ann"), ("\u{202e}\u{200b}", "?")] {
+        let mut home = Home::new();
+        let (new, shown) = home.new_device(says, None);
+        home.take(Came::Link(&shown.link));
+        let (id, name) = home.asks();
+        assert_eq!((id, name.as_str()), (home.devices[new].id(), asked), "{}", home.said());
+    }
+}
+
 /// Of two devices that join at once the host finds the one whose digits were
 /// typed.
 #[test]
@@ -516,10 +558,12 @@ type Happens = fn(&mut Home, usize);
 
 /// Whatever happens to a new device, only a person's press opens a window for
 /// its digits: the bus counts the tries of one window, and that count is worth
-/// nothing if a window opens by itself.
+/// nothing if a window opens by itself. The host that comes again would hear of
+/// another window, whatever digits its person typed.
 #[test]
 fn only_a_person_opens_the_window() {
-    let events: [(&str, Happens); 3] = [
+    let events: [(&str, Happens); 4] = [
+        ("the digits were wrong", |_, _| {}),
         ("the time of the digits passed", |home, _| home.wait(u64::from(CODE_S) * 1_000)),
         ("the connection broke", |home, new| {
             for parted in [true, false] {
@@ -535,8 +579,10 @@ fn only_a_person_opens_the_window() {
     ];
     for (what, happens) in events {
         let mut home = Home::new();
+        home.count_windows();
         let (new, shown) = home.new_device("Phone", None);
         home.take(Came::Digits(&wrong(&shown.digits)));
+        assert_eq!(home.devices[new].steps(), [Step::Wrong], "{what}");
         happens(&mut home, new);
         for _ in 0..3 {
             home.devices[HOST].steps();
@@ -544,6 +590,17 @@ fn only_a_person_opens_the_window() {
             home.wait(60_000);
             let steps = home.devices[HOST].steps();
             assert!(!steps.iter().any(|s| matches!(s, Step::Asks { .. })), "{what}: {steps:?}\n{}", home.said());
+        }
+        assert_eq!(home.windows.as_ref().unwrap().len(), 1, "{what}: a window opened by itself\n{}", home.said());
+
+        // The press opens one more, and the host hears of it. A device that
+        // started again joins no longer.
+        let now = home.now;
+        if home.devices[new].member.show_digits(now).is_ok() {
+            home.take(Came::Digits(&shown.digits));
+            assert_eq!(home.windows.as_ref().unwrap().len(), 2, "{what}\n{}", home.said());
+        } else {
+            assert_eq!(what, "the device started again");
         }
     }
 }
