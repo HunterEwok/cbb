@@ -1007,54 +1007,46 @@ final class LiveGroup: GroupController {
         made(p)
     }
 
-    /// Opens this phone's home window on a group of 0.6 (docs/protocol.md,
-    /// section 6): the engine announces the window, and shown gets the QR
-    /// code and the six digits. A device
-    /// that dials proves the digits; nobody is asked. Returns the name of
-    /// the device that joined; the window closes when it does, when its
-    /// time is up, after three wrong codes, or when the task is cancelled.
-    ///
-    /// With joiner, the code of a joining device this phone scanned
-    /// (cbb://joiner?…, D-154), the window takes that device's key alone and
-    /// shows nothing: shown gets empty texts once it is announced.
-    func openWindow(joiner: String = "", shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
-        guard inGroup, isAdmin else { throw Failure.noGroup }
-        // The device that joins gets its record signed with the group's
-        // key, while the window is open.
-        return try await asking(String(localized: "Add a computer to your group", bundle: .app)) {
-            let hosts = LocalAddresses.current()
-            guard !hosts.isEmpty else { throw Failure.noNetwork }
-            var open = Cbb_Api_V1_ProcessOpen()
-            open.addDevice.addrs = hosts
-            open.addDevice.joiner = joiner
-            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-            let p = opened.process
-            defer { closeProcess(p) }
-            var isShown = false
-            var st = opened.state
-            while true {
-                try Task.checkCancellation()
-                switch st.state {
-                case let .showCode(c)?:
-                    if !isShown {
-                        isShown = true
-                        pairLog.notice("the window is open")
-                        shown(c.qr, c.digits)
-                    }
-                case let .done(d)?:
-                    await refresh()
-                    return d.device.name
-                case let .failed(f)?:
-                    guard f.retry else { throw Engine.Failure(f.error) }
-                    pairLog.error("a device did not join through the window: \(f.error.code, privacy: .public)")
-                case .closed?:
-                    throw Failure.timedOut
-                default:
-                    break
-                }
-                st = try await next(p, st.version)
+    /// What a joining under way holds: the owner's key, open for the engine
+    /// once the person said yes, and whether the phone offered its admin key.
+    private var joiningToken: UUID?
+    private var joiningOffers = false
+
+    /// One call of the process of a device that joins, on this phone or
+    /// through it (JoiningRun). The yes to a device opens the group's key by
+    /// Face ID, which signs what the device gets.
+    func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
+        switch op {
+        case var .processOpen(o):
+            if case .join? = o.kind {
+                guard !inGroup else { throw Engine.Failure(code: "group/already", kind: .refused, message: "this phone is in a group") }
+                o.join.name = Self.validName(UIDevice.current.name)
+                if !joiningOffers { joiningOffers = await offersAdminKey() }
+            } else {
+                guard inGroup, isRoot else { throw Failure.notRoot }
             }
+            return try await call(.processOpen(o))
+        case let .processAnswer(a) where a.answer == .confirm(true):
+            if joiningToken == nil {
+                joiningToken = try await unlockGroupKey(reason: String(localized: "Add a device to your group", bundle: .app))
+            }
+            return try await call(op)
+        default:
+            return try await call(op)
         }
+    }
+
+    /// The joining ended; with `joins` this phone is in the group now.
+    func joiningEnded(joins: Bool) async throws {
+        if let t = joiningToken { host.lock(t) }
+        joiningToken = nil
+        if joins {
+            try modeBox.newDevice()
+            joined()
+        } else if joiningOffers {
+            _ = try? await call(.hostGroupKey(.init()))
+        }
+        joiningOffers = false
     }
 
     /// The process p's next state after version, or the same after a second.
@@ -1071,75 +1063,26 @@ final class LiveGroup: GroupController {
         Task.detached { _ = try? e.call(.processClose(c)) }
     }
 
-    /// Joins a group of 0.6 by a home window's QR code, or by the six
-    /// digits the person typed (qr empty: the one window the engine finds):
-    /// this phone dials, proves the digits, and the group runs once it is in.
-    func joinByWindow(_ qr: String, digits: String = "") async throws {
-        guard !inGroup else { return }
-        var open = Cbb_Api_V1_ProcessOpen()
-        open.join.name = Self.validName(UIDevice.current.name)
-        if qr.isEmpty { open.join.digits = digits.filter { $0.isASCII && $0.isNumber } } else { open.join.qr = qr }
-        try await offeringAdminKey {
-            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-            try await follow(opened.process, opened.state, invite: false) { _ in }
-        }
-    }
-
-    /// Joins a group of 0.6 by this phone's own code (D-154): shown gets
-    /// the code's text while the screen shows it, for a device of the group
-    /// with a camera to scan; that device opens a window for this phone
-    /// alone, which the engine finds and dials. The screen runs it, so
-    /// leaving it cancels it.
-    func joinByOwnCode(shown: @escaping @MainActor (String) -> Void) async throws {
-        guard !inGroup else { return }
-        var open = Cbb_Api_V1_ProcessOpen()
-        open.join.ownCode = Cbb_Api_V1_ProcessOpen.Join.OwnCode()
-        open.join.name = Self.validName(UIDevice.current.name)
-        try await offeringAdminKey {
-            let opened = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
-            let p = opened.process
-            defer { closeProcess(p) }
-            var st = opened.state
-            var isShown = false
-            while true {
-                try Task.checkCancellation()
-                switch st.state {
-                case let .showCode(c)?:
-                    if !isShown, !c.qr.isEmpty {
-                        isShown = true
-                        shown(c.qr)
-                    }
-                case .done?:
-                    try modeBox.newDevice()
-                    joined()
-                    return
-                case let .failed(f)?:
-                    if !f.retry { throw Engine.Failure(f.error) }
-                case .closed?:
-                    throw Failure.timedOut
-                default:
-                    break
-                }
-                st = try await next(p, st.version)
-            }
-        }
-    }
-
-    /// Runs a join with this phone's admin key handed to the engine and
-    /// unlocked by Face ID, so that the phone offers it to the group as it
-    /// joins and the root can make it an admin (D-141). A person who
-    /// declines joins all the same, offering none.
-    private func offeringAdminKey(_ join: () async throws -> Void) async throws {
-        var offered = false
+    /// Hands this phone's admin key, unlocked by Face ID, to the engine, so
+    /// that the phone offers it to the group as it joins and the root can make
+    /// it an admin (D-141). False for a person who declines: the phone joins
+    /// all the same.
+    private func offersAdminKey() async -> Bool {
         do {
             let s = try await signer(label: Self.adminLabel, reason: String(localized: "Allow this phone to be made an admin", bundle: .app))
             var k = Cbb_Api_V1_HostGroupKey()
             k.key = Self.point(s.publicKeyDER)
             try await call(.hostGroupKey(k))
-            offered = true
+            return true
         } catch {
             keysLog.notice("joining without an admin key: \(String(reflecting: error), privacy: .public)")
+            return false
         }
+    }
+
+    /// Runs a join that offers the admin key while it lasts.
+    private func offeringAdminKey(_ join: () async throws -> Void) async throws {
+        let offered = await offersAdminKey()
         do {
             try await join()
         } catch {
@@ -1148,7 +1091,7 @@ final class LiveGroup: GroupController {
         }
     }
 
-    /// Joins a group of 0.6 from afar by a remote invitation's text
+    /// Joins a group from afar by a remote invitation's text
     /// (docs/protocol.md, section 12): this phone dials the group's hub
     /// and shows its fingerprint (shown) for the inviting admin to compare; once admitted, the group runs. A hub that
     /// never answered is hubUnreachable.

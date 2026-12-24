@@ -75,39 +75,6 @@ final class KitValuesTests: XCTestCase {
         XCTAssertEqual(row.id, "ab01")
     }
 
-    func testTheHomeNetworksAddresses() {
-        XCTAssertEqual(LocalAddresses.ordered(["[fd00::1]:1", "10.0.0.1:1", "[fd00::2]:2"]), ["10.0.0.1:1", "[fd00::1]:1", "[fd00::2]:2"])
-        XCTAssertTrue(LocalAddresses.isHome("192.168.1.2:8764"))
-        XCTAssertTrue(LocalAddresses.isHome("172.16.0.1:1"))
-        XCTAssertFalse(LocalAddresses.isHome("172.32.0.1:1"))
-        XCTAssertFalse(LocalAddresses.isHome("8.8.8.8:53"))
-        XCTAssertFalse(LocalAddresses.isHome("010.0.0.1:1"), "a leading zero")
-        XCTAssertFalse(LocalAddresses.isHome("10.0.0.1"), "no port")
-        XCTAssertTrue(LocalAddresses.isHome("[fd12:3456::1]:8764"))
-        XCTAssertTrue(LocalAddresses.isHome("[fc00:0:0:0:0:0:0:1]:1"))
-        XCTAssertFalse(LocalAddresses.isHome("[fe80::1]:1"), "link-local")
-        XCTAssertFalse(LocalAddresses.isHome("[::ffff:10.0.0.1]:1"), "IPv4 written as IPv6")
-        XCTAssertFalse(LocalAddresses.isHome("[fd00::1:1"), "no closing bracket")
-        XCTAssertEqual(LocalAddresses.bytes(ipv6: "::"), [UInt8](repeating: 0, count: 16))
-        XCTAssertEqual(LocalAddresses.bytes(ipv6: "::1")?.last, 1)
-        XCTAssertEqual(LocalAddresses.bytes(ipv6: "1:2:3:4:5:6:7:8")?.count, 16)
-        XCTAssertEqual(LocalAddresses.bytes(ipv6: "::ffff:1.2.3.4")?.suffix(4), [1, 2, 3, 4])
-        XCTAssertEqual(LocalAddresses.bytes(ipv6: "1:2:3:4:5:6:1.2.3.4")?.count, 16)
-        for bad in ["", "1::2::3", "1:2:3", "12345::", "g::", "1:2:3:4:5:6:7:8:9", "::1.2.3", "1:2:3:4:5:6:7::8:9", String(repeating: "a", count: 46)] {
-            XCTAssertNil(LocalAddresses.bytes(ipv6: bad), bad)
-        }
-        XCTAssertNil(LocalAddresses.octets("1.2.3"))
-        XCTAssertNil(LocalAddresses.octets("1.2.3.256"))
-        XCTAssertNil(LocalAddresses.split(":1"))
-        XCTAssertEqual(LocalAddresses.split("[fd00::1]:2")?.0, "fd00::1")
-        XCTAssertFalse(LocalAddresses.hasPort("a:0"))
-        XCTAssertFalse(LocalAddresses.hasPort("a:b:1"))
-        // This computer's own: home addresses only, at most four.
-        let mine = LocalAddresses.current()
-        XCTAssertLessThanOrEqual(mine.count, LocalAddresses.maxAddrs)
-        XCTAssertTrue(mine.allSatisfy { LocalAddresses.isHome(ipv4: $0) || LocalAddresses.isHome(ipv6: $0) })
-    }
-
     func testKeysThatSign() throws {
         struct WholeOnly: CertificateSigner {
             let k = SoftwareSigner()

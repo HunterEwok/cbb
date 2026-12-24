@@ -222,11 +222,17 @@ final class EngineTests: XCTestCase {
         let e = try Engine.open(c, host: Quiet())
         defer { e.close() }
         var open = Cbb_Api_V1_ProcessOpen()
-        open.join.digits = "123456"
+        open.changeRoot = Cbb_Api_V1_ProcessOpen.ChangeRoot()
         XCTAssertThrowsError(try e.call(.processOpen(open))) { err in
             let f = err as? Engine.Failure
             XCTAssertEqual(f?.code, "bus/not_built")
             XCTAssertFalse(f?.error.details.isEmpty ?? true, "the details name what it waits for")
+        }
+        // The digits are the new device's own: it shows them, and the main
+        // device enters them.
+        open.join.digits = "55667788"
+        XCTAssertThrowsError(try e.call(.processOpen(open))) { err in
+            XCTAssertEqual((err as? Engine.Failure)?.code, "join/host_digits")
         }
         XCTAssertFalse(try hello(e).inGroup)
     }

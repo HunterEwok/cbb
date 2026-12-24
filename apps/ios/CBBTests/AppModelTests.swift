@@ -9,37 +9,39 @@ import XCTest
 
 @MainActor
 final class AppModelTests: XCTestCase {
-    /// A home window's QR code (docs/protocol.md, section 6).
-    let qr = "cbb://pair?addr=192.168.1.20:8764&fp=" + String(repeating: "ab", count: 32) + "&i=" + String(repeating: "11", count: 16)
-        + "&c=123456"
+    /// The code of a group's main device.
+    let qr = "cbb://pair?" + String(repeating: "aB3_", count: 30)
 
-    /// Only a window's code or six digits are dialed; anything else says
-    /// why, with nothing joined.
-    func testJoinByWindowRefusesOtherCodes() async {
-        let g = FakeGroup()
-        let m = AppModel(group: g)
-        for text in ["", "https://example.com", "cbb://join?code=246802&addr=192.168.1.20:8767&fp=x", "cbb://invite#x", "12345", "1234567",
-                     "12a456", "١٢٣٤٥٦"] {
-            let ok = await m.joinByWindow(text)
-            XCTAssertFalse(ok, text)
-            XCTAssertNotNil(m.message, text)
-        }
-        XCTAssertTrue(g.windows.isEmpty)
-        XCTAssertFalse(g.hasGroup)
-        // Pasted from a terminal, spaces and newline included.
-        let ok = await m.joinByWindow(" " + qr + "\n")
+    /// Joins by qr; the fake group lets the phone in.
+    private func joined(_ m: AppModel) async {
+        let ok = await m.join(Joining.join(qr))
         XCTAssertTrue(ok)
-        XCTAssertEqual(g.windows, [qr])
     }
 
-    /// A joining device's code (D-154) names the device for "Add …?";
-    /// anything else is no such code.
-    func testJoinerName() {
-        let s = String(repeating: "ab", count: 32), fp = String(repeating: "cd", count: 32)
-        XCTAssertEqual(AppModel.joinerName("cbb://joiner?s=\(s)&fp=\(fp)&n=Mac%20mini"), "Mac mini")
-        XCTAssertEqual(AppModel.joinerName(" CBB://JOINER?s=\(s)&fp=\(fp)\n"), "")
-        for text in ["", qr, "cbb://joiner?n=x", "cbb://joiner?s=\(s)&n=x", "https://cbb.tools/joiner?s=\(s)&fp=\(fp)"] {
-            XCTAssertNil(AppModel.joinerName(text), text)
+    /// What keeps the phone out is told once the joining ends, and the
+    /// person may try again until they leave the screen.
+    func testAJoinThatFails() async {
+        let g = FakeGroup()
+        g.joinFails = "join/refused"
+        let m = AppModel(group: g)
+        let screen = Task { await m.join(Joining.join(self.qr)) }
+        for _ in 0 ..< 500 where m.joining.step != .over { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(m.joiningWhy, AppModel.describe(Engine.Failure(code: "join/refused", kind: .failed, message: "no"), log: false))
+        XCTAssertFalse(g.hasGroup)
+        g.joinFails = nil
+        m.joiningRun?.go(Joining.join())
+        let ok = await screen.value
+        XCTAssertTrue(ok)
+        XCTAssertEqual(g.codes, [qr, ""])
+        XCTAssertEqual(m.phase, .home)
+    }
+
+    /// Every error of a device that joins has the app's own words.
+    func testJoiningErrors() {
+        let text = { AppModel.describe(Engine.Failure(code: $0, kind: .failed, message: "no"), details: false, log: false) }
+        for code in ["not_code", "newer", "digits", "own_code", "group_code", "digits_wrong", "digits_late", "digits_tried", "wrong_digits",
+                     "refused", "lost", "late", "tried", "not_saved", "unfinished", "no_network"] {
+            XCTAssertNotEqual(text("join/" + code), text("join/other"), code)
         }
     }
 
@@ -57,29 +59,25 @@ final class AppModelTests: XCTestCase {
         }
     }
 
-    /// Links the system opens: a window's link goes to the join screen on a
-    /// phone in no group, a joining device's code to Add a device.
+    /// Links the system opens: the code of a main device goes to the join
+    /// screen on a phone in no group, that of a device that joins to Add a
+    /// device.
     func testLinksOpen() {
         let g = FakeGroup()
         let m = AppModel(group: g)
         m.open(URL(string: qr)!)
-        XCTAssertEqual(m.linkedWindow, qr)
-        let code = "cbb://joiner?s=" + String(repeating: "ab", count: 32) + "&fp=" + String(repeating: "cd", count: 32) + "&n=Pi"
+        XCTAssertEqual(m.linkedMain, qr)
+        let code = "cbb://joiner?aB3_"
         m.open(URL(string: code)!)
         XCTAssertEqual(m.linkedJoiner, code)
         m.open(URL(string: "cbb://other?x")!)
         XCTAssertEqual(m.linkedJoiner, code)
-    }
-
-    /// Six digits typed from a window's screen, spaces aside, go to the
-    /// window found on the local network.
-    func testJoinByWindowTakesSixDigits() async {
-        let g = FakeGroup()
-        let m = AppModel(group: g)
-        let ok = await m.joinByWindow(" 123 456 ")
-        XCTAssertTrue(ok)
-        XCTAssertEqual(g.windows, [""])
-        XCTAssertEqual(g.digits, ["123456"])
+        XCTAssertNil(m.message)
+        // A device that is not the group's main one adds none.
+        (m.linkedJoiner, g.hasGroup) = (nil, true)
+        m.open(URL(string: code)!)
+        XCTAssertNil(m.linkedJoiner)
+        XCTAssertNotNil(m.message)
     }
 
     func testSyncFromShortcut() async {
@@ -228,11 +226,6 @@ final class AppModelTests: XCTestCase {
         XCTAssertLessThan(ContinuousClock.now - started, .seconds(4))
     }
 
-    func testIPv4AddressesFirst() {
-        XCTAssertEqual(LocalAddresses.ordered(["[fd00::5]:8767", "192.168.1.20:8767", "[fe80::1]:8767", "10.0.0.2:8767"]),
-                       ["192.168.1.20:8767", "10.0.0.2:8767", "[fd00::5]:8767", "[fe80::1]:8767"])
-    }
-
     /// A group that admits and syncs as told.
     @MainActor
     final class FakeGroup: GroupController {
@@ -253,13 +246,25 @@ final class AppModelTests: XCTestCase {
         var prepared = 0
         func prepare() throws { prepared += 1 }
         var computers: [AppModel.Computer] = []
-        /// The windows' codes dialed and the digits typed: joining one puts
-        /// the phone in its group, as a member.
-        var windows: [String] = []
-        var digits: [String] = []
-        func joinByWindow(_ qr: String, digits typed: String) async throws {
-            windows.append(qr)
-            if !typed.isEmpty { digits.append(typed) }
+        /// The codes the phone joined by, empty for its own, and the error
+        /// that keeps it out; without one it is in the group at once, as a
+        /// member.
+        var codes: [String] = []
+        var joinFails: String?
+        func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? {
+            guard case let .processOpen(o) = op else { return .done(.init()) }
+            codes.append(o.join.qr)
+            var r = Cbb_Api_V1_ProcessOpenResult()
+            (r.process, r.state.version) = ("p", 1)
+            if let joinFails {
+                r.state.failed.error = Engine.Failure(code: joinFails, kind: .failed, message: "no").error
+            } else {
+                r.state.done.device.name = "pi"
+            }
+            return .processOpen(r)
+        }
+        func joiningEnded(joins: Bool) async throws {
+            guard joins else { return }
             hasGroup = true
             isAdmin = false
             computers = [.init(id: "a", name: "pi", online: true)]
@@ -340,8 +345,7 @@ final class AppModelTests: XCTestCase {
     func testRefreshWithoutChangeChangesNothing() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertTrue(ok)
+        await joined(m)
         await m.refresh()
         var changes = 0
         let watch = m.objectWillChange.sink { changes += 1 }
@@ -440,8 +444,7 @@ final class AppModelTests: XCTestCase {
     func testLeave() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertTrue(ok)
+        await joined(m)
         g.isRoot = true
         var left = await m.leave()
         XCTAssertFalse(left)
@@ -466,8 +469,7 @@ final class AppModelTests: XCTestCase {
         for why in ["removed", "group_closed"] {
             let g = FakeGroup()
             let m = AppModel(group: g)
-            let ok = await m.joinByWindow(qr)
-            XCTAssertTrue(ok)
+            await joined(m)
             XCTAssertNil(m.over)
             (g.hasGroup, g.computers, g.over) = (false, [], why)
             await m.refresh()
@@ -477,8 +479,7 @@ final class AppModelTests: XCTestCase {
             XCTAssertEqual(next.phase, .start)
             XCTAssertEqual(next.over, why)
             g.over = nil
-            let again = await m.joinByWindow(qr)
-            XCTAssertTrue(again)
+            await joined(m)
             XCTAssertNil(m.over)
             XCTAssertEqual(m.phase, .home)
         }
@@ -490,8 +491,7 @@ final class AppModelTests: XCTestCase {
     func testRootClosesTheGroupThenLeaves() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertTrue(ok)
+        await joined(m)
         g.isRoot = true
         g.computers = [.init(id: "a", name: "pi", online: true), .init(id: "b", name: "tv", online: false)]
         await m.refresh()
@@ -632,15 +632,11 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(m.arranged.map(\.id), ["d:me", "c:c1", "d:b"])
     }
 
-    func testJoinByWindowGoesHome() async {
+    func testJoinGoesHome() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
         XCTAssertEqual(m.phase, .start)
-        let bad = await m.joinByWindow("not a code")
-        XCTAssertFalse(bad)
-        XCTAssertNotNil(m.message)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertTrue(ok)
+        await joined(m)
         XCTAssertEqual(m.phase, .home)
         XCTAssertEqual(m.computers.map(\.name), ["pi"])
         XCTAssertNil(m.message)
@@ -657,35 +653,23 @@ final class AppModelTests: XCTestCase {
         let m = AppModel(group: g)
         m.startJoining()
         XCTAssertEqual(m.phase, .joining)
-        _ = await m.joinByWindow(qr)
-        XCTAssertEqual(g.windows, [qr])
+        await joined(m)
+        XCTAssertEqual(g.codes, [qr])
         XCTAssertEqual(m.phase, .home)
         XCTAssertFalse(m.isAdmin)
 
         let pending = AppModel()
         pending.startJoining()
-        _ = await pending.joinByWindow(qr)
+        let screen = Task { await pending.join(Joining.join(self.qr)) }
+        for _ in 0 ..< 500 where pending.joiningWhy == nil { try? await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(pending.phase, .joining, "the screen stays, with the error")
-        XCTAssertNotNil(pending.message)
+        XCTAssertEqual(pending.joiningWhy, AppModel.describe(PendingGroup.Failure.notReady, log: false))
+        screen.cancel()
+        let ok = await screen.value
+        XCTAssertFalse(ok)
         pending.cancelJoin()
         XCTAssertEqual(pending.phase, .start)
         XCTAssertNil(pending.message)
-    }
-
-    func testPendingGroup() async {
-        let m = AppModel()
-        XCTAssertEqual(m.phase, .start)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertFalse(ok)
-        XCTAssertEqual(m.message, AppModel.describe(PendingGroup.Failure.notReady))
-    }
-
-    func testSplit() {
-        XCTAssertEqual(LocalAddresses.split("192.168.1.20:8767")?.0, "192.168.1.20")
-        XCTAssertEqual(LocalAddresses.split("192.168.1.20:8767")?.1, 8767)
-        XCTAssertEqual(LocalAddresses.split("[fd00::5]:8767")?.0, "fd00::5")
-        XCTAssertNil(LocalAddresses.split("host"))
-        XCTAssertNil(LocalAddresses.split(":80"))
     }
 
     func testDescribe() {

@@ -5,8 +5,8 @@ import UIKit
 
 /// No group yet: settings and the language at the top, the name, and the
 /// ways in: Create a group (this phone becomes its root and shows the
-/// recovery sheet; Home then offers Add a device), Join a group (the camera, or this phone's QR code and six digits),
-/// Join with an invitation (from afar: its QR code, file or text, accepted
+/// recovery sheet; Home then offers Add a device), Join a group (the
+/// camera, or this phone's QR code and eight digits), Join with an invitation (from afar: its QR code, file or text, accepted
 /// or declined first), and Restore a group with the recovery key, small
 /// (docs/apps.md, Start).
 struct StartView: View {
@@ -43,10 +43,10 @@ struct StartView: View {
         }
         .task { model.prepare() }
         .sheet(isPresented: $adding) { AddDeviceView() }
-        // A link opened in the app (AppModel.open): a joining device's code
-        // opens Add a device, a window's link the join screen.
+        // A link opened in the app (AppModel.open): the code of a device that
+        // joins opens Add a device, that of a main device the join screen.
         .onChange(of: model.linkedJoiner, initial: true) { _, j in if j != nil { adding = true } }
-        .onChange(of: model.linkedWindow, initial: true) { _, w in if w != nil { join(.code) } }
+        .onChange(of: model.linkedMain, initial: true) { _, c in if c != nil { join(.code) } }
         .sheet(isPresented: $invited) { InvitationView() }
         .sheet(isPresented: $restoring) { RestoreGroupView() }
         // The group being made: its recovery sheet, once; Home comes after.

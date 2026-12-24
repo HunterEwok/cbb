@@ -188,17 +188,10 @@ protocol GroupController: AnyObject {
     func readInvite(_ text: String) throws
     /// Drops a change of root the person did not confirm.
     func cancelChangeRoot()
-    /// Opens the group's home window: shown gets its QR code and
-    /// six digits; returns the name of the device that joined. With
-    /// joiner, a joining device's scanned code (D-154), the window takes
-    /// that device alone and shows nothing.
-    func openWindow(joiner: String, shown: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String
-    /// Joins a group by a window's QR code, or by the six digits
-    /// typed from its screen (qr empty).
-    func joinByWindow(_ qr: String, digits: String) async throws
-    /// Joins a group by this phone's own code (D-154): shown gets its text
-    /// for a device of the group to scan.
-    func joinByOwnCode(shown: @escaping @MainActor (String) -> Void) async throws
+    /// One call of the process of a device that joins (JoiningRun), and its
+    /// end: with `joins` this phone is in the group now.
+    func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result?
+    func joiningEnded(joins: Bool) async throws
     /// Restores the group with its recovery key on this phone in no group:
     /// it becomes the group's main device and every device stays.
     func restoreGroup(_ recovery: RecoveryInput) async throws
@@ -220,11 +213,8 @@ extension GroupController {
     func sealOnCard(pin: String, plugged: @escaping @MainActor () -> Void) async throws { throw PendingGroup.Failure.notReady }
     func readInvite(_ text: String) throws { throw PendingGroup.Failure.notReady }
     func cancelChangeRoot() {}
-    func openWindow(joiner _: String, shown _: @escaping @MainActor (_ qr: String, _ digits: String) -> Void) async throws -> String {
-        throw PendingGroup.Failure.notReady
-    }
-    func joinByWindow(_ qr: String, digits: String) async throws { throw PendingGroup.Failure.notReady }
-    func joinByOwnCode(shown _: @escaping @MainActor (String) -> Void) async throws { throw PendingGroup.Failure.notReady }
+    func joining(_ op: ApiRequest.OneOf_Op) async throws -> ApiResponse.OneOf_Result? { throw PendingGroup.Failure.notReady }
+    func joiningEnded(joins: Bool) async throws {}
     func restoreGroup(_ recovery: RecoveryInput) async throws { throw PendingGroup.Failure.notReady }
     var notices: [Notice] { [] }
     func dismissNotice(_ id: String) async throws {}
@@ -823,8 +813,7 @@ final class AppModel: ObservableObject {
         inviteFingerprint = nil
     }
 
-    /// Leaves the join screen without joining.
-    // MARK: Pairing on 0.6: the window and the joiner
+    // MARK: A device that joins
 
     /// The recovery sheet of the group of 0.6 this phone just made, shown
     /// once until the person says it is kept.
@@ -832,109 +821,77 @@ final class AppModel: ObservableObject {
     /// The group was just made here: "+" is highlighted until its first
     /// press or until the app closes, and never again (CR6).
     @Published var highlightAdd = false
-    /// The open window's QR code and its six digits, while "Add a device"
-    /// shows them.
-    @Published private(set) var windowQr: String?
-    @Published private(set) var windowDigits: String?
+    /// How far a device that joins is, on this phone or through it, and the
+    /// line that says what went wrong; joiningRun follows it.
+    @Published private(set) var joining = Joining()
+    @Published private(set) var joiningWhy: String?
+    private(set) var joiningRun: JoiningRun?
 
-    private func endPairing() {
-        windowQr = nil
-        windowDigits = nil
-    }
-
-    /// "Add a device" on 0.6: makes the group first on a phone without one
-    /// (its recovery sheet shows over the window), then opens the window
-    /// until a device joins. The screen runs it as its task, so leaving it
-    /// closes the window. Returns whether a device joined.
+    /// Adds a device to the group of this phone, or joins one, as `kind`
+    /// says; `seen` gets each step. The screen runs it as its task, so leaving
+    /// it leaves the joining. True once the device is in the group.
     ///
-    /// A group made here takes the phone Home only once the window ends:
-    /// Start shows this window, and leaving Start while it is open would
-    /// close it the moment it opened.
-    func addByWindow(joiner: String = "") async -> Bool {
+    /// Adding one on a phone without a group makes the group first; its
+    /// recovery sheet shows over the screen. Such a phone goes Home only once
+    /// the joining ends: Start shows the screen.
+    func join(_ kind: Cbb_Api_V1_ProcessOpen.OneOf_Kind, seen: (@MainActor (Joining) -> Void)? = nil) async -> Bool {
+        // The screen before this one still closes its process.
+        while joiningRun != nil {
+            if Task.isCancelled { return false }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
         message = nil
+        let adds = if case .addDevice = kind { true } else { false }
+        let run = JoiningRun(ask: { [group] in try await group.joining($0) }, changed: { [weak self] j in
+            self?.show(j)
+            seen?(j)
+        })
+        joiningRun = run
+        show(Joining())
         var made = false
         defer {
-            endPairing()
-            if made && phase == .start { phase = .home }
+            joiningRun = nil
+            if made, phase == .start { phase = .home }
         }
         do {
-            if !group.hasGroup {
+            if adds, !group.hasGroup {
                 try await makeGroup()
                 made = true
             }
-            let name = try await group.openWindow(joiner: joiner) { [weak self] qr, digits in
-                self?.windowQr = qr
-                self?.windowDigits = digits
+            let ok = await run.run(kind)
+            try await group.joiningEnded(joins: ok && !adds)
+            guard ok, case let .done(name) = joining.step else {
+                if !adds { await refresh() }
+                return false
             }
-            log.info("\(name, privacy: .public) joined through this phone's window")
             await refresh()
-            message = String(localized: "The device joined the group.", bundle: .app)
+            if adds {
+                message = String(localized: "\(name) joined the group.", bundle: .app)
+            } else {
+                // A member: the root makes it an admin later.
+                isAdmin = group.isAdmin
+                phase = .home
+            }
             return true
-        } catch is CancellationError {
-            return false
         } catch {
-            message = Self.describe(error)
+            if !(error is CancellationError) {
+                var j = Joining()
+                (j.step, j.why) = (.over, error)
+                show(j)
+                seen?(j)
+            }
             return false
         }
     }
 
-    /// Joins a group of 0.6 by a window's scanned or pasted QR code, or by
-    /// the six digits the person typed from the window's screen (the window
-    /// is then found on the local network), then goes Home. The join screen
-    /// runs it, so leaving it cancels it.
-    func joinByWindow(_ text: String) async -> Bool {
-        let qr = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let digits = qr.filter { !$0.isWhitespace }
-        let typed = digits.count == 6 && digits.allSatisfy { $0.isASCII && $0.isNumber }
-        guard typed || qr.hasPrefix(Self.windowQR) else {
-            message = String(localized: "This is neither a pairing window's QR code nor its six digits. On a phone of the group, tap + to show them.", bundle: .app)
-            return false
-        }
-        message = nil
-        busy = true
-        defer {
-            busy = false
-            endPairing()
-        }
-        do {
-            try await group.joinByWindow(typed ? "" : qr, digits: typed ? digits : "")
-            await refresh()
-            // A member: the root makes it an admin later.
-            isAdmin = group.isAdmin
-            phase = .home
-            return true
-        } catch is CancellationError {
-            return false
-        } catch {
-            message = Self.describe(error)
-            return false
-        }
+    private func show(_ j: Joining) {
+        joining = j
+        // describe writes each one to the log.
+        joiningWhy = j.why.map { Self.describe($0) }
     }
 
-    /// This phone's own code while the join screen shows it (D-154).
-    @Published private(set) var ownCode: String?
-
-    /// Joins a group of 0.6 by this phone's own code, which a phone of the
-    /// group scans on its Add a device screen; then goes Home. The join
-    /// screen runs it, so leaving it, or a join by a window's code, cancels
-    /// it.
-    func joinByOwnCode() async -> Bool {
-        // A message stays: the join by a window's code that failed before
-        // the code shows again said it.
-        defer { ownCode = nil }
-        do {
-            try await group.joinByOwnCode { [weak self] code in self?.ownCode = code }
-            await refresh()
-            isAdmin = group.isAdmin
-            phase = .home
-            return true
-        } catch is CancellationError {
-            return false
-        } catch {
-            message = Self.describe(error)
-            return false
-        }
-    }
+    /// A code this phone scanned that is of no use here.
+    func passed(_ error: Error) -> String { Self.describe(error) }
 
     /// Restores the group with its recovery key (D-158), in no group: this
     /// phone becomes the main device, every device stays, and the app goes
@@ -959,51 +916,39 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// A joining device's code a link opened (open), for Add a device to
-    /// ask about, and a pairing window's link, for the join screen to dial.
+    /// The code of a device that joins that a link opened (open), for Add a
+    /// device, and the code of a group's main device, for the join screen.
     @Published var linkedJoiner: String?
-    @Published var linkedWindow: String?
+    @Published var linkedMain: String?
 
     /// A cbb:// link the system opened in the app (docs/apps.md, "Links"):
-    /// an invitation goes to the screen that accepts it, a pairing window's
-    /// link to the join screen, a joining device's code to Add a device.
+    /// an invitation goes to the screen that accepts it, the code of a
+    /// group's main device to the join screen, that of a joining one to Add
+    /// a device.
     func open(_ url: URL) {
         let text = url.absoluteString.trimmingCharacters(in: .whitespacesAndNewlines)
-        let lower = text.lowercased()
-        if lower.hasPrefix("cbb://join#") {
+        if text.lowercased().hasPrefix("cbb://join#") {
             _ = readInvitation(text)
-        } else if lower.hasPrefix(Self.windowQR) {
+            return
+        }
+        switch Joining.code(text) {
+        case let .pair(code)?:
             guard phase == .start else {
                 message = String(localized: "This phone is in a group already. Leave it first to join another.", bundle: .app)
                 return
             }
-            linkedWindow = text
-        } else if Self.joinerName(text) != nil {
-            guard !group.hasGroup || isAdmin else {
-                message = String(localized: "Only an admin of the group adds devices.", bundle: .app)
+            linkedMain = code
+        case let .joiner(code)?:
+            guard !group.hasGroup || group.isRoot else {
+                message = String(localized: "Add the device on the group's main device.", bundle: .app)
                 return
             }
-            linkedJoiner = text
+            linkedJoiner = code
+        default: break
         }
     }
 
-    /// The name in a joining device's code (cbb://joiner?…, D-154), for
-    /// "Add <name>?"; nil when text is no such code.
-    nonisolated static func joinerName(_ text: String) -> String? {
-        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard t.lowercased().hasPrefix(joinerCode), let items = URLComponents(string: t)?.queryItems else { return nil }
-        guard items.contains(where: { $0.name == "s" }), items.contains(where: { $0.name == "fp" }) else { return nil }
-        return items.first { $0.name == "n" }?.value ?? ""
-    }
-
-    /// How a joining device's own code starts (docs/protocol.md, section
-    /// 7).
-    nonisolated static let joinerCode = "cbb://joiner?"
-
-    /// How the QR code of a pairing window of 0.6 starts (docs/protocol.md,
-    /// section 7).
-    static let windowQR = "cbb://pair?"
-
+    /// Leaves the join screen without joining.
     func cancelJoin() {
         joiningInvite = nil
         inviteFingerprint = nil
@@ -2140,7 +2085,23 @@ final class AppModel: ObservableObject {
             case "clip/too_long": return String(localized: "This text is too long.", bundle: .app)
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)
-            case "process/unknown": return String(localized: "This was not finished. Start it again.", bundle: .app)
+            case "join/not_code": return String(localized: "This is not a code of CBB.", bundle: .app)
+            case "join/newer": return String(localized: "This code is of a newer version of CBB. Update CBB on this device.", bundle: .app)
+            case "join/digits": return String(localized: "These are not the digits of a new device. Type all that it shows.", bundle: .app)
+            case "join/own_code": return String(localized: "This is the code of a new device. Scan it with a device that is in the group.", bundle: .app)
+            case "join/group_code": return String(localized: "This is the code of a group. Scan it with the new device.", bundle: .app)
+            case "join/digits_wrong": return String(localized: "Other digits were typed on the main device. Show new digits here.", bundle: .app)
+            case "join/digits_late": return String(localized: "These digits are over. Show new digits here.", bundle: .app)
+            case "join/digits_tried": return String(localized: "Wrong digits were typed too often. Show new digits here.", bundle: .app)
+            case "join/wrong_digits": return String(localized: "These are not the digits of the new device. Show new digits on it, and type them here.", bundle: .app)
+            case "join/refused": return String(localized: "The person at the main device did not let this device in.", bundle: .app)
+            case "join/lost": return String(localized: "The main device is out of reach. Add this device once more.", bundle: .app)
+            case "join/late": return String(localized: "No device joined in time. Add the device again.", bundle: .app)
+            case "join/tried": return String(localized: "The code was wrong too often. Add the device again.", bundle: .app)
+            case "join/not_saved": return String(localized: "This device could not save the request of the new one. Check its disk, then add the device again.", bundle: .app)
+            case "join/unfinished": return String(localized: "The device is in the group, but it did not get all it needs. Remove it, and add it again.", bundle: .app)
+            case "join/no_network": return String(localized: "This device is on no local network where others reach it. Connect it to the network of the other device.", bundle: .app)
+            case "process/unknown", "process/closed": return String(localized: "This was not finished. Start it again.", bundle: .app)
             case "records/key": return String(localized: "This phone's security chip did not answer. Try again.", bundle: .app)
             case "owner/declined": return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
             case "group/keys": return String(localized: "This device keeps its keys in a file, so it cannot make a group.", bundle: .app)

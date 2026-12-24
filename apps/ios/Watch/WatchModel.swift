@@ -343,6 +343,8 @@ final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var opening = false
     @Published private(set) var windowNote: String?
     @Published private(set) var windowJoined = false
+    /// The device that came, until the person answers.
+    @Published private(set) var windowAsks: String?
     /// Whether the Add a device screen is still open: a window the phone
     /// opens after it closed is closed at once.
     private var windowWanted = false
@@ -380,10 +382,22 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
+    /// Lets the device that came into the group.
+    func letIn() {
+        guard windowAsks != nil else { return }
+        windowAsks = nil
+        opening = true
+        WCSession.default.sendMessage([WatchState.windowYesKey: true], replyHandler: nil) { e in
+            log.error("the yes did not reach the iPhone: \(String(reflecting: e), privacy: .public)")
+            Task { @MainActor in self.windowNote = self.detailed(String(localized: "The iPhone did not answer. Try again."), e) }
+        }
+    }
+
     /// Closes the window when the screen closes; the phone closes it too
     /// when its time is up.
     func closeWindow() {
         windowWanted = false
+        windowAsks = nil
         guard window != nil else { return }
         window = nil
         WCSession.default.sendMessage([WatchState.closeWindowKey: true], replyHandler: nil) { e in
@@ -444,8 +458,9 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// What the phone tells without asking: the end of the window.
     fileprivate func told(_ message: [String: Any]) {
+        if let name = message[WatchState.windowAskKey] as? String { windowAsks = name }
         guard let name = message[WatchState.windowEndKey] as? String else { return }
-        window = nil
+        (window, windowAsks, opening) = (nil, nil, false)
         if name.isEmpty {
             windowNote = message[WatchState.refusedKey] as? String ?? String(localized: "The iPhone did not do it. Try again.")
         } else {

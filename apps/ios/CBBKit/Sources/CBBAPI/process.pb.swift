@@ -33,67 +33,80 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
 }
 
 /// process.open
-public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
+public nonisolated struct Cbb_Api_V1_ProcessOpen: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var kind: Cbb_Api_V1_ProcessOpen.OneOf_Kind? = nil
+  public var kind: OneOf_Kind? {
+    get {return _storage._kind}
+    set {_uniqueStorage()._kind = newValue}
+  }
 
   public var addDevice: Cbb_Api_V1_ProcessOpen.AddDevice {
     get {
-      if case .addDevice(let v)? = kind {return v}
+      if case .addDevice(let v)? = _storage._kind {return v}
       return Cbb_Api_V1_ProcessOpen.AddDevice()
     }
-    set {kind = .addDevice(newValue)}
+    set {_uniqueStorage()._kind = .addDevice(newValue)}
   }
 
   public var join: Cbb_Api_V1_ProcessOpen.Join {
     get {
-      if case .join(let v)? = kind {return v}
+      if case .join(let v)? = _storage._kind {return v}
       return Cbb_Api_V1_ProcessOpen.Join()
     }
-    set {kind = .join(newValue)}
+    set {_uniqueStorage()._kind = .join(newValue)}
   }
 
   public var invite: Cbb_Api_V1_ProcessOpen.Invite {
     get {
-      if case .invite(let v)? = kind {return v}
+      if case .invite(let v)? = _storage._kind {return v}
       return Cbb_Api_V1_ProcessOpen.Invite()
     }
-    set {kind = .invite(newValue)}
+    set {_uniqueStorage()._kind = .invite(newValue)}
   }
 
   public var admitRequest: Cbb_Api_V1_ProcessOpen.AdmitRequest {
     get {
-      if case .admitRequest(let v)? = kind {return v}
+      if case .admitRequest(let v)? = _storage._kind {return v}
       return Cbb_Api_V1_ProcessOpen.AdmitRequest()
     }
-    set {kind = .admitRequest(newValue)}
+    set {_uniqueStorage()._kind = .admitRequest(newValue)}
   }
 
   public var createGroup: Cbb_Api_V1_ProcessOpen.CreateGroup {
     get {
-      if case .createGroup(let v)? = kind {return v}
+      if case .createGroup(let v)? = _storage._kind {return v}
       return Cbb_Api_V1_ProcessOpen.CreateGroup()
     }
-    set {kind = .createGroup(newValue)}
+    set {_uniqueStorage()._kind = .createGroup(newValue)}
   }
 
   public var changeRoot: Cbb_Api_V1_ProcessOpen.ChangeRoot {
     get {
-      if case .changeRoot(let v)? = kind {return v}
+      if case .changeRoot(let v)? = _storage._kind {return v}
       return Cbb_Api_V1_ProcessOpen.ChangeRoot()
     }
-    set {kind = .changeRoot(newValue)}
+    set {_uniqueStorage()._kind = .changeRoot(newValue)}
   }
 
   public var watchSign: Cbb_Api_V1_ProcessOpen.WatchSign {
     get {
-      if case .watchSign(let v)? = kind {return v}
+      if case .watchSign(let v)? = _storage._kind {return v}
       return Cbb_Api_V1_ProcessOpen.WatchSign()
     }
-    set {kind = .watchSign(newValue)}
+    set {_uniqueStorage()._kind = .watchSign(newValue)}
+  }
+
+  /// The process of the same kind whose place this one takes: the person
+  /// typed or scanned the code of the other device while this one showed its
+  /// own, or tries again. Who has its ID may do that, so nobody confirms it
+  /// again on a computer. What is no code is a state here (failed, retry), not
+  /// an error of the call. Only for add_device and join (process/unknown).
+  public var replaces: String {
+    get {_storage._replaces}
+    set {_uniqueStorage()._replaces = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -371,6 +384,8 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
   }
 
   public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public nonisolated struct Cbb_Api_V1_ProcessOpenResult: Sendable {
@@ -1186,151 +1201,194 @@ fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
 nonisolated extension Cbb_Api_V1_ProcessOpen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProcessOpen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}add_device\0\u{1}join\0\u{1}invite\0\u{3}admit_request\0\u{3}create_group\0\u{3}change_root\0\u{3}watch_sign\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}add_device\0\u{1}join\0\u{1}invite\0\u{3}admit_request\0\u{3}create_group\0\u{3}change_root\0\u{3}watch_sign\0\u{1}replaces\0")
+
+  fileprivate class _StorageClass {
+    var _kind: Cbb_Api_V1_ProcessOpen.OneOf_Kind?
+    var _replaces: String = String()
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _kind = source._kind
+      _replaces = source._replaces
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try {
-        var v: Cbb_Api_V1_ProcessOpen.AddDevice?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .addDevice(let m) = current {v = m; self.kind = nil}
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try {
+          var v: Cbb_Api_V1_ProcessOpen.AddDevice?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .addDevice(let m) = current {v = m; _storage._kind = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .addDevice(v)
+          }
+        }()
+        case 2: try {
+          var v: Cbb_Api_V1_ProcessOpen.Join?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .join(let m) = current {v = m; _storage._kind = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .join(v)
+          }
+        }()
+        case 3: try {
+          var v: Cbb_Api_V1_ProcessOpen.Invite?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .invite(let m) = current {v = m; _storage._kind = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .invite(v)
+          }
+        }()
+        case 4: try {
+          var v: Cbb_Api_V1_ProcessOpen.AdmitRequest?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .admitRequest(let m) = current {v = m; _storage._kind = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .admitRequest(v)
+          }
+        }()
+        case 5: try {
+          var v: Cbb_Api_V1_ProcessOpen.CreateGroup?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .createGroup(let m) = current {v = m; _storage._kind = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .createGroup(v)
+          }
+        }()
+        case 6: try {
+          var v: Cbb_Api_V1_ProcessOpen.ChangeRoot?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .changeRoot(let m) = current {v = m; _storage._kind = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .changeRoot(v)
+          }
+        }()
+        case 7: try {
+          var v: Cbb_Api_V1_ProcessOpen.WatchSign?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .watchSign(let m) = current {v = m; _storage._kind = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .watchSign(v)
+          }
+        }()
+        case 8: try { try decoder.decodeSingularStringField(value: &_storage._replaces) }()
+        default: break
         }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .addDevice(v)
-        }
-      }()
-      case 2: try {
-        var v: Cbb_Api_V1_ProcessOpen.Join?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .join(let m) = current {v = m; self.kind = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .join(v)
-        }
-      }()
-      case 3: try {
-        var v: Cbb_Api_V1_ProcessOpen.Invite?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .invite(let m) = current {v = m; self.kind = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .invite(v)
-        }
-      }()
-      case 4: try {
-        var v: Cbb_Api_V1_ProcessOpen.AdmitRequest?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .admitRequest(let m) = current {v = m; self.kind = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .admitRequest(v)
-        }
-      }()
-      case 5: try {
-        var v: Cbb_Api_V1_ProcessOpen.CreateGroup?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .createGroup(let m) = current {v = m; self.kind = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .createGroup(v)
-        }
-      }()
-      case 6: try {
-        var v: Cbb_Api_V1_ProcessOpen.ChangeRoot?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .changeRoot(let m) = current {v = m; self.kind = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .changeRoot(v)
-        }
-      }()
-      case 7: try {
-        var v: Cbb_Api_V1_ProcessOpen.WatchSign?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .watchSign(let m) = current {v = m; self.kind = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .watchSign(v)
-        }
-      }()
-      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    switch self.kind {
-    case .addDevice?: try {
-      guard case .addDevice(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    }()
-    case .join?: try {
-      guard case .join(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    }()
-    case .invite?: try {
-      guard case .invite(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    }()
-    case .admitRequest?: try {
-      guard case .admitRequest(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    }()
-    case .createGroup?: try {
-      guard case .createGroup(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-    }()
-    case .changeRoot?: try {
-      guard case .changeRoot(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-    }()
-    case .watchSign?: try {
-      guard case .watchSign(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    }()
-    case nil: break
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      switch _storage._kind {
+      case .addDevice?: try {
+        guard case .addDevice(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+      }()
+      case .join?: try {
+        guard case .join(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      }()
+      case .invite?: try {
+        guard case .invite(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+      }()
+      case .admitRequest?: try {
+        guard case .admitRequest(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      }()
+      case .createGroup?: try {
+        guard case .createGroup(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      }()
+      case .changeRoot?: try {
+        guard case .changeRoot(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      }()
+      case .watchSign?: try {
+        guard case .watchSign(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      }()
+      case nil: break
+      }
+      if !_storage._replaces.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._replaces, fieldNumber: 8)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessOpen, rhs: Cbb_Api_V1_ProcessOpen) -> Bool {
-    if lhs.kind != rhs.kind {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._kind != rhs_storage._kind {return false}
+        if _storage._replaces != rhs_storage._replaces {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

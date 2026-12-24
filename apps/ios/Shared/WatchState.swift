@@ -228,18 +228,18 @@ struct WatchState: Codable, Equatable {
     }
 
     /// The watch's ask, a Near with action addDevice and no device, that
-    /// its phone open a window with its own key (D-155): the watch has no
-    /// camera and cannot listen, so it shows the window's QR code and digits
-    /// while the phone keeps the window open. The phone answers with
-    /// windowKey, a Window, once it is open, or refusedKey; closeWindowKey
-    /// closes it; the phone tells the end with windowEndKey, the name of
-    /// the device that joined, or empty with refusedKey, why not.
+    /// its phone add a device with its own key (D-155): the watch has no
+    /// camera and cannot listen, so it shows the phone's code. The phone
+    /// answers with windowKey, a Window, or refusedKey; it tells the name of
+    /// the device that came with windowAskKey, which windowYesKey lets in,
+    /// and the end with windowEndKey, the name of the device that joined, or
+    /// empty with refusedKey, why not. closeWindowKey gives it up.
     static let windowKey = "window", closeWindowKey = "close-window", windowEndKey = "window-end"
+    static let windowAskKey = "window-ask", windowYesKey = "window-yes"
     static let addDevice = "add_device"
 
     struct Window: Codable, Equatable {
         var qr: String
-        var digits: String
     }
 
     /// The watch's ask, a Leave, that its phone remove it from the group:

@@ -277,6 +277,98 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הוספה"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जोड़ें"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ongeza"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        }
+      }
+    },
+    "Add %@?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هل تريد إضافة %@؟"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Añadir %@?"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "להוסיף את %@?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ जोड़ें?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить %@?"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ongeza %@?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加 %@？"
+          }
+        }
+      }
+    },
     "Add a device": {
       "localizations": {
         "ar": {
@@ -1703,6 +1795,52 @@
         }
       }
     },
+    "Leave the group here, and add this device again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غادر المجموعة هنا، ثم أضف هذا الجهاز من جديد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandona el grupo aquí y vuelve a añadir este dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עזבו כאן את הקבוצה והוסיפו את המכשיר הזה מחדש."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यहाँ समूह छोड़ें और इस डिवाइस को फिर से जोड़ें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйдите здесь из группы и добавьте это устройство заново."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ondoka kwenye kikundi hapa, kisha uongeze kifaa hiki tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在此处退出群组，然后重新添加此设备。"
+          }
+        }
+      }
+    },
     "Leave the group on this device, then join again.": {
       "localizations": {
         "ar": {
@@ -2577,48 +2715,48 @@
         }
       }
     },
-    "On the new device, choose Join a group and scan this code, or type these digits. Keep this screen open.": {
+    "On the new device, choose Join a group and scan this code. Keep this screen open.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "على الجهاز الجديد، اختر «الانضمام إلى مجموعة» وامسح هذا الرمز أو اكتب هذه الأرقام. أبقِ هذه الشاشة مفتوحة."
+            "value": "على الجهاز الجديد، اختر «الانضمام إلى مجموعة»، ثم امسح هذا الرمز. أبقِ هذه الشاشة مفتوحة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el dispositivo nuevo, elige Unirse a un grupo y escanea este código, o escribe estos dígitos. Mantén esta pantalla abierta."
+            "value": "En el dispositivo nuevo, elige «Unirse a un grupo» y escanea este código. Mantén esta pantalla abierta."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "במכשיר החדש בחרו ״הצטרפות לקבוצה״ וסרקו את הקוד הזה, או הקלידו את הספרות האלה. השאירו את המסך הזה פתוח."
+            "value": "במכשיר החדש בחרו «הצטרפות לקבוצה» וסרקו את הקוד הזה. השאירו את המסך הזה פתוח."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "नए डिवाइस पर “समूह से जुड़ें” चुनें और यह कोड स्कैन करें, या ये अंक लिखें। यह स्क्रीन खुली रखें।"
+            "value": "नए डिवाइस पर ‘समूह में शामिल हों’ चुनें और यह कोड स्कैन करें। यह स्क्रीन खुली रखें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На новом устройстве выберите «Вступить в группу» и отсканируйте этот код или введите эти цифры. Не закрывайте этот экран."
+            "value": "На новом устройстве выберите «Вступить в группу» и отсканируйте этот код. Не закрывайте этот экран."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kwenye kifaa kipya, chagua Jiunge na kikundi kisha uchanganue msimbo huu, au uandike tarakimu hizi. Acha skrini hii wazi."
+            "value": "Kwenye kifaa kipya, chagua Jiunge na kikundi, kisha uchanganue msimbo huu. Usifunge skrini hii."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在新设备上选择“加入群组”，然后扫描此代码或输入这些数字。请保持此屏幕打开。"
+            "value": "在新设备上选择“加入群组”，然后扫描此代码。请保持此屏幕打开。"
           }
         }
       }
@@ -4367,6 +4505,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备已静音：它的副本不会到达群组。"
+          }
+        }
+      }
+    },
+    "This device was away for too long.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ظل هذا الجهاز غير متصل لفترة طويلة جدًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo estuvo desconectado demasiado tiempo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הזה היה מנותק זמן רב מדי."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह डिवाइस बहुत लंबे समय तक ऑफ़लाइन रहा।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство слишком долго не было на связи."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa hiki hakikuwa mtandaoni kwa muda mrefu mno."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备离线时间过长。"
           }
         }
       }
