@@ -128,10 +128,11 @@ what this device can do.
 | Code | When |
 |---|---|
 | `group/none` | The operation is about a group, and this device is in none. |
-| `bus/not_built` | CBB cannot do it yet: joining, admitting, removing, renaming, closing and moving the group. `details` names the function of the bus it will call. |
+| `bus/not_built` | CBB cannot do it yet: joining, admitting, renaming, closing and moving the group. `details` names the function of the bus it will call. |
+| `group/unfinished` | The owner's change of the group is signed, and a record of it is not written yet: the host goes on by itself. |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
-| `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group). |
+| `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed. |
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 

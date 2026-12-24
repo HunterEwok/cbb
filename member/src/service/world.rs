@@ -9,10 +9,14 @@ use cbb_core::bus::clip::Times;
 use cbb_core::bus::command::{Order, Outcome};
 use cbb_core::bus::member::Event;
 use cbb_core::bus::memory::Room;
+use cbb_core::bus::node::Signer as _;
+use cbb_engine::cpb::disk::KeyStore;
+use cbb_engine::cpb::owner::Safe;
 use cbb_engine::cpb::{Door, Start};
 
 use super::*;
-pub(super) use testgroup::group::{Group, HOST, ONE, TWO};
+use testgroup::group::{Change, EPOCH, Owner};
+pub(super) use testgroup::group::{Group, HOST, ONE, OUTSIDE, TWO};
 
 /// How long a test waits for what it expects at most.
 pub(super) const PATIENCE: Duration = Duration::from_secs(60);
@@ -42,8 +46,15 @@ fn start(group: &Group, me: usize, content: PathBuf) -> Start {
         door,
         lan: None,
         content,
-        owner: None,
+        owner: (me == HOST).then(keys),
     }
+}
+
+/// The keys of the group owner in the epoch of [`World::with`] on the host.
+fn keys() -> Safe {
+    let key = Owner::of(EPOCH + 1).signer();
+    let vault = KeyStore::new(&[], true).unwrap();
+    Safe::new(&vault, key.private(), key.public_key(), b"the closure").unwrap()
 }
 
 impl World {
@@ -55,6 +66,10 @@ impl World {
     /// The computer as the group's device `me`, and `others` on.
     pub fn with(name: &str, me: usize, others: &[usize]) -> World {
         let mut group = Group::new();
+        if me == HOST {
+            // The key of the group's first epoch is not kept.
+            group.owner(Change::Keys(EPOCH + 1)).unwrap();
+        }
         for d in others {
             group.start(*d).unwrap();
         }
@@ -97,11 +112,16 @@ impl World {
             }
             assert!(Instant::now() < end, "never: {what}\n{:?}\n{}", self.lines, self.group.log(self.me));
             let now = self.group.now;
+            let closed = self.group.net.closed();
             for (m, events) in self.group.members.iter_mut().zip(&mut self.group.events) {
                 if let Some(m) = m {
                     m.drive(now).unwrap();
                     events.extend(std::iter::from_fn(|| m.event()));
                 }
+            }
+            // They saw that a connection closed, and connect again.
+            if closed {
+                self.group.net.connect_again();
             }
             std::thread::sleep(Duration::from_millis(1));
         }

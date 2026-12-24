@@ -469,6 +469,7 @@
  "{} is not a program": "{} si programu",
  "cannot make {}": "haiwezi kuunda {}",
  "this device is in a group already: leave it first (cbb leave)": "kifaa hiki tayari kiko kwenye kikundi: kiondoke kwanza (cbb leave)",
+ "the change is not saved yet; cbb will finish it by itself": "badiliko bado halijahifadhiwa; cbb italikamilisha kiotomatiki",
  "this device is in no group, so there is nothing to leave; cbb pair joins one": "kifaa hiki hakiko kwenye kikundi chochote, kwa hiyo hakuna cha kuondoka; cbb pair hujiunga na kimoja",
  "cbb: the log: {}": "cbb: kumbukumbu: {}",
  "no permission to use the CBB service; add your user to the cbb group and log in again": "hakuna ruhusa ya kutumia huduma ya CBB; ongeza mtumiaji wako kwenye kundi la cbb na uingie tena",

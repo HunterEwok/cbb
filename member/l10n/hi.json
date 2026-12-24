@@ -469,6 +469,7 @@
  "{} is not a program": "{} प्रोग्राम नहीं है",
  "cannot make {}": "{} नहीं बना सकते",
  "this device is in a group already: leave it first (cbb leave)": "यह डिवाइस पहले से एक समूह में है: पहले उसे छोड़ें (cbb leave)",
+ "the change is not saved yet; cbb will finish it by itself": "बदलाव अभी सहेजा नहीं गया है; cbb इसे अपने-आप पूरा कर देगा",
  "this device is in no group, so there is nothing to leave; cbb pair joins one": "यह डिवाइस किसी समूह में नहीं है, इसलिए छोड़ने को कुछ नहीं है; cbb pair किसी समूह से जुड़ता है",
  "cbb: the log: {}": "cbb: लॉग: {}",
  "no permission to use the CBB service; add your user to the cbb group and log in again": "CBB सेवा का उपयोग करने की अनुमति नहीं है; अपने उपयोगकर्ता को cbb समूह में जोड़ें और फिर से लॉग इन करें",

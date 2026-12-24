@@ -166,8 +166,12 @@ fn a_change_of_the_group_passes_the_gate_first() {
     let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
     let remove = Op::MembersRemove(api::MembersRemove { device: w.id(ONE) });
     let e = app.error(remove.clone());
-    assert_eq!((e.kind, e.code == "bus/not_built"), (api::error::Kind::Refused as i32, false), "{e:?}");
-    assert_eq!(admin.error(remove.clone()).code, "bus/not_built");
+    assert_eq!(e.kind, api::error::Kind::Refused as i32, "{e:?}");
+    let has = |w: &World| w.svc.devices().unwrap().iter().any(|d| d.id == hex(&w.id(ONE)));
+    assert!(has(&w), "the gate let it through");
+    let R::MembersRemove(r) = admin.ok(remove.clone()) else { panic!() };
+    assert_eq!(r.device.unwrap().id, w.id(ONE));
+    assert!(!has(&w));
 
     let confirm = |app: &mut App, op: Option<Op>| {
         let request = api::Request { api: cbb_api::API, op, ..Default::default() }.encode_to_vec();

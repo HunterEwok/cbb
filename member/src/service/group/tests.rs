@@ -2,10 +2,12 @@
 // Copyright (C) 2026 HunterEwok
 
 use cbb_core::bus::command::{Order, Outcome, Paste, Set, Switch, What};
+use cbb_core::bus::member;
 use cbb_core::bus::message::Carries;
+use cbb_core::bus::node::StopReason;
 use zeroize::Zeroizing;
 
-use super::super::world::{HOST, ONE, TWO, World, op};
+use super::super::world::{HOST, ONE, OUTSIDE, TWO, World, op};
 use super::*;
 
 fn header(w: &World, h: Header) -> Header {
@@ -31,12 +33,16 @@ fn the_status_says_the_group_and_what_this_computer_has() {
         assert_eq!((s.role.as_str(), s.version.as_str(), s.key_level.as_str()), ("member", VERSION, "hardware"));
         assert_eq!((s.ttl_ms, s.secret_ttl_ms), (300_000, 60_000));
         assert_eq!(s.peers.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), [format!("device {other}")]);
-        assert!(!s.bug && s.stop.is_empty() && s.why.is_empty() && s.update.is_empty());
+        assert!(!s.bug && s.stop.is_empty() && s.update.is_empty());
+        // Only the host knows of the devices that are off.
+        let why = if me == HOST { vec!["devices_offline"] } else { vec![] };
+        assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), why);
         assert!(!s.paste.unwrap().on);
         assert_eq!(s.media.unwrap().max_copy, 100 << 20);
 
         let devices = header(&w, op("devices")).devices;
-        assert_eq!(devices.len(), 2, "this device and the one it exchanged with");
+        let all = if me == HOST { 4 } else { 2 };
+        assert_eq!(devices.len(), all, "this device and the one it exchanged with, and on the host the whole group");
         assert!(devices[0].this && devices[0].name == "desk", "this device goes first");
         // What cbb status prints of it (docs/scenario.md, HM18).
         let text = crate::status_text::write_status(&header(&w, op("status")).status.unwrap(), &devices, 0, "");
@@ -48,9 +54,30 @@ fn the_status_says_the_group_and_what_this_computer_has() {
             assert_eq!(d.online, d.this || d.name == format!("device {other}"), "{d:?}");
         }
         let v = header(&w, op("view")).view.unwrap();
-        assert_eq!((v["tiles"].as_array().unwrap().len(), &v["online"], &v["others"]), (2, &json!(1), &json!(1)));
+        assert_eq!(
+            (v["tiles"].as_array().unwrap().len(), &v["online"], &v["others"]),
+            (all, &json!(1), &json!(all - 1))
+        );
         assert_eq!(v["tiles"][0]["device"]["name"], "desk");
     }
+}
+
+/// `cbb remove` on the host: the device is out of the group and hears of it,
+/// and so is one that the host has not met since it started.
+#[test]
+fn the_host_removes_devices() {
+    let mut w = World::with("remove", HOST, &[ONE]);
+    let named = |w: &World| header(w, op("devices")).devices.into_iter().map(|d| d.name).collect::<Vec<_>>();
+    assert_eq!(named(&w), ["desk", "device 1", "device 2", "device 3"]);
+    let out = |w: &World, d: &str| header(w, on(d, op("remove"))).name;
+    assert_eq!(out(&w, "device 1"), "device 1");
+    w.until("the removed device hears of it", |w| {
+        (w.group.member(ONE).waiting() == Some(member::Waiting::Stopped(StopReason::Removed))).then_some(())
+    });
+    let lost = hex(&w.id(OUTSIDE));
+    assert_eq!(out(&w, &lost[..12]), "device 3");
+    assert_eq!(named(&w), ["desk", "device 2"]);
+    w.refused(on("device 1", op("remove")), "no device \"device 1\"");
 }
 
 /// The user's order of the tiles is kept in the state folder; a change that
@@ -139,7 +166,6 @@ fn what_cannot_be_done_says_why() {
     let w = World::with("refused", HOST, &[ONE]);
     let one = "device 1";
     for h in [
-        on(one, op("remove")),
         on(one, Header { name: "New".into(), ..op("rename") }),
         op("pair"),
         op("invite"),

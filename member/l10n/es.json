@@ -469,6 +469,7 @@
  "{} is not a program": "{} no es un programa",
  "cannot make {}": "no se puede crear {}",
  "this device is in a group already: leave it first (cbb leave)": "este dispositivo ya está en un grupo: sal primero (cbb leave)",
+ "the change is not saved yet; cbb will finish it by itself": "el cambio aún no se ha guardado; cbb lo completará automáticamente",
  "this device is in no group, so there is nothing to leave; cbb pair joins one": "este dispositivo no está en ningún grupo, así que no hay nada de lo que salir; cbb pair te une a uno",
  "cbb: the log: {}": "cbb: el registro: {}",
  "no permission to use the CBB service; add your user to the cbb group and log in again": "no tienes permiso para usar el servicio de CBB; añade tu usuario al grupo cbb y vuelve a iniciar sesión",

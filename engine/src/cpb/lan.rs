@@ -793,6 +793,13 @@ impl Transport for Lan {
         new
     }
 
+    fn end(&mut self, device: DeviceId) {
+        let mut s = self.state();
+        s.links.end(self.now(), device);
+        self.act(&mut s);
+        self.0.due.notify_all();
+    }
+
     fn turn_off(&mut self) {
         // It waits for the threads of the port, and this one is the group's.
         let me = self.clone();

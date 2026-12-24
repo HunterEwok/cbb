@@ -128,7 +128,7 @@ socket once the person at the screen confirms it.
 | `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Not built yet. |
 | `leave` | optional `force` (bool) | `{}`. Leaves the group; on the host, with `force`, closes it for everybody. The host's side is not built yet. |
 | `recover` | none | Makes this computer the group's host with the recovery key. Not built yet. |
-| `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. Not built yet. |
+| `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. |
 | `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Not built yet. |
 | `make_admin` | `device` | `{name}`. The host only. |
 | `take_admin` | `device` | `{name}`. The host only; the device stays in the group. |

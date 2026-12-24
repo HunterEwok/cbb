@@ -469,6 +469,7 @@
  "{} is not a program": "{} אינו תוכנה",
  "cannot make {}": "לא ניתן ליצור את {}",
  "this device is in a group already: leave it first (cbb leave)": "המכשיר הזה כבר נמצא בקבוצה: עזבו אותה קודם (cbb leave)",
+ "the change is not saved yet; cbb will finish it by itself": "השינוי עדיין לא נשמר; cbb ישלים אותו אוטומטית",
  "this device is in no group, so there is nothing to leave; cbb pair joins one": "המכשיר הזה אינו באף קבוצה, ולכן אין מה לעזוב; cbb pair מצטרף לקבוצה",
  "cbb: the log: {}": "cbb: היומן: {}",
  "no permission to use the CBB service; add your user to the cbb group and log in again": "אין הרשאה להשתמש בשירות של CBB; הוסיפו את המשתמש שלכם לקבוצת cbb והתחברו שוב",

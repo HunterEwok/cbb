@@ -21,23 +21,26 @@ use cbb_core::bus::command::{Order, Outcome, Set, Switch};
 use cbb_core::bus::member::{About, Event, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::message::Carries;
-use cbb_core::bus::node::StopReason;
+use cbb_core::bus::node::{Signer as _, StopReason};
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 use cbb_core::mailbox::address::Address as Where;
 use cbb_engine::cpb::content::Shelf;
-use cbb_engine::cpb::disk::Over;
-use cbb_engine::cpb::{Command, Commander, Cpb, Door, Place, Setup, Start};
+use cbb_engine::cpb::disk::{Over, Unopened, Vault, Wrapped};
+use cbb_engine::cpb::owner::Safe;
+use cbb_engine::cpb::{Command, Commander, Cpb, Door, Home, Place, Setup, Start};
 use cbb_engine::error::Details;
 use cbb_engine::state::{Stateful, Timing};
 use cbb_engine::{API, Answer, Dispatcher, error};
-use group::{Group, HOST, ONE, TWO};
+use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Owner, TWO};
+use zeroize::Zeroizing;
 
 /// How long a test waits for what it expects at most.
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// The program around the engine: it keeps the arrangement, answers one
 /// operation of its own, and carries out the quick action `lock` and pastes.
-/// The third says how forgetting the group ends, the last is its hub.
+/// The third says how forgetting the group ends, the fourth is its hub, the
+/// fifth why the last group is over, the last what keeps the owner's keys.
 #[derive(Clone, Default)]
 struct Around(
     Arc<Mutex<Option<Vec<u8>>>>,
@@ -45,7 +48,38 @@ struct Around(
     Arc<Mutex<Option<api::Error>>>,
     Arc<Mutex<AsHub>>,
     Arc<Mutex<Option<Over>>>,
+    Arc<Mutex<Option<Chip>>>,
 );
+
+/// Keeps each key as it is, counts how often one is asked back, and may
+/// refuse.
+#[derive(Clone, Default)]
+struct Chip(Arc<AtomicUsize>, Option<Unopened>);
+
+impl Vault for Chip {
+    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
+        Ok(Some(Wrapped { by: "chip".into(), key: key.to_vec() }))
+    }
+
+    fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
+        self.0.fetch_add(1, Ordering::Relaxed);
+        self.1.clone().map_or_else(|| Ok(Zeroizing::new(wrapped.key.clone())), Err)
+    }
+}
+
+/// Keeps the keys of the group's records, which removing a device does not
+/// need.
+struct Closed;
+
+impl Vault for Closed {
+    fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, Unopened> {
+        unreachable!()
+    }
+
+    fn unwrap(&self, _: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
+        unreachable!()
+    }
+}
 
 /// The hub setting of the device, the entries its server got, and its error.
 #[derive(Default)]
@@ -110,6 +144,11 @@ impl Place for Around {
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error> {
         *self.0.lock().unwrap() = Some(bytes.to_vec());
         Ok(())
+    }
+
+    fn home(&self) -> Result<Home, api::Error> {
+        let chip = self.5.lock().unwrap().clone().ok_or_else(|| error::unavailable("a chip"))?;
+        Ok(Home { dir: PathBuf::new(), vault: Box::new(Closed), owner: Box::new(chip) })
     }
 
     fn over(&self) -> Option<Over> {
@@ -204,7 +243,27 @@ impl App {
 
     /// The same, its way to the others changed by `through`.
     fn with(me: usize, others: &[usize], through: impl FnOnce(Box<dyn Transport>) -> Box<dyn Transport>) -> App {
+        App::of(Group::new(), me, others, None, through)
+    }
+
+    /// The host with the keys of the group owner, which `chip` keeps.
+    fn hosts(others: &[usize], chip: Chip) -> App {
         let mut group = Group::new();
+        group.owner(Change::Keys(EPOCH + 1)).unwrap();
+        let key = Owner::of(EPOCH + 1).signer();
+        let safe = Safe::new(&chip, key.private(), key.public_key(), b"the closure").unwrap();
+        let app = App::of(group, HOST, others, Some(safe), |t| t);
+        *app.around.5.lock().unwrap() = Some(chip);
+        app
+    }
+
+    fn of(
+        mut group: Group<'static>,
+        me: usize,
+        others: &[usize],
+        owner: Option<Safe>,
+        through: impl FnOnce(Box<dyn Transport>) -> Box<dyn Transport>,
+    ) -> App {
         for d in others {
             group.start(*d).unwrap();
         }
@@ -222,7 +281,7 @@ impl App {
             door,
             lan: None,
             content: content.to_path_buf(),
-            owner: None,
+            owner,
         };
         App { _content: Some(content), ..App::open(group, me, Some(Ok(start))) }
     }
@@ -288,11 +347,16 @@ impl App {
             }
             assert!(Instant::now() < end, "never: {what}\n{:?}\n{}", self.lines, self.group.log(self.me));
             let now = self.group.now;
+            let closed = self.group.net.closed();
             for (m, events) in self.group.members.iter_mut().zip(&mut self.group.events) {
                 if let Some(m) = m {
                     m.drive(now).unwrap();
                     events.extend(std::iter::from_fn(|| m.event()));
                 }
+            }
+            // They saw that a connection closed, and connect again.
+            if closed {
+                self.group.net.connect_again();
             }
             std::thread::sleep(Duration::from_millis(1));
         }
@@ -391,7 +455,11 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
         assert_eq!(s.device, Some(api::DeviceRef { id: a.id(me), name: "This phone".into() }));
         let named: String = s.group.split(' ').collect();
         assert_eq!(named, cbb_core::bytes::hex(&a.id(HOST)[..8]), "the group is named by its host");
-        assert!(s.role == role && s.bug && s.why.is_empty(), "{s:?}");
+        assert!(s.role == role && s.bug, "{s:?}");
+        // Only the host knows of the device that is off.
+        let away = |w: &api::Why| w.devices.iter().map(|d| d.id.clone()).collect::<Vec<_>>();
+        let why: Vec<_> = s.why.iter().map(|w| (w.code.as_str(), away(w))).collect();
+        assert_eq!(why, if me == HOST { vec![("devices_offline", vec![a.id(OUTSIDE)])] } else { Vec::new() });
         let g = a.snapshot();
         assert_eq!((g.root.unwrap().id, g.group), (a.id(HOST), s.group));
         assert_eq!((g.role, g.halted, g.copy_ttl_ms), (role, false, 300_000));
@@ -404,6 +472,14 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
                 continue;
             }
             assert_eq!(d.name, format!("device {line}"), "the name the group owner gave");
+            if line == OUTSIDE {
+                assert!(me == HOST && !d.online && d.last_seen_ms == 0, "{d:?}");
+                assert_eq!(
+                    (d.version.as_str(), d.actions),
+                    ("", vec!["rename".into(), "remove".into(), "make_admin".into()])
+                );
+                continue;
+            }
             assert_eq!((d.version.as_str(), d.form.as_str()), ("0.7.0", "laptop"));
             assert_eq!((d.os.as_str(), d.os_version.as_str()), ("linux", "Debian 13"));
             assert_eq!(d.mac, "02:00:00:00:0a:ff");
@@ -700,7 +776,6 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         let name = api::DevicesDisplayName { device: id.to_vec(), name: "New".into() };
         vec![
             Op::DevicesDisplayName(name),
-            Op::MembersRemove(api::MembersRemove { device: id.to_vec() }),
             open(K::AddDevice(p::AddDevice::default())),
             open(K::Invite(p::Invite::default())),
             open(K::AdmitRequest(p::AdmitRequest::default())),
@@ -755,6 +830,65 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         assert_eq!(member.code(op), "rights/not_root");
     }
     assert_eq!((host.snapshot(), host.devices().len()), before, "nothing changed");
+}
+
+fn remove(device: Vec<u8>) -> Op {
+    Op::MembersRemove(api::MembersRemove { device })
+}
+
+/// The person removes a device that is connected and one that is off: the
+/// owner's key opens for each, the first one hears of it at once, and the
+/// app shows the group without them.
+#[test]
+fn the_main_device_removes_devices() {
+    let mut a = App::hosts(&[ONE, TWO], Chip::default());
+    a.meet(2);
+    let chip = a.around.5.lock().unwrap().clone().unwrap().0;
+    let opened = chip.load(Ordering::Relaxed);
+    let (one, off) = (a.id(ONE), a.id(OUTSIDE));
+    let named = |a: &App, id: &[u8]| a.devices().into_iter().find(|d| d.id == id).map(|d| (d.name, d.last_seen_ms));
+    let (name, seen) = named(&a, &off).expect("the host lists the one it never met");
+    assert!(!name.is_empty() && seen == 0, "{name:?} {seen}");
+    assert!(named(&a, &one).unwrap().1 > 0);
+
+    a.events.lock().unwrap().clear();
+    let R::MembersRemove(r) = a.call(remove(one.clone())).unwrap() else { panic!() };
+    assert_eq!(r.device.unwrap().id, one);
+    a.until("the removed device knows", |a| {
+        (a.group.member(ONE).waiting() == Some(Waiting::Stopped(StopReason::Removed))).then_some(())
+    });
+    a.until("the app hears of it", |a| {
+        a.events.lock().unwrap().iter().any(|e| matches!(e, E::GroupChanged(_))).then_some(())
+    });
+    assert_eq!(named(&a, &one), None);
+    let R::MembersRemove(r) = a.call(remove(off.clone())).unwrap() else { panic!() };
+    assert_eq!(r.device.unwrap(), api::DeviceRef { id: off.clone(), name });
+    assert_eq!((named(&a, &off), a.devices().len()), (None, 2));
+    assert_eq!(chip.load(Ordering::Relaxed), opened + 2);
+
+    for (id, code) in [(one, "devices/unknown"), (a.id(HOST), "devices/unknown"), (vec![1], "api/args")] {
+        assert_eq!(a.code(remove(id)), code);
+    }
+    a.meet(1);
+}
+
+/// Without the keys of the group owner nobody is removed, and the person
+/// hears why.
+#[test]
+fn a_main_device_whose_owner_keys_do_not_open_removes_nobody() {
+    let (busy, lost) = (Unopened::Now("busy".into()), Unopened::Lost("another chip".into()));
+    for (why, code) in [(busy, "records/key"), (lost, "records/key_lost"), (Unopened::Declined, "owner/declined")] {
+        let a = App::hosts(&[], Chip(Arc::default(), Some(why)));
+        assert_eq!(a.code(remove(a.id(ONE))), code);
+        assert_eq!(a.devices().len(), 4);
+    }
+    let a = App::start(HOST, &[]);
+    assert_eq!(a.code(remove(a.id(ONE))), "engine/unavailable");
+    *a.around.5.lock().unwrap() = Some(Chip::default());
+    let e = a.call(remove(a.id(ONE))).unwrap_err();
+    assert_eq!(e.code, "records/damaged");
+    assert!(e.details.contains("there is no record of them"), "{e:?}");
+    assert_eq!(a.devices().len(), 4);
 }
 
 const LEAVE: Op = Op::GroupLeave(api::GroupLeave { wait_ms: 0, remove_all: false });
@@ -862,9 +996,9 @@ fn the_notices() {
     let notices = a.until("both notices", |a| Some(get(a)).filter(|n| n.len() == 2));
     let kinds: Vec<&str> = notices.iter().map(|n| n.kind.as_str()).collect();
     assert_eq!(kinds, ["device_left", "refused"]);
-    let away = a.why().into_iter().filter(|w| w.code == "devices_offline").count();
-    assert_eq!(away, 0, "one that left is not away");
     let left = a.id(TWO);
+    let away = a.why().into_iter().filter(|w| w.code == "devices_offline").flat_map(|w| w.devices);
+    assert_eq!(away.map(|d| d.id).collect::<Vec<_>>(), [a.id(OUTSIDE)], "one that left is not away");
     let state = a.until("the state says it", |a| match a.call(Op::StateGet(api::StateGet {})) {
         Ok(R::State(s)) => Some(s).filter(|s| s.notices.len() == 2),
         r => panic!("{r:?}"),

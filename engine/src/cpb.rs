@@ -44,7 +44,7 @@ pub mod content;
 pub mod disk;
 pub mod lan;
 mod orders;
-mod owner;
+pub mod owner;
 mod process;
 mod running;
 mod show;
@@ -223,6 +223,10 @@ pub fn bus_error(e: &BusError) -> api::Error {
         Kind::Bug => K::Bug,
     };
     api::Error { code: e.code(), kind: kind as i32, message: e.message(), details: e.details() }
+}
+
+fn device_id(bytes: &[u8]) -> Result<DeviceId, api::Error> {
+    DeviceId::from_reference(bytes).ok_or_else(|| args("This is no ID of a device."))
 }
 
 pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -1077,8 +1081,22 @@ impl Cpb {
     /// Makes a device an admin, or takes that back.
     fn admin(&self, device: &[u8], on: bool) -> Result<api::DeviceRef, api::Error> {
         self.host()?;
-        let id = DeviceId::from_reference(device).ok_or_else(|| args("This is no ID of a device."))?;
+        let id = device_id(device)?;
         self.set(move |m, now, names| m.set_admin(now, id, on).map(|()| names.device(id)))
+    }
+
+    /// Removes a device from the group. The person confirmed it to the program
+    /// around the engine, so the keys of the group owner open for it.
+    fn remove(&self, device: &[u8]) -> Result<api::DeviceRef, api::Error> {
+        self.host()?;
+        let id = device_id(device)?;
+        let s = &self.inner;
+        let home = s.place.home()?;
+        let open = match lock(&s.owner).as_ref() {
+            Some(safe) => safe.open(&*home.owner)?,
+            None => return Err(disk::damaged("the keys of the group owner: there is no record of them")),
+        };
+        self.set(move |m, now, names| m.remove(now, Box::new(open.key), id).map(|()| names.device(id)))
     }
 
     /// This device leaves its group: it tells the devices it reaches, stops,
@@ -1136,9 +1154,8 @@ impl Cpb {
                 self.host()?;
                 return Err(not_written("the proof that a device's key is in its hardware"));
             }
-            Op::MembersRemove(_) => {
-                self.host()?;
-                return Err(bus_error(&Missing::Change.error()));
+            Op::MembersRemove(r) => {
+                R::MembersRemove(api::MembersRemoveResult { device: Some(self.remove(&r.device)?) })
             }
             Op::AdminsMake(a) => R::AdminsMake(api::AdminsMakeResult { device: Some(self.admin(&a.device, true)?) }),
             Op::AdminsTake(a) => R::AdminsTake(api::AdminsTakeResult { device: Some(self.admin(&a.device, false)?) }),

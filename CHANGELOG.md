@@ -62,6 +62,10 @@ All notable changes to cbb are documented in this file. The format follows
   app offers no more than that (`paste` and `actions` in `Device.actions` and in the state's `can`).
 - A device leaves its group by itself: it tells the devices that are connected, which show it, and
   erases its keys and records ([docs/bus-group.md](docs/bus-group.md), "Leaving").
+- The main device removes a device from the group (`cbb remove` and **Remove** in the apps;
+  [docs/bus-group.md](docs/bus-group.md), "Removing a device"), also one that is off or lost: its list
+  has every device of the group, those it has not met since it started too. A connected device hears of it
+  at once and erases the group.
 - A device that slept through more than 16 changes of the group's owner key waits instead of stopping
   for good ([docs/bus.md](docs/bus.md), "The end of a group and a new owner key"): its app says that the
   group stopped on it, and the log says why.
@@ -595,6 +599,8 @@ All notable changes to cbb are documented in this file. The format follows
 - Of two copies made within one second of each other, the later one stays on every device of a group on
   the bus. When two devices met just then, the earlier one could win on one of them, and the two
   showed different copies.
+- A main device that started again finds each device that slept through a change of the group. It knew
+  only those that had the group's last secret or the one before.
 - Two devices on the bus that connected to each other at the same moment lost both connections now and
   then and were back only 2 seconds later: each answered every message of the other end, and a device
   that said much before it was proven was taken for a stranger.
@@ -606,6 +612,8 @@ All notable changes to cbb are documented in this file. The format follows
     waited for the next session.
   - A device that could not write that it was removed, or that its group is closed, tries again a
     minute later. It stayed in the group for up to a day.
+  - A device that hears of its removal while its disk is full keeps that word until there is room.
+    Messages of the others took its place.
   - A signature that the person confirms after its session ended does not stop the core.
   - A device that was removed, or whose group was closed, starts and says so. Its start failed.
   - The host of a closed group repeats that it is closed until each device has heard it.

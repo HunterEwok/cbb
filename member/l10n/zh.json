@@ -469,6 +469,7 @@
  "{} is not a program": "{} 不是程序",
  "cannot make {}": "无法创建 {}",
  "this device is in a group already: leave it first (cbb leave)": "此设备已在一个群组中：请先退出（cbb leave）",
+ "the change is not saved yet; cbb will finish it by itself": "更改尚未保存；cbb 会自动完成",
  "this device is in no group, so there is nothing to leave; cbb pair joins one": "此设备不在任何群组中，无需退出；使用 cbb pair 可加入一个群组",
  "cbb: the log: {}": "cbb：日志：{}",
  "no permission to use the CBB service; add your user to the cbb group and log in again": "没有使用 CBB 服务的权限；请将你的用户添加到 cbb 用户组并重新登录",

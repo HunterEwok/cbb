@@ -469,6 +469,7 @@
  "{} is not a program": "{} не является программой",
  "cannot make {}": "не удалось создать {}",
  "this device is in a group already: leave it first (cbb leave)": "это устройство уже в группе: сначала выйдите из неё (cbb leave)",
+ "the change is not saved yet; cbb will finish it by itself": "изменение ещё не сохранено; cbb завершит его автоматически",
  "this device is in no group, so there is nothing to leave; cbb pair joins one": "это устройство не состоит в группе, выходить не из чего; вступить можно командой cbb pair",
  "cbb: the log: {}": "cbb: журнал: {}",
  "no permission to use the CBB service; add your user to the cbb group and log in again": "нет прав на использование службы CBB; добавьте вашего пользователя в группу cbb и войдите снова",

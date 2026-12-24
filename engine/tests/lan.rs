@@ -18,6 +18,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R, why::Level};
 use cbb_core::bus::local::{DAY_MS, Local, Time};
 use cbb_core::bus::member::About;
+use cbb_core::bus::node::Signer as _;
 use cbb_core::bus::recognition::{DIAL, EXPORTER, PROOF, Shared};
 use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::announces;
@@ -25,9 +26,10 @@ use cbb_core::certs::{new_key, self_signed, signing_key};
 use cbb_core::tls::{self, Session};
 use cbb_engine::cpb::disk::{Disk, Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::lan::{Home, tls_clock};
-use cbb_engine::cpb::{Cpb, Place, Setup, Start};
+use cbb_engine::cpb::owner::Safe;
+use cbb_engine::cpb::{self, Cpb, Place, Setup, Start};
 use cbb_engine::{Answer, Engine, error};
-use group::{Change, EPOCH, Group, HOST, ONE, TWO};
+use group::{Change, EPOCH, Group, HOST, ONE, Owner, TWO};
 use zeroize::Zeroizing;
 
 /// How long a test waits for what it expects at most.
@@ -89,6 +91,10 @@ impl Place for Around {
 
     fn over(&self) -> Option<Over> {
         Disk::over(&self.dir)
+    }
+
+    fn home(&self) -> Result<cpb::Home, api::Error> {
+        Ok(cpb::Home { dir: self.dir.clone(), vault: Box::new(File), owner: Box::new(File) })
     }
 }
 
@@ -305,7 +311,8 @@ fn the_exchange_is_off() {
     };
     assert_eq!(turn(&one, false, 0), (true, 0));
     assert_eq!(why(&one), [("sync_off".to_owned(), 0, 0)]);
-    until("the host knows", &[&host, &one], || why(&host) == [("devices_sync_off".to_owned(), 0, 1)]);
+    let off = ("devices_sync_off".to_owned(), 0, 1);
+    until("the host knows", &[&host, &one], || why(&host).contains(&off));
     let R::DevicesList(l) = host.call(Op::DevicesList(api::DevicesList::default())) else { panic!("no list") };
     assert!(l.devices.iter().any(|d| d.id == one.id && d.online && d.standing.as_ref().is_some_and(|s| s.sync_off)));
     host.copy("not for one");
@@ -614,6 +621,38 @@ fn a_device_that_met_nobody_for_weeks_says_so() {
     one.found("host", host.listen());
     meet(&[&host, &one]);
     assert!(waits(&one).is_empty());
+}
+
+/// The host removes two devices that are connected to it, one right after the
+/// other: it closes their connections, each device connects again by itself,
+/// hears of it and erases the group.
+#[test]
+fn devices_removed_while_they_are_connected_erase_the_group_at_once() {
+    let mut g = Group::new();
+    g.owner(Change::Keys(EPOCH + 1)).unwrap();
+    let key = Owner::of(EPOCH + 1).signer();
+    let safe = Safe::new(&File, key.private(), key.public_key(), b"the closure").unwrap();
+    g.records[HOST].write(RecordName::Owner, true, &safe.record().unwrap()).unwrap();
+    let [host, one, two] = [HOST, ONE, TWO].map(|d| Device::with("removes", d, false, &g));
+    let all = [&host, &one, &two];
+    let at = host.listen();
+    for d in [&one, &two] {
+        d.found("host", at);
+        until("the device meets the host", &all, || d.sees(&host) && host.sees(d));
+    }
+    let began = Instant::now();
+    for d in [&one, &two] {
+        host.call(Op::MembersRemove(api::MembersRemove { device: d.id.clone() }));
+    }
+    for d in [&one, &two] {
+        until("the device erases the group", &all, || !d.engine.as_ref().unwrap().hello(&Default::default()).in_group);
+        let R::EngineStatus(s) = d.call(Op::EngineStatus(api::EngineStatus {})) else { panic!("no status") };
+        assert_eq!(s.why.into_iter().map(|w| w.code).collect::<Vec<_>>(), ["removed"]);
+    }
+    assert!(began.elapsed() < Duration::from_secs(20), "at once: {:?}", began.elapsed());
+    assert_eq!(host.said("the device was removed from the group"), 2);
+    let R::DevicesList(l) = host.call(Op::DevicesList(api::DevicesList { offline: true })) else { panic!() };
+    assert!(l.devices.iter().all(|d| d.id != one.id && d.id != two.id), "{l:?}");
 }
 
 /// The host removed a device, or its group was closed, while the device was

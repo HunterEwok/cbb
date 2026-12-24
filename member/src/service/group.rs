@@ -33,6 +33,7 @@ pub(super) fn error(e: api::Error) -> Error {
         )
         .into(),
         "group/already" => cbb_core::en!("this device is in a group already: leave it first (cbb leave)").into(),
+        "group/unfinished" => cbb_core::en!("the change is not saved yet; cbb will finish it by itself").into(),
         _ => e.message.clone(),
     };
     Error::with(message, EngineError(e))

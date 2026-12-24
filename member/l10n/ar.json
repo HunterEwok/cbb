@@ -469,6 +469,7 @@
  "{} is not a program": "{} ليس برنامجاً",
  "cannot make {}": "تعذّر إنشاء {}",
  "this device is in a group already: leave it first (cbb leave)": "هذا الجهاز في مجموعة بالفعل: غادرها أولاً (cbb leave)",
+ "the change is not saved yet; cbb will finish it by itself": "لم يُحفظ التغيير بعد؛ سيُكمله cbb تلقائيًا",
  "this device is in no group, so there is nothing to leave; cbb pair joins one": "هذا الجهاز ليس في أي مجموعة، لذا لا يوجد ما يغادره؛ ينضم cbb pair إلى مجموعة",
  "cbb: the log: {}": "cbb: السجل: {}",
  "no permission to use the CBB service; add your user to the cbb group and log in again": "لا توجد صلاحية لاستخدام خدمة CBB؛ أضف مستخدمك إلى مجموعة cbb وسجّل الدخول مجدداً",
