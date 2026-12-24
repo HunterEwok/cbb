@@ -1015,14 +1015,41 @@ fn new_group() {
     }
     // A window shows the key itself.
     let file = dir.join("code");
+    std::fs::write(&file, "what was in it before").unwrap();
     let r = run_with(&dir, &["new", "-app", file.to_str().unwrap()], "", making(), &[]);
     want("new for a window", &r, 0, "", "");
     assert_eq!((std::fs::read_to_string(&file).unwrap().as_str(), answers(&r).len()), ("c0de", 0));
     assert!(!r.stdout.contains("AAAA"), "{:?}", r.stdout);
-    let nowhere = dir.join("none").join("code");
-    let r = run_with(&dir, &["new", "-app", nowhere.to_str().unwrap()], "", making(), &[]);
-    want("new for a window that cannot read it", &r, 1, "", "code");
-    assert_eq!(answers(&r), ["close"]);
+    // The window makes the file. cbb makes none, and follows no link: it runs
+    // as the administrator in a folder of everybody.
+    let (missing, link, aim) = (dir.join("missing"), dir.join("link"), dir.join("aim"));
+    std::os::unix::fs::symlink(&aim, &link).unwrap();
+    let there = dir.join("link to a file");
+    std::fs::write(dir.join("a file"), "mine").unwrap();
+    std::os::unix::fs::symlink(dir.join("a file"), &there).unwrap();
+    for (at, why) in [(&missing, "missing"), (&link, "regular file"), (&there, "regular file"), (&dir, "regular file")]
+    {
+        let r = run_with(&dir, &["new", "-app", at.to_str().unwrap()], "", making(), &[]);
+        want(&format!("new for a window at {at:?}"), &r, 1, "", why);
+        assert!(r.sent.is_empty(), "no group is begun: {:?}", r.sent);
+    }
+    assert!(!missing.exists() && !aim.exists());
+    assert_eq!(std::fs::read_to_string(dir.join("a file")).unwrap(), "mine");
+    // The disk takes nothing: the group that was begun goes.
+    let (full, got) = (dir.join("full"), Arc::new(Mutex::new(Vec::new())));
+    std::fs::create_dir(&full).unwrap();
+    let sock = full.join("control.sock");
+    for at in [&sock, &full.join("admin.sock")] {
+        serve(UnixListener::bind(at).unwrap(), making(), got.clone());
+    }
+    let mut full = Command::new("sh");
+    full.args(["-c", "trap '' XFSZ; ulimit -f 0; exec \"$0\" new -app \"$1\""]).arg(bin::cbb()).arg(&file);
+    let out = full.env("CBB_LANG", "en").env("CBB_SOCKET", &sock).env("CBB_STATE", dir.join("state")).output().unwrap();
+    let said = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.code() == Some(1) && said.contains("cannot write"), "{said}");
+    let answers: Vec<String> =
+        got.lock().unwrap().iter().map(|s: &Sent| s.s("name").into()).filter(|n: &String| !n.is_empty()).collect();
+    assert_eq!(answers, ["close"]);
     for args in [&["new", "x"][..], &["new", "-app"], &["new", "-yes", "-yubikey"], &["new", "-yes", "-app", "x"]] {
         let r = run_in(&dir, args, "", json!({}), b"");
         want(&format!("{args:?}"), &r, 2, "", "cbb new [-yes | -yubikey]");

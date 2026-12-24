@@ -5,6 +5,8 @@
 //! settings, as the Go cbb's (cmd/cbb): each sends one request to the
 //! service and says what it did, in the same words.
 
+use std::path::Path;
+
 use crate::control::{Header, Message};
 use crate::error::{Error, Result};
 use crate::{Global, flag, request};
@@ -448,6 +450,40 @@ fn yes(question: &str) -> Result<bool> {
     Ok(matches!(line.trim().to_lowercase().as_str(), "y" | "yes"))
 }
 
+/// Opens the file that a window made for what cbb answers it: a regular file,
+/// the one the path named when cbb looked, and never one that a link put in
+/// its place leads to, since cbb runs as the administrator and the file's
+/// folder may be the user's. It makes no file: Linux does not let the
+/// administrator open one of another user in /tmp that way
+/// (fs.protected_regular).
+fn open_app_file(path: &Path) -> Result<std::fs::File> {
+    let failed = |e| Error::with(tr!("cannot open {}", path.display()), e);
+    let before = std::fs::symlink_metadata(path).map_err(failed)?;
+    if !before.file_type().is_file() {
+        return Err(Error::msg(tr!("{} is not a regular file", path.display())));
+    }
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::custom_flags(&mut o, libc::O_NOFOLLOW);
+    // FILE_FLAG_OPEN_REPARSE_POINT: a link opens as itself, not its target.
+    #[cfg(windows)]
+    std::os::windows::fs::OpenOptionsExt::custom_flags(&mut o, 0x0020_0000);
+    let f = o.open(path).map_err(failed)?;
+    let opened = f.metadata().map_err(failed)?;
+    #[cfg(unix)]
+    let same = {
+        use std::os::unix::fs::MetadataExt as _;
+        (before.dev(), before.ino()) == (opened.dev(), opened.ino())
+    };
+    #[cfg(not(unix))]
+    let same = true;
+    if !opened.file_type().is_file() || !same {
+        return Err(Error::msg(tr!("{} changed while cbb opened it", path.display())));
+    }
+    Ok(f)
+}
+
 fn new_usage() -> &'static str {
     tr!("cbb new [-yes | -yubikey]
   -yes      asks nothing: whoever reads the output keeps the recovery key
@@ -471,10 +507,14 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     if card && (!asks || app.is_some()) || app.is_some() && !asks {
         return Err(usage(new_usage()));
     }
+    // A window that cannot get the code needs no group.
+    let window = app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
     let m = ask(g, header(crate::control::op::NEW))?;
     let code = m.header.code;
-    if let Some(app) = app {
-        return std::fs::write(app, &code).map_err(|e| {
+    if let Some((app, mut file)) = window {
+        use std::io::Write as _;
+        let wrote = file.set_len(0).and_then(|()| file.write_all(code.as_bytes())).and_then(|()| file.sync_all());
+        return wrote.map_err(|e| {
             let _ = recovery_key(g, &code, "close", Vec::new());
             Error::with(tr!("cannot write {}", app), e)
         });
