@@ -633,8 +633,8 @@
         <translation>मुख्य डिवाइस के फ़ैसला करने तक समूह में सीक्रेट रुके हुए हैं।</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
-        <translation>सात गलत PIN ने एडमिन कुंजी को हमेशा के लिए लॉक कर दिया; फ़ोन समूह में सदस्य के रूप में रहता है।</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
+        <translation>सात गलत PIN ने समूह कुंजी को हमेशा के लिए लॉक कर दिया: यह फ़ोन अब समूह में बदलाव नहीं कर सकता।</translation>
     </message>
     <message>
         <source>Something in CBB broke. It starts again.</source>
@@ -1591,8 +1591,8 @@
         <translation>यह डिवाइस अपनी कुंजियाँ फ़ाइल में रखता है, इसलिए यह समूह नहीं बना सकता।</translation>
     </message>
     <message>
-        <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>
-        <translation>यह फ़ोन समूह का मुख्य डिवाइस बनेगा: यह बाकी डिवाइसों को उनके QR कोड से जोड़ता है और माँगने वाले फ़ोनों को एडमिन बनाता है।</translation>
+        <source>This phone becomes the group's main device: it adds the other devices by their QR codes.</source>
+        <translation>यह फ़ोन समूह का मुख्य डिवाइस बनेगा: यह बाकी डिवाइसों को उनके QR कोड से जोड़ता है।</translation>
     </message>
 </context>
 <context>
@@ -1664,8 +1664,8 @@
         <translation>कम से कम छह अंक, और 123456 या 111111 जैसा आसान नहीं।</translation>
     </message>
     <message>
-        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.</source>
-        <translation>CBB का अपना PIN, कम से कम छह अंक और 123456 जैसा आसान नहीं। फ़ोन का अनलॉक कोड इस्तेमाल न करें। फ़ोन का सुरक्षित तत्व हर एडमिन कार्य से पहले इसे जाँचता है; सात गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देते हैं, और कोई इसे अनलॉक नहीं कर सकता।</translation>
+        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.</source>
+        <translation>CBB का अपना PIN, कम से कम छह अंक और 123456 जैसा आसान नहीं। फ़ोन का अनलॉक कोड इस्तेमाल न करें। फ़ोन का सुरक्षित तत्व समूह के हर बदलाव से पहले इसे जाँचता है; सात गलत PIN समूह कुंजी को हमेशा के लिए लॉक कर देते हैं, और कोई इसे अनलॉक नहीं कर सकता।</translation>
     </message>
     <message>
         <source>Choose the admin PIN</source>
@@ -1688,16 +1688,16 @@
         <translation>PIN फिर से</translation>
     </message>
     <message>
-        <source>The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.</source>
-        <translation>फ़ोन का सुरक्षित तत्व PIN जाँचता है; सात गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
+        <source>The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.</source>
+        <translation>फ़ोन का सुरक्षित तत्व PIN जाँचता है; सात गलत PIN समूह कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
     </message>
     <message>
-        <source>Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.</source>
-        <translation>गलत PIN। एक प्रयास बचा है: अगला गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देगा।</translation>
+        <source>Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.</source>
+        <translation>गलत PIN। एक प्रयास बचा है: अगला गलत PIN समूह कुंजी को हमेशा के लिए लॉक कर देगा।</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>गलत PIN। कुछ प्रयास पहले ही खर्च हो चुके हैं; सात गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>गलत PIN। कुछ प्रयास पहले ही खर्च हो चुके हैं; सात गलत PIN समूह कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1980,8 +1980,8 @@
         <translation>सेटिंग्स</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.</source>
-        <translation>सात गलत PIN ने एडमिन कुंजी को हमेशा के लिए लॉक कर दिया। फ़ोन समूह में सदस्य के रूप में रहता है; फिर से एडमिन बनने के लिए CBB दोबारा इंस्टॉल करें और नए डिवाइस के रूप में जुड़ें।</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.</source>
+        <translation>सात गलत PIN ने समूह कुंजी को हमेशा के लिए लॉक कर दिया: यह फ़ोन अब समूह में बदलाव नहीं कर सकता। CBB दोबारा इंस्टॉल करने के बाद ही यह फिर से मुख्य डिवाइस बन सकता है।</translation>
     </message>
     <message>
         <source>Show error details</source>
@@ -2004,8 +2004,8 @@
         <translation>संस्करण</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>गलत PIN। कुछ प्रयास पहले ही खर्च हो चुके हैं; सात गलत PIN एडमिन कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>गलत PIN। कुछ प्रयास पहले ही खर्च हो चुके हैं; सात गलत PIN समूह कुंजी को हमेशा के लिए लॉक कर देते हैं।</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>

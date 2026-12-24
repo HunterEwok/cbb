@@ -33,7 +33,7 @@ Dialog {
                 width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
-                text: qsTr("This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.")
+                text: qsTr("This phone becomes the group's main device: it adds the other devices by their QR codes.")
             }
             Label {
                 textFormat: Text.PlainText

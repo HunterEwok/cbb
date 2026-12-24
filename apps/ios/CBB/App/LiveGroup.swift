@@ -45,7 +45,7 @@ struct Asking: Equatable, Sendable {
 /// engine inside the app (docs/api.md, "The engine inside the app"): the
 /// engine runs the member, the pairing and the processes on the group in
 /// the app group's folder; the phone keeps its keys and signs for the
-/// engine, the member key in the keychain, the root or admin key in the
+/// engine, the member key in the keychain, the group owner's in the
 /// Secure Enclave and only after Face ID or the passcode (a keychain key
 /// where there is no Secure Enclave, as in the simulator). The engine finds
 /// the devices of the group on the local network, by the system's Bonjour.

@@ -7,9 +7,10 @@ group. For the full wire specification, see [Protocol](../protocol.md), section 
 [Cryptography](../cryptography.md).
 
 Every device in a group holds a **member key** that proves its identity to your other devices. The
-**main device** (called *root* in command-line tools) holds the group's main key, and each
-**admin** holds an admin key that signs group changes and commands. Where a device keeps those
-keys determines what an attacker can extract if the device is stolen.
+**main device** (called *root* in command-line tools) also holds the group's main key, which alone
+signs group changes. An **admin** holds no further key: "admin" is a mark in the group's settings
+that the main device sets and takes back. Where a device keeps those keys determines what an
+attacker can extract if the device is stolen.
 
 ## Where each device keeps its keys
 
@@ -17,12 +18,12 @@ The device list in the apps and the `KEYS` column of `cbb status` show each devi
 tier: **proven** (`proven hardware`), **hardware** (`hardware`), **file** (`in a file`), or
 **rootless** (`in a file, rootless`).
 
-| Device | Where member, admin, and main keys live | Confirmation before main/admin signing | Storage tier shown | What a thief can take |
+| Device | Where member and main keys live | Confirmation before main-device signing | Storage tier shown | What a thief can take |
 |---|---|---|---|---|
 | **iPhone and iPad** | Secure Enclave (hardware) | Face ID, Touch ID, or passcode | `hardware` | Nothing to copy; keys sign only on that device after unlock |
 | **Android phone or tablet** (locked bootloader, verified OS) | Android Keystore (StrongBox or TEE, hardware) | Fingerprint, face, or screen lock (enforced by Keystore) | `proven hardware` | Nothing to copy; the group also verifies hardware proof offline |
 | **Android phone or tablet** (unlocked bootloader or custom-signed OS such as GrapheneOS) | Android Keystore (StrongBox or TEE, hardware) | Fingerprint, face, or screen lock | `hardware` | Nothing to copy; OS verification cannot be vouched for by Google's roots |
-| **Aurora OS 5 phone** | OP-TEE secure element (hardware) | App's own admin PIN (at least 6 digits when created; 7 wrong tries lock the admin key permanently) | `hardware` | Nothing to copy; member key syncs without PIN, admin/main key requires PIN |
+| **Aurora OS 5 phone** | OP-TEE secure element (hardware) | App's own admin PIN, main device only (at least 6 digits when created; 7 wrong tries lock the main key permanently) | `hardware` | Nothing to copy; member key syncs without PIN, main key requires PIN |
 | **Aurora OS 4 and Sailfish OS phone** | App file on the phone | None from hardware | `in a file` | A copy of the key file, usable anywhere until removed |
 | **HarmonyOS 5+ phone or tablet** | HUKS (TEE, hardware) | Face, fingerprint, or PIN (User Authentication Kit) | `hardware` | Nothing to copy; keys sign only on that device after authentication |
 | **Mac with Apple silicon or T2 chip** | Secure Enclave (hardware); local and tunnel secrets sealed by Secure Enclave | macOS Touch ID or administrator password via system prompt | `hardware` | Nothing to copy; keys sign only on that Mac |
@@ -36,7 +37,7 @@ keychain, not in the Secure Enclave, until it leaves the group; the app makes th
 the Secure Enclave before it joins again. Its record still says `hardware`.
 
 Setting `CBB_TPM=off` on a computer keeps newly generated keys in files instead of hardware. A
-Docker container refuses to hold main or admin keys unless you set `CBB_KEYS_IN_FILE=yes` in its
+Docker container refuses to hold the main key unless you set `CBB_KEYS_IN_FILE=yes` in its
 environment.
 
 A computer keeps a key in a file only when it has no TPM or Secure Enclave, when `cbb` may not open
@@ -80,10 +81,10 @@ generated inside the chip and cannot leave it.
 ## Admins and attestation
 
 Every device keeps its keys in the best store it has, and they stay there: a key made in hardware
-never moves to a file, and a key in a file never moves into hardware. Only a key in hardware
-(`hardware` or `proven`) is ever an **admin**'s or a **hub that reads copies**: a device whose keys
-live in a file can be a member or a **hub that only passes copies on**, but never an admin. A
-**rootless member** can never be the main device, an admin, or a hub.
+never moves to a file, and a key in a file never moves into hardware. Only a device whose keys
+live in hardware (`hardware` or `proven`) can be an **admin** or a **hub that reads copies**. A
+device whose keys live in a file can be a member or a **hub that only passes copies on**, but
+never an admin. A **rootless member** can never be the main device, an admin, or a hub.
 
 A hub that only passes copies on needs no key in hardware because every copy is sealed end to end
 past it: an attacker who copies its keys can delay traffic and observe metadata (see

@@ -69,7 +69,7 @@ class App : public QObject
     // group's order".
     Q_PROPERTY(bool hasArrangement READ hasArrangement NOTIFY arrangementChanged)
     Q_PROPERTY(bool languagePending READ languagePending NOTIFY settingsChanged)
-    // The admin key's PIN (KeyStore::adminPin): "none" where the store
+    // The admin PIN (KeyStore::adminPin): "none" where the store
     // needs none, "unknown" until the TEE answered, "not_set", "set" or
     // "locked".
     Q_PROPERTY(QString adminPin READ adminPin NOTIFY adminPinChanged)

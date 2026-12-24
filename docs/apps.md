@@ -65,12 +65,12 @@ In the user interface, the device that holds the group's root key is called the 
      keys and files it kept for that group (`Membership`, `LiveGroup.eraseOldGroup`), without a
      question; the app's settings stay, and it opens on **Start**.
    - **Group state:** The device list, main-device role, and admin roles come from the engine
-     ([The app API](api.md), "The app's state"). Joining phones join as ordinary
-     members and offer their admin key as they join (iOS and Android ask Face ID or the
-     fingerprint once first; a person who declines joins all the same), so that the root can
-     make them admins later (D-142); no screen admits a device as an admin as it joins, and an
-     invitation names no kind of device, so any device joins by it (D-148). A member phone offers its key again after the root took it back, with a new
-     key that asks its person once while the app is in front.
+     ([The app API](api.md), "The app's state"). Joining phones join as ordinary members and offer
+     no admin key. No screen admits a device as an admin as it joins, and an invitation names no
+     kind of device, so any device joins by it (D-148). An admin holds no separate key: the main
+     device sets and takes back the admin mark in the group's settings with its own confirmation
+     alone. An iPhone, Android, or HarmonyOS app that finds an admin key from an earlier version
+     deletes it when it opens the group.
 
 2. **Home.** Displays the online device count, two header switches, any notices or alerts, the last
    received copy, and the group's devices as tiles or a list:
@@ -457,12 +457,12 @@ their screens, words and behaviour. What they share:
 - **Settings** (the iPhone's, which the Mac's sheet follows): the look (light or dark and the
   color), the language in a row of its own (**Language**), **Turn on notifications** while the
   system does not let the app notify (iPhone), then **Advanced settings**: the switches for each
-  kind of event (**Notify me when**), remote paste (Mac), the group's lifetimes and admin keys,
+  kind of event (**Notify me when**), remote paste (Mac), the group's lifetimes and key level,
   moving the group to this device with the recovery key, then **About**.
 - **iPad.** The sidebar stays, as Apple lays out an iPad app; the content is the iPhone's, with
   tiles chosen by the space beside the card.
-- **Apple Watch.** Every device opens its card; the iPhone's admin and hub actions are there and
-  the watch asks the iPhone to do them ([Apple Watch](#apple-watch)).
+- **Apple Watch.** Every device opens its card; the iPhone's admin and hub actions are in the code,
+  though nothing is approved from the watch yet ([Apple Watch](#apple-watch)).
 
 ## Why it does not sync
 
@@ -558,7 +558,7 @@ phone-level trust; without both, the device warns before creating a group.
     (**All devices**, **Needs attention**, collections with counts); **Settings** (Appearance,
     Notifications [with auto-send and watch], Recovery key [or Move the group on non-main devices],
     **Send to the computers** [Share allow-list and Lab Bluetooth
-    keyboard], Group [lifetimes, admin keys, leave], Why it does not sync, and About [with updates]).
+    keyboard], Group [lifetimes, key level, leave], Why it does not sync, and About [with updates]).
     The sidebar stays pinned when the window fits sidebar + 360 dp + detail pane; otherwise it opens
     as a drawer behind `☰`. A footer lists keyboard shortcuts.
   - **Devices column and detail pane:** Defaults to **Orbit** (`DeviceLayout.ORBIT`, switchable via
@@ -717,32 +717,23 @@ last may be from before.
 Every device opens its card (`WatchDeviceView`): its name, role and online state, and what the
 watch may do to it, each after a tap that confirms it and the watch's passcode.
 
-Near its iPhone the watch acts with the phone's own rights (D-145), when the phone is an admin. The key
-that opens the keys of the group owner on the [main device](bus-owner.md#on-a-phone) has no password for a
-watch, so there Settings says that the watch cannot approve this iPhone's actions yet. A phone with a
-Secure Enclave makes its admin key there with an application password (`KeychainIdentity.makeKey` with
-`password`, `LiveGroup.makeGroupKey`): 32 random bytes that the key asks for before each signature,
-kept in the keychain behind Face ID, Touch ID or the passcode (`KeyPassword`). The phone's own
-actions open the password after Face ID and the key with it. Settings, Apple Watch, **Approve with
-Apple Watch** hands the paired watch, whose app must be open, a copy after Face ID
-(`WatchState.Password`), which the watch keeps while unlocked, on that watch only, with the group's
-ID (`WatchKey.keepPassword`); turning it off makes the phone stop taking the watch's asks at once
-and asks the watch to forget the copy (`WatchState.forgetKey`). While the watch keeps it, the phone
-lists for each device what its card offers, of `WatchState.nearActions` (**Make it an admin**,
-**Remove admin rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**,
-**Unfreeze**, **Freeze**, **Remove**), as `WatchState.Device.near`, never for itself or for a watch,
-and never **Make it an admin** for a computer whose keys sit in a file or a rootless one, which the
-phone's card warns of first. While the watch keeps the password, its card offers these too, whether
-the phone answers that moment or not (the watch looks for it for ten seconds): after a tap
-that confirms it and the watch's passcode (`deviceOwnerAuthentication`), the watch sends
-`WatchState.Near` with the action, the device, a counter higher than any before and the password;
-the phone refuses a counter it saw or an older one, runs the action as its own card does with the
-key opened by the password (`LiveGroup.watchPassword`), asking no one, also while it is locked, in a
-background task when the watch woke the app. An action the phone does not offer is not
-on the card. Once the phone took an action, the
-card's buttons wait with "Waiting for … to confirm…" until the phone's state shows it, or for a
-minute, as on the iPhone. The iPad makes its keys the same way, but no watch pairs with
-it.
+Settings, Apple Watch keeps the switch **Approve with Apple Watch** (D-145) and its messages
+between phone and watch in the code. No key of today—including the key that opens the keys of the
+group owner on the [main device](bus-owner.md#on-a-phone)—has a password for a watch. Nothing is
+approved from the watch yet, and Settings says so. In the code, **Approve with Apple Watch** sends
+a password to the paired watch after Face ID (`WatchState.Password`), which the watch keeps while
+unlocked, on that watch only, with the group's ID (`WatchKey.keepPassword`). Turning the switch off
+makes the phone stop taking the watch's asks at once and asks the watch to forget the copy
+(`WatchState.forgetKey`). While the watch keeps a password, the phone lists each device's actions in
+`WatchState.Device.near` from `WatchState.nearActions` (**Make it an admin**, **Remove admin
+rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**, **Unfreeze**, **Freeze**,
+**Remove**). It never lists them for itself or a watch, and never **Make it an admin** for a
+computer whose keys sit in a file or a rootless one. After a tap that confirms it and the watch's
+passcode (`deviceOwnerAuthentication`), the watch sends `WatchState.Near` with the action, the
+device, a counter higher than any before, and the password. The phone refuses a counter it saw or an
+older one and runs the action in a background task when the watch woke the app. An action the phone
+does not offer is not on the card. Once the phone took an action, the card's buttons wait with
+"Waiting for … to confirm…" until the phone's state shows it, or for a minute, as on the iPhone.
 
 The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`,
 `hub`, `frozen` and `near`, `away`, `sync`, `events`, `details` (the phone's error details
@@ -751,7 +742,7 @@ reports when the iPhone is unreachable. Group notifications mirror from the iPho
 
 `WatchKey` (`apps/ios/Watch/WatchKey.swift`) makes one unlocked-only Secure Enclave P-256 key when
 the root phone adds the watch (Settings, **Add Apple Watch**; `devices.add_watch`): the watch's
-device key. It has no admin key of its own. When the phone leaves its group or joins a
+device key. When the phone leaves its group or joins a
 different group, `WatchModel` deletes the watch's key. The watch's **Leave the group** asks for
 its passcode, then sends `WatchState.Leave` (its device ID, a counter higher than any before and,
 while it keeps one, the password); its iPhone, when it is an admin, removes the watch as its card's
@@ -772,16 +763,15 @@ while the code shows carries the code (`WatchState.shownKey`), so the digits typ
 
 A watch that approves its iPhone's actions shows **Add a device** (D-155): after its passcode it
 sends `WatchState.Near` with action `add_device` as `WatchState.windowKey`; the iPhone begins to add
-a device with the key opened by the password the watch sent, and answers with the QR code
+a device and answers with the QR code
 (`WatchState.Window`), which the watch shows while the iPhone keeps on in a background task. The iPhone
 tells the name of the device that scanned it (`WatchState.windowAskKey`), the watch asks **Add <name>?**
 and sends the yes (`WatchState.windowYesKey`). The iPhone tells the end with `WatchState.windowEndKey` (the device
-that joined, or why not), and leaving the screen gives it up (`WatchState.closeWindowKey`). A group
-that its iPhone made takes no approval from the watch yet, so the watch does not offer this there.
+that joined, or why not), and leaving the screen gives it up (`WatchState.closeWindowKey`). No key of
+today has a password for a watch, so the watch does not offer this yet.
 
-**Add Apple Watch** is one step for the person: once the watch is in the group, the phone also
-turns on **Approve with Apple Watch** (D-145), which hands the watch the password of the phone's
-key after Face ID; if that fails, the message says to turn it on in Settings. The phone checks
+**Add Apple Watch** adds the watch in one step; while no key has a password for a watch,
+**Approve with Apple Watch** (D-145) does not approve actions from the watch yet. The phone checks
 that the watch answers before it asks for Face ID, and the switch says **Waiting for the watch…**
 until the watch answers. The watch's row in Settings opens its card. Settings shows the message
 of its own changes at its top, as the Mac app's Settings do, rather than only on Home behind it.
@@ -1028,7 +1018,8 @@ Every interactive control supports D-pad navigation with an accent focus ring (`
 
 TV behavior differs from phone behavior:
 
-- **Joining only:** Start offers only **Join a phone's group**, which shows the TV's QR code and eight digits. The TV joins as an ordinary member with no admin key. Locally
+- **Joining only:** Start offers only **Join a phone's group**, which shows the TV's QR code and
+  eight digits. The TV joins as an ordinary member. Locally
   `LiveGroup` records `form = "tv"` for UI display; on the wire `CoreMember` and `CorePairing`
   report `os = "android"`.
 - **Receive only:** Starts in `receive` sync mode and hides auto-send, accessibility service setup,
@@ -1125,19 +1116,22 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
 - **Two tokens (`src/platform/keystore_tee.cpp`):** The member key lives in the QCA-initialized
   token (`"CBB"`, PIN `0000`), so everyday sync and keyboard actions never ask for a PIN. Once
   initialized or in a group, an unresponsive TEE returns an error and retries rather than
-  re-initializing the token (which would wipe the member key). The admin key and the secret that seals
-  the [keys of the group owner](bus-owner.md#on-a-phone) live in a
-  second token in slot `"APP"`, initialized with the user's PIN and an SO PIN that is replaced with
-  an unstored random value once the user's PIN succeeds (verified directly against the token rather
-  than clearable app settings). Other apps cannot access either token.
+  re-initializing the token (which would wipe the member key). The second token in slot `"APP"`
+  holds only the secret that seals the [keys of the group owner](bus-owner.md#on-a-phone). It is
+  initialized with the user's PIN and an SO PIN that is replaced with an unstored random value once
+  the user's PIN succeeds (verified directly against the token rather than clearable app settings).
+  Other apps cannot access either token. If the app finds an admin key from an earlier version, it
+  deletes it from the member token at the next start and from the PIN token after the next right
+  PIN.
 - **Folder key (`KeyStore::folderKey`):** The member token also holds a secret key `cbb-folder`,
   never extractable; HMAC-SHA256 under it of a fixed label is the 32-byte key that wraps the
   engine folder's local key (`EngineConfig.folder_key`), so the folder's files alone open
   nothing. The file store of Sailfish OS and Aurora 4 gives no folder key: a key beside the
   folder would guard it no better than the folder's own permissions.
-- **PIN rules and prompts (`src/pinrule.h`, `tests/pinrule_test.cpp`):** Required before generating
-  or using the keys of the second token (creating a group, adding devices, device admin actions, main-device
-  settings, changing the main device). A new or changed PIN must be 6 to 64 digits and pass
+- **PIN rules and prompts (`src/pinrule.h`, `tests/pinrule_test.cpp`):** Required on the main
+  device only, before generating or using the secret in the second token (creating a group, adding
+  devices, changes of devices and settings, closing the group). An admin phone that is not the main
+  device is not asked for it. A new or changed PIN must be 6 to 64 digits and pass
   `pinrule.h` checks rejecting repeats, runs, doubled patterns, 5 or more identical digits, two
   simple segments, palindromes, counting pairs, 6- and 8-digit dates, year-suffix repeats, and 80
   common keypad PINs (existing pre-rule PINs of 4+ characters still unlock their token). The PIN
@@ -1148,12 +1142,13 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   current PIN.
 - **Wrong PIN lockout:** OP-TEE enforces 7 attempts. The dialog reports remaining tries from token
   flags and the app's counter (saying only that some tries were used if the local counter was lost).
-  A seventh wrong PIN locks the admin token permanently, the owner's secret in it too, so the engine hears that
-  this key is gone and no PIN is asked for it; the phone remains in the group as a member,
-  Settings reports the lockout, and restoring admin rights requires reinstalling and joining as a
-  new device (or moving the main device with the recovery key).
-- **Leaving and file-backed targets:** Leaving deletes the admin key and the owner's secret if the token
-  is logged in; otherwise they stay unusable, and the next ones replace them. Aurora OS 4 and Sailfish OS
+  A seventh wrong PIN locks the admin token permanently, with the owner's secret in it. The engine
+  hears that this key is gone, no PIN is asked for it, and the phone cannot change the group.
+  Settings reports the lockout; because the lock outlives leaving the group, the phone can be a
+  main device again only after CBB is reinstalled.
+- **Leaving and file-backed targets:** Leaving deletes the owner's secret if the token is logged
+  in; when the PIN's 30 seconds are over, what lies in that token stays there, useless without the
+  PIN. Aurora OS 4 and Sailfish OS
   use `src/platform/keystore_file.cpp` (level `file`) and require no PIN; its keys are made through
   the engine's `host.new_device_key` on the app's engine for bug reports, which holds no group key.
 
@@ -1278,8 +1273,8 @@ Invitations, Recovery key, Change main device, Arrange and collections, Settings
 sync, and Lab.
 
 - **Keys (`cpp/keys.cpp`, `ets/core/Keys.ets`):** P-256 keys in HUKS inside the TEE (level
-  `hardware`), and the AES key of the [group owner's keys](bus-owner.md#on-a-phone). The admin key and
-  the owner's require User Authentication Kit
+  `hardware`), and the AES key of the [group owner's keys](bus-owner.md#on-a-phone). The owner's
+  key requires User Authentication Kit
   (face, fingerprint, or PIN at ATL3) with a 30-second auth timeout (`tokenReuse = 25` s) so
   multi-signature operations prompt once. The key that wraps the engine folder's local key
   (`EngineConfig.folder_key`, `Keys.folderKey`) is 32 random bytes in `${filesDir}/folder-key`,

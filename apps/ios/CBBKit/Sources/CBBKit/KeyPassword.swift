@@ -5,7 +5,7 @@ import Foundation
 import LocalAuthentication
 import Security
 
-/// The application password of a root or admin key in the Secure Enclave
+/// The application password of a root key in the Secure Enclave
 /// (D-145): 32 random bytes that the key takes as it is made and asks for
 /// before each signature. The phone keeps it in the keychain behind Face
 /// ID, Touch ID or the passcode, beside the key, so that its own signatures

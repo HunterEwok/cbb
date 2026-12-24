@@ -129,9 +129,6 @@ allowed on this device, and each permission turns off in Settings.
 | JN10 | The main device said no, or is out of reach for two minutes | One line with the reason; "Try again" shows a new code |
 | JN11 | Back | ST, nothing written |
 
-A device with a hardware key asks once for a face or a finger before JN5 to JN7, to offer its
-admin key; a refusal does not stop the join.
-
 ### JI. Join by invitation
 
 Shows: how to get the invitation, then the confirmation, then the key's fingerprint.

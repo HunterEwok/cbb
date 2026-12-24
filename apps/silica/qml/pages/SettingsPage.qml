@@ -187,7 +187,7 @@ Page {
                 font.pixelSize: Theme.fontSizeSmall
                 color: app.adminPin === "locked" ? Theme.errorColor : Theme.secondaryHighlightColor
                 text: app.adminPin === "locked"
-                      ? qsTr("Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.")
+                      ? qsTr("Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.")
                       : page.pinNote
             }
             Connections {
@@ -195,7 +195,7 @@ Page {
                 onPinChanged: page.pinNote = ok ? qsTr("The admin PIN is changed.")
                                            : locked ? ""
                                            : triesLeft > 0 ? qsTr("Wrong PIN. Tries left: %1.").arg(triesLeft)
-                                           : triesLeft === 0 ? qsTr("Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.")
+                                           : triesLeft === 0 ? qsTr("Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.")
                                            : qsTr("The admin PIN is not changed.")
             }
             // Room between the PIN and leaving, which is far from undone.

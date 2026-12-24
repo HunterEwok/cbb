@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 413b7449fce6 -->
+<!-- source: cfff4349fb4d -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unagandisha kompyuta ya msimamizi iliyoibwa, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -12,7 +12,7 @@ Kuondoa kifaa husambaza rekodi ya uondoaji iliyotiwa sahihi ili kila kifaa kingi
 
 - **Kwenye simu (kifaa kikuu au msimamizi):**
   1. Fungua **CBB** na uguse kifaa kilichopotea kwenye **Mwanzo**.
-  2. Gusa **Ondoa** na uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi.
+  2. Gusa **Ondoa** na uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye kifaa kikuu chenye Aurora OS 5) PIN yako ya msimamizi.
 - **Kwenye kompyuta (kifaa kikuu au msimamizi, terminal):**
 
   ```sh
@@ -93,7 +93,7 @@ Kuondoa kifaa kilichopotea hukizuia kutenda katika kikundi chako. Ikiwa huwezi k
 
 Kile ambacho mtu aliyeiba kifaa chako anaweza kupata kinategemea mahali kifaa hicho kinahifadhi funguo zake (tazama [Funguo na uthibitisho](keys.md)):
 
-- **Funguo kwenye maunzi** (simu zenye chipu ya usalama, Mac zenye Apple silicon au chipu ya T2, na kompyuta za Linux au Windows zenye TPM 2.0): Funguo haziwezi kunakiliwa kutoka kwenye kifaa. Kwenye simu, funguo za kifaa kikuu na za msimamizi hutia sahihi baada ya uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi pekee.
+- **Funguo kwenye maunzi** (simu zenye chipu ya usalama, Mac zenye Apple silicon au chipu ya T2, na kompyuta za Linux au Windows zenye TPM 2.0): Funguo haziwezi kunakiliwa kutoka kwenye kifaa. Kwenye simu, ufunguo mkuu hutia sahihi baada ya uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS 5) PIN yako ya msimamizi pekee.
 - **Funguo kwenye faili** (Mac za Intel bila chipu ya T2, kompyuta za Linux na Windows bila TPM, FreeBSD, vifaa vidogo, simu za Aurora OS 4 na Sailfish OS, na usakinishaji wa Linux bila root): Yeyote anayeweza kusoma diski anaweza kunakili faili za funguo na kujifanya kifaa hicho hadi utakapokiondoa. Acha usimbaji kamili wa diski ukiwa umewashwa (FileVault, BitLocker, au LUKS).
 
 Connect Beyond Borders haihifadhi historia ya ubao wa kunakili. Nakala za kawaida huisha muda wake baada ya muda wa nakala wa kikundi (dakika 5 kwa chaguo-msingi), na siri hubaki kwenye kumbukumbu pekee na kuisha muda baada ya sekunde 60 kwa chaguo-msingi.

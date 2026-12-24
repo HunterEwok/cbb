@@ -19,7 +19,7 @@ window and menu icon over the background service running on that computer.
 | **iPhone and iPad** (iOS 17 or later) | Comes in version 0.7; until then, built from `apps/ios` with Xcode | Control Center switch requires iOS 18 or later |
 | **Apple Watch** (watchOS 10 or later) | Bundled with the iPhone app | Works through the paired iPhone |
 | **Wear OS** (Wear OS 3 or later) | `cbb-wear-X.Y.Z.apk` in each [GitHub release](https://github.com/HunterEwok/cbb/releases) (install with `adb install`) | Works through the paired Android phone (full build) |
-| **Aurora OS and Sailfish OS** | Built from `apps/silica` (signed RPMs for Aurora OS 5.1.5) | Stores admin keys in OP-TEE behind an app PIN on Aurora 5; file keys on Aurora 4 and Sailfish OS |
+| **Aurora OS and Sailfish OS** | Built from `apps/silica` (signed RPMs for Aurora OS 5.1.5) | Stores keys in OP-TEE (the main key behind an app PIN) on Aurora 5; file keys on Aurora 4 and Sailfish OS |
 | **HarmonyOS** (HarmonyOS 5 or later, phone, tablet, and watch) | Waits for AppGallery; until then, built from `apps/harmony` | Stores keys in HUKS; watch app works through the paired HarmonyOS phone |
 | **Mac app** (macOS 14 or later) | `cbb-X.Y.Z.pkg` in each [GitHub release](https://github.com/HunterEwok/cbb/releases) | Menu bar app installed together with the background service |
 | **Tray app for Linux and Windows** | Included in the Windows and Linux (x86-64, ARM64) release archives | Installed automatically with the service (requires GTK 4 and WebKitGTK 6.0 on Linux) |
@@ -148,7 +148,7 @@ If your phone is the main device or an admin, a device's page lets you:
   ([Quick actions](quick-actions.md)).
 - **Rename:** Change the device's name across the whole group.
 - **Make it an admin** (main device only): Let another phone or computer add and remove devices.
-  Macs with Apple silicon or a T2 chip keep admin keys in the Secure Enclave, and Linux and
+  Macs with Apple silicon or a T2 chip keep their keys in the Secure Enclave, and Linux and
   Windows PCs with a TPM keep them in the TPM. A computer that keeps its keys in a file is never
   an admin; it can still be a hub ([Keys and attestation](keys.md#admins-and-attestation)).
 - **Make it a hub:** Turn an admin computer into a hub for syncing over the internet (a phone is
@@ -157,10 +157,13 @@ If your phone is the main device or an admin, a device's page lets you:
   device unfreezes or removes it.
 - **Remove:** Remove a device from the group immediately.
 
-Every action that changes the group asks for your face, fingerprint, passcode, or (on Aurora OS)
-your admin PIN. On Aurora OS 5, the phone's secure element enforces the PIN, and seven wrong PINs
-lock the admin key permanently (the phone remains in the group as a member). On the main device,
-the app also asks to renew the group's server credentials for sync over the internet every 30 days.
+Every action that changes the group asks for your face, fingerprint, passcode, or (on an Aurora OS
+5 main device) your admin PIN. On Aurora OS 5, only the main device asks for the admin PIN; an
+admin phone that is not the main device does not. The phone's secure element enforces the PIN, and
+seven wrong PINs permanently lock the key storage behind it. The phone cannot change the group any
+more. Because the lock outlives leaving the group, the phone can be a main device again only after
+**CBB** is reinstalled. On the main device, the app also asks to renew the group's server
+credentials for sync over the internet every 30 days.
 
 ### A second phone and a lost phone
 

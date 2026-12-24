@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 413b7449fce6 -->
+<!-- source: cfff4349fb4d -->
 # Si se pierde o roban un dispositivo
 
 Para cualquiera cuyo teléfono, ordenador u otro dispositivo del grupo se haya perdido o haya sido robado. En esta página quitas el dispositivo perdido, congelas un ordenador administrador robado, mueves el grupo a un nuevo dispositivo principal si has perdido el dispositivo principal y desactivas funciones remotas en tus demás dispositivos.
@@ -12,7 +12,7 @@ Quitar un dispositivo difunde un registro de eliminación firmado para que todos
 
 - **En un teléfono (dispositivo principal o administrador):**
   1. Abre **CBB** y toca el dispositivo perdido en **Inicio**.
-  2. Toca **Quitar** y confirma con tu cara, huella, código o (en Aurora OS) tu PIN de administrador.
+  2. Toca **Quitar** y confirma con tu cara, huella, código o (en un dispositivo principal con Aurora OS 5) tu PIN de administrador.
 - **En un ordenador (dispositivo principal o administrador, terminal):**
 
   ```sh
@@ -93,7 +93,7 @@ Quitar el dispositivo perdido le impide actuar en tu grupo. Si no puedes quitarl
 
 Lo que puede obtener alguien que robe tu dispositivo depende de dónde guarde ese dispositivo sus claves (consulta [Claves y atestación](keys.md)):
 
-- **Claves en hardware** (teléfonos con chip de seguridad, Mac con Apple silicon o chip T2, y PC Linux o Windows con TPM 2.0): Las claves no se pueden copiar fuera del dispositivo. En los teléfonos, las claves principal y de administrador solo firman tras tu cara, huella, código o (en Aurora OS) tu PIN de administrador.
+- **Claves en hardware** (teléfonos con chip de seguridad, Mac con Apple silicon o chip T2, y PC Linux o Windows con TPM 2.0): Las claves no se pueden copiar fuera del dispositivo. En los teléfonos, la clave principal solo firma tras tu cara, huella, código o (en Aurora OS 5) tu PIN de administrador.
 - **Claves en archivos** (Mac con Intel sin chip T2, PC Linux y Windows sin TPM, FreeBSD, dispositivos pequeños, teléfonos con Aurora OS 4 y Sailfish OS, e instalaciones sin root en Linux): Cualquiera que pueda leer el disco puede copiar los archivos de clave y hacerse pasar por ese dispositivo hasta que lo quites. Mantén activado el cifrado completo del disco (FileVault, BitLocker o LUKS).
 
 Connect Beyond Borders no guarda historial del portapapeles. Las copias ordinarias caducan tras la duración de copia del grupo (5 minutos por defecto), y los secretos permanecen solo en memoria y caducan tras 60 segundos por defecto.

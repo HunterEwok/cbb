@@ -1117,7 +1117,7 @@ bool App::askPin(std::function<void()> run, std::function<void()> cancel, const 
     if (knownAdminPin() == QStringLiteral("none") || KeyStore::adminPinHeld())
         return false;
     if (m_adminPin == QStringLiteral("locked")) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "Seven wrong PINs locked the admin key for good; the phone stays in the group as a member."),
+        show(Errors::shown({QCoreApplication::translate("Errors", "Seven wrong PINs locked the group's key for good: this phone cannot change the group any more."),
                             QStringLiteral("pin: locked")}));
         if (cancel)
             cancel();
@@ -1182,7 +1182,7 @@ void App::enterPin(const QString &pin)
         case KeyStore::PinResult::Locked:
             emit pinRefused(true, 0);
             cancelPin();
-            show(Errors::shown({QCoreApplication::translate("Errors", "Seven wrong PINs locked the admin key for good; the phone stays in the group as a member."),
+            show(Errors::shown({QCoreApplication::translate("Errors", "Seven wrong PINs locked the group's key for good: this phone cannot change the group any more."),
                                 QStringLiteral("pin: locked")}));
             return;
         case KeyStore::PinResult::Failed:

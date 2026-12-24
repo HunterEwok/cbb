@@ -633,8 +633,8 @@
         <translation>Siri zimesitishwa kwenye kikundi hadi kifaa kikuu kiamue.</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
-        <translation>PIN saba zisizo sahihi zimefunga ufunguo wa msimamizi kabisa; simu inabaki kwenye kikundi kama mwanachama.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
+        <translation>PIN saba zisizo sahihi zimefunga ufunguo wa kikundi kabisa: simu hii haiwezi kubadilisha kikundi tena.</translation>
     </message>
     <message>
         <source>Something in CBB broke. It starts again.</source>
@@ -1591,8 +1591,8 @@
         <translation>Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuunda kikundi.</translation>
     </message>
     <message>
-        <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>
-        <translation>Simu hii inakuwa kifaa kikuu cha kikundi: inaongeza vifaa vingine kwa misimbo yao ya QR na kuzifanya simu zinazoomba kuwa wasimamizi.</translation>
+        <source>This phone becomes the group's main device: it adds the other devices by their QR codes.</source>
+        <translation>Simu hii inakuwa kifaa kikuu cha kikundi: inaongeza vifaa vingine kwa misimbo yao ya QR.</translation>
     </message>
 </context>
 <context>
@@ -1664,8 +1664,8 @@
         <translation>Angalau tarakimu sita, na isiyo rahisi kama 123456 au 111111.</translation>
     </message>
     <message>
-        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.</source>
-        <translation>PIN ya CBB yenyewe, angalau tarakimu sita na isiyo rahisi kama 123456. Usitumie msimbo wa kufungua simu. Kipengele salama cha simu huikagua kabla ya kila kitendo cha msimamizi; PIN saba zisizo sahihi hufunga ufunguo wa msimamizi kabisa, na hakuna anayeweza kuufungua.</translation>
+        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.</source>
+        <translation>PIN ya CBB yenyewe, angalau tarakimu sita na isiyo rahisi kama 123456. Usitumie msimbo wa kufungua simu. Kipengele salama cha simu huikagua kabla ya kila badiliko la kikundi; PIN saba zisizo sahihi hufunga ufunguo wa kikundi kabisa, na hakuna anayeweza kuufungua.</translation>
     </message>
     <message>
         <source>Choose the admin PIN</source>
@@ -1688,16 +1688,16 @@
         <translation>PIN tena</translation>
     </message>
     <message>
-        <source>The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.</source>
-        <translation>Kipengele salama cha simu hukagua PIN; PIN saba zisizo sahihi hufunga ufunguo wa msimamizi kabisa.</translation>
+        <source>The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.</source>
+        <translation>Kipengele salama cha simu hukagua PIN; PIN saba zisizo sahihi hufunga ufunguo wa kikundi kabisa.</translation>
     </message>
     <message>
-        <source>Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.</source>
-        <translation>PIN si sahihi. Imebaki jaribio moja: PIN nyingine isiyo sahihi itafunga ufunguo wa msimamizi kabisa.</translation>
+        <source>Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.</source>
+        <translation>PIN si sahihi. Imebaki jaribio moja: PIN nyingine isiyo sahihi itafunga ufunguo wa kikundi kabisa.</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN si sahihi. Baadhi ya majaribio yameshatumika; PIN saba zisizo sahihi hufunga ufunguo wa msimamizi kabisa.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN si sahihi. Baadhi ya majaribio yameshatumika; PIN saba zisizo sahihi hufunga ufunguo wa kikundi kabisa.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1980,8 +1980,8 @@
         <translation>Mipangilio</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.</source>
-        <translation>PIN saba zisizo sahihi zimefunga ufunguo wa msimamizi kabisa. Simu inabaki kwenye kikundi kama mwanachama; ili kuwa msimamizi tena, sakinisha CBB upya na ujiunge kama kifaa kipya.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.</source>
+        <translation>PIN saba zisizo sahihi zimefunga ufunguo wa kikundi kabisa: simu hii haiwezi kubadilisha kikundi tena. Ili iweze kuwa kifaa kikuu tena, sakinisha CBB upya.</translation>
     </message>
     <message>
         <source>Show error details</source>
@@ -2004,8 +2004,8 @@
         <translation>Toleo</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN si sahihi. Baadhi ya majaribio yameshatumika; PIN saba zisizo sahihi hufunga ufunguo wa msimamizi kabisa.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN si sahihi. Baadhi ya majaribio yameshatumika; PIN saba zisizo sahihi hufunga ufunguo wa kikundi kabisa.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>

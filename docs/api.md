@@ -278,15 +278,6 @@ answers.
 - **A host that looks for devices itself** (`EngineConfig.no_mdns`) gives the engine the addresses for the
   QR code in `addresses`, and calls `host.listen` before.
 
-A watch that is an admin signs an admin operation on the wrist through the process `watch_sign`
-on its phone (D-140): it names the watch, its key and the operation (`admins.make`,
-`admins.take`, `admins.freeze`, `admins.thaw`, `members.remove`, `away.serve` or
-`command.send`). The engine checks that the group's records name the key as the watch's admin
-key, then makes the record or command; the state `need_signature` gives the whole message, which
-the phone hands the watch, and the watch shows what it says before it signs. The answer `signature` carries the watch's DER signature, which the core checks; the
-process ends `done` with the operation, `failed` with its error, or `failed` after two minutes
-without a signature. A computer's service opens no such process.
-
 ## The app's state
 
 A screen draws one snapshot, `AppState` (`state.proto`), and computes nothing of its own. Each

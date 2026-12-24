@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e909124233ae -->
+<!-- source: f42818b194ae -->
 # Programu
 
 Kwa yeyote anayetumia programu za Connect Beyond Borders kwenye simu, kompyuta kibao, saa, TV, au kompyuta. Kwa kusakinisha huduma ya chinichini kwenye kompyuta, vipanga njia, na seva, tazama [Kusakinisha](install.md). Kwa maelezo ya kihandisi, tazama [Vipimo vya programu](../apps.md).
@@ -16,7 +16,7 @@ Connect Beyond Borders hutoa programu asilia kwa simu, kompyuta kibao, saa, Andr
 | **iPhone na iPad** (iOS 17 au mpya zaidi) | Inakuja katika toleo 0.7; hadi wakati huo, imejengwa kutoka `apps/ios` kwa Xcode | Swichi ya Control Center inahitaji iOS 18 au mpya zaidi |
 | **Apple Watch** (watchOS 10 au mpya zaidi) | Imejumuishwa na programu ya iPhone | Hufanya kazi kupitia iPhone iliyooanishwa |
 | **Wear OS** (Wear OS 3 au mpya zaidi) | `cbb-wear-X.Y.Z.apk` katika kila [toleo la GitHub](https://github.com/HunterEwok/cbb/releases) (sakinisha kwa `adb install`) | Hufanya kazi kupitia simu ya Android iliyooanishwa (toleo kamili) |
-| **Aurora OS na Sailfish OS** | Imejengwa kutoka `apps/silica` (RPM zilizotiwa sahihi kwa Aurora OS 5.1.5) | Huhifadhi funguo za msimamizi katika OP-TEE nyuma ya PIN ya programu kwenye Aurora 5; funguo za faili kwenye Aurora 4 na Sailfish OS |
+| **Aurora OS na Sailfish OS** | Imejengwa kutoka `apps/silica` (RPM zilizotiwa sahihi kwa Aurora OS 5.1.5) | Huhifadhi funguo katika OP-TEE (ufunguo mkuu nyuma ya PIN ya programu) kwenye Aurora 5; funguo za faili kwenye Aurora 4 na Sailfish OS |
 | **HarmonyOS** (HarmonyOS 5 au mpya zaidi, simu, kompyuta kibao, na saa) | Inasubiri AppGallery; hadi wakati huo, imejengwa kutoka `apps/harmony` | Huhifadhi funguo katika HUKS; programu ya saa hufanya kazi kupitia simu ya HarmonyOS iliyooanishwa |
 | **Programu ya Mac** (macOS 14 au mpya zaidi) | `cbb-X.Y.Z.pkg` katika kila [toleo la GitHub](https://github.com/HunterEwok/cbb/releases) | Programu ya upau wa menyu inayosakinishwa pamoja na huduma ya chinichini |
 | **Programu ya trei ya Linux na Windows** | Imejumuishwa katika kumbukumbu za matoleo ya Windows na Linux (x86-64, ARM64) | Husakinishwa kiotomatiki pamoja na huduma (inahitaji GTK 4 na WebKitGTK 6.0 kwenye Linux) |
@@ -90,12 +90,12 @@ Ikiwa simu yako ni kifaa kikuu au msimamizi, ukurasa wa kifaa hukuruhusu:
 - **Bandika:** Tuma maandishi, picha, au faili moja kwa moja kwenye programu iliyolengwa kwenye kompyuta iliyowasha kubandika kwa mbali ([Kubandika kwa mbali](remote-paste.md)).
 - **Vitendo vya haraka:** Endesha vitendo vilivyoruhusiwa kama kufunga au kulaza kompyuta ([Vitendo vya haraka](quick-actions.md)).
 - **Badilisha jina:** Badilisha jina la kifaa katika kikundi kizima.
-- **Kifanye msimamizi** (kifaa kikuu pekee): Ruhusu simu nyingine au kompyuta kuongeza na kuondoa vifaa. Mac zenye Apple silicon au chipu ya T2 huhifadhi funguo za msimamizi kwenye Secure Enclave, na kompyuta za Linux na Windows zenye TPM huzihifadhi kwenye TPM. Kompyuta inayohifadhi funguo zake kwenye faili haiwi kamwe msimamizi; bado inaweza kuwa kitovu ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
+- **Kifanye msimamizi** (kifaa kikuu pekee): Ruhusu simu nyingine au kompyuta kuongeza na kuondoa vifaa. Mac zenye Apple silicon au chipu ya T2 huhifadhi funguo zake kwenye Secure Enclave, na kompyuta za Linux na Windows zenye TPM huzihifadhi kwenye TPM. Kompyuta inayohifadhi funguo zake kwenye faili haiwi kamwe msimamizi; bado inaweza kuwa kitovu ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
 - **Kifanye kitovu:** Badilisha kompyuta ya msimamizi kuwa kitovu kwa ajili ya kusawazisha kupitia intaneti (simu kamwe si kitovu).
 - **Gandisha / Yeyusha:** Gandisha kompyuta ya msimamizi iliyoibiwa ili hakuna kitu kinachotiwa sahihi nacho kinachohesabika hadi kifaa kikuu kikiyeyushe au kukiondoa.
 - **Ondoa:** Ondoa kifaa kwenye kikundi mara moja.
 
-Kila kitendo kinachobadilisha kikundi huomba uso wako, alama ya kidole, nambari ya siri, au (kwenye Aurora OS) PIN yako ya msimamizi. Kwenye Aurora OS 5, kipengele salama cha simu hutekeleza PIN hiyo, na PIN saba zisizo sahihi hufunga ufunguo wa msimamizi kabisa (simu inabaki kwenye kikundi kama mwanachama). Kwenye kifaa kikuu, programu pia huomba kufanya upya vitambulisho vya seva vya kikundi vya kusawazisha kupitia intaneti kila baada ya siku 30.
+Kila kitendo kinachobadilisha kikundi huomba uso wako, alama ya kidole, nambari ya siri, au (kwenye kifaa kikuu chenye Aurora OS 5) PIN yako ya msimamizi. Kwenye Aurora OS 5, kifaa kikuu pekee huomba PIN ya msimamizi; simu ya msimamizi ambayo si kifaa kikuu haiiombi. Kipengele salama cha simu hutekeleza PIN hiyo, na PIN saba zisizo sahihi hufunga kabisa hifadhi ya funguo iliyo nyuma yake. Simu haiwezi tena kubadilisha kikundi. Kwa kuwa kufungwa huko hubaki hata baada ya kuondoka kwenye kikundi, simu inaweza kuwa kifaa kikuu tena baada tu ya **CBB** kusakinishwa upya. Kwenye kifaa kikuu, programu pia huomba kufanya upya vitambulisho vya seva vya kikundi vya kusawazisha kupitia intaneti kila baada ya siku 30.
 
 ### Simu ya pili na simu iliyopotea
 

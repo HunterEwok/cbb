@@ -8,7 +8,7 @@ import org.junit.Test
 
 class KeepWindowTest {
     /**
-     * A timed admin key signs without the app's prompt only within 30
+     * A timed key opens without the app's prompt only within 30
      * seconds after that prompt: never before the first one (the screen
      * unlock opens the Keystore, not the app), and never on a clock that
      * went back.

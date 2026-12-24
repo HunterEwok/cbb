@@ -136,9 +136,8 @@ All notable changes to cbb are documented in this file. The format follows
   the report as for its own.
 - The Apple Watch has **Leave the group**: after its passcode, its iPhone removes it from the
   group, and the watch deletes its keys and shows **Join a group** again.
-- The Apple Watch joins and admits as any device without a camera: in no group it shows **Join a
-  group**, a code its own iPhone scans on **Add a device**; a watch that approves its iPhone's
-  actions shows **Add a device**, the code and six digits of a window its iPhone keeps open.
+- The Apple Watch joins as any device without a camera: in no group it shows **Join a group**, a code
+  its own iPhone scans on **Add a device**.
 - Joining at home, whoever has the camera scans: a computer (`cbb pair` alone, the Mac and tray
   apps) or an iPhone that joins shows its own code, a phone of the group scans it on **Add a
   device** and confirms the device's name, and the device joins; **Show digits** and a window's
@@ -169,13 +168,6 @@ All notable changes to cbb are documented in this file. The format follows
 - The member's way over VLESS can go through the app's own web instead of its TLS
   (`cbb_member_set_web`), for an Apple Watch, whose apps reach the internet only through
   URLSession: the same XHTTP requests, the site found by its name on the offer's port (D-146).
-- An Apple Watch approves on the wrist what its iPhone may do in the group, the main device's
-  actions too, while the iPhone is near, even locked in a pocket: the iPhone's root and admin keys
-  open by a password that the iPhone keeps behind Face ID and the watch keeps a copy of
-  (Settings, Apple Watch, **Approve with Apple Watch**) (D-145).
-- The root makes an Apple Watch an admin again after taking its rights back: the watch makes a
-  new key in its Secure Enclave when asked and keeps its place, so it no longer has to be added
-  again (D-144).
 - cbb.tools is watched from inside by Monit (`site/deploy/monit-cbb.conf`): load, memory, disk,
   failed or stopped services and timers, old status files, bursts of traffic, certificates and
   ports. Its alerts, and those of the `monitor` workflow, go to the maintainer's Telegram chat in
@@ -205,22 +197,9 @@ All notable changes to cbb are documented in this file. The format follows
   SLH-DSA half with a stand-in (never in a release), which makes a run about three times faster.
 - `prcheck` fails a pull request with a commit whose signature GitHub did not verify, which
   main's ruleset would refuse at the merge.
-- A phone offers the main device its admin key as it joins, after one Face ID or fingerprint
-  (iPhone, Android), and a member phone offers it on its own connection too, so that the main
-  device can make it an admin later without pairing again; after **Remove admin rights** the
-  phone makes a new key and offers it once its person allows it (iPhone, Android, HarmonyOS,
-  and Aurora with its PIN) (D-142).
 - Phones stop another device being a hub (**Stop being a hub**) on iPhone, Android, HarmonyOS
   and Aurora, which say when the group then has no hub.
-- A watch that is an admin of the group signs on the wrist: its phone hands it the whole record
-  or command, the watch reads it through the core before it signs (`describe_signed`), and the
-  phone sends it on (the API's process `watch_sign`, `cbb_member_manage_watch`). A watch joins
-  as an ordinary device and becomes an admin by **Make it an admin**, with a phone's rights; it
-  is never a hub.
-- Apple Watch: the main iPhone adds the watch in Settings (**Add Apple Watch**); an admin watch's
-  device cards offer **Make it a hub**, **Mute**, **Unmute**, **Freeze this admin** and **Remove
-  from the group**, which the watch checks with its own core and signs in its Secure Enclave; the
-  iPhone no longer acts for the watch with its own key.
+- Apple Watch: the main iPhone adds the watch in Settings (**Add Apple Watch**).
 - The core builds for watchOS (without the tunnel): `ffi/bind.sh watch` and `watch-sim`, from
   source with a pinned nightly Rust.
 - A debug build of an unsigned service on a Mac or Windows (`cargo build` without `--release`)
@@ -292,6 +271,9 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone, iPad, Mac, Android and tray apps.
 
 ### Changed
+- Joining a group asks nothing about becoming an admin, and no face or finger for it.
+- On Aurora OS 5 the admin PIN is asked on the main device only. Seven wrong PINs lock it for good: the
+  phone cannot change the group any more, and can be a main device again only after CBB is reinstalled.
 - On a Mac set up with the `.pkg`, `cbb update` updates the app together with the service, by hand
   and by the daily timer, and the app opens itself anew. An app from Homebrew or built from source
   stays with its own tool.
@@ -423,7 +405,7 @@ All notable changes to cbb are documented in this file. The format follows
 - The guide for a lost or stolen device says that any admin removes, freezes and unfreezes another
   admin, and that a freeze, unlike a removal, can be undone (D-148).
 - Invitations and pairing windows no longer name a kind of device: every device joins as a plain
-  member and offers its admin key, and the main device makes it an admin later. **Admit it as an
+  member, and the main device makes it an admin later. **Admit it as an
   admin** in the apps, `cbb pair -admin` and `cbb invite -phone` are gone; `cbb invite` writes
   the file and prints the QR code for any device. Every admin can now do the same, whatever keeps
   its key: admit, remove and freeze devices and other admins, unfreeze and choose hubs; a watch
@@ -552,8 +534,8 @@ All notable changes to cbb are documented in this file. The format follows
   said an admin phone moves the group to itself are gone.
 - Push on the phones is off until the person turns on **Notify me when the app is closed**,
   whose note now says what the push services learn.
-- One confirmation lasts 30 seconds on the phones too: one Face ID on the iPhone, a new
-  Android admin key's Keystore window, and the Aurora admin PIN's login (D-137).
+- One confirmation lasts 30 seconds on the phones too: one Face ID on the iPhone, the
+  Keystore window of a new Android key, and the Aurora admin PIN's login (D-137).
 - On Windows the service opens the process at the other end of a control connection when it
   accepts it and holds it while the connection lives, and trusts it only while it runs.
 - On a Mac the service's own copy of `cbb` sits in `/Library/Application Support/cbb-bin`;
@@ -604,8 +586,11 @@ All notable changes to cbb are documented in this file. The format follows
   **Strict networks** and **Blind relay**, the hub's tunnel and forwarder on its card and in the
   texts, the renewal of the servers' credentials, and the reasons under **Why it does not sync**
   that nothing gives any more.
-- The admin key of a watch, on every kind of watch. An Apple Watch acts in the group with its
-  iPhone's rights, after its own passcode; the watches of Wear OS and HarmonyOS show the group.
+- The admin key, on phones, computers and watches. **Make it an admin** and **Remove admin rights** set
+  and take back a mark in the group's settings, which needs only the main device. An app deletes the
+  admin key that an earlier version made. An Apple Watch approves nothing for its iPhone yet.
+- The app API's `host.group_key`, `Device.offers_admin`, `DevicesAddWatch.watch` and the process
+  `watch_sign`, which served the admin key ([docs/api.md](docs/api.md)).
 
 ### Fixed
 - What another device did not do is always an error with a code, whatever the command and whenever it
@@ -689,11 +674,6 @@ All notable changes to cbb are documented in this file. The format follows
   with a port".
 - An admin iPhone adds its paired Apple Watch to the group, as the main device does; it said
   "only the main device" with no words of its own.
-- A main device that is a computer no longer offers **Make admin** for a watch that offered it no
-  admin key: it has no link to the watch to ask for one. The refusal reads "The device has not
-  offered an admin key yet" on the Mac and the iPhone, not "The service could not do it".
-- The iPhone looks for the watch as long as adding it when it hands the watch its password, and
-  sends it again when the link dropped the watch's answer.
 - A phone that a computer admitted is recorded with the key store it named: one with its keys in
   hardware no longer shows as keeping its keys in a file. A phone that joined so leaves and joins
   again to be recorded right.
@@ -747,10 +727,9 @@ All notable changes to cbb are documented in this file. The format follows
   pass, and the iPhone names why it could not add the watch or turn on **Approve with Apple Watch**.
 - On the iPhone, Android and the Mac a failed action's message leaves the screen once things stand
   otherwise, instead of staying after its cause went.
-- **Add Apple Watch** also turns on **Approve with Apple Watch**; the watch's row in Settings opens
-  its card; the phone checks that the watch answers before asking for Face ID and shows
-  **Waiting for the watch…**; Settings on the iPhone and the Mac shows the message of its own
-  changes. The watch asks for its passcode for each action it approves or signs (D-145).
+- The Apple Watch's row in Settings opens its card; the phone checks that the watch answers before
+  asking for Face ID and shows **Waiting for the watch…**; Settings on the iPhone and the Mac shows
+  the message of its own changes.
 - On the iPhone, iPad and Mac a tile's chips wrap and the tile grows with them, instead of
   running past its edge.
 - Leaving the group asks one question in every app. **Leaving the group…** covers the window until
@@ -852,10 +831,8 @@ All notable changes to cbb are documented in this file. The format follows
 - An admin asking for a hub that only passes copies on, and a phone asked for a member port
   other than the home one, got "does not work in this build yet"; they now hear the rule (the
   main device alone does the first; a phone is never a hub).
-- After the main device took a computer's admin rights back, **Make it an admin** works again
-  without pairing it again: the computer makes a new admin key at once and offers it to the main
-  device (message `admin-offer`, t 31). **Make it a hub** works for that computer too: the main
-  device names it among the hubs first.
+- **Make it a hub** works for a computer whose admin rights the main device took back: the main device
+  names it among the hubs first.
 - An admin action the group's rules refuse now says so ("The group does not allow this now."),
   with the rule's words in the error details, instead of asking to pair the computer again.
 - The Aurora app shows again that the group removed this phone.

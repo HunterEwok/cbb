@@ -633,8 +633,8 @@
         <translation>الأسرار متوقفة مؤقتًا في المجموعة حتى يقرّر الجهاز الرئيسي.</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
-        <translation>قفلت سبعة رموز PIN خاطئة مفتاح المشرف نهائيًا؛ يبقى الهاتف في المجموعة عضوًا.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
+        <translation>قفلت سبعة رموز PIN خاطئة مفتاح المجموعة نهائيًا: لم يعد بإمكان هذا الهاتف تغييرها.</translation>
     </message>
     <message>
         <source>Something in CBB broke. It starts again.</source>
@@ -1591,8 +1591,8 @@
         <translation>يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكنه إنشاء مجموعة.</translation>
     </message>
     <message>
-        <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>
-        <translation>يصبح هذا الهاتف الجهاز الرئيسي للمجموعة: يضيف الأجهزة الأخرى عبر رموز QR الخاصة بها ويجعل الهواتف التي تطلب ذلك مشرفين.</translation>
+        <source>This phone becomes the group's main device: it adds the other devices by their QR codes.</source>
+        <translation>يصبح هذا الهاتف الجهاز الرئيسي للمجموعة: يضيف الأجهزة الأخرى عبر رموز QR الخاصة بها.</translation>
     </message>
 </context>
 <context>
@@ -1664,8 +1664,8 @@
         <translation>ستة أرقام على الأقل، وليس رمزًا سهلًا مثل 123456 أو 111111.</translation>
     </message>
     <message>
-        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.</source>
-        <translation>رمز PIN خاص بـ CBB، من ستة أرقام على الأقل وليس رمزًا سهلًا مثل 123456. لا تستخدم رمز فتح قفل الهاتف. يتحقق منه العنصر الآمن في الهاتف قبل كل إجراء للمشرف؛ سبعة رموز خاطئة تقفل مفتاح المشرف نهائيًا، ولا يستطيع أحد فتحه.</translation>
+        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.</source>
+        <translation>رمز PIN خاص بـ CBB، من ستة أرقام على الأقل وليس رمزًا سهلًا مثل 123456. لا تستخدم رمز فتح قفل الهاتف. يتحقق منه العنصر الآمن في الهاتف قبل كل تغيير في المجموعة؛ سبعة رموز خاطئة تقفل مفتاح المجموعة نهائيًا، ولا يستطيع أحد فتحه.</translation>
     </message>
     <message>
         <source>Choose the admin PIN</source>
@@ -1688,16 +1688,16 @@
         <translation>رمز PIN مرة أخرى</translation>
     </message>
     <message>
-        <source>The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.</source>
-        <translation>يتحقق العنصر الآمن في الهاتف من رمز PIN؛ سبعة رموز خاطئة تقفل مفتاح المشرف نهائيًا.</translation>
+        <source>The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.</source>
+        <translation>يتحقق العنصر الآمن في الهاتف من رمز PIN؛ سبعة رموز خاطئة تقفل مفتاح المجموعة نهائيًا.</translation>
     </message>
     <message>
-        <source>Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.</source>
-        <translation>رمز PIN خاطئ. بقيت محاولة واحدة: الرمز الخاطئ التالي يقفل مفتاح المشرف نهائيًا.</translation>
+        <source>Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.</source>
+        <translation>رمز PIN خاطئ. بقيت محاولة واحدة: الرمز الخاطئ التالي يقفل مفتاح المجموعة نهائيًا.</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>رمز PIN خاطئ. استُهلكت بعض المحاولات؛ سبعة رموز خاطئة تقفل مفتاح المشرف نهائيًا.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>رمز PIN خاطئ. استُهلكت بعض المحاولات؛ سبعة رموز خاطئة تقفل مفتاح المجموعة نهائيًا.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1980,8 +1980,8 @@
         <translation>الإعدادات</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.</source>
-        <translation>قفلت سبعة رموز PIN خاطئة مفتاح المشرف نهائيًا. يبقى الهاتف في المجموعة عضوًا؛ ليصبح مشرفًا مرة أخرى، أعد تثبيت CBB وانضم كجهاز جديد.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.</source>
+        <translation>قفلت سبعة رموز PIN خاطئة مفتاح المجموعة نهائيًا: لم يعد بإمكان هذا الهاتف تغييرها. ليصبح جهازًا رئيسيًا مرة أخرى، أعد تثبيت CBB.</translation>
     </message>
     <message>
         <source>Show error details</source>
@@ -2004,8 +2004,8 @@
         <translation>الإصدار</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>رمز PIN خاطئ. استُهلكت بعض المحاولات؛ سبعة رموز خاطئة تقفل مفتاح المشرف نهائيًا.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>رمز PIN خاطئ. استُهلكت بعض المحاولات؛ سبعة رموز خاطئة تقفل مفتاح المجموعة نهائيًا.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>

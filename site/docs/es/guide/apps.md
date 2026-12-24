@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e909124233ae -->
+<!-- source: f42818b194ae -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -16,7 +16,7 @@ Connect Beyond Borders ofrece apps nativas para teléfonos, tabletas, relojes, A
 | **iPhone y iPad** (iOS 17 o posterior) | Llega en la versión 0.7; mientras tanto, compilada desde `apps/ios` con Xcode | El control del Centro de control requiere iOS 18 o posterior |
 | **Apple Watch** (watchOS 10 o posterior) | Incluida con la app del iPhone | Funciona a través del iPhone emparejado |
 | **Wear OS** (Wear OS 3 o posterior) | `cbb-wear-X.Y.Z.apk` en cada [versión en GitHub](https://github.com/HunterEwok/cbb/releases) (instalar con `adb install`) | Funciona a través del teléfono Android emparejado (compilación completa) |
-| **Aurora OS y Sailfish OS** | Compilada desde `apps/silica` (RPM firmados para Aurora OS 5.1.5) | Guarda las claves de administrador en OP-TEE tras un PIN de la app en Aurora 5; claves en archivo en Aurora 4 y Sailfish OS |
+| **Aurora OS y Sailfish OS** | Compilada desde `apps/silica` (RPM firmados para Aurora OS 5.1.5) | Guarda las claves en OP-TEE (la clave principal, tras un PIN de la app) en Aurora 5; claves en archivo en Aurora 4 y Sailfish OS |
 | **HarmonyOS** (HarmonyOS 5 o posterior, teléfono, tableta y reloj) | Espera a AppGallery; mientras tanto, compilada desde `apps/harmony` | Guarda las claves en HUKS; la app del reloj funciona a través del teléfono HarmonyOS emparejado |
 | **App para Mac** (macOS 14 o posterior) | `cbb-X.Y.Z.pkg` en cada [versión en GitHub](https://github.com/HunterEwok/cbb/releases) | App de la barra de menús instalada junto con el servicio en segundo plano |
 | **App de bandeja para Linux y Windows** | Incluida en los archivos de versión de Windows y Linux (x86-64, ARM64) | Se instala automáticamente con el servicio (requiere GTK 4 y WebKitGTK 6.0 en Linux) |
@@ -90,12 +90,12 @@ Si tu teléfono es el dispositivo principal o un administrador, la página de un
 - **Pegar:** Enviar texto, imágenes o archivos directamente a la app activa de un ordenador que tenga activado el pegado remoto ([Pegado remoto](remote-paste.md)).
 - **Acciones rápidas:** Ejecutar acciones permitidas como bloquear o suspender un ordenador ([Acciones rápidas](quick-actions.md)).
 - **Renombrar:** Cambiar el nombre del dispositivo en todo el grupo.
-- **Hacerlo administrador** (solo dispositivo principal): Permitir que otro teléfono u ordenador añada y quite dispositivos. Los Mac con chip de Apple o chip T2 guardan las claves de administrador en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Un ordenador que guarda sus claves en un archivo nunca es administrador; aun así puede ser hub ([Claves y atestación](keys.md#admins-and-attestation)).
+- **Hacerlo administrador** (solo dispositivo principal): Permitir que otro teléfono u ordenador añada y quite dispositivos. Los Mac con chip de Apple o chip T2 guardan sus claves en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Un ordenador que guarda sus claves en un archivo nunca es administrador; aun así puede ser hub ([Claves y atestación](keys.md#admins-and-attestation)).
 - **Convertirlo en hub:** Convertir un ordenador administrador en un hub para sincronizar por internet (un teléfono nunca es un hub).
 - **Congelar / Descongelar:** Congelar un ordenador administrador robado para que nada de lo que firme cuente hasta que el dispositivo principal lo descongele o lo quite.
 - **Quitar:** Quitar un dispositivo del grupo de inmediato.
 
-Cada acción que cambia el grupo pide tu cara, huella, código o (en Aurora OS) tu PIN de administrador. En Aurora OS 5, el elemento seguro del teléfono verifica el PIN, y siete PIN incorrectos bloquean la clave de administrador de forma permanente (el teléfono sigue en el grupo como miembro). En el dispositivo principal, la app también pide renovar cada 30 días las credenciales de servidor del grupo para la sincronización por internet.
+Cada acción que cambia el grupo pide tu cara, huella, código o (en un dispositivo principal con Aurora OS 5) tu PIN de administrador. En Aurora OS 5, solo el dispositivo principal pide el PIN de administrador; un teléfono administrador que no es el dispositivo principal no lo pide. El elemento seguro del teléfono verifica el PIN, y siete PIN incorrectos bloquean de forma permanente el almacén de claves que protege. El teléfono ya no puede cambiar el grupo. Como el bloqueo se mantiene aunque el teléfono abandone el grupo, este solo puede volver a ser dispositivo principal después de reinstalar **CBB**. En el dispositivo principal, la app también pide renovar cada 30 días las credenciales de servidor del grupo para la sincronización por internet.
 
 ### Un segundo teléfono y un teléfono perdido
 

@@ -170,11 +170,14 @@ Before changing settings, check what Connect Beyond Borders reports:
 - **Cause:** iOS defaults **Paste from Other Apps** to **Ask**.
 - **Fix:** Open iPhone **Settings > Apps > CBB > Paste from Other Apps** and choose **Allow**.
 
-### Aurora OS 5: admin key is locked
+### Aurora OS 5: admin PIN is locked
 
-- **Cause:** Seven wrong admin PIN attempts permanently lock the admin key in the phone's secure
-  element. The phone stays in the group as an ordinary member.
-- **Fix:** Leave the group, reinstall **CBB**, and join again as a new device.
+- **Cause:** On an Aurora OS 5 main device, seven wrong admin PIN attempts permanently lock the
+  main key's storage in the phone's secure element. The lock outlives leaving the group.
+- **Fix:** This phone cannot change the group any more. If you have the group's recovery key, move
+  the group to another device
+  ([If a device is lost](lost-device.md#3-if-it-was-the-main-device-move-the-group)). This phone
+  can be a main device again only after you reinstall **CBB**.
 
 ## Still stuck
 

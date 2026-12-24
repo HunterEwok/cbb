@@ -633,8 +633,8 @@
         <translation>Los secretos están en pausa en el grupo hasta que decida el dispositivo principal.</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
-        <translation>Siete PIN incorrectos bloquearon la clave de administrador para siempre; el teléfono sigue en el grupo como miembro.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
+        <translation>Siete PIN incorrectos bloquearon la clave de grupo para siempre: este teléfono ya no puede cambiar el grupo.</translation>
     </message>
     <message>
         <source>Something in CBB broke. It starts again.</source>
@@ -1591,8 +1591,8 @@
         <translation>Este dispositivo guarda sus claves en un archivo, así que no puede crear un grupo.</translation>
     </message>
     <message>
-        <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>
-        <translation>Este teléfono pasa a ser el dispositivo principal del grupo: añade los demás dispositivos por sus códigos QR y hace administradores a los teléfonos que lo piden.</translation>
+        <source>This phone becomes the group's main device: it adds the other devices by their QR codes.</source>
+        <translation>Este teléfono pasa a ser el dispositivo principal del grupo: añade los demás dispositivos por sus códigos QR.</translation>
     </message>
 </context>
 <context>
@@ -1664,8 +1664,8 @@
         <translation>Al menos seis cifras, y no uno fácil como 123456 o 111111.</translation>
     </message>
     <message>
-        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.</source>
-        <translation>El PIN propio de CBB, de al menos seis cifras y no uno fácil como 123456. No uses el código de desbloqueo del teléfono. El elemento seguro del teléfono lo comprueba antes de cada acción de administrador; siete PIN incorrectos bloquean la clave de administrador para siempre y nadie puede desbloquearla.</translation>
+        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.</source>
+        <translation>El PIN propio de CBB, de al menos seis cifras y no uno fácil como 123456. No uses el código de desbloqueo del teléfono. El elemento seguro del teléfono lo comprueba antes de cada cambio en el grupo; siete PIN incorrectos bloquean la clave de grupo para siempre y nadie puede desbloquearla.</translation>
     </message>
     <message>
         <source>Choose the admin PIN</source>
@@ -1688,16 +1688,16 @@
         <translation>El PIN otra vez</translation>
     </message>
     <message>
-        <source>The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.</source>
-        <translation>El elemento seguro del teléfono comprueba el PIN; siete PIN incorrectos bloquean la clave de administrador para siempre.</translation>
+        <source>The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.</source>
+        <translation>El elemento seguro del teléfono comprueba el PIN; siete PIN incorrectos bloquean la clave de grupo para siempre.</translation>
     </message>
     <message>
-        <source>Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.</source>
-        <translation>PIN incorrecto. Queda un intento: el próximo PIN incorrecto bloquea la clave de administrador para siempre.</translation>
+        <source>Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.</source>
+        <translation>PIN incorrecto. Queda un intento: el próximo PIN incorrecto bloquea la clave de grupo para siempre.</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN incorrecto. Ya se gastaron algunos intentos; siete PIN incorrectos bloquean la clave de administrador para siempre.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN incorrecto. Ya se gastaron algunos intentos; siete PIN incorrectos bloquean la clave de grupo para siempre.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1980,8 +1980,8 @@
         <translation>Ajustes</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.</source>
-        <translation>Siete PIN incorrectos bloquearon la clave de administrador para siempre. El teléfono sigue en el grupo como miembro; para volver a ser administrador, reinstala CBB y únete como un dispositivo nuevo.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.</source>
+        <translation>Siete PIN incorrectos bloquearon la clave de grupo para siempre: este teléfono ya no puede cambiar el grupo. Solo podrá volver a ser dispositivo principal si reinstalas CBB.</translation>
     </message>
     <message>
         <source>Show error details</source>
@@ -2004,8 +2004,8 @@
         <translation>Versión</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN incorrecto. Ya se gastaron algunos intentos; siete PIN incorrectos bloquean la clave de administrador para siempre.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN incorrecto. Ya se gastaron algunos intentos; siete PIN incorrectos bloquean la clave de grupo para siempre.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e31f1312ae57 -->
+<!-- source: cfb3a38b0ed1 -->
 # Cómo funciona
 
 Para cualquiera que quiera entender qué ocurre con lo que copia y cómo conecta Connect Beyond Borders sus dispositivos. Connect Beyond Borders comparte un único portapapeles entre tus propios dispositivos sin cuentas, sin servicios en la nube y sin un servidor central.
@@ -48,8 +48,8 @@ Un Apple Watch, un reloj Wear OS o un reloj HarmonyOS emparejado funciona a trav
 
 El lugar donde un dispositivo guarda sus claves determina qué puede llevarse un ladrón si roba el dispositivo:
 
-- **Los teléfonos** crean sus claves dentro de hardware de seguridad —el Secure Enclave en un iPhone, Android Keystore (StrongBox o TEE), el elemento seguro en Aurora OS o HUKS en HarmonyOS—, donde permanecen las claves. Firmar un cambio de administración pide tu cara, huella, código o (en Aurora OS) el PIN propio de la app; la sincronización diaria funciona sin preguntar.
-- **Los ordenadores** guardan sus claves de miembro y de administrador en hardware cuando está disponible: el Secure Enclave en los Mac con chip de Apple o chip T2, y el chip de seguridad por hardware (TPM) en los PC con Linux y Windows; un ordenador que sea el dispositivo principal también guarda ahí su clave principal. Los ordenadores sin ese hardware y los dispositivos pequeños guardan las claves en archivos que solo Connect Beyond Borders puede leer.
+- **Los teléfonos** crean sus claves dentro de hardware de seguridad —el Secure Enclave en un iPhone, Android Keystore (StrongBox o TEE), el elemento seguro en Aurora OS o HUKS en HarmonyOS—, donde permanecen las claves. Firmar un cambio del grupo en el dispositivo principal pide tu cara, huella, código o (en Aurora OS) el PIN propio de la app; la sincronización diaria funciona sin preguntar.
+- **Los ordenadores** guardan su clave de miembro en hardware cuando está disponible: el Secure Enclave en los Mac con chip de Apple o chip T2, y el chip de seguridad por hardware (TPM) en los PC con Linux y Windows; un ordenador que sea el dispositivo principal también guarda ahí su clave principal. Los ordenadores sin ese hardware y los dispositivos pequeños guardan las claves en archivos que solo Connect Beyond Borders puede leer.
 
 Para conocer todos los detalles sobre el almacenamiento y la verificación de claves, consulta [Claves y atestación](keys.md).
 

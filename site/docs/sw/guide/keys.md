@@ -1,21 +1,21 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7da1bc895e44 -->
+<!-- source: 9f8dbb353992 -->
 # Funguo na uthibitisho
 
 Kwa yeyote anayetaka kuelewa kila kifaa kinahifadhi wapi funguo zake za kriptografia, jinsi vifaa vinavyothibitisha kuwa funguo zao ziko kwenye maunzi ya usalama, na lini **kuhitaji uthibitisho** katika kikundi chake. Kwa vipimo kamili vya mtandao, tazama [Itifaki](../protocol.md), sehemu ya 17, na [Kriptografia](../cryptography.md).
 
-Kila kifaa katika kikundi hushikilia **ufunguo wa mwanachama** unaothibitisha utambulisho wake kwa vifaa vyako vingine. **Kifaa kikuu** (kinachoitwa *root* kwenye zana za mstari wa amri) hushikilia ufunguo mkuu wa kikundi, na kila **msimamizi** hushikilia ufunguo wa msimamizi unaotia sahihi mabadiliko ya kikundi na amri. Mahali kifaa kinapohifadhi funguo hizo huamua mshambuliaji anaweza kutoa nini ikiwa kifaa kitaibwa.
+Kila kifaa katika kikundi hushikilia **ufunguo wa mwanachama** unaothibitisha utambulisho wake kwa vifaa vyako vingine. **Kifaa kikuu** (kinachoitwa *root* kwenye zana za mstari wa amri) pia hushikilia ufunguo mkuu wa kikundi, na huo pekee ndio unaotia sahihi mabadiliko ya kikundi. **Msimamizi** hana ufunguo mwingine: "msimamizi" ni alama katika mipangilio ya kikundi ambayo kifaa kikuu huiweka na kuiondoa. Mahali kifaa kinapohifadhi funguo hizo huamua mshambuliaji anaweza kutoa nini ikiwa kifaa kitaibwa.
 
 ## Kila kifaa kinahifadhi funguo zake wapi
 
 Orodha ya vifaa kwenye programu na safu ya `KEYS` ya `cbb status` huonyesha ngazi ya hifadhi ya funguo ya kila kifaa: **iliyothibitishwa** (`proven hardware`), **maunzi** (`hardware`), **faili** (`in a file`), au **bila root** (`in a file, rootless`).
 
-| Kifaa | Mahali funguo za mwanachama, msimamizi, na kifaa kikuu zinapokaa | Uthibitisho kabla ya kutia sahihi kama kifaa kikuu/msimamizi | Ngazi ya hifadhi inayoonyeshwa | Mwizi anaweza kuchukua nini |
+| Kifaa | Mahali funguo za mwanachama na kifaa kikuu zinapokaa | Uthibitisho kabla ya kutia sahihi kama kifaa kikuu | Ngazi ya hifadhi inayoonyeshwa | Mwizi anaweza kuchukua nini |
 |---|---|---|---|---|
 | **iPhone na iPad** | Secure Enclave (maunzi) | Face ID, Touch ID, au nambari ya siri | `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye kifaa hicho pekee baada ya kufunguliwa |
 | **Simu au kompyuta kibao ya Android** (bootloader iliyofungwa, mfumo uliothibitishwa) | Android Keystore (StrongBox au TEE, maunzi) | Alama ya kidole, uso, au kufuli ya skrini (inasimamiwa na Keystore) | `proven hardware` | Hakuna cha kunakili; kikundi pia huhakiki uthibitisho wa maunzi nje ya mtandao |
 | **Simu au kompyuta kibao ya Android** (bootloader iliyofunguliwa au mfumo uliotiwa sahihi maalum kama GrapheneOS) | Android Keystore (StrongBox au TEE, maunzi) | Alama ya kidole, uso, au kufuli ya skrini | `hardware` | Hakuna cha kunakili; uthibitisho wa mfumo hauwezi kudhaminiwa na vyeti vikuu vya Google |
-| **Simu ya Aurora OS 5** | Kipengele salama cha OP-TEE (maunzi) | PIN ya msimamizi ya programu yenyewe (angalau tarakimu 6 inapoundwa; majaribio 7 yasiyo sahihi hufunga ufunguo wa msimamizi kabisa) | `hardware` | Hakuna cha kunakili; ufunguo wa mwanachama husawazisha bila PIN, ufunguo wa msimamizi/kifaa kikuu unahitaji PIN |
+| **Simu ya Aurora OS 5** | Kipengele salama cha OP-TEE (maunzi) | PIN ya msimamizi ya programu yenyewe, kwenye kifaa kikuu pekee (angalau tarakimu 6 inapoundwa; majaribio 7 yasiyo sahihi hufunga ufunguo mkuu kabisa) | `hardware` | Hakuna cha kunakili; ufunguo wa mwanachama husawazisha bila PIN, ufunguo mkuu unahitaji PIN |
 | **Simu ya Aurora OS 4 na Sailfish OS** | Faili la programu kwenye simu | Hakuna kutoka maunzi | `in a file` | Nakala ya faili la ufunguo, inayoweza kutumika popote hadi iondolewe |
 | **Simu au kompyuta kibao ya HarmonyOS 5+** | HUKS (TEE, maunzi) | Uso, alama ya kidole, au PIN (User Authentication Kit) | `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye kifaa hicho pekee baada ya uthibitishaji |
 | **Mac yenye Apple silicon au chipu ya T2** | Secure Enclave (maunzi); siri za ndani na za handaki zimefungwa na Secure Enclave | Touch ID ya macOS au nywila ya msimamizi wa mfumo kupitia ombi la mfumo | `hardware` | Hakuna cha kunakili; funguo hutia sahihi kwenye Mac hiyo pekee |
@@ -26,7 +26,7 @@ Orodha ya vifaa kwenye programu na safu ya `KEYS` ya `cbb status` huonyesha ngaz
 
 iPhone iliyojiunga na kikundi chake kwa toleo la kabla ya 0.6.4 huhifadhi ufunguo wake wa mwanachama kwenye keychain, si kwenye Secure Enclave, hadi itakapoondoka kwenye kikundi; programu huunda ufunguo huo tena kwenye Secure Enclave kabla haijajiunga tena. Rekodi yake bado inasema `hardware`.
 
-Kuweka `CBB_TPM=off` kwenye kompyuta huweka funguo mpya zinazotengenezwa kwenye faili badala ya maunzi. Kontena la Docker hukataa kushikilia funguo za kifaa kikuu au za msimamizi isipokuwa uweke `CBB_KEYS_IN_FILE=yes` katika mazingira yake.
+Kuweka `CBB_TPM=off` kwenye kompyuta huweka funguo mpya zinazotengenezwa kwenye faili badala ya maunzi. Kontena la Docker hukataa kushikilia ufunguo mkuu isipokuwa uweke `CBB_KEYS_IN_FILE=yes` katika mazingira yake.
 
 Kompyuta huweka ufunguo kwenye faili pale tu inapokuwa haina TPM wala Secure Enclave, `cbb` inapokuwa haina ruhusa ya kufungua TPM (kama katika usakinishaji mwingi bila root), au ukiweka `CBB_TPM=off`. Ikiwa maunzi yapo lakini yameshindwa kufanya kazi, `cbb` huripoti hitilafu na haiandiki ufunguo wowote kwenye faili.
 
@@ -45,7 +45,7 @@ Kifaa chochote kinaweza kuripoti kuwa ufunguo wake uko kwenye maunzi, na program
 
 ## Wasimamizi na uthibitisho
 
-Kila kifaa huhifadhi funguo zake kwenye hifadhi bora kilicho nayo, na hukaa hapo: ufunguo ulioundwa kwenye maunzi hauhamii kamwe kwenye faili, na ufunguo ulio kwenye faili hauhamii kamwe kwenye maunzi. Ni ufunguo ulio kwenye maunzi tu (`hardware` au `proven`) unaoweza kuwa wa **msimamizi** au wa **kitovu kinachosoma nakala**: kifaa ambacho funguo zake ziko kwenye faili kinaweza kuwa mwanachama au **kitovu kinachopitisha nakala tu**, lakini kamwe si msimamizi. **Mwanachama wa bila root** hawezi kamwe kuwa kifaa kikuu, msimamizi, wala kitovu.
+Kila kifaa huhifadhi funguo zake kwenye hifadhi bora kilicho nayo, na hukaa hapo: ufunguo ulioundwa kwenye maunzi hauhamii kamwe kwenye faili, na ufunguo ulio kwenye faili hauhamii kamwe kwenye maunzi. Ni kifaa ambacho funguo zake ziko kwenye maunzi tu (`hardware` au `proven`) kinachoweza kuwa **msimamizi** au **kitovu kinachosoma nakala**. Kifaa ambacho funguo zake ziko kwenye faili kinaweza kuwa mwanachama au **kitovu kinachopitisha nakala tu**, lakini kamwe si msimamizi. **Mwanachama wa bila root** hawezi kamwe kuwa kifaa kikuu, msimamizi, wala kitovu.
 
 Kitovu kinachopitisha nakala tu hakihitaji ufunguo kwenye maunzi kwa sababu kila nakala imefungwa mwisho hadi mwisho ikikipita: mshambuliaji anayenakili funguo zake anaweza kuchelewesha trafiki na kuona metadata (tazama [Faragha: vifaa vilivyo katikati vinaona nini](privacy.md#what-the-devices-in-between-see)), lakini hawezi kusoma wala kughushi nakala.
 

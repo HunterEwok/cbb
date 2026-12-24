@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e31f1312ae57 -->
+<!-- source: cfb3a38b0ed1 -->
 # 工作原理
 
 写给想了解复制内容会经历什么，以及 Connect Beyond Borders 如何连接各台设备的人。Connect Beyond Borders 在你自己的设备之间共享同一个剪贴板，不需要账号、云服务或中央服务器。
@@ -48,8 +48,8 @@ Connect Beyond Borders 分层保护每一份复制内容：
 
 设备保存密钥的位置，决定了设备被盗时窃贼能拿走什么：
 
-- **手机**在安全硬件内生成密钥——iPhone 上的安全隔区（Secure Enclave）、Android 密钥库（StrongBox 或 TEE）、Aurora OS 上的安全元件，或 HarmonyOS 上的 HUKS——且密钥始终留在其中。签署管理变更时需要验证你的面容、指纹、密码，或（在 Aurora OS 上）应用自己的 PIN 码；日常同步无需验证即可工作。
-- **电脑**会在硬件可用时将成员密钥和管理员密钥保存在硬件中：配备 Apple 芯片或 T2 芯片的 Mac 使用安全隔区（Secure Enclave），Linux 和 Windows 电脑使用硬件安全芯片（TPM）；充当主设备的电脑也会把主密钥保存在其中。没有这类硬件的电脑和小型设备，则将密钥保存在只有 Connect Beyond Borders 能读取的文件中。
+- **手机**在安全硬件内生成密钥——iPhone 上的安全隔区（Secure Enclave）、Android 密钥库（StrongBox 或 TEE）、Aurora OS 上的安全元件，或 HarmonyOS 上的 HUKS——且密钥始终留在其中。在主设备上签署群组变更时需要验证你的面容、指纹、密码，或（在 Aurora OS 上）应用自己的 PIN 码；日常同步无需验证即可工作。
+- **电脑**会在硬件可用时将成员密钥保存在硬件中：配备 Apple 芯片或 T2 芯片的 Mac 使用安全隔区（Secure Enclave），Linux 和 Windows 电脑使用硬件安全芯片（TPM）；充当主设备的电脑也会把主密钥保存在其中。没有这类硬件的电脑和小型设备，则将密钥保存在只有 Connect Beyond Borders 能读取的文件中。
 
 关于密钥存储和验证的完整说明，见[密钥与认证](keys.md)。
 

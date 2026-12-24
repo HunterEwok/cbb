@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: ae87beb6e7e0 -->
+<!-- source: e86caeb0346f -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -134,10 +134,10 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 - **Causa:** iOS deja **Pegar desde otras apps** en **Preguntar** por defecto.
 - **Solución:** Abre **Ajustes > Apps > CBB > Pegar desde otras apps** en el iPhone y elige **Permitir**.
 
-### Aurora OS 5: la clave de administrador está bloqueada
+### Aurora OS 5: el PIN de administrador está bloqueado
 
-- **Causa:** Siete intentos erróneos con el PIN de administrador bloquean de forma permanente la clave de administrador en el elemento seguro del teléfono. El teléfono sigue en el grupo como miembro normal.
-- **Solución:** Abandona el grupo, reinstala **CBB** y vuelve a unirte como un dispositivo nuevo.
+- **Causa:** En un dispositivo principal con Aurora OS 5, siete intentos erróneos con el PIN de administrador bloquean de forma permanente el almacén de la clave principal en el elemento seguro del teléfono. El bloqueo se mantiene aunque el teléfono abandone el grupo.
+- **Solución:** Este teléfono ya no puede cambiar el grupo. Si tienes la clave de recuperación del grupo, mueve el grupo a otro dispositivo ([Si se pierde un dispositivo](lost-device.md#3-if-it-was-the-main-device-move-the-group)). Este teléfono solo puede volver a ser dispositivo principal después de que reinstales **CBB**.
 
 ## Si sigues atascado
 

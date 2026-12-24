@@ -84,9 +84,9 @@ Where a device keeps its keys determines what a thief can take if the device is 
 
 - **Phones** create their keys inside security hardware—the Secure Enclave on an iPhone, the
   Android Keystore (StrongBox or TEE), the secure element on Aurora OS, or HUKS on
-  HarmonyOS—where the keys stay. Signing an admin change asks for your face, fingerprint,
-  passcode, or (on Aurora OS) the app's own PIN; everyday syncing works without asking.
-- **Computers** keep their member and admin keys in hardware when available: the Secure Enclave
+  HarmonyOS—where the keys stay. Signing a group change on the main device asks for your face,
+  fingerprint, passcode, or (on Aurora OS) the app's own PIN; everyday syncing works without asking.
+- **Computers** keep their member key in hardware when available: the Secure Enclave
   on Macs with Apple silicon or a T2 chip, and the hardware security chip (TPM) on Linux and
   Windows PCs; a computer that is the main device keeps its main key there too. Computers
   without that hardware and small devices keep keys in files that only Connect Beyond Borders

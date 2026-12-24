@@ -633,8 +633,8 @@
         <translation>Секреты в группе приостановлены, пока главное устройство не решит.</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
-        <translation>Семь неверных PIN навсегда заблокировали ключ администратора; телефон остаётся в группе участником.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
+        <translation>Семь неверных PIN навсегда заблокировали ключ группы: этот телефон больше не может менять группу.</translation>
     </message>
     <message>
         <source>Something in CBB broke. It starts again.</source>
@@ -1591,8 +1591,8 @@
         <translation>Это устройство хранит ключи в файле, поэтому создать группу на нём нельзя.</translation>
     </message>
     <message>
-        <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>
-        <translation>Этот телефон станет главным устройством группы: он добавляет остальные устройства по их QR-кодам и делает администраторами телефоны, которые об этом просят.</translation>
+        <source>This phone becomes the group's main device: it adds the other devices by their QR codes.</source>
+        <translation>Этот телефон станет главным устройством группы: он добавляет остальные устройства по их QR-кодам.</translation>
     </message>
 </context>
 <context>
@@ -1664,8 +1664,8 @@
         <translation>Не короче шести цифр и не простой, вроде 123456 или 111111.</translation>
     </message>
     <message>
-        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.</source>
-        <translation>Собственный PIN CBB, не короче шести цифр и не простой вроде 123456. Не используйте код разблокировки телефона. Защищённый элемент телефона проверяет его перед каждым действием администратора; семь неверных PIN навсегда блокируют ключ администратора, и разблокировать его нельзя.</translation>
+        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.</source>
+        <translation>Собственный PIN CBB, не короче шести цифр и не простой вроде 123456. Не используйте код разблокировки телефона. Защищённый элемент телефона проверяет его перед каждым изменением группы; семь неверных PIN навсегда блокируют ключ группы, и разблокировать его нельзя.</translation>
     </message>
     <message>
         <source>Choose the admin PIN</source>
@@ -1688,16 +1688,16 @@
         <translation>PIN ещё раз</translation>
     </message>
     <message>
-        <source>The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN проверяет защищённый элемент телефона; семь неверных PIN навсегда блокируют ключ администратора.</translation>
+        <source>The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN проверяет защищённый элемент телефона; семь неверных PIN навсегда блокируют ключ группы.</translation>
     </message>
     <message>
-        <source>Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.</source>
-        <translation>Неверный PIN. Осталась одна попытка: следующий неверный PIN навсегда заблокирует ключ администратора.</translation>
+        <source>Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.</source>
+        <translation>Неверный PIN. Осталась одна попытка: следующий неверный PIN навсегда заблокирует ключ группы.</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>Неверный PIN. Часть попыток уже потрачена; семь неверных PIN навсегда блокируют ключ администратора.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>Неверный PIN. Часть попыток уже потрачена; семь неверных PIN навсегда блокируют ключ группы.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1980,8 +1980,8 @@
         <translation>Настройки</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.</source>
-        <translation>Семь неверных PIN навсегда заблокировали ключ администратора. Телефон остаётся в группе участником; чтобы снова стать администратором, переустановите CBB и вступите как новое устройство.</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.</source>
+        <translation>Семь неверных PIN навсегда заблокировали ключ группы: этот телефон больше не может менять группу. Чтобы он снова мог стать главным устройством, переустановите CBB.</translation>
     </message>
     <message>
         <source>Show error details</source>
@@ -2004,8 +2004,8 @@
         <translation>Версия</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>Неверный PIN. Часть попыток уже потрачена; семь неверных PIN навсегда блокируют ключ администратора.</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>Неверный PIN. Часть попыток уже потрачена; семь неверных PIN навсегда блокируют ключ группы.</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>

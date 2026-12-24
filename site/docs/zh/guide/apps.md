@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e909124233ae -->
+<!-- source: f42818b194ae -->
 # 应用
 
 写给在手机、平板电脑、手表、电视或电脑上使用 Connect Beyond Borders 应用的人。在电脑、路由器和服务器上安装后台服务见[安装](install.md)。工程细节见[应用规格说明](../apps.md)。
@@ -16,7 +16,7 @@ Connect Beyond Borders 为手机、平板电脑、手表、Android TV 和桌面�
 | **iPhone 和 iPad**（iOS 17 或更高版本） | 将在 0.7 版推出；在此之前用 Xcode 从 `apps/ios` 构建 | 控制中心开关需要 iOS 18 或更高版本 |
 | **Apple Watch**（watchOS 10 或更高版本） | 随 iPhone 应用一起提供 | 通过配对的 iPhone 工作 |
 | **Wear OS**（Wear OS 3 或更高版本） | 每个 [GitHub 发布版本](https://github.com/HunterEwok/cbb/releases)中的 `cbb-wear-X.Y.Z.apk`（使用 `adb install` 安装） | 通过配对的 Android 手机（完整版）工作 |
-| **Aurora OS 和 Sailfish OS** | 从 `apps/silica` 构建（面向 Aurora OS 5.1.5 提供已签名 RPM 包） | 在 Aurora 5 上将管理员密钥保存在受应用 PIN 保护的 OP-TEE 中；在 Aurora 4 和 Sailfish OS 上将密钥保存在文件中 |
+| **Aurora OS 和 Sailfish OS** | 从 `apps/silica` 构建（面向 Aurora OS 5.1.5 提供已签名 RPM 包） | 在 Aurora 5 上将密钥保存在 OP-TEE 中（主密钥受应用 PIN 保护）；在 Aurora 4 和 Sailfish OS 上将密钥保存在文件中 |
 | **HarmonyOS**（HarmonyOS 5 或更高版本，手机、平板电脑和手表） | 等待上架 AppGallery；在此之前从 `apps/harmony` 构建 | 将密钥保存在 HUKS 中；手表应用通过配对的 HarmonyOS 手机工作 |
 | **Mac 应用**（macOS 14 或更高版本） | 每个 [GitHub 发布版本](https://github.com/HunterEwok/cbb/releases)中的 `cbb-X.Y.Z.pkg` | 随后台服务一起安装的菜单栏应用 |
 | **Linux 和 Windows 托盘应用** | 包含在 Windows 和 Linux（x86-64、ARM64）的发布归档包中 | 随服务自动安装（在 Linux 上需要 GTK 4 和 WebKitGTK 6.0） |
@@ -90,12 +90,12 @@ Connect Beyond Borders 为手机、平板电脑、手表、Android TV 和桌面�
 - **粘贴**：将文本、图片或文件直接发送到已开启远程粘贴的电脑上当前获得焦点的应用中（[远程粘贴](remote-paste.md)）。
 - **快捷操作**：运行允许的操作，例如锁定电脑或让电脑进入睡眠（[快捷操作](quick-actions.md)）。
 - **重命名**：在整个群组中更改该设备的名称。
-- **设为管理员**（仅限主设备）：让另一部手机或电脑可以添加和移除设备。配备 Apple 芯片或 T2 芯片的 Mac 将管理员密钥保存在 Secure Enclave 中，带 TPM 的 Linux 和 Windows 电脑则保存在 TPM 中。把密钥保存在文件中的电脑绝不会成为管理员，但仍可以作为中心节点（[密钥与认证](keys.md#admins-and-attestation)）。
+- **设为管理员**（仅限主设备）：让另一部手机或电脑可以添加和移除设备。配备 Apple 芯片或 T2 芯片的 Mac 将自己的密钥保存在 Secure Enclave 中，带 TPM 的 Linux 和 Windows 电脑则保存在 TPM 中。把密钥保存在文件中的电脑绝不会成为管理员，但仍可以作为中心节点（[密钥与认证](keys.md#admins-and-attestation)）。
 - **设为中心节点**：将管理员电脑设为用于通过互联网同步的中心节点（手机从不担任中心节点）。
 - **冻结 / 解冻**：冻结被盗的管理员电脑，使其签署的任何内容在主设备解冻或移除它之前均无效。
 - **移除**：立即将设备从群组中移除。
 
-每项更改群组的操作都需要验证你的面容、指纹、密码，或（在 Aurora OS 上）你的管理员 PIN。在 Aurora OS 5 上，PIN 由手机的安全元件强制验证，连续七次输错 PIN 会永久锁定管理员密钥（手机仍作为成员留在群组中）。在主设备上，应用每 30 天还会请求续期一次群组用于通过互联网同步的服务器凭据。
+每项更改群组的操作都需要验证你的面容、指纹、密码，或（在作为主设备的 Aurora OS 5 手机上）你的管理员 PIN。在 Aurora OS 5 上，只有主设备会要求输入管理员 PIN；不是主设备的管理员手机不会要求。PIN 由手机的安全元件强制验证，连续七次输错 PIN 会永久锁定受其保护的密钥存储。此后这部手机无法再更改群组。由于退出群组后锁定依然存在，只有重新安装 **CBB** 后，这部手机才能再次成为主设备。在主设备上，应用每 30 天还会请求续期一次群组用于通过互联网同步的服务器凭据。
 
 ### 第二部手机和丢失的手机
 

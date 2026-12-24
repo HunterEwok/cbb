@@ -91,9 +91,9 @@ Dialog {
             wrapMode: Text.Wrap
             color: Theme.errorColor
             text: dialog.triesLeft === 1
-                  ? qsTr("Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.")
+                  ? qsTr("Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.")
                   : dialog.triesLeft === 0
-                  ? qsTr("Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.")
+                  ? qsTr("Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.")
                   : qsTr("Wrong PIN. Tries left: %1.").arg(dialog.triesLeft)
         }
         Label {
@@ -104,8 +104,8 @@ Dialog {
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.secondaryHighlightColor
             text: dialog.fresh
-                  ? qsTr("CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.")
-                  : qsTr("The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.")
+                  ? qsTr("CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.")
+                  : qsTr("The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.")
         }
     }
 }

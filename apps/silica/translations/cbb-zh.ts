@@ -633,8 +633,8 @@
         <translation>群组中的机密已暂停，等待主设备决定。</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good; the phone stays in the group as a member.</source>
-        <translation>连续七次输错 PIN，管理员密钥已被永久锁定；手机仍作为成员留在群组中。</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
+        <translation>连续七次输错 PIN，群组密钥已被永久锁定：这部手机不能再更改群组。</translation>
     </message>
     <message>
         <source>Something in CBB broke. It starts again.</source>
@@ -1591,8 +1591,8 @@
         <translation>此设备将密钥保存在文件中，因此无法创建群组。</translation>
     </message>
     <message>
-        <source>This phone becomes the group's main device: it adds the other devices by their QR codes and makes the phones that ask admins.</source>
-        <translation>这台手机将成为群组的主设备：它通过二维码添加其他设备，并将提出请求的手机设为管理员。</translation>
+        <source>This phone becomes the group's main device: it adds the other devices by their QR codes.</source>
+        <translation>这台手机将成为群组的主设备：它通过二维码添加其他设备。</translation>
     </message>
 </context>
 <context>
@@ -1664,8 +1664,8 @@
         <translation>至少六位数字，且不能是 123456 或 111111 这样简单的数字。</translation>
     </message>
     <message>
-        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every admin action; seven wrong PINs lock the admin key for good, and no one can unlock it.</source>
-        <translation>CBB 自己的 PIN，至少六位数字，且不能是 123456 这样简单的数字。请勿使用手机的解锁密码。每次管理员操作前由手机的安全元件验证；七次输错将永久锁定管理员密钥，任何人都无法解锁。</translation>
+        <source>CBB's own PIN, at least six digits and not an easy one such as 123456. Do not use the phone's unlock code. The phone's secure element checks it before every change of the group; seven wrong PINs lock the group's key for good, and no one can unlock it.</source>
+        <translation>CBB 自己的 PIN，至少六位数字，且不能是 123456 这样简单的数字。请勿使用手机的解锁密码。每次更改群组前由手机的安全元件验证；七次输错将永久锁定群组密钥，任何人都无法解锁。</translation>
     </message>
     <message>
         <source>Choose the admin PIN</source>
@@ -1688,16 +1688,16 @@
         <translation>再次输入 PIN</translation>
     </message>
     <message>
-        <source>The phone's secure element checks the PIN; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN 由手机的安全元件验证；七次输错将永久锁定管理员密钥。</translation>
+        <source>The phone's secure element checks the PIN; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN 由手机的安全元件验证；七次输错将永久锁定群组密钥。</translation>
     </message>
     <message>
-        <source>Wrong PIN. One try is left: the next wrong PIN locks the admin key for good.</source>
-        <translation>PIN 错误。只剩一次机会：再输错一次将永久锁定管理员密钥。</translation>
+        <source>Wrong PIN. One try is left: the next wrong PIN locks the group's key for good.</source>
+        <translation>PIN 错误。只剩一次机会：再输错一次将永久锁定群组密钥。</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN 错误。已用掉部分尝试次数；七次输错将永久锁定管理员密钥。</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN 错误。已用掉部分尝试次数；七次输错将永久锁定群组密钥。</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
@@ -1980,8 +1980,8 @@
         <translation>设置</translation>
     </message>
     <message>
-        <source>Seven wrong PINs locked the admin key for good. The phone stays in the group as a member; to be an admin again, reinstall CBB and join as a new device.</source>
-        <translation>连续七次输错 PIN，管理员密钥已被永久锁定。手机仍作为成员留在群组中；若要重新成为管理员，请重新安装 CBB 并作为新设备加入。</translation>
+        <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more. It can be a main device again only after CBB is reinstalled.</source>
+        <translation>连续七次输错 PIN，群组密钥已被永久锁定：这部手机不能再更改群组。重新安装 CBB 后，它才能再次成为主设备。</translation>
     </message>
     <message>
         <source>Show error details</source>
@@ -2004,8 +2004,8 @@
         <translation>版本</translation>
     </message>
     <message>
-        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the admin key for good.</source>
-        <translation>PIN 错误。已用掉部分尝试次数；七次输错将永久锁定管理员密钥。</translation>
+        <source>Wrong PIN. Some tries are used up; seven wrong PINs lock the group's key for good.</source>
+        <translation>PIN 错误。已用掉部分尝试次数；七次输错将永久锁定群组密钥。</translation>
     </message>
     <message>
         <source>Wrong PIN. Tries left: %1.</source>
