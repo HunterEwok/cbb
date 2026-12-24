@@ -513,6 +513,10 @@
         <source>Turn sync on</source>
         <translation>开启同步</translation>
     </message>
+    <message>
+        <source>Unmute</source>
+        <translation>取消静音</translation>
+    </message>
 </context>
 <context>
     <name>Errors</name>
@@ -577,10 +581,6 @@
         <translation>请选择至少六位、不易被猜到的 PIN。</translation>
     </message>
     <message>
-        <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>请将手机连接到与你的电脑相同的本地网络以添加设备。</translation>
-    </message>
-    <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
         <translation>这个 YubiKey 上存放密钥的位置都已占用。请换一个 YubiKey 或使用恢复单。</translation>
     </message>
@@ -591,6 +591,10 @@
     <message>
         <source>No answer from %1. It may have done it: look before you try again.</source>
         <translation>%1 没有回应。它可能已经执行：重试前请先查看。</translation>
+    </message>
+    <message>
+        <source>No device joined in time. Add the device again.</source>
+        <translation>没有设备及时加入。请重新添加设备。</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -609,16 +613,16 @@
         <translation>只有管理员可以创建邀请：这里的管理员手机，或管理员电脑上的 cbb invite。</translation>
     </message>
     <message>
-        <source>Only an admin of the group adds devices.</source>
-        <translation>只有群组管理员才能添加设备。</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>只有群组管理员可以更改其设备。</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>请在 %1 上打开 CBB 应用。如果是 Mac，还要在“系统设置”&gt;“隐私与安全性”&gt;“辅助功能”中允许它。</translation>
+    </message>
+    <message>
+        <source>Other digits were typed on the main device. Show new digits here.</source>
+        <translation>主设备上输入的是其他数字。请在此处显示新的数字。</translation>
     </message>
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
@@ -661,8 +665,16 @@
         <translation>更改尚未保存。CBB 会自动完成。</translation>
     </message>
     <message>
+        <source>The code was wrong too often. Add the device again.</source>
+        <translation>代码错误次数过多。请重新添加设备。</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>该设备</translation>
+    </message>
+    <message>
+        <source>The device is in the group, but it did not get all it needs. Remove it, and add it again.</source>
+        <translation>该设备已在群组中，但没有收到所需的全部内容。请将其移除，然后重新添加。</translation>
     </message>
     <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
@@ -683,6 +695,14 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>图片或文件没有送达 %1。请重试。</translation>
+    </message>
+    <message>
+        <source>The main device is out of reach. Add this device once more.</source>
+        <translation>无法连接主设备。请重新添加此设备。</translation>
+    </message>
+    <message>
+        <source>The person at the main device did not let this device in.</source>
+        <translation>主设备的使用者没有允许此设备加入。</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -737,6 +757,18 @@
         <translation>手机的安全元件中有一个损坏的密钥。</translation>
     </message>
     <message>
+        <source>These are not the digits of a new device. Type all that it shows.</source>
+        <translation>这不是新设备的数字。请输入它显示的全部数字。</translation>
+    </message>
+    <message>
+        <source>These are not the digits of the new device. Show new digits on it, and type them here.</source>
+        <translation>这不是该新设备的数字。请在新设备上显示新的数字，并在此输入。</translation>
+    </message>
+    <message>
+        <source>These digits are over. Show new digits here.</source>
+        <translation>这些数字已过期。请在此处显示新的数字。</translation>
+    </message>
+    <message>
         <source>This YubiKey holds no recovery key.</source>
         <translation>此 YubiKey 中没有恢复密钥。</translation>
     </message>
@@ -757,8 +789,16 @@
         <translation>此 CBB 版本已损坏。</translation>
     </message>
     <message>
+        <source>This code is of a newer version of CBB. Update CBB on this device.</source>
+        <translation>此代码来自更新版本的 CBB。请在此设备上更新 CBB。</translation>
+    </message>
+    <message>
         <source>This device cannot do this yet.</source>
         <translation>此设备暂时无法执行此操作。</translation>
+    </message>
+    <message>
+        <source>This device could not save the request of the new one. Check its disk, then add the device again.</source>
+        <translation>此设备无法保存新设备的请求。请检查其磁盘，然后重新添加设备。</translation>
     </message>
     <message>
         <source>This device is already in a group.</source>
@@ -767,6 +807,10 @@
     <message>
         <source>This device is in no group.</source>
         <translation>此设备不在任何群组中。</translation>
+    </message>
+    <message>
+        <source>This device is on no local network where others reach it. Connect it to the network of the other device.</source>
+        <translation>此设备未连接到其他设备可以访问它的本地网络。请将其连接到另一台设备所在的网络。</translation>
     </message>
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
@@ -779,6 +823,18 @@
     <message>
         <source>This is not a CBB invitation.</source>
         <translation>这不是 CBB 邀请。</translation>
+    </message>
+    <message>
+        <source>This is not a code of CBB.</source>
+        <translation>这不是 CBB 的代码。</translation>
+    </message>
+    <message>
+        <source>This is the code of a group. Scan it with the new device.</source>
+        <translation>这是群组的代码。请用新设备扫描。</translation>
+    </message>
+    <message>
+        <source>This is the code of a new device. Scan it with a device that is in the group.</source>
+        <translation>这是新设备的代码。请用已在群组中的设备扫描。</translation>
     </message>
     <message>
         <source>This phone has no secure element for keys.</source>
@@ -823,6 +879,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>PIN 错误。连续三次错误后 YubiKey 会锁定其 PIN。</translation>
+    </message>
+    <message>
+        <source>Wrong digits were typed too often. Show new digits here.</source>
+        <translation>输入错误数字的次数过多。请在此处显示新的数字。</translation>
     </message>
     <message>
         <source>You did not confirm it, so nothing changed.</source>
@@ -1060,30 +1120,66 @@
     </message>
 </context>
 <context>
-    <name>JoinWindowPage</name>
+    <name>JoiningPage</name>
+    <message>
+        <source>Add</source>
+        <translation>添加</translation>
+    </message>
+    <message>
+        <source>Add %1?</source>
+        <translation>添加 %1？</translation>
+    </message>
+    <message>
+        <source>Add a device</source>
+        <translation>添加设备</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Confirm on the main device.</source>
+        <translation>请在主设备上确认。</translation>
+    </message>
     <message>
         <source>Join a group</source>
         <translation>加入群组</translation>
     </message>
     <message>
-        <source>Looking for the group's phone on this network…</source>
-        <translation>正在此网络中查找群组的手机…</translation>
+        <source>Looking for the device…</source>
+        <translation>正在查找设备…</translation>
     </message>
     <message>
-        <source>On a phone of the group, tap Add a device and type the six digits it shows. Keep both phones on the same Wi-Fi.</source>
-        <translation>在群组中的一部手机上点按“添加设备”，然后输入它显示的六位数字。请让两部手机连接同一 Wi-Fi。</translation>
+        <source>On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.</source>
+        <translation>在群组的主设备上选择“添加设备”，然后扫描此代码或输入这些数字。请保持此屏幕打开。</translation>
     </message>
     <message>
-        <source>Six digits or the code's text</source>
-        <translation>六位数字或码的文本</translation>
+        <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
+        <translation>在新设备上选择“加入群组”，然后在那里扫描此代码。如果它显示数字，请在此输入。</translation>
     </message>
     <message>
-        <source>The phone is in the group now.</source>
-        <translation>手机现已加入群组。</translation>
+        <source>Show QR Code</source>
+        <translation>显示二维码</translation>
+    </message>
+    <message>
+        <source>Show new digits</source>
+        <translation>显示新的数字</translation>
+    </message>
+    <message>
+        <source>The code of the main device</source>
+        <translation>主设备的代码</translation>
+    </message>
+    <message>
+        <source>The digits or the code of the new device</source>
+        <translation>新设备的数字或代码</translation>
     </message>
     <message>
         <source>Try again</source>
         <translation>重试</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>正在等待 %1…</translation>
     </message>
 </context>
 <context>
@@ -1284,6 +1380,10 @@
     <message>
         <source>Last received from %1</source>
         <translation>最近收到，来自 %1</translation>
+    </message>
+    <message>
+        <source>Local network: syncing directly.</source>
+        <translation>本地网络：直接同步。</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1967,6 +2067,10 @@
         <translation>“互联网”已打开，但群组没有中心节点。</translation>
     </message>
     <message>
+        <source>Leave the group here, and add this device again.</source>
+        <translation>请在此处退出群组，然后重新添加此设备。</translation>
+    </message>
+    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>在此设备上退出群组，然后重新加入。</translation>
     </message>
@@ -2055,6 +2159,10 @@
         <translation>此设备已静音：它的副本不会到达群组。</translation>
     </message>
     <message>
+        <source>This device was away for too long.</source>
+        <translation>此设备离线时间过长。</translation>
+    </message>
+    <message>
         <source>This device was removed from the group.</source>
         <translation>此设备已被移出群组。</translation>
     </message>
@@ -2093,37 +2201,6 @@
     <message>
         <source>Why it does not sync</source>
         <translation>为什么不同步</translation>
-    </message>
-</context>
-<context>
-    <name>WindowPage</name>
-    <message>
-        <source>%1 is in the group now.</source>
-        <translation>%1 已加入群组。</translation>
-    </message>
-    <message>
-        <source>Add a device</source>
-        <translation>添加设备</translation>
-    </message>
-    <message>
-        <source>Connecting to the device…</source>
-        <translation>正在连接设备…</translation>
-    </message>
-    <message>
-        <source>On the new phone, open CBB, tap Join a group and scan this code. A device without a camera, such as a computer, asks for these six digits. Keep this screen open.</source>
-        <translation>在新手机上打开 CBB，点按“加入群组”并扫描此码。没有摄像头的设备（例如电脑）会要求输入这六位数字。请保持此屏幕打开。</translation>
-    </message>
-    <message>
-        <source>The time to add a device is up.</source>
-        <translation>添加设备的时间已到。</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>重试</translation>
-    </message>
-    <message>
-        <source>Waiting for the new device…</source>
-        <translation>正在等待新设备…</translation>
     </message>
 </context>
 <context>

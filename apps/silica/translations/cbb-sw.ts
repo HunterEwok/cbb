@@ -513,6 +513,10 @@
         <source>Turn sync on</source>
         <translation>Washa usawazishaji</translation>
     </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Ondoa unyamazishaji</translation>
+    </message>
 </context>
 <context>
     <name>Errors</name>
@@ -577,10 +581,6 @@
         <translation>Chagua PIN ya angalau tarakimu sita ambayo si rahisi kukisia.</translation>
     </message>
     <message>
-        <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>Unganisha simu kwenye mtandao wa karibu sawa na kompyuta zako ili kuongeza kifaa.</translation>
-    </message>
-    <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
         <translation>Nafasi zote za funguo kwenye YubiKey hii zinatumika. Tumia YubiKey nyingine au karatasi.</translation>
     </message>
@@ -591,6 +591,10 @@
     <message>
         <source>No answer from %1. It may have done it: look before you try again.</source>
         <translation>Hakuna jibu kutoka %1. Huenda ilifanya hivyo: angalia kabla ya kujaribu tena.</translation>
+    </message>
+    <message>
+        <source>No device joined in time. Add the device again.</source>
+        <translation>Hakuna kifaa kilichojiunga kwa wakati. Ongeza kifaa tena.</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -609,16 +613,16 @@
         <translation>Ni msimamizi pekee anayeunda mwaliko: simu ya msimamizi hapa, au cbb invite kwenye kompyuta ya msimamizi.</translation>
     </message>
     <message>
-        <source>Only an admin of the group adds devices.</source>
-        <translation>Ni msimamizi wa kikundi pekee anayeongeza vifaa.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Ni msimamizi wa kikundi pekee anayebadilisha vifaa vyake.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>Fungua programu ya CBB kwenye %1. Kwenye Mac, iruhusu pia katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu.</translation>
+    </message>
+    <message>
+        <source>Other digits were typed on the main device. Show new digits here.</source>
+        <translation>Tarakimu nyingine ziliandikwa kwenye kifaa kikuu. Onyesha tarakimu mpya hapa.</translation>
     </message>
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
@@ -661,8 +665,16 @@
         <translation>Badiliko bado halijahifadhiwa. CBB italikamilisha kiotomatiki.</translation>
     </message>
     <message>
+        <source>The code was wrong too often. Add the device again.</source>
+        <translation>Msimbo haukuwa sahihi mara nyingi mno. Ongeza kifaa tena.</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>Kifaa</translation>
+    </message>
+    <message>
+        <source>The device is in the group, but it did not get all it needs. Remove it, and add it again.</source>
+        <translation>Kifaa kiko kwenye kikundi, lakini hakikupata vyote kinavyohitaji. Kiondoe, kisha ukiongeze tena.</translation>
     </message>
     <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
@@ -683,6 +695,14 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Picha au faili hazikufika kwenye %1. Jaribu tena.</translation>
+    </message>
+    <message>
+        <source>The main device is out of reach. Add this device once more.</source>
+        <translation>Kifaa kikuu hakifikiki. Ongeza kifaa hiki tena.</translation>
+    </message>
+    <message>
+        <source>The person at the main device did not let this device in.</source>
+        <translation>Mtu aliye kwenye kifaa kikuu hakukiruhusu kifaa hiki.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -737,6 +757,18 @@
         <translation>Kipengele salama cha simu kina ufunguo ulioharibika.</translation>
     </message>
     <message>
+        <source>These are not the digits of a new device. Type all that it shows.</source>
+        <translation>Hizi si tarakimu za kifaa kipya. Andika zote kinazoonyesha.</translation>
+    </message>
+    <message>
+        <source>These are not the digits of the new device. Show new digits on it, and type them here.</source>
+        <translation>Hizi si tarakimu za kifaa kipya hicho. Onyesha mpya hapo, kisha uziandike hapa.</translation>
+    </message>
+    <message>
+        <source>These digits are over. Show new digits here.</source>
+        <translation>Muda wa tarakimu umeisha. Onyesha tarakimu mpya hapa.</translation>
+    </message>
+    <message>
         <source>This YubiKey holds no recovery key.</source>
         <translation>YubiKey hii haina ufunguo wa urejeshaji.</translation>
     </message>
@@ -757,8 +789,16 @@
         <translation>Muundo huu wa CBB umeharibika.</translation>
     </message>
     <message>
+        <source>This code is of a newer version of CBB. Update CBB on this device.</source>
+        <translation>Msimbo huu ni wa toleo jipya zaidi la CBB. Sasisha CBB kwenye kifaa hiki.</translation>
+    </message>
+    <message>
         <source>This device cannot do this yet.</source>
         <translation>Kifaa hiki bado hakiwezi kufanya hivi.</translation>
+    </message>
+    <message>
+        <source>This device could not save the request of the new one. Check its disk, then add the device again.</source>
+        <translation>Kifaa hiki hakikuweza kuhifadhi ombi la kifaa kipya. Angalia diski yake, kisha uongeze kifaa tena.</translation>
     </message>
     <message>
         <source>This device is already in a group.</source>
@@ -767,6 +807,10 @@
     <message>
         <source>This device is in no group.</source>
         <translation>Kifaa hiki hakimo kwenye kikundi chochote.</translation>
+    </message>
+    <message>
+        <source>This device is on no local network where others reach it. Connect it to the network of the other device.</source>
+        <translation>Kifaa hiki hakiko kwenye mtandao wa ndani ambapo vingine vinaweza kukifikia. Kiunganishe kwenye mtandao wa kifaa kingine.</translation>
     </message>
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
@@ -779,6 +823,18 @@
     <message>
         <source>This is not a CBB invitation.</source>
         <translation>Huu si mwaliko wa CBB.</translation>
+    </message>
+    <message>
+        <source>This is not a code of CBB.</source>
+        <translation>Huu si msimbo wa CBB.</translation>
+    </message>
+    <message>
+        <source>This is the code of a group. Scan it with the new device.</source>
+        <translation>Huu ni msimbo wa kikundi. Uchanganue kwa kifaa kipya.</translation>
+    </message>
+    <message>
+        <source>This is the code of a new device. Scan it with a device that is in the group.</source>
+        <translation>Huu ni msimbo wa kifaa kipya. Uchanganue kwa kifaa kilicho kwenye kikundi.</translation>
     </message>
     <message>
         <source>This phone has no secure element for keys.</source>
@@ -823,6 +879,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>PIN si sahihi. Baada ya majaribio matatu yasiyo sahihi YubiKey huzuia PIN yake.</translation>
+    </message>
+    <message>
+        <source>Wrong digits were typed too often. Show new digits here.</source>
+        <translation>Tarakimu zisizo sahihi ziliandikwa mara nyingi mno. Onyesha tarakimu mpya hapa.</translation>
     </message>
     <message>
         <source>You did not confirm it, so nothing changed.</source>
@@ -1060,30 +1120,66 @@
     </message>
 </context>
 <context>
-    <name>JoinWindowPage</name>
+    <name>JoiningPage</name>
+    <message>
+        <source>Add</source>
+        <translation>Ongeza</translation>
+    </message>
+    <message>
+        <source>Add %1?</source>
+        <translation>Ongeza %1?</translation>
+    </message>
+    <message>
+        <source>Add a device</source>
+        <translation>Ongeza kifaa</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Ghairi</translation>
+    </message>
+    <message>
+        <source>Confirm on the main device.</source>
+        <translation>Thibitisha kwenye kifaa kikuu.</translation>
+    </message>
     <message>
         <source>Join a group</source>
         <translation>Jiunge na kikundi</translation>
     </message>
     <message>
-        <source>Looking for the group's phone on this network…</source>
-        <translation>Inatafuta simu ya kikundi kwenye mtandao huu…</translation>
+        <source>Looking for the device…</source>
+        <translation>Inatafuta kifaa…</translation>
     </message>
     <message>
-        <source>On a phone of the group, tap Add a device and type the six digits it shows. Keep both phones on the same Wi-Fi.</source>
-        <translation>Kwenye simu ya kikundi, gusa Ongeza kifaa kisha andika tarakimu sita inazoonyesha. Weka simu zote mbili kwenye Wi-Fi moja.</translation>
+        <source>On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.</source>
+        <translation>Kwenye kifaa kikuu cha kikundi, chagua Ongeza kifaa, kisha uchanganue msimbo huu au uandike tarakimu hizi. Usifunge skrini hii.</translation>
     </message>
     <message>
-        <source>Six digits or the code's text</source>
-        <translation>Tarakimu sita au maandishi ya msimbo</translation>
+        <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
+        <translation>Kwenye kifaa kipya, chagua Jiunge na kikundi, kisha uchanganue msimbo huu hapo. Kikionyesha tarakimu, ziandike hapa.</translation>
     </message>
     <message>
-        <source>The phone is in the group now.</source>
-        <translation>Simu sasa iko kwenye kikundi.</translation>
+        <source>Show QR Code</source>
+        <translation>Onyesha msimbo wa QR</translation>
+    </message>
+    <message>
+        <source>Show new digits</source>
+        <translation>Onyesha tarakimu mpya</translation>
+    </message>
+    <message>
+        <source>The code of the main device</source>
+        <translation>Msimbo wa kifaa kikuu</translation>
+    </message>
+    <message>
+        <source>The digits or the code of the new device</source>
+        <translation>Tarakimu au msimbo wa kifaa kipya</translation>
     </message>
     <message>
         <source>Try again</source>
         <translation>Jaribu tena</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>Inasubiri %1…</translation>
     </message>
 </context>
 <context>
@@ -1284,6 +1380,10 @@
     <message>
         <source>Last received from %1</source>
         <translation>Kilichopokelewa mwisho, kutoka %1</translation>
+    </message>
+    <message>
+        <source>Local network: syncing directly.</source>
+        <translation>Mtandao wa karibu: inasawazisha moja kwa moja.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1967,6 +2067,10 @@
         <translation>Intaneti imewashwa, lakini kikundi hakina kitovu.</translation>
     </message>
     <message>
+        <source>Leave the group here, and add this device again.</source>
+        <translation>Ondoka kwenye kikundi hapa, kisha uongeze kifaa hiki tena.</translation>
+    </message>
+    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Ondoka kwenye kikundi kwenye kifaa hiki, kisha ujiunge tena.</translation>
     </message>
@@ -2055,6 +2159,10 @@
         <translation>Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</translation>
     </message>
     <message>
+        <source>This device was away for too long.</source>
+        <translation>Kifaa hiki hakikuwa mtandaoni kwa muda mrefu mno.</translation>
+    </message>
+    <message>
         <source>This device was removed from the group.</source>
         <translation>Kifaa hiki kiliondolewa kwenye kikundi.</translation>
     </message>
@@ -2093,37 +2201,6 @@
     <message>
         <source>Why it does not sync</source>
         <translation>Kwa nini haisawazishi</translation>
-    </message>
-</context>
-<context>
-    <name>WindowPage</name>
-    <message>
-        <source>%1 is in the group now.</source>
-        <translation>%1 sasa kiko kwenye kikundi.</translation>
-    </message>
-    <message>
-        <source>Add a device</source>
-        <translation>Ongeza kifaa</translation>
-    </message>
-    <message>
-        <source>Connecting to the device…</source>
-        <translation>Inaunganisha na kifaa…</translation>
-    </message>
-    <message>
-        <source>On the new phone, open CBB, tap Join a group and scan this code. A device without a camera, such as a computer, asks for these six digits. Keep this screen open.</source>
-        <translation>Kwenye simu mpya, fungua CBB, gusa Jiunge na kikundi kisha changanua msimbo huu. Kifaa kisicho na kamera, kama kompyuta, huomba tarakimu hizi sita. Acha skrini hii wazi.</translation>
-    </message>
-    <message>
-        <source>The time to add a device is up.</source>
-        <translation>Muda wa kuongeza kifaa umekwisha.</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>Jaribu tena</translation>
-    </message>
-    <message>
-        <source>Waiting for the new device…</source>
-        <translation>Inasubiri kifaa kipya…</translation>
     </message>
 </context>
 <context>

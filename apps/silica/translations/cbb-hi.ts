@@ -513,6 +513,10 @@
         <source>Turn sync on</source>
         <translation>सिंक चालू करें</translation>
     </message>
+    <message>
+        <source>Unmute</source>
+        <translation>अनम्यूट करें</translation>
+    </message>
 </context>
 <context>
     <name>Errors</name>
@@ -577,10 +581,6 @@
         <translation>कम से कम छह अंकों का ऐसा PIN चुनें जिसका अनुमान लगाना आसान न हो।</translation>
     </message>
     <message>
-        <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>डिवाइस जोड़ने के लिए फ़ोन को उसी लोकल नेटवर्क से जोड़ें जिस पर आपके कंप्यूटर हैं।</translation>
-    </message>
-    <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
         <translation>इस YubiKey पर कुंजियों की सभी जगहें भरी हैं। दूसरी YubiKey या शीट इस्तेमाल करें।</translation>
     </message>
@@ -591,6 +591,10 @@
     <message>
         <source>No answer from %1. It may have done it: look before you try again.</source>
         <translation>%1 से कोई जवाब नहीं आया। हो सकता है यह हो गया हो: फिर से कोशिश करने से पहले देख लें।</translation>
+    </message>
+    <message>
+        <source>No device joined in time. Add the device again.</source>
+        <translation>कोई डिवाइस समय पर नहीं जुड़ा। डिवाइस को फिर से जोड़ें।</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -609,16 +613,16 @@
         <translation>निमंत्रण केवल एडमिन बनाता है: यहाँ एक एडमिन फ़ोन, या एडमिन कंप्यूटर पर cbb invite।</translation>
     </message>
     <message>
-        <source>Only an admin of the group adds devices.</source>
-        <translation>केवल समूह का एडमिन ही डिवाइस जोड़ता है।</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>समूह के डिवाइस केवल उसका एडमिन बदलता है।</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>%1 पर CBB ऐप खोलें। Mac पर उसे सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में अनुमति भी दें।</translation>
+    </message>
+    <message>
+        <source>Other digits were typed on the main device. Show new digits here.</source>
+        <translation>मुख्य डिवाइस पर दूसरे अंक टाइप किए गए। यहाँ नए अंक दिखाएँ।</translation>
     </message>
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
@@ -661,8 +665,16 @@
         <translation>बदलाव अभी सहेजा नहीं गया है। CBB इसे अपने-आप पूरा कर देगा।</translation>
     </message>
     <message>
+        <source>The code was wrong too often. Add the device again.</source>
+        <translation>कोड बहुत ज़्यादा बार गलत था। डिवाइस को फिर से जोड़ें।</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>डिवाइस</translation>
+    </message>
+    <message>
+        <source>The device is in the group, but it did not get all it needs. Remove it, and add it again.</source>
+        <translation>डिवाइस समूह में है, लेकिन उसे ज़रूरत की सभी चीज़ें नहीं मिलीं। उसे हटाएँ और फिर से जोड़ें।</translation>
     </message>
     <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
@@ -683,6 +695,14 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>चित्र या फ़ाइलें %1 तक नहीं पहुँचीं। फिर से कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>The main device is out of reach. Add this device once more.</source>
+        <translation>मुख्य डिवाइस तक पहुँचा नहीं जा सकता। इस डिवाइस को फिर से जोड़ें।</translation>
+    </message>
+    <message>
+        <source>The person at the main device did not let this device in.</source>
+        <translation>मुख्य डिवाइस पर मौजूद व्यक्ति ने इस डिवाइस को अनुमति नहीं दी।</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -737,6 +757,18 @@
         <translation>फ़ोन के सुरक्षित तत्व में एक खराब कुंजी है।</translation>
     </message>
     <message>
+        <source>These are not the digits of a new device. Type all that it shows.</source>
+        <translation>ये किसी नए डिवाइस के अंक नहीं हैं। उस पर दिखने वाले सभी अंक टाइप करें।</translation>
+    </message>
+    <message>
+        <source>These are not the digits of the new device. Show new digits on it, and type them here.</source>
+        <translation>ये नए डिवाइस के अंक नहीं हैं। उस पर नए अंक दिखाएँ और उन्हें यहाँ टाइप करें।</translation>
+    </message>
+    <message>
+        <source>These digits are over. Show new digits here.</source>
+        <translation>अंकों का समय समाप्त हो गया। यहाँ नए अंक दिखाएँ।</translation>
+    </message>
+    <message>
         <source>This YubiKey holds no recovery key.</source>
         <translation>इस YubiKey में कोई रिकवरी कुंजी नहीं है।</translation>
     </message>
@@ -757,8 +789,16 @@
         <translation>CBB का यह बिल्ड खराब है।</translation>
     </message>
     <message>
+        <source>This code is of a newer version of CBB. Update CBB on this device.</source>
+        <translation>यह कोड CBB के नए वर्शन का है। इस डिवाइस पर CBB अपडेट करें।</translation>
+    </message>
+    <message>
         <source>This device cannot do this yet.</source>
         <translation>यह डिवाइस अभी यह नहीं कर सकता।</translation>
+    </message>
+    <message>
+        <source>This device could not save the request of the new one. Check its disk, then add the device again.</source>
+        <translation>यह डिवाइस नए डिवाइस का अनुरोध सहेज नहीं सका। इसकी डिस्क जाँचें, फिर डिवाइस को दोबारा जोड़ें।</translation>
     </message>
     <message>
         <source>This device is already in a group.</source>
@@ -767,6 +807,10 @@
     <message>
         <source>This device is in no group.</source>
         <translation>यह डिवाइस किसी समूह में नहीं है।</translation>
+    </message>
+    <message>
+        <source>This device is on no local network where others reach it. Connect it to the network of the other device.</source>
+        <translation>यह डिवाइस ऐसे किसी स्थानीय नेटवर्क पर नहीं है जहाँ दूसरे डिवाइस इस तक पहुँच सकें। इसे दूसरे डिवाइस के नेटवर्क से कनेक्ट करें।</translation>
     </message>
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
@@ -779,6 +823,18 @@
     <message>
         <source>This is not a CBB invitation.</source>
         <translation>यह CBB निमंत्रण नहीं है।</translation>
+    </message>
+    <message>
+        <source>This is not a code of CBB.</source>
+        <translation>यह CBB का कोड नहीं है।</translation>
+    </message>
+    <message>
+        <source>This is the code of a group. Scan it with the new device.</source>
+        <translation>यह समूह का कोड है। इसे नए डिवाइस से स्कैन करें।</translation>
+    </message>
+    <message>
+        <source>This is the code of a new device. Scan it with a device that is in the group.</source>
+        <translation>यह नए डिवाइस का कोड है। इसे समूह में मौजूद डिवाइस से स्कैन करें।</translation>
     </message>
     <message>
         <source>This phone has no secure element for keys.</source>
@@ -823,6 +879,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>ग़लत PIN। तीन ग़लत कोशिशों के बाद YubiKey अपना PIN ब्लॉक कर देती है।</translation>
+    </message>
+    <message>
+        <source>Wrong digits were typed too often. Show new digits here.</source>
+        <translation>गलत अंक बहुत ज़्यादा बार टाइप किए गए। यहाँ नए अंक दिखाएँ।</translation>
     </message>
     <message>
         <source>You did not confirm it, so nothing changed.</source>
@@ -1060,30 +1120,66 @@
     </message>
 </context>
 <context>
-    <name>JoinWindowPage</name>
+    <name>JoiningPage</name>
+    <message>
+        <source>Add</source>
+        <translation>जोड़ें</translation>
+    </message>
+    <message>
+        <source>Add %1?</source>
+        <translation>%1 जोड़ें?</translation>
+    </message>
+    <message>
+        <source>Add a device</source>
+        <translation>डिवाइस जोड़ें</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>रद्द करें</translation>
+    </message>
+    <message>
+        <source>Confirm on the main device.</source>
+        <translation>मुख्य डिवाइस पर पुष्टि करें।</translation>
+    </message>
     <message>
         <source>Join a group</source>
-        <translation>समूह में शामिल हों</translation>
+        <translation>समूह से जुड़ें</translation>
     </message>
     <message>
-        <source>Looking for the group's phone on this network…</source>
-        <translation>इस नेटवर्क पर समूह का फ़ोन खोजा जा रहा है…</translation>
+        <source>Looking for the device…</source>
+        <translation>डिवाइस खोजा जा रहा है…</translation>
     </message>
     <message>
-        <source>On a phone of the group, tap Add a device and type the six digits it shows. Keep both phones on the same Wi-Fi.</source>
-        <translation>समूह के किसी फ़ोन पर डिवाइस जोड़ें टैप करें और वह जो छह अंक दिखाए, उन्हें लिखें। दोनों फ़ोन एक ही Wi-Fi पर रखें।</translation>
+        <source>On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.</source>
+        <translation>समूह के मुख्य डिवाइस पर ‘डिवाइस जोड़ें’ चुनें, फिर यह कोड स्कैन करें या ये अंक टाइप करें। यह स्क्रीन खुली रखें।</translation>
     </message>
     <message>
-        <source>Six digits or the code's text</source>
-        <translation>छह अंक या कोड का टेक्स्ट</translation>
+        <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
+        <translation>नए डिवाइस पर ‘समूह में शामिल हों’ चुनें, फिर वहाँ यह कोड स्कैन करें। अगर वह अंक दिखाए, तो उन्हें यहाँ टाइप करें।</translation>
     </message>
     <message>
-        <source>The phone is in the group now.</source>
-        <translation>फ़ोन अब समूह में है।</translation>
+        <source>Show QR Code</source>
+        <translation>QR कोड दिखाएँ</translation>
+    </message>
+    <message>
+        <source>Show new digits</source>
+        <translation>नए अंक दिखाएँ</translation>
+    </message>
+    <message>
+        <source>The code of the main device</source>
+        <translation>मुख्य डिवाइस का कोड</translation>
+    </message>
+    <message>
+        <source>The digits or the code of the new device</source>
+        <translation>नए डिवाइस के अंक या कोड</translation>
     </message>
     <message>
         <source>Try again</source>
         <translation>फिर से कोशिश करें</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>%1 की प्रतीक्षा…</translation>
     </message>
 </context>
 <context>
@@ -1284,6 +1380,10 @@
     <message>
         <source>Last received from %1</source>
         <translation>आख़िरी बार मिला, %1 से</translation>
+    </message>
+    <message>
+        <source>Local network: syncing directly.</source>
+        <translation>लोकल नेटवर्क: सीधे सिंक हो रहा है।</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1967,6 +2067,10 @@
         <translation>इंटरनेट चालू है, पर समूह में कोई हब नहीं है।</translation>
     </message>
     <message>
+        <source>Leave the group here, and add this device again.</source>
+        <translation>यहाँ समूह छोड़ें और इस डिवाइस को फिर से जोड़ें।</translation>
+    </message>
+    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।</translation>
     </message>
@@ -2055,6 +2159,10 @@
         <translation>यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
     </message>
     <message>
+        <source>This device was away for too long.</source>
+        <translation>यह डिवाइस बहुत लंबे समय तक ऑफ़लाइन रहा।</translation>
+    </message>
+    <message>
         <source>This device was removed from the group.</source>
         <translation>यह डिवाइस समूह से हटा दिया गया।</translation>
     </message>
@@ -2093,37 +2201,6 @@
     <message>
         <source>Why it does not sync</source>
         <translation>सिंक क्यों नहीं हो रहा</translation>
-    </message>
-</context>
-<context>
-    <name>WindowPage</name>
-    <message>
-        <source>%1 is in the group now.</source>
-        <translation>%1 अब समूह में है।</translation>
-    </message>
-    <message>
-        <source>Add a device</source>
-        <translation>डिवाइस जोड़ें</translation>
-    </message>
-    <message>
-        <source>Connecting to the device…</source>
-        <translation>डिवाइस से जुड़ रहा है…</translation>
-    </message>
-    <message>
-        <source>On the new phone, open CBB, tap Join a group and scan this code. A device without a camera, such as a computer, asks for these six digits. Keep this screen open.</source>
-        <translation>नए फ़ोन पर CBB खोलें, समूह से जुड़ें पर टैप करें और यह कोड स्कैन करें। बिना कैमरे वाला डिवाइस, जैसे कंप्यूटर, ये छह अंक माँगता है। यह स्क्रीन खुली रखें।</translation>
-    </message>
-    <message>
-        <source>The time to add a device is up.</source>
-        <translation>डिवाइस जोड़ने का समय खत्म हो गया।</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>फिर से कोशिश करें</translation>
-    </message>
-    <message>
-        <source>Waiting for the new device…</source>
-        <translation>नए डिवाइस का इंतज़ार…</translation>
     </message>
 </context>
 <context>

@@ -513,6 +513,10 @@
         <source>Turn sync on</source>
         <translation>Activar la sincronización</translation>
     </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Quitar silencio</translation>
+    </message>
 </context>
 <context>
     <name>Errors</name>
@@ -577,10 +581,6 @@
         <translation>Elige un PIN de al menos seis cifras que no sea fácil de adivinar.</translation>
     </message>
     <message>
-        <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>Conecta el teléfono a la misma red local que tus ordenadores para añadir un dispositivo.</translation>
-    </message>
-    <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
         <translation>Todos los espacios para claves de esta YubiKey están en uso. Usa otra YubiKey o la hoja.</translation>
     </message>
@@ -591,6 +591,10 @@
     <message>
         <source>No answer from %1. It may have done it: look before you try again.</source>
         <translation>%1 no respondió. Puede que lo haya hecho: compruébalo antes de volver a intentarlo.</translation>
+    </message>
+    <message>
+        <source>No device joined in time. Add the device again.</source>
+        <translation>Ningún dispositivo se unió a tiempo. Añade el dispositivo otra vez.</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -609,16 +613,16 @@
         <translation>Solo un administrador crea invitaciones: un teléfono administrador aquí, o cbb invite en un ordenador administrador.</translation>
     </message>
     <message>
-        <source>Only an admin of the group adds devices.</source>
-        <translation>Solo un administrador del grupo añade dispositivos.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Solo un administrador del grupo cambia sus dispositivos.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>Abre la app CBB en %1. En un Mac, permítela también en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad.</translation>
+    </message>
+    <message>
+        <source>Other digits were typed on the main device. Show new digits here.</source>
+        <translation>En el dispositivo principal se escribieron otros dígitos. Muestra aquí dígitos nuevos.</translation>
     </message>
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
@@ -661,8 +665,16 @@
         <translation>El cambio aún no se ha guardado. CBB lo completará automáticamente.</translation>
     </message>
     <message>
+        <source>The code was wrong too often. Add the device again.</source>
+        <translation>El código fue incorrecto demasiadas veces. Añade el dispositivo otra vez.</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>El dispositivo</translation>
+    </message>
+    <message>
+        <source>The device is in the group, but it did not get all it needs. Remove it, and add it again.</source>
+        <translation>El dispositivo está en el grupo, pero no recibió todo lo que necesita. Quítalo y añádelo de nuevo.</translation>
     </message>
     <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
@@ -683,6 +695,14 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Las imágenes o los archivos no llegaron a %1. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The main device is out of reach. Add this device once more.</source>
+        <translation>No se puede acceder al dispositivo principal. Añade este dispositivo otra vez.</translation>
+    </message>
+    <message>
+        <source>The person at the main device did not let this device in.</source>
+        <translation>La persona en el dispositivo principal no admitió este dispositivo.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -737,6 +757,18 @@
         <translation>El elemento seguro del teléfono guarda una clave dañada.</translation>
     </message>
     <message>
+        <source>These are not the digits of a new device. Type all that it shows.</source>
+        <translation>Estos no son los dígitos de un dispositivo nuevo. Escribe todos los que muestra.</translation>
+    </message>
+    <message>
+        <source>These are not the digits of the new device. Show new digits on it, and type them here.</source>
+        <translation>Estos no son los dígitos del nuevo dispositivo. Muestra allí otros nuevos y escríbelos aquí.</translation>
+    </message>
+    <message>
+        <source>These digits are over. Show new digits here.</source>
+        <translation>Los dígitos han caducado. Muestra aquí dígitos nuevos.</translation>
+    </message>
+    <message>
         <source>This YubiKey holds no recovery key.</source>
         <translation>Esta YubiKey no contiene ninguna clave de recuperación.</translation>
     </message>
@@ -757,8 +789,16 @@
         <translation>Esta compilación de CBB está dañada.</translation>
     </message>
     <message>
+        <source>This code is of a newer version of CBB. Update CBB on this device.</source>
+        <translation>Este código es de una versión más reciente de CBB. Actualiza CBB en este dispositivo.</translation>
+    </message>
+    <message>
         <source>This device cannot do this yet.</source>
         <translation>Este dispositivo todavía no puede hacerlo.</translation>
+    </message>
+    <message>
+        <source>This device could not save the request of the new one. Check its disk, then add the device again.</source>
+        <translation>Este dispositivo no pudo guardar la solicitud del nuevo. Comprueba su disco y añade el dispositivo otra vez.</translation>
     </message>
     <message>
         <source>This device is already in a group.</source>
@@ -767,6 +807,10 @@
     <message>
         <source>This device is in no group.</source>
         <translation>Este dispositivo no está en ningún grupo.</translation>
+    </message>
+    <message>
+        <source>This device is on no local network where others reach it. Connect it to the network of the other device.</source>
+        <translation>Este dispositivo no está en ninguna red local donde otros puedan acceder a él. Conéctalo a la red del otro dispositivo.</translation>
     </message>
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
@@ -779,6 +823,18 @@
     <message>
         <source>This is not a CBB invitation.</source>
         <translation>Esto no es una invitación de CBB.</translation>
+    </message>
+    <message>
+        <source>This is not a code of CBB.</source>
+        <translation>Esto no es un código de CBB.</translation>
+    </message>
+    <message>
+        <source>This is the code of a group. Scan it with the new device.</source>
+        <translation>Este es el código de un grupo. Escanéalo con el dispositivo nuevo.</translation>
+    </message>
+    <message>
+        <source>This is the code of a new device. Scan it with a device that is in the group.</source>
+        <translation>Este es el código de un dispositivo nuevo. Escanéalo con un dispositivo que ya esté en el grupo.</translation>
     </message>
     <message>
         <source>This phone has no secure element for keys.</source>
@@ -823,6 +879,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>PIN incorrecto. Tras tres intentos fallidos la YubiKey bloquea su PIN.</translation>
+    </message>
+    <message>
+        <source>Wrong digits were typed too often. Show new digits here.</source>
+        <translation>Se escribieron dígitos incorrectos demasiadas veces. Muestra aquí dígitos nuevos.</translation>
     </message>
     <message>
         <source>You did not confirm it, so nothing changed.</source>
@@ -1060,30 +1120,66 @@
     </message>
 </context>
 <context>
-    <name>JoinWindowPage</name>
+    <name>JoiningPage</name>
+    <message>
+        <source>Add</source>
+        <translation>Añadir</translation>
+    </message>
+    <message>
+        <source>Add %1?</source>
+        <translation>¿Añadir %1?</translation>
+    </message>
+    <message>
+        <source>Add a device</source>
+        <translation>Añadir un dispositivo</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Confirm on the main device.</source>
+        <translation>Confirma en el dispositivo principal.</translation>
+    </message>
     <message>
         <source>Join a group</source>
         <translation>Unirse a un grupo</translation>
     </message>
     <message>
-        <source>Looking for the group's phone on this network…</source>
-        <translation>Buscando el teléfono del grupo en esta red…</translation>
+        <source>Looking for the device…</source>
+        <translation>Buscando el dispositivo…</translation>
     </message>
     <message>
-        <source>On a phone of the group, tap Add a device and type the six digits it shows. Keep both phones on the same Wi-Fi.</source>
-        <translation>En un teléfono del grupo, toca Añadir un dispositivo y escribe los seis dígitos que muestra. Mantén ambos teléfonos en la misma Wi-Fi.</translation>
+        <source>On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.</source>
+        <translation>En el dispositivo principal del grupo, elige «Añadir un dispositivo» y escanea este código o escribe estos dígitos. Mantén esta pantalla abierta.</translation>
     </message>
     <message>
-        <source>Six digits or the code's text</source>
-        <translation>Seis dígitos o el texto del código</translation>
+        <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
+        <translation>En el dispositivo nuevo, elige «Unirse a un grupo» y escanea allí este código. Si muestra dígitos, escríbelos aquí.</translation>
     </message>
     <message>
-        <source>The phone is in the group now.</source>
-        <translation>El teléfono ya está en el grupo.</translation>
+        <source>Show QR Code</source>
+        <translation>Mostrar código QR</translation>
+    </message>
+    <message>
+        <source>Show new digits</source>
+        <translation>Mostrar dígitos nuevos</translation>
+    </message>
+    <message>
+        <source>The code of the main device</source>
+        <translation>El código del dispositivo principal</translation>
+    </message>
+    <message>
+        <source>The digits or the code of the new device</source>
+        <translation>Los dígitos o el código del dispositivo nuevo</translation>
     </message>
     <message>
         <source>Try again</source>
         <translation>Intentar de nuevo</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>Esperando a %1…</translation>
     </message>
 </context>
 <context>
@@ -1284,6 +1380,10 @@
     <message>
         <source>Last received from %1</source>
         <translation>Lo último recibido, de %1</translation>
+    </message>
+    <message>
+        <source>Local network: syncing directly.</source>
+        <translation>Red local: sincronizando directamente.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1967,6 +2067,10 @@
         <translation>Internet está activado, pero el grupo no tiene hub.</translation>
     </message>
     <message>
+        <source>Leave the group here, and add this device again.</source>
+        <translation>Abandona el grupo aquí y vuelve a añadir este dispositivo.</translation>
+    </message>
+    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Sal del grupo en este dispositivo y vuelve a unirte.</translation>
     </message>
@@ -2055,6 +2159,10 @@
         <translation>Este dispositivo está silenciado: sus copias no llegan al grupo.</translation>
     </message>
     <message>
+        <source>This device was away for too long.</source>
+        <translation>Este dispositivo estuvo desconectado demasiado tiempo.</translation>
+    </message>
+    <message>
         <source>This device was removed from the group.</source>
         <translation>Este dispositivo se quitó del grupo.</translation>
     </message>
@@ -2093,37 +2201,6 @@
     <message>
         <source>Why it does not sync</source>
         <translation>Por qué no se sincroniza</translation>
-    </message>
-</context>
-<context>
-    <name>WindowPage</name>
-    <message>
-        <source>%1 is in the group now.</source>
-        <translation>%1 ya está en el grupo.</translation>
-    </message>
-    <message>
-        <source>Add a device</source>
-        <translation>Añadir un dispositivo</translation>
-    </message>
-    <message>
-        <source>Connecting to the device…</source>
-        <translation>Conectando con el dispositivo…</translation>
-    </message>
-    <message>
-        <source>On the new phone, open CBB, tap Join a group and scan this code. A device without a camera, such as a computer, asks for these six digits. Keep this screen open.</source>
-        <translation>En el teléfono nuevo, abre CBB, toca Unirse a un grupo y escanea este código. Un dispositivo sin cámara, como un ordenador, pide estos seis dígitos. Mantén esta pantalla abierta.</translation>
-    </message>
-    <message>
-        <source>The time to add a device is up.</source>
-        <translation>Se acabó el tiempo para añadir un dispositivo.</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>Intentar de nuevo</translation>
-    </message>
-    <message>
-        <source>Waiting for the new device…</source>
-        <translation>Esperando al dispositivo nuevo…</translation>
     </message>
 </context>
 <context>

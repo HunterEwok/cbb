@@ -256,11 +256,16 @@ public:
     // Opens it with request (process_open), off the GUI thread; key as
     // EngineThread's. A process still open is closed first.
     void open(const EngineRef &engine, cbb_api_v1_Request &request, EngineThread::Key key = EngineThread::Key::None);
-    // Answers it (process_answer, its process filled in here), off the GUI
-    // thread.
+    // The same, but request takes the place of a process still open on the
+    // engine (ProcessOpen.replaces).
+    void replace(const EngineRef &engine, cbb_api_v1_Request &request);
+    // Answers it (process_answer, its process and the version of its state
+    // filled in here), off the GUI thread.
     void answer(cbb_api_v1_Request &request, EngineThread::Key key = EngineThread::Key::None);
     // Ends it on the engine; no state comes after.
     void close();
+    // Ends it once the engine took request, the last answer.
+    void close(cbb_api_v1_Request &request);
 
 signals:
     // A new state; st lives for the call only. done, closed and a failure
@@ -271,6 +276,10 @@ signals:
     void refused(const Failure &failure, bool pinNeeded);
 
 private:
+    void begin(const EngineRef &engine, cbb_api_v1_Request &request, EngineThread::Key key, const QString &before);
+    // Lets go of the process here: its name, for the engine.
+    QString forget();
+    static void end(const EngineRef &engine, const QString &id);
     void onEvent(const QByteArray &bytes);
     void take(const cbb_api_v1_ProcessState &st);
 

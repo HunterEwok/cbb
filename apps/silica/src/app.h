@@ -11,7 +11,7 @@
 #include "join.h"
 #include "member.h"
 #include "membership.h"
-#include "pairing06.h"
+#include "joining.h"
 #include "platform/osinfo.h"
 
 #include <QJsonObject>
@@ -45,10 +45,8 @@ class App : public QObject
     Q_PROPERTY(bool admin READ admin NOTIFY groupChanged)
     Q_PROPERTY(bool root READ root NOTIFY groupChanged)
     Q_PROPERTY(Join *join READ join CONSTANT)
-    // Pairing in a group of 0.6: the admin's window and the new phone's
-    // joiner.
-    Q_PROPERTY(PairWindow *window READ window CONSTANT)
-    Q_PROPERTY(Joiner *joiner READ joiner CONSTANT)
+    // A device that joins the group by a code: another one, or this phone.
+    Q_PROPERTY(Joining *joining READ joining CONSTANT)
     Q_PROPERTY(Member *member READ member CONSTANT)
     Q_PROPERTY(Invite *invite READ invite CONSTANT)
     Q_PROPERTY(Events *events READ events CONSTANT)
@@ -113,8 +111,7 @@ public:
     bool admin() const { return m_node.admin(); }
     bool root() const { return m_node.isRoot(); }
     Join *join() { return &m_join; }
-    PairWindow *window() { return &m_window; }
-    Joiner *joiner() { return &m_joiner; }
+    Joining *joining() { return &m_joining; }
     Member *member() { return &m_node; }
     Invite *invite() { return &m_invite; }
     Events *events() { return &m_events; }
@@ -158,13 +155,12 @@ public:
     // its recovery sheet is here (recoveryText, recoveryModules), after
     // which finishGroup or sealCard makes it.
     Q_INVOKABLE void makeGroup();
-    // As an admin of a group of 0.6: opens the member's pairing window with
-    // the admin key, found off the GUI thread behind the admin PIN.
-    Q_INVOKABLE void openWindow();
-    // Without a group: joins a group of 0.6 by text, the six digits a
-    // window of the group shows (the window announced on the local network), or a
-    // window's QR code text.
-    Q_INVOKABLE void joinByWindow(const QString &text);
+    // On the main device: adds the device of the code or the digits text, or
+    // shows a code of this phone when text is empty. Without a group: joins
+    // the group of the code text, or shows this phone's own code and digits.
+    Q_INVOKABLE void beginJoining(const QString &text = QString());
+    // Lets the device in that joining asks about, behind the admin PIN.
+    Q_INVOKABLE void confirmJoining();
     // An admin's change to a device of the group (remove, rename, freeze,
     // thaw, make_admin as the root, for a computer) or command for it (mute,
     // unmute, hub for an admin computer), signed with the admin key, or the
@@ -337,8 +333,7 @@ private:
     bool m_startFailed = false;
     Member m_node;
     Join m_join;
-    PairWindow m_window;
-    Joiner m_joiner;
+    Joining m_joining;
     Invite m_invite;
     Events m_events;
     Bugs m_bugs;

@@ -20,7 +20,6 @@
 #include <QPageSize>
 #include <QPainter>
 #include <QPdfWriter>
-#include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QSysInfo>
@@ -237,13 +236,10 @@ App::App(QObject *parent)
         }
     });
     // A phone that joined, on the local network or from afar: the engine runs the group.
-    connect(&m_joiner, &Joiner::joined, &m_node, &Member::joined);
+    connect(&m_joining, &Joining::joined, &m_node, &Member::joined);
     connect(&m_join, &Join::joined, &m_node, &Member::joined);
-    connect(&m_window, &PairWindow::admitted, &m_node, &Member::pollDevices);
-    connect(&m_window, &PairWindow::pinNeeded, this, [this]() {
-        askPin([this]() { openWindow(); },
-               [this]() { m_window.fail({QCoreApplication::translate("Errors", "Adding a device needs the admin PIN."), QStringLiteral("window: no PIN")}); });
-    });
+    connect(&m_joining, &Joining::added, &m_node, &Member::pollDevices);
+    connect(&m_joining, &Joining::pinNeeded, this, &App::confirmJoining);
     connect(&m_invite, &Invite::pinNeeded, this, [this](bool answering) {
         if (answering)
             askPin([this]() { m_invite.answer(true); }, [this]() { m_invite.answer(false); });
@@ -982,39 +978,17 @@ void App::onCreated(const cbb_api_v1_ProcessState &st)
     }
 }
 
-void App::openWindow()
+void App::beginJoining(const QString &text)
 {
-    if (!m_node.admin()) {
-        m_window.fail({QCoreApplication::translate("Errors", "Only an admin of the group adds devices."), QStringLiteral("window: not an admin")});
-        return;
-    }
-    if (askPin([this]() { openWindow(); },
-               [this]() { m_window.fail({QCoreApplication::translate("Errors", "Adding a device needs the admin PIN."), QStringLiteral("window: no PIN")}); }))
-        return;
-    if (!m_node.running()) {
-        m_window.fail({QCoreApplication::translate("Errors", "The phone is not connected to its group yet. Try again in a moment."),
-                       QStringLiteral("member: not running")});
-        return;
-    }
-    m_window.open(m_node.engine(), m_node.changeKey());
+    m_joining.begin(m_node.engine(), m_node.running(), text);
 }
 
-void App::joinByWindow(const QString &text)
+void App::confirmJoining()
 {
-    if (m_node.running())
+    if (askPin([this]() { confirmJoining(); },
+               [this]() { m_joining.refused({QCoreApplication::translate("Errors", "Adding a device needs the admin PIN."), QStringLiteral("joining: no PIN")}); }))
         return;
-    if (!m_node.engine()) {
-        m_joiner.fail({QCoreApplication::translate("Errors", "The phone has no key yet."), QStringLiteral("joiner: no key")});
-        return;
-    }
-    const QString t = text.trimmed();
-    QString digits = t;
-    digits.remove(QLatin1Char(' '));
-    static const QRegularExpression six(QStringLiteral("^[0-9]{6}$"));
-    if (six.match(digits).hasMatch())
-        m_joiner.start(m_node.engine(), QString(), digits, phoneName());
-    else
-        m_joiner.start(m_node.engine(), t, QString(), phoneName());
+    m_joining.confirm();
 }
 
 void App::leave(bool closing)

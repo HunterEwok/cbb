@@ -90,6 +90,29 @@ QString hex(const pb_bytes_array_t *b)
     return QString::fromLatin1(bytes(b).toHex());
 }
 
+// What a device that joins says went wrong (docs/reference/errors.md).
+static const struct {
+    const char *code;
+    const char *text;
+} joiningTexts[] = {
+    {"join/not_code", QT_TRANSLATE_NOOP("Errors", "This is not a code of CBB.")},
+    {"join/newer", QT_TRANSLATE_NOOP("Errors", "This code is of a newer version of CBB. Update CBB on this device.")},
+    {"join/digits", QT_TRANSLATE_NOOP("Errors", "These are not the digits of a new device. Type all that it shows.")},
+    {"join/own_code", QT_TRANSLATE_NOOP("Errors", "This is the code of a new device. Scan it with a device that is in the group.")},
+    {"join/group_code", QT_TRANSLATE_NOOP("Errors", "This is the code of a group. Scan it with the new device.")},
+    {"join/digits_wrong", QT_TRANSLATE_NOOP("Errors", "Other digits were typed on the main device. Show new digits here.")},
+    {"join/digits_late", QT_TRANSLATE_NOOP("Errors", "These digits are over. Show new digits here.")},
+    {"join/digits_tried", QT_TRANSLATE_NOOP("Errors", "Wrong digits were typed too often. Show new digits here.")},
+    {"join/wrong_digits", QT_TRANSLATE_NOOP("Errors", "These are not the digits of the new device. Show new digits on it, and type them here.")},
+    {"join/refused", QT_TRANSLATE_NOOP("Errors", "The person at the main device did not let this device in.")},
+    {"join/lost", QT_TRANSLATE_NOOP("Errors", "The main device is out of reach. Add this device once more.")},
+    {"join/late", QT_TRANSLATE_NOOP("Errors", "No device joined in time. Add the device again.")},
+    {"join/tried", QT_TRANSLATE_NOOP("Errors", "The code was wrong too often. Add the device again.")},
+    {"join/not_saved", QT_TRANSLATE_NOOP("Errors", "This device could not save the request of the new one. Check its disk, then add the device again.")},
+    {"join/unfinished", QT_TRANSLATE_NOOP("Errors", "The device is in the group, but it did not get all it needs. Remove it, and add it again.")},
+    {"join/no_network", QT_TRANSLATE_NOOP("Errors", "This device is on no local network where others reach it. Connect it to the network of the other device.")},
+};
+
 // The app's text for an engine's error, by its code and kind; the core
 // tells some failures in words only.
 static QString ownText(const QString &code, int kind, const QString &words)
@@ -98,6 +121,10 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "This build of CBB is broken.");
     if (code == QLatin1String("commands/not_done"))
         return QCoreApplication::translate("Errors", "The device is not connected. Try again when it shows as connected.");
+    for (const auto &j : joiningTexts) {
+        if (code == QLatin1String(j.code))
+            return QCoreApplication::translate("Errors", j.text);
+    }
     if (code == QLatin1String("join/not_invite"))
         return QCoreApplication::translate("Errors", "This is not a CBB invitation.");
     if (code.startsWith(QLatin1String("rights/")))
@@ -119,7 +146,7 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "You did not confirm it, so nothing changed.");
     if (code == QLatin1String("group/keys"))
         return QCoreApplication::translate("Errors", "This device keeps its keys in a file, so it cannot make a group.");
-    if (code == QLatin1String("process/unknown"))
+    if (code == QLatin1String("process/unknown") || code == QLatin1String("process/closed"))
         return QCoreApplication::translate("Errors", "This was not finished. Start it again.");
     if (code == QLatin1String("group/already"))
         return QCoreApplication::translate("Errors", "This device is already in a group.");
@@ -521,6 +548,20 @@ Process::~Process()
 void Process::open(const EngineRef &engine, cbb_api_v1_Request &request, EngineThread::Key key)
 {
     close();
+    begin(engine, request, key, QString());
+}
+
+void Process::replace(const EngineRef &engine, cbb_api_v1_Request &request)
+{
+    const QString before = forget();
+    Api::Arena a;
+    if (!before.isEmpty())
+        request.op.process_open.replaces = a.str(before);
+    begin(engine, request, EngineThread::Key::None, before);
+}
+
+void Process::begin(const EngineRef &engine, cbb_api_v1_Request &request, EngineThread::Key key, const QString &before)
+{
     m_engine = engine;
     if (!m_engine) {
         emit refused({QCoreApplication::translate("Errors", "The phone is not connected to its group yet. Try again in a moment."),
@@ -532,15 +573,14 @@ void Process::open(const EngineRef &engine, cbb_api_v1_Request &request, EngineT
     m_opening = true;
     const int generation = ++m_generation;
     const EngineRef opener = m_engine;
-    EngineThread::launch(m_engine, request, this, [this, generation, opener](EngineThread &t) {
+    EngineThread::launch(m_engine, request, this, [this, generation, opener, before](EngineThread &t) {
+        // The one before runs on, and nobody follows it.
+        if (!t.failure.isNull())
+            end(opener, before);
         if (generation != m_generation) {
             // Closed while it opened: the engine's process goes too.
-            if (t.failure.isNull() && t.response->which_result == cbb_api_v1_Response_process_open_tag) {
-                Api::Arena a;
-                cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_close_tag);
-                r.op.process_close.process = a.str(Api::text(t.response->result.process_open.process));
-                EngineThread::launch(opener, r, opener.data(), nullptr);
-            }
+            if (t.failure.isNull() && t.response->which_result == cbb_api_v1_Response_process_open_tag)
+                end(opener, Api::text(t.response->result.process_open.process));
             return;
         }
         m_opening = false;
@@ -575,6 +615,7 @@ void Process::answer(cbb_api_v1_Request &request, EngineThread::Key key)
         return;
     Api::Arena a;
     request.op.process_answer.process = a.str(m_id);
+    request.op.process_answer.version = m_version;
     const int generation = m_generation;
     EngineThread::launch(m_engine, request, this, [this, generation](EngineThread &t) {
         if (generation == m_generation && !t.failure.isNull())
@@ -584,18 +625,42 @@ void Process::answer(cbb_api_v1_Request &request, EngineThread::Key key)
 
 void Process::close()
 {
+    end(m_engine, forget());
+}
+
+void Process::close(cbb_api_v1_Request &request)
+{
+    const quint64 version = m_version;
+    const QString id = forget();
+    if (id.isEmpty() || !m_engine)
+        return;
+    Api::Arena a;
+    request.op.process_answer.process = a.str(id);
+    request.op.process_answer.version = version;
+    const EngineRef engine = m_engine;
+    EngineThread::launch(engine, request, engine.data(), [engine, id](EngineThread &) { end(engine, id); });
+}
+
+QString Process::forget()
+{
     ++m_generation;
     m_opening = false;
     if (m_events)
         disconnect(m_events);
-    if (!m_id.isEmpty() && m_engine) {
-        Api::Arena a;
-        cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_close_tag);
-        r.op.process_close.process = a.str(m_id);
-        EngineThread::launch(m_engine, r, m_engine.data(), nullptr);
-    }
+    const QString id = m_id;
     m_id.clear();
     m_version = 0;
+    return id;
+}
+
+void Process::end(const EngineRef &engine, const QString &id)
+{
+    if (id.isEmpty() || !engine)
+        return;
+    Api::Arena a;
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_process_close_tag);
+    r.op.process_close.process = a.str(id);
+    EngineThread::launch(engine, r, engine.data(), nullptr);
 }
 
 void Process::onEvent(const QByteArray &bytes)

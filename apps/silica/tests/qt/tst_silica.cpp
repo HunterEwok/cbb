@@ -11,6 +11,7 @@
 #include "../../src/errors.h"
 #include "../../src/events.h"
 #include "../../src/imagefit.h"
+#include "../../src/joining.h"
 #include "../../src/membership.h"
 #include "../../src/ownerseal.h"
 #include "../../src/platform/keystore.h"
@@ -659,8 +660,7 @@ private slots:
         // Now in the group, joining is refused.
         cbb_api_v1_Request join = Api::request(cbb_api_v1_Request_process_open_tag);
         join.op.process_open.which_kind = cbb_api_v1_ProcessOpen_join_tag;
-        join.op.process_open.kind.join.which_code = cbb_api_v1_ProcessOpen_Join_digits_tag;
-        join.op.process_open.kind.join.code.digits = a.str(QStringLiteral("123456"));
+        join.op.process_open.kind.join.which_code = cbb_api_v1_ProcessOpen_Join_own_code_tag;
         refused.clear();
         p.open(e, join);
         QVERIFY(next(refused));
@@ -696,6 +696,85 @@ private slots:
         QCOMPARE(failure.message,
                  QStringLiteral("This device keeps its keys in a file, so it cannot make a group."));
         QVERIFY(!p.active());
+    }
+
+    // A new phone shows its code and digits, and is in the group once the
+    // main device let it in; another code takes the place of what runs.
+    void joinsAGroup()
+    {
+        const EngineRef e = share(fake(QStringLiteral("no_group"), 300));
+        QVERIFY(e);
+        Joining j;
+        QSignalSpy joined(&j, &Joining::joined);
+        // The steps in order, each with what it shows.
+        QStringList steps;
+        connect(&j, &Joining::changed, this, [&]() {
+            const QString now = (j.stepName() + QLatin1Char(' ') + j.qr() + QLatin1Char(' ') + j.digits()).trimmed();
+            if (steps.isEmpty() || steps.last() != now)
+                steps.append(now);
+        });
+        QCOMPARE(j.stepName(), QStringLiteral("idle"));
+        j.begin(e, false, QString());
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Waits, 2000);
+        QCOMPARE(steps, (QStringList{QStringLiteral("begins"),
+                                     QStringLiteral("shows cbb://joiner?fake 12345678"), QStringLiteral("waits")}));
+        steps.clear();
+        j.begin(e, false, QStringLiteral(" cbb://pair?fake "));
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Done, 2000);
+        QCOMPARE(steps, (QStringList{QStringLiteral("begins"), QStringLiteral("looks"), QStringLiteral("waits"), QStringLiteral("done")}));
+        QCOMPARE(joined.size(), 1);
+        QVERIFY(!j.adds());
+
+        // Without an engine it ends at once, and says so.
+        Joining none;
+        none.begin(EngineRef(), false, QString());
+        QCOMPARE(none.step(), Joining::Over);
+        QVERIFY(!none.error().isEmpty());
+        none.stop();
+        QCOMPARE(none.step(), Joining::Idle);
+        QCOMPARE(none.error(), QString());
+    }
+
+    // The main device adds a device after the person's yes.
+    void addsADevice()
+    {
+        const EngineRef e = share(fake(QStringLiteral("root"), 50));
+        QVERIFY(e);
+        Joining j;
+        QSignalSpy added(&j, &Joining::added);
+        j.begin(e, true, QStringLiteral("0000 0000"));
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Failed, 2000);
+        QVERIFY(j.error().startsWith(QStringLiteral("These are not the digits of the new device.")));
+        j.begin(e, true, QStringLiteral("12345678"));
+        QCOMPARE(j.error(), QString());
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Asks, 2000);
+        QCOMPARE(j.name(), QStringLiteral("Pixel"));
+        // No PIN: the question stays, with the reason.
+        j.refused({QStringLiteral("no PIN"), QStringLiteral("test")});
+        QCOMPARE(j.step(), Joining::Asks);
+        QVERIFY(j.error().startsWith(QStringLiteral("no PIN")));
+        j.confirm();
+        QCOMPARE(j.step(), Joining::Adds);
+        QCOMPARE(j.error(), QString());
+        j.confirm(); // once
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Done, 2000);
+        QCOMPARE(added.size(), 1);
+        QCOMPARE(j.name(), QStringLiteral("Pixel"));
+
+        // One who leaves the question said no, and the process is gone.
+        j.begin(e, true, QStringLiteral("cbb://joiner?fake"));
+        QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Asks, 2000);
+        QList<QString> closed;
+        connect(e.data(), &Engine::arrived, this, [&](const QByteArray &bytes) {
+            Api::Event ev(cbb_api_v1_Event_fields);
+            if (Api::decode(bytes, cbb_api_v1_Event_fields, &ev.m) && ev->which_event == cbb_api_v1_Event_process_tag
+                && ev->event.process.which_state == cbb_api_v1_ProcessState_closed_tag)
+                closed.append(Api::text(ev->event.process.state.closed.reason));
+        });
+        j.stop();
+        QCOMPARE(j.step(), Joining::Idle);
+        QTRY_COMPARE_WITH_TIMEOUT(closed, QList<QString>{QStringLiteral("declined")}, 2000);
+        QCOMPARE(added.size(), 1);
     }
 
     // A joiner's process steps itself; its states come as the engine's

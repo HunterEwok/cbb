@@ -61,8 +61,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
         application->installTranslator(&translator);
 
     qmlRegisterUncreatableType<Join>("tools.cbb", 1, 0, "Join", QStringLiteral("the app makes it"));
-    qmlRegisterUncreatableType<PairWindow>("tools.cbb", 1, 0, "PairWindow", QStringLiteral("the app makes it"));
-    qmlRegisterUncreatableType<Joiner>("tools.cbb", 1, 0, "Joiner", QStringLiteral("the app makes it"));
+    qmlRegisterUncreatableType<Joining>("tools.cbb", 1, 0, "Joining", QStringLiteral("the app makes it"));
     qmlRegisterUncreatableType<Member>("tools.cbb", 1, 0, "Member", QStringLiteral("the app makes it"));
     qmlRegisterUncreatableType<BleKeyboard>("tools.cbb", 1, 0, "BleKeyboard", QStringLiteral("the app makes it"));
     qmlRegisterUncreatableType<Events>("tools.cbb", 1, 0, "Events", QStringLiteral("the app makes it"));

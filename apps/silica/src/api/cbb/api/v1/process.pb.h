@@ -123,6 +123,12 @@ typedef struct _cbb_api_v1_ProcessOpen {
         cbb_api_v1_ProcessOpen_ChangeRoot change_root;
         cbb_api_v1_ProcessOpen_WatchSign watch_sign;
     } kind;
+    /* The process of the same kind whose place this one takes: the person
+ typed or scanned the code of the other device while this one showed its
+ own, or tries again. Who has its ID may do that, so nobody confirms it
+ again on a computer. What is no code is a state here (failed, retry), not
+ an error of the call. Only for add_device and join (process/unknown). */
+    char *replaces;
 } cbb_api_v1_ProcessOpen;
 
 /* process.read_invite: what a remote invitation's text is, before the
@@ -392,7 +398,7 @@ extern "C" {
 #endif
 
 /* Initializer values for message structs */
-#define cbb_api_v1_ProcessOpen_init_default      {0, {cbb_api_v1_ProcessOpen_AddDevice_init_default}}
+#define cbb_api_v1_ProcessOpen_init_default      {0, {cbb_api_v1_ProcessOpen_AddDevice_init_default}, NULL}
 #define cbb_api_v1_ProcessOpen_AddDevice_init_default {0, 0, NULL, NULL, NULL}
 #define cbb_api_v1_ProcessOpen_Join_init_default {0, {NULL}, NULL, 0}
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_default {0}
@@ -431,7 +437,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Done_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, false, cbb_api_v1_DeviceRef_init_default, 0}
 #define cbb_api_v1_ProcessState_Failed_init_default {false, cbb_api_v1_Error_init_default, 0}
 #define cbb_api_v1_ProcessState_Closed_init_default {NULL}
-#define cbb_api_v1_ProcessOpen_init_zero         {0, {cbb_api_v1_ProcessOpen_AddDevice_init_zero}}
+#define cbb_api_v1_ProcessOpen_init_zero         {0, {cbb_api_v1_ProcessOpen_AddDevice_init_zero}, NULL}
 #define cbb_api_v1_ProcessOpen_AddDevice_init_zero {0, 0, NULL, NULL, NULL}
 #define cbb_api_v1_ProcessOpen_Join_init_zero    {0, {NULL}, NULL, 0}
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_zero {0}
@@ -502,6 +508,7 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_create_group_tag  5
 #define cbb_api_v1_ProcessOpen_change_root_tag   6
 #define cbb_api_v1_ProcessOpen_watch_sign_tag    7
+#define cbb_api_v1_ProcessOpen_replaces_tag      8
 #define cbb_api_v1_ProcessReadInvite_invite_tag  1
 #define cbb_api_v1_ProcessAnswer_Sheet_text_tag  1
 #define cbb_api_v1_ProcessAnswer_Sheet_qr_tag    2
@@ -589,7 +596,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (kind,invite,kind.invite),   3) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (kind,admit_request,kind.admit_request),   4) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (kind,create_group,kind.create_group),   5) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (kind,change_root,kind.change_root),   6) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (kind,watch_sign,kind.watch_sign),   7)
+X(a, STATIC,   ONEOF,    MESSAGE,  (kind,watch_sign,kind.watch_sign),   7) \
+X(a, POINTER,  SINGULAR, STRING,   replaces,          8)
 #define cbb_api_v1_ProcessOpen_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_DEFAULT NULL
 #define cbb_api_v1_ProcessOpen_kind_add_device_MSGTYPE cbb_api_v1_ProcessOpen_AddDevice

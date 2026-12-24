@@ -223,7 +223,7 @@ Page {
             MenuItem {
                 visible: app.admin && app.member.running
                 text: qsTr("Add a device")
-                onClicked: pageStack.push(Qt.resolvedUrl("WindowPage.qml"))
+                onClicked: pageStack.push(Qt.resolvedUrl("JoiningPage.qml"))
             }
         }
 
@@ -290,8 +290,8 @@ Page {
                     preferredWidth: Theme.buttonWidthLarge
                     text: qsTr("Join a group")
                     onClicked: app.tipClosed("join_notice")
-                        ? pageStack.push(Qt.resolvedUrl("JoinWindowPage.qml"))
-                        : pageStack.push(Qt.resolvedUrl("JoinNoticeDialog.qml"), { next: "JoinWindowPage.qml" })
+                        ? pageStack.push(Qt.resolvedUrl("JoiningPage.qml"))
+                        : pageStack.push(Qt.resolvedUrl("JoinNoticeDialog.qml"), { next: "JoiningPage.qml" })
                 }
                 Button {
                     visible: app.keyLevel !== "none"

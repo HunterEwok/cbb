@@ -5,7 +5,7 @@
 // section 12), as the engine's join process with the invitation's text: the
 // phone dials the group's hub and shows its fingerprint, which the inviting
 // admin compares; once admitted, the group runs in the engine. A phone joins
-// on the local network by a pairing window's QR code (pairing06.h).
+// on the local network by a code (joining.h).
 #pragma once
 
 #include "engine.h"

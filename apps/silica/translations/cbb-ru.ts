@@ -513,6 +513,10 @@
         <source>Turn sync on</source>
         <translation>Включить синхронизацию</translation>
     </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Снять заглушение</translation>
+    </message>
 </context>
 <context>
     <name>Errors</name>
@@ -577,10 +581,6 @@
         <translation>Выберите PIN не короче шести цифр, который трудно угадать.</translation>
     </message>
     <message>
-        <source>Connect the phone to the same local network as your computers to add a device.</source>
-        <translation>Подключите телефон к той же локальной сети, что и компьютеры, чтобы добавить устройство.</translation>
-    </message>
-    <message>
         <source>Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.</source>
         <translation>Все места для ключей на этом YubiKey заняты. Используйте другой YubiKey или лист.</translation>
     </message>
@@ -591,6 +591,10 @@
     <message>
         <source>No answer from %1. It may have done it: look before you try again.</source>
         <translation>Нет ответа от %1. Возможно, действие выполнено: проверьте, прежде чем повторять.</translation>
+    </message>
+    <message>
+        <source>No device joined in time. Add the device again.</source>
+        <translation>Ни одно устройство не вступило вовремя. Добавьте устройство ещё раз.</translation>
     </message>
     <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
@@ -609,16 +613,16 @@
         <translation>Приглашение делает только администратор: телефон-администратор здесь или cbb invite на компьютере-администраторе.</translation>
     </message>
     <message>
-        <source>Only an admin of the group adds devices.</source>
-        <translation>Добавлять устройства может только администратор группы.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Менять устройства группы может только её администратор.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
         <translation>Откройте приложение CBB на %1. На Mac также разрешите его в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ».</translation>
+    </message>
+    <message>
+        <source>Other digits were typed on the main device. Show new digits here.</source>
+        <translation>На главном устройстве ввели другие цифры. Покажите здесь новые цифры.</translation>
     </message>
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
@@ -661,8 +665,16 @@
         <translation>Изменение ещё не сохранено. CBB завершит его автоматически.</translation>
     </message>
     <message>
+        <source>The code was wrong too often. Add the device again.</source>
+        <translation>Код был неверным слишком много раз. Добавьте устройство ещё раз.</translation>
+    </message>
+    <message>
         <source>The device</source>
         <translation>Устройство</translation>
+    </message>
+    <message>
+        <source>The device is in the group, but it did not get all it needs. Remove it, and add it again.</source>
+        <translation>Устройство в группе, но получило не всё, что ему нужно. Удалите его и добавьте снова.</translation>
     </message>
     <message>
         <source>The device is not connected. Try again when it shows as connected.</source>
@@ -683,6 +695,14 @@
     <message>
         <source>The images or files did not reach %1. Try again.</source>
         <translation>Изображения или файлы не дошли до %1. Попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>The main device is out of reach. Add this device once more.</source>
+        <translation>Главное устройство недоступно. Добавьте это устройство ещё раз.</translation>
+    </message>
+    <message>
+        <source>The person at the main device did not let this device in.</source>
+        <translation>Человек у главного устройства не принял это устройство.</translation>
     </message>
     <message>
         <source>The phone could not delete its key.</source>
@@ -737,6 +757,18 @@
         <translation>В защищённом элементе телефона повреждённый ключ.</translation>
     </message>
     <message>
+        <source>These are not the digits of a new device. Type all that it shows.</source>
+        <translation>Это не цифры нового устройства. Введите все, которые оно показывает.</translation>
+    </message>
+    <message>
+        <source>These are not the digits of the new device. Show new digits on it, and type them here.</source>
+        <translation>Это не цифры нового устройства. Покажите на нём новые и введите их здесь.</translation>
+    </message>
+    <message>
+        <source>These digits are over. Show new digits here.</source>
+        <translation>Время цифр истекло. Покажите здесь новые цифры.</translation>
+    </message>
+    <message>
         <source>This YubiKey holds no recovery key.</source>
         <translation>На этом YubiKey нет ключа восстановления.</translation>
     </message>
@@ -757,8 +789,16 @@
         <translation>Эта сборка CBB повреждена.</translation>
     </message>
     <message>
+        <source>This code is of a newer version of CBB. Update CBB on this device.</source>
+        <translation>Этот код от более новой версии CBB. Обновите CBB на этом устройстве.</translation>
+    </message>
+    <message>
         <source>This device cannot do this yet.</source>
         <translation>Это устройство пока не умеет это делать.</translation>
+    </message>
+    <message>
+        <source>This device could not save the request of the new one. Check its disk, then add the device again.</source>
+        <translation>Это устройство не смогло сохранить запрос нового. Проверьте его диск и добавьте устройство ещё раз.</translation>
     </message>
     <message>
         <source>This device is already in a group.</source>
@@ -767,6 +807,10 @@
     <message>
         <source>This device is in no group.</source>
         <translation>Это устройство не в группе.</translation>
+    </message>
+    <message>
+        <source>This device is on no local network where others reach it. Connect it to the network of the other device.</source>
+        <translation>Это устройство не подключено к локальной сети, где его видят другие. Подключите его к сети другого устройства.</translation>
     </message>
     <message>
         <source>This device keeps its keys in a file, so it cannot make a group.</source>
@@ -779,6 +823,18 @@
     <message>
         <source>This is not a CBB invitation.</source>
         <translation>Это не приглашение CBB.</translation>
+    </message>
+    <message>
+        <source>This is not a code of CBB.</source>
+        <translation>Это не код CBB.</translation>
+    </message>
+    <message>
+        <source>This is the code of a group. Scan it with the new device.</source>
+        <translation>Это код группы. Отсканируйте его новым устройством.</translation>
+    </message>
+    <message>
+        <source>This is the code of a new device. Scan it with a device that is in the group.</source>
+        <translation>Это код нового устройства. Отсканируйте его устройством, которое уже в группе.</translation>
     </message>
     <message>
         <source>This phone has no secure element for keys.</source>
@@ -823,6 +879,10 @@
     <message>
         <source>Wrong PIN. After three wrong tries the YubiKey blocks its PIN.</source>
         <translation>Неверный PIN. После трёх неверных попыток YubiKey блокирует PIN.</translation>
+    </message>
+    <message>
+        <source>Wrong digits were typed too often. Show new digits here.</source>
+        <translation>Неверные цифры вводили слишком много раз. Покажите здесь новые цифры.</translation>
     </message>
     <message>
         <source>You did not confirm it, so nothing changed.</source>
@@ -1060,30 +1120,66 @@
     </message>
 </context>
 <context>
-    <name>JoinWindowPage</name>
+    <name>JoiningPage</name>
+    <message>
+        <source>Add</source>
+        <translation>Добавить</translation>
+    </message>
+    <message>
+        <source>Add %1?</source>
+        <translation>Добавить %1?</translation>
+    </message>
+    <message>
+        <source>Add a device</source>
+        <translation>Добавить устройство</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Confirm on the main device.</source>
+        <translation>Подтвердите на главном устройстве.</translation>
+    </message>
     <message>
         <source>Join a group</source>
         <translation>Вступить в группу</translation>
     </message>
     <message>
-        <source>Looking for the group's phone on this network…</source>
-        <translation>Поиск телефона группы в этой сети…</translation>
+        <source>Looking for the device…</source>
+        <translation>Ищу устройство…</translation>
     </message>
     <message>
-        <source>On a phone of the group, tap Add a device and type the six digits it shows. Keep both phones on the same Wi-Fi.</source>
-        <translation>На телефоне группы нажмите «Добавить устройство» и введите шесть цифр, которые он покажет. Оба телефона должны быть в одной сети Wi-Fi.</translation>
+        <source>On the group's main device, choose Add a device, then scan this code or type these digits. Keep this screen open.</source>
+        <translation>На главном устройстве группы выберите «Добавить устройство» и отсканируйте этот код или введите эти цифры. Не закрывайте этот экран.</translation>
     </message>
     <message>
-        <source>Six digits or the code's text</source>
-        <translation>Шесть цифр или текст кода</translation>
+        <source>On the new device, choose Join a group, then scan this code there. If it shows digits, type them here.</source>
+        <translation>На новом устройстве выберите «Вступить в группу» и отсканируйте там этот код. Если оно показывает цифры, введите их здесь.</translation>
     </message>
     <message>
-        <source>The phone is in the group now.</source>
-        <translation>Телефон теперь в группе.</translation>
+        <source>Show QR Code</source>
+        <translation>Показать QR-код</translation>
+    </message>
+    <message>
+        <source>Show new digits</source>
+        <translation>Показать новые цифры</translation>
+    </message>
+    <message>
+        <source>The code of the main device</source>
+        <translation>Код главного устройства</translation>
+    </message>
+    <message>
+        <source>The digits or the code of the new device</source>
+        <translation>Цифры или код нового устройства</translation>
     </message>
     <message>
         <source>Try again</source>
         <translation>Попробовать снова</translation>
+    </message>
+    <message>
+        <source>Waiting for %1…</source>
+        <translation>Ждём %1…</translation>
     </message>
 </context>
 <context>
@@ -1284,6 +1380,10 @@
     <message>
         <source>Last received from %1</source>
         <translation>Последнее пришедшее, с устройства %1</translation>
+    </message>
+    <message>
+        <source>Local network: syncing directly.</source>
+        <translation>Локальная сеть: синхронизация напрямую.</translation>
     </message>
     <message>
         <source>Lost phone?</source>
@@ -1967,6 +2067,10 @@
         <translation>«Интернет» включён, но в группе нет хаба.</translation>
     </message>
     <message>
+        <source>Leave the group here, and add this device again.</source>
+        <translation>Выйдите здесь из группы и добавьте это устройство заново.</translation>
+    </message>
+    <message>
         <source>Leave the group on this device, then join again.</source>
         <translation>Выйдите из группы на этом устройстве и вступите снова.</translation>
     </message>
@@ -2055,6 +2159,10 @@
         <translation>Это устройство заглушено: его копии не доходят до группы.</translation>
     </message>
     <message>
+        <source>This device was away for too long.</source>
+        <translation>Это устройство слишком долго не было на связи.</translation>
+    </message>
+    <message>
         <source>This device was removed from the group.</source>
         <translation>Это устройство удалено из группы.</translation>
     </message>
@@ -2093,37 +2201,6 @@
     <message>
         <source>Why it does not sync</source>
         <translation>Почему не синхронизируется</translation>
-    </message>
-</context>
-<context>
-    <name>WindowPage</name>
-    <message>
-        <source>%1 is in the group now.</source>
-        <translation>%1 теперь в группе.</translation>
-    </message>
-    <message>
-        <source>Add a device</source>
-        <translation>Добавить устройство</translation>
-    </message>
-    <message>
-        <source>Connecting to the device…</source>
-        <translation>Подключаюсь к устройству…</translation>
-    </message>
-    <message>
-        <source>On the new phone, open CBB, tap Join a group and scan this code. A device without a camera, such as a computer, asks for these six digits. Keep this screen open.</source>
-        <translation>На новом телефоне откройте CBB, нажмите «Вступить в группу» и отсканируйте этот код. Устройство без камеры, например компьютер, попросит ввести эти шесть цифр. Не закрывайте этот экран.</translation>
-    </message>
-    <message>
-        <source>The time to add a device is up.</source>
-        <translation>Время на добавление устройства истекло.</translation>
-    </message>
-    <message>
-        <source>Try again</source>
-        <translation>Попробовать снова</translation>
-    </message>
-    <message>
-        <source>Waiting for the new device…</source>
-        <translation>Ожидание нового устройства…</translation>
     </message>
 </context>
 <context>
