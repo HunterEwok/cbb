@@ -300,8 +300,8 @@ final class AppModelTests: XCTestCase {
             if let i = computers.firstIndex(where: { $0.id == id }) { computers[i].name = name }
         }
         func makeAdmin(_ id: String) async throws {
-            guard let i = computers.firstIndex(where: { $0.id == id && $0.canMakeAdmin }) else { throw LiveGroup.Failure.notRoot }
-            (computers[i].admin, computers[i].canMakeAdmin) = (true, false)
+            guard let i = computers.firstIndex(where: { $0.id == id && $0.may.contains("make_admin") }) else { throw LiveGroup.Failure.notRoot }
+            (computers[i].admin, computers[i].may) = (true, ["take_admin"])
         }
         var over: String?
         var isRoot = false
@@ -523,8 +523,7 @@ final class AppModelTests: XCTestCase {
     func testRootWithoutItsKeyLeavesTheGroupToTheOthers() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
-        let ok = await m.joinByWindow(qr)
-        XCTAssertTrue(ok)
+        await joined(m)
         g.isRoot = true
         g.computers = [.init(id: "a", name: "pi", online: true)]
         await m.refresh()
@@ -590,11 +589,11 @@ final class AppModelTests: XCTestCase {
 
     func testMakeAdmin() async {
         let g = FakeGroup()
-        g.computers = [.init(id: "a", name: "pi", online: true, canMakeAdmin: true), .init(id: "b", name: "deck", online: true)]
+        g.computers = [.init(id: "a", name: "pi", online: true, may: ["make_admin"]), .init(id: "b", name: "deck", online: true)]
         let m = AppModel(group: g)
         await m.makeAdmin("a")
         XCTAssertEqual(m.devices.first { $0.id == "a" }?.admin, true)
-        XCTAssertEqual(m.devices.first { $0.id == "a" }?.canMakeAdmin, false)
+        XCTAssertEqual(m.devices.first { $0.id == "a" }?.may, ["take_admin"])
         XCTAssertNotNil(m.message)
         m.message = nil
         await m.makeAdmin("b")
