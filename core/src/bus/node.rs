@@ -43,9 +43,14 @@ use crate::bus::transport::{Address, Path, To, Transport, announces};
 const ENTROPY: usize = 64;
 /// A message whose packets stopped coming is given up after this long.
 const STALLED_MS: u64 = 30_000;
-/// A session that could not be announced, or an answer in it, begins anew
-/// after this long.
+/// A session begins again after this long, and after twice the time when the
+/// try before came to nothing.
 const BEGIN_AGAIN_MS: u64 = 60_000;
+/// The longest such time of a device without a session.
+const UNBEGUN_MS: u64 = 10 * 60_000;
+/// The longest for the sake of an answer: a new session ends the pipes of the
+/// one there is.
+const UNANSWERED_MS: u64 = 60 * 60_000;
 /// The messages of the bus itself kept for one device beside the answer to
 /// its session: the host has two for it at a time, a certificate and the way
 /// to a new group state. The host of a closed group has the closure and each
@@ -64,6 +69,11 @@ pub trait Signer: Send {
     /// The next signature that is ready, or None in its place when the
     /// person or the system refused.
     fn ready(&mut self) -> Option<(u32, Option<Vec<u8>>)>;
+    /// Whether the key, which refused, signs again, where the platform says
+    /// so: the phone was unlocked, the chip is free. [`Node::drive`] asks.
+    fn back(&mut self) -> bool {
+        false
+    }
 }
 
 /// Where the private key of this device is.
@@ -296,8 +306,12 @@ pub struct Node<'m> {
     /// A device did not get the answer to its session, which the device key
     /// did not sign. The bus makes no other one before the next session.
     unanswered: bool,
+    /// The device key signs again since then.
+    able: bool,
     /// When this core begins it.
     begin_again: Option<u64>,
+    /// When it did so last, or will, and how long it waited for that.
+    tried: Option<(u64, u64)>,
     kept: BTreeMap<DeviceId, Kept>,
     /// Whether the core was given packets since it had nothing to send.
     fed: bool,
@@ -348,7 +362,9 @@ impl<'m> Node<'m> {
             announcing: None,
             unbegun: false,
             unanswered: false,
+            able: false,
             begin_again: None,
+            tried: None,
             kept: BTreeMap::new(),
             fed: false,
             hosted: records.iter().find_map(|(name, bytes)| hosted(*name, bytes)),
@@ -560,7 +576,7 @@ impl<'m> Node<'m> {
     pub fn drive(&mut self, now: u64) -> Result<Option<u64>, Error> {
         if self.begin_again.is_some_and(|t| t <= now) {
             self.begin_again = None;
-            (self.unbegun, self.unanswered) = (false, false);
+            (self.unbegun, self.unanswered, self.able) = (false, false, false);
             if self.standing().role != Role::Stopped {
                 add_entropy(&mut self.core)?;
                 self.begin(now)?;
@@ -589,13 +605,21 @@ impl<'m> Node<'m> {
         }
         self.pump(now)?;
         self.give_up_stalled(now);
-        if (self.unbegun || self.unanswered) && self.begin_again.is_none() {
+        if let DeviceKey::Outside(signer) = &mut self.parts.key {
+            self.able |= self.unanswered && signer.back();
+        }
+        // While the key refuses, the session there is holds the other devices.
+        if (self.unbegun || self.able) && self.begin_again.is_none() {
             if self.unbegun {
                 // What was said in the session before says nothing any more.
                 self.announced = None;
                 self.kept.clear();
             }
-            self.begin_again = Some(now.saturating_add(BEGIN_AGAIN_MS));
+            let most = if self.unbegun { UNBEGUN_MS } else { UNANSWERED_MS };
+            let vain = |(at, waited): &(u64, u64)| now < at.saturating_add(waited.saturating_mul(2));
+            let wait = self.tried.filter(vain).map_or(BEGIN_AGAIN_MS, |(_, waited)| waited.saturating_mul(2)).min(most);
+            let at = now.saturating_add(wait);
+            (self.begin_again, self.tried) = (Some(at), Some((at, wait)));
         }
         let bus = self.core.poll_deadline();
         let bus = self.check("ask for the next deadline", bus)?;
@@ -753,7 +777,7 @@ impl<'m> Node<'m> {
         match event {
             BusEvent::Ready => self.happened.push_back(Happened::Ready),
             BusEvent::SessionStarted => {
-                (self.unbegun, self.unanswered, self.begin_again) = (false, false, None);
+                (self.unbegun, self.unanswered, self.able, self.begin_again) = (false, false, false, None);
                 self.happened.push_back(Happened::Began);
             }
             BusEvent::PeerSessionStarted { device } => {
@@ -878,7 +902,8 @@ impl<'m> Node<'m> {
             };
             match r {
                 Ok(()) if signature.is_none() && self.announcing == Some(request) => self.unbegun = true,
-                Ok(()) => self.unanswered |= signature.is_none(),
+                Ok(()) if signature.is_none() => self.unanswered = true,
+                Ok(()) => self.able |= self.unanswered,
                 // The person took their time, and the session or the group it
                 // was for is over. The bus does not say so.
                 Err(Status::InvalidArgument)

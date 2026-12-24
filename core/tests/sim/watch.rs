@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use cbb_core::bus::memory::SUITE;
 use cbb_core::bus::records::{MemoryRecords, Records};
 use cbb_core::bus::transport::Flying;
+use cbb_core::bytes::hex;
 use cpb::codec::{
     AddressedSessionAnnouncement, Announcement, AnnouncementWithLine, Element, Reader, RefHashInput, RefHashValue,
     SessionAnnouncement, label,
@@ -132,7 +133,7 @@ impl Watch {
         let session = (device.to_vec(), boots);
         if self.sessions.entry(session.clone()).or_insert_with(|| key.to_vec()) != key {
             // It went out before its number was on the disk.
-            return Err(format!("{device:?} announced two different sessions number {boots}"));
+            return Err(format!("{} announced two different sessions number {boots}", hex(&device[..4])));
         }
         let mut name = [0; 32];
         let input = RefHashInput { label: label::SESSION_REFERENCE, value: RefHashValue::Bytes(key) };

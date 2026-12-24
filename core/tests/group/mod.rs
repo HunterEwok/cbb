@@ -6,6 +6,8 @@
 
 mod owner;
 
+use std::sync::atomic::AtomicBool;
+use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
@@ -41,6 +43,8 @@ const RECORD: u8 = 1;
 const SECRET_KINDS: [u32; 2] = [1, 2];
 /// The byte the key of the device held outside is made from.
 const OUTSIDE_KEY: u8 = 0x44;
+/// What the bus says of a signature of an answer to another device.
+const ANSWER: &str = "answer the session of another device";
 
 struct Entry {
     device: usize,
@@ -69,8 +73,17 @@ fn entries() -> Vec<Entry> {
 struct Element {
     private: Vec<u8>,
     public: Vec<u8>,
-    ready: Vec<(u32, Option<Vec<u8>>)>,
+    ready: Vec<Asked>,
     says: Arc<Mutex<Says>>,
+    owes: Arc<AtomicBool>,
+}
+
+/// A request for a signature.
+struct Asked {
+    request: u32,
+    /// For the answer to the session of another device.
+    answer: bool,
+    signature: Vec<u8>,
 }
 
 /// What a device key held outside says to a request.
@@ -79,6 +92,8 @@ pub enum Says {
     /// It signs.
     #[default]
     Yes,
+    /// It signs again, and the platform says so.
+    Again,
     /// The person or the system refuses.
     No,
     /// Nothing yet: it waits for the person.
@@ -86,7 +101,7 @@ pub enum Says {
 }
 
 impl Element {
-    fn new(public: &[u8], says: Arc<Mutex<Says>>) -> Element {
+    fn new(public: &[u8], says: Arc<Mutex<Says>>, owes: Arc<AtomicBool>) -> Element {
         let crypto = suite_crypto(SUITE).unwrap();
         let lengths = crypto.private_lengths().signature(Whose::Device);
         let (mut private, mut made) = (vec![0; lengths.private_key], vec![0; public.len()]);
@@ -94,7 +109,7 @@ impl Element {
             .signature_key_pair(Whose::Device, &vec![OUTSIDE_KEY; lengths.candidate], &mut private, &mut made)
             .unwrap();
         assert_eq!(made, public, "the key of the test group");
-        Element { private, public: made, ready: Vec::new(), says }
+        Element { private, public: made, ready: Vec::new(), says, owes }
     }
 }
 
@@ -109,15 +124,28 @@ impl Signer for Element {
         let randomness = vec![7; crypto.private_lengths().signature(Whose::Device).randomness];
         let mut signature = vec![0; SUITE.lengths().device_signature];
         crypto.sign(Whose::Device, &self.private, &[content], &randomness, &mut signature).unwrap();
-        self.ready.push((request, Some(signature)));
+        let answer = purpose == ANSWER;
+        // A new session needs no answer of the one before.
+        self.owes.fetch_and(answer, Relaxed);
+        self.ready.push(Asked { request, answer, signature });
     }
 
     fn ready(&mut self) -> Option<(u32, Option<Vec<u8>>)> {
         match *self.says.lock().unwrap() {
-            Says::Yes => self.ready.pop(),
-            Says::No => self.ready.pop().map(|(request, _)| (request, None)),
+            Says::Yes | Says::Again => self.ready.pop().map(|a| {
+                self.owes.store(false, Relaxed);
+                (a.request, Some(a.signature))
+            }),
+            Says::No => self.ready.pop().map(|a| {
+                self.owes.fetch_or(a.answer, Relaxed);
+                (a.request, None)
+            }),
             Says::Nothing => None,
         }
+    }
+
+    fn back(&mut self) -> bool {
+        *self.says.lock().unwrap() == Says::Again
     }
 }
 
@@ -138,6 +166,9 @@ pub struct Group<'m> {
     pub times: Times,
     /// What the device key held outside says.
     pub element: Arc<Mutex<Says>>,
+    /// Whether it refused an answer to another device in this session and
+    /// signed nothing since: nothing shows the core that it would sign.
+    pub owes: Arc<AtomicBool>,
     /// What each device says of itself from its next start.
     pub about: About,
     /// Where the group owner manages the group: the host, off for the others.
@@ -179,6 +210,7 @@ impl<'m> Group<'m> {
             events: Default::default(),
             times: Times::default(),
             element: Arc::default(),
+            owes: Arc::default(),
             about: About {
                 version: "0.7.0".into(),
                 form: "laptop".into(),
@@ -220,7 +252,7 @@ impl<'m> Group<'m> {
     /// A key held outside.
     pub fn element(&self) -> impl Signer + use<> {
         let public = entries().into_iter().find(|e| e.device == OUTSIDE && e.what != RECORD).unwrap().bytes;
-        Element::new(public, self.element.clone())
+        Element::new(public, self.element.clone(), self.owes.clone())
     }
 
     /// Turns a device on; one that is on starts again.
