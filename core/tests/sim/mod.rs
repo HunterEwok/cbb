@@ -9,6 +9,7 @@ mod watch;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::Ordering::Relaxed;
 
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::{Error, Kind};
@@ -153,6 +154,13 @@ struct World<'m> {
     /// How long a session lasts at most.
     session: u64,
     copies: usize,
+    /// What the device key held outside says when it signs: whether the
+    /// platform says that it does so again.
+    signs: Says,
+    /// It refused.
+    refused: bool,
+    /// A disk was full.
+    filled: bool,
     watch: Watch,
     cuts: usize,
     /// The runs whose devices heard each other only in the next session.
@@ -184,6 +192,9 @@ impl<'m> World<'m> {
             epoch: EPOCH,
             session: HOUR,
             copies: 0,
+            signs: if number.is_multiple_of(2) { Says::Again } else { Says::Yes },
+            refused: false,
+            filled: false,
             watch: Watch::new(),
             cuts: 0,
             met_late: 0,
@@ -296,6 +307,7 @@ impl<'m> World<'m> {
             }
             78..82 => {
                 self.full[d] = !self.full[d];
+                self.filled = true;
                 self.tell(format!("the disk of {} is full: {}", NAMES[d], self.full[d]));
                 self.g.records[d].fail(self.full[d].then_some(28));
                 Ok(())
@@ -307,7 +319,8 @@ impl<'m> World<'m> {
                 self.act(d, |m, now| m.turn(now, off))
             }
             91..94 => {
-                let says = self.random.one(&[Says::Yes, Says::No, Says::Nothing]);
+                let says = self.random.one(&[self.signs, Says::No, Says::Nothing]);
+                self.refused |= says == Says::No;
                 self.tell(format!("the device key of three says: {says:?}"));
                 *self.g.element.lock().unwrap() = says;
                 self.drive(OUTSIDE)
@@ -612,7 +625,10 @@ impl<'m> World<'m> {
         self.weather = CALM;
         self.g.desk.copies.light();
         self.g.desk.refuses = None;
-        *self.g.element.lock().unwrap() = Says::Yes;
+        // Nothing says that the key signs again: the device whose answer it
+        // refused waits for the next session.
+        let owes = self.signs == Says::Yes && self.g.owes.load(Relaxed);
+        *self.g.element.lock().unwrap() = self.signs;
         for d in ALL {
             self.full[d] = false;
             self.g.records[d].fail(None);
@@ -633,7 +649,11 @@ impl<'m> World<'m> {
             self.act(d, |m, now| m.turn(now, None))?;
         }
         self.close()?;
-        self.pass(5 * MINUTE)?;
+        // A device that could not begin a session tries again within ten.
+        self.pass(if self.filled || self.refused { 11 } else { 5 } * MINUTE)?;
+        if owes {
+            self.pass(self.session + MINUTE)?;
+        }
         // The host and a device it no longer knows talk of that once in a
         // session of each (format 7.6 of the bus). When a message of it was
         // lost, the device hears of it in the next session.

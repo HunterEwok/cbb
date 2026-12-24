@@ -298,8 +298,12 @@ sessions. `member` sends them again when a path to the device comes back. After 
 comes.
 
 A session that cannot begin, because its record is not written or the device key does not sign its
-announcement, begins anew a minute later. So does one in which the device key refused to sign an
-answer to another device: the bus makes no other answer in it.
+announcement, begins anew a minute later, then after twice the time, up to 10 minutes.
+
+When the device key refuses to sign the answer to another device, the two do not hear each other: the
+bus makes no other answer in that session. The session goes on for the devices that do. The device
+begins a new one only when the key signs again, which another signature shows or the platform says
+(`Signer::back`): a minute later, then after twice the time, up to an hour.
 
 A group that changes just while two members begin a pipe can keep them apart until the next session
 of either: the bus of one discards the answer of the other as one of an earlier group state, and makes

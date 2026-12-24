@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use cbb_core::bytes::{hex, random_bytes, sha256};
 use cbb_core::certs::{Cert, new_key, self_signed, signing_key};
@@ -92,8 +92,18 @@ impl Hub {
         Client::new(self.address(), Stop::default())
     }
 
-    fn said(&self) -> String {
-        self.said.lock().unwrap().join("\n")
+    /// The log once it has `line` as often as that: the server writes the
+    /// line of a request after its answer.
+    fn said(&self, line: &str, times: usize) -> String {
+        let end = Instant::now() + Duration::from_secs(60);
+        loop {
+            let said = self.said.lock().unwrap().join("\n");
+            if said.matches(line).count() >= times {
+                return said;
+            }
+            assert!(Instant::now() < end, "no {line:?} {times} times: {said}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
     }
 }
 
@@ -173,8 +183,8 @@ fn another_server_hears_nothing() {
     assert_eq!(f.code, "server/another", "{f}");
     // The server answers this after the two above.
     hub.client().about().unwrap();
-    let said = hub.said();
-    assert!(said.contains("mailbox: server, ") && !said.contains("open"), "{said}");
+    let said = hub.said("mailbox: server, ", 1);
+    assert!(!said.contains("open"), "{said}");
 }
 
 /// Passes bytes between a client and the hub, and breaks each connection off
@@ -223,7 +233,7 @@ fn a_get_goes_on_where_it_broke_off() {
     let way = Between::new(hub.port, vec![300_000, 100, 200_000, usize::MAX]);
     let got = way.client(&hub).get(&me, Slot::Copy, &TAG, item.len()).unwrap();
     assert!(got.bytes == item);
-    let said = hub.said();
+    let said = hub.said("mailbox: get copy, ", 3);
     assert_eq!(said.matches("mailbox: get copy, ").count(), 3, "{said}");
     assert!(said.contains(": 206 in "), "{said}");
     // Without a byte of it, it gives up.
