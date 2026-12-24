@@ -65,6 +65,9 @@ All notable changes to cbb are documented in this file. The format follows
 - A device that slept through more than 16 changes of the group's owner key waits instead of stopping
   for good ([docs/bus.md](docs/bus.md), "The end of a group and a new owner key"): its app says that the
   group stopped on it, and the log says why.
+- A simulation of a group ([docs/testing.md](docs/testing.md), "The simulation"): four devices on the
+  real core and the real bus, whose network, clocks, disks and power fail in every way one number
+  gives. The same number repeats the run.
 - The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes
   sealed messages between the devices of a group over the internet and keeps sealed items for a
   device that sleeps. It holds no key of a group. Its settings say what a mailbox may hold, in
@@ -578,6 +581,23 @@ All notable changes to cbb are documented in this file. The format follows
   iPhone's rights, after its own passcode; the watches of Wear OS and HarmonyOS show the group.
 
 ### Fixed
+- What the simulation found in the exchange over the bus ([docs/testing.md](docs/testing.md)):
+  - A device whose disk is full, or whose device key refuses to sign, when its session ends tries again
+    after a minute, then more seldom, at least every ten minutes. It waited for a restart.
+  - Two devices hear each other again soon after the key of one of them, which refused to sign its
+    answer to the other, signs again. They waited for the next session.
+  - A signature that the person confirms after its session ended does not stop the core.
+  - A device that was removed, or whose group was closed, starts and says so. Its start failed.
+  - The host of a closed group repeats that it is closed until each device has heard it.
+  - A device that slept through 17 to 64 changes of the owner key hears that it has to join again, and
+    one that misses them while it is connected shows it at once.
+  - A certificate, an answer or the news of a new epoch that was lost comes again within a minute. In
+    five cases the device waited for the next session.
+  - A copy whose number could not be written no longer keeps the later copies of that device from the
+    others after its restart.
+  - What a device said earlier and what arrives late no longer turns its exchange off for the others.
+  - The core sleeps while a message stalls, a newer copy takes the place of one on its way, or the
+    disk of the host is full. It kept a processor busy.
 - Every app says in its own words that a text is too long, that a newer CBB saved the group, that
   the device is already in a group or in none, and that sync over the internet needs to be allowed
   first, instead of "Something went wrong".

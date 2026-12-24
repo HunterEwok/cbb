@@ -257,6 +257,12 @@ impl Clip {
         self.number
     }
 
+    /// The number just taken is not on the disk. No other device may hear of
+    /// it: after a start this one gives it again.
+    pub fn untake_number(&mut self) {
+        self.number = self.number.saturating_sub(1);
+    }
+
     /// The person copied `c` here.
     pub fn copy(&mut self, now: u64, id: Id, c: Content) {
         // A copy that reached nobody is no copy of the group: this one comes

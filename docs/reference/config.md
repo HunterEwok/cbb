@@ -130,6 +130,8 @@ These variables do not affect standard installations. See
 | `CBB_RELEASE_TAG` | `internal/release` tests | Set by release workflows so `TestPinnedRootsComplete` requires both signature halves on every pinned root key. |
 | `CBB_SCREENSHOT_OUT` | Tray window tests | Directory for saving failed screenshot diffs (`cbb-screenshots` in the system temp dir by default). |
 | `CBB_SE_TEST` | macOS tests (`member/src/sekey.rs`, `internal/sekey`) | `1` permits tests to create keys in the Mac Secure Enclave. |
+| `CBB_SIM_FIRST`, `CBB_SIM_RUNS` | `cbb-core` simulation | The first number and how many runs the [simulation](../testing.md#the-simulation) makes (from 1, 40 runs by default). |
+| `CBB_SIM_RUN` | `cbb-core` simulation | Repeats the run with this number and, if it fails, shows every message and the logs. |
 | `CBB_SOURCE` | Rust core build | Commit identifier reported by the core's `version` call ([The core's entry point](../core-api.md)). |
 | `CBB_STORE_SCREENSHOTS` | Android unit tests | Any value draws the Android stores' screenshots into fastlane's `images` (`StoreScreenshotsTest`, [Store pictures](../maintainers/store-pictures.md#store-pictures)); skipped when unset. |
 | `CBB_TEAM` | `apps/ios/device.sh` | 10-character Apple Team ID for signing local iOS builds (defaults to Xcode's signed-in Personal Team). |

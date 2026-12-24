@@ -107,6 +107,10 @@ pub mod keyboard;
 pub mod mailbox;
 pub mod media;
 pub mod names;
+#[cfg(all(feature = "std", feature = "testkit"))]
+pub mod random;
+#[cfg(not(all(feature = "std", feature = "testkit")))]
+mod random;
 pub mod refusal;
 pub mod release;
 pub mod remotepaste;
