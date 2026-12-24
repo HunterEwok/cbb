@@ -117,6 +117,8 @@ def runs(label, program, first, count, stop):
         while todo and slots:
             going.append(Part(program, todo.pop(0), slots.pop()))
         for part in [p for p in going if p.over()]:
+            if part not in going:
+                continue  # an earlier failure of this round ended it
             going.remove(part)
             slots.append(part.slot)
             done += PART
