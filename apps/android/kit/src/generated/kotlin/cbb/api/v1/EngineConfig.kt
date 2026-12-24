@@ -109,8 +109,8 @@ public class EngineConfig(
   )
   public val device_key: ByteString = ByteString.EMPTY,
   /**
-   * The key this device signs the group's changes with, when it has one:
-   * the main device's key, or (core 0.6) an admin key.
+   * The admin key of this device, when it is an admin. The main device's key
+   * is behind cbb_host.owner.
    */
   @field:WireField(
     tag = 8,

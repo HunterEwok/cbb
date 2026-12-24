@@ -65,10 +65,13 @@ All notable changes to cbb are documented in this file. The format follows
 - A device that slept through more than 16 changes of the group's owner key waits instead of stopping
   for good ([docs/bus.md](docs/bus.md), "The end of a group and a new owner key"): its app says that the
   group stopped on it, and the log says why.
-- A computer makes a group again ([docs/bus-owner.md](docs/bus-owner.md)): `cbb new`, the Mac app and the
-  window on Linux and Windows show the recovery key once and make the group when it is kept, on paper
+- A computer and a phone make a group again ([docs/bus-owner.md](docs/bus-owner.md)): `cbb new`, the Mac
+  app, the window on Linux and Windows and the phones' apps show the recovery key once and make the group when it is kept, on paper
   or on a YubiKey (`cbb new -yubikey`), or when the person goes on without it. A power cut
-  meanwhile leaves no half of a group. `cbb new` asks whether the key is kept; scripts say `-yes`.
+  meanwhile leaves no half of a group, and after an error the key stays on the screen to try again. On a
+  phone the keys of the group open only after the face, the fingerprint, the passcode or, on Aurora OS,
+  the app's PIN; a phone that keeps its keys in a file makes no group. An Apple Watch does not approve
+  the changes of a group that its iPhone made yet. `cbb new` asks whether the key is kept; scripts say `-yes`.
   No device can join the group yet.
 - A simulation of a group ([docs/testing.md](docs/testing.md), "The simulation"): four devices on the
   real core and the real bus, whose network, clocks, disks and power fail in every way one number

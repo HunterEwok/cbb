@@ -87,7 +87,8 @@ impl Place for Around {
     fn home(&self) -> Result<Home, api::Error> {
         let s = self.service()?;
         crate::admin::keys_allowed().map_err(|e| error::refused("group/keys", e.message()).details(e.details()))?;
-        Ok(Home { dir: s.state_dir.clone(), vault: Box::new(crate::vault::Hardware::here(s.log.clone())) })
+        let vault = || Box::new(crate::vault::Hardware::here(s.log.clone()));
+        Ok(Home { dir: s.state_dir.clone(), vault: vault(), owner: vault() })
     }
 
     fn start(&self, disk: Disk) -> Result<Start, api::Error> {

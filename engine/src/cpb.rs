@@ -65,8 +65,11 @@ const FAREWELL: Duration = Duration::from_secs(3);
 pub struct Home {
     /// The folder of the app or the service.
     pub dir: PathBuf,
-    /// What keeps the keys there.
+    /// What keeps the key of its records, which opens without the person.
     pub vault: Box<dyn Vault>,
+    /// What keeps the keys of the group owner. On a phone it asks the person
+    /// each time it opens them.
+    pub owner: Box<dyn Vault>,
 }
 
 /// What the program around the engine does for it: the app's `ffi`, or the
@@ -107,6 +110,12 @@ pub trait Place: Send + Sync {
 
     /// Keeps the arrangement of the tiles.
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error>;
+
+    /// The rows of the QR code of `text`, a '1' for a dark module and a '0'
+    /// for a light one, where the app cannot draw one itself.
+    fn qr_rows(&self, _text: &str) -> Vec<String> {
+        Vec::new()
+    }
 
     /// Where a new group goes, or why this device may not make one.
     fn home(&self) -> Result<Home, api::Error> {

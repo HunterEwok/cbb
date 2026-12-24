@@ -513,8 +513,8 @@ public nonisolated struct Cbb_Api_V1_EngineConfig: Sendable {
   /// keeps the key and signs with it (cbb_host.sign).
   public var deviceKey: Data = Data()
 
-  /// The key this device signs the group's changes with, when it has one:
-  /// the main device's key, or (core 0.6) an admin key.
+  /// The admin key of this device, when it is an admin. The main device's key
+  /// is behind cbb_host.owner.
   public var groupKey: Data = Data()
 
   /// What the host itself provides: "push", "attest", "recovery.card",

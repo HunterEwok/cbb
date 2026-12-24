@@ -116,7 +116,7 @@ mod tests {
     struct Chip(Option<Unopened>);
 
     impl Vault for Chip {
-        fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String> {
+        fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
             Ok(Some(Wrapped { by: "chip".into(), key: key.to_vec() }))
         }
 
@@ -152,6 +152,7 @@ mod tests {
         let code = |safe: &Safe, why| safe.open(&Chip(why)).err().unwrap().code;
         assert_eq!(code(&safe, Some(Unopened::Lost("another chip".into()))), "records/key_lost");
         assert_eq!(code(&safe, Some(Unopened::Now("busy".into()))), "records/key");
+        assert_eq!(code(&safe, Some(Unopened::Declined)), "owner/declined");
         // One sealed text in the place of another.
         std::mem::swap(&mut safe.public, &mut safe.closure);
         assert_eq!(code(&safe, None), "records/damaged");

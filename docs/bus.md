@@ -474,7 +474,6 @@ The rest that CBB has not written yet:
   [server](mailbox.md#the-copy-of-the-group) keeps, and the keys that open it, which come from the
   recovery key. Until then the host alone has the copy ([The owner of a group](bus-owner.md#not-kept-elsewhere-yet)),
   and CBB is not released;
-- making a group on a phone;
 - the window in which a new device finds the group on the local network, and its first local secret.
 
 ## Tests

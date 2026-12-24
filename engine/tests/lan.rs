@@ -36,7 +36,7 @@ const PATIENCE: Duration = Duration::from_secs(60);
 struct File;
 
 impl Vault for File {
-    fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, String> {
+    fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, Unopened> {
         Ok(None)
     }
 

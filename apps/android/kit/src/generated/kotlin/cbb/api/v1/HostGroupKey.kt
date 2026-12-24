@@ -30,9 +30,9 @@ import kotlin.Unit
 import okio.ByteString
 
 /**
- * host.group_key: the key this device signs the group's changes with from
- * now on, as EngineConfig.group_key names it: the app made a new key for
- * the main device, to create a group or to become the main device.
+ * host.group_key: the admin key of this device from
+ * now on, as EngineConfig.group_key names it: the device became an admin, or
+ * the app made a new key.
  */
 public class HostGroupKey(
   /**

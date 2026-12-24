@@ -38,13 +38,14 @@ In the user interface, the device that holds the group's root key is called the 
      in the pull-down menu, with language inside `SettingsPage.qml`. HarmonyOS (`Start.ets`) places
      language inside **Settings**.
    - **Create a group:** Runs the engine's `create_group` process ([api.md](api.md),
-     "Processes") with a root key in hardware security storage (Secure Enclave on iPhone/iPad,
-     StrongBox or TEE on Android, OP-TEE behind an app PIN on Aurora OS 5, HUKS on HarmonyOS; file
-     keys on Aurora OS 4 and Sailfish OS). It displays the recovery
-     key screen once (**Write on a sheet** and **Write to YubiKey**). On iOS the phone goes
-     **Home** once the sheet is kept, where **+** (**Add a device**, in the accent color, pulsing
-     until its first press while the app stays open, as on the Mac) opens the camera; on Android it opens the home pairing window behind the
-     recovery sheet; on Aurora OS and HarmonyOS the user opens the pairing window from **Add a
+     "Processes") with a new key in hardware security storage for the keys of the group owner
+     ([The owner of a group](bus-owner.md#on-a-phone)); Aurora OS 4 and Sailfish OS keep their keys in
+     a file and say that they cannot make a group. The app displays the recovery
+     key screen once (**Write on a sheet** and **Write to YubiKey**), and the group is made as the
+     person leaves it: **Leave without saving** asks first, and Home then reminds of it. After an
+     error the screen stays with the message, and the same button tries again. On iOS and Android the
+     phone goes **Home** then, where **+** (**Add a device**, on iOS in the accent color, pulsing
+     until its first press while the app stays open, as on the Mac) adds the next device; on Aurora OS and HarmonyOS the user opens the pairing window from **Add a
      device**. Because the recovery key is part of the group ID,
      nothing replaces or removes it afterward; losing it prevents changing the main device, so
      recovery requires creating a new group (D-126).
@@ -720,8 +721,10 @@ last may be from before.
 Every device opens its card (`WatchDeviceView`): its name, role and online state, and what the
 watch may do to it, each after a tap that confirms it and the watch's passcode.
 
-Near its iPhone the watch acts with the phone's own rights (D-145). A phone with a Secure Enclave makes its
-root key and its admin key there with an application password (`KeychainIdentity.makeKey` with
+Near its iPhone the watch acts with the phone's own rights (D-145), when the phone is an admin. The key
+that opens the keys of the group owner on the [main device](bus-owner.md#on-a-phone) has no password for a
+watch, so there Settings says that the watch cannot approve this iPhone's actions yet. A phone with a
+Secure Enclave makes its admin key there with an application password (`KeychainIdentity.makeKey` with
 `password`, `LiveGroup.makeGroupKey`): 32 random bytes that the key asks for before each signature,
 kept in the keychain behind Face ID, Touch ID or the passcode (`KeyPassword`). The phone's own
 actions open the password after Face ID and the key with it. Settings, Apple Watch, **Approve with
@@ -742,8 +745,7 @@ key opened by the password (`LiveGroup.watchPassword`), asking no one, also whil
 background task when the watch woke the app. An action the phone does not offer is not
 on the card. Once the phone took an action, the
 card's buttons wait with "Waiting for … to confirm…" until the phone's state shows it, or for a
-minute, as on the iPhone. A key made before has no password and cannot get one: Settings says so, and the watch can
-approve once the key is made again. The iPad makes its keys the same way, but no watch pairs with
+minute, as on the iPhone. The iPad makes its keys the same way, but no watch pairs with
 it.
 
 The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`,
@@ -1130,7 +1132,8 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
 - **Two tokens (`src/platform/keystore_tee.cpp`):** The member key lives in the QCA-initialized
   token (`"CBB"`, PIN `0000`), so everyday sync and keyboard actions never ask for a PIN. Once
   initialized or in a group, an unresponsive TEE returns an error and retries rather than
-  re-initializing the token (which would wipe the member key). The root or admin key lives in a
+  re-initializing the token (which would wipe the member key). The admin key and the secret that seals
+  the [keys of the group owner](bus-owner.md#on-a-phone) live in a
   second token in slot `"APP"`, initialized with the user's PIN and an SO PIN that is replaced with
   an unstored random value once the user's PIN succeeds (verified directly against the token rather
   than clearable app settings). Other apps cannot access either token.
@@ -1140,7 +1143,7 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   nothing. The file store of Sailfish OS and Aurora 4 gives no folder key: a key beside the
   folder would guard it no better than the folder's own permissions.
 - **PIN rules and prompts (`src/pinrule.h`, `tests/pinrule_test.cpp`):** Required before generating
-  or signing with the admin key (creating a group, adding devices, device admin actions, main-device
+  or using the keys of the second token (creating a group, adding devices, device admin actions, main-device
   settings, changing the main device). A new or changed PIN must be 6 to 64 digits and pass
   `pinrule.h` checks rejecting repeats, runs, doubled patterns, 5 or more identical digits, two
   simple segments, palindromes, counting pairs, 6- and 8-digit dates, year-suffix repeats, and 80
@@ -1155,8 +1158,8 @@ app therefore uses an app-specific PIN enforced by OP-TEE wherever iPhone uses F
   A seventh wrong PIN locks the admin token permanently; the phone remains in the group as a member,
   Settings reports the lockout, and restoring admin rights requires reinstalling and joining as a
   new device (or moving the main device with the recovery key).
-- **Leaving and file-backed targets:** Leaving deletes the admin key if the token is logged in;
-  otherwise the key stays unusable and is marked stale for replacement. Aurora OS 4 and Sailfish OS
+- **Leaving and file-backed targets:** Leaving deletes the admin key and the owner's secret if the token
+  is logged in; otherwise they stay unusable, and the next ones replace them. Aurora OS 4 and Sailfish OS
   use `src/platform/keystore_file.cpp` (level `file`) and require no PIN; its keys are made and
   used through the engine's `host.new_device_key` and `host.sign_digest` on the app's engine for
   bug reports, which holds no group key.
@@ -1282,7 +1285,8 @@ Invitations, Recovery key, Change main device, Arrange and collections, Settings
 sync, and Lab.
 
 - **Keys (`cpp/keys.cpp`, `ets/core/Keys.ets`):** P-256 keys in HUKS inside the TEE (level
-  `hardware`). The member key signs silently; the admin/root key requires User Authentication Kit
+  `hardware`), and the AES key of the [group owner's keys](bus-owner.md#on-a-phone). The member key signs
+  silently; the admin key and the owner's require User Authentication Kit
   (face, fingerprint, or PIN at ATL3) with a 30-second auth timeout (`tokenReuse = 25` s) so
   multi-signature operations prompt once. The key that wraps the engine folder's local key
   (`EngineConfig.folder_key`, `Keys.folderKey`) is 32 random bytes in `${filesDir}/folder-key`,

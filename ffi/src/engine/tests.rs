@@ -18,7 +18,7 @@ unsafe extern "C" fn keep(_: *mut core::ffi::c_void, b: *const u8, len: usize) {
 }
 
 fn host() -> Host {
-    Host { ctx: core::ptr::null_mut(), sign: None, event: Some(keep), log: None, transmit: None }
+    Host { ctx: core::ptr::null_mut(), sign: None, event: Some(keep), log: None, transmit: None, owner: None }
 }
 
 fn response(b: &[u8]) -> api::response::Result {

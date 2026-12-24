@@ -3,8 +3,8 @@
 
 For engineers who work on the core. A group on the [Ciphered Private Bus](bus.md) belongs to its
 *group owner*, a person. Their owner key signs every change of the group; the host keeps it and
-signs nothing without the person. The calls are in `core/src/bus/group.rs`, their use on a computer in
-`engine/src/cpb/process.rs`.
+signs nothing without the person. The calls are in `core/src/bus/group.rs`, their use on a computer or a phone
+in `engine/src/cpb/process.rs`.
 
 ## The keys of the group owner
 
@@ -21,16 +21,16 @@ All owner keys are ML-DSA-87, and 32 random bytes make each of them.
   the sheet.
 - **The record `Owner`** (`engine/src/cpb/owner.rs`) is sealed like every record, and what is in it once
   more under a random key of its own. That key is wrapped by what wraps the
-  [key of the folder](bus.md#records-on-a-disk): the TPM or the Secure Enclave of the computer. The start
+  [key of the folder](bus.md#records-on-a-disk): the TPM or the Secure Enclave of the computer. On a phone
+  it is wrapped by a [key of its own](#on-a-phone). The start
   of the group opens the outer seal only. The inner one opens for one change that the person confirmed.
-- **Without such hardware** both keys lie in files that only the service and the system's administrator
+- **A computer without such hardware** has both keys in files that only the service and the system's administrator
   read, as `keys_in` in the [status](core-api.md) says. In a container the service makes a group only
   with `CBB_KEYS_IN_FILE=yes`, and never without root.
 
 ## Making a group
 
-The app API opens the process `create_group` ([app API](api.md#processes)); `cbb new` and the apps on a
-computer use it. The bus finishes its whole work before the person sees anything:
+The app API opens the process `create_group` ([app API](api.md#processes)); `cbb new` and every app use it. The bus finishes its whole work before the person sees anything:
 
 1. A new device key and the two owner keys are made.
 2. The owner key signs a group with this device as its host and only member. Its sessions last a day at
@@ -46,12 +46,16 @@ computer use it. The bus finishes its whole work before the person sees anything
 | kept the sheet (`saved`) | stands |
 | put the key on a YubiKey (`card`) | stands once the YubiKey has it; after an error the key shows again |
 | goes on without the key (`skip`) | stands, and the notice `recovery_not_saved` stays |
-| closes the process, or the service stops | is erased |
+| closes the process, or the service or the app ends | is erased |
 
 **A group that is only begun** leaves nothing. The key of its folder is in memory alone until it
 stands, and `key.json` says that the folder is erased. So after a power cut at any record the next
 start finds a group that stands or none, and removes the rest. Why the group before it ended
 stays in `key.json` until the new one stands.
+
+**After an error** there is no group yet, and the process waits for the same answer again. So an app keeps
+the sheet on the screen with the error under it, and takes it away only with the answer that made the
+group, with `process/unknown`, or when the person leaves without a group.
 
 One group is made at a time; a second `create_group` ends the first one, unless a YubiKey waits for its
 touch: then it is refused until that ended.
@@ -60,12 +64,49 @@ touch: then it is refused until that ended.
 |---|---|
 | `group/already` | This device is in a group. |
 | `group/unsigned` | A key of the group owner did not sign. Nothing changed. |
-| `group/keys` | A computer does not keep the keys here: a container without `CBB_KEYS_IN_FILE=yes`, or a service without root. |
+| `group/keys` | This device keeps no such keys: a container without `CBB_KEYS_IN_FILE=yes`, a service without root, or a phone whose keys are in a file. |
+| `owner/declined` | The person did not confirm on the phone. Nothing changed. |
+| `records/key` | The hardware did not answer now; it can be tried again. |
+| `records/key_lost` | The hardware does not have the key of the owner's keys any more. |
 | `bus/record`, `records/files` | The disk refused a record. |
 | `recovery/card` | The YubiKey did not take the key; the details say why. |
 | `process/unknown` | The process is over, or another one took its place. |
 | `process/answer` | The process waits for something else. |
 | `process/busy` | An answer is being carried out: the YubiKey waits for its touch. |
+
+## On a phone
+
+The app gives the engine one more key of the system's hardware, which serves only after the person
+confirms. The engine asks for it by `cbb_host.owner` (`ffi/include/cbb_core.h`), to seal and to open 32
+bytes: the random key inside the record `Owner`.
+
+- **Before the group exists** the engine seals these bytes, opens them at once and compares
+  (`ffi/src/engine/owner.rs`). A key that would not open later never comes to own a group.
+- **One confirmation** does for 30 seconds (D-156), so making a group asks once. The opened bytes are not
+  kept for that time: each change of the group opens them again.
+- **A person who declines** is no error of the key: the app says so quietly, and nothing changed.
+- **The app makes the key anew** for each group it begins, in place of the one before.
+- **No key in a file.** Aurora OS 4, Sailfish OS and the iPhone simulator make no group (`group/keys`) and
+  can only join one.
+- **The app in the background** goes on: the sheet is there when the person comes back. An app that the
+  system ends before the person's answer leaves no group.
+
+| System | The key | Confirms |
+|---|---|---|
+| iPhone, iPad | P-256 in the Secure Enclave, ECIES with AES-GCM (`OwnerKey.swift`) | Face ID, Touch ID or the passcode |
+| Android | AES-256-GCM in the Keystore, in StrongBox when there is one (`OwnerKey.kt`) | Fingerprint, face or the screen lock |
+| HarmonyOS | AES-256-GCM in HUKS (`cpp/keys.cpp`) | Face, fingerprint or the lock screen password |
+| Aurora OS 5 | A secret for HMAC-SHA256 in OP-TEE; `src/ownerseal.h` seals with it | The [app's PIN](apps.md#the-admin-pin-on-aurora) |
+
+A key that is gone cannot be made again: the engine then says `records/key_lost`, and the group needs its
+recovery key. What the makers of the systems say about it:
+
+| Change on the phone | iPhone, iPad | Android | HarmonyOS | Aurora OS 5 |
+|---|---|---|---|---|
+| A new face or fingerprint | stays | stays | stays | nothing changes |
+| Another passcode or screen lock | stays | stays | stays | nothing changes |
+| No passcode or screen lock any more | serves nobody until there is one again | gone, also when an administrator resets it | gone | nothing changes |
+| Seven wrong PINs of the app | | | | locked for good |
 
 ## Not built
 
@@ -94,4 +135,6 @@ lost cannot be moved yet: its person makes a new one. CBB is not released before
 - `core/tests/create.rs`: a new group on the real bus, a cut at every record, an owner that does not
   sign, and where the keys are and are not.
 - `engine/tests/create.rs`: the process, each answer, and a cut at every step.
+- `ffi/src/engine/phone/tests.rs`: a phone whose key seals, declines, fails or is lost.
+- Each app has tests of its own key and of the sheet that stays after an error.
 - `core/tests/simulation.rs`: groups made and living [in any trouble](testing.md#the-simulation).

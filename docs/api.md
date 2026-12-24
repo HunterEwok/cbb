@@ -90,9 +90,10 @@ Every answer goes back with `cbb_free`. The host (`cbb_host`) gives the engine i
 each callable from any thread with its `ctx`, also briefly after `cbb_engine_close`:
 
 - `sign` signs a SHA-256 digest with ECDSA P-256 with the key whose public point it is given
-  (`EngineConfig.device_key` or `group_key`, or the key `host.group_key` named since: a new key
-  the app made to create a group or to become the main device); the keys stay in the platform's
+  (`EngineConfig.device_key` or `group_key`, or the key `host.group_key` named since); the keys stay in the platform's
   key store, and the host asks the person first when the key needs it.
+- `owner` seals and opens the keys of the group owner with a key that serves only after the person
+  confirms ([On a phone](bus-owner.md#on-a-phone)).
 - `event` gets each encoded `Event`; `log` each log line.
 - `transmit` carries APDUs to a YubiKey (`recovery.card`).
 - `host.near` names the devices the app reaches now over a link of its own that wakes their
@@ -114,7 +115,7 @@ YubiKey, the camera and the bug reports.
   first unlock, the app passes an empty key: `cbb_engine_open` then gives `records/key`, and the app
   opens the engine again later.
 - `engine.hello` names core `cpb` and place `inapp`, with `qr.read`, what the host provides, and
-  `group.create` when the app gave a key for a group.
+  `group.create` when the app gave `owner` and its keys are not in a file.
 - The engine keeps its bug reports in `EngineConfig.dir` and hands their posts to the app
   ([Bug reports](#bug-reports)).
 
@@ -130,7 +131,7 @@ what this device can do.
 | `bus/not_built` | CBB cannot do it yet: joining, admitting, removing, renaming, closing and moving the group. `details` names the function of the bus it will call. |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
-| `group/…`, `process/…`, `recovery/card` | About [making a group](bus-owner.md#making-a-group). |
+| `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group). |
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 

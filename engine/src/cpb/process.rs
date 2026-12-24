@@ -26,7 +26,7 @@ use cbb_core::sheet;
 use super::disk::{Disk, Shared, unsaved};
 use super::owner::Safe;
 use super::running::parts;
-use super::{Cpb, args, bus_error, done, lock, show};
+use super::{Cpb, Place, args, bus_error, done, lock, show};
 use crate::Answer;
 use crate::error;
 
@@ -46,10 +46,11 @@ impl Begun {
         self.disk.stand()
     }
 
-    fn sheet(&self) -> State {
+    fn sheet(&self, place: &dyn Place) -> State {
         let Recovery { seed, mark } = &self.recovery;
         let text = sheet::text(seed).lines().map(str::to_owned).collect();
-        State::ShowRecovery(state::ShowRecovery { text, qr: sheet::qr(seed, mark), modules: Vec::new() })
+        let qr = sheet::qr(seed, mark);
+        State::ShowRecovery(state::ShowRecovery { text, modules: place.qr_rows(&qr), qr })
     }
 }
 
@@ -142,11 +143,11 @@ impl Cpb {
         let made = group::create(NOW, around, Box::new(signs), name).map_err(|e| bus_error(&e))?;
         let begun = Begun {
             disk: disk.alone().ok_or_else(|| error::bug("group/disk", "the records are still in use"))?,
-            safe: Safe::new(&*home.vault, owner.private(), owner.public_key(), &made.closure)?,
+            safe: Safe::new(&*home.owner, owner.private(), owner.public_key(), &made.closure)?,
             recovery: made.recovery,
         };
         let id = random_id()?;
-        let p = Process { id, version: 1, state: begun.sheet(), begun: Some(begun) };
+        let p = Process { id, version: 1, state: begun.sheet(&*s.place), begun: Some(begun) };
         let opened = api::ProcessOpenResult { process: p.id.clone(), state: Some(p.shown()) };
         *lock(&s.processes.open) = Some(p);
         // An engine that closed meanwhile takes the group with it.
@@ -162,7 +163,7 @@ impl Cpb {
         let _alone = s.processes.alone()?;
         let mut begun = {
             let mut open = lock(&s.processes.open);
-            let p = open.as_mut().filter(find).ok_or_else(unknown)?;
+            let p = open.as_mut().filter(find).filter(|p| !p.ended()).ok_or_else(unknown)?;
             let fits = matches!(answer, A::Saved(true) | A::Skip(true) | A::Card(_));
             let begun = p.begun.take_if(|_| fits);
             let begun = begun.ok_or_else(|| error::refused("process/answer", "This step does not take that answer."));
@@ -179,7 +180,7 @@ impl Cpb {
             // The person closed it meanwhile, so the group is gone.
             let p = open.as_mut().filter(find).ok_or_else(unknown)?;
             if let Err(e) = sealed.and_then(|()| begun.stand(matches!(answer, A::Skip(_)))) {
-                p.go(begun.sheet());
+                p.go(begun.sheet(&*s.place));
                 p.begun = Some(begun);
                 s.processes.news.notify_all();
                 return Err(e);

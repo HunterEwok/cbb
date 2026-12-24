@@ -68,6 +68,8 @@ pub enum Unopened {
     Lost(String),
     /// What the vault made was changed.
     Damaged(String),
+    /// The person did not confirm it.
+    Declined,
 }
 
 impl From<String> for Unopened {
@@ -88,7 +90,7 @@ pub trait Vault: Send + Sync {
     /// Wraps `key`; None on a device that has nothing to wrap it with: its key
     /// lies in a file that only the program and the system's administrator
     /// read.
-    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String>;
+    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened>;
 
     /// Unwraps what [`Vault::wrap`] made on this device.
     fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened>;
@@ -118,7 +120,7 @@ impl KeyStore {
 }
 
 impl Vault for KeyStore {
-    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String> {
+    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
         match &self.key {
             Some(k) => {
                 let sealed = k.seal(KEY_STORE, key).map_err(|e| e.details())?;
@@ -163,7 +165,7 @@ pub enum Over {
 impl How {
     /// `key` as `vault` keeps it.
     pub(super) fn of(key: &StoreKey, vault: &dyn Vault) -> Result<How, api::Error> {
-        let wrapped = vault.wrap(key.as_bytes()).map_err(vault_error)?;
+        let wrapped = vault.wrap(key.as_bytes()).map_err(|e| unopened("", e))?;
         Ok(wrapped.map_or_else(|| How::Open(Zeroizing::new(key.as_bytes().to_vec())), How::Wrapped))
     }
 
@@ -273,8 +275,8 @@ fn vault_error(what: impl Into<String>) -> api::Error {
     error::failed("records/key", "This device cannot open its saved group.").details(what)
 }
 
-/// The error of a vault that has the key `by` something and does not give it
-/// back.
+/// The error of a vault that does not take a key, or that has it `by`
+/// something and does not give it back.
 fn unopened(by: &str, why: Unopened) -> api::Error {
     let (e, why) = match why {
         Unopened::Now(why) => (vault_error(""), why),
@@ -283,8 +285,9 @@ fn unopened(by: &str, why: Unopened) -> api::Error {
             (error::refused("records/key_lost", m), why)
         }
         Unopened::Damaged(why) => (damaged(""), why),
+        Unopened::Declined => return error::refused("owner/declined", "You did not confirm it, so nothing changed."),
     };
-    e.details(format!("the key is under {by}: {why}"))
+    e.details(if by.is_empty() { why } else { format!("the key is under {by}: {why}") })
 }
 
 fn read(path: &Path) -> Result<Option<Zeroizing<Vec<u8>>>, api::Error> {
@@ -635,7 +638,7 @@ mod tests {
     struct Store(Mutex<Option<Unopened>>);
 
     impl Vault for Store {
-        fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String> {
+        fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
             Ok(Some(Wrapped { by: "tpm".into(), key: key.iter().map(|b| b ^ 0x55).collect() }))
         }
 
@@ -651,7 +654,7 @@ mod tests {
     struct Nothing;
 
     impl Vault for Nothing {
-        fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, String> {
+        fn wrap(&self, _: &[u8]) -> Result<Option<Wrapped>, Unopened> {
             Ok(None)
         }
 
@@ -669,9 +672,9 @@ mod tests {
         let other = vault(&[8; 32], false).unwrap(&wrapped).unwrap_err();
         assert!(matches!(&other, Unopened::Lost(why) if why.contains("another key")), "{other:?}");
         // A key store that is locked now, and a system without one.
-        assert!(vault(&[], false).wrap(b"a key").unwrap_err().contains("gave no key"));
-        let none = vault(&[], false).unwrap(&wrapped).unwrap_err();
-        assert!(matches!(&none, Unopened::Now(why) if why.contains("gave no key")), "{none:?}");
+        for none in [vault(&[], false).wrap(b"a key").unwrap_err(), vault(&[], false).unwrap(&wrapped).unwrap_err()] {
+            assert!(matches!(&none, Unopened::Now(why) if why.contains("gave no key")), "{none:?}");
+        }
         assert_eq!(vault(&[], true).wrap(b"a key").unwrap(), None);
         assert_eq!(KeyStore::new(&[1; 5], false).err().unwrap().code, "api/args");
     }

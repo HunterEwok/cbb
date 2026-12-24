@@ -11,9 +11,10 @@
 //! ([`near`]), unless the app does (`EngineConfig.no_mdns`).
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use cbb_api::v1::{self as api, request::Op, response::Result as R};
+use cbb_api::v1::{self as api, process_answer, request::Op, response::Result as R};
+use cbb_core::bus::group::Recovery;
 use cbb_core::bus::member::About;
 use cbb_core::bytes::b64;
 use cbb_engine::cpb::disk::{Disk, KeyStore, Over};
@@ -23,8 +24,10 @@ use cbb_engine::json::{At, Kind, b64_field, json_answer, put};
 use cbb_engine::{Answer, Log, capability};
 use cbb_member::bugs::Bugs;
 use serde_json::{Value, json};
+use zeroize::Zeroizing;
 
 use super::near::{Near, Own, OwnNetworks};
+use super::owner::Person;
 use super::{Host, host};
 
 /// The order of the tiles, in the app's folder.
@@ -43,9 +46,13 @@ struct App {
     group_key: Mutex<Vec<u8>>,
     /// What the app says it provides (EngineConfig.host).
     provides: Vec<String>,
+    /// How the app opened the engine.
+    config: api::EngineConfig,
+    /// The addresses of this phone, for the door of its group.
+    own: Own,
     /// The phone on the local network; None in no group, or where the app
     /// looks for the devices itself.
-    near: Option<Near>,
+    near: Mutex<Option<Near>>,
 }
 
 fn group_key(key: Vec<u8>) -> Result<Vec<u8>, api::Error> {
@@ -55,6 +62,17 @@ fn group_key(key: Vec<u8>) -> Result<Vec<u8>, api::Error> {
     Err(error::refused("api/args", "A group key is a 65-byte point."))
 }
 
+/// What the group on `disk` starts with.
+fn start_of(disk: Disk, c: &api::EngineConfig, own: &Own, log: &Log) -> Result<Start, api::Error> {
+    let clock = Arc::new(|| u64::try_from(cbb_member::uptime::now().as_millis()).unwrap_or(u64::MAX));
+    let gate = OwnNetworks { own: own.clone(), anywhere: c.no_mdns };
+    Start::of(disk, Box::new(gate), clock, log.clone())
+}
+
+fn key_store(c: &api::EngineConfig) -> Result<KeyStore, api::Error> {
+    KeyStore::new(&c.folder_key, c.keys_in_file)
+}
+
 /// What the group in the app's folder starts with; None in no group.
 fn saved_group(
     dir: &Path,
@@ -62,16 +80,14 @@ fn saved_group(
     own: &Own,
     log: &Log,
 ) -> Result<Option<Result<Start, api::Error>>, api::Error> {
-    let disk = match Disk::open(dir, &KeyStore::new(&c.folder_key, c.keys_in_file)?) {
+    let disk = match Disk::open(dir, &key_store(c)?) {
         Ok(disk) => disk,
         // The key store does not answer now, as before the first unlock: the
         // app opens the engine again once it does.
         Err(e) if e.code == "records/key" && c.folder_key.is_empty() => return Err(e),
         Err(e) => return Ok(Some(Err(e))),
     };
-    let clock = Arc::new(|| u64::try_from(cbb_member::uptime::now().as_millis()).unwrap_or(u64::MAX));
-    let gate = OwnNetworks { own: own.clone(), anywhere: c.no_mdns };
-    Ok(disk.map(|d| Start::of(d, Box::new(gate), clock, log.clone())))
+    Ok(disk.map(|d| start_of(d, c, own, log)))
 }
 
 /// The phone on the network of the group `start` begins with.
@@ -121,7 +137,7 @@ pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error>
     let own = Own::default();
     let start = saved_group(&dir, c, &own, &log)?;
     let near = match &start {
-        Some(Ok(s)) => near(s, c, own, &log)?,
+        Some(Ok(s)) => near(s, c, own.clone(), &log)?,
         _ => None,
     };
     let app = App {
@@ -134,7 +150,9 @@ pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error>
         version: c.version.clone(),
         group_key: Mutex::new(group_key(c.group_key.clone())?),
         provides: c.host.clone(),
-        near,
+        config: c.clone(),
+        own,
+        near: Mutex::new(near),
     };
     // A report the person allowed always goes now, one the core would not
     // make again stops waiting.
@@ -191,23 +209,23 @@ impl Place for App {
     }
 
     fn capabilities(&self) -> Vec<String> {
-        let key = !self.group_key.lock().unwrap_or_else(PoisonError::into_inner).is_empty();
+        let creates = self.host.owner.is_some() && !self.config.keys_in_file;
         let own = [capability::RECOVERY_CARD, capability::PRESENCE];
         let own = own.into_iter().filter(|o| self.provides.iter().any(|p| p == o));
         [capability::QR_READ]
             .into_iter()
-            .chain(key.then_some(capability::GROUP_CREATE))
+            .chain(creates.then_some(capability::GROUP_CREATE))
             .chain(own)
             .map(str::to_owned)
             .collect()
     }
 
     fn on_screen(&self, on: bool) -> bool {
-        self.near.as_ref().map_or(on, |n| n.on_screen(on))
+        self.near().as_ref().map_or(on, |n| n.on_screen(on))
     }
 
     fn exchanges(&self, on: bool) -> Option<bool> {
-        self.near.as_ref().map(|n| n.exchanges(on))
+        self.near().as_ref().map(|n| n.exchanges(on))
     }
 
     fn bug_waits(&self) -> bool {
@@ -224,8 +242,42 @@ impl Place for App {
         })
     }
 
+    fn qr_rows(&self, text: &str) -> Vec<String> {
+        crate::answer::modules(text).unwrap_or_else(|e| {
+            (self.log)(&cbb_core::said!("engine: the QR code of a recovery key: {}", e));
+            Vec::new()
+        })
+    }
+
     fn home(&self) -> Result<Home, api::Error> {
-        Err(error::not_written("a new group on a phone"))
+        if self.config.keys_in_file {
+            let m = "This device keeps its keys in a file, so it can be in a group and cannot make one.";
+            return Err(error::refused("group/keys", m));
+        }
+        Ok(Home {
+            dir: self.dir.clone(),
+            vault: Box::new(key_store(&self.config)?),
+            owner: Box::new(Person(self.host)),
+        })
+    }
+
+    fn start(&self, disk: Disk) -> Result<Start, api::Error> {
+        let start = start_of(disk, &self.config, &self.own, &self.log)?;
+        let near = near(&start, &self.config, self.own.clone(), &self.log)?;
+        // The person who made the group is looking at it.
+        if let Some(n) = &near {
+            n.on_screen(true);
+        }
+        *self.near() = near;
+        Ok(start)
+    }
+
+    fn seal(&self, card: &process_answer::Card, recovery: &Recovery) -> Result<(), api::Error> {
+        let mut req = json!({
+            "op": "seal", "pin": card.pin, "recovery": { "secret": b64::encode(&*recovery.seed) },
+            "management": (!card.management.is_empty()).then(|| b64::encode(&card.management)),
+        });
+        self.on_card(&mut req, &cbb_core::bytes::hex(&recovery.mark[..8]), &card.transport).map(drop)
     }
 
     fn over(&self) -> Option<Over> {
@@ -233,6 +285,7 @@ impl Place for App {
     }
 
     fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
+        *self.near() = None;
         Disk::erase(&self.dir, over)?;
         let tiles = self.dir.join(ARRANGEMENT);
         if let Err(e) = std::fs::remove_file(&tiles)
@@ -261,6 +314,20 @@ impl App {
         }
     }
 
+    fn near(&self) -> MutexGuard<'_, Option<Near>> {
+        self.near.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// One step on the YubiKey at the phone, for the group with this tag.
+    fn on_card(&self, req: &mut Value, group: &str, transport: &str) -> Result<Value, api::Error> {
+        put(req, "group", json!(group));
+        put(req, "transport", json!(if transport.is_empty() { "apdu" } else { transport }));
+        let transmit =
+            self.host.transmit.ok_or_else(|| error::unavailable("recovery.card: the app has no card callback"))?;
+        let asked = Zeroizing::new(req.to_string());
+        json_answer(&crate::piv::run(asked.as_bytes(), transmit, self.host.ctx as usize), Kind::Failed)
+    }
+
     /// host.card: seals or opens the recovery secret on a YubiKey.
     fn card(&self, c: api::HostCard) -> Result<api::HostCardResult, api::Error> {
         use api::host_card::Op;
@@ -274,12 +341,7 @@ impl App {
             }
             Op::Open(o) => json!({ "op": "open", "pin": o.pin }),
         };
-        put(&mut req, "group", json!(c.group));
-        put(&mut req, "transport", json!(if c.transport.is_empty() { "apdu" } else { &c.transport }));
-        let transmit =
-            self.host.transmit.ok_or_else(|| error::unavailable("recovery.card: the app has no card callback"))?;
-        let r: Value =
-            json_answer(&crate::piv::run(req.to_string().as_bytes(), transmit, self.host.ctx as usize), Kind::Failed)?;
+        let r = self.on_card(&mut req, &c.group, &c.transport)?;
         Ok(api::HostCardResult {
             slot: r.at("slot").as_u64().unwrap_or_default() as u32,
             default_key: r.at("default_key").as_bool().unwrap_or(false),

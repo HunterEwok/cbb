@@ -59,7 +59,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 
 | Capability | Android | iPhone | Aurora OS | HarmonyOS | Notes |
 |---|---|---|---|---|---|
-| Create group with hardware-backed root key | yes (StrongBox or TEE behind biometrics/lock) | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5, D-94; file key on Aurora 4 / Sailfish OS) | yes (HUKS behind User Authentication Kit) | Not built yet ([On the bus](bus.md), "Not built"); Aurora 5.1.5 exposes no OS biometric API to regular apps |
+| Create a group, its keys behind the hardware | yes (StrongBox or TEE behind biometrics/lock) | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5, D-94); no on Aurora 4 / Sailfish OS, whose keys are in a file | yes (HUKS behind User Authentication Kit) | Not tried on real phones yet ([On a phone](bus-owner.md#on-a-phone)); Aurora 5.1.5 exposes no OS biometric API to regular apps |
 | Add a computer or small device by QR code | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); core QR reader used on Aurora OS |
 | Join another group as a member | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); every phone joins as a member; main device promotes admins afterward (D-95) |
 | Manage devices (make admin, remove, freeze/unfreeze, make hub) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |

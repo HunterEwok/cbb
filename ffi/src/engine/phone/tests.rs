@@ -8,6 +8,7 @@
 
 use std::path::Path;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicI32, AtomicUsize, Ordering};
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
 use cbb_engine::cpb::disk::{Disk, KeyStore};
@@ -16,7 +17,7 @@ use prost::Message;
 use crate::engine::{Engine, Host};
 
 fn host() -> Host {
-    Host { ctx: core::ptr::null_mut(), sign: None, event: None, log: None, transmit: None }
+    Host { ctx: core::ptr::null_mut(), sign: None, event: None, log: None, transmit: None, owner: None }
 }
 
 fn response(b: &[u8]) -> R {
@@ -106,11 +107,11 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     assert_eq!(h.capabilities, ["qr.read", "recovery.card", "presence"]);
     assert_eq!(c.code(Op::ClipSend(api::ClipSend { text: "x".into(), secret: false })), "group/none");
     assert_eq!(c.code(Op::HostPushFace(Default::default())), "group/none");
-    for (kind, code) in [
-        (K::CreateGroup(Default::default()), "engine/not_written"),
-        (K::Join(Default::default()), "bus/not_built"),
-        (K::ChangeRoot(Default::default()), "bus/not_built"),
-    ] {
+    // This app keeps no key of a group owner.
+    assert_eq!(c.code(process(K::CreateGroup(Default::default()))), "records/key");
+    for (kind, code) in
+        [(K::Join(Default::default()), "bus/not_built"), (K::ChangeRoot(Default::default()), "bus/not_built")]
+    {
         let e = c.call(process(kind)).unwrap_err();
         assert_eq!((e.code.as_str(), e.message.as_str()), (code, "CBB cannot do this yet."));
     }
@@ -121,18 +122,187 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// The app's part of the keys of a group owner: it turns the bytes round
+/// under its key. What it answers instead, how often it opened, and the last
+/// key it got.
+#[derive(Default)]
+struct Phone {
+    says: AtomicI32,
+    opened: AtomicUsize,
+    key: Mutex<Vec<u8>>,
+}
+
+/// The app opens other bytes than it sealed.
+const WRONG: i32 = 100;
+
+impl Phone {
+    fn host(&'static self) -> Host {
+        Host { ctx: core::ptr::from_ref(self).cast_mut().cast(), owner: Some(owner), ..host() }
+    }
+
+    fn open(&'static self, cfg: &api::EngineConfig) -> Calls {
+        let (e, a) = Engine::open(&cfg.encode_to_vec(), self.host());
+        assert!(matches!(response(&a), R::Done(_)));
+        Calls { e: e.unwrap(), id: 0 }
+    }
+}
+
+unsafe extern "C" fn owner(
+    ctx: *mut core::ffi::c_void,
+    open: i32,
+    bytes: *const u8,
+    len: usize,
+    out: *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    // SAFETY: ctx is the Phone of the test, which lives for the process.
+    let phone = unsafe { &*ctx.cast::<Phone>() };
+    // SAFETY: the engine gives len readable bytes, and room for 512.
+    let (bytes, out) = unsafe { (core::slice::from_raw_parts(bytes, len), core::slice::from_raw_parts_mut(out, 512)) };
+    let says = phone.says.load(Ordering::Relaxed);
+    if says != 0 && says != WRONG {
+        return says;
+    }
+    if open == 1 {
+        phone.opened.fetch_add(1, Ordering::Relaxed);
+    } else {
+        *phone.key.lock().unwrap() = bytes.to_vec();
+    }
+    for (o, b) in out.iter_mut().zip(bytes) {
+        *o = b ^ 0x55;
+    }
+    if says == WRONG && open == 1 {
+        out[0] ^= 1;
+    }
+    // SAFETY: out_len is the engine's.
+    unsafe { *out_len = len };
+    0
+}
+
+fn create(c: &mut Calls) -> Result<(String, api::process_state::ShowRecovery), api::Error> {
+    let R::ProcessOpen(p) = c.call(process(api::process_open::Kind::CreateGroup(Default::default())))? else {
+        panic!()
+    };
+    match p.state.unwrap().state.unwrap() {
+        api::process_state::State::ShowRecovery(r) => Ok((p.process, r)),
+        s => panic!("{s:?}"),
+    }
+}
+
+fn answer(process: &str, answer: api::process_answer::Answer) -> Op {
+    Op::ProcessAnswer(api::ProcessAnswer { process: process.into(), answer: Some(answer), ..Default::default() })
+}
+
+#[test]
+fn an_app_makes_a_group_that_stays_once_its_key_is_kept() {
+    use api::process_answer::Answer as A;
+    let d = dir("create");
+    let phone: &Phone = Box::leak(Box::default());
+    // It opens no port on the machine of the test.
+    let cfg = api::EngineConfig { no_mdns: true, ..config(&d) };
+    let mut c = phone.open(&cfg);
+    assert!(c.hello().capabilities.iter().any(|c| c == "group.create"));
+    // The person says no, the key is gone, the app fails, or what it sealed
+    // does not open as it was.
+    for (says, code) in [(1, "owner/declined"), (2, "records/key_lost"), (3, "records/key"), (WRONG, "records/key")] {
+        phone.says.store(says, Ordering::Relaxed);
+        assert_eq!(create(&mut c).unwrap_err().code, code);
+        assert!(!c.hello().in_group);
+    }
+    phone.says.store(0, Ordering::Relaxed);
+
+    // The app goes away while the key shows: there is no group.
+    create(&mut c).unwrap();
+    assert!(!c.hello().in_group);
+    c.done();
+    let mut c = phone.open(&cfg);
+    assert!(!c.hello().in_group);
+
+    let (process, sheet) = create(&mut c).unwrap();
+    assert_eq!((sheet.text.len(), sheet.qr.starts_with("CBBR")), (4, true), "{sheet:?}");
+    // The QR code's rows, for an app that draws none itself: a square.
+    let rows = &sheet.modules;
+    assert!(rows.len() > 20 && rows.iter().all(|r| r.len() == rows.len()), "{rows:?}");
+    c.ok(answer(&process, A::Saved(true)));
+    // The answer given twice: the making is over.
+    assert_eq!(c.call(answer(&process, A::Saved(true))).unwrap_err().code, "process/unknown");
+    c.ok(Op::ProcessClose(api::ProcessClose { process }));
+    let hello = c.hello();
+    assert!(hello.in_group);
+    let R::DevicesList(l) = c.ok(Op::DevicesList(Default::default())) else { panic!() };
+    assert_eq!(l.devices.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), ["iPhone"]);
+    c.done();
+    let opened = phone.opened.load(Ordering::Relaxed);
+    let mut c = phone.open(&cfg);
+    assert!(c.hello().in_group);
+    assert_eq!(phone.opened.load(Ordering::Relaxed), opened, "nobody is asked at a start");
+    // The key that the app sealed lies nowhere.
+    let key = phone.key.lock().unwrap().clone();
+    assert_eq!(key.len(), 32);
+    for f in std::fs::read_dir(Path::new(&d).join("bus")).unwrap() {
+        let bytes = std::fs::read(f.unwrap().path()).unwrap();
+        assert!(!bytes.windows(32).any(|w| w == key.as_slice()));
+    }
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn a_yubikey_that_left_leaves_the_recovery_key_on_the_screen() {
+    use api::process_answer::{Answer as A, Card};
+    let d = dir("sealed");
+    let phone: &Phone = Box::leak(Box::default());
+    let cfg = api::EngineConfig { no_mdns: true, ..config(&d) };
+    let (e, _) = Engine::open(&cfg.encode_to_vec(), Host { transmit: Some(gone), ..phone.host() });
+    let mut c = Calls { e: e.unwrap(), id: 0 };
+    let (process, shown) = create(&mut c).unwrap();
+    let e = c.call(answer(&process, A::Card(Card { pin: "123456".into(), ..Default::default() }))).unwrap_err();
+    assert!(format!("{e:?}").contains("left the phone"), "{e:?}");
+    assert!(!c.hello().in_group);
+    let R::ProcessState(s) = c.ok(Op::ProcessNext(api::ProcessNext { process: process.clone(), ..Default::default() }))
+    else {
+        panic!()
+    };
+    assert_eq!(s.state, Some(api::process_state::State::ShowRecovery(shown)));
+    c.ok(answer(&process, A::Saved(true)));
+    assert!(c.hello().in_group);
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// Aurora OS on a device without a key store: the app keeps its keys in files.
+#[test]
+fn an_app_that_keeps_its_keys_in_files_makes_no_group() {
+    let d = dir("files");
+    let phone: &Phone = Box::leak(Box::default());
+    let cfg = api::EngineConfig { keys_in_file: true, folder_key: Vec::new(), ..config(&d) };
+    let mut c = phone.open(&cfg);
+    assert!(!c.hello().capabilities.iter().any(|c| c == "group.create"));
+    assert_eq!(create(&mut c).unwrap_err().code, "group/keys");
+    c.done();
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn an_app_with_a_key_for_a_group_may_make_one() {
+    let d = dir("may");
+    let creates = |mut c: Calls| {
+        let may = c.hello().capabilities.iter().any(|c| c == "group.create");
+        c.done();
+        may
+    };
+    assert!(!creates(Calls::open(config(&d))));
+    let phone: &Phone = Box::leak(Box::default());
+    assert!(creates(phone.open(&config(&d))));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn the_key_for_a_group_is_a_point() {
     let d = dir("key");
     let mut c = Calls::open(config(&d));
-    let creates = |c: &mut Calls| c.hello().capabilities.iter().any(|c| c == "group.create");
-    assert!(!creates(&mut c));
     assert_eq!(c.code(Op::HostGroupKey(api::HostGroupKey { key: vec![4; 3], offer: false })), "api/args");
     c.ok(Op::HostGroupKey(api::HostGroupKey { key: public_key(), offer: false }));
-    assert!(creates(&mut c));
-    c.done();
-    let mut c = Calls::open(api::EngineConfig { group_key: public_key(), ..config(&d) });
-    assert!(creates(&mut c));
     c.done();
     let _ = std::fs::remove_dir_all(&d);
 }

@@ -82,16 +82,26 @@ uint8_t *cbb_qr_make(const uint8_t *text, size_t len, size_t *answer_len);
  * the person first when the key needs it. event gets each encoded Event,
  * log each UTF-8 log line, transmit carries APDUs to a YubiKey as
  * cbb_transmit_fn does.
+ * owner seals (open 0) and opens (open 1) the len bytes at bytes, the keys
+ * of the group owner, with a key of the system's hardware that serves only
+ * after the person confirms: it writes to out (512 bytes of room) and the
+ * length to out_len. It returns 0 when it did, 1 when the person declined,
+ * 2 when the hardware has no such key any more, another number for a
+ * failure of the moment. A device without such hardware leaves owner NULL
+ * and makes no group.
  */
 typedef int32_t (*cbb_key_sign_fn)(void *ctx, const uint8_t *key, size_t key_len, const uint8_t *digest, uint8_t *sig,
                                    size_t *sig_len);
 typedef void (*cbb_bytes_fn)(void *ctx, const uint8_t *bytes, size_t len);
+typedef int32_t (*cbb_owner_key_fn)(void *ctx, int32_t open, const uint8_t *bytes, size_t len, uint8_t *out,
+                                    size_t *out_len);
 typedef struct cbb_host {
     void *ctx;
     cbb_key_sign_fn sign;
     cbb_bytes_fn event;
     cbb_bytes_fn log;
     cbb_transmit_fn transmit;
+    cbb_owner_key_fn owner;
 } cbb_host;
 
 /*

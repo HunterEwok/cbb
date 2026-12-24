@@ -26,14 +26,17 @@ use cbb_engine::{Answer, Engine, Log, error};
 use zeroize::Zeroizing;
 
 /// Keeps each key as it is, and counts how often one is asked back. It may be
-/// off.
+/// off, or have a person who says no.
 #[derive(Clone, Default)]
-struct Chip(Arc<AtomicUsize>, Arc<AtomicBool>);
+struct Chip(Arc<AtomicUsize>, Arc<AtomicBool>, Arc<AtomicBool>);
 
 impl Vault for Chip {
-    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, String> {
+    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
         if self.1.load(Ordering::Relaxed) {
             return Err("the chip is off".into());
+        }
+        if self.2.load(Ordering::Relaxed) {
+            return Err(Unopened::Declined);
         }
         Ok(Some(Wrapped { by: "chip".into(), key: key.to_vec() }))
     }
@@ -51,6 +54,8 @@ type Seals = Box<dyn FnMut(&Card, &Recovery) -> Result<(), api::Error> + Send>;
 struct Around {
     dir: PathBuf,
     chip: Chip,
+    /// What keeps the keys of the group owner.
+    owner: Chip,
     log: Log,
     card: Arc<Mutex<Option<Seals>>>,
     /// How often a group came to run.
@@ -91,7 +96,7 @@ impl Place for Around {
     }
 
     fn home(&self) -> Result<Home, api::Error> {
-        Ok(Home { dir: self.dir.clone(), vault: Box::new(self.chip.clone()) })
+        Ok(Home { dir: self.dir.clone(), vault: Box::new(self.chip.clone()), owner: Box::new(self.owner.clone()) })
     }
 
     fn start(&self, disk: Disk) -> Result<Start, api::Error> {
@@ -112,6 +117,7 @@ struct Device {
     engine: Arc<Cpb>,
     dir: PathBuf,
     chip: Chip,
+    owner: Chip,
     events: Arc<Mutex<Vec<E>>>,
     lines: Arc<Mutex<Vec<String>>>,
     card: Arc<Mutex<Option<Seals>>>,
@@ -132,14 +138,14 @@ impl Device {
         let dir = std::env::temp_dir().join(format!("cbb-engine-create-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let (chip, events, lines, card, runs) = Default::default();
-        let engine = Device::open(&dir, &chip, &events, &lines, &card, &runs);
-        Device { engine, dir, chip, events, lines, card, runs }
+        let (chip, owner, events, lines, card, runs) = Default::default();
+        let engine = Device::open(&dir, (&chip, &owner), &events, &lines, &card, &runs);
+        Device { engine, dir, chip, owner, events, lines, card, runs }
     }
 
     fn open(
         dir: &Path,
-        chip: &Chip,
+        (chip, owner): (&Chip, &Chip),
         events: &Arc<Mutex<Vec<E>>>,
         lines: &Arc<Mutex<Vec<String>>>,
         card: &Arc<Mutex<Option<Seals>>>,
@@ -151,6 +157,7 @@ impl Device {
         let around = Around {
             dir: dir.to_owned(),
             chip: chip.clone(),
+            owner: owner.clone(),
             log: log.clone(),
             card: card.clone(),
             runs: runs.clone(),
@@ -169,7 +176,8 @@ impl Device {
     fn restart(&mut self) {
         self.engine.close();
         faults::off();
-        self.engine = Device::open(&self.dir, &self.chip, &self.events, &self.lines, &self.card, &self.runs);
+        self.engine =
+            Device::open(&self.dir, (&self.chip, &self.owner), &self.events, &self.lines, &self.card, &self.runs);
     }
 
     fn create(&self) -> Result<(String, ShowRecovery), api::Error> {
@@ -246,7 +254,7 @@ fn a_group_stays_once_its_recovery_key_is_kept() {
     assert_eq!((version, end.device.unwrap().name), (2, "Mac".into()));
     assert!(!end.group.is_empty());
     assert_eq!(d.runs.load(Ordering::Relaxed), 1);
-    assert_eq!(d.answer(&process, A::Saved(true)).unwrap_err().code, "process/answer");
+    assert_eq!(d.answer(&process, A::Saved(true)).unwrap_err().code, "process/unknown");
     d.close(&process).unwrap();
     assert_eq!(d.close(&process).unwrap_err().code, "process/unknown");
     assert_eq!(d.create().unwrap_err().code, "group/already");
@@ -255,7 +263,8 @@ fn a_group_stays_once_its_recovery_key_is_kept() {
     let asked = d.chip.0.load(Ordering::Relaxed);
     d.restart();
     d.hosts();
-    assert_eq!(d.chip.0.load(Ordering::Relaxed), asked + 1, "the keys of the owner stay closed");
+    assert_eq!(d.chip.0.load(Ordering::Relaxed), asked + 1);
+    assert_eq!(d.owner.0.load(Ordering::Relaxed), 0, "the keys of the owner stay closed");
     assert_eq!(d.notices(), Vec::<String>::new());
 
     for file in d.files() {
@@ -422,10 +431,16 @@ fn an_answer_the_disk_refused_may_come_again() {
 #[test]
 fn a_group_whose_keys_nothing_keeps_is_not_made() {
     let d = Device::new("broken");
-    d.chip.1.store(true, Ordering::Relaxed);
-    let e = d.create().unwrap_err();
-    assert_eq!((e.code.as_str(), e.details.as_str()), ("records/key", "the chip is off"));
+    for chip in [&d.chip, &d.owner] {
+        chip.1.store(true, Ordering::Relaxed);
+        let e = d.create().unwrap_err();
+        assert_eq!((e.code.as_str(), e.details.as_str()), ("records/key", "the chip is off"));
+        assert_eq!(d.files(), ["lock"]);
+        chip.1.store(false, Ordering::Relaxed);
+    }
+    d.owner.2.store(true, Ordering::Relaxed);
+    assert_eq!(d.create().unwrap_err().code, "owner/declined");
     assert_eq!(d.files(), ["lock"]);
-    d.chip.1.store(false, Ordering::Relaxed);
+    d.owner.2.store(false, Ordering::Relaxed);
     d.create().unwrap();
 }
