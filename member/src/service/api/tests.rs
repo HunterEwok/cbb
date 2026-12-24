@@ -156,6 +156,32 @@ fn an_app_runs_on_the_service_socket() {
     assert!(matches!(r.result, Some(R::Error(e)) if e.code == "api/decode"));
 }
 
+/// On the control socket a process begins only once the person confirmed it,
+/// and an ID that no process has opens none. The admin socket needs nobody.
+#[test]
+fn a_process_begins_past_the_gate() {
+    use api::process_open::{AddDevice, CreateGroup, Join, Kind, join};
+    let (host, alone) = (World::with("api-open", HOST, &[ONE]), World::alone("api-open-alone"));
+    let add = AddDevice { digits: "55667788".into(), ..Default::default() };
+    let own = Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() };
+    let kinds =
+        [(&host, Kind::AddDevice(add)), (&alone, Kind::Join(own)), (&alone, Kind::CreateGroup(CreateGroup::default()))];
+    for (w, kind) in kinds {
+        let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
+        let open =
+            |replaces: &str| Op::ProcessOpen(api::ProcessOpen { kind: Some(kind.clone()), replaces: replaces.into() });
+        let e = app.error(open(""));
+        assert_eq!(e.code, "core/refused", "{kind:?}: {e:?}");
+        assert_eq!(app.error(open("another")).code, "process/unknown", "{kind:?}");
+        // A computer with no network joins nothing, which the engine says.
+        match admin.send(open("")).result.unwrap() {
+            R::ProcessOpen(p) => drop(admin.ok(Op::ProcessClose(api::ProcessClose { process: p.process }))),
+            R::Error(e) if matches!(kind, Kind::Join(_)) => assert_eq!(e.code, "join/no_network"),
+            r => panic!("{r:?}"),
+        }
+    }
+}
+
 /// On the control socket only who began a process goes on with it, and nobody
 /// once it ended.
 #[test]
@@ -168,9 +194,6 @@ fn another_process_takes_the_place_of_one_that_goes_on() {
         Op::ProcessOpen(api::ProcessOpen { kind, replaces: replaces.into() })
     };
     let next = |id: &str| Op::ProcessNext(api::ProcessNext { process: id.into(), ..Default::default() });
-    assert_eq!(app.error(open("")).kind, api::error::Kind::Refused as i32);
-    assert_eq!(app.error(open("another")).code, "process/unknown");
-
     let R::ProcessOpen(p) = admin.ok(open("")) else { panic!() };
     assert_eq!(app.error(open("another")).code, "process/unknown");
     let R::ProcessOpen(q) = app.ok(open(&p.process)) else { panic!() };

@@ -465,19 +465,22 @@ fn a_person_types_beside_the_code() {
     let (host, new) = (Device::host("beside"), Device::new("beside", "Pixel"));
     let (joins, code) = new.shows();
     let (adds, _) = host.open_process(Kind::AddDevice(AddDevice::default())).unwrap();
-    let unknown = |d: &Device, id: &str, kind| d.goes_on(id, kind).unwrap_err().code;
-    assert_eq!(unknown(&host, "another", typed(&code.digits)), "process/unknown");
-    assert_eq!(unknown(&host, &adds, Kind::Invite(Default::default())), "process/unknown");
+    let refused = |d: &Device, id: &str, kind| d.goes_on(id, kind).unwrap_err().code;
+    assert_eq!(refused(&host, "another", typed(&code.digits)), "process/unknown");
+    assert_eq!(refused(&host, &adds, Kind::Invite(Default::default())), "process/unknown");
 
     let (wrong, State::Failed(f)) = host.goes_on(&adds, typed("12345678")).unwrap() else { panic!() };
     assert!(f.retry && f.error.unwrap().code == "join/digits" && wrong != adds);
-    assert_eq!(unknown(&host, &adds, typed(&code.digits)), "process/unknown");
+    assert_eq!(refused(&host, &adds, typed(&code.digits)), "process/unknown");
+    // What the person cannot put right with another code is an error of the call.
+    let unnamed = Kind::Join(Join { name: "\n".into(), ..Default::default() });
+    assert_eq!(refused(&new, &joins, unnamed), "devices/name");
     let (adds, _) = host.goes_on(&wrong, typed(&code.digits)).unwrap();
     host.hears_of(&new);
     let_in((&host, &adds), (&new, &joins));
 
     // One that ended keeps no place.
-    assert_eq!(unknown(&host, &adds, Kind::AddDevice(AddDevice::default())), "process/unknown");
+    assert_eq!(refused(&host, &adds, Kind::AddDevice(AddDevice::default())), "process/unknown");
     let other = Device::new("beside", "Tablet");
     let (joins, own) = other.shows();
     let (joins, State::Failed(f)) = other.goes_on(&joins, by(&own.qr)).unwrap() else { panic!() };
