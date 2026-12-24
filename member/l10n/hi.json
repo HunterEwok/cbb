@@ -107,7 +107,7 @@
  "cannot find this user's settings folder, so the session would not press Enter or skip the lock check": "इस उपयोगकर्ता का सेटिंग फ़ोल्डर नहीं मिला, इसलिए सत्र Enter नहीं दबाएगा और लॉक जाँच नहीं छोड़ेगा",
  "cannot find this user's settings folder": "इस उपयोगकर्ता का सेटिंग फ़ोल्डर नहीं मिला",
  "CBB: make a new group on this computer.": "CBB: इस कंप्यूटर पर नया समूह बनाएँ।",
- "CBB: leave the group. It cannot be undone.": "CBB: समूह छोड़ें। इसे पलटा नहीं जा सकता।",
+ "CBB: leave the group or close it. It cannot be undone.": "CBB: समूह छोड़ें या बंद करें। इसे पलटा नहीं जा सकता।",
  "CBB: recover the group with its recovery key. It cannot be undone.": "CBB: रिकवरी कुंजी से समूह को पुनर्प्राप्त करें। इसे पलटा नहीं जा सकता।",
  "CBB: change where the group's devices must keep their keys.": "CBB: बदलें कि समूह के डिवाइस अपनी कुंजियाँ कहाँ रखें।",
  "CBB: make a device an admin of the group.": "CBB: किसी डिवाइस को समूह का एडमिन बनाएँ।",
@@ -983,5 +983,11 @@
  "no such answer about a recovery key: {}": "रिकवरी कुंजी के बारे में ऐसा कोई उत्तर नहीं है: {}",
  "the group is made already, and its recovery key shows no more": "समूह पहले ही बन चुका है, और उसकी रिकवरी कुंजी अब नहीं दिखाई जाती",
  "the recovery key does not encode": "रिकवरी कुंजी को एन्कोड नहीं किया जा सका",
- "the service gave no recovery key": "सेवा ने कोई रिकवरी कुंजी नहीं दी"
+ "the service gave no recovery key": "सेवा ने कोई रिकवरी कुंजी नहीं दी",
+ "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close": "यह समूह का मुख्य डिवाइस है: इसके छोड़ने पर समूह सभी डिवाइसों के लिए खत्म हो जाता है; समूह को cbb leave -close से बंद करें",
+ "the group is closed": "समूह बंद है",
+ "Devices that were off learn it from this device. When they have all been on, leave the group here.": "जो डिवाइस बंद थे, उन्हें यह इसी डिवाइस से पता चलता है। जब वे सभी एक बार चालू हो जाएँ, तो यहाँ समूह छोड़ें।",
+ "The group is closed. Devices that were off learn it only from this device: once it leaves, they\ndo not. Its keys and the group's files here are deleted, remote paste and the quick actions are\nturned off, and the rest of the settings stay.\nLeave the group? [y/N] ": "समूह बंद है। जो डिवाइस बंद थे, उन्हें यह केवल इसी डिवाइस से पता चलता है: इसके छोड़ने के बाद उन्हें पता\nनहीं चलेगा। यहाँ इसकी कुंजियाँ और समूह की फ़ाइलें मिटा दी जाती हैं, रिमोट पेस्ट और त्वरित क्रियाएँ\nबंद हो जाती हैं, और बाकी सेटिंग्स बनी रहती हैं।\nसमूह छोड़ें? [y/N] ",
+ "This is the group's main device, so the group ends for every device: {}.\nDevices that are on erase it now, those that are off when they next reach this device. This\ncannot be undone. This device stays in the closed group until you leave it.\nClose the group? [y/N] ": "यह समूह का मुख्य डिवाइस है, इसलिए समूह सभी डिवाइसों के लिए खत्म हो जाता है: {}।\nचालू डिवाइस इसे अभी मिटाते हैं, बंद डिवाइस तब, जब वे फिर इस डिवाइस से जुड़ेंगे। इसे पलटा नहीं जा सकता।\nजब तक आप समूह नहीं छोड़ते, यह डिवाइस बंद समूह में रहता है।\nसमूह बंद करें? [y/N] ",
+ "The group is closed. Keep this device on until the others have all been on, then leave (cbb leave).": "समूह बंद है। इस डिवाइस को तब तक चालू रखें जब तक बाकी सभी एक बार चालू न हो जाएँ, फिर समूह छोड़ें (cbb leave)।"
 }

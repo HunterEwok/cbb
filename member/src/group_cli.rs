@@ -110,27 +110,56 @@ pub(crate) fn invite(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// cbb leave: this device leaves its group; with -force the group's root
-/// removes every other device first.
+/// cbb leave: this device leaves its group; with -close the main device
+/// closes the group for every device and stays in it, so that those that
+/// were off learn it.
 pub(crate) fn leave(g: &Global, args: &[String]) -> Result<()> {
-    let (mut yes, mut force) = (false, false);
+    let (mut yes, mut close) = (false, false);
     for a in args {
         match flag(a) {
             Some("yes") => yes = true,
-            Some("force") => force = true,
-            _ => return Err(usage("cbb leave [-force] [-yes]")),
+            Some("close") => close = true,
+            _ => return Err(usage("cbb leave [-close] [-yes]")),
         }
     }
-    if status(g)?.group.is_empty() {
+    let st = status(g)?;
+    if st.group.is_empty() {
         return Err(Error::msg(tr!("this device is in no group, so there is nothing to leave; cbb pair joins one")));
     }
-    if !yes {
-        confirm(tr!("This device leaves its group: its keys and the group's files here are deleted, remote paste
+    let closed = st.why.first().is_some_and(|r| r.code == "group_closed");
+    if !yes && closed {
+        confirm(tr!("The group is closed. Devices that were off learn it only from this device: once it leaves, they
+do not. Its keys and the group's files here are deleted, remote paste and the quick actions are
+turned off, and the rest of the settings stay.
+Leave the group? [y/N] "))?;
+    } else if !yes {
+        let (me, others): (Vec<_>, Vec<_>) =
+            ask(g, header("devices"))?.header.devices.into_iter().partition(|d| d.this);
+        let main = me.iter().any(|d| d.root);
+        if main && !others.is_empty() {
+            let names: Vec<_> = others.into_iter().map(|d| d.name).collect();
+            confirm(&tr!(
+                "This is the group's main device, so the group ends for every device: {}.
+Devices that are on erase it now, those that are off when they next reach this device. This
+cannot be undone. This device stays in the closed group until you leave it.
+Close the group? [y/N] ",
+                names.join(", ")
+            ))?;
+            close = true;
+        } else if main || !close {
+            confirm(tr!("This device leaves its group: its keys and the group's files here are deleted, remote paste
 and the quick actions are turned off, and the rest of the settings stay. It can then join this
 group again or another one (cbb pair).
 Leave the group? [y/N] "))?;
+        }
     }
-    ask(g, Header { force, ..header("leave") })?;
+    if ask(g, Header { close: close && !closed, ..header("leave") })?.header.close {
+        println!(
+            "{}",
+            tr!("The group is closed. Keep this device on until the others have all been on, then leave (cbb leave).")
+        );
+        return Ok(());
+    }
     println!("{}", tr!("Left the group: cbb pair joins one."));
     crate::global_cli::follow(g, &crate::awaynet::Net::system(), None, Mode::No)
 }
@@ -210,14 +239,14 @@ pub(crate) mod tests {
         std::fs::remove_dir_all(&g.state).unwrap();
     }
 
-    /// cbb leave asks the service to leave, with -force for the group's
-    /// root; in no group there is nothing to leave.
+    /// cbb leave asks the service to leave, with -close for the main
+    /// device; in no group there is nothing to leave.
     #[test]
     fn leave_goes_through_the_service() {
         let (g, asked) = service("group-cli-leave", "home");
         leave(&g, &args(&["-yes"])).unwrap();
-        leave(&g, &args(&["-force", "-yes"])).unwrap();
-        let sent: Vec<_> = take(&asked).into_iter().map(|h| (h.op, h.force)).collect();
+        leave(&g, &args(&["-close", "-yes"])).unwrap();
+        let sent: Vec<_> = take(&asked).into_iter().map(|h| (h.op, h.close)).collect();
         assert_eq!(sent, [("leave".to_string(), false), ("leave".into(), true)]);
         assert!(leave(&g, &args(&["-no"])).is_err_and(|e| is_usage(&e)));
         std::fs::remove_dir_all(&g.state).unwrap();

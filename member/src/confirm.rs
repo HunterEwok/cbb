@@ -295,7 +295,7 @@ fn _catalog_marks() -> [&'static str; 17] {
         tr!("Confirm a change to your CBB group."),
         tr!("Confirm an important change to your CBB group: it cannot be undone."),
         tr!("CBB: make a new group on this computer."),
-        tr!("CBB: leave the group. It cannot be undone."),
+        tr!("CBB: leave the group or close it. It cannot be undone."),
         tr!("CBB: recover the group with its recovery key. It cannot be undone."),
         tr!("CBB: change where the group's devices must keep their keys."),
         tr!("CBB: make a device an admin of the group."),
@@ -331,7 +331,7 @@ pub fn system_right(op: &str) -> String {
 pub fn op_prompt(op: &str) -> Option<&'static str> {
     Some(match op {
         op::NEW => "CBB: make a new group on this computer.",
-        op::LEAVE => "CBB: leave the group. It cannot be undone.",
+        op::LEAVE => "CBB: leave the group or close it. It cannot be undone.",
         op::RECOVER => "CBB: recover the group with its recovery key. It cannot be undone.",
         op::KEY_LEVEL => "CBB: change where the group's devices must keep their keys.",
         op::MAKE_ADMIN => "CBB: make a device an admin of the group.",

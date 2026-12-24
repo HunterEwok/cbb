@@ -635,15 +635,10 @@ impl<'m> World<'m> {
         Ok(done)
     }
 
-    /// The host gets the closure of the group, if it is on.
+    /// The owner closes the group on the host, if it is on.
     fn close(&mut self) -> Result<(), String> {
-        if let (Some(closure), true) = (&self.closure, self.on(HOST)) {
-            let m = Flying { from: self.g.ids[ONE], to: self.g.ids[HOST], bytes: closure.clone() };
-            self.g.net.part(m.from, m.to, false);
-            self.g.net.deliver(&m);
-            self.drive(HOST)?;
-        }
-        Ok(())
+        let Some(closure) = self.closure.clone() else { return Ok(()) };
+        self.act(HOST, |m, now| m.close(now, &closure))
     }
 
     /// Lets a device do what is due, and takes what it sends.

@@ -33,6 +33,11 @@ pub(super) fn error(e: api::Error) -> Error {
         )
         .into(),
         "group/already" => cbb_core::en!("this device is in a group already: leave it first (cbb leave)").into(),
+        "group/root_leaves" => cbb_core::en!(
+            "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close"
+        )
+        .into(),
+        "group/closed" => cbb_core::en!("the group is closed").into(),
         "group/unfinished" => cbb_core::en!("the change is not saved yet; cbb will finish it by itself").into(),
         _ => e.message.clone(),
     };
@@ -636,11 +641,14 @@ impl Service {
             }
             op::MAKE_ADMIN => Op::AdminsMake(api::AdminsMake { device: device()? }),
             op::TAKE_ADMIN => Op::AdminsTake(api::AdminsTake { device: device()? }),
-            op::LEAVE => Op::GroupLeave(api::GroupLeave { remove_all: h.force, ..Default::default() }),
+            op::LEAVE => Op::GroupLeave(api::GroupLeave { close: h.close }),
             n => return Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", n)))),
         })?;
         let name = |d: Option<api::DeviceRef>| d.map(|d| d.name).unwrap_or_default();
         named(match answer {
+            R::GroupLeave(r) => {
+                return Ok(control::reply(Header { close: r.closed, ..Default::default() }, Vec::new()));
+            }
             R::MembersRemove(r) => name(r.device),
             R::AdminsMake(r) => name(r.device),
             R::AdminsTake(r) => name(r.device),

@@ -745,8 +745,8 @@ sync over the internet, the admins, and remote paste.
   belongs to the group, so that it can join one again ([Leaving](bus-group.md#leaving)). On a
   computer remote paste and the quick actions turn off; sync on or off, the limits, the TVs and the
   update settings stay. A group that does not open, for example with a damaged file, is left the same
-  way. The main device does not leave: it closes the group, which CBB cannot do yet
-  ([Not built](bus.md#not-built)).
+  way. The main device of a group with other devices does not leave it: it closes the group for all of
+  them, and leaves later ([Closing the group](bus-group.md#closing-the-group)).
 
 ### Discovery
 

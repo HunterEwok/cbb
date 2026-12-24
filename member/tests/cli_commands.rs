@@ -2681,8 +2681,8 @@ fn update_from_a_mirror_that_does_not_answer() {
 }
 
 /// cbb leave asks first and says what it deletes; a no, or no answer,
-/// changes nothing, and -force asks the service to remove the group's other
-/// devices as well.
+/// changes nothing. On the main device it asks whether to close the group for
+/// the others, and then the group is closed and the device still in it.
 #[test]
 fn leave() {
     let dir = tempdir("leave");
@@ -2690,7 +2690,7 @@ fn leave() {
     want("in no group", &r, 1, "", "this device is in no group");
     assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
     let r = run_in(&dir, &["leave", "-now"], "", json!({}), b"");
-    want("usage", &r, 2, "", "usage: cbb leave [-force] [-yes]");
+    want("usage", &r, 2, "", "usage: cbb leave [-close] [-yes]");
     let member = || in_group(json!({}));
     let r = run_in(&dir, &["leave"], "n\n", member(), b"");
     want("no", &r, 1, "Leave the group? [y/N] Nothing changed.", "");
@@ -2700,10 +2700,36 @@ fn leave() {
     assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
     let r = run_in(&dir, &["leave"], "y\n", member(), b"");
     want("yes", &r, 0, "Left the group: cbb pair joins one.", "");
-    assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("force")));
-    let r = run_in(&dir, &["leave", "-force", "-yes"], "", member(), b"");
-    want("with the other devices", &r, 0, "Left the group: cbb pair joins one.", "");
-    assert!(r.sent.iter().any(|s| s.op() == "leave" && s.b("force")));
+    assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("close")));
+
+    // The main device: the devices it names, and the answer that the group
+    // is closed. One flag closes it without the question.
+    let main = |closed: bool| {
+        let mut h = in_group(json!({}));
+        h["devices"] = json!([{"id": "a", "name": "desk", "self": true, "root": true}, {"id": "b", "name": "nas"}]);
+        if closed {
+            h["close"] = json!(true);
+        }
+        h
+    };
+    let r = run_in(&dir, &["leave"], "n\n", main(false), b"");
+    want("the main device, no", &r, 1, "ends for every device: nas.", "");
+    want("the main device, no", &r, 1, "Close the group? [y/N] Nothing changed.", "");
+    assert!(!ops(&r).contains(&"leave"), "{:?}", ops(&r));
+    for (args, input) in [(&["leave"][..], "y\n"), (&["leave", "-close"], "y\n"), (&["leave", "-close", "-yes"], "")] {
+        let r = run_in(&dir, args, input, main(true), b"");
+        want("closed", &r, 0, "The group is closed. Keep this device on", "");
+        assert!(r.sent.iter().any(|s| s.op() == "leave" && s.b("close")), "{args:?}");
+    }
+    let r = run_in(&dir, &["leave", "-yes"], "", main(false), b"");
+    assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("close")), "-yes alone never closes the group");
+
+    // In the closed group: who learns nothing more once it leaves.
+    let over = in_group(json!({"why": [{"code": "group_closed", "level": "stop"}]}));
+    let r = run_in(&dir, &["leave"], "y\n", over, b"");
+    want("a closed group", &r, 0, "learn it only from this device", "");
+    want("a closed group", &r, 0, "Left the group: cbb pair joins one.", "");
+    assert!(r.sent.iter().any(|s| s.op() == "leave" && !s.b("close")));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2930,7 +2956,7 @@ fn usage_and_refusals() {
                 name: "leave, an unknown flag",
                 args: &["leave", "-now"],
                 code: 2,
-                stderr: "cbb leave [-force] [-yes]",
+                stderr: "cbb leave [-close] [-yes]",
                 ..Case::default()
             },
             Case {

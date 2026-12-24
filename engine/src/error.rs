@@ -96,10 +96,15 @@ pub fn command_refused(word: &str, reason: &str) -> api::Error {
     }
 }
 
-/// The main device's leave without remove_all while the group has other
+/// The main device's leave without `close` while the group has other
 /// devices, which the details name, one per line (docs/api.md,
 /// "group.leave").
 pub fn root_leaves(others: &[String]) -> api::Error {
     refused("group/root_leaves", "The main device cannot leave while other devices are in the group.")
         .details(others.join("\n"))
+}
+
+/// A change of a group that is closed.
+pub fn group_closed() -> api::Error {
+    refused("group/closed", "The group is closed.")
 }

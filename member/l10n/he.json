@@ -107,7 +107,7 @@
  "cannot find this user's settings folder, so the session would not press Enter or skip the lock check": "תיקיית ההגדרות של משתמש זה לא נמצאה, ולכן ההפעלה לא תלחץ Enter ולא תדלג על בדיקת הנעילה",
  "cannot find this user's settings folder": "תיקיית ההגדרות של משתמש זה לא נמצאה",
  "CBB: make a new group on this computer.": "CBB: יצירת קבוצה חדשה במחשב הזה.",
- "CBB: leave the group. It cannot be undone.": "CBB: יציאה מהקבוצה. לא ניתן לבטל זאת.",
+ "CBB: leave the group or close it. It cannot be undone.": "CBB: יציאה מהקבוצה או סגירתה. לא ניתן לבטל זאת.",
  "CBB: recover the group with its recovery key. It cannot be undone.": "CBB: שחזור הקבוצה במפתח השחזור שלה. לא ניתן לבטל זאת.",
  "CBB: change where the group's devices must keep their keys.": "CBB: שינוי המקום שבו מכשירי הקבוצה חייבים לשמור את המפתחות שלהם.",
  "CBB: make a device an admin of the group.": "CBB: הפיכת מכשיר למנהל של הקבוצה.",
@@ -983,5 +983,11 @@
  "no such answer about a recovery key: {}": "אין תשובה כזו לגבי מפתח שחזור: {}",
  "the group is made already, and its recovery key shows no more": "הקבוצה כבר נוצרה, ומפתח השחזור שלה לא יוצג עוד",
  "the recovery key does not encode": "לא ניתן לקודד את מפתח השחזור",
- "the service gave no recovery key": "השירות לא נתן מפתח שחזור"
+ "the service gave no recovery key": "השירות לא נתן מפתח שחזור",
+ "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close": "זה המכשיר הראשי של הקבוצה: כשהוא עוזב, הקבוצה מסתיימת לכל המכשירים; סגרו את הקבוצה עם cbb leave -close",
+ "the group is closed": "הקבוצה סגורה",
+ "Devices that were off learn it from this device. When they have all been on, leave the group here.": "מכשירים שהיו כבויים ילמדו על כך מהמכשיר הזה. אחרי שכולם היו דלוקים, עזבו את הקבוצה כאן.",
+ "The group is closed. Devices that were off learn it only from this device: once it leaves, they\ndo not. Its keys and the group's files here are deleted, remote paste and the quick actions are\nturned off, and the rest of the settings stay.\nLeave the group? [y/N] ": "הקבוצה סגורה. מכשירים שהיו כבויים לומדים על כך רק מהמכשיר הזה: אחרי שהוא יעזוב הם לא ילמדו.\nהמפתחות שלו וקובצי הקבוצה כאן נמחקים, ההדבקה מרחוק והפעולות המהירות נכבות, ושאר ההגדרות נשארות.\nלעזוב את הקבוצה? [y/N] ",
+ "This is the group's main device, so the group ends for every device: {}.\nDevices that are on erase it now, those that are off when they next reach this device. This\ncannot be undone. This device stays in the closed group until you leave it.\nClose the group? [y/N] ": "זה המכשיר הראשי של הקבוצה, ולכן הקבוצה מסתיימת לכל המכשירים: {}.\nמכשירים דלוקים מוחקים אותה עכשיו, וכבויים כשיתחברו שוב למכשיר הזה. לא ניתן לבטל זאת.\nהמכשיר הזה נשאר בקבוצה הסגורה עד שתעזבו אותה.\nלסגור את הקבוצה? [y/N] ",
+ "The group is closed. Keep this device on until the others have all been on, then leave (cbb leave).": "הקבוצה סגורה. השאירו את המכשיר הזה דלוק עד שכל האחרים היו דלוקים, ואז עזבו (cbb leave)."
 }

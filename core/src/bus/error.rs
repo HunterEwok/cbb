@@ -191,7 +191,7 @@ impl Error {
             Error::Keep(e) => format!("the content: {e}"),
             Error::Unsaved => "the list breaks the rules of a manifest (docs/bus.md, \"Images and files\")".into(),
             Error::Unsigned => "the owner key gave no signature that holds".into(),
-            Error::Unfinished(e) => format!("the change is signed; {}: {}", e.code(), e.details()),
+            Error::Unfinished(e) => format!("the change waits for its record; {}: {}", e.code(), e.details()),
             Error::Rule { .. } => "a rule of the group's settings (docs/bus-group.md)".into(),
         }
     }
@@ -273,7 +273,7 @@ mod tests {
                 Error::Unfinished(Box::new(Error::Away)),
                 "group/unfinished",
                 Some(Kind::Failed),
-                "the change is signed; clip/away: ",
+                "the change waits for its record; clip/away: ",
             ),
             (Error::Rule { code: "a/b", message: "No." }, "a/b", Some(Kind::Refused), "a rule"),
         ];

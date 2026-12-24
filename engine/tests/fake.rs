@@ -299,10 +299,16 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert_eq!(*changes.last().unwrap(), 600_000);
 
     let others: Vec<String> = app.devices().iter().filter(|d| !d.self_).map(|d| d.name.clone()).collect();
-    let R::GroupLeave(left) = app.ok(Op::GroupLeave(api::GroupLeave { remove_all: true, ..Default::default() })) else {
-        panic!()
-    };
-    assert_eq!(left.removed, others, "every other device goes");
+    let refused = app.call(Op::GroupLeave(Default::default())).unwrap_err();
+    assert_eq!(refused.details.lines().collect::<Vec<_>>(), others);
+    let close = Op::GroupLeave(api::GroupLeave { close: true });
+    let R::GroupLeave(left) = app.ok(close) else { panic!() };
+    assert!(left.closed, "it stays in the closed group");
+    let R::EngineStatus(s) = app.ok(Op::EngineStatus(Default::default())) else { panic!() };
+    assert_eq!((s.why.len(), s.why[0].code.as_str()), (1, "group_closed"));
+    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: mac.id.clone() })), "group/closed");
+    let R::GroupLeave(left) = app.ok(Op::GroupLeave(Default::default())) else { panic!() };
+    assert!(!left.closed);
     assert_eq!(app.code(Op::GroupLeave(Default::default())), "group/none");
 }
 

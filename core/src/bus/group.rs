@@ -41,16 +41,13 @@ pub enum Missing {
     Change,
     /// The group owner cannot give a device another name.
     Rename,
-    /// The group cannot be closed for everybody.
-    Close,
     /// The group cannot go to another host with the recovery key.
     Move,
 }
 
 impl Missing {
     /// All of them.
-    pub const ALL: [Missing; 6] =
-        [Missing::Join, Missing::Code, Missing::Change, Missing::Rename, Missing::Close, Missing::Move];
+    pub const ALL: [Missing; 5] = [Missing::Join, Missing::Code, Missing::Change, Missing::Rename, Missing::Move];
 
     /// What was asked for, and the function of the bus it will call; None
     /// where the bus has none.
@@ -60,7 +57,6 @@ impl Missing {
             Missing::Code => ("add a device", Some("cpb_core_issue_bootstrapping_code")),
             Missing::Change => ("admit a device", Some("cpb_core_approve_draft")),
             Missing::Rename => ("rename a device", None),
-            Missing::Close => ("close the group", Some("cpb_core_sign_group_closure")),
             Missing::Move => ("move the group to this device", Some("cpb_core_take_group_copy")),
         }
     }
@@ -216,6 +212,9 @@ pub fn move_here(
     Err(Missing::Move.error())
 }
 
+const NOT_ROOT: Error = Error::Rule { code: "rights/not_root", message: "Only the main device can do this." };
+const CLOSED: Error = Error::Rule { code: "group/closed", message: "The group is closed." };
+
 /// What the group owner does on the host.
 impl Member<'_> {
     /// Makes a code for one new device, good for `seconds`.
@@ -243,8 +242,10 @@ impl Member<'_> {
     /// Any other error leaves the group as it was.
     pub fn remove(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId) -> Result<(), Error> {
         let standing = self.node.standing();
-        if standing.role != Role::Host {
-            return Err(Error::Rule { code: "rights/not_root", message: "Only the main device can do this." });
+        match standing.role {
+            Role::Host => {}
+            Role::HostAfterClosure => return Err(CLOSED),
+            _ => return Err(NOT_ROOT),
         }
         if !self.node.has(device) || standing.me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
@@ -278,10 +279,24 @@ impl Member<'_> {
         Err(Missing::Rename.error())
     }
 
-    /// Ends the group for every device, with the closure signed when it was
-    /// made.
-    pub fn close(&mut self, _now: u64) -> Result<(), Error> {
-        Err(Missing::Close.error())
+    /// Ends the group for every device, with the `closure` signed when it was
+    /// made ([`Made::closure`]). The devices that hear the host erase the
+    /// group. The host stays in it, also after a restart, and tells each
+    /// other one that comes; the bus does not say which ones know.
+    ///
+    /// After [`Error::Unfinished`] the closure waits for its record: this
+    /// device takes it again by itself until it is there. A restart before
+    /// that leaves the group as it was, and so does any other error.
+    pub fn close(&mut self, now: u64, closure: &[u8]) -> Result<(), Error> {
+        match self.node.standing().role {
+            Role::HostAfterClosure => return Ok(()),
+            Role::Host => {}
+            _ => return Err(NOT_ROOT),
+        }
+        match self.node.take(now, "close the group", closure) {
+            Err(e @ Error::Record { .. }) => Err(Error::Unfinished(Box::new(e))),
+            done => done,
+        }
     }
 }
 

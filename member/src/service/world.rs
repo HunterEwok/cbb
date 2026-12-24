@@ -46,15 +46,15 @@ fn start(group: &Group, me: usize, content: PathBuf) -> Start {
         door,
         lan: None,
         content,
-        owner: (me == HOST).then(keys),
+        owner: (me == HOST).then(|| keys(group)),
     }
 }
 
 /// The keys of the group owner in the epoch of [`World::with`] on the host.
-fn keys() -> Safe {
+fn keys(group: &Group) -> Safe {
     let key = Owner::of(EPOCH + 1).signer();
     let vault = KeyStore::new(&[], true).unwrap();
-    Safe::new(&vault, key.private(), key.public_key(), b"the closure").unwrap()
+    Safe::new(&vault, key.private(), key.public_key(), &group.closure_in(EPOCH + 1)).unwrap()
 }
 
 impl World {

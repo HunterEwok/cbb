@@ -647,7 +647,7 @@ fn an_app_goes_on_in_the_group_its_folder_keeps() {
     };
     std::fs::write(Path::new(&d).join("arrangement.json"), "{}").unwrap();
     let mut c = Calls::open(config(&d));
-    assert!(matches!(c.ok(Op::GroupLeave(Default::default())), R::GroupLeave(l) if l.removed.is_empty()));
+    assert!(matches!(c.ok(Op::GroupLeave(Default::default())), R::GroupLeave(l) if !l.closed));
     assert!(!c.hello().in_group);
     assert_eq!((files("bus"), files("").contains(&"arrangement.json".into())), (vec!["lock".to_owned()], false));
     c.done();

@@ -123,14 +123,16 @@ pub fn group(m: &Member<'_>, names: &Names) -> String {
 }
 
 pub fn snapshot(m: &Member<'_>, names: &Names) -> api::GroupSnapshotResult {
-    let stopped = matches!(m.waiting(), Some(Waiting::Stopped(_)));
+    let halted = matches!(m.waiting(), Some(Waiting::Stopped(_)));
+    // In a closed group no main device decides any more.
+    let decides = halted && m.waiting() != Some(Waiting::Stopped(StopReason::GroupClosed));
     api::GroupSnapshotResult {
         group: group(m, names),
         root: host(m, names),
         role: role(m) as i32,
         frozen: m.waiting() == Some(Waiting::Suspended),
-        stop: if stopped { Stop::Full } else { Stop::None } as i32,
-        halted: stopped,
+        stop: if decides { Stop::Full } else { Stop::None } as i32,
+        halted,
         copy_ttl_ms: m.settings().copy_ms,
         secret_ttl_ms: m.settings().secret_ms,
         ..Default::default()
@@ -175,7 +177,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     };
     // The bus has the person's changes of the group on its host alone, and
     // no name of its own beside the group owner's.
-    let host = me.root;
+    let host = m.standing().role == BusRole::Host;
     let actions = |admin: bool, near: bool, muted: bool, hub: Option<&str>, carries: Carries| -> Vec<String> {
         let mark = if admin { "take_admin" } else { "make_admin" };
         let owner = ["rename", "remove", mark].into_iter().filter(|_| host);

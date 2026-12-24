@@ -13,7 +13,7 @@ use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::Flying;
 use cpb::codec::MessageKind;
-use cpb::device::names::{RecordKind, StopReason};
+use cpb::device::names::{RecordKind, Role, StopReason};
 use group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO};
 
 const MINUTE: u64 = 60_000;
@@ -533,7 +533,8 @@ fn a_device_learns_that_the_group_is_over_when_the_record_of_it_fails_once() {
         } else {
             let closure = g.closure();
             g.records[device].slip(0, 5);
-            g.give(HOST, &closure);
+            let e = g.close(&closure).unwrap_err();
+            assert!(matches!(&e, Error::Unfinished(e) if matches!(**e, Error::Record { .. })), "{e:?}");
         }
         g.pass(10_000);
         assert!(!g.records[device].slips(), "{over:?}: a record failed");
@@ -595,6 +596,57 @@ fn nothing_is_given_to_a_removed_device_that_does_not_know() {
     assert_ne!(g.shown(ONE).as_deref(), Some("text 39"));
     assert_eq!(g.shown(TWO).as_deref(), Some("text 39"));
     assert!(!g.log(HOST).contains("NO_PEER_SESSION"), "{}", g.log(HOST));
+}
+
+/// The host closes the group with the closure that was signed before: those
+/// that hear it are out of the group, one that was off when it is on again,
+/// and the host stays to tell it, also after a restart.
+#[test]
+fn the_host_closes_the_group() {
+    let closed = Some(Waiting::Stopped(StopReason::GroupClosed));
+    let mut g = managed(&[ONE]);
+    let (older, closure) = (g.closure(), g.closure_in(EPOCH + 1));
+    let now = g.now;
+    assert_eq!(g.member(ONE).close(now, &closure).unwrap_err().code(), "rights/not_root");
+    let kept = g.records[HOST].load().unwrap();
+    for wrong in [&older[..], &closure[..closure.len() - 1], &[]] {
+        assert_eq!(g.close(wrong).unwrap_err().code(), "bus/discarded");
+    }
+    assert_eq!(g.records[HOST].load().unwrap(), kept);
+    reaches(&mut g, HOST, ONE);
+
+    g.close(&closure).unwrap();
+    g.pass(1_000);
+    assert_eq!((g.member(HOST).waiting(), g.member(ONE).waiting()), (closed, closed));
+    assert_eq!(g.member(HOST).standing().role, Role::HostAfterClosure);
+    g.close(&closure).unwrap();
+    assert_eq!(g.remove(ONE).unwrap_err().code(), "group/closed");
+    g.start(HOST).unwrap();
+    g.start(TWO).unwrap();
+    g.pass(MINUTE);
+    assert_eq!((g.member(HOST).waiting(), g.member(TWO).waiting()), (closed, closed), "{}", g.log(TWO));
+}
+
+/// The power goes at the record of the closure: the group is closed or as it
+/// was, and the person closes it again.
+#[test]
+fn a_closure_cut_short_is_made_again() {
+    for kept in [false, true] {
+        let mut g = managed(&[ONE]);
+        let closure = g.closure_in(EPOCH + 1);
+        g.records[HOST].cut(0, kept, || {});
+        assert_eq!(g.close(&closure).unwrap_err().code(), "group/unfinished");
+        assert!(g.records[HOST].dark());
+        g.stop(HOST);
+        g.records[HOST].light();
+        g.start(HOST).unwrap();
+        g.pass(1_000);
+        let role = g.member(HOST).standing().role;
+        assert_eq!(role, if kept { Role::HostAfterClosure } else { Role::Host });
+        g.close(&closure).unwrap();
+        g.pass(MINUTE);
+        assert_eq!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)), "{}", g.log(ONE));
+    }
 }
 
 /// Any one record that is not written while the group changes leaves a

@@ -247,12 +247,15 @@ impl App {
         App::of(Group::new(), me, others, None, through)
     }
 
-    /// The host with the keys of the group owner, which `chip` keeps.
+    /// The host with the keys of the group owner, which `chip` keeps. The
+    /// person kept no recovery key.
     fn hosts(others: &[usize], chip: Chip) -> App {
         let mut group = Group::new();
         group.owner(Change::Keys(EPOCH + 1)).unwrap();
         let key = Owner::of(EPOCH + 1).signer();
-        let safe = Safe::new(&chip, key.private(), key.public_key(), b"the closure").unwrap();
+        let closure = group.closure_in(EPOCH + 1);
+        let mut safe = Safe::new(&chip, key.private(), key.public_key(), &closure).unwrap();
+        safe.set_unkept(true);
         let app = App::of(group, HOST, others, Some(safe), |t| t);
         *app.around.5.lock().unwrap() = Some(chip);
         app
@@ -805,7 +808,6 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         assert!(e.details.contains(cause), "{e:?}");
         assert_eq!(member.code(op), "rights/not_root");
     }
-    assert_eq!(host.code(Op::GroupLeave(api::GroupLeave::default())), "bus/not_built", "the host closes the group");
     for a in [&host, &member] {
         for op in unwritten() {
             let e = a.call(op.clone()).unwrap_err();
@@ -894,32 +896,110 @@ fn a_main_device_whose_owner_keys_do_not_open_removes_nobody() {
 
 /// While the person is asked to confirm, the app shows the group as before.
 #[test]
-fn the_app_goes_on_while_the_person_confirms_a_removal() {
-    let chip = Chip::default();
-    let (opened, asks) = (chip.0.clone(), chip.2.clone());
-    let a = App::hosts(&[], chip);
-    let before = opened.load(Ordering::Relaxed);
-    let ask = |op| {
-        let (d, (said, hears)) = (a.d.clone(), std::sync::mpsc::channel());
-        std::thread::spawn(move || drop(said.send(call(&d, op))));
-        hears
-    };
-    let asked = asks.lock().unwrap();
-    let removed = ask(remove(a.id(ONE)));
-    let end = Instant::now() + PATIENCE;
-    while opened.load(Ordering::Relaxed) == before {
-        assert!(Instant::now() < end, "nobody asked for the key");
-        std::thread::yield_now();
+fn the_app_goes_on_while_the_person_confirms() {
+    // The host of a closed group knows only the devices it met, here none.
+    for (closes, left) in [(false, 3), (true, 1)] {
+        let chip = Chip::default();
+        let (opened, asks) = (chip.0.clone(), chip.2.clone());
+        let a = App::hosts(&[], chip);
+        let before = opened.load(Ordering::Relaxed);
+        let ask = |op| {
+            let (d, (said, hears)) = (a.d.clone(), std::sync::mpsc::channel());
+            std::thread::spawn(move || drop(said.send(call(&d, op))));
+            hears
+        };
+        let asked = asks.lock().unwrap();
+        let done = ask(if closes { CLOSE } else { remove(a.id(ONE)) });
+        let end = Instant::now() + PATIENCE;
+        while opened.load(Ordering::Relaxed) == before {
+            assert!(Instant::now() < end, "nobody asked for the key");
+            std::thread::yield_now();
+        }
+        let shown = ask(Op::GroupNotices(api::GroupNotices {})).recv_timeout(PATIENCE);
+        let R::GroupNotices(_) = shown.expect("the notices wait for the person").unwrap() else { panic!() };
+        assert_eq!((a.devices().len(), a.snapshot().halted), (4, false));
+        drop(asked);
+        assert!(done.recv_timeout(PATIENCE).unwrap().is_ok());
+        assert_eq!((a.devices().len(), a.snapshot().halted), (left, closes));
     }
-    let shown = ask(Op::GroupNotices(api::GroupNotices {})).recv_timeout(PATIENCE);
-    let R::GroupNotices(_) = shown.expect("the notices wait for the person").unwrap() else { panic!() };
-    assert_eq!(a.devices().len(), 4);
-    drop(asked);
-    assert!(removed.recv_timeout(PATIENCE).unwrap().is_ok());
-    assert_eq!(a.devices().len(), 3);
 }
 
-const LEAVE: Op = Op::GroupLeave(api::GroupLeave { wait_ms: 0, remove_all: false });
+const LEAVE: Op = Op::GroupLeave(api::GroupLeave { close: false });
+const CLOSE: Op = Op::GroupLeave(api::GroupLeave { close: true });
+/// The main device is still in the group that is closed.
+const STAYS: R = R::GroupLeave(api::GroupLeaveResult { closed: true });
+
+/// The person closes the group on its main device, which names the others
+/// before that. Those that hear it erase the group; the main device stays,
+/// tells one that comes later, and leaves when the person says so.
+#[test]
+fn the_main_device_closes_its_group() {
+    let closed = Some(Waiting::Stopped(StopReason::GroupClosed));
+    let mut a = App::hosts(&[ONE], Chip::default());
+    a.meet(1);
+    let me = a.id(HOST);
+    let mut others: Vec<String> = a.devices().into_iter().filter(|d| d.id != me).map(|d| d.name).collect();
+    let refused = a.call(LEAVE).unwrap_err();
+    let mut named: Vec<&str> = refused.details.lines().collect();
+    others.sort();
+    named.sort_unstable();
+    assert_eq!((refused.code.as_str(), named.len()), ("group/root_leaves", 3));
+    assert_eq!(named, others);
+
+    let chip = a.around.5.lock().unwrap().clone().unwrap().0;
+    let opened = chip.load(Ordering::Relaxed);
+    let unsaved = |a: &App| {
+        let R::GroupNotices(n) = a.call(Op::GroupNotices(api::GroupNotices {})).unwrap() else { panic!() };
+        n.notices.iter().any(|n| n.kind == "recovery_not_saved")
+    };
+    assert!(unsaved(&a));
+    a.events.lock().unwrap().clear();
+    assert_eq!(a.call(CLOSE), Ok(STAYS));
+    assert!(!unsaved(&a), "a closed group needs no recovery key");
+    a.until("the other one knows", |a| (a.group.member(ONE).waiting() == closed).then_some(()));
+    a.until("the app hears it", |a| {
+        let events = a.events.lock().unwrap();
+        events.iter().any(|e| matches!(e, E::GroupChanged(g) if g.halted)).then_some(())
+    });
+    assert!(a.hello().in_group);
+    let shown = a.snapshot();
+    assert_eq!(
+        (shown.halted, shown.stop),
+        (true, api::group_snapshot_result::Stop::None as i32),
+        "nobody decides in a closed group"
+    );
+    assert_eq!(a.why().iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["group_closed"]);
+    assert!(a.devices().iter().filter(|d| d.id != me).all(|d| !d.actions.iter().any(|a| a == "remove")));
+    assert_eq!(a.code(remove(a.id(ONE))), "group/closed");
+    assert_eq!(a.call(CLOSE), Ok(STAYS), "once more changes nothing");
+    assert_eq!(chip.load(Ordering::Relaxed), opened + 1, "the closure opens once");
+
+    a.group.start(TWO).unwrap();
+    a.until("one that comes later knows", |a| (a.group.member(TWO).waiting() == closed).then_some(()));
+    assert_eq!(a.call(LEAVE), Ok(R::GroupLeave(api::GroupLeaveResult { closed: false })));
+    assert!(!a.hello().in_group);
+    assert_eq!(a.status().why, [], "it left by itself");
+}
+
+/// Nobody but the main device closes the group, and it not without the
+/// person's keys. Alone in the group it has nobody to tell.
+#[test]
+fn a_group_is_closed_by_its_main_device_for_the_others() {
+    let mut a = App::start(ONE, &[HOST]);
+    a.meet(1);
+    assert_eq!(a.code(CLOSE), "rights/not_root");
+    for (why, code) in [(Unopened::Now("busy".into()), "records/key"), (Unopened::Declined, "owner/declined")] {
+        let a = App::hosts(&[], Chip(Arc::default(), Some(why), Arc::default()));
+        assert_eq!(a.code(CLOSE), code);
+        assert!(!a.snapshot().halted, "the group goes on");
+    }
+    let a = App::hosts(&[], Chip::default());
+    for d in [ONE, TWO, OUTSIDE] {
+        a.call(remove(a.id(d))).unwrap();
+    }
+    assert_eq!(a.call(CLOSE), Ok(R::GroupLeave(api::GroupLeaveResult { closed: false })));
+    assert!(!a.hello().in_group);
+}
 
 /// What could not be erased is a group still, which says why, and the person
 /// may leave once more.
@@ -937,6 +1017,8 @@ fn leaving_that_fails_may_be_tried_again() {
     assert!(a.hello().in_group);
     assert!(a.why().iter().any(|w| w.code == "broken" && w.detail.contains("ENOSPC")), "{:?}", a.why());
     assert_eq!(a.code(send("x")), "records/unsaved");
+    assert_eq!(a.code(CLOSE), "records/unsaved", "the others would not hear it");
+    assert!(a.hello().in_group);
     let done = api::GroupLeaveResult::default();
     assert_eq!(a.call(LEAVE), Ok(R::GroupLeave(done)));
     assert!(!a.hello().in_group);

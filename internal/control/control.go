@@ -188,7 +188,7 @@ type Header struct {
 	NewName string   `json:"new_name,omitempty"` // remote add: the TV's name
 	Device  string   `json:"device,omitempty"`   // remove, rename, freeze, thaw, make_admin, sync: the device, by name or ID; sync without it is this device's; away move: the new hub
 	Consent bool     `json:"consent,omitempty"`  // away on, admin of a device with file keys: the user agreed to what the warning says; answer: yes
-	Force   bool     `json:"force,omitempty"`    // leave on the group's root: remove every other device first; away hub-off: go on although it is the last hub
+	Force   bool     `json:"force,omitempty"`    // away hub-off: go on although it is the last hub
 	Status  *Status  `json:"status,omitempty"`
 	Devices []Device `json:"devices,omitempty"`
 	// View is the answer to view and arrange: the tiles to draw, as the

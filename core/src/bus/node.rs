@@ -745,9 +745,7 @@ impl<'m> Node<'m> {
         while self.happened.is_empty()
             && let Some((from, message)) = self.next_message(now)
         {
-            self.unwritten = false;
-            let length = u64::try_from(message.len()).unwrap_or(u64::MAX);
-            match self.core.receive(now, &from, length, 0, &message) {
+            match self.receive(now, &from, &message) {
                 // A message the bus discards is normal on a network anybody
                 // may write to; the log says why.
                 Ok(()) => self.say_whose(now, &from, message.get(2).copied()),
@@ -758,12 +756,7 @@ impl<'m> Node<'m> {
                     return Err(e);
                 }
             }
-            self.pump(now)?;
-            if self.unwritten
-                && let Some(kind) = self.again.keep(now.saturating_add(BEGIN_AGAIN_MS), from, message)
-            {
-                self.say(&format!("a message of the kind {kind} is given up: too many wait for their records"));
-            }
+            self.receive_again(now, from, message)?;
         }
         if self.core.poll_deadline().ok().flatten().is_some_and(|d| d <= now) {
             let r = self.core.handle_timeout(now);
@@ -782,6 +775,33 @@ impl<'m> Node<'m> {
         let again = self.again.0.front().map(|(at, ..)| *at);
         let due = bus.into_iter().chain(stalled).chain(self.begin_again).chain(answer);
         Ok(due.chain(again).chain(self.finish).min())
+    }
+
+    fn receive(&mut self, now: u64, from: &Address, message: &[u8]) -> Result<(), Status> {
+        self.unwritten = false;
+        let length = u64::try_from(message.len()).unwrap_or(u64::MAX);
+        self.core.receive(now, from, length, 0, message)
+    }
+
+    /// Does what follows from a message, and keeps it when its record could
+    /// not be written.
+    fn receive_again(&mut self, now: u64, from: Address, message: Vec<u8>) -> Result<(), Error> {
+        self.pump(now)?;
+        if self.unwritten
+            && let Some(kind) = self.again.keep(now.saturating_add(BEGIN_AGAIN_MS), from, message)
+        {
+            self.say(&format!("a message of the kind {kind} is given up: too many wait for their records"));
+        }
+        Ok(())
+    }
+
+    /// Takes a message that a person gives, and not the network. When its
+    /// record could not be written, the error says so, and it is taken again.
+    pub(crate) fn take(&mut self, now: u64, doing: &'static str, message: &[u8]) -> Result<(), Error> {
+        let taken = self.receive(now, &Address::EMPTY, message);
+        self.check(doing, taken)?;
+        self.receive_again(now, Address::EMPTY, message.to_vec())?;
+        self.record_error.take().map_or(Ok(()), Err)
     }
 
     /// Has the bus write again what failed, and make the certificate of the

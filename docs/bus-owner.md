@@ -126,7 +126,6 @@ CBB does nothing in its place. Once a call has its body, its line leaves this ta
 | `make_code`, `take_code`: the host's side of the same | `cpb_core_issue_bootstrapping_code` |
 | `admit`: a change that the group owner signs | `cpb_core_approve_draft` |
 | `rename`: another name for a device | none: the bus lets the group owner name a device only when it is admitted |
-| `close`: the group ends for everybody | `cpb_core_sign_group_closure` |
 | `move_here`: another host, with the recovery key and the copy of the group | `cpb_core_take_group_copy` |
 
 ## Not kept elsewhere yet

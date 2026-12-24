@@ -137,10 +137,13 @@ pub struct Header {
     /// In away relay: the relays' addresses; none for no relay.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub relays: Vec<String>,
-    /// In leave, on the group's root: remove every other device first
-    /// (D-83); in away hub-off: go on although it is the last hub.
+    /// In away hub-off: go on although it is the last hub.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub force: bool,
+    /// In leave, on the main device: close the group for every device. Its
+    /// answer has it when the group is closed and this device still in it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub close: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub forward_only: bool,
     /// In hubs: the table of main hubs, names or device IDs in order.
@@ -212,6 +215,7 @@ impl core::fmt::Debug for Header {
             .field("expires", &self.expires)
             .field("address", &self.address)
             .field("force", &self.force)
+            .field("close", &self.close)
             .field("forward_only", &self.forward_only)
             .field("hubs", &self.hubs)
             .field("keys", &self.keys)

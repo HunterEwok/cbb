@@ -107,7 +107,7 @@
  "cannot find this user's settings folder, so the session would not press Enter or skip the lock check": "找不到此用户的设置文件夹，因此会话不会按 Enter，也不会跳过锁定检查",
  "cannot find this user's settings folder": "找不到此用户的设置文件夹",
  "CBB: make a new group on this computer.": "CBB：在这台电脑上创建新群组。",
- "CBB: leave the group. It cannot be undone.": "CBB：退出群组。此操作无法撤销。",
+ "CBB: leave the group or close it. It cannot be undone.": "CBB：退出或关闭群组。此操作无法撤销。",
  "CBB: recover the group with its recovery key. It cannot be undone.": "CBB：用恢复密钥恢复群组。此操作无法撤销。",
  "CBB: change where the group's devices must keep their keys.": "CBB：更改群组设备必须保存密钥的位置。",
  "CBB: make a device an admin of the group.": "CBB：将设备设为群组管理员。",
@@ -983,5 +983,11 @@
  "no such answer about a recovery key: {}": "没有这种关于恢复密钥的回答：{}",
  "the group is made already, and its recovery key shows no more": "群组已创建，其恢复密钥不再显示",
  "the recovery key does not encode": "恢复密钥无法编码",
- "the service gave no recovery key": "服务没有给出恢复密钥"
+ "the service gave no recovery key": "服务没有给出恢复密钥",
+ "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close": "本设备是群组的主设备：它退出时，群组对所有设备都会结束；请用 cbb leave -close 关闭群组",
+ "the group is closed": "群组已关闭",
+ "Devices that were off learn it from this device. When they have all been on, leave the group here.": "当时关机的设备会从本设备得知此事。等它们都开过机后，请在此退出群组。",
+ "The group is closed. Devices that were off learn it only from this device: once it leaves, they\ndo not. Its keys and the group's files here are deleted, remote paste and the quick actions are\nturned off, and the rest of the settings stay.\nLeave the group? [y/N] ": "群组已关闭。当时关机的设备只能从本设备得知此事：本设备退出后，它们就无法得知了。\n这里的密钥和群组文件会被删除，远程粘贴和快捷操作会被关闭，其余设置保留。\n退出群组？[y/N] ",
+ "This is the group's main device, so the group ends for every device: {}.\nDevices that are on erase it now, those that are off when they next reach this device. This\ncannot be undone. This device stays in the closed group until you leave it.\nClose the group? [y/N] ": "这是群组的主设备，因此群组对所有设备都会结束：{}。\n开机的设备现在就会删除群组，关机的设备下次连接到本设备时删除。此操作无法撤销。\n在你退出之前，本设备会留在已关闭的群组中。\n关闭群组？[y/N] ",
+ "The group is closed. Keep this device on until the others have all been on, then leave (cbb leave).": "群组已关闭。请让本设备保持开机，直到其他设备都开过机，然后退出（cbb leave）。"
 }

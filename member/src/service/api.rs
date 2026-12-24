@@ -333,7 +333,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::DevicesArrange(_) => (header("arrange", json!({}))?, none()),
         Op::GroupDismiss(d) => (header("dismiss", json!({ "value": d.id }))?, none()),
-        Op::GroupLeave(l) => (header(control::op::LEAVE, json!({ "force": l.remove_all }))?, none()),
+        Op::GroupLeave(l) => (header(control::op::LEAVE, json!({ "close": l.close }))?, none()),
         Op::GroupLifetimes(l) => {
             let ms = |v: Option<u64>| v.map_or_else(|| "-".to_string(), |ms| format!("{ms}ms"));
             (header("ttl", json!({ "value": format!("{} {}", ms(l.copy_ms), ms(l.secret_ms)) }))?, none())

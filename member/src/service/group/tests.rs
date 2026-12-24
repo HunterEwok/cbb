@@ -80,6 +80,27 @@ fn the_host_removes_devices() {
     w.refused(on("device 1", op("remove")), "no device \"device 1\"");
 }
 
+/// `cbb leave -close` on the host: the others erase the group, the host is
+/// still in it and says why nothing syncs, and leaves when its user says so.
+#[test]
+fn the_host_closes_its_group_and_leaves_later() {
+    let mut w = World::with("close", HOST, &[ONE]);
+    assert!(header(&w, Header { close: true, ..op(op::LEAVE) }).close);
+    w.until("the other one hears of it", |w| {
+        (w.group.member(ONE).waiting() == Some(member::Waiting::Stopped(StopReason::GroupClosed))).then_some(())
+    });
+    let s = header(&w, op("status")).status.unwrap();
+    assert!(!s.group.is_empty());
+    let text = crate::status_text::write_status(&s, &[], 0, "");
+    assert!(text.contains("Why it does not sync: The group was closed. Devices that were off learn it"), "{text}");
+    assert!(!text.contains("until its root decides"), "{text}");
+    w.refused(on("device 1", op("remove")), "the group is closed");
+    assert!(!header(&w, op(op::LEAVE)).close);
+    let s = header(&w, op("status")).status.unwrap();
+    assert!(s.group.is_empty());
+    assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["not_in_group"]);
+}
+
 /// The user's order of the tiles is kept in the state folder; a change that
 /// does not read says so.
 #[test]
@@ -165,16 +186,12 @@ fn a_watcher_of_the_control_socket_is_served() {
 fn what_cannot_be_done_says_why() {
     let w = World::with("refused", HOST, &[ONE]);
     let one = "device 1";
-    for h in [
-        on(one, Header { name: "New".into(), ..op("rename") }),
-        op("pair"),
-        op("invite"),
-        op(op::RECOVER),
-        op(op::LEAVE),
-        Header { force: true, ..op(op::LEAVE) },
-    ] {
+    for h in [on(one, Header { name: "New".into(), ..op("rename") }), op("pair"), op("invite"), op(op::RECOVER)] {
         assert_eq!(w.code(h.clone()), "bus/not_built", "{h:?}");
     }
+    let e = w.svc.request(&Message::new(op(op::LEAVE), Vec::new())).unwrap_err();
+    assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/root_leaves");
+    assert!(e.message().contains("cbb leave -close"), "{}", e.for_log());
     for h in [
         on(one, op("freeze")),
         on(one, op("thaw")),

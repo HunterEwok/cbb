@@ -656,7 +656,6 @@ fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
         host.take_code(now, 300, Came::Digits("12345678")).err(),
         host.admit(&mut owner, one, "phone").err(),
         host.rename(&mut owner, one, "laptop").err(),
-        host.close(now).err(),
     ]);
     for e in errors {
         let e = e.expect("CBB cannot do it");

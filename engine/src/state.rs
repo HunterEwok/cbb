@@ -948,8 +948,9 @@ fn can(state: &api::AppState) -> api::Can {
     let rights =
         |a: &str, ok: bool| api::Allowed { action: a.into(), allowed: ok, why: if ok { "" } else { "rights" }.into() };
     let root = role == api::engine_hello_result::Role::Root as i32;
-    let group = if state.group.is_some() {
-        vec![rights("add_device", manages), rights("move_group", root)]
+    let group = if let Some(g) = &state.group {
+        // A group that is closed or stopped changes no more.
+        vec![rights("add_device", manages && !g.halted), rights("move_group", root && !g.halted)]
     } else {
         Vec::new()
     };

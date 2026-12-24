@@ -168,11 +168,31 @@ A device leaves by itself (`Cpb::leave` in the engine).
   count it as away. It is gone from their lists. The host keeps it in its list with
   `leaving`: only the host can take it out of the group, by [removing it](#removing-a-device). When the device starts anew in the group, it is back.
 - **Those who were away** see it as away: nobody tells them.
-- **The host does not leave.** The group would have nobody to change it, so it ends the group, and CBB
-  cannot do that yet. `leave` from the host is refused with `host`.
+- **The host** of a group with other devices does not leave it, because nobody could change the group
+  any more: `group/root_leaves` names the others, and the person [closes the group](#closing-the-group).
+  Alone in its group it erases it at once.
 - **Records that do not open** are erased without a word to the others, whatever the device was.
 - **When erasing fails** the group stays stopped on the device, the error says why, and the person can try
   again.
+
+## Closing the group
+
+Only the host closes the group (`Member::close` in the core, `group.leave` with `close`), once its
+person confirmed it. The recovery key signed the closure [at the creation](bus-owner.md#the-keys-of-the-group-owner), so
+nobody is asked for that key.
+
+1. The bus writes the record that the group is closed. Every device that is connected hears it then and
+   erases the group ([When the group is over](#when-the-group-is-over)).
+2. The host stays in the closed group, also after a start, and tells each other device that comes. The
+   group exchanges nothing and changes no more: a change is refused with `group/closed`.
+3. The person leaves the closed group on the host with `leave`, which erases it as on any other device.
+
+- **Who knows it.** The bus does not say which devices heard of the closure, so CBB does not either: the
+  person decides when the others have all been on. A device that comes after the host left hears of it
+  from nobody and keeps the group until somebody leaves it there.
+- **A record that is not written:** the error `group/unfinished`. The host takes the closure again a
+  minute later, then after twice the time, up to 10 minutes. A start before that finds the group as it was.
+- **Records that do not open:** the group cannot be closed, only left on this device.
 
 ## When the group is over
 

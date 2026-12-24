@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 # D-138: Root leaves after removing other devices
 
-- Status: accepted
+- Status: replaced by [D-163](0163-main-device-closes-the-group.md)
 - Decided: the owner, 2026-12-04
 
 ## Decision

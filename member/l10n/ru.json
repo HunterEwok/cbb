@@ -107,7 +107,7 @@
  "cannot find this user's settings folder, so the session would not press Enter or skip the lock check": "не найдена папка настроек этого пользователя, поэтому сеанс не нажмёт Enter и не пропустит проверку блокировки",
  "cannot find this user's settings folder": "не найдена папка настроек этого пользователя",
  "CBB: make a new group on this computer.": "CBB: создать новую группу на этом компьютере.",
- "CBB: leave the group. It cannot be undone.": "CBB: выйти из группы. Это нельзя отменить.",
+ "CBB: leave the group or close it. It cannot be undone.": "CBB: выйти из группы или закрыть её. Это нельзя отменить.",
  "CBB: recover the group with its recovery key. It cannot be undone.": "CBB: восстановить группу ключом восстановления. Это нельзя отменить.",
  "CBB: change where the group's devices must keep their keys.": "CBB: изменить, где устройства группы должны хранить ключи.",
  "CBB: make a device an admin of the group.": "CBB: сделать устройство администратором группы.",
@@ -983,5 +983,11 @@
  "no such answer about a recovery key: {}": "нет такого ответа о ключе восстановления: {}",
  "the group is made already, and its recovery key shows no more": "группа уже создана, и её ключ восстановления больше не показывается",
  "the recovery key does not encode": "ключ восстановления не кодируется",
- "the service gave no recovery key": "служба не дала ключ восстановления"
+ "the service gave no recovery key": "служба не дала ключ восстановления",
+ "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close": "это главное устройство группы: когда оно выходит, группа заканчивается для всех устройств; закройте группу командой cbb leave -close",
+ "the group is closed": "группа закрыта",
+ "Devices that were off learn it from this device. When they have all been on, leave the group here.": "Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь.",
+ "The group is closed. Devices that were off learn it only from this device: once it leaves, they\ndo not. Its keys and the group's files here are deleted, remote paste and the quick actions are\nturned off, and the rest of the settings stay.\nLeave the group? [y/N] ": "Группа закрыта. Устройства, которые были выключены, узнают об этом только от этого устройства: после его\nвыхода они не узнают. Его ключи и файлы группы здесь удаляются, удалённая вставка и быстрые действия\nвыключаются, остальные настройки остаются.\nВыйти из группы? [y/N] ",
+ "This is the group's main device, so the group ends for every device: {}.\nDevices that are on erase it now, those that are off when they next reach this device. This\ncannot be undone. This device stays in the closed group until you leave it.\nClose the group? [y/N] ": "Это главное устройство группы, поэтому группа заканчивается для всех устройств: {}.\nВключённые устройства стирают её сейчас, выключенные — когда снова свяжутся с этим устройством. Это нельзя\nотменить. Это устройство остаётся в закрытой группе, пока вы не выйдете из неё.\nЗакрыть группу? [y/N] ",
+ "The group is closed. Keep this device on until the others have all been on, then leave (cbb leave).": "Группа закрыта. Не выключайте это устройство, пока все остальные не побывают на связи, затем выйдите (cbb leave)."
 }

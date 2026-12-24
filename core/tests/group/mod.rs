@@ -428,6 +428,12 @@ impl<'m> Group<'m> {
         self.member(HOST).remove(now, Box::new(owner), device)
     }
 
+    /// The person closes the group on the host, which is on.
+    pub fn close(&mut self, closure: &[u8]) -> Result<(), Error> {
+        let now = self.now + self.ahead[HOST];
+        self.member(HOST).close(now, closure)
+    }
+
     /// Whether the group in force on the host, which is on, has `device`.
     pub fn listed(&mut self, device: usize) -> bool {
         let id = self.ids[device];

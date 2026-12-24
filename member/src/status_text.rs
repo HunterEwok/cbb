@@ -88,7 +88,12 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "removed" => {
             format!("{} {}", tr!("This device was removed from the group."), tr!("Start a group or join one."))
         }
-        "group_closed" => format!("{} {}", tr!("The group was closed."), tr!("Start a group or join one.")),
+        // Only the main device stays in a group that is closed.
+        "group_closed" => format!(
+            "{} {}",
+            tr!("The group was closed."),
+            tr!("Devices that were off learn it from this device. When they have all been on, leave the group here.")
+        ),
         "frozen" => format!(
             "{} {}",
             tr!("Another admin froze this device's admin key."),

@@ -126,7 +126,7 @@ socket once the person at the screen confirms it.
 | `pair` | none | Adds a device to the group. The host only. Not built yet. |
 | `join` | none | Joins a group. Not built yet. |
 | `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Not built yet. |
-| `leave` | optional `force` (bool) | `{}`. Leaves the group; on the host, with `force`, closes it for everybody. The host's side is not built yet. |
+| `leave` | optional `close` (bool) | `{close?}`, true when the group is closed and this device still in it. Leaves the group. On the host of a group with other devices only with `close`: it ends the group for everybody and stays in it until the next `leave`. |
 | `recover` | none | Makes this computer the group's host with the recovery key. Not built yet. |
 | `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. |
 | `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Not built yet. |
@@ -139,7 +139,7 @@ socket once the person at the screen confirms it.
 | `ttl` | `value`: `"COPY [SECRET]"` durations (`1m`–`1h` for copies, `5s`–`1m` for secrets, `-` to keep a value) | `{}`. The host only. Not written yet. |
 | `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation. |
 | `network` | none | Marks the networks this computer is on as its group's ([On the bus](bus.md#finding-each-other)). |
-| `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `move` with `device`, `relay` with `relays` and `consent`) | `{status}` with `away`: sync over the internet here, and [the hub](bus-group.md#the-hub). `hub` takes one address in `addrs`. `relay` and `forward_only` are not written yet. |
+| `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `hub-off` of the last hub with `force`, `move` with `device`, `relay` with `relays` and `consent`) | `{status}` with `away`: sync over the internet here, and [the hub](bus-group.md#the-hub). `hub` takes one address in `addrs`. `relay` and `forward_only` are not written yet. |
 | `hub_allow` | `name`? (`on` or `off`; none reads it) | `{status}` with `hub_allow`, the Hub setting of this computer, and `away`. |
 | `hubs` | `hubs`: names or device IDs in priority order | `{}`. Which computers serve the group over the internet. Not written yet. |
 | `config` | `name`? (`max-copy` or `max-copy-away`), `value`? (size string such as `200MiB`) | `{status}` with `status.media` (`{max_copy, max_copy_away, failed?}` in bytes). Saves the setting first when `name` is given. |

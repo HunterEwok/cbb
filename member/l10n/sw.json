@@ -107,7 +107,7 @@
  "cannot find this user's settings folder, so the session would not press Enter or skip the lock check": "folda ya mipangilio ya mtumiaji huyu haipatikani, kwa hiyo kipindi hakitabonyeza Enter wala kuruka ukaguzi wa kufunga",
  "cannot find this user's settings folder": "folda ya mipangilio ya mtumiaji huyu haipatikani",
  "CBB: make a new group on this computer.": "CBB: unda kikundi kipya kwenye kompyuta hii.",
- "CBB: leave the group. It cannot be undone.": "CBB: ondoka kwenye kikundi. Haiwezi kutenduliwa.",
+ "CBB: leave the group or close it. It cannot be undone.": "CBB: ondoka kwenye kikundi au kifunge. Haiwezi kutenduliwa.",
  "CBB: recover the group with its recovery key. It cannot be undone.": "CBB: rejesha kikundi kwa ufunguo wake wa urejeshaji. Haiwezi kutenduliwa.",
  "CBB: change where the group's devices must keep their keys.": "CBB: badilisha mahali vifaa vya kikundi vinapopaswa kuhifadhi funguo zao.",
  "CBB: make a device an admin of the group.": "CBB: fanya kifaa kuwa msimamizi wa kikundi.",
@@ -983,5 +983,11 @@
  "no such answer about a recovery key: {}": "hakuna jibu kama hilo kuhusu ufunguo wa urejeshaji: {}",
  "the group is made already, and its recovery key shows no more": "kikundi kimeshaundwa, na ufunguo wake wa urejeshaji hauonyeshwi tena",
  "the recovery key does not encode": "ufunguo wa urejeshaji hauwezi kusimbwa",
- "the service gave no recovery key": "huduma haikutoa ufunguo wa urejeshaji"
+ "the service gave no recovery key": "huduma haikutoa ufunguo wa urejeshaji",
+ "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close": "hiki ni kifaa kikuu cha kikundi: kinapoondoka, kikundi kinaisha kwa vifaa vyote; funga kikundi kwa cbb leave -close",
+ "the group is closed": "kikundi kimefungwa",
+ "Devices that were off learn it from this device. When they have all been on, leave the group here.": "Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki. Vyote vikishawashwa, ondoka kwenye kikundi hapa.",
+ "The group is closed. Devices that were off learn it only from this device: once it leaves, they\ndo not. Its keys and the group's files here are deleted, remote paste and the quick actions are\nturned off, and the rest of the settings stay.\nLeave the group? [y/N] ": "Kikundi kimefungwa. Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki pekee: kikiondoka\nhavitajulishwa. Funguo zake na faili za kikundi hapa zinafutwa, kubandika kwa mbali na vitendo vya\nharaka vinazimwa, na mipangilio mingine inabaki.\nOndoka kwenye kikundi? [y/N] ",
+ "This is the group's main device, so the group ends for every device: {}.\nDevices that are on erase it now, those that are off when they next reach this device. This\ncannot be undone. This device stays in the closed group until you leave it.\nClose the group? [y/N] ": "Hiki ni kifaa kikuu cha kikundi, kwa hiyo kikundi kinaisha kwa vifaa vyote: {}.\nVifaa vilivyowashwa vinakifuta sasa, vilivyozimwa vitakifuta vitakapofikia tena kifaa hiki. Haiwezi\nkutenduliwa. Kifaa hiki kinabaki kwenye kikundi kilichofungwa hadi uondoke.\nFunga kikundi? [y/N] ",
+ "The group is closed. Keep this device on until the others have all been on, then leave (cbb leave).": "Kikundi kimefungwa. Acha kifaa hiki kikiwa kimewashwa hadi vingine vyote viwashwe, kisha ondoka (cbb leave)."
 }

@@ -659,7 +659,9 @@ impl Inner {
         let unkept = lock(&self.owner).as_ref().is_some_and(|s| s.unkept());
         let mut notices = self.ask(move |m, _, _| {
             let mut notices = show::notices(m);
-            notices.extend(unkept.then(|| show::recovery_not_saved(m)));
+            // A group that is closed has nothing to recover.
+            let kept = !unkept || m.standing().role != BusRole::Host;
+            notices.extend((!kept).then(|| show::recovery_not_saved(m)));
             notices
         })?;
         let closed = lock(&self.closed_notices);
@@ -1066,8 +1068,11 @@ impl Cpb {
 
     /// Only the host changes the group, by the group owner's hand.
     fn host(&self) -> Result<(), api::Error> {
-        let role = self.inner.ask(|m, _, _| show::role(m))?;
-        if role == api::engine_hello_result::Role::Root { Ok(()) } else { Err(error::not_root()) }
+        match self.inner.ask(|m, _, _| m.standing().role)? {
+            BusRole::Host => Ok(()),
+            BusRole::HostAfterClosure => Err(error::group_closed()),
+            _ => Err(error::not_root()),
+        }
     }
 
     /// Changes the group's settings.
@@ -1085,35 +1090,64 @@ impl Cpb {
         self.set(move |m, now, names| m.set_admin(now, id, on).map(|()| names.device(id)))
     }
 
+    /// What the group owner keeps here, open for one thing that they do. The
+    /// person may take a while to confirm it, and the app asks for other
+    /// things meanwhile.
+    fn owner(&self) -> Result<owner::Open, api::Error> {
+        let s = &self.inner;
+        let home = s.place.home()?;
+        let safe = lock(&s.owner).clone();
+        let safe = safe.ok_or_else(|| disk::damaged("the keys of the group owner: there is no record of them"))?;
+        safe.open(&*home.owner)
+    }
+
     /// Removes a device from the group. The person confirmed it to the program
     /// around the engine, so the keys of the group owner open for it.
     fn remove(&self, device: &[u8]) -> Result<api::DeviceRef, api::Error> {
         self.host()?;
         let id = device_id(device)?;
-        let s = &self.inner;
-        let home = s.place.home()?;
-        // The person may take a while to confirm, and the app asks for other
-        // things meanwhile.
-        let safe = lock(&s.owner).clone();
-        let safe = safe.ok_or_else(|| disk::damaged("the keys of the group owner: there is no record of them"))?;
-        let open = safe.open(&*home.owner)?;
+        let open = self.owner()?;
         self.set(move |m, now, names| m.remove(now, Box::new(open.key), id).map(|()| names.device(id)))
     }
 
     /// This device leaves its group: it tells the devices it reaches, stops,
     /// and erases its keys and records. A group that does not run is erased
     /// without a word.
-    fn leave(&self) -> Result<(), api::Error> {
+    ///
+    /// The host of a group with other devices only closes it, when the person
+    /// says so with `close`: it stays to tell the others, and the answer is
+    /// true. It leaves the closed group when it is asked again.
+    fn leave(&self, close: bool) -> Result<bool, api::Error> {
         let s = &self.inner;
         let _held = lock(&s.leaving);
         let group = s.group()?;
-        if group.broken().is_none() {
-            if s.ask(|m, _, _| m.standing().role)? == BusRole::Host {
-                return Err(bus_error(&Missing::Close.error()));
+        if let Some(e) = group.broken() {
+            // It cannot say to the others that the group is closed.
+            if close {
+                return Err(e);
             }
-            s.farewell()?;
+        } else {
+            let (role, others) = s.ask(|m, _, names| {
+                let others = m.devices().iter().map(|d| names.device(d.peer.id).name).collect::<Vec<_>>();
+                (m.standing().role, others)
+            })?;
+            match role {
+                BusRole::HostAfterClosure if close => return Ok(true),
+                BusRole::HostAfterClosure => {}
+                BusRole::Host if others.is_empty() => {}
+                BusRole::Host if close => {
+                    let open = self.owner()?;
+                    self.set(move |m, now, _| m.close(now, &open.closure))?;
+                    (s.setup.log)("the group is closed; this device stays in it to tell the others");
+                    return Ok(true);
+                }
+                BusRole::Host => return Err(error::root_leaves(&others)),
+                _ if close => return Err(error::not_root()),
+                _ => s.farewell()?,
+            }
         }
-        s.forget(None)
+        s.forget(None)?;
+        Ok(false)
     }
 
     fn group(&self, op: Op) -> Answer {
@@ -1140,10 +1174,7 @@ impl Cpb {
                 s.group()?;
                 R::Done(api::Done {})
             }
-            Op::GroupLeave(_) => {
-                self.leave()?;
-                R::GroupLeave(api::GroupLeaveResult::default())
-            }
+            Op::GroupLeave(l) => R::GroupLeave(api::GroupLeaveResult { closed: self.leave(l.close)? }),
             Op::GroupLifetimes(l) => {
                 self.host()?;
                 R::GroupLifetimes(self.set(move |m, now, _| {

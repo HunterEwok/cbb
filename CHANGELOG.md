@@ -66,6 +66,10 @@ All notable changes to cbb are documented in this file. The format follows
   [docs/bus-group.md](docs/bus-group.md), "Removing a device"), also one that is off or lost: its list
   has every device of the group, those it has not met since it started too. A connected device hears of it
   at once and erases the group.
+- The main device closes the group (`cbb leave -close` and **Close the group** in the apps;
+  [docs/bus-group.md](docs/bus-group.md), "Closing the group"), after a question that names the other
+  devices. Each of them erases the group when it hears of it. The main device stays in the closed group to
+  tell those that were off, until its person leaves it there (D-163).
 - A device that slept through more than 16 changes of the group's owner key waits instead of stopping
   for good ([docs/bus.md](docs/bus.md), "The end of a group and a new owner key"): its app says that the
   group stopped on it, and the log says why.
@@ -220,10 +224,6 @@ All notable changes to cbb are documented in this file. The format follows
 - The Mac and tray apps' Advanced settings have **Paste from other devices** with **Enter and
   line breaks**, and **Can be made a hub**: the group's admins may then make the computer a hub
   while sync away from home is off there (`cbb global hub allow`, `computer.hub_allow`).
-- The main device may leave its group while other devices remain: after a second question that
-  names them, it removes every other device, the devices connected then learn it at once and
-  stop syncing, and the others keep the group until each one leaves it (`cbb leave -force`, and
-  the same question in every app).
 - The Mac app names the project's own forwarder, cbb.tools, with a seal and a line on what it
   does with the traffic, in place of its address; another forwarder shows the address it was
   set with.
@@ -736,11 +736,9 @@ All notable changes to cbb are documented in this file. The format follows
   changes. The watch asks for its passcode for each action it approves or signs (D-145).
 - On the iPhone, iPad and Mac a tile's chips wrap and the tile grows with them, instead of
   running past its edge.
-- Leaving the group asks one question in every app: the group's main device names the devices
-  it removes in that question, where the Mac app's second question never showed. **Leaving the
-  group…** covers the window until it is done, instead of the old screen standing still. The Mac
-  and tray apps leave in Settings, as the phones do. `cbb leave` names every device the
-  service's leave removes.
+- Leaving the group asks one question in every app. **Leaving the group…** covers the window until
+  it is done, instead of the old screen standing still. The Mac and tray apps leave in Settings, as
+  the phones do.
 - A change asked of a device (hub, admin, freeze, name) shows **Waiting for … to confirm** on its
   card until the device answers, and cannot be sent twice meanwhile, in every app.
 - The Mac app, the tray, Aurora and HarmonyOS say an engine's or the service's error in their own

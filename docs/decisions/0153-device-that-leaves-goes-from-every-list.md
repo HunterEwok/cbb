@@ -14,14 +14,14 @@ state as if it were removed, and the apps say once "X left the group". The word 
 rule that only the root and admins sign about the group
 ([D-83](0083-device-leaves-group-by-itself.md)) gets this one exception, a member key that signs
 only its own departure, which removes nothing but itself and so needs no rights. The root's device
-never says it (it leaves alone or removes the others,
-[D-138](0138-root-leaves-removing-other-devices.md)), and a device that leaves with no peer
+never says it (it leaves alone or closes the group,
+[D-163](0163-main-device-closes-the-group.md)), and a device that leaves with no peer
 connected stays listed until an admin removes it.
 
 ## Consequences
 
 Partly replaces [D-83](0083-device-leaves-group-by-itself.md), whose part
-[D-138](0138-root-leaves-removing-other-devices.md) replaced earlier still holds.
+about the root [D-163](0163-main-device-closes-the-group.md) replaces.
 
 ## Ruled out
 

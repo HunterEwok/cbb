@@ -97,8 +97,14 @@ enum Kind {
     WatchSign,
 }
 
+fn why_closed() -> api::Why {
+    api::Why { code: "group_closed".into(), level: api::why::Level::Stop as i32, ..Default::default() }
+}
+
 struct State {
     in_group: bool,
+    /// The person closed the group on this device, its main one.
+    closed: bool,
     me: usize,
     devices: Vec<Dev>,
     current: Option<api::Copy>,
@@ -144,13 +150,19 @@ impl State {
         if self.in_group { Ok(()) } else { Err(error::no_group()) }
     }
 
-    fn root(&self) -> Result<(), api::Error> {
+    /// A group that goes on.
+    fn open(&self) -> Result<(), api::Error> {
         self.in_group()?;
+        if self.closed { Err(error::group_closed()) } else { Ok(()) }
+    }
+
+    fn root(&self) -> Result<(), api::Error> {
+        self.open()?;
         if self.me().root { Ok(()) } else { Err(error::not_root()) }
     }
 
     fn admin(&self) -> Result<(), api::Error> {
-        self.in_group()?;
+        self.open()?;
         let me = self.me();
         if me.frozen {
             return Err(error::refused("rights/frozen", "This device is frozen."));
@@ -203,6 +215,9 @@ impl State {
     /// carries (`roster::actions` of the member).
     fn actions(&self, d: &Dev) -> Vec<String> {
         let me = self.me();
+        if self.closed {
+            return Vec::new();
+        }
         let (root, admin) = (me.root, !me.frozen && (me.root || me.admin));
         let this = d.id == me.id;
         let computer = d.kind == api::DeviceKind::Computer;
@@ -246,6 +261,7 @@ impl State {
             rights: Some(self.me().rights),
             frozen: self.me().frozen,
             stop: Stop::None as i32,
+            halted: self.closed,
             copy_ttl_ms: self.copy_ttl_ms,
             secret_ttl_ms: self.secret_ttl_ms,
             key_level: api::KeyLevel::KeyHardware as i32,
@@ -308,6 +324,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
     });
     Ok(State {
         in_group,
+        closed: false,
         me: 0,
         devices,
         current,
@@ -969,17 +986,26 @@ impl Fake {
                 st.in_group()?;
                 let others: Vec<String> =
                     if st.me().root { st.devices[1..].iter().map(|d| d.name.clone()).collect() } else { Vec::new() };
-                if !others.is_empty() && !l.remove_all {
+                if l.close && !st.me().root {
+                    return Err(error::not_root());
+                }
+                if !others.is_empty() && !st.closed && !l.close {
                     return Err(error::root_leaves(&others));
                 }
-                // The fake's other devices are always connected: each takes
-                // its removal.
+                if !others.is_empty() && l.close {
+                    st.closed = true;
+                    let shown = st.snapshot();
+                    drop(st);
+                    self.emit(vec![api::Event { event: Some(event::Event::GroupChanged(shown)) }]);
+                    return Ok(R::GroupLeave(api::GroupLeaveResult { closed: true }));
+                }
                 st.in_group = false;
+                st.closed = false;
                 st.devices.truncate(1);
                 st.devices[0].root = false;
                 st.devices[0].admin = false;
                 st.current = None;
-                R::GroupLeave(api::GroupLeaveResult { removed: others.clone(), reached: others })
+                R::GroupLeave(api::GroupLeaveResult::default())
             }
             Op::GroupLifetimes(l) => {
                 st.admin()?;
@@ -1107,7 +1133,9 @@ impl Fake {
                     std::mem::replace(if renames_name { &mut d.name } else { &mut d.display_name }, name.into());
                 R::DevicesDisplayName(api::DevicesDisplayNameResult { previous })
             }
-            Op::DevicesWhy(_) => R::DevicesWhy(api::DevicesWhyResult::default()),
+            Op::DevicesWhy(_) => {
+                R::DevicesWhy(api::DevicesWhyResult { why: st.closed.then(why_closed).into_iter().collect() })
+            }
             _ => return Err(error::bug("engine/route", "not a devices operation")),
         })
     }
@@ -1163,6 +1191,7 @@ impl Engine for Fake {
                     standing: Some(st.standing.clone()),
                     away_on: st.away,
                     bug: st.bug.is_some(),
+                    why: st.closed.then(why_closed).into_iter().collect(),
                     ..Default::default()
                 }))
             }

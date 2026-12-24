@@ -1569,6 +1569,7 @@ pub struct GroupSnapshotResult {
     pub frozen: bool,
     #[prost(enumeration = "group_snapshot_result::Stop", tag = "7")]
     pub stop: i32,
+    /// The group's records stop the exchange, or the group is closed.
     #[prost(bool, tag = "8")]
     pub halted: bool,
     /// This device's rules are older than the group's: update cbb.
@@ -1625,6 +1626,7 @@ pub mod group_snapshot_result {
         None = 1,
         /// Secrets stopped, copies still flow.
         Secrets = 2,
+        /// Nothing flows until the main device decides.
         Full = 3,
     }
     impl Stop {
@@ -1683,30 +1685,22 @@ pub struct GroupDismiss {
 /// group.root_change_seen: the person saw the root change.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupRootChangeSeen {}
-/// group.leave: forget the group on this device. The main device leaves
-/// alone, or with remove_all: it removes every other device first, a watch
-/// too, and those connected then take their removal before it goes.
-/// Without remove_all, the main device of a group with other devices is
-/// refused with group/root_leaves, whose details name them.
+/// group.leave: forget the group on this device. The main device of a group
+/// with other devices is refused with group/root_leaves, whose details name
+/// them, until the group is closed.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupLeave {
-    /// With remove_all: how long to wait for the devices connected to take
-    /// their removal; 0 for the default, 10 seconds.
-    #[prost(uint64, tag = "1")]
-    pub wait_ms: u64,
-    /// The main device: remove every other device, then leave.
-    #[prost(bool, tag = "2")]
-    pub remove_all: bool,
+    /// The main device: end the group for every device. It stays in the closed
+    /// group itself, to tell each other device that connects, and forgets the
+    /// group with another group.leave. Alone in the group it forgets it at once.
+    #[prost(bool, tag = "3")]
+    pub close: bool,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupLeaveResult {
-    /// With remove_all: the devices removed, by name.
-    #[prost(string, repeated, tag = "1")]
-    pub removed: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Of those, the ones connected then that took their removal. The
-    /// others keep the group until each leaves it.
-    #[prost(string, repeated, tag = "2")]
-    pub reached: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The group is closed, and this device, its main one, is still in it.
+    #[prost(bool, tag = "3")]
+    pub closed: bool,
 }
 /// group.lifetimes (the main device; with core 0.6 also an admin).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
