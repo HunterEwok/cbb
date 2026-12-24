@@ -92,6 +92,14 @@ struct StartView: View {
         }
     }
 
+    private func note(_ text: Text) -> some View {
+        text
+            .font(.footnote)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(palette.textDim)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private var content: some View {
         VStack(spacing: Tokens.spacingLarge) {
             HStack {
@@ -130,6 +138,12 @@ struct StartView: View {
             Text("One clipboard for this phone and your computers.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(palette.textDim)
+            // Why the phone is here again.
+            switch model.over {
+            case "removed": note(Text("This device was removed from the group. It can join a group again."))
+            case "group_closed": note(Text("The group was closed. This device can join a group again."))
+            default: EmptyView()
+            }
             Spacer()
             Button { Task { await model.createGroup() } } label: {
                 if model.busy { ProgressView() } else { Text("Create a group") }
@@ -156,13 +170,8 @@ struct StartView: View {
             Button { restoring = true } label: { Text.hairSpaced(Text("Restore a group")) }
                 .buttonStyle(QuietButtonStyle())
                 .disabled(model.busy)
-            // Why the phone is here again, as when the group removed it.
             if let message = model.message {
-                Text(message)
-                    .font(.footnote)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(palette.textDim)
-                    .fixedSize(horizontal: false, vertical: true)
+                note(Text(message))
             }
         }
     }

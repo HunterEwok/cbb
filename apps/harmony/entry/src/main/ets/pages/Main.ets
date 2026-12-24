@@ -110,6 +110,8 @@ struct Main {
     this.lostTipClosed = app.tipClosed(LOST_PHONE_TIP);
     app.startMember();
     this.rearrange();
+    // The engine may have said it before this page was there.
+    this.groupOver();
   }
 
   onPageShow(): void {
@@ -125,16 +127,13 @@ struct Main {
     this.rearrange();
   }
 
-  // The group removed this phone: it leaves the group by itself (D-141),
-  // deleting the group's keys and files, and is ready to join again.
-  @Monitor('member.leaveDue')
-  async leaveRemoved(): Promise<void> {
-    if (!app.member.leaveDue || app.busy) {
+  // The group is over for this phone: Start says why.
+  @Monitor('member.over')
+  async groupOver(): Promise<void> {
+    if (app.member.over.length === 0) {
       return;
     }
-    Errors.log('group: this phone was removed from its group; it leaves the group');
-    if (await app.leave(false)) {
-      app.show(t('removed_self_left'));
+    if (await app.groupOver()) {
       router.clear();
       router.replaceUrl({ url: 'pages/Start' });
     }

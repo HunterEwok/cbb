@@ -64,7 +64,6 @@ struct MainView: View {
         if let id = chosen, model.devices.contains(where: { $0.id == id }) { return id }
         return model.this?.id
     }
-    @State private var leaving = false
     @State private var recovering = false
     @State private var joining = false
     @State private var joiningByInvite = false
@@ -85,17 +84,6 @@ struct MainView: View {
                     Notice(symbol: "exclamationmark.triangle", title: "The service does not answer", text: Text(verbatim: problem))
                 } else if model.status == nil {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if model.status?.removed == true {
-                    // The service keeps a removed Mac's group: joining again needs it to leave first.
-                    Notice(symbol: "person.3", title: "This device was removed from the group", text: Text("Its members refuse it. Leave the group here to join this group again or another one.")) {
-                        Button(role: .destructive) { leaving = true } label: { Text("Leave the group") }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(model.busy)
-                            .leaveDialog(isPresented: $leaving)
-                        if let message = model.message {
-                            Text(verbatim: message).foregroundStyle(palette.textDim).multilineTextAlignment(.center).textSelection(.enabled)
-                        }
-                    }
                 } else if !model.inGroup {
                     StartView(recovering: $recovering, joining: $joining, joiningByInvite: $joiningByInvite)
                 } else {
@@ -123,7 +111,7 @@ struct MainView: View {
             }
             .padding(Tokens.spacingLarge)
             .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-            if model.inGroup, model.status?.removed != true, let id = selected {
+            if model.inGroup, let id = selected {
                 DeviceDetail(id: id)
                     .frame(width: 360)
             }

@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Leaving the group (D-83, docs/design.md, "Leaving the group"): the
- * button and its question, in Settings and on the card of a removed phone;
+ * button and its question, in Settings;
  * why it did not leave shows under it. The main device of a group with
  * other devices names them in the same question, removes them all, then
  * leaves: one dialog asks either way.
@@ -84,17 +84,5 @@ internal fun LeaveSection(model: AppModel) {
             )
             LeaveButton(model)
         }
-    }
-}
-
-/** On Home, when the group removed this phone: it syncs with nobody, so the card offers to leave and join again. */
-@Composable
-internal fun RemovedCard(model: AppModel) {
-    if (!model.removed) return
-    val palette = LocalPalette.current
-    Column(Modifier.fillMaxWidth().card().padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-        Text(stringResource(R.string.removed_self_title), style = MaterialTheme.typography.titleMedium, color = palette.danger)
-        Text(stringResource(R.string.removed_self_text), style = MaterialTheme.typography.bodyMedium, color = palette.textDim)
-        LeaveButton(model)
     }
 }

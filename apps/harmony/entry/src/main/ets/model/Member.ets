@@ -206,15 +206,11 @@ export class Member {
   // until the person saw it; empty when there is none.
   @Trace rootChangedFrom: string = '';
   @Trace rootChangedTo: string = '';
-  // The group removed this phone: its records, once it has some, no
-  // longer list it. The app then leaves the group by itself (D-141); Home
-  // offers Leave only when that failed.
-  @Trace removed: boolean = false;
-  // Two reads in a row saw this phone removed: one is not enough to delete
-  // its keys, as a list read in the middle of a change could lack it for a
-  // moment. Main leaves the group when it turns true.
-  @Trace leaveDue: boolean = false;
-  private removedReads: number = 0;
+  // Why the last group is over for this phone, once the engine erased it
+  // (docs/bus-group.md, "When the group is over"): the reason's code, removed
+  // or group_closed; empty in a group, and when the phone left by itself.
+  // Main forgets the rest of the group when it is set.
+  @Trace over: string = '';
   // The group's key level (proven, hardware or files), as its records set it.
   @Trace keyLevel: string = 'hardware';
   // The devices that offered this phone an admin key at pairing and are no
@@ -371,13 +367,27 @@ export class Member {
     Errors.log(`engine: open, in a group: ${hello.ok.engineHello?.inGroup === true}`);
     if (hello.ok.engineHello?.inGroup === true) {
       await this.joined();
+    } else {
+      this.over = await this.readOver();
     }
+  }
+
+  // Why the last group is over, as the engine says it in no group; empty
+  // otherwise.
+  private async readOver(): Promise<string> {
+    const r = await this.req({ engineStatus: {} }, 'engine: status');
+    const s = r.ok?.engineStatus;
+    if (s === undefined || s === null || (s.group ?? '').length > 0) {
+      return '';
+    }
+    return (s.why ?? [])[0]?.code ?? '';
   }
 
   // The engine runs a group now: the phone reads it, hands the engine the
   // group's key it holds, and keeps the group's state up to date.
   private async joined(): Promise<void> {
     this.running = true;
+    this.over = '';
     this.tellScreen();
     await this.refresh();
     await this.handGroupKey();
@@ -388,6 +398,17 @@ export class Member {
     }
     await this.pollAway();
     this.onGroup();
+  }
+
+  // The engine says the group is gone: by this phone's own leave, or because
+  // it is over. An event from before this group came may still arrive in it.
+  private async lookOver(): Promise<void> {
+    const over = await this.readOver();
+    if (over.length > 0) {
+      this.over = over;
+    } else {
+      this.refresh();
+    }
   }
 
   // Stops the engine: its group stays in the app's files for the next open.
@@ -411,9 +432,6 @@ export class Member {
     this.peers = [];
     this.mutedPeers = [];
     this.notices = [];
-    this.removed = false;
-    this.leaveDue = false;
-    this.removedReads = 0;
     this.devices = [];
     this.why = [];
     this.view = { tiles: [] };
@@ -933,14 +951,6 @@ export class Member {
     if (g.ok !== undefined) {
       this.readSnapshot(g.ok.groupSnapshot);
     }
-    const removed = devices.length > 0 && !devices.some((x: Device) => x.self === true);
-    if (removed !== this.removed) {
-      this.removed = removed;
-    }
-    this.removedReads = removed ? this.removedReads + 1 : 0;
-    if ((this.removedReads >= 2) !== this.leaveDue) {
-      this.leaveDue = this.removedReads >= 2;
-    }
     const offers = (d.ok.devicesList?.devices ?? []).filter((x: cbb.api.v1.IDevice) => x.offersAdmin === true)
       .map((x: cbb.api.v1.IDevice) => hex(x.id));
     if (JSON.stringify(offers) !== JSON.stringify(this.offersAdmin)) {
@@ -1259,7 +1269,11 @@ export class Member {
       this.readStanding(e.clipStanding);
     } else if (has(e.groupChanged)) {
       this.readSnapshot(e.groupChanged);
-      this.refresh();
+      if (this.running && (e.groupChanged?.group ?? '').length === 0) {
+        this.lookOver();
+      } else {
+        this.refresh();
+      }
     } else if (has(e.groupNotice)) {
       Errors.log(`group: a notice: ${e.groupNotice?.kind ?? ''}`);
       this.refresh();

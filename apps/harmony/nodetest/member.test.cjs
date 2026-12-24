@@ -327,8 +327,8 @@ const id = (h) => Buffer.from(h, 'hex');
 const done = () => ({ done: {} });
 
 describe('the phone on a scripted engine', () => {
-  it('reads the group: removal, offers, notices, mutes and why', async () => {
-    let listed = [
+  it('reads the group: offers, notices, mutes and why', async () => {
+    const listed = [
       { id: id(ME), name: 'Phone', self: true, online: true, kind: V1.DeviceKind.PHONE },
       { id: id(MAC), name: 'Mac', displayName: 'Desk', online: true, standing: { muted: true }, hubRank: 1, key: V1.KeyLevel.KEY_PROVEN },
       { id: id(OFFICE), name: '', online: true, offersAdmin: true, kind: V1.DeviceKind.WATCH, key: V1.KeyLevel.KEY_FILES },
@@ -371,18 +371,31 @@ describe('the phone on a scripted engine', () => {
     assert.strictEqual(m.view.custom, true);
     assert.strictEqual(m.view.tiles[1].collection.name, 'Home');
     assert.deepStrictEqual(m.view.tiles[1].collection.devices.map((d) => d.name), ['', '']);
-    assert.strictEqual(m.removed, false);
     assert.strictEqual(changed, 1);
     // The same list again changes nothing.
     await m.pollDevices();
     assert.strictEqual(changed, 1);
-    // A list without this phone: removed, and two reads in a row make the leave due.
-    listed = listed.slice(1);
-    await m.pollDevices();
-    assert.strictEqual(m.removed, true);
-    assert.strictEqual(m.leaveDue, false);
-    await m.pollDevices();
-    assert.strictEqual(m.leaveDue, true);
+  });
+
+  it('says why its group is over once the engine erased it, never for a leave of its own', async () => {
+    let status = { group: 'g' };
+    const { m, e } = onScript({ engineStatus: () => ({ engineStatus: status }) });
+    const gone = async () => {
+      const asked = e.calls.length;
+      m.event(V1.Event.create({ groupChanged: {} }));
+      await until(() => e.calls.length > asked);
+      await new Promise((r) => later(r, 5));
+      return m.over;
+    };
+    // An event of the group before: the engine has a group now.
+    assert.strictEqual(await gone(), '');
+    // Left by itself: no group, and no reason but that.
+    status = { group: '' };
+    assert.strictEqual(await gone(), '');
+    status = { group: '', why: [{ code: 'group_closed' }] };
+    assert.strictEqual(await gone(), 'group_closed');
+    status = { group: '', why: [{ code: 'removed' }] };
+    assert.strictEqual(await gone(), 'removed');
   });
 
   it('keeps what it read when a read fails', async () => {

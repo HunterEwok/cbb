@@ -434,9 +434,6 @@
     <string name="remove_body">Ya no se sincronizará con tus dispositivos. Para añadirlo de nuevo, vuelve a escanear su código QR.</string>
     <string name="remove_title">¿Quitar %1$s?</string>
     <string name="removed">Quitado. Los demás dispositivos lo rechazan a partir de ahora.</string>
-    <string name="removed_self_left">Este teléfono se quitó del grupo. Puede unirse a un grupo de nuevo.</string>
-    <string name="removed_self_text">Los dispositivos del grupo lo rechazan ahora. Abandona el grupo para borrar sus claves aquí; después podrá unirse de nuevo a un grupo.</string>
-    <string name="removed_self_title">Este teléfono se quitó del grupo</string>
     <string name="rename">Renombrar</string>
     <string name="rename_body">Todos los dispositivos del grupo muestran el nombre nuevo.</string>
     <string name="rename_invalid">Un nombre tiene de 1 a 64 caracteres.</string>
@@ -481,6 +478,8 @@
     <string name="signature_n">Firma %1$d</string>
     <string name="signature_of">Firma %1$d de %2$d</string>
     <string name="source">Código fuente y licencia (AGPL-3.0)</string>
+    <string name="start_group_closed">El grupo se cerró. Este dispositivo puede unirse a un grupo de nuevo.</string>
+    <string name="start_removed">Este dispositivo se quitó del grupo. Puede unirse a un grupo de nuevo.</string>
     <string name="stop_hub">Dejar de ser un hub</string>
     <string name="stop_hub_body">Entonces tus dispositivos que se conectan por internet pasan por el siguiente hub del grupo, si lo hay.</string>
     <string name="stop_hub_last_body">El grupo no tiene otro hub: tus dispositivos que se conectan por internet dejan de sincronizar hasta que un dispositivo vuelva a ser hub. Para que sigan sincronizando, convierte antes otro ordenador en hub.</string>
@@ -561,6 +560,7 @@
     <string name="why_devices_muted_t">Silenciados: %1$s.</string>
     <string name="why_devices_offline_t">Sin conexión: %1$s.</string>
     <string name="why_devices_sync_off_t">La sincronización está desactivada en: %1$s.</string>
+    <string name="why_group_closed_t">El grupo se cerró.</string>
     <string name="why_host_silent_d">Enciéndelo y conéctalo a esta red.</string>
     <string name="why_host_silent_t">El dispositivo principal del grupo, %1$s, no responde.</string>
     <string name="why_key_lost_d">Sal del grupo en este dispositivo y vuelve a unirte.</string>
@@ -583,7 +583,6 @@
     <string name="why_nothing_here_d">Pide al propietario del grupo que le devuelva sus derechos.</string>
     <string name="why_nothing_here_t">El grupo no envía nada a este dispositivo.</string>
     <string name="why_ok">Todo se sincroniza.</string>
-    <string name="why_removed_d">Sal del grupo en este dispositivo y vuelve a unirte.</string>
     <string name="why_removed_t">Este dispositivo se quitó del grupo.</string>
     <string name="why_screen">Por qué no se sincroniza</string>
     <string name="why_stopped_d">El propietario del grupo decide en sus avisos.</string>

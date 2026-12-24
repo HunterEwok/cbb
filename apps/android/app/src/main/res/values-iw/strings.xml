@@ -434,9 +434,6 @@
     <string name="remove_body">הוא לא יסתנכרן עוד עם המכשירים שלכם. כדי להוסיף אותו שוב, סרקו שוב את קוד ה-QR שלו.</string>
     <string name="remove_title">להסיר את %1$s?</string>
     <string name="removed">הוסר. המכשירים האחרים דוחים אותו מעכשיו.</string>
-    <string name="removed_self_left">הטלפון הזה הוסר מהקבוצה. הוא יכול להצטרף שוב לקבוצה.</string>
-    <string name="removed_self_text">מכשירי הקבוצה דוחים אותו עכשיו. עזבו את הקבוצה כדי למחוק את המפתחות שלו כאן; אחר כך הוא יוכל להצטרף שוב לקבוצה.</string>
-    <string name="removed_self_title">הטלפון הזה הוסר מהקבוצה</string>
     <string name="rename">שינוי שם</string>
     <string name="rename_body">כל מכשירי הקבוצה מציגים את השם החדש.</string>
     <string name="rename_invalid">לשם יש 1 עד 64 תווים.</string>
@@ -481,6 +478,8 @@
     <string name="signature_n">חתימה %1$d</string>
     <string name="signature_of">חתימה %1$d מתוך %2$d</string>
     <string name="source">קוד מקור ורישיון (AGPL-3.0)</string>
+    <string name="start_group_closed">הקבוצה נסגרה. המכשיר הזה יכול להצטרף שוב לקבוצה.</string>
+    <string name="start_removed">המכשיר הזה הוסר מהקבוצה. הוא יכול להצטרף שוב לקבוצה.</string>
     <string name="stop_hub">הפסקת התפקיד כרכזת</string>
     <string name="stop_hub_body">אז המכשירים שלכם שמתחברים דרך האינטרנט עוברים דרך הרכזת הבאה של הקבוצה, אם יש כזו.</string>
     <string name="stop_hub_last_body">לקבוצה אין רכזת אחרת: המכשירים שלכם שמתחברים דרך האינטרנט מפסיקים לסנכרן עד שמכשיר יהפוך שוב לרכזת. כדי שימשיכו לסנכרן, הפכו קודם מחשב אחר לרכזת.</string>
@@ -561,6 +560,7 @@
     <string name="why_devices_muted_t">מושתקים: %1$s.</string>
     <string name="why_devices_offline_t">לא מחוברים: %1$s.</string>
     <string name="why_devices_sync_off_t">הסנכרון כבוי במכשירים: %1$s.</string>
+    <string name="why_group_closed_t">הקבוצה נסגרה.</string>
     <string name="why_host_silent_d">הפעילו אותו וחברו אותו לרשת הזו.</string>
     <string name="why_host_silent_t">המכשיר הראשי של הקבוצה, %1$s, לא עונה.</string>
     <string name="why_key_lost_d">צאו מהקבוצה במכשיר הזה והצטרפו שוב.</string>
@@ -583,7 +583,6 @@
     <string name="why_nothing_here_d">בקשו מהבעלים של הקבוצה להחזיר לו את ההרשאות.</string>
     <string name="why_nothing_here_t">הקבוצה לא שולחת דבר למכשיר הזה.</string>
     <string name="why_ok">הכול מסתנכרן.</string>
-    <string name="why_removed_d">צאו מהקבוצה במכשיר הזה והצטרפו שוב.</string>
     <string name="why_removed_t">המכשיר הזה הוסר מהקבוצה.</string>
     <string name="why_screen">למה אין סנכרון</string>
     <string name="why_stopped_d">הבעלים של הקבוצה מחליטים דרך ההתראות שלהם.</string>

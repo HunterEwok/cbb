@@ -8,7 +8,7 @@ import { t } from '../core/Text';
 import { Why } from '../model/Member';
 
 // The codes with a title and an action of their own.
-const TITLED: string[] = ['not_in_group', 'removed', 'stopped', 'nothing_here', 'sync_off', 'away_off', 'new_network',
+const TITLED: string[] = ['not_in_group', 'removed', 'group_closed', 'stopped', 'nothing_here', 'sync_off', 'away_off', 'new_network',
   'clock_off', 'no_proof', 'not_met', 'no_hub', 'host_silent', 'broken', 'key_lost', 'alone', 'muted', 'newer', 'devices_offline',
   'devices_sync_off', 'devices_muted', 'update'];
 const NO_ACTION: string[] = ['devices_offline', 'devices_sync_off', 'devices_muted', 'update'];
@@ -45,7 +45,8 @@ export function whyAction(r: Why): string {
   if (!TITLED.includes(r.code) || NO_ACTION.includes(r.code)) {
     return '';
   }
-  return t(`why_${r.code}_d`);
+  const over = r.code === 'removed' || r.code === 'group_closed';
+  return t(`why_${over ? 'not_in_group' : r.code}_d`);
 }
 
 // The code and the core's detail, for the error details.

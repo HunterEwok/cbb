@@ -18,10 +18,6 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>لا يوجد ما يُرسل: تعذّرت قراءة أي ملف.</translation>
     </message>
-    <message>
-        <source>This phone was removed from the group. It can join a group again.</source>
-        <translation>أُزيل هذا الهاتف من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</translation>
-    </message>
 </context>
 <context>
     <name>ArrangePage</name>
@@ -899,10 +895,6 @@
         <translation>المشرف المجمّد %1 يؤخر عمليات الإزالة: ألغِ تجميده أو أزله.</translation>
     </message>
     <message>
-        <source>The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</source>
-        <translation>ترفضه أجهزة المجموعة الآن. غادر المجموعة لحذف مفاتيحه هنا؛ ثم يمكنه الانضمام إلى مجموعة مرة أخرى.</translation>
-    </message>
-    <message>
         <source>The group's main device changed</source>
         <translation>تغيّر الجهاز الرئيسي للمجموعة</translation>
     </message>
@@ -917,10 +909,6 @@
     <message>
         <source>This phone has a removal to confirm; it does so with your next admin action.</source>
         <translation>لدى هذا الهاتف إزالة ليؤكدها؛ وسيفعل ذلك مع إجرائك التالي كمشرف.</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group</source>
-        <translation>أُزيل هذا الهاتف من المجموعة</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1295,6 +1283,10 @@
         <translation>المزامنة تعمل</translation>
     </message>
     <message>
+        <source>The group was closed. This device can join a group again.</source>
+        <translation>أُغلقت المجموعة. يمكن لهذا الجهاز الانضمام إلى مجموعة مرة أخرى.</translation>
+    </message>
+    <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>لا يملك الهاتف مفتاحًا بعد. اسحب للأسفل للتحقق مرة أخرى.</translation>
     </message>
@@ -1305,6 +1297,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</translation>
+    </message>
+    <message>
+        <source>This device was removed from the group. It can join a group again.</source>
+        <translation>أُزيل هذا الجهاز من المجموعة. يمكنه الانضمام إلى مجموعة مرة أخرى.</translation>
     </message>
     <message>
         <source>Through the hub %1.</source>
@@ -1970,6 +1966,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>لا ترسل المجموعة أي شيء إلى هذا الجهاز.</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>أُغلقت المجموعة.</translation>
     </message>
     <message>
         <source>The group's main device %1 does not answer.</source>

@@ -112,7 +112,7 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(st.version, "dev")
         XCTAssertEqual(st.update, "0.6.1")
         XCTAssertTrue(st.bug)
-        XCTAssertFalse(st.removed)
+        XCTAssertNil(st.over)
         XCTAssertNil(st.away)
         XCTAssertEqual(st.why.map(\.code), ["host_silent", "muted", "newer"])
         XCTAssertEqual(st.why[0].level, "stop")
@@ -126,14 +126,15 @@ final class CBBMacTests: XCTestCase {
         var removed = Cbb_Api_V1_Why()
         removed.code = "removed"
         s.why = [removed]
-        XCTAssertTrue(Status(hello: hello, status: s, group: g, away: .init(), notices: []).removed)
+        s.group = ""
+        XCTAssertEqual(Status(hello: hello, status: s, group: .init(), away: .init(), notices: []).over, "removed")
     }
 
     /// Each reason a device may have (docs/apps.md, "Why it does not
     /// sync") has words of its own.
     func testWhyWords() {
         let codes = [
-            "alone", "away_off", "broken", "clock_off", "devices_muted", "devices_offline", "devices_sync_off", "host_silent",
+            "alone", "away_off", "broken", "clock_off", "devices_muted", "devices_offline", "devices_sync_off", "group_closed", "host_silent",
             "key_lost", "muted", "new_network", "newer", "no_hub", "no_proof", "not_in_group", "not_met", "nothing_here", "removed",
             "stopped", "sync_off", "update",
         ]

@@ -206,6 +206,12 @@ private fun StartScreen(model: AppModel) {
         )
         Text(stringResource(R.string.full_name), fontFamily = FontFamily.Monospace, color = palette.accent)
         Text(stringResource(R.string.tagline), textAlign = TextAlign.Center, color = palette.textDim)
+        // Why the phone is here again.
+        when (model.over) {
+            "removed" -> R.string.start_removed
+            "group_closed" -> R.string.start_group_closed
+            else -> null
+        }?.let { Text(stringResource(it), textAlign = TextAlign.Center, color = palette.textDim) }
         if (model.isTv) {
             // A TV has no camera to scan a code: it types the six digits a
             // pairing window shows.

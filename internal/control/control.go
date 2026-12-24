@@ -287,12 +287,9 @@ type Status struct {
 	// SecretTTLMS is how long a secret lives in the group (a minute by
 	// default).
 	SecretTTLMS int64 `json:"secret_ttl_ms,omitempty"`
-	// Removed says that the group's records revoke this device: its
-	// members refuse it until it pairs again.
-	Removed bool `json:"removed,omitempty"`
 	// Frozen says that the records freeze this admin computer's admin key:
 	// the others refuse it until the group's root or an admin phone
-	// unfreezes it. Removed is false then.
+	// unfreezes it.
 	Frozen bool `json:"frozen,omitempty"`
 	// Stop says how far the group's records stop the exchange: "secrets"
 	// (no member sends a secret) or "full" (the members exchange records

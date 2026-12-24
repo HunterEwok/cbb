@@ -3,7 +3,7 @@
 import SwiftUI
 
 /// Leaving the group (D-83, docs/design.md, "Leaving the group"): the
-/// button and its question, in Settings and on the card of a removed phone.
+/// button and its question, in Settings.
 /// The main device of a group with other devices names them in the same
 /// question: it removes them all, then leaves. One dialog asks either way,
 /// since a second one opened from the first never shows. What goes wrong
@@ -69,28 +69,5 @@ enum RemoveAllQuestion {
     static func text(_ others: [String]) -> String {
         let names = others.formatted(.list(type: .and))
         return String(localized: "This device is the group's main device, so leaving removes every other device first: \(names). Devices that are on and connected learn it now and stop syncing. Devices that are off keep the group until each one leaves it. Nothing undoes this.", bundle: .app)
-    }
-}
-
-/// On Home, when the group removed this phone: it syncs with nobody, so
-/// the card offers to leave and join again.
-struct RemovedCard: View {
-    @EnvironmentObject private var model: AppModel
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
-            Text("This phone was removed from the group")
-                .font(.headline)
-                .foregroundStyle(palette.danger)
-            Text("The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textDim)
-            LeaveButton()
-                .buttonStyle(GlassButtonStyle())
-        }
-        .padding(Tokens.spacingMedium)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard()
     }
 }

@@ -18,10 +18,6 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>没有可发送的内容：无法读取任何文件。</translation>
     </message>
-    <message>
-        <source>This phone was removed from the group. It can join a group again.</source>
-        <translation>这部手机已从群组中移除。它可以再次加入群组。</translation>
-    </message>
 </context>
 <context>
     <name>ArrangePage</name>
@@ -899,10 +895,6 @@
         <translation>被冻结的管理员 %1 阻碍了移除操作：请解冻或移除它。</translation>
     </message>
     <message>
-        <source>The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</source>
-        <translation>群组的设备现在拒绝它。退出群组即可删除这里的密钥；之后它可以重新加入群组。</translation>
-    </message>
-    <message>
         <source>The group's main device changed</source>
         <translation>群组的主设备已更换</translation>
     </message>
@@ -917,10 +909,6 @@
     <message>
         <source>This phone has a removal to confirm; it does so with your next admin action.</source>
         <translation>这部手机有一项移除待确认；它会在你下一次管理操作时确认。</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group</source>
-        <translation>这部手机已从群组中移除</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1295,6 +1283,10 @@
         <translation>同步已开启</translation>
     </message>
     <message>
+        <source>The group was closed. This device can join a group again.</source>
+        <translation>群组已关闭。此设备可以再次加入群组。</translation>
+    </message>
+    <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>手机还没有密钥。下拉可再次检查。</translation>
     </message>
@@ -1305,6 +1297,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>此设备已静音：它的副本不会到达群组。</translation>
+    </message>
+    <message>
+        <source>This device was removed from the group. It can join a group again.</source>
+        <translation>此设备已被移出群组。它可以再次加入群组。</translation>
     </message>
     <message>
         <source>Through the hub %1.</source>
@@ -1970,6 +1966,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>群组不会向此设备发送任何内容。</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>群组已关闭。</translation>
     </message>
     <message>
         <source>The group's main device %1 does not answer.</source>

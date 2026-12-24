@@ -434,9 +434,6 @@
     <string name="remove_body">यह अब आपके डिवाइसों के साथ सिंक नहीं करेगा। इसे फिर जोड़ने के लिए, इसका QR कोड फिर से स्कैन करें।</string>
     <string name="remove_title">%1$s हटाएँ?</string>
     <string name="removed">हटाया गया। अब से बाकी डिवाइस इसे ठुकराते हैं।</string>
-    <string name="removed_self_left">यह फ़ोन समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</string>
-    <string name="removed_self_text">समूह के डिवाइस अब इसे ठुकराते हैं। यहाँ इसकी कुंजियाँ मिटाने के लिए समूह छोड़ें; फिर यह फिर से किसी समूह से जुड़ सकता है।</string>
-    <string name="removed_self_title">यह फ़ोन समूह से हटा दिया गया</string>
     <string name="rename">नाम बदलें</string>
     <string name="rename_body">समूह के हर डिवाइस पर नया नाम दिखता है।</string>
     <string name="rename_invalid">नाम में 1 से 64 अक्षर होते हैं।</string>
@@ -481,6 +478,8 @@
     <string name="signature_n">हस्ताक्षर %1$d</string>
     <string name="signature_of">%2$d में से हस्ताक्षर %1$d</string>
     <string name="source">सोर्स कोड और लाइसेंस (AGPL-3.0)</string>
+    <string name="start_group_closed">समूह बंद कर दिया गया। यह डिवाइस फिर से किसी समूह से जुड़ सकता है।</string>
+    <string name="start_removed">यह डिवाइस समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</string>
     <string name="stop_hub">हब होना बंद करें</string>
     <string name="stop_hub_body">तब इंटरनेट से जुड़ने वाले आपके डिवाइस समूह के अगले हब से होकर जाते हैं, अगर कोई हो।</string>
     <string name="stop_hub_last_body">समूह में कोई दूसरा हब नहीं है: इंटरनेट से जुड़ने वाले आपके डिवाइस तब तक सिंक करना बंद कर देते हैं जब तक कोई डिवाइस फिर से हब न बने। उन्हें सिंक करते रहने के लिए, पहले किसी दूसरे कंप्यूटर को हब बनाएँ।</string>
@@ -561,6 +560,7 @@
     <string name="why_devices_muted_t">म्यूट: %1$s।</string>
     <string name="why_devices_offline_t">ऑफ़लाइन: %1$s।</string>
     <string name="why_devices_sync_off_t">इन पर सिंक बंद है: %1$s।</string>
+    <string name="why_group_closed_t">समूह बंद कर दिया गया।</string>
     <string name="why_host_silent_d">उसे चालू करें और इस नेटवर्क से जोड़ें।</string>
     <string name="why_host_silent_t">समूह का मुख्य डिवाइस %1$s जवाब नहीं दे रहा।</string>
     <string name="why_key_lost_d">इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।</string>
@@ -583,7 +583,6 @@
     <string name="why_nothing_here_d">समूह के मालिक से इसके अधिकार लौटाने को कहें।</string>
     <string name="why_nothing_here_t">समूह इस डिवाइस को कुछ नहीं भेजता।</string>
     <string name="why_ok">सब कुछ सिंक हो रहा है।</string>
-    <string name="why_removed_d">इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।</string>
     <string name="why_removed_t">यह डिवाइस समूह से हटा दिया गया।</string>
     <string name="why_screen">सिंक क्यों नहीं हो रहा</string>
     <string name="why_stopped_d">समूह का मालिक अपनी सूचनाओं में निर्णय लेता है।</string>

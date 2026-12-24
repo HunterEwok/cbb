@@ -121,6 +121,10 @@ struct StartView: View {
         }
     }
 
+    private func note(_ text: Text) -> some View {
+        text.foregroundStyle(palette.textDim).multilineTextAlignment(.center).textSelection(.enabled)
+    }
+
     var body: some View {
         VStack(spacing: Tokens.spacingLarge) {
             Image(nsImage: NSApp.applicationIconImage)
@@ -128,6 +132,12 @@ struct StartView: View {
                 .frame(width: 96, height: 96)
                 .accessibilityHidden(true)
             Text(verbatim: "Connect Beyond Borders").font(.title.weight(.semibold))
+            // Why the Mac is here again.
+            switch model.status?.over {
+            case "removed": note(Text("This device was removed from the group. It can join a group again."))
+            case "group_closed": note(Text("The group was closed. This device can join a group again."))
+            default: EmptyView()
+            }
             VStack(spacing: Tokens.spacingMedium) {
                 Button { Task { await model.createGroup() } } label: { Text("Create a group").frame(maxWidth: .infinity) }
                     .buttonStyle(AccentButtonStyle())
@@ -143,7 +153,7 @@ struct StartView: View {
                 .font(.callout)
             // Out of a group the message says here why a step failed.
             if let message = model.message {
-                Text(verbatim: message).foregroundStyle(palette.textDim).multilineTextAlignment(.center).textSelection(.enabled)
+                note(Text(verbatim: message))
             }
         }
         .frame(maxWidth: 420)

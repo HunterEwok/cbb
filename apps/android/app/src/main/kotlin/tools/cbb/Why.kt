@@ -97,6 +97,7 @@ internal fun whyTitle(r: Why): String {
     return when (r.code) {
         "not_in_group" -> stringResource(R.string.why_not_in_group_t)
         "removed" -> stringResource(R.string.why_removed_t)
+        "group_closed" -> stringResource(R.string.why_group_closed_t)
         "stopped" -> stringResource(R.string.why_stopped_t)
         "sync_off" -> if (r.until_ms > 0) stringResource(R.string.why_sync_off_until_t, date) else stringResource(R.string.why_sync_off_t)
         "away_off" -> stringResource(R.string.why_away_off_t)
@@ -123,8 +124,7 @@ internal fun whyTitle(r: Why): String {
 /** What to do, null when there is nothing to do. */
 @Composable
 internal fun whyAction(r: Why): String? = when (r.code) {
-    "not_in_group" -> stringResource(R.string.why_not_in_group_d)
-    "removed" -> stringResource(R.string.why_removed_d)
+    "not_in_group", "removed", "group_closed" -> stringResource(R.string.why_not_in_group_d)
     "stopped" -> stringResource(R.string.why_stopped_d)
     "sync_off" -> stringResource(R.string.why_sync_off_d)
     "away_off" -> stringResource(R.string.why_away_off_d)

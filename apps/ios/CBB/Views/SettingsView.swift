@@ -572,7 +572,7 @@ struct WhyScreen: View {
     }
 
     /// What a reason's button does: sync on (WH1), Internet on, asked the
-    /// first time (WH2, HM8), leave the group (WH5).
+    /// first time (WH2, HM8).
     private func button(_ r: WhyReason) -> AnyView? {
         switch r.code {
         case "sync_off":
@@ -584,8 +584,6 @@ struct WhyScreen: View {
             AnyView(Button {
                 if consented { Task { await internetOn() } } else { askingAway = true }
             } label: { Text("Turn on Internet") })
-        case "removed":
-            AnyView(LeaveButton())
         default:
             nil
         }

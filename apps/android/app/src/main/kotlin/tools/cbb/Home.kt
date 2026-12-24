@@ -492,12 +492,11 @@ private fun SwitchFace(
 }
 
 /**
- * What the person should know about the group: that the group removed
- * this phone, a change of its root, and the member's notices.
+ * What the person should know about the group: a change of its
+ * root, and the member's notices.
  */
 @Composable
 internal fun Alerts(model: AppModel) {
-    RemovedCard(model)
     RootChangedCard(model)
     NoticesCard(model)
 }

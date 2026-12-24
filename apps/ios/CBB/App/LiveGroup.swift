@@ -436,8 +436,49 @@ final class LiveGroup: GroupController {
         let h = try? e.ask(.engineHello(hello), "engine.hello") { if case let .engineHello(h) = $0 { h } else { nil } }
         engine = e
         syncLog.notice("the engine is open, in a group: \(h?.inGroup == true, privacy: .public)")
+        let was = inGroup || Shared.hasGroup
+        over = nil
         inGroup = h?.inGroup == true
-        if inGroup { joined() }
+        if inGroup {
+            joined()
+        } else if h != nil {
+            over = whyOver()
+            if was, over != nil { ended() }
+        }
+    }
+
+    /// Why the last group is over for this phone, once the engine erased it
+    /// (docs/bus-group.md, "When the group is over"): the reason's code; nil in a
+    /// group, and when the phone left by itself.
+    private(set) var over: String?
+
+    private func whyOver() -> String? {
+        let s = try? engine?.ask(.engineStatus(.init()), "engine.status") { if case let .engineStatus(s) = $0 { s } else { nil } }
+        return s?.group.isEmpty == true ? s?.why.first?.code : nil
+    }
+
+    /// The engine erased a group that is over: the phone forgets the rest of
+    /// it, and the next group gets a new device key, since a group never takes
+    /// a removed one again. The engine's folder stays: it says why.
+    private func ended() {
+        keysLog.notice("the group is over for this phone (\(self.over ?? "", privacy: .public)): its keys are deleted")
+        // The app may still be starting.
+        Task {
+            PushSetup.shared.left()
+            Notifier.shared.forget()
+        }
+        forget()
+        open()
+    }
+
+    /// Forgets the group beside the engine's folder, and stops the engine.
+    private func forget() {
+        engine?.close()
+        engine = nil
+        deleteKeys()
+        deleteBesideEngine()
+        authorization.end()
+        (inGroup, snapshot, list, me, standing, notices, creating) = (false, nil, [], nil, nil, [], nil)
     }
 
     /// The engine runs a group now, made or joined or kept from before: the
@@ -445,6 +486,7 @@ final class LiveGroup: GroupController {
     /// says whether the app is on the screen, and sends what Share left.
     private func joined() {
         if !inGroup { inGroup = true }
+        over = nil
         Task {
             await tellAbilities()
             await refresh()
@@ -670,6 +712,12 @@ final class LiveGroup: GroupController {
         if let old = state, old.epoch == s.epoch, old.revision >= s.revision { return false }
         let role = snapshot?.role
         state = s
+        // A state from before this group came may still arrive in it.
+        if inGroup, !s.hasGroup, let why = whyOver() {
+            over = why
+            ended()
+            return true
+        }
         snapshot = s.hasGroup ? s.group : nil
         list = s.devices
         if let id = s.devices.first(where: \.self_p)?.id, !id.isEmpty { me = id.hex }
@@ -712,10 +760,6 @@ final class LiveGroup: GroupController {
         return (g.flatMap { $0.copyTtlMs > 0 ? Int64(clamping: $0.copyTtlMs) : nil } ?? Records.defaultTtlMS,
                 g.flatMap { $0.secretTtlMs > 0 ? Int64(clamping: $0.secretTtlMs) : nil } ?? Records.defaultSecretTtlMS)
     }
-
-    /// Whether the group removed this phone: its devices no longer list it.
-    /// The app then offers to leave.
-    var removed: Bool { inGroup && !list.isEmpty && !list.contains(where: \.self_p) }
 
     /// The member's notices about the group, as the last refresh read them.
     private(set) var notices: [Notice] = []
@@ -1281,13 +1325,8 @@ final class LiveGroup: GroupController {
             throw Failure.rootLeaves(f.error.details.split(separator: "\n").map(String.init))
         }
         _ = try? await call(.hostGroupKey(.init()))
-        engine?.close()
-        engine = nil
-        deleteKeys()
-        deleteBesideEngine()
+        forget()
         try? FileManager.default.removeItem(at: memberDir)
-        authorization.end()
-        (inGroup, snapshot, list, me, standing, notices, creating) = (false, nil, [], nil, nil, [], nil)
         keysLog.notice("this phone left its group: its keys and the group's files are deleted")
         // A new device key for the next group: the engine opens again on it.
         open()
@@ -1681,7 +1720,7 @@ final class LiveGroup: GroupController {
     /// Why the phone does not sync (docs/apps.md, "Why it does not sync"),
     /// as the member says.
     func why() async -> [WhyReason] {
-        guard inGroup else { return [WhyReason(code: "not_in_group", level: "stop")] }
+        guard inGroup else { return [WhyReason(code: over ?? "not_in_group", level: "stop")] }
         return (state?.why ?? []).map(WhyReason.init)
     }
 

@@ -585,7 +585,57 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             inGroup = hello?.in_group == true
         }
         Log.i(TAG, "engine #$engineCount open, in a group: ${hello?.in_group}")
-        if (hello?.in_group == true) joined()
+        over = null
+        if (hello?.in_group == true) {
+            joined()
+        } else if (hello != null) {
+            over = whyOver()
+            if (over != null && memberMark.exists()) ended()
+        }
+    }
+
+    /**
+     * Why the last group is over for this phone, once the engine erased it
+     * (docs/bus-group.md, "When the group is over"): the reason's code, removed
+     * or group_closed; null in a group, and when the phone left by itself.
+     */
+    @Volatile var over: String? = null
+        private set
+
+    /** There while the phone keeps keys for a group, so that one the engine erased takes them with it at the next start too. */
+    private val memberMark get() = File(file.parentFile, "member")
+
+    private fun whyOver(): String? = runCatching { call(Request(engine_status = EngineStatus())).engine_status }
+        .onFailure { Log.w(TAG, "the engine's status", it) }.getOrNull()
+        ?.takeIf { it.group.isEmpty() }?.why?.firstOrNull()?.code
+
+    /**
+     * The engine erased a group that is over: the phone forgets the rest of
+     * it, and the next group gets a new member key, since a group never takes
+     * a removed one again.
+     */
+    private fun ended() {
+        Log.i(TAG, "the group is over for this phone ($over): its keys are deleted")
+        engineEvents.execute { runCatching { PushSetup.left(context) }.onFailure { Log.w(TAG, "giving the push token up", it) } }
+        forget()
+        open()
+    }
+
+    /** Forgets the group beside the engine's folder, and stops the engine. */
+    private fun forget() {
+        synchronized(lock) { inGroup = false }
+        if (multicast.isHeld) multicast.release()
+        snapshot = null
+        me = null
+        File(context.filesDir, "attest-status").deleteRecursively()
+        runCatching { call(Request(host_group_key = HostGroupKey())) }.onFailure { Log.w(TAG, "clearing the group's key", it) }
+        synchronized(lock) { engine.also { engine = null } }?.close()
+        // The member key goes too: removing the phone's record revokes it,
+        // so a phone that joined again with it would be refused.
+        for (alias in listOf(Keys.ROOT, Keys.ADMIN, Keys.MEMBER)) {
+            runCatching { Keys.remove(alias) }.onFailure { Log.w(TAG, "removing the key $alias", it) }
+        }
+        memberMark.delete()
     }
 
     /**
@@ -596,6 +646,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      */
     private fun joined() {
         synchronized(lock) { inGroup = true }
+        over = null
+        runCatching { memberMark.writeText("") }.onFailure { Log.w(TAG, "noting that the phone is in a group", it) }
         refresh()
         handGroupKey()
         runCatching { call(Request(host_attest_evidence = HostAttestEvidence(evidence = ownEvidence()))) }
@@ -677,6 +729,14 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             e.group_changed != null -> {
                 val before = snapshot?.role
                 snapshot = e.group_changed
+                // An event from before this group came may still arrive in it.
+                val why = if (hasGroup && e.group_changed?.group.isNullOrEmpty()) whyOver() else null
+                if (why != null) {
+                    over = why
+                    ended()
+                    onOver?.invoke()
+                    return
+                }
                 if (e.group_changed?.role != before) handGroupKey()
                 onRecords?.invoke()
             }
@@ -1038,7 +1098,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Why the phone does not sync (docs/apps.md, "Why it does not sync"): the member's reasons. Blocks. */
     fun why(): List<Why> {
-        if (!hasGroup) return listOf(Why(code = "not_in_group", level = Why.Level.STOP))
+        if (!hasGroup) return listOf(Why(code = over ?: "not_in_group", level = Why.Level.STOP))
         return runCatching { call(Request(devices_why = DevicesWhy())).devices_why?.why }.getOrNull().orEmpty()
     }
 
@@ -1061,14 +1121,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     suspend fun remove(id: String) {
         admin(R.string.reason_remove) { call(Request(members_remove = MembersRemove(device = id.decodeHex()))) }
     }
-
-    /** Whether the group removed this phone: its devices no longer list it. The app then offers to leave. */
-    val removed: Boolean
-        get() {
-            if (!hasGroup) return false
-            val list = devices
-            return list.isNotEmpty() && list.none { it.isSelf }
-        }
 
     /**
      * Takes this phone out of its group (D-83, docs/design.md, "Leaving the
@@ -1097,18 +1149,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             if (e.code == "group/root_leaves") throw RootLeaves(e.error.details.split("\n").filter { it.isNotEmpty() }, e)
             throw e
         }
-        synchronized(lock) { inGroup = false }
-        if (multicast.isHeld) multicast.release()
-        snapshot = null
-        me = null
-        File(context.filesDir, "attest-status").deleteRecursively()
-        runCatching { call(Request(host_group_key = HostGroupKey())) }.onFailure { Log.w(TAG, "clearing the group's key", it) }
-        synchronized(lock) { engine.also { engine = null } }?.close()
-        // The member key goes too: removing the phone's record revokes it,
-        // so a phone that joined again with it would be refused.
-        for (alias in listOf(Keys.ROOT, Keys.ADMIN, Keys.MEMBER)) {
-            runCatching { Keys.remove(alias) }.onFailure { Log.w(TAG, "removing the key $alias", it) }
-        }
+        forget()
         Log.i(TAG, "this phone left its group: its keys and the group's files are deleted")
         // A new member key for the next group: the engine opens again on it.
         open()
@@ -1826,6 +1867,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /** Called on the events' thread when records arrived that change the group, for the notifications. */
     @Volatile var onRecords: (() -> Unit)? = null
+
+    /** The group is over for this phone and forgotten here; on the events' thread. */
+    @Volatile var onOver: (() -> Unit)? = null
 
     /** Something in the engine broke: what broke, for the bug report, which takes the engine's own recent lines; the engine starts the member again by itself. */
     @Volatile var onPanic: ((details: String) -> Unit)? = null

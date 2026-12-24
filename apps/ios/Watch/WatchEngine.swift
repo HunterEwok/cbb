@@ -104,6 +104,9 @@ final class WatchEngine {
                 _ = try e.call(.awaySet(away))
                 // The state now; each new revision then comes as an event.
                 if case let .state(st)? = try e.call(.stateWatch(.init())) { take(st) }
+            } else if isOver() {
+                forget()
+                return
             }
             log.notice("the watch's own network is on, in a group: \(h.inGroup, privacy: .public)")
         } catch {
@@ -128,7 +131,28 @@ final class WatchEngine {
         guard engine != nil else { return }
         if let old = app, old.epoch == s.epoch, old.revision >= s.revision { return }
         app = s
+        if running, !s.hasGroup, isOver() {
+            forget()
+            return
+        }
         changed?()
+    }
+
+    /// Whether the last group is over for the watch: it was removed, or the
+    /// group was closed, and the engine erased it (docs/bus-group.md, "When the
+    /// group is over").
+    private func isOver() -> Bool {
+        let s = try? engine?.ask(.engineStatus(.init()), "engine.status") { if case let .engineStatus(s) = $0 { s } else { nil } }
+        return s?.group.isEmpty == true && s?.why.isEmpty == false
+    }
+
+    /// Forgets the watch's keys to a group that is over: no group takes them
+    /// again.
+    private func forget() {
+        WatchKey.forget()
+        WatchKey.forgetPassword()
+        log.notice("the group is over for the watch: its keys are deleted")
+        stop()
     }
 
     /// Runs one of a device's actions with the watch's own rights, as the

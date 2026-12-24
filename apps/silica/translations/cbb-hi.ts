@@ -18,10 +18,6 @@
         <source>There is nothing to send: no file could be read.</source>
         <translation>भेजने को कुछ नहीं: कोई फ़ाइल पढ़ी नहीं जा सकी।</translation>
     </message>
-    <message>
-        <source>This phone was removed from the group. It can join a group again.</source>
-        <translation>यह फ़ोन समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</translation>
-    </message>
 </context>
 <context>
     <name>ArrangePage</name>
@@ -899,10 +895,6 @@
         <translation>फ़्रीज़ किया गया एडमिन %1 हटाने को रोक रहा है: उसे अनफ़्रीज़ करें या हटाएँ।</translation>
     </message>
     <message>
-        <source>The group's devices refuse it now. Leave the group to delete its keys here; then it can join a group again.</source>
-        <translation>समूह के डिवाइस अब इसे ठुकराते हैं। यहाँ इसकी कुंजियाँ मिटाने के लिए समूह छोड़ें; फिर यह फिर से किसी समूह से जुड़ सकता है।</translation>
-    </message>
-    <message>
         <source>The group's main device changed</source>
         <translation>समूह का मुख्य डिवाइस बदल गया</translation>
     </message>
@@ -917,10 +909,6 @@
     <message>
         <source>This phone has a removal to confirm; it does so with your next admin action.</source>
         <translation>इस फ़ोन को एक हटाने की पुष्टि करनी है; यह आपकी अगली एडमिन कार्रवाई के साथ होगी।</translation>
-    </message>
-    <message>
-        <source>This phone was removed from the group</source>
-        <translation>यह फ़ोन समूह से हटा दिया गया</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1295,6 +1283,10 @@
         <translation>सिंक चालू है</translation>
     </message>
     <message>
+        <source>The group was closed. This device can join a group again.</source>
+        <translation>समूह बंद कर दिया गया। यह डिवाइस फिर से किसी समूह से जुड़ सकता है।</translation>
+    </message>
+    <message>
         <source>The phone has no key yet. Pull down to check it again.</source>
         <translation>फ़ोन के पास अभी कोई कुंजी नहीं है। फिर से जाँचने के लिए नीचे खींचें।</translation>
     </message>
@@ -1305,6 +1297,10 @@
     <message>
         <source>This device is muted: its copies do not reach the group.</source>
         <translation>यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</translation>
+    </message>
+    <message>
+        <source>This device was removed from the group. It can join a group again.</source>
+        <translation>यह डिवाइस समूह से हटा दिया गया। यह फिर से किसी समूह से जुड़ सकता है।</translation>
     </message>
     <message>
         <source>Through the hub %1.</source>
@@ -1970,6 +1966,10 @@
     <message>
         <source>The group sends nothing to this device.</source>
         <translation>समूह इस डिवाइस को कुछ नहीं भेजता।</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>समूह बंद कर दिया गया।</translation>
     </message>
     <message>
         <source>The group's main device %1 does not answer.</source>

@@ -211,6 +211,17 @@ function hubLine(d, me) {
   return `<div class="card actions"><button data-action="hub-forward" ${busy}>${esc(t("Make it a hub that only passes them on"))}</button></div>`;
 }
 
+// Why this computer is on the start window again, once the group it was in
+// is over: the service says it until the next group (docs/bus-group.md,
+// "When the group is over").
+function overLine(st) {
+  switch (st?.group ? "" : st?.why?.[0]?.code) {
+    case "removed": return t("This device was removed from the group. It can join a group again.");
+    case "group_closed": return t("The group was closed. This device can join a group again.");
+    default: return "";
+  }
+}
+
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const dot = (on) => `<span class="dot${on ? " on" : ""}"></span>`;
 
@@ -218,7 +229,7 @@ const dot = (on) => `<span class="dot${on ? " on" : ""}"></span>`;
 function render() {
   const s = state;
   const others = s.devices.filter((d) => !d.self);
-  const inGroup = !s.problem && s.status && s.status.group && !s.status.removed;
+  const inGroup = !s.problem && s.status && s.status.group;
   // This computer counts too, online as it is the one in front of the user.
   const online = s.devices.filter((d) => d.online || d.self).length;
   $("headline").textContent = s.problem ? t("The service does not answer")
@@ -240,17 +251,13 @@ function render() {
   box.classList.toggle("fixed", inGroup && others.length > 0 && s.settings.layout === "orbit");
   if (s.problem) {
     box.innerHTML = `<div class="notice"><div class="big">⚠</div><h2>${esc(t("The service does not answer"))}</h2><p class="dim">${esc(s.problem)}</p></div>`;
-  } else if (s.status?.removed) {
-    // The service keeps a removed computer's group: joining again needs it to leave first.
-    box.innerHTML = `<div class="notice"><div class="big">⧉</div><h2>${esc(t("This computer was removed from the group"))}</h2>` +
-      `<p class="dim">${esc(t("Its members refuse it. Leave the group here to join this group again or another one."))}</p>` +
-      `<p><button class="accent" id="leave" ${state.busy ? "disabled" : ""}>${esc(t("Leave the group"))}</button></p>` +
-      (state.message ? `<p class="dim">${esc(state.message)}</p>` : "") + `</div>`;
   } else if (!inGroup) {
     // The start window: a group made here, one joined, or a lost group
     // claimed with its recovery key.
     const busy = state.busy ? "disabled" : "";
+    const over = overLine(s.status);
     box.innerHTML = `<div class="notice start"><span class="logo" aria-hidden="true"></span><h2>${esc(t("Connect Beyond Borders"))}</h2>` +
+      (over ? `<p class="dim" id="over">${esc(over)}</p>` : "") +
       `<div class="start-buttons"><button class="accent" id="create" ${busy}>${esc(t("Create a group"))}</button>` +
       `<button class="glass" id="join" ${busy}>${esc(t("Join a group"))}</button>` +
       `<button class="glass" id="join-invite" ${busy}>${esc(t("Join with an invitation"))}</button></div>` +
@@ -1105,7 +1112,7 @@ function renderSettings() {
   $("advanced-recovery").hidden = !state.status?.group;
   // Leaving is here, as on the phones (D-83).
   const me = state.devices?.find((x) => x.self);
-  $("leave-box").hidden = !state.status?.group || !!state.status?.removed;
+  $("leave-box").hidden = !state.status?.group;
   $("leave-footer").textContent = me?.root ? t("This device is the group's main device: leaving removes every other device first.")
     : t("Deletes this device's keys and the group's files here; the settings stay.");
   $("settings-leave").disabled = state.busy;
@@ -1171,6 +1178,7 @@ function whyTitle(r) {
   switch (r.code) {
     case "not_in_group": return t("This device is in no group.");
     case "removed": return t("This device was removed from the group.");
+    case "group_closed": return t("The group was closed.");
     case "stopped": return t("The group's records stop the exchange.");
     case "sync_off": return r.until_ms ? t("Sync is off on this device until %s.", date) : t("Sync is off on this device.");
     case "away_off": return t("No device of the group is on this network.");
@@ -1196,8 +1204,9 @@ function whyTitle(r) {
 
 function whyAction(r) {
   switch (r.code) {
-    case "not_in_group": return t("Start a group or join one.");
-    case "removed": return t("Leave the group on this device, then join again.");
+    case "not_in_group":
+    case "removed":
+    case "group_closed": return t("Start a group or join one.");
     case "stopped": return t("The group's owner decides on its alerts.");
     case "sync_off": return t("Turn sync on.");
     case "away_off": return t("Turn on Internet.");
@@ -1625,7 +1634,6 @@ document.addEventListener("click", async (e) => {
     case "version":
       versionTaps++;
       return renderSettings();
-    case "leave": return leave();
     case "settings-leave": $("settings-dialog").close(); return leave();
     case "settings": return openSettings();
   }

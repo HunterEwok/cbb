@@ -3,10 +3,9 @@
 
 // What Home shows above the devices about the group itself, as the other
 // phones show it (docs/apps.md, "Notices" and "Changing the main device"):
-// that the group removed this phone, with Leave; that the main device
-// changed, with "This wasn't me", until the person saw it; and the
-// member's notices, each in a sentence, with Hide on one that may be
-// hidden.
+// that the main device changed, with "This wasn't me", until the person saw
+// it; and the member's notices, each in a sentence, with Hide on one that
+// may be hidden.
 
 import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
@@ -92,23 +91,6 @@ export struct GroupCards {
 
   build() {
     Column({ space: 12 }) {
-      if (app.member.removed) {
-        Column({ space: 8 }) {
-          Text($r('app.string.removed_self_title')).fontSize(17).fontWeight(FontWeight.Medium).fontColor($r('app.color.error'))
-          Text($r('app.string.removed_self_text')).fontSize(14).fontColor($r('app.color.secondary'))
-          Button($r('app.string.settings_leave'), { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }).attributeModifier(NORMAL_BUTTON)
-            .fontColor($r('app.color.error'))
-            .enabled(!app.busy)
-            .onClick(() => {
-              this.leave();
-            })
-        }
-        .alignItems(HorizontalAlign.Start)
-        .padding(12)
-        .borderRadius(14)
-        .backgroundColor($r('app.color.surface'))
-        .width('100%')
-      }
       if (app.member.rootChangedTo.length > 0) {
         Column({ space: 8 }) {
           Text($r('app.string.root_changed_title')).fontSize(17).fontWeight(FontWeight.Medium).fontColor($r('app.color.text'))

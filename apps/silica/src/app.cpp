@@ -107,6 +107,9 @@ QString pinStateName(KeyStore::PinState state)
     return QStringLiteral("unknown");
 }
 
+// Set while the keys of the key store are a group's.
+const QString memberKey = QStringLiteral("group/member");
+
 // Runs KeyStore::forget in a thread of its own.
 class ForgetThread : public QThread
 {
@@ -190,17 +193,13 @@ App::App(QObject *parent)
             m_events.observe(m_node.devices());
     });
     connect(&m_node, &Member::groupChanged, this, &App::groupChanged);
-    // The group removed this phone: it leaves the group by itself (D-141),
-    // deleting the group's keys and files, and is ready to join again.
-    connect(&m_node, &Member::leaveDue, this, [this]() {
-        if (m_busy || m_showcase)
-            return;
-        Errors::log(QStringLiteral("group: this phone was removed from its group; it leaves the group"));
-        leave(false);
-        // A leave that went through leaves no error behind.
-        if (m_error.isEmpty() && m_leaveRemoves.isEmpty())
-            show(QCoreApplication::translate("App", "This phone was removed from the group. It can join a group again."));
+    // The keys the phone has now are a group's, so a group the engine erased
+    // takes them with it at the next start too.
+    connect(&m_node, &Member::groupChanged, this, [this]() {
+        if (!m_showcase && m_node.running())
+            QSettings().setValue(memberKey, true);
     });
+    connect(&m_node, &Member::groupOver, this, &App::groupOver);
     // The admin token stays logged in only while the app is on the screen,
     // and is logged out once unused for five minutes, which adminPinHeld
     // checks.
@@ -1032,12 +1031,28 @@ void App::leaveHere(bool removingAll)
         return;
     }
     Errors::log(QStringLiteral("group: left"));
-    m_events.forget();
     show(missed.isEmpty() ? QString()
                           : QCoreApplication::translate("App", "Left the group. These devices were not connected and keep the group until each one leaves it: %1.")
                                 .arg(missed.join(QStringLiteral(", "))));
     emit groupChanged();
+    forgetGroup();
+}
 
+void App::groupOver()
+{
+    // The key store is at work: its thread ends first.
+    if (m_busy) {
+        QTimer::singleShot(200, this, &App::groupOver);
+        return;
+    }
+    Errors::log(QStringLiteral("group: over for this phone (%1)").arg(m_node.over()));
+    show(QString());
+    forgetGroup();
+}
+
+void App::forgetGroup()
+{
+    m_events.forget();
     // The keys go too (D-83): a phone that joined again with its old member
     // key would share it with its old device record, and removing that
     // record revokes the key, so the new one would go with it. The next key
@@ -1060,6 +1075,7 @@ void App::leaveHere(bool removingAll)
             return;
         }
         Errors::log(QStringLiteral("key: deleted the member and admin keys"));
+        QSettings().remove(memberKey);
         setUpKey();
     });
     thread->start();
@@ -1255,6 +1271,8 @@ void App::startMember()
     m_startFailed = !m_node.start(cfg, &failure);
     if (m_startFailed)
         show(Errors::shown(failure));
+    else if (!m_node.over().isEmpty() && QSettings().contains(memberKey))
+        groupOver();
 }
 
 QString App::phoneOs() const

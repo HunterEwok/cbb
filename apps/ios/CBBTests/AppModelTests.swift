@@ -298,13 +298,13 @@ final class AppModelTests: XCTestCase {
             guard let i = computers.firstIndex(where: { $0.id == id && $0.canMakeAdmin }) else { throw LiveGroup.Failure.notRoot }
             (computers[i].admin, computers[i].canMakeAdmin) = (true, false)
         }
-        var removed = false
+        var over: String?
         var isRoot = false
         func leave(removingAll: Bool) async throws -> [String] {
             guard hasGroup else { throw LiveGroup.Failure.noGroup }
             if isRoot, !computers.isEmpty, !removingAll { throw LiveGroup.Failure.rootLeaves(computers.map(\.name)) }
             let missed = removingAll ? computers.filter { !$0.online }.map(\.name) : []
-            (hasGroup, computers, removed, isAdmin) = (false, [], false, true)
+            (hasGroup, computers, isAdmin) = (false, [], true)
             return missed
         }
     }
@@ -349,8 +349,8 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(m.isAdmin)
     }
 
-    /// A removed phone leaves and is back on Start with a new key; the
-    /// root leaves only alone; a phone in no group has nothing to leave.
+    /// A phone that leaves is back on Start with a new key; the root leaves
+    /// only alone; a phone in no group has nothing to leave.
     func testLeave() async {
         let g = FakeGroup()
         let m = AppModel(group: g)
@@ -362,19 +362,40 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(m.phase, .home)
         XCTAssertTrue(m.message?.contains("pi") ?? false, m.message ?? "")
         g.isRoot = false
-        g.removed = true
-        await m.refresh()
-        XCTAssertTrue(m.removed)
         let prepared = g.prepared
         left = await m.leave()
         XCTAssertTrue(left)
         XCTAssertEqual(m.phase, .start)
-        XCTAssertFalse(m.removed)
+        XCTAssertNil(m.over)
         XCTAssertEqual(g.prepared, prepared + 1)
         XCTAssertNil(m.message)
         left = await m.leave()
         XCTAssertFalse(left)
         XCTAssertEqual(m.message, AppModel.describe(LiveGroup.Failure.noGroup, log: false))
+    }
+
+    /// Once the engine erased a group that is over, the phone is back on
+    /// Start, which says why, also after a restart and until the next group.
+    func testAGroupThatIsOver() async {
+        for why in ["removed", "group_closed"] {
+            let g = FakeGroup()
+            let m = AppModel(group: g)
+            let ok = await m.joinByWindow(qr)
+            XCTAssertTrue(ok)
+            XCTAssertNil(m.over)
+            (g.hasGroup, g.computers, g.over) = (false, [], why)
+            await m.refresh()
+            XCTAssertEqual(m.phase, .start)
+            XCTAssertEqual(m.over, why)
+            let next = AppModel(group: g)
+            XCTAssertEqual(next.phase, .start)
+            XCTAssertEqual(next.over, why)
+            g.over = nil
+            let again = await m.joinByWindow(qr)
+            XCTAssertTrue(again)
+            XCTAssertNil(m.over)
+            XCTAssertEqual(m.phase, .home)
+        }
     }
 
     /// The main device of a group with other devices leaves only after

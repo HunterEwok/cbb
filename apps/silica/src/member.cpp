@@ -124,8 +124,12 @@ bool Member::start(const Engine::Config &cfg, Failure *failure)
     m_inGroup = hello->result.engine_hello.in_group;
     m_error.clear();
     Errors::log(QStringLiteral("engine: open, %1").arg(m_inGroup ? QStringLiteral("in a group") : QStringLiteral("in no group")));
-    if (m_inGroup)
+    if (m_inGroup) {
         joined();
+    } else {
+        m_over = readOver();
+        emit groupChanged();
+    }
     emit changed();
     return true;
 }
@@ -174,6 +178,7 @@ void Member::joined()
     if (!m_engine)
         return;
     m_inGroup = true;
+    m_over.clear();
     readStatus();
     Errors::log(QStringLiteral("member: in the group %1 as %2").arg(m_group.left(16), m_device));
     m_peerTimer.start();
@@ -209,6 +214,12 @@ bool Member::leave(bool removingAll, QStringList *others, QStringList *missed, F
                 missed->append(name);
         }
     }
+    clearGroup();
+    return true;
+}
+
+void Member::clearGroup()
+{
     m_inGroup = false;
     m_peerTimer.stop();
     m_device.clear();
@@ -229,7 +240,19 @@ bool Member::leave(bool removingAll, QStringList *others, QStringList *missed, F
     emit awayChanged();
     emit groupChanged();
     emit changed();
-    return true;
+}
+
+QString Member::readOver() const
+{
+    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_engine_status_tag);
+    Api::Response a(cbb_api_v1_Response_fields);
+    Failure failure;
+    if (!ask(r, a, &failure)) {
+        Errors::log(QStringLiteral("member: the status: %1 (%2)").arg(failure.message, failure.details));
+        return QString();
+    }
+    const cbb_api_v1_EngineStatusResult &s = a->result.engine_status;
+    return Api::text(s.group).isEmpty() && s.why_count > 0 ? Api::text(s.why[0].code) : QString();
 }
 
 bool Member::ask(cbb_api_v1_Request &request, Api::Response &response, Failure *failure) const
@@ -661,6 +684,17 @@ void Member::onEvent(const QByteArray &bytes)
         readStanding(e->event.clip_standing);
         return;
     case cbb_api_v1_Event_group_changed_tag:
+        // The group is over for this phone; an event from before this group
+        // came may still arrive in it.
+        if (m_inGroup && Api::text(e->event.group_changed.group).isEmpty()) {
+            const QString over = readOver();
+            if (!over.isEmpty()) {
+                m_over = over;
+                clearGroup();
+                emit groupOver();
+                return;
+            }
+        }
         readStatus();
         pollDevices();
         return;
@@ -919,19 +953,13 @@ void Member::pollDevices()
         m_peers = peers;
         emit changed();
     }
-    const bool removed = !devices.isEmpty()
-        && std::none_of(devices.cbegin(), devices.cend(), [](const QVariant &d) { return d.toMap().value(QStringLiteral("self")).toBool(); });
-    m_removedReads = removed ? m_removedReads + 1 : 0;
-    if (devices != m_devices || why != m_why || groupState != m_groupState || notices != m_notices || removed != m_removed) {
-        m_removed = removed;
+    if (devices != m_devices || why != m_why || groupState != m_groupState || notices != m_notices) {
         m_devices = devices;
         m_why = why;
         m_groupState = groupState;
         m_notices = notices;
         emit devicesChanged();
     }
-    if (m_removedReads == 2)
-        emit leaveDue();
 }
 
 void Member::dismissNotice(const QString &id)
