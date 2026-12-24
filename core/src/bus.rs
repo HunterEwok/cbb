@@ -25,7 +25,7 @@
 //! - [`command`] is what one device tells another to do;
 //! - [`member`] puts them together: one device of the group;
 //! - [`group`] makes and changes the group, and is the one place that says
-//!   what the bus cannot do yet.
+//!   what CBB cannot do yet.
 //!
 //! Every error of the bus reaches the caller with its code and its cause
 //! ([`error`]).

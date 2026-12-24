@@ -476,6 +476,49 @@ fn a_new_epoch_makes_the_device_wait_for_the_host() {
 }
 
 #[test]
+fn the_host_brings_along_a_device_that_slept_through_16_owner_keys() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.stop(ONE);
+    g.change_owner_key(16);
+    g.start(HOST).unwrap();
+    g.start(ONE).unwrap();
+    g.settle();
+    for d in [ONE, TWO] {
+        assert_eq!(g.member(d).standing().group.0, EPOCH + 16, "{}", g.log(d));
+        assert_eq!(g.member(d).waiting(), None);
+    }
+    g.copy(ONE, "awake");
+    g.settle();
+    assert_eq!(g.shown(TWO).as_deref(), Some("awake"));
+}
+
+/// One more, and the host lacks the way: the device waits instead of
+/// stopping, says why, and does so again after a start.
+#[test]
+fn a_device_that_slept_through_17_owner_keys_waits_and_says_why() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.stop(ONE);
+    g.stop(TWO);
+    g.change_owner_key(17);
+    g.start(HOST).unwrap();
+    for _ in 0..2 {
+        g.events[ONE].clear();
+        g.start(ONE).unwrap();
+        assert_eq!(g.member(ONE).waiting(), Some(Waiting::Host), "the host tells it anew");
+        g.settle();
+        let standing = g.member(ONE).standing();
+        assert_eq!((standing.role, standing.group.0), (Role::Member, EPOCH), "{}", g.log(ONE));
+        assert_eq!(g.member(ONE).waiting(), Some(Waiting::Behind));
+        assert!(g.events[ONE].contains(&Event::Standing));
+        g.copy(ONE, "nobody gets it");
+        g.pass(20_000);
+        assert_eq!(g.shown(HOST), None);
+    }
+    let told = "no longer keeps the changes of the owner key";
+    assert_eq!(g.log(ONE).matches(told).count(), 2, "once in each start: {}", g.log(ONE));
+}
+
+#[test]
 fn a_copy_ends_after_five_minutes_everywhere() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
     let id = g.copy(ONE, "short");
@@ -566,7 +609,7 @@ fn the_memory_follows_the_devices_and_the_host_takes_more() {
     assert!(size(4, true) < size(64, true));
 }
 
-/// What the bus cannot do yet has one honest answer, and leaves the device
+/// What CBB cannot do yet has one honest answer, and leaves the device
 /// and its records as they were.
 #[test]
 fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
@@ -591,10 +634,12 @@ fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
         host.close(now).err(),
     ]);
     for e in errors {
-        let e = e.expect("the bus cannot do it");
+        let e = e.expect("CBB cannot do it");
         assert_eq!((e.code().as_str(), e.kind()), ("bus/not_built", Kind::Refused));
         assert_eq!(e.message(), "CBB cannot do this yet.");
-        assert!(e.details().contains("CPB_STATUS_NOT_BUILT (23), the bus has no cpb_"), "{}", e.details());
+        let cause =
+            if e == Missing::Rename.error() { "the bus has no function" } else { "CBB does not call cpb_core_" };
+        assert!(e.details().contains(&format!("CPB_STATUS_NOT_BUILT (23), {cause}")), "{}", e.details());
         assert!(Missing::ALL.iter().any(|m| m.error() == e));
     }
     assert_eq!(g.records[ONE].load().unwrap(), kept);

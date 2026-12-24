@@ -24,6 +24,9 @@ use cpb::codec::{
 };
 use cpb::crypto::schedule::ref_hash;
 use cpb::crypto::{Signer as Whose, suite_crypto};
+use cpb::device::config::{Config, Limits};
+use cpb::device::names::{KeyLocation, RecordKind, StoreOperation};
+use cpb::device::{Core, Tables};
 use cpb::signed::sign_signed;
 use zeroize::Zeroizing;
 
@@ -154,6 +157,109 @@ impl Owner {
         let mut signature = vec![0; SUITE.lengths().owner_signature];
         sign_signed(crypto, Whose::Owner, &self.private, epoch, content, &randomness, &mut signature).unwrap();
         signature
+    }
+}
+
+/// The bus of the host alone, on which the group owner manages the group.
+/// It writes the host's records and sends nothing.
+struct Managed {
+    core: Core<'static>,
+    records: MemoryRecords,
+    now: u64,
+}
+
+impl Managed {
+    fn new(mut records: MemoryRecords, now: u64) -> Managed {
+        fn slots<T: Default>(n: usize) -> &'static mut [T] {
+            Vec::leak(std::iter::repeat_with(T::default).take(n).collect())
+        }
+        let limits = Limits {
+            max_peers: 4,
+            max_open_transfers: 1,
+            max_queued_packets: 1,
+            receive_window: 64,
+            max_hosted_members: 4,
+            kept_owner_key_updates: 16,
+            max_hosted_epochs: 16,
+            max_message_part: 4096,
+            max_queued_outputs: 32,
+            max_log_records: 64,
+            max_addresses_per_peer: 1,
+            ..Limits::default()
+        };
+        let config = Config::new(&[SUITE], limits, KeyLocation::InLibrary, 0).unwrap();
+        let plan = config.plan().unwrap();
+        let tables = Tables {
+            store: slots(plan.store_slots),
+            events: slots(plan.event_slots),
+            log: slots(plan.log_slots),
+            peers: slots(plan.peer_slots),
+            addresses: slots(plan.address_slots),
+            copied: slots(plan.copied_slots),
+            taken_sessions: slots(plan.taken_session_slots),
+            transfers: slots(plan.transfer_slots),
+            queue: slots(plan.queue_slots),
+            codes: slots(plan.code_slots),
+            exchanges: slots(plan.exchange_slots),
+            requests: slots(plan.request_slots),
+            bytes: slots(plan.areas.total().unwrap()),
+        };
+        let mut core = Core::new(config, tables).unwrap();
+        core.add_entropy(&[3; 64]).unwrap();
+        for (name, bytes) in records.load().unwrap() {
+            let RecordName::Bus { kind, index } = name else { continue };
+            core.load_record(kind, index, bytes.len() as u64, 0, &bytes).unwrap();
+        }
+        core.start_session(now).unwrap();
+        let mut host = Managed { core, records, now };
+        host.pump();
+        host
+    }
+
+    /// Does what the core asks for until it asks for nothing: writes its
+    /// records, signs as the group owner, and drops what it sends.
+    fn pump(&mut self) {
+        loop {
+            let mut moved = false;
+            let mut whole = Vec::new();
+            while let Some(p) = self.core.poll_store().unwrap() {
+                moved = true;
+                whole.extend_from_slice(p.part);
+                if (whole.len() as u64) < p.record_length {
+                    continue;
+                }
+                let (id, kind) = (p.store_id, p.record_kind);
+                let name = RecordName::Bus { kind: kind.value(), index: p.record_index };
+                match p.operation {
+                    StoreOperation::Delete => self.records.delete(name).unwrap(),
+                    // The copy of the group is for another place.
+                    StoreOperation::Write if kind == RecordKind::GroupCopy => {}
+                    StoreOperation::Write => self.records.write(name, p.secret, &whole).unwrap(),
+                }
+                whole.clear();
+                self.core.confirm_store(id, 0, 0).unwrap();
+            }
+            while let Some(r) = self.core.poll_signature_request().unwrap() {
+                moved = true;
+                let epochs = (EPOCH..).map(Owner::of).take(64);
+                let owner = epochs.into_iter().find(|o| o.public == r.public_key).unwrap();
+                let crypto = suite_crypto(SUITE).unwrap();
+                let randomness = vec![7; crypto.private_lengths().signature(Whose::Owner).randomness];
+                let mut signature = vec![0; SUITE.lengths().owner_signature];
+                crypto.sign(Whose::Owner, &owner.private, &[r.signed_content], &randomness, &mut signature).unwrap();
+                let id = r.request_id;
+                self.core.supply_signature(id, &signature).unwrap();
+            }
+            while self.core.poll_transmit().unwrap().is_some() {
+                moved = true;
+            }
+            while self.core.poll_event().unwrap().is_some() {
+                moved = true;
+            }
+            if !moved {
+                return;
+            }
+        }
     }
 }
 
@@ -334,6 +440,24 @@ impl Group {
         let mut whole = Written(Vec::new());
         Encoded::write(&m, SUITE, &mut whole).unwrap();
         whole.0
+    }
+
+    /// The group owner changes the owner key on the host `times` times, while
+    /// the host is off for the others, and approves the same group again in
+    /// each epoch.
+    pub fn change_owner_key(&mut self, times: u16) {
+        self.stop(HOST);
+        self.settle();
+        let mut host = Managed::new(self.records[HOST].clone(), self.now);
+        for epoch in EPOCH..EPOCH + times {
+            let [next, after] = [1, 2].map(|n| Owner::of(epoch + n).public);
+            host.core.update_owner_key(host.now, &next, &after).unwrap();
+            host.pump();
+            host.core.draft_begin().unwrap();
+            host.core.approve_draft(host.now).unwrap();
+            host.pump();
+        }
+        assert_eq!(host.core.state().epoch, EPOCH + times);
     }
 
     /// Somebody on the network gives `message` to a device.

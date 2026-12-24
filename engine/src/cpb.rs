@@ -9,9 +9,9 @@
 //! its [`Place`].
 //!
 //! Three kinds of answers say that something is missing, and each has one
-//! source: `bus/not_built` comes from `cbb_core::bus::group`, for what the bus
-//! cannot do; `engine/not_written` from
-//! [`error::not_written`], for what CBB has to write; `engine/unavailable`
+//! source: `bus/not_built` comes from `cbb_core::bus::group`, for making and
+//! changing the group; `engine/not_written` from
+//! [`error::not_written`], for the rest that CBB has to write; `engine/unavailable`
 //! for what this device never does.
 
 use std::net::SocketAddr;
@@ -877,7 +877,7 @@ impl Cpb {
             }
             Op::DevicesDisplayName(_) => {
                 self.host()?;
-                return Err(bus_error(&Missing::Change.error()));
+                return Err(bus_error(&Missing::Rename.error()));
             }
             Op::DevicesAddWatch(_) => {
                 self.host()?;

@@ -49,8 +49,9 @@ pub fn role(m: &Member<'_>) -> Role {
         BusRole::Host | BusRole::HostAfterClosure => Role::Root,
         BusRole::Member if m.standing().me.is_some_and(|me| m.settings().is_admin(me)) => Role::Admin,
         BusRole::Member | BusRole::NewDevice => Role::Member,
-        // One that stopped no longer knows what it was.
-        BusRole::Outside | BusRole::Stopped => Role::Unspecified,
+        // One that stopped no longer knows what it was, and a group that is
+        // still being made has nobody in it.
+        BusRole::Outside | BusRole::HostWithoutGroupState | BusRole::Stopped => Role::Unspecified,
     }
 }
 
@@ -307,6 +308,9 @@ pub fn why(m: &Member<'_>, now: u64, names: &Names, net: &Network) -> Vec<api::W
         Some(Waiting::Stopped(StopReason::Removed)) => return vec![reason("removed", Level::Stop)],
         Some(Waiting::Stopped(r)) => {
             return vec![api::Why { detail: r.name().to_owned(), ..reason("stopped", Level::Stop) }];
+        }
+        Some(Waiting::Behind) => {
+            return vec![api::Why { detail: "CPB_EVENT_UPDATE_UNAVAILABLE".into(), ..reason("stopped", Level::Stop) }];
         }
         Some(Waiting::Suspended) => return vec![reason("nothing_here", Level::Stop)],
         _ if m.off().is_some() => {

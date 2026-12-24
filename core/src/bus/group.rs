@@ -2,10 +2,10 @@
 // Copyright (C) 2026 HunterEwok
 
 //! Making and changing a group: every call here has the form its callers
-//! keep. The bus cannot do these yet, so each one answers the error
-//! `bus/not_built`, whose cause names the function of the bus it waits for,
+//! keep. CBB does not do these yet, so each one answers the error
+//! `bus/not_built`, whose cause names the function of the bus it will call,
 //! and changes nothing. This module is the only place that knows it: a call
-//! the bus has learned loses its [`Missing`] and gets its body here
+//! CBB has learned loses its [`Missing`] and gets its body here
 //! (docs/bus.md, "Not built").
 
 use alloc::format;
@@ -20,7 +20,7 @@ use crate::bus::error::Error;
 use crate::bus::member::Member;
 use crate::bus::node::{Parts, Signer};
 
-/// What the bus cannot do yet.
+/// What CBB cannot do yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Missing {
     /// A group cannot be made.
@@ -29,8 +29,10 @@ pub enum Missing {
     Join,
     /// The host cannot make or take the code of a new device.
     Code,
-    /// The group owner cannot admit, remove or rename a device.
+    /// The group owner cannot admit or remove a device.
     Change,
+    /// The group owner cannot give a device another name.
+    Rename,
     /// The group cannot be closed for everybody.
     Close,
     /// The group cannot go to another host with the recovery key.
@@ -39,25 +41,38 @@ pub enum Missing {
 
 impl Missing {
     /// All of them.
-    pub const ALL: [Missing; 6] =
-        [Missing::Create, Missing::Join, Missing::Code, Missing::Change, Missing::Close, Missing::Move];
+    pub const ALL: [Missing; 7] = [
+        Missing::Create,
+        Missing::Join,
+        Missing::Code,
+        Missing::Change,
+        Missing::Rename,
+        Missing::Close,
+        Missing::Move,
+    ];
 
-    /// What was asked for, and the function of the bus it waits for.
-    fn words(self) -> (&'static str, &'static str) {
+    /// What was asked for, and the function of the bus it will call; None
+    /// where the bus has none.
+    fn words(self) -> (&'static str, Option<&'static str>) {
         match self {
-            Missing::Create => ("create a group", "cpb_core_create_group"),
-            Missing::Join => ("join a group", "cpb_core_start_bootstrapping"),
-            Missing::Code => ("add a device", "cpb_core_issue_bootstrapping_code"),
-            Missing::Change => ("change the group", "cpb_core_approve_draft"),
-            Missing::Close => ("close the group", "cpb_core_sign_group_closure"),
-            Missing::Move => ("move the group to this device", "cpb_core_take_group_copy"),
+            Missing::Create => ("create a group", Some("cpb_core_create_group")),
+            Missing::Join => ("join a group", Some("cpb_core_start_bootstrapping")),
+            Missing::Code => ("add a device", Some("cpb_core_issue_bootstrapping_code")),
+            Missing::Change => ("change the group", Some("cpb_core_approve_draft")),
+            Missing::Rename => ("rename a device", None),
+            Missing::Close => ("close the group", Some("cpb_core_sign_group_closure")),
+            Missing::Move => ("move the group to this device", Some("cpb_core_take_group_copy")),
         }
     }
 
     /// The error a caller gets.
     pub fn error(self) -> Error {
         let (doing, function) = self.words();
-        Error::Bus { doing, status: Status::NotBuilt, cause: format!("the bus has no {function} yet") }
+        let cause = match function {
+            Some(f) => format!("CBB does not call {f} yet"),
+            None => "the bus has no function for it".into(),
+        };
+        Error::Bus { doing, status: Status::NotBuilt, cause }
     }
 }
 
@@ -143,7 +158,7 @@ impl Member<'_> {
 
     /// Gives a device another name; `owner` signs.
     pub fn rename(&mut self, _owner: &mut dyn Signer, _device: DeviceId, _name: &str) -> Result<(), Error> {
-        Err(Missing::Change.error())
+        Err(Missing::Rename.error())
     }
 
     /// Ends the group for every device, with the closure signed when it was

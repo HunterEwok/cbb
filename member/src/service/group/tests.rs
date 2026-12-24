@@ -131,8 +131,8 @@ fn a_watcher_of_the_control_socket_is_served() {
     served.join().unwrap();
 }
 
-/// In a group, the requests that wait for the bus or that CBB has not
-/// written yet say which of both, and those that say too little or too much
+/// In a group, the requests that change the group and the others that CBB
+/// has not written yet say which of both they are, and those that say too little or too much
 /// are refused in the service's own words before the engine is asked.
 #[test]
 fn what_cannot_be_done_says_why() {

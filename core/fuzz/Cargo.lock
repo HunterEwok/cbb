@@ -87,9 +87,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.11.3"
+version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02f0e023adb368345ce0ca6cdfc0f24a06554468d0e8503e14a0841de79bfa69"
+checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -156,14 +156,16 @@ checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 [[package]]
 name = "cpb"
 version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=da5325198a8cf3eb2b2b16532804db8fc4f3d9d8#da5325198a8cf3eb2b2b16532804db8fc4f3d9d8"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=42c263b70ddd459ef5ceb16646b0f8e9172bea68#42c263b70ddd459ef5ceb16646b0f8e9172bea68"
 dependencies = [
  "chacha20",
  "chacha20poly1305",
  "cipher",
+ "cpb-mldsa-native",
  "hmac",
  "ml-dsa",
  "ml-kem",
+ "p256",
  "poly1305",
  "rand_core",
  "sha2",
@@ -172,6 +174,14 @@ dependencies = [
  "subtle",
  "x25519-dalek",
  "zeroize",
+]
+
+[[package]]
+name = "cpb-mldsa-native"
+version = "0.0.0"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=42c263b70ddd459ef5ceb16646b0f8e9172bea68#42c263b70ddd459ef5ceb16646b0f8e9172bea68"
+dependencies = [
+ "cc",
 ]
 
 [[package]]
@@ -313,6 +323,7 @@ dependencies = [
  "digest",
  "ff",
  "group",
+ "hkdf",
  "hybrid-array",
  "pkcs8",
  "rand_core",
@@ -339,9 +350,9 @@ checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.15"
+version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
+checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
 name = "flagset"

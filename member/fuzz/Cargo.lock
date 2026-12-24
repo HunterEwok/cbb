@@ -302,14 +302,16 @@ checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 [[package]]
 name = "cpb"
 version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=da5325198a8cf3eb2b2b16532804db8fc4f3d9d8#da5325198a8cf3eb2b2b16532804db8fc4f3d9d8"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=42c263b70ddd459ef5ceb16646b0f8e9172bea68#42c263b70ddd459ef5ceb16646b0f8e9172bea68"
 dependencies = [
  "chacha20",
  "chacha20poly1305",
  "cipher",
+ "cpb-mldsa-native",
  "hmac",
  "ml-dsa",
  "ml-kem",
+ "p256",
  "poly1305",
  "rand_core",
  "sha2",
@@ -318,6 +320,14 @@ dependencies = [
  "subtle",
  "x25519-dalek",
  "zeroize",
+]
+
+[[package]]
+name = "cpb-mldsa-native"
+version = "0.0.0"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=42c263b70ddd459ef5ceb16646b0f8e9172bea68#42c263b70ddd459ef5ceb16646b0f8e9172bea68"
+dependencies = [
+ "cc",
 ]
 
 [[package]]

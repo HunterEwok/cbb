@@ -37,11 +37,21 @@ Rust interface; no C is built.
 | `content` | Images and files on their way, range after range. |
 | `settings`, `command`, `switch`, `away` | [Settings, commands and what is turned off](bus-group.md). |
 | `member` | One device: its meetings, its copy, what waits for an answer. |
-| `group` | Making and changing the group: the calls the bus cannot do yet are here, and nowhere else. |
+| `group` | Making and changing the group: the calls CBB cannot do yet are here, and nowhere else. |
 | `error` | One error, with the cause under it. |
 
 The core needs an allocator and no operating system. Its feature `std` adds a network and a store
 in memory, which the tests use.
+
+At its start a device sets aside the memory the bus works in, for a group of up to twice as many
+devices as it knows, 16 at least. The stack comes on top.
+
+| Devices of the group | A device that may be the host | Any other |
+|---|---|---|
+| 16 | 1.2 MiB | 0.6 MiB |
+| 256 | 5.8 MiB | 2.7 MiB |
+| 4,096 | 84 MiB | 37 MiB |
+| 65,535 | 2.7 GiB | 0.6 GiB |
 
 - **Records.** The bus gives a record to write, and sends nothing that depends on it before the
   store confirms it. Five records are CBB's own: `Copies` has the numbers and the IDs of copies,
@@ -294,10 +304,10 @@ comes.
   away.
 - **A new owner key** begins an epoch of the group. A device in the new epoch waits for its host,
   which gives it the group state of that epoch. The host brings along a device that slept through up
-  to 16 of them. A move of the host takes two. One that missed more stops with
-  `bus/stopped_update_unavailable`, also after a start, and joins again as a new device. Only the
-  host it knows can tell it so. If the group has another host by then, the device goes on waiting for
-  the old one (`Host`).
+  to 16 of them. A move of the host takes two. One that missed more waits (`Behind`): it exchanges
+  nothing, the person sees the group as stopped, and the log names the cause. Its host tells it so
+  again after each start. To exchange again it joins as a new device. Only the host it knows can tell
+  it. If the group has another host by then, the device goes on waiting for the old one (`Host`).
 - **Another host.** A device that is the host no longer goes on as a member.
 
 ## Messages
@@ -421,21 +431,21 @@ in them comes only when a device asks.
 
 ## Not built
 
-**The bus cannot do it yet.** Each call has its final form in `core/src/bus/group.rs` and answers
-`bus/not_built` ("CBB cannot do this yet."); the cause names the function of the bus it waits for.
-CBB writes nothing in its place. When the bus can do it, the call gets its body and its line leaves
-this table.
+**Making and changing the group.** Each call has its final form in `core/src/bus/group.rs` and answers
+`bus/not_built` ("CBB cannot do this yet."); the cause names the function of the bus it will call.
+CBB does nothing in its place. Once a call has its body, its line leaves this table.
 
-| Call | Waits for |
+| Call | Function of the bus |
 |---|---|
 | `create`: a group, its owner key and its recovery key | `cpb_core_create_group` |
 | `join`: a new device shows its code or digits, or takes the host's code | `cpb_core_start_bootstrapping` |
 | `make_code`, `take_code`: the host's side of the same | `cpb_core_issue_bootstrapping_code` |
-| `admit`, `remove`, `rename`: a change that the group owner signs | `cpb_core_approve_draft` |
+| `admit`, `remove`: a change that the group owner signs | `cpb_core_approve_draft` |
+| `rename`: another name for a device | none: the bus lets the group owner name a device only when it is admitted |
 | `close`: the group ends for everybody | `cpb_core_sign_group_closure` |
 | `move_here`: another host, with the recovery key and the copy of the group | `cpb_core_take_group_copy` |
 
-**CBB has not written it yet.** This waits for nothing outside:
+**The rest that CBB has not written yet:**
 
 - freezing a device;
 - a device's name at joining, and everything allowed on it by default (D-152);
