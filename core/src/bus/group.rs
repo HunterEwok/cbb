@@ -25,6 +25,8 @@ use crate::bus::member::Member;
 use crate::bus::memory::{Room, SUITE};
 use crate::bus::node::{Node, Parts, Signer};
 use crate::bus::owner::{OwnerKey, SEED};
+use crate::bytes::hex;
+use crate::sheet::yubikey::TAG_LEN;
 
 /// What CBB cannot do yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,6 +82,15 @@ pub struct Recovery {
     /// The start of the hash by which the group names this key, so that each
     /// device of the group knows a key that is its own.
     pub mark: [u8; 16],
+}
+
+impl Recovery {
+    /// How a YubiKey names the group whose recovery key it holds: the first
+    /// half of [`Recovery::mark`] in hex. Phones and computers find each
+    /// other's key by it.
+    pub fn tag(&self) -> String {
+        hex(&self.mark[..TAG_LEN / 2])
+    }
 }
 
 /// A new group, whose records are written.
@@ -245,6 +256,14 @@ mod tests {
     use crate::bus::node::{DeviceKey, Diagnostics, Role};
     use crate::bus::records::{MemoryRecords, RecordName, Records as _};
     use crate::bus::transport::Nowhere;
+
+    /// Phones and computers of every version look for this name on a YubiKey.
+    #[test]
+    fn a_yubikey_names_the_group_by_the_first_half_of_the_mark() {
+        let recovery = Recovery { seed: [7; SEED].into(), mark: core::array::from_fn(|i| 0xa0 + i as u8) };
+        assert_eq!(recovery.tag(), "a0a1a2a3a4a5a6a7");
+        assert!(crate::sheet::yubikey::is_tag(&recovery.tag()));
+    }
 
     /// What the person keeps is enough for another device to take the group:
     /// the bus makes the recovery key of its seed again and takes the copy

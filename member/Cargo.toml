@@ -53,6 +53,9 @@ benchtime = ["cbb-core/benchtime"]
 # testhooks lets Go's service tests steer the service through their hooks
 # (CBB_TEST_*, src/testbuild.rs); never a release's, as benchtime.
 testhooks = ["dep:cpb"]
+# testkit opens the YubiKey of the tests (piv::recovery::fake) to the tests of
+# ffi/; never in a release.
+testkit = []
 # fuzzing opens the service's readers of outside input to the cargo fuzz
 # targets in fuzz/ (src/fuzzing.rs).
 fuzzing = []

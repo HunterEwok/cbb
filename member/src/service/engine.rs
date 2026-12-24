@@ -104,7 +104,7 @@ impl Place for Around {
     }
 
     fn seal(&self, card: &api::process_answer::Card, recovery: &Recovery) -> Result<(), api::Error> {
-        let tag = cbb_core::bytes::hex(&recovery.mark[..8]);
+        let tag = recovery.tag();
         let management = Zeroizing::new(card.management.clone());
         // The one key the person gave; a card that turns it down takes no more.
         let mut ask = |n: u8| (n == 1 && !management.is_empty()).then(|| management.clone());

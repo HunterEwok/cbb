@@ -210,7 +210,7 @@ mod tests {
     use super::*;
     use crate::piv::recovery;
 
-    struct Fake(recovery::tests::Yubi);
+    struct Fake(recovery::fake::Yubi);
 
     impl Card for Fake {
         fn transmit(&mut self, apdu: &[u8]) -> Result<Vec<u8>> {
@@ -274,7 +274,7 @@ mod tests {
         let l = UnixListener::bind(&sock).unwrap();
         let t = std::thread::spawn(move || {
             let (mut conn, _) = l.accept().unwrap();
-            daemon(&mut conn, &mut Fake(recovery::tests::Yubi::new([5, 4, 3])));
+            daemon(&mut conn, &mut Fake(recovery::fake::Yubi::new([5, 4, 3])));
         });
         let mut cards = cards_at(&sock).unwrap();
         assert_eq!(cards.len(), 1, "the reader without a card");

@@ -55,6 +55,25 @@ struct App {
     near: Mutex<Option<Near>>,
 }
 
+impl App {
+    fn new(c: &api::EngineConfig, host: Host, dir: PathBuf, own: Own, near: Option<Near>) -> Result<App, api::Error> {
+        Ok(App {
+            bugs: Bugs::in_app(&dir),
+            dir,
+            host,
+            log: host.log(),
+            os: c.os.clone(),
+            os_version: c.os_version.clone(),
+            version: c.version.clone(),
+            group_key: Mutex::new(group_key(c.group_key.clone())?),
+            provides: c.host.clone(),
+            config: c.clone(),
+            own,
+            near: Mutex::new(near),
+        })
+    }
+}
+
 fn group_key(key: Vec<u8>) -> Result<Vec<u8>, api::Error> {
     if key.is_empty() || key.len() == 65 {
         return Ok(key);
@@ -140,20 +159,7 @@ pub(super) fn open(c: &api::EngineConfig, host: Host) -> Result<Cpb, api::Error>
         Some(Ok(s)) => near(s, c, own.clone(), &log)?,
         _ => None,
     };
-    let app = App {
-        bugs: Bugs::in_app(&dir),
-        dir,
-        host,
-        log: log.clone(),
-        os: c.os.clone(),
-        os_version: c.os_version.clone(),
-        version: c.version.clone(),
-        group_key: Mutex::new(group_key(c.group_key.clone())?),
-        provides: c.host.clone(),
-        config: c.clone(),
-        own,
-        near: Mutex::new(near),
-    };
+    let app = App::new(c, host, dir, own, near)?;
     // A report the person allowed always goes now, one the core would not
     // make again stops waiting.
     app.bugs.start(&[], &*log);
@@ -277,7 +283,7 @@ impl Place for App {
             "op": "seal", "pin": card.pin, "recovery": { "secret": b64::encode(&*recovery.seed) },
             "management": (!card.management.is_empty()).then(|| b64::encode(&card.management)),
         });
-        self.on_card(&mut req, &cbb_core::bytes::hex(&recovery.mark[..8]), &card.transport).map(drop)
+        self.on_card(&mut req, &recovery.tag(), &card.transport).map(drop)
     }
 
     fn over(&self) -> Option<Over> {
