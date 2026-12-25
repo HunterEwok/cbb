@@ -50,6 +50,7 @@ func TimeSuite(ctx context.Context, r *Report, cbb string, timeout time.Duration
 			r.Whole("time/"+s.name, s.run)
 		}
 	}
+	unknownScenarios(r)
 }
 
 // setClock moves d's clock, as a person or NTP does while its service runs.

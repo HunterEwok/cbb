@@ -81,7 +81,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if scenarios == nil {
 			scenarios = map[string]bool{}
 		}
-		scenarios[n] = true
+		scenarios[n] = false
 	}
 	if *repeat < 1 {
 		_, _ = fmt.Fprintln(stderr, "bench: -repeat must be 1 or more")

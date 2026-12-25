@@ -7,7 +7,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -107,6 +109,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 			runs = append(runs, s)
 		}
 	}
+	unknownScenarios(r)
 	for i, s := range runs {
 		if ctx.Err() != nil {
 			return
@@ -123,11 +126,30 @@ type suiteRun struct {
 }
 
 // scenarios limits the fleet and time suites to the scenarios that
-// -scenario names; none given runs them all.
+// -scenario names, each true once a suite has it; none given runs them all.
 var scenarios map[string]bool
 
 // scenario reports whether the scenario name runs.
-func scenario(name string) bool { return len(scenarios) == 0 || scenarios[name] }
+func scenario(name string) bool {
+	if len(scenarios) == 0 {
+		return true
+	}
+	if _, named := scenarios[name]; !named {
+		return false
+	}
+	scenarios[name] = true
+	return true
+}
+
+// unknownScenarios fails for each name of -scenario that no suite has, so that a
+// mistyped one does not pass by running nothing.
+func unknownScenarios(r *Report) {
+	for _, name := range slices.Sorted(maps.Keys(scenarios)) {
+		if !scenarios[name] {
+			r.Case("scenario/"+name, func() error { return errors.New("no scenario has this name") })
+		}
+	}
+}
 
 // fleetGroup starts n new members and forms a group of them, the first as
 // its root, every one in the sync mode shared (R2).

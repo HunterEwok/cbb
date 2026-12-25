@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -551,5 +552,22 @@ func TestSheetOf(t *testing.T) {
 		if got := sheetOf(bad); got != "" {
 			t.Errorf("sheetOf(%q) = %q, want none", bad, got)
 		}
+	}
+}
+
+// TestUnknownScenario: a name of -scenario that no suite has is a failed case.
+func TestUnknownScenario(t *testing.T) {
+	defer func() { scenarios = nil }()
+	r := NewReport("fleet", io.Discard, false)
+	if !scenario("G1-new") {
+		t.Error("without -scenario not every scenario runs")
+	}
+	scenarios = map[string]bool{"G1-new": false, "G1-old": false}
+	if !scenario("G1-new") || scenario("G3-ways") {
+		t.Error("-scenario does not run what it names, and that alone")
+	}
+	unknownScenarios(r)
+	if r.Failed() != 1 {
+		t.Errorf("%d failed cases for one unknown name", r.Failed())
 	}
 }
