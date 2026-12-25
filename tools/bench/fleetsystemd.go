@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -43,7 +44,7 @@ func (f *Fleet) AddSystemd(ctx context.Context, net string) (*Device, error) {
 	f.mu.Unlock()
 	name := fmt.Sprintf("%s-%02d", f.run, n)
 	args := []string{"run", "-d", "--name", name, "--hostname", fmt.Sprintf("m%02d", n),
-		"--network", net, "--label", fleetMark, "--label", ownerLabel + "=" + owner(),
+		"--network", net, "--label", fleetMark, "--label", ownerLabel + "=" + owner(), "--cpu-shares", strconv.Itoa(fleetShares),
 		// systemd as PID 1 needs the cgroups and a /run of its own.
 		"--privileged", "--cgroupns=host", "-v", "/sys/fs/cgroup:/sys/fs/cgroup:rw",
 		"--tmpfs", "/run", "--tmpfs", "/run/lock"}

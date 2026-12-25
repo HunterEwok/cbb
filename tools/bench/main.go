@@ -52,6 +52,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	scenarioList := fs.String("scenario", "", "fleet, time: comma-separated scenarios to run instead of all, such as T2-tmux or K6-clock")
 	docs := fs.String("docs", "tools/bench", "coverage, all: the directory with testbench-catalogue.md and testbench-functions.md")
 	fs.DurationVar(&fuzzFor, "fuzz-for", fuzzFor, "fleet: how long the fuzzing case (S20) sends each kind of frame; a release's full run takes 1h")
+	fs.IntVar(&fleetShares, "shares", 1024, "fleet, time, phone: each container's share of the processors when other programs want them too; with 2 it takes what the others leave")
 	fs.BoolVar(&disruptive, "disruptive", false, "desktop: also lock, put to sleep and restart the computers (Q3, I18, H7, H8); only on the owner's word")
 	fs.DurationVar(&soakFor, "soak-for", 0, "fleet: how long the soak (E10) runs, 24h for a release; 0 leaves it out")
 	android := fs.String("android", "apps/android", "phone: the Android project, whose instrumented tests run on the emulator adb sees")

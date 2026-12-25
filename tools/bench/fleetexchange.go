@@ -18,8 +18,10 @@ const (
 	useSend     = "cbb send"
 	notOnline   = "not connected"
 	syncOffTo   = "sync is off"
-	overLimitTo = "limit of 1 MiB"
-	hasServer   = "mailbox"
+	overLimit   = "limit of 1 MiB"
+	overThere   = "more than that device takes at once"
+	overTheHub  = "on, through the hub"
+	isTheHub    = "this computer is a hub of the group"
 )
 
 // send has from send what (files and folders) to the device to, and returns
@@ -64,8 +66,8 @@ func serverOn(ctx context.Context, g *benchGroup, d *Device) error {
 	for _, m := range g.members {
 		if err := eventually(ctx, time.Minute, func() error {
 			out, err := Run(ctx, m, "cbb status", "")
-			if err == nil && !strings.Contains(strings.ToLower(out), hasServer) {
-				err = fmt.Errorf("%s names no mailbox: %q", m.Name, out)
+			if err == nil && !strings.Contains(out, overTheHub) && !strings.Contains(out, isTheHub) {
+				err = fmt.Errorf("%s does not reach the hub: %q", m.Name, out)
 			}
 			return err
 		}); err != nil {

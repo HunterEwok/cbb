@@ -371,7 +371,10 @@ func partition(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			return errors.Join(err, heal(ctx, g.members...))
 		}
 		tl, tr, err := copies("without a server")
-		if err := errors.Join(err, arrives(ctx, left[1], tl, timeout), arrives(ctx, right[1], tr, timeout), heal(ctx, g.members...)); err != nil {
+		err = errors.Join(err, arrives(ctx, left[1], tl, timeout), arrives(ctx, right[1], tr, timeout))
+		// A copy waits 7 s for a device that is away, and goes no more then.
+		time.Sleep(10 * time.Second)
+		if err := errors.Join(err, heal(ctx, g.members...)); err != nil {
 			return err
 		}
 		if err := online(ctx, left[0], right[0], true, time.Minute); err != nil {
@@ -474,7 +477,7 @@ func line(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 }
 
 // modes (M3, M6): the clipboard of a new device goes with the group's from the
-// start; with sync off cbb paste there still prints the group's text.
+// start; with sync off cbb paste there prints the text that came before.
 func modes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/M6-new-device/"
 	g := fleetGroup(ctx, r, f, "fleet/M6-new-device", 2)
@@ -495,12 +498,22 @@ func modes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	if d == nil {
 		return
 	}
-	r.Case(p+"M3-paste-prints-group", func() error {
+	r.Case(p+"M3-paste-prints-last", func() error {
+		text := "cbb-bench " + g.run + " before sync is off"
+		if err := Copy(ctx, g.hub, text); err != nil {
+			return err
+		}
+		if err := arrives(ctx, d, text, timeout); err != nil {
+			return err
+		}
 		if err := succeeds(ctx, d, "cbb sync off", "", "Sync is off"); err != nil {
 			return err
 		}
-		text := "cbb-bench " + g.run + " to a device with sync off"
-		if err := Copy(ctx, g.hub, text); err != nil {
+		later := "cbb-bench " + g.run + " to a device with sync off"
+		if err := Copy(ctx, g.hub, later); err != nil {
+			return err
+		}
+		if err := notArrives(ctx, d, later, 10*time.Second); err != nil {
 			return err
 		}
 		return arrives(ctx, d, text, timeout)

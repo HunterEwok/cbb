@@ -124,12 +124,12 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if _, err := send(ctx, a, b, "/tmp/s/same.txt", wait); err != nil {
 			return err
 		}
-		out, err := Run(ctx, b, "rm -rf /tmp/k && mkdir /tmp/k && echo mine >/tmp/k/same.txt && ! cbb paste -o /tmp/k && cat /tmp/k/same.txt && ls /tmp/k", "")
+		out, err := Run(ctx, b, "rm -rf /tmp/k && mkdir /tmp/k && echo mine >/tmp/k/same.txt && cbb paste -o /tmp/k >/dev/null && cat /tmp/k/same.txt '/tmp/k/same (2).txt' && ls /tmp/k | wc -l", "")
 		if err != nil {
 			return err
 		}
-		if fs := strings.Fields(out); len(fs) != 2 || fs[0] != "mine" {
-			return fmt.Errorf("cbb paste -o changed the folder: %q", out)
+		if strings.Join(strings.Fields(out), " ") != "mine theirs 2" {
+			return fmt.Errorf("cbb paste -o does not keep the file that is there and save the other beside it: %q", out)
 		}
 		return nil
 	})
@@ -165,7 +165,11 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return savesNothing(ctx, c)
 	})
 	r.Case("fleet/O3-restart-keeps-it", func() error {
-		// What was delivered outlives the service that took it.
+		// What was delivered outlives the service that took it; paste -o takes
+		// it away, so it goes again.
+		if _, err := send(ctx, a, b, "/tmp/i.png", wait); err != nil {
+			return err
+		}
 		if err := f.stop(ctx, b); err != nil {
 			return err
 		}
@@ -178,7 +182,7 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		_, err := Run(ctx, b, "echo "+tinyPNG+" | base64 -d | cmp - /tmp/o/i.png", "")
 		return err
 	})
-	for name, cmd := range map[string]string{"file": "cbb copy /tmp/i.png", "image": "cbb copy -type png /tmp/i.png", "folder": "cbb copy /tmp/s"} {
+	for name, cmd := range map[string]string{"file": "cbb copy /tmp/i.png", "image": "cbb copy -image /tmp/i.png", "folder": "cbb copy /tmp/s"} {
 		fails(ctx, r, "fleet/O3-copy-takes-no-"+name, a, errorCase{cmd: cmd, want: []string{useSend}})
 	}
 	r.Case("fleet/O3-sync-off-there", func() error {
@@ -212,7 +216,11 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	fails(ctx, r, "fleet/O5-over-1GiB", a, errorCase{cmd: "cbb config max-copy 2GiB", want: []string{"max-copy must be from 1 MiB to 1 GiB"}})
 	fails(ctx, r, "fleet/O5-away-over-home", a, errorCase{cmd: "cbb config max-copy-away 200MiB", want: []string{"max-copy-away must be from 1 MiB to max-copy, 100 MiB"}})
 	// The limit of either device: the sender hears why, and nothing is saved.
-	for name, d := range map[string]*Device{"sender's": a, "receiver's": c} {
+	for name, on := range map[string]struct {
+		d    *Device
+		says string
+	}{"sender's": {a, overLimit}, "receiver's": {c, overThere}} {
+		d := on.d
 		r.Case("fleet/O5-"+name+"-limit", func() error {
 			if err := succeeds(ctx, d, "cbb config max-copy 1MiB", "", "1 MiB"); err != nil {
 				return err
@@ -221,7 +229,7 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			if _, err := fileOn(ctx, a, "/tmp/two", 2); err != nil {
 				return err
 			}
-			if err := errorShown(ctx, a, errorCase{cmd: "cbb send -on " + c.Name + " /tmp/two", want: []string{overLimitTo}}); err != nil {
+			if err := errorShown(ctx, a, errorCase{cmd: "cbb send -on " + c.Name + " /tmp/two", want: []string{on.says}}); err != nil {
 				return err
 			}
 			return savesNothing(ctx, c)

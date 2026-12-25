@@ -7,9 +7,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -37,6 +39,10 @@ RUN ln -s /usr/lib/*/faketime/libfaketimeMT.so.1 /usr/local/lib/faketime.so
 // coverage write it from every container of the fleet: a cbb-helper built
 // with -cover, and a cbb built with instrument-coverage (cargo llvm-cov).
 var fleetCoverDir string
+
+// fleetShares is each container's share of the processors when others want them
+// too (-shares).
+var fleetShares int
 
 // Fleet is one run's containers and their network.
 type Fleet struct {
@@ -69,10 +75,30 @@ func NewFleet(ctx context.Context, cbb string) (*Fleet, error) {
 	}
 	f := &Fleet{run: fmt.Sprintf("cbbfleet-%s-%d", runID()[9:], os.Getpid()), cbb: abs}
 	f.net = f.run
-	if _, err := docker(ctx, "network", "create", "--label", fleetMark, "--label", ownerLabel+"="+owner(), f.net); err != nil {
+	if err := makeNetwork(ctx, f.net, privateNet); err != nil {
 		return nil, err
 	}
 	return f, nil
+}
+
+// privateNet picks a private subnet. Docker's own choice is about thirty
+// networks for the whole computer, which runs beside each other use up.
+func privateNet() string {
+	return fmt.Sprintf("10.%d.%d.0/24", 192+rand.IntN(64), rand.IntN(256))
+}
+
+// makeNetwork makes the network name of this run in a subnet that subnet picks
+// at random, again when another network of this computer has it.
+func makeNetwork(ctx context.Context, name string, subnet func() string, args ...string) (err error) {
+	for range 8 {
+		all := []string{"network", "create", "--label", fleetMark, "--label", ownerLabel + "=" + owner(), "--subnet", subnet()}
+		_, err = docker(ctx, append(append(all, args...), name)...)
+		var re *RunError
+		if err == nil || !errors.As(err, &re) || !strings.Contains(re.Output, "overlaps") {
+			break
+		}
+	}
+	return err
 }
 
 // docker runs a docker command on the controller.
@@ -86,34 +112,25 @@ func docker(ctx context.Context, args ...string) (string, error) {
 	return string(out), nil
 }
 
-// Network makes another network of the run, such as one with addresses of
-// carrier-grade NAT or only IPv6; args go to docker network create.
+// Network makes another network of the run; args go to docker network create.
 func (f *Fleet) Network(ctx context.Context, args ...string) (string, error) {
+	return f.NetworkIn(ctx, privateNet, args...)
+}
+
+// NetworkIn is Network in a subnet that subnet picks, such as one of
+// carrier-grade NAT or of IPv6.
+func (f *Fleet) NetworkIn(ctx context.Context, subnet func() string, args ...string) (string, error) {
 	f.mu.Lock()
 	f.nets++
 	name := fmt.Sprintf("%s-net%d", f.run, f.nets)
 	f.mu.Unlock()
-	_, err := docker(ctx, append(append([]string{"network", "create", "--label", fleetMark, "--label", ownerLabel + "=" + owner()}, args...), name)...)
-	if err != nil {
+	if err := makeNetwork(ctx, name, subnet, args...); err != nil {
 		return "", err
 	}
 	f.mu.Lock()
 	f.extra = append(f.extra, name)
 	f.mu.Unlock()
 	return name, nil
-}
-
-// NetworkIn is Network in a subnet of its own: subnet picks one at random,
-// again when another run on this controller has it.
-func (f *Fleet) NetworkIn(ctx context.Context, subnet func() string, args ...string) (name string, err error) {
-	for range 8 {
-		name, err = f.Network(ctx, append([]string{"--subnet", subnet()}, args...)...)
-		var re *RunError
-		if err == nil || !errors.As(err, &re) || !strings.Contains(re.Output, "overlaps") {
-			break
-		}
-	}
-	return name, err
 }
 
 // Add starts a new member in no group. env adds variables to the service's
@@ -165,7 +182,7 @@ func (f *Fleet) containerOf(ctx context.Context, bin, net string, run, env []str
 	name := fmt.Sprintf("%s-%02d", f.run, n)
 	args := []string{"run", "-d", "--name", name, "--hostname", fmt.Sprintf("m%02d", n),
 		"--network", net, "--label", fleetMark, "--label", ownerLabel + "=" + owner(),
-		"--cap-add", "NET_ADMIN",
+		"--cap-add", "NET_ADMIN", "--cpu-shares", strconv.Itoa(fleetShares),
 		"-v", bin + ":/usr/local/bin/cbb:ro"}
 	// cbb-helper, the Go helper the Rust cbb starts, beside it when built.
 	if path := filepath.Join(filepath.Dir(bin), "cbb-helper"); fileExists(path) {

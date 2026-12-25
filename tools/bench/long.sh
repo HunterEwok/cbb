@@ -20,9 +20,7 @@
 # Ctrl-C or a closed terminal ends the view, not the run. HOURS is 1 unless
 # given. A run is a folder NAME in CBB_LONG_DIR (~/cbb-long): log.txt, whose
 # last line is the result, and the reports. A run of the same name puts the
-# one before it into NAME.old. One of fleet, time, repeat, updates and group
-# runs at a time, for each removes the containers that another left; soak and
-# load run beside it.
+# one before it into NAME.old. All of them run beside each other.
 set -eu
 
 self=$(cd "$(dirname "$0")" && pwd)/long.sh
@@ -117,21 +115,12 @@ start() {
 		echo "long.sh: $name runs already: sh tools/bench/long.sh follow $name" >&2
 		exit 1
 	fi
-	if [ "$2" != soak ]; then
-		for d in "$runs"/*; do
-			if [ -f "$d/bench" ] && alive "$d"; then
-				echo "long.sh: $(basename "$d") runs, and two of these remove each other's containers" >&2
-				exit 1
-			fi
-		done
-	fi
 	mkdir -p "$runs"
 	if [ -d "$out" ]; then
 		rm -rf "$out.old"
 		mv "$out" "$out.old"
 	fi
 	mkdir "$out"
-	[ "$2" = soak ] || : >"$out/bench"
 	: >"$out/log.txt"
 	setsid nohup sh "$self" work "$@" </dev/null >"$out/log.txt" 2>&1 &
 	echo $! >"$out/pid"
