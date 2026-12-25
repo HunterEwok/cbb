@@ -41,7 +41,7 @@ a time. To set the order from the main device (or an admin computer that can be 
 
 ## 2. Turn it on, on the hub
 
-You can set up the hub from a desktop app, from an admin phone, or from a terminal.
+You can set up the hub from a desktop app, from the main phone, or from a terminal.
 
 ### Using the Mac app or tray app
 
@@ -53,7 +53,7 @@ You can set up the hub from a desktop app, from an admin phone, or from a termin
 **Result:** The app turns syncing over the internet on for this computer and configures it as a hub
 using the project's forwarder at `cbb.tools`, so you do not need to open a port on your router.
 
-### Using an admin phone
+### Using the main phone
 
 1. On the computer you want to make a hub, turn syncing over the internet on first (`sudo cbb global
    on`, or turn **Internet** on in the desktop app).
@@ -195,8 +195,8 @@ on the local network. An invitation works once and lasts 1 hour by default (up t
 
 ### Invite and admit a device
 
-1. On the main device or an admin, create an invitation:
-   - **In a terminal on an admin computer:** Run `sudo cbb invite`. It writes `cbb.cbbinvite`
+1. On the main device, create an invitation:
+   - **In a terminal:** Run `sudo cbb invite`. It writes `cbb.cbbinvite`
      for a computer and prints a QR code for a phone; any device joins by it. Keep the command
      running until the new device joins.
    - **In a phone or desktop app:** Tap **+** on **Home** (or choose **Add a device > Device far

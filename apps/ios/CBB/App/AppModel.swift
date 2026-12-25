@@ -1816,7 +1816,7 @@ final class AppModel: ObservableObject {
         guard !waiting.contains(id) else { return }
         do {
             try await group.makeAdmin(id)
-            message = String(localized: "It is an admin now: it adds and removes devices with cbb pair and cbb remove.", bundle: .app)
+            message = String(localized: "It is an admin now: it can start adding devices with cbb pair, and you confirm each one on the main device.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
@@ -2002,7 +2002,7 @@ final class AppModel: ObservableObject {
             switch f {
             case .noNetwork: return String(localized: "Connect this phone to the same local network as your computers, then try again.", bundle: .app)
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
-            case .notAdmin: return String(localized: "Only an admin phone can do this.", bundle: .app)
+            case .notAdmin: return String(localized: "Only the main device or an admin can do this.", bundle: .app)
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
             case .noGroup:
                 return String(localized: "This phone is in no group, so there is nothing to leave.", bundle: .app)
@@ -2048,7 +2048,7 @@ final class AppModel: ObservableObject {
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
             if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.", bundle: .app) }
-            if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
+            if f.code.hasPrefix("rights/") { return String(localized: "Only the main device or an admin can do this.", bundle: .app) }
             if f.code == "group/refused" {
                 // An admin action the group's rules do not allow now: said
                 // as such, the rule's own words in the details.

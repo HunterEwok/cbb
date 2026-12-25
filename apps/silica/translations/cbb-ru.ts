@@ -601,16 +601,12 @@
         <translation>На %1 открыта только текстовая консоль, а вставка в консоли там выключена.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>Это может сделать только администратор.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>Менять устройства группы может только её администратор.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>Это может только главное устройство группы.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>Это могут только главное устройство и администратор.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>

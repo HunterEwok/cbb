@@ -5889,140 +5889,140 @@
         }
       }
     },
-    "It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.": {
+    "It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يمكنه بعد ذلك إضافة الأجهزة وإزالتها باستخدام cbb pair وcbb remove. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا."
+            "value": "يمكنه بعد ذلك بدء إضافة الأجهزة باستخدام cbb pair؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entonces podrá añadir y quitar dispositivos con cbb pair y cbb remove. Sus claves están en su hardware, que nunca las deja salir."
+            "value": "Entonces podrá empezar a añadir dispositivos con cbb pair; tú confirmas cada uno en el dispositivo principal. Sus claves están en su hardware, que nunca las deja salir."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אז הוא יוכל להוסיף ולהסיר מכשירים עם cbb pair ו-cbb remove. המפתחות שלו בחומרה שלו, שלעולם לא מוציאה אותם."
+            "value": "אז הוא יוכל להתחיל להוסיף מכשירים עם cbb pair; אתם מאשרים כל אחד במכשיר הראשי. המפתחות שלו בחומרה שלו, שלעולם לא מוציאה אותם."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "फिर वह cbb pair और cbb remove से डिवाइस जोड़ और हटा सकता है। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।"
+            "value": "फिर वह cbb pair से डिवाइस जोड़ना शुरू कर सकता है; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тогда он сможет добавлять и удалять устройства командами cbb pair и cbb remove. Его ключи аппаратные и никогда не покидают компьютер."
+            "value": "Тогда он сможет начинать добавление устройств командой cbb pair, а вы подтвердите каждое на главном устройстве. Его ключи аппаратные и никогда не покидают компьютер."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha kitaweza kuongeza na kuondoa vifaa kwa cbb pair na cbb remove. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe."
+            "value": "Kisha kitaweza kuanza kuongeza vifaa kwa cbb pair; wewe unathibitisha kila kimoja kwenye kifaa kikuu. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "之后它就可以用 cbb pair 和 cbb remove 添加和移除设备。它的密钥存放在硬件中，永远不会离开硬件。"
+            "value": "之后它就可以用 cbb pair 发起添加设备；您在主设备上逐一确认。它的密钥存放在硬件中，永远不会离开硬件。"
           }
         }
       }
     },
-    "It can then add and remove devices.": {
+    "It can then start adding devices; you confirm each one on the main device.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "سيتمكن بعدها من إضافة الأجهزة وإزالتها."
+            "value": "سيتمكن بعدها من بدء إضافة الأجهزة؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Así podrá añadir y quitar dispositivos."
+            "value": "Así podrá empezar a añadir dispositivos; tú confirmas cada uno en el dispositivo principal."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אז הוא יוכל להוסיף ולהסיר מכשירים."
+            "value": "אז הוא יוכל להתחיל להוסיף מכשירים; אתם מאשרים כל אחד במכשיר הראשי."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "फिर वह डिवाइस जोड़ और हटा सकेगा।"
+            "value": "फिर वह डिवाइस जोड़ना शुरू कर सकेगा; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тогда он сможет добавлять и удалять устройства."
+            "value": "Тогда он сможет начинать добавление устройств, а вы подтвердите каждое на главном устройстве."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha itaweza kuongeza na kuondoa vifaa."
+            "value": "Kisha itaweza kuanza kuongeza vifaa; wewe unathibitisha kila kimoja kwenye kifaa kikuu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "之后它可以添加和移除设备。"
+            "value": "之后它可以发起添加设备；您在主设备上逐一确认。"
           }
         }
       }
     },
-    "It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.": {
+    "It can then start adding devices; you confirm each one on the main device. Its keys are in the phone's hardware, which never lets them out.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "سيتمكن بعدها من إضافة الأجهزة وإزالتها. مفاتيحه في عتاد الهاتف، ولا تخرج منه أبدًا."
+            "value": "سيتمكن بعدها من بدء إضافة الأجهزة؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي. مفاتيحه في عتاد الهاتف، ولا تخرج منه أبدًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Así podrá añadir y quitar dispositivos. Sus claves están en el hardware del teléfono, que nunca las deja salir."
+            "value": "Así podrá empezar a añadir dispositivos; tú confirmas cada uno en el dispositivo principal. Sus claves están en el hardware del teléfono, que nunca las deja salir."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "אז הוא יוכל להוסיף ולהסיר מכשירים. המפתחות שלו בחומרה של הטלפון, שלעולם לא מוציאה אותם."
+            "value": "אז הוא יוכל להתחיל להוסיף מכשירים; אתם מאשרים כל אחד במכשיר הראשי. המפתחות שלו בחומרה של הטלפון, שלעולם לא מוציאה אותם."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "फिर वह डिवाइस जोड़ और हटा सकेगा। उसकी कुंजियाँ फ़ोन के हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।"
+            "value": "फिर वह डिवाइस जोड़ना शुरू कर सकेगा; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं। उसकी कुंजियाँ फ़ोन के हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Тогда он сможет добавлять и удалять устройства. Его ключи аппаратные и никогда не покидают телефон."
+            "value": "Тогда он сможет начинать добавление устройств, а вы подтвердите каждое на главном устройстве. Его ключи аппаратные и никогда не покидают телефон."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kisha itaweza kuongeza na kuondoa vifaa. Funguo zake ziko kwenye maunzi ya simu, ambayo hayaziachii kamwe."
+            "value": "Kisha itaweza kuanza kuongeza vifaa; wewe unathibitisha kila kimoja kwenye kifaa kikuu. Funguo zake ziko kwenye maunzi ya simu, ambayo hayaziachii kamwe."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "之后它可以添加和移除设备。它的密钥保存在手机硬件中，永远不会离开。"
+            "value": "之后它可以发起添加设备；您在主设备上逐一确认。它的密钥保存在手机硬件中，永远不会离开。"
           }
         }
       }
@@ -6303,48 +6303,48 @@
         }
       }
     },
-    "It stays in the group and syncs as before, but no longer adds or removes devices.": {
+    "It stays in the group and syncs as before, but no longer adds devices.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة أو يزيلها."
+            "value": "يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue en el grupo y se sincroniza como antes, pero ya no añade ni quita dispositivos."
+            "value": "Sigue en el grupo y se sincroniza como antes, pero ya no añade dispositivos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "הוא נשאר בקבוצה ומסתנכרן כמו קודם, אבל כבר לא מוסיף או מסיר מכשירים."
+            "value": "הוא נשאר בקבוצה ומסתנכרן כמו קודם, אבל כבר לא מוסיף מכשירים."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता या हटाता।"
+            "value": "यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оно остаётся в группе и синхронизируется как прежде, но больше не добавляет и не удаляет устройства."
+            "value": "Оно остаётся в группе и синхронизируется как прежде, но больше не добавляет устройства."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi wala kuondoa vifaa tena."
+            "value": "Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi vifaa tena."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "它仍留在群组中并照常同步，但不再添加或移除设备。"
+            "value": "它仍留在群组中并照常同步，但不再添加设备。"
           }
         }
       }
@@ -10075,52 +10075,6 @@
         }
       }
     },
-    "Only an admin can do this.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يستطيع ذلك إلا مشرف."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo un administrador puede hacerlo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רק מנהל יכול לעשות זאת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह केवल एडमिन कर सकता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это может сделать только администратор."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ni msimamizi pekee anayeweza kufanya hivi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有管理员才能执行此操作。"
-          }
-        }
-      }
-    },
     "Only the group's main device can do this.": {
       "localizations": {
         "ar": {
@@ -10163,6 +10117,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "只有群组的主设备可以执行此操作。"
+          }
+        }
+      }
+    },
+    "Only the main device or an admin can do this.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع ذلك إلا الجهاز الرئيسي أو مشرف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el dispositivo principal o un administrador puede hacerlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק המכשיר הראשי או מנהל יכולים לעשות זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह केवल मुख्य डिवाइस या कोई एडमिन कर सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это могут только главное устройство и администратор."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ni kifaa kikuu au msimamizi pekee anayeweza kufanya hivi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有主设备或管理员才能执行此操作。"
           }
         }
       }
@@ -17067,48 +17067,48 @@
         }
       }
     },
-    "This device is no admin of the group: the main device or an admin adds and removes devices.": {
+    "This device is no admin of the group: only the main device and admins add devices.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذا الجهاز ليس مشرفًا في المجموعة: يضيف الجهاز الرئيسي أو مشرف الأجهزة ويزيلها."
+            "value": "هذا الجهاز ليس مشرفًا في المجموعة: لا يضيف الأجهزة إلا الجهاز الرئيسي والمشرفون."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este dispositivo no es administrador del grupo: el dispositivo principal o un administrador añade y quita dispositivos."
+            "value": "Este dispositivo no es administrador del grupo: solo el dispositivo principal y los administradores añaden dispositivos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המכשיר הזה אינו מנהל בקבוצה: המכשיר הראשי או מנהל מוסיפים ומסירים מכשירים."
+            "value": "המכשיר הזה אינו מנהל בקבוצה: רק המכשיר הראשי והמנהלים מוסיפים מכשירים."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह डिवाइस समूह का एडमिन नहीं है: मुख्य डिवाइस या कोई एडमिन डिवाइस जोड़ता और हटाता है।"
+            "value": "यह डिवाइस समूह का एडमिन नहीं है: डिवाइस केवल मुख्य डिवाइस और एडमिन जोड़ते हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Это устройство не администратор группы: устройства добавляет и удаляет главное устройство или администратор."
+            "value": "Это устройство не администратор группы: устройства добавляют только главное устройство и администраторы."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kifaa hiki si msimamizi wa kikundi: kifaa kikuu au msimamizi huongeza na kuondoa vifaa."
+            "value": "Kifaa hiki si msimamizi wa kikundi: kifaa kikuu na wasimamizi pekee huongeza vifaa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此设备不是群组的管理员：由主设备或管理员添加和移除设备。"
+            "value": "此设备不是群组的管理员：只有主设备和管理员可以添加设备。"
           }
         }
       }

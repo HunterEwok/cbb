@@ -23,12 +23,13 @@ use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
 use crate::bus::away::{Away, Hub};
+use crate::bus::carried::{Brought, Carried, Carrying, Code, NOT_ALLOWED, NOT_CODE, UNKNOWN};
 use crate::bus::clip::{Clip, Content, Held, Taken, Times};
 use crate::bus::command::{Commands, End, Order, Outcome, Set, Switch};
 use crate::bus::content::{Contents, Fetch, Given, Item, Sink, Step};
 use crate::bus::error::Error;
-use crate::bus::group::Meet;
-use crate::bus::joining::{self, Link};
+use crate::bus::group::{Came, Meet};
+use crate::bus::joining::{self, CODE_S, Link};
 use crate::bus::local::{DAY_MS, Local, Number, Time};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bus::memory::Memory;
@@ -162,6 +163,9 @@ pub enum Event {
     Over(StopReason),
     /// A new device joins, this one or another.
     Joining(joining::Step),
+    /// How far the code is that the person gives to the host here
+    /// ([`Member::carry`]).
+    Carried(Carried),
     /// Something did not work and nobody asked for it, so nobody has its
     /// error yet.
     Problem(Error),
@@ -262,6 +266,10 @@ pub struct Member<'m> {
     /// What this device takes while its exchange is on.
     takes: Takes,
     commands: Commands,
+    /// On an admin, the code of a new device on its way to the host.
+    carrying: Option<Carrying>,
+    /// On the host, the codes that admins brought.
+    pub(super) brought: Brought,
     contents: Box<dyn Contents>,
     /// The ranges of content on their way to the others.
     given: Given,
@@ -379,6 +387,8 @@ impl<'m> Member<'m> {
             switches: Switches::default(),
             takes: Takes { copies: true, secrets: true, carries: Carries::default() },
             commands: Commands::default(),
+            carrying: None,
+            brought: Brought::default(),
             contents: Box::new(Nothing),
             given: Given::default(),
             fetches: Vec::new(),
@@ -837,6 +847,133 @@ impl<'m> Member<'m> {
         }
     }
 
+    /// The person of this admin gives the host the code of a new device, which
+    /// they scanned or typed here and agreed to give. The host asks its own
+    /// person about the device; how it goes says [`Event::Carried`]. One code at
+    /// a time: another one goes only once the host has none of this device.
+    pub fn carry(&mut self, now: u64, code: &Came<'_>) -> Result<(), Error> {
+        let code = Code::of(code)?;
+        let standing = self.node.standing();
+        if standing.role != Role::Member || !standing.me.is_some_and(|me| self.settings.is_admin(me)) {
+            return Err(Error::Rule {
+                code: "rights/not_admin",
+                message: "Only the main device and admins can do this.",
+            });
+        }
+        if self.carrying.as_ref().is_some_and(Carrying::is_out) {
+            let message = "The main device still has the code you sent before.";
+            return Err(Error::Rule { code: "join/carrying", message });
+        }
+        let carrying = Carrying::new(now, code);
+        self.events.push_back(Event::Carried(carrying.stands().clone()));
+        self.carrying = Some(carrying);
+        self.drive(now)?;
+        Ok(())
+    }
+
+    /// The code that this admin gave to the host and that is not over; the
+    /// person looks at it again, or no longer. Without a look nobody asks the
+    /// host, and a code that did not go out yet is gone.
+    pub fn watch_carried(&mut self, now: u64, on: bool) -> Result<Option<Carried>, Error> {
+        self.carrying.take_if(|c| !c.watch(now, on));
+        let stands = self.carrying.as_ref().map(|c| c.stands().clone());
+        self.drive(now)?;
+        Ok(stands)
+    }
+
+    /// The number of the code this admin gave to the host. For a test.
+    #[doc(hidden)]
+    pub fn carried_number(&self) -> Option<(DeviceId, Id)> {
+        self.carrying.as_ref().and_then(Carrying::given)
+    }
+
+    /// Asks `to` for the code `number`, whoever brought it, as an admin with a
+    /// changed program may. For a test.
+    #[doc(hidden)]
+    pub fn asks_for_code(&mut self, now: u64, to: DeviceId, number: Id) {
+        self.carrying = Some(Carrying::of_number(now, to, number));
+    }
+
+    /// The host of the group, for the others.
+    fn the_host(&self) -> Option<DeviceId> {
+        self.node.peers().into_iter().find(|p| p.host).map(|p| p.id)
+    }
+
+    fn carry_due(&mut self, now: u64) -> Result<bool, Error> {
+        if self.carrying.is_none() {
+            return Ok(false);
+        }
+        let (host, talks) = (self.the_host(), self.talks());
+        let Some(c) = &mut self.carrying else { return Ok(false) };
+        let (new, message) = c.due(now, host, |d| talks.contains(&d))?;
+        if new {
+            self.events.push_back(Event::Carried(c.stands().clone()));
+        }
+        let sends = message.is_some();
+        if let Some((to, on, m)) = message {
+            self.node.send(to, on, m.encode());
+        }
+        Ok(sends)
+    }
+
+    fn carry_heard(&mut self, now: u64, from: DeviceId, re: Id, body: &Body) {
+        if let Some(c) = &mut self.carrying
+            && c.answered(now, from, re, body)
+        {
+            self.events.push_back(Event::Carried(c.stands().clone()));
+        }
+    }
+
+    /// Whether this device is the host and `from` an admin now, by its own
+    /// settings.
+    fn may_bring(&self, from: DeviceId) -> bool {
+        self.node.standing().role == Role::Host && self.node.has(from) && self.settings.is_admin(from)
+    }
+
+    /// An admin brings the code of a new device, with a ticket that was good.
+    fn code_came(&mut self, now: u64, from: DeviceId, number: Id, code: &Code) -> Answer {
+        if !self.may_bring(from) {
+            self.node.log(&format!("{from:?} brings a code and is no admin"));
+            return Answer::Refused(NOT_ALLOWED.into());
+        }
+        if !self.brought.has_room(from, self.node.lets_or_joins()) {
+            return Answer::Refused(TARGET_BUSY.into());
+        }
+        let took = self.check_room().and_then(|()| self.let_in(now, CODE_S, code.came(), Some(from)));
+        match took {
+            Ok(()) => {
+                self.brought.takes(now, from, number, code);
+                self.node.log(&format!("{from:?} brings the code of a new device"));
+                Answer::Ok
+            }
+            Err(Error::Rule { code, .. }) if code.starts_with("join/") => {
+                self.node.log(&format!("{from:?} brings what is no code: {code}"));
+                Answer::Refused(NOT_CODE.into())
+            }
+            Err(e) => {
+                let reason = e.code();
+                self.problem(e);
+                Answer::Of(Outcome::Refused { word: String::new(), reason })
+            }
+        }
+    }
+
+    /// Ends a code whose time is up, or whose admin is none any more: a device
+    /// that waits for the person because of it is refused.
+    fn watch_brought(&mut self, now: u64) -> Result<(), Error> {
+        let Some(by) = self.brought.by() else { return Ok(()) };
+        let gone = !self.may_bring(by);
+        if gone {
+            self.node.log(&format!("{by:?} is no admin now: the code it brought is over"));
+            self.brought.forget(by);
+        }
+        if gone || self.brought.tick(now) {
+            self.node.close_door(now)?;
+            self.events.push_back(Event::Joining(joining::Step::Over(joining::Over::Late)));
+        }
+        Ok(())
+    }
+
     /// Another device asks for something the app carries out.
     fn order_came(&mut self, from: DeviceId, id: Id, on: u16, order: Order) -> Answer {
         if !self.commands.take(from, id, on) {
@@ -980,6 +1117,8 @@ impl<'m> Member<'m> {
             }
             moved |= self.due(now)?;
             moved |= self.fetch_due(now)?;
+            self.watch_brought(now)?;
+            moved |= self.carry_due(now)?;
             let talks = self.talks();
             while let Some((to, on, m)) = self.commands.due(now, |d| talks.contains(&d)) {
                 self.node.send(to, on, m.encode());
@@ -1047,6 +1186,7 @@ impl<'m> Member<'m> {
         let ends = [self.switches.off, self.switches.muted].map(|o| o.and_then(|o| o.until));
         let talks = self.talks();
         let commands = self.commands.deadline(|d| talks.contains(&d));
+        let carried = self.carrying.as_ref().and_then(|c| c.deadline(self.the_host(), |d| talks.contains(&d)));
         // After a failure nothing of it is done before it is tried again.
         let local = self.local_again.or_else(|| self.local.deadline().into_iter().chain(self.note_at).min());
         let local = local.filter(|_| !stopped);
@@ -1060,6 +1200,8 @@ impl<'m> Member<'m> {
             .chain(unsent)
             .chain(ends.into_iter().flatten())
             .chain(commands)
+            .chain(carried)
+            .chain(self.brought.deadline())
             .chain(local)
             .min()
     }
@@ -1226,6 +1368,9 @@ impl<'m> Member<'m> {
                 o.left &= boots.is_none_or(|b| b == o.boots);
                 o.boots = boots.unwrap_or(o.boots);
                 o.meet(now);
+                if let Some(c) = &mut self.carrying {
+                    c.met(now, d);
+                }
                 self.events.push_back(Event::Devices);
             }
             // The keys this device had with it are gone there.
@@ -1234,7 +1379,10 @@ impl<'m> Member<'m> {
                     o.meet(now);
                 }
             }
-            Happened::Joining(step) => self.events.push_back(Event::Joining(step)),
+            Happened::Joining(step) => {
+                self.brought.went(now, &step);
+                self.events.push_back(Event::Joining(step));
+            }
             Happened::Name(..) => self.events.push_back(Event::Devices),
             Happened::Stopped(reason) => {
                 self.waiting = Some(Waiting::Stopped(reason));
@@ -1316,6 +1464,7 @@ impl<'m> Member<'m> {
                     o.settings = Some(g.number);
                 }
                 self.commands.answered(from, re, None);
+                self.carry_heard(now, from, re, &Body::Ok);
                 Answer::None
             }
             (Body::Refused(r), Some(re)) => {
@@ -1326,6 +1475,7 @@ impl<'m> Member<'m> {
                     self.node.log(&format!("{from:?} refused a copy: {}", word.unwrap_or("?")));
                 }
                 self.commands.answered(from, re, Some(&r));
+                self.carry_heard(now, from, re, &Body::Refused(r.clone()));
                 // One that is busy is asked again.
                 if r.code != BUSY {
                     self.fetched(re, |f| {
@@ -1353,6 +1503,23 @@ impl<'m> Member<'m> {
                 self.events.push_back(Event::Devices);
                 Answer::Ok
             }
+            (Body::Code(stands), Some(re)) => {
+                self.carry_heard(now, from, re, &Body::Code(stands));
+                Answer::Again
+            }
+            (Body::CodeState(number), None) => {
+                let body = match self.brought.stands(from, number) {
+                    _ if !self.may_bring(from) => Err(NOT_ALLOWED),
+                    Some(stands) => Ok(stands.clone()),
+                    None => Err(UNKNOWN),
+                };
+                let body = body.map_or_else(
+                    |code| Body::Refused(Refused { code: code.into(), reason: String::new() }),
+                    Body::Code,
+                );
+                self.node.send(from, on, Message { id: Id::random()?, re: Some(m.id), body }.encode());
+                Answer::Again
+            }
             (Body::Open | Body::Order(..), None) if on != protocol::COMMAND => Answer::Refused("protocol".into()),
             (Body::Open, None) => {
                 let ticket = self.commands.ticket(now, from)?;
@@ -1360,20 +1527,27 @@ impl<'m> Member<'m> {
                 self.node.send(from, on, m.encode());
                 Answer::Again
             }
+            (Body::Order(ticket, Order::Admit(code)), None) if self.commands.punch(now, from, ticket) => {
+                self.code_came(now, from, m.id, &code)
+            }
             (Body::Order(ticket, order), None) if self.commands.punch(now, from, ticket) => {
                 self.order_came(from, m.id, on, order)
             }
             // It was under way for too long, or this device began again.
             (Body::Order(..), None) => Answer::Refused(TARGET_BUSY.into()),
             (Body::Ticket(ticket), Some(re)) => {
-                if let Some(m) = self.commands.ticket_came(from, re, ticket)? {
+                let order = match self.commands.ticket_came(from, re, ticket)? {
+                    None => self.carrying.as_mut().map_or(Ok(None), |c| c.ticket_came(now, from, re, ticket))?,
+                    order => order,
+                };
+                if let Some(m) = order {
                     self.node.send(from, on, m.encode());
                 }
                 Answer::None
             }
             // An answer nobody waits for says nothing.
             (_, Some(_)) => Answer::None,
-            (Body::Ok | Body::Refused(_) | Body::Range(_) | Body::Ticket(_), None) => Answer::None,
+            (Body::Ok | Body::Refused(_) | Body::Range(_) | Body::Ticket(_) | Body::Code(_), None) => Answer::None,
             (Body::Unknown, None) => Answer::Refused("unsupported".into()),
         };
         self.answer(from, on, m.id, &answer)?;

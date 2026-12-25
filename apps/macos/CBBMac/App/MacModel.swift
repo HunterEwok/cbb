@@ -1113,7 +1113,7 @@ final class MacModel: ObservableObject {
         if let text = joiningText(f.code) { return text }
         if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.") }
         if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.") }
-        if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
+        if f.code.hasPrefix("rights/") { return String(localized: "Only the main device or an admin can do this.") }
         if f.code == "group/refused" { return String(localized: "The group does not allow this now.") }
         // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
         if f.code == "bus/not_built" || f.code == "engine/not_written" { return String(localized: "CBB cannot do this yet.") }

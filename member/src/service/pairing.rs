@@ -7,7 +7,13 @@
 
 use std::sync::Weak;
 
-use cbb_api::v1::{self as api, process_answer::Answer, process_open, process_state::State, request::Op};
+use cbb_api::v1::{
+    self as api,
+    process_answer::Answer,
+    process_open,
+    process_state::{State, carried::Stage},
+    request::Op,
+};
 use cbb_api::v1::{ProcessOpen, response::Result as R};
 use cbb_engine::error::refused;
 
@@ -72,10 +78,15 @@ pub(super) fn leave_unasked(me: &Weak<Service>, process: &str, patience: Duratio
 }
 
 impl Service {
-    /// cbb pair on the main device: with the digits or the code of the new
-    /// device it looks for that one, with neither it shows a code of its own.
-    pub(super) fn pair(&self, typed: &[u8]) -> Result<Message> {
-        self.add(typed, String::new())
+    /// cbb pair on a device of the group. On the main one, with the digits or
+    /// the code of the new device it looks for that one, with neither it shows a
+    /// code of its own, and with the `code` of a request it asks about the device
+    /// whose code an admin brought. An admin takes what was typed to the main one.
+    pub(super) fn pair(&self, h: &Header, typed: &[u8]) -> Result<Message> {
+        if h.code.is_empty() {
+            return self.add(typed, String::new());
+        }
+        self.begin(process_open::Kind::AdmitRequest(process_open::AdmitRequest { request: h.code.clone() }))
     }
 
     fn add(&self, typed: &[u8], replaces: String) -> Result<Message> {
@@ -199,7 +210,18 @@ fn stands(process: String, state: Option<api::ProcessState>) -> Result<Message> 
             .into();
             p.store = super::group::store(c.key).into();
             p.name = c.name;
+            p.by = c.accepted_by.map(|d| d.name).unwrap_or_default();
             "confirm"
+        }
+        Some(State::NeedCode(_)) => "code",
+        Some(State::Carried(c)) => {
+            let stage = match c.stage() {
+                Stage::Waits => "waits",
+                Stage::Asks => "asks",
+                Stage::Looks | Stage::Unspecified => "looks",
+            };
+            (p.name, p.main) = (c.name, c.main.map(|d| d.name).unwrap_or_default());
+            stage
         }
         Some(State::SentToRoot(_)) => "asked",
         Some(State::Failed(f)) => {

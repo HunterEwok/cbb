@@ -133,7 +133,7 @@ static QString ownText(const QString &code, int kind, const QString &words)
     if (code == QLatin1String("rights/admins"))
         return QCoreApplication::translate("Errors", "The group has 16 admins, and it can have no more.");
     if (code.startsWith(QLatin1String("rights/")))
-        return QCoreApplication::translate("Errors", "Only an admin can do this.");
+        return QCoreApplication::translate("Errors", "Only the main device or an admin can do this.");
     if (code == QLatin1String("group/refused"))
         return QCoreApplication::translate("Errors", "The group does not allow this now.");
     // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").

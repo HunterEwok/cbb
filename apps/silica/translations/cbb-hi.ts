@@ -601,16 +601,12 @@
         <translation>%1 पर केवल टेक्स्ट कंसोल खुला है, और वहाँ कंसोल में पेस्ट बंद है।</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>यह केवल एडमिन कर सकता है।</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>समूह के डिवाइस केवल उसका एडमिन बदलता है।</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>यह केवल समूह का मुख्य डिवाइस कर सकता है।</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>यह केवल मुख्य डिवाइस या कोई एडमिन कर सकता है।</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>

@@ -484,7 +484,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                 }
                 Pk::CreateGroup(_) => (header(control::op::NEW, json!({}))?, none()),
                 Pk::ChangeRoot(_) => (header(control::op::RECOVER, json!({}))?, none()),
-                Pk::AdmitRequest(_) => return Ok(None),
+                Pk::AdmitRequest(a) => (header("pair", json!({ "code": a.request }))?, none()),
             }
         }
         _ => return Ok(None),

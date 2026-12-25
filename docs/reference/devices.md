@@ -84,4 +84,4 @@ folder and a log of its own:
 
 Exclude state directories from unencrypted backups and enable full-disk encryption (LUKS,
 FileVault, or BitLocker): anyone who copies a device's file-backed keys can impersonate that
-device until an admin removes it from the group.
+device until the main device removes it from the group.

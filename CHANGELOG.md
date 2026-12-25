@@ -57,6 +57,12 @@ All notable changes to cbb are documented in this file. The format follows
 - The Android, HarmonyOS and Aurora OS apps and the window on Linux and Windows have **Remove admin
   rights** on an admin's page, on the main device, as the iPhone and Mac apps do: the device stays in
   the group.
+- An admin computer adds a device with the main device out of hand: `cbb pair` there takes the digits or the code of
+  the new one, and `cbb pair` on the main device says who forwarded it and asks whether to add it. Nothing is
+  accepted without the person there. The admin sees how it goes on: the main device is out of
+  reach, looks for the new one, asks, and how it ended ([docs/bus-joining.md](docs/bus-joining.md), "An
+  admin carries the code"). The new device and the main one have to be on one local network. The apps have no
+  screens for it yet and offer **Add a device** on the main device alone.
 - A new device says what it is and where its key is. The main device shows both with the question whether
   to add it, then on the device's page and in `cbb devices`, as the device's own word
   ([docs/bus-group.md](docs/bus-group.md), "The marks of the devices").

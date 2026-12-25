@@ -601,16 +601,12 @@
         <translation>En %1 solo hay abierta una consola de texto, y el pegado en consolas está desactivado allí.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>Solo un administrador puede hacerlo.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>Solo un administrador del grupo cambia sus dispositivos.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>Solo el dispositivo principal del grupo puede hacer esto.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>Solo el dispositivo principal o un administrador puede hacerlo.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>

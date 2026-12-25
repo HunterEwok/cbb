@@ -615,7 +615,10 @@ impl Links {
         for v in self.new.values_mut() {
             *v = Visit::new(now, core::mem::take(&mut v.addrs));
         }
-        self.named = if let Door::To(addrs) = &door { Some(Visit::new(now, addrs.clone())) } else { None };
+        self.named = match &door {
+            Door::To(addrs) | Door::Named(addrs) => Some(Visit::new(now, addrs.clone())),
+            Door::Closed | Door::Open | Door::Search => None,
+        };
         self.door = door;
     }
 

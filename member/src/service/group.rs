@@ -73,6 +73,37 @@ pub(super) fn error(e: api::Error) -> Error {
             "the device is in the group, but it did not get all it needs: remove it (cbb remove), and add it again"
         )
         .into(),
+        "join/carrying" => cbb_core::en!("the main device still has the code you sent before").into(),
+        "join/main_busy" => cbb_core::en!(
+            "another device is being added on the main device; finish that there, then try again"
+        )
+        .into(),
+        "join/main_refused" => {
+            cbb_core::en!("the person at the main device did not let the new device in").into()
+        }
+        "join/main_late" => cbb_core::en!(
+            "the new device was not added in time; check that it is on the same network as the main device, then add it again"
+        )
+        .into(),
+        "join/main_away" => {
+            cbb_core::en!("the main device was out of reach; open CBB on it, then add the device again").into()
+        }
+        "join/main_not_saved" => cbb_core::en!(
+            "the main device could not save the request; check its disk, then add the device again"
+        )
+        .into(),
+        "join/main_ended" => {
+            cbb_core::en!("the request was closed on the main device; add the device again").into()
+        }
+        "join/main_old" => {
+            cbb_core::en!("update CBB on the main device to add devices from this one").into()
+        }
+        "join/main_failed" => cbb_core::en!("the main device did not take the code; add the device again").into(),
+        "join/main_restarted" => cbb_core::en!(
+            "CBB on the main device started again; look there whether the device was added"
+        )
+        .into(),
+        "join/request_over" => cbb_core::en!("this request is over; add the device again").into(),
         "join/gone" => cbb_core::en!("the device no longer asks to join").into(),
         "join/refused" => cbb_core::en!("the person at the main device did not let this device in").into(),
         "join/lost" => cbb_core::en!("the main device is out of reach; add this device once more").into(),
@@ -664,7 +695,7 @@ impl Service {
             }
             op::RECOVERY_KEY => self.recovery_key(h, &m.payload),
             op::RECOVER => self.recover(),
-            "pair" => self.pair(&m.payload),
+            "pair" => self.pair(&m.header, &m.payload),
             "join" => self.join(h, &m.payload),
             op::PROCESS => self.process(h, &m.payload),
             "invite" => self.begin(process_open::Kind::Invite(process_open::Invite::default())),

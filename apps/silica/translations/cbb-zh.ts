@@ -601,16 +601,12 @@
         <translation>%1 上只打开了文本控制台，而那里关闭了向控制台粘贴。</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>只有管理员才能执行此操作。</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>只有群组管理员可以更改其设备。</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>只有群组的主设备可以执行此操作。</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>只有主设备或管理员才能执行此操作。</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>

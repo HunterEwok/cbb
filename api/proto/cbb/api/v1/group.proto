@@ -58,6 +58,9 @@ message GroupNoticesResult {
 
 message Notice {
   string id = 1;
+  // One of them is asks_to_join, on the main device: an admin brought the code
+  // of a new device, and the person decides (process.open admit_request). Its
+  // args: request, name (what the new device calls itself) and by (the admin).
   string kind = 2;
   map<string, string> args = 3;
   bool dismissable = 4;

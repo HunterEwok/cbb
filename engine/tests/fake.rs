@@ -500,3 +500,32 @@ fn a_device_shows_its_own_code_and_the_main_device_takes_it() {
     let Ps::Failed(f) = first("", "00000000") else { panic!() };
     assert!(f.retry && f.error.unwrap().code == "join/wrong_digits");
 }
+
+#[test]
+fn an_admin_takes_a_code_to_the_main_device() {
+    use api::process_open::{AddDevice, AdmitRequest, Kind};
+    use api::process_state::carried::Stage;
+    let mut root = App::new("root");
+    let request = |r: &str| Kind::AdmitRequest(AdmitRequest { request: r.into() });
+    let open = |kind| Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() });
+    assert_eq!(root.code(open(request("another"))), "join/request_over");
+    let p = root.open(request("fake"));
+    let Some(Ps::Confirm(c)) = p.state.unwrap().state else { panic!() };
+    assert!(c.accepted_by.is_some(), "{c:?}");
+    root.answer(&p.process, api::process_answer::Answer::Confirm(false)).unwrap();
+    let s = root.next(&p.process, 1);
+    assert!(matches!(&s.state, Some(Ps::Closed(c)) if c.reason == "refused"), "{s:?}");
+
+    let mut admin = App::new("admin");
+    assert_eq!(admin.code(open(request("fake"))), "rights/not_root");
+    let p = admin.open(Kind::AddDevice(Default::default()));
+    assert!(matches!(p.state.unwrap().state, Some(Ps::NeedCode(_))));
+    let code = AddDevice { digits: "12345678".into(), ..Default::default() };
+    let p = admin.open(Kind::AddDevice(code));
+    let Some(Ps::Carried(c)) = p.state.unwrap().state else { panic!() };
+    assert_eq!(c.stage(), Stage::Looks);
+    let s = admin.next(&p.process, 1);
+    assert!(matches!(&s.state, Some(Ps::Carried(c)) if c.stage() == Stage::Asks && c.name == "Pixel"), "{s:?}");
+    let s = admin.next(&p.process, s.version);
+    assert!(matches!(&s.state, Some(Ps::Done(d)) if d.admitted_by.as_ref().unwrap().name == "Mac"), "{s:?}");
+}

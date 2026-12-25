@@ -62,6 +62,9 @@ pub enum Door {
     /// The one at these addresses, which this device goes to, again when the
     /// connection ends.
     To(Vec<SocketAddr>),
+    /// The same with addresses that another device of the group named: none of
+    /// them leads to this device itself.
+    Named(Vec<SocketAddr>),
     /// The new devices that announce themselves on the network. This device
     /// goes to one after another, until the bus names one.
     Search,
@@ -259,7 +262,7 @@ mod in_memory {
             };
             match door {
                 Door::Closed | Door::Open => None,
-                Door::To(addrs) => addrs.iter().map(|a| usize::from(a.port())).find(open),
+                Door::To(addrs) | Door::Named(addrs) => addrs.iter().map(|a| usize::from(a.port())).find(open),
                 Door::Search => {
                     let new = (0..self.ports.len()).filter(|b| self.ports.get(*b).is_some_and(|p| p.new));
                     let mut new = new.filter(open);
@@ -375,6 +378,12 @@ mod in_memory {
             let mut s = self.state();
             let port = s.ports.iter_mut().find(|p| p.device == device);
             port.map(|p| p.waker = Some(waker)).is_some()
+        }
+
+        /// Whom the device lets in now.
+        pub fn door(&self, device: DeviceId) -> Option<Door> {
+            let s = self.state();
+            s.ports.iter().find(|p| p.device == device).map(|p| p.door.clone())
         }
 
         /// Loses the next `n` messages.

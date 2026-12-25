@@ -86,7 +86,7 @@ Before changing settings, check what Connect Beyond Borders reports:
 
 ### `cbb status` or the app says this device was removed from the group
 
-- **Cause:** An admin removed this device, so all other group members refuse its connections.
+- **Cause:** The group's main device removed this one, so all other group members refuse its connections.
 - **Fix:** Run `sudo cbb leave` on the computer (or tap **Leave the group** in the phone or
   desktop app), then pair the device again as a new device.
 

@@ -294,7 +294,7 @@ struct Main {
       this.choose('s:general');
       return true;
     }
-    if (ctrl && e.keyCode === KeyCode.KEYCODE_N && app.isAdmin()) {
+    if (ctrl && e.keyCode === KeyCode.KEYCODE_N && app.isRoot()) {
       this.addDevice();
       return true;
     }
@@ -440,10 +440,8 @@ struct Main {
 
   menu(): MenuElement[] {
     const items: MenuElement[] = [];
-    if (app.isAdmin()) {
-      items.push({ value: t('admit_title'), action: () => { this.addDevice(); } });
-    }
     if (app.isRoot()) {
+      items.push({ value: t('admit_title'), action: () => { this.addDevice(); } });
       items.push({ value: t('main_invite'), action: () => { router.pushUrl({ url: 'pages/Invite' }); } });
     }
     items.push({ value: t('collection_new'), action: () => { router.pushUrl({ url: 'pages/CollectionName' }); } });

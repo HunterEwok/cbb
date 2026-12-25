@@ -11,8 +11,8 @@ use super::*;
 use crate::control::{self, Status};
 use crate::tests::fake_service;
 
-/// What the service was asked: the operation, what it was to do, the version
-/// of the state, and what was typed.
+/// What the service was asked: the operation, what it was to do or which request
+/// it answers, the version of the state, and what was typed.
 type Asked = Arc<Mutex<Vec<(String, String, u64, String)>>>;
 
 fn state(version: u64, state: &str) -> Process {
@@ -37,12 +37,15 @@ fn service(name: &str, group: &'static str, says: Vec<Process>) -> (Global, Aske
     let g = fake_service(name, move |m| {
         let h = &m.header;
         if h.op == "status" {
-            let s = Status { group: group.into(), ..Default::default() };
+            let asks = serde_json::json!({ "kind": "asks_to_join", "args": { "request": "r1" } });
+            let notices = if group == "asked" { vec![asks] } else { Vec::new() };
+            let s = Status { group: group.into(), notices, ..Default::default() };
             return vec![control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())];
         }
         let typed = String::from_utf8(m.payload.clone()).unwrap();
         if h.name != "next" {
-            seen.lock().unwrap().push((h.op.clone(), h.name.clone(), h.seq, typed.clone()));
+            let name = if h.op == "pair" { &h.code } else { &h.name };
+            seen.lock().unwrap().push((h.op.clone(), name.clone(), h.seq, typed.clone()));
         }
         let mut says = says.lock().unwrap();
         if h.name == "close" {
@@ -70,7 +73,7 @@ fn run(g: &Global, in_group: bool, first: &str, typed: &[&str]) -> (Result<bool>
     }
     drop(tx);
     let mut out = Vec::new();
-    let ends = Pairing { g, typed: rx, out: &mut out, in_group, shown: String::new() }.run(first);
+    let ends = Pairing { g, typed: rx, out: &mut out, in_group, shown: String::new() }.run(first, "");
     (ends, String::from_utf8(out).unwrap())
 }
 
@@ -122,7 +125,7 @@ fn the_main_device_asks_before_it_lets_a_device_in() {
     let ends = std::thread::scope(|s| {
         let g = &g;
         let runs =
-            s.spawn(move || Pairing { g, typed: rx, out, in_group: true, shown: String::new() }.run("5566 7788"));
+            s.spawn(move || Pairing { g, typed: rx, out, in_group: true, shown: String::new() }.run("5566 7788", ""));
         let mut seen = Vec::new();
         let mut byte = [0; 1];
         while !seen.ends_with(b"[y/N]") {
@@ -170,6 +173,65 @@ fn the_main_device_takes_digits_beside_its_code() {
     assert!(out.ends_with("press Enter: "), "{out}");
     let want = [did("pair", "", 0, ""), did("process", "typed", 0, "1"), did("process", "close", 0, "")];
     assert_eq!(take(&asked), want);
+    std::fs::remove_dir_all(&g.state).unwrap();
+}
+
+/// An admin has no code to show: it asks for the one of the new device, and says
+/// how far the main device is with it.
+#[test]
+fn an_admin_takes_the_digits_to_the_main_device() {
+    let at = |version, s: &str, name: &str| Process { main: "Mac".into(), name: name.into(), ..state(version, s) };
+    let wrong = Process { error: "these are not the digits".into(), ..state(3, "failed") };
+    let says = vec![
+        state(1, "code"),
+        at(2, "waits", ""),
+        wrong,
+        at(4, "looks", ""),
+        at(5, "asks", "Pixel"),
+        at(6, "done", "Pixel"),
+    ];
+    let (g, asked) = service("pair-admin", "home", says);
+    let (ends, out) = run(&g, true, "", &["5566 7788"]);
+    assert!(ends.unwrap(), "{out}");
+    let shown = [
+        "Type the digits that the new device shows",
+        "Open CBB on Mac.",
+        "these are not the digits",
+        "Mac is looking for the new device…",
+        "Confirm Pixel on Mac.",
+        "Pixel is in the group.",
+    ];
+    for line in shown {
+        assert!(out.contains(line), "{line}: {out}");
+    }
+    assert!(!out.contains("cbb://"), "{out}");
+    let want = [did("pair", "", 0, ""), did("process", "typed", 0, "5566 7788"), did("process", "close", 0, "")];
+    assert_eq!(take(&asked), want);
+    std::fs::remove_dir_all(&g.state).unwrap();
+}
+
+/// A device whose code an admin brought waits at the main one for the answer:
+/// that question comes first, and says who brought the code.
+#[test]
+fn the_main_device_answers_the_request_of_an_admin_first() {
+    let asks = Process { name: "Pixel".into(), by: "Office PC".into(), ..state(1, "confirm") };
+    let says = || vec![asks.clone(), Process { name: "Pixel".into(), ..state(2, "done") }];
+    let (g, asked) = service("pair-request", "asked", says());
+    let (ends, out) = run(&g, true, "", &[]);
+    assert!(ends.is_err() && out.contains("Forwarded by Office PC\nThe device says:"), "{out}");
+    assert!(out.ends_with("Add Pixel to the group? [y/N] "), "{out}");
+    std::fs::remove_dir_all(&g.state).unwrap();
+
+    let file = |g: &Global| {
+        let file = g.state.join("window");
+        std::fs::write(&file, b"").unwrap();
+        file.to_str().unwrap().to_owned()
+    };
+    take(&asked);
+    let (g, asked) = service("pair-request-app", "asked", says());
+    // A window cannot say who brought it, so it is not asked there.
+    pair(&g, &["-app".to_owned(), file(&g)]).unwrap();
+    assert_eq!(take(&asked), [did("pair", "", 0, "")]);
     std::fs::remove_dir_all(&g.state).unwrap();
 }
 

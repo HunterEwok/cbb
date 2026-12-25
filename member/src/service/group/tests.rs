@@ -451,9 +451,10 @@ fn the_switches_of_this_computer_are_its_users() {
 #[test]
 fn only_the_host_changes_the_group() {
     let w = World::with("member", ONE, &[HOST]);
-    for h in [on("device 0", op("remove")), op("pair"), op("invite"), Header { value: "10m".into(), ..op("ttl") }] {
+    for h in [on("device 0", op("remove")), op("invite"), Header { value: "10m".into(), ..op("ttl") }] {
         assert_eq!(w.code(h.clone()), "rights/not_root", "{h:?}");
     }
+    assert_eq!(w.code(op("pair")), "rights/not_admin", "an admin adds a device too");
 }
 
 /// A computer that leaves keeps nothing of the group: the order of the tiles,

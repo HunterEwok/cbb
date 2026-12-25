@@ -60,7 +60,7 @@ leaves your local network until you turn syncing over the internet on.
 - **Mark secrets and shorten secret lifetimes.** Password manager secrets are skipped
   automatically, and items sent with `cbb copy -secret` stay in memory only and clear when they
   expire (60 seconds by default). To shorten the group's secret lifetime down to 5 seconds, run
-  `sudo cbb ttl - 15s` on the main device or an admin ([Command reference](../reference/cli.md)).
+  `sudo cbb ttl - 15s` on the main device ([Command reference](../reference/cli.md)).
 
 ## Restrict remote paste and quick actions
 

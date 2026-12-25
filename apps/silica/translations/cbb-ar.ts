@@ -601,16 +601,12 @@
         <translation>على %1 وحدة تحكم نصية مفتوحة فقط، واللصق في وحدات التحكم متوقف هناك.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>لا يستطيع ذلك إلا مشرف.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>لا يغيّر أجهزة المجموعة إلا مشرفها.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>لا يمكن القيام بذلك إلا من الجهاز الرئيسي للمجموعة.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>لا يستطيع ذلك إلا الجهاز الرئيسي أو مشرف.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>

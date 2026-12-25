@@ -34,6 +34,7 @@
 //! ([`error`]).
 
 pub mod away;
+pub mod carried;
 pub mod clip;
 pub mod command;
 pub mod content;

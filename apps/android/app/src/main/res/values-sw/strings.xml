@@ -140,7 +140,7 @@
     <string name="error_no_nfc">Simu hii haina NFC wala mlango wa USB unaopokea YubiKey.</string>
     <string name="error_no_screen">CBB haikuwa kwenye skrini, kwa hiyo haikuweza kuomba alama ya kidole, uso au kufuli ya skrini. Fungua CBB ujaribu tena.</string>
     <string name="error_no_screen_lock">Weka kufuli ya skrini kwenye simu hii kwanza: funguo za kikundi zinaihitaji.</string>
-    <string name="error_not_admin">Simu ya msimamizi pekee inaweza kufanya hivi.</string>
+    <string name="error_not_admin">Ni kifaa kikuu au msimamizi pekee anayeweza kufanya hivi.</string>
     <string name="error_not_authenticated">Alama ya kidole, uso au kufuli ya skrini haikuthibitishwa, kwa hivyo hakuna kilichobadilika.</string>
     <string name="error_not_confirmed">Kompyuta ilijiunga lakini haikuthibitisha. Kagua cbb status kwenye kompyuta hiyo.</string>
     <string name="error_not_finished">Hili halikukamilika. Lianze tena.</string>
@@ -311,12 +311,12 @@
     <string name="lost_phone_note">Weka ufunguo wa urejeshaji mbali na kifaa hiki: kifaa kikipotea, ni ufunguo huo pekee unaohamisha kikundi kwenda kifaa kingine.</string>
     <string name="lost_phone_title">Simu imepotea?</string>
     <string name="mac_address">Anwani ya MAC</string>
-    <string name="made_admin">Sasa ni msimamizi: huongeza na kuondoa vifaa kwa cbb pair na cbb remove.</string>
+    <string name="made_admin">Sasa ni msimamizi: inaweza kuanza kuongeza vifaa kwa cbb pair, na wewe unathibitisha kila kimoja kwenye kifaa kikuu.</string>
     <string name="made_hub">Sasa ni kitovu.</string>
     <string name="make_admin">Kifanye msimamizi</string>
     <string name="make_admin_file_body">Funguo zake ziko kwenye faili: yeyote anayenakili faili hiyo anaweza kufanya kazi kama msimamizi huyu.</string>
-    <string name="make_admin_hardware_body">Kisha kitaweza kuongeza na kuondoa vifaa kwa cbb pair na cbb remove. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe.</string>
-    <string name="make_admin_phone_body">Kisha itaweza kuongeza na kuondoa vifaa.</string>
+    <string name="make_admin_hardware_body">Kisha kitaweza kuanza kuongeza vifaa kwa cbb pair; wewe unathibitisha kila kimoja kwenye kifaa kikuu. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe.</string>
+    <string name="make_admin_phone_body">Kisha itaweza kuanza kuongeza vifaa; wewe unathibitisha kila kimoja kwenye kifaa kikuu.</string>
     <string name="make_admin_title">Ufanye %1$s kuwa msimamizi?</string>
     <string name="make_hub">Kifanye kitovu</string>
     <string name="make_hub_body">Kisha vifaa vyako vinavyounganishwa kupitia intaneti hufikia kikundi kupitia hicho. Kusawazisha kupitia intaneti lazima kuwe kumewashwa huko tayari; mtumiaji wake pekee ndiye hukuwasha.</string>
@@ -511,7 +511,7 @@
     <string name="sync_turned_on">Usawazishaji umewashwa.</string>
     <string name="tagline">Ubao mmoja wa kunakili kwa simu hii na kompyuta zako.</string>
     <string name="take_admin">Ondoa haki za msimamizi</string>
-    <string name="take_admin_body">Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi wala kuondoa vifaa tena.</string>
+    <string name="take_admin_body">Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi vifaa tena.</string>
     <string name="take_admin_title">Uondoe haki za msimamizi za %1$s?</string>
     <string name="taken_admin">Si msimamizi tena: kinabaki kwenye kikundi.</string>
     <string name="theme_blueprint">Ramani</string>

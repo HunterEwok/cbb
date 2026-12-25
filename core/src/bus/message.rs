@@ -21,8 +21,10 @@ use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
 use crate::bus::away::Hub;
+use crate::bus::carried::{Code, Stands, Why};
 use crate::bus::command::{MAX_ACTION, MAX_FOR_MS, MAX_PASTE, MAX_REASON, Order, Paste, Set, Switch, What};
 use crate::bus::error::Error;
+use crate::bus::joining::{MAX_LINK, clean};
 use crate::bus::local::Number;
 use crate::bus::mark::KeyPlace;
 use crate::bus::recognition::Secret;
@@ -338,6 +340,11 @@ pub enum Body {
     Order(Id, Order),
     /// The device leaves the group; answered with `ok`.
     Leave,
+    /// Asks the host how the code stands that the sender gave it in the `order`
+    /// with this ID; answered with `code` or `refused`.
+    CodeState(Id),
+    /// How it stands, an answer.
+    Code(Stands),
     /// A kind or a version this device does not know. Only read, never
     /// written.
     Unknown,
@@ -374,10 +381,21 @@ const OPEN: u64 = 12;
 const TICKET: u64 = 13;
 const ORDER: u64 = 14;
 const LEAVE: u64 = 15;
+const CODE_STATE: u64 = 16;
+const CODE: u64 = 17;
 
 /// The commands of an `order`.
 const PASTE: u64 = 1;
 const ACTION: u64 = 2;
+const ADMIT: u64 = 3;
+/// How a code stands.
+const CODE_OPEN: u64 = 1;
+const CODE_ASKS: u64 = 2;
+const CODE_IN: u64 = 3;
+const CODE_REFUSED: u64 = 4;
+const CODE_CLOSED: u64 = 5;
+/// The reason of an open code: a new device with other digits was there.
+const WRONG_DIGITS: &str = "digits";
 
 /// The rule a message breaks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -484,6 +502,8 @@ impl Message {
             Body::Ticket(_) => TICKET,
             Body::Order(..) => ORDER,
             Body::Leave => LEAVE,
+            Body::CodeState(_) => CODE_STATE,
+            Body::Code(_) => CODE,
         };
         let mut m: Fields<'_> =
             vec![(K_VERSION, Value::Uint(VERSION)), (K_KIND, Value::Uint(kind)), (K_ID, Value::Bytes(&self.id.0))];
@@ -557,6 +577,11 @@ impl Message {
             Body::Order(t, Order::Action(name)) => {
                 m.extend([(4, Value::Bytes(&t.0)), (5, Value::Uint(ACTION)), (6, Value::Text(name))]);
             }
+            Body::Order(t, Order::Admit(code)) => {
+                m.extend([(4, Value::Bytes(&t.0)), (5, Value::Uint(ADMIT)), (6, Value::Text(&code.0))]);
+            }
+            Body::CodeState(number) => m.push((4, Value::Bytes(&number.0))),
+            Body::Code(stands) => m.extend(code_fields(stands)),
             Body::Order(t, Order::Paste(p)) => {
                 m.extend([(4, Value::Bytes(&t.0)), (5, Value::Uint(PASTE))]);
                 m.push(match &p.what {
@@ -631,6 +656,8 @@ impl Message {
                     m.get(6).and_then(Value::as_bytes).ok_or(Malformed::Field("range/bytes"))?.to_vec(),
                 ),
             }),
+            CODE_STATE => Body::CodeState(an_id(m.get(4), "code-state/number")?),
+            CODE => read_code(&m)?.map_or(Body::Unknown, Body::Code),
             _ => Body::Unknown,
         };
         Ok(Message { id: message, re, body })
@@ -671,8 +698,45 @@ fn read_order(m: &Value<'_>) -> Result<Option<Order>, Malformed> {
             let on = |key| read_flag(m, key, "order/how");
             Some(Order::Paste(Paste { what, secret: on(8)?, typed: on(9)?, enter: on(10)? }))
         }
+        ADMIT => {
+            let ok = |c: &str| (1..=MAX_LINK).contains(&c.len());
+            let code = m.get(6).and_then(Value::as_text).filter(|c| ok(c));
+            Some(Order::Admit(Code(Zeroizing::new(code.ok_or(Malformed::Field("order/code"))?.into()))))
+        }
         _ => None,
     })
+}
+
+fn code_fields(stands: &Stands) -> Fields<'_> {
+    let (number, reason, name, device) = match stands {
+        Stands::Open { wrong } => (CODE_OPEN, wrong.then_some(WRONG_DIGITS), None, None),
+        Stands::Asks { name } => (CODE_ASKS, None, Some(name), None),
+        Stands::In { name, device } => (CODE_IN, None, Some(name), Some(device)),
+        Stands::Refused => (CODE_REFUSED, None, None, None),
+        Stands::Closed(why) => (CODE_CLOSED, Some(why.word()), None, None),
+    };
+    let mut m: Fields<'_> = vec![(4, Value::Uint(number))];
+    m.extend(reason.map(|r| (5, Value::Text(r))));
+    m.extend(name.map(|n| (6, Value::Text(n))));
+    m.extend(device.map(|d| (7, Value::Bytes(&d.0))));
+    m
+}
+
+/// How a code stands; None for what a later version says.
+fn read_code(m: &Value<'_>) -> Result<Option<Stands>, Malformed> {
+    let reason = m.get(5).and_then(Value::as_text);
+    let name = || text(m.get(6), "code/name").map(|n| clean(&n));
+    Ok(Some(match uint(m.get(4), "code/state")? {
+        CODE_OPEN => Stands::Open { wrong: reason == Some(WRONG_DIGITS) },
+        CODE_ASKS => Stands::Asks { name: name()? },
+        CODE_IN => {
+            let device = m.get(7).and_then(Value::as_bytes).and_then(DeviceId::from_reference);
+            Stands::In { name: name()?, device: device.ok_or(Malformed::Field("code/device"))? }
+        }
+        CODE_REFUSED => Stands::Refused,
+        CODE_CLOSED => Stands::Closed(Why::of(reason.unwrap_or_default())),
+        _ => return Ok(None),
+    }))
 }
 
 fn read_hello(m: &Value<'_>) -> Result<Hello, Malformed> {
@@ -841,6 +905,10 @@ mod tests {
         Order::Paste(Paste { what, secret: true, typed: false, enter: true })
     }
 
+    fn admit(code: &str) -> Order {
+        Order::Admit(Code(Zeroizing::new(code.into())))
+    }
+
     fn message(body: Body) -> Message {
         Message { id: Id([9; 16]), re: None, body }
     }
@@ -869,6 +937,17 @@ mod tests {
             (None, Body::Order(Id([2; 16]), Order::Action("lock".into()))),
             (None, Body::Order(Id([2; 16]), paste(What::Text(Zeroizing::new("x".repeat(MAX_PASTE)))))),
             (None, Body::Order(Id([2; 16]), paste(What::Copy(Id([3; 16]))))),
+            (None, Body::Order(Id([2; 16]), admit("cbb://joiner?AA"))),
+            (None, Body::Order(Id([2; 16]), admit("12345678"))),
+            (None, Body::CodeState(Id([2; 16]))),
+            (Some(Id([1; 16])), Body::Code(Stands::Open { wrong: false })),
+            (Some(Id([1; 16])), Body::Code(Stands::Open { wrong: true })),
+            (Some(Id([1; 16])), Body::Code(Stands::Asks { name: "Grüße".into() })),
+            (Some(Id([1; 16])), Body::Code(Stands::In { name: "Phone".into(), device: DeviceId([4; 32]) })),
+            (Some(Id([1; 16])), Body::Code(Stands::Refused)),
+            (Some(Id([1; 16])), Body::Code(Stands::Closed(Why::Late))),
+            (Some(Id([1; 16])), Body::Code(Stands::Closed(Why::Unsaved))),
+            (Some(Id([1; 16])), Body::Code(Stands::Closed(Why::Ended))),
             (None, Body::LocalSecret(local_secret())),
             (
                 None,
@@ -883,6 +962,23 @@ mod tests {
             let m = Message { id: Id([9; 16]), re, body };
             assert_eq!(Message::decode(&m.encode()), Ok(m));
         }
+    }
+
+    /// The code of a new device: a state of a later version is no error, and one
+    /// without its device is.
+    #[test]
+    fn how_a_code_stands_reads_as_far_as_it_is_known() {
+        let is_in = message(Body::Code(Stands::In { name: "Phone".into(), device: DeviceId([4; 32]) }));
+        assert_eq!(Message::decode(&with(&is_in, 4, Value::Uint(9))).unwrap().body, Body::Unknown);
+        assert!(Message::decode(&with(&is_in, 7, Value::Bytes(&[4; 31]))).is_err());
+        let closed = message(Body::Code(Stands::Closed(Why::Late)));
+        let later = Message::decode(&with(&closed, 5, Value::Text("another"))).unwrap();
+        assert_eq!(later.body, Body::Code(Stands::Closed(Why::Ended)));
+        let order = message(Body::Order(Id([2; 16]), admit("12345678")));
+        for bad in ["", &"x".repeat(MAX_LINK + 1)] {
+            assert!(Message::decode(&with(&order, 6, Value::Text(bad))).is_err());
+        }
+        assert!(!alloc::format!("{order:?}").contains("12345678"), "{order:?}");
     }
 
     #[test]

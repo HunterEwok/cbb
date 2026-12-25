@@ -140,7 +140,7 @@
     <string name="error_no_nfc">Este teléfono no tiene NFC ni un puerto USB que admita una YubiKey.</string>
     <string name="error_no_screen">CBB no estaba en pantalla, así que no pudo pedir tu huella, tu cara o el bloqueo de pantalla. Abre CBB y vuelve a intentarlo.</string>
     <string name="error_no_screen_lock">Primero pon un bloqueo de pantalla en este teléfono: las claves del grupo lo necesitan.</string>
-    <string name="error_not_admin">Solo un teléfono administrador puede hacer esto.</string>
+    <string name="error_not_admin">Solo el dispositivo principal o un administrador puede hacerlo.</string>
     <string name="error_not_authenticated">No se confirmó la huella, la cara ni el bloqueo de pantalla, así que nada cambió.</string>
     <string name="error_not_confirmed">El ordenador se unió pero no lo confirmó. Revisa cbb status en él.</string>
     <string name="error_not_finished">Esto no se terminó. Empieza de nuevo.</string>
@@ -311,12 +311,12 @@
     <string name="lost_phone_note">Guarda la clave de recuperación lejos de este dispositivo: si se pierde, solo esa clave lleva el grupo a otro.</string>
     <string name="lost_phone_title">¿Teléfono perdido?</string>
     <string name="mac_address">Dirección MAC</string>
-    <string name="made_admin">Ahora es administrador: añade y quita dispositivos con cbb pair y cbb remove.</string>
+    <string name="made_admin">Ahora es administrador: puede empezar a añadir dispositivos con cbb pair, y tú confirmas cada uno en el dispositivo principal.</string>
     <string name="made_hub">Ahora es un hub.</string>
     <string name="make_admin">Hacerlo administrador</string>
     <string name="make_admin_file_body">Sus claves están en un archivo: quien copie ese archivo puede actuar como este administrador.</string>
-    <string name="make_admin_hardware_body">Entonces podrá añadir y quitar dispositivos con cbb pair y cbb remove. Sus claves están en su hardware, que nunca las deja salir.</string>
-    <string name="make_admin_phone_body">Así podrá añadir y quitar dispositivos.</string>
+    <string name="make_admin_hardware_body">Entonces podrá empezar a añadir dispositivos con cbb pair; tú confirmas cada uno en el dispositivo principal. Sus claves están en su hardware, que nunca las deja salir.</string>
+    <string name="make_admin_phone_body">Así podrá empezar a añadir dispositivos; tú confirmas cada uno en el dispositivo principal.</string>
     <string name="make_admin_title">¿Hacer administrador a %1$s?</string>
     <string name="make_hub">Convertirlo en hub</string>
     <string name="make_hub_body">Entonces tus dispositivos que se conectan por internet llegan al grupo a través de él. La sincronización por internet ya debe estar activada allí; solo su propio usuario la activa.</string>
@@ -511,7 +511,7 @@
     <string name="sync_turned_on">La sincronización está activada.</string>
     <string name="tagline">Un solo portapapeles para este teléfono y tus ordenadores.</string>
     <string name="take_admin">Quitar derechos de administrador</string>
-    <string name="take_admin_body">Sigue en el grupo y se sincroniza como antes, pero ya no añade ni quita dispositivos.</string>
+    <string name="take_admin_body">Sigue en el grupo y se sincroniza como antes, pero ya no añade dispositivos.</string>
     <string name="take_admin_title">¿Quitar los derechos de administrador a %1$s?</string>
     <string name="taken_admin">Ya no es administrador: sigue en el grupo.</string>
     <string name="theme_blueprint">Plano</string>

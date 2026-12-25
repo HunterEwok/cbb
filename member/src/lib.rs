@@ -115,7 +115,7 @@ Every day
   status               Show this device, its group and the group's devices
 
 Devices
-  pair                 Add a device, on the group's main device
+  pair                 Add a device, on the main device or an admin
   invite               Add a device from afar
   rename DEVICE NAME   Give a device another name
   remove DEVICE        Remove a device from the group
@@ -132,7 +132,7 @@ Guide: https://cbb.tools/docs/
 
 /// The commands of cbb help advanced, in cbb help all too.
 fn help_advanced() -> &'static str {
-    tr!("Admins (on the group's main device or an admin)
+    tr!("Admins and settings of the group (on its main device)
   admin <name or ID>      Make a phone or a computer an admin (on the main device).
   keys [proven|hardware]  Show or set which keys may be the main device or an admin (on the
                           main device; hardware by default).
@@ -217,15 +217,18 @@ Every day
 Devices
   pair                    In a group, on its main device: add a device. It shows a QR code
                           for the new device, and takes the digits that one shows; you
-                          confirm the device by its name.
-  pair -code              The same, with the digits or the code of the new one typed first.
+                          confirm the device by its name. On an admin: type the digits or
+                          the code of the new device, which go to the main device; the
+                          person there confirms it.
+  pair -code              On the main device: the same, with the digits or the code of the
+                          new one typed first.
   invite [-for DURATION] [-o FILE | -app FILE -answers FILE] [-hub DEVICE]
-                          Invite a device from afar, on the main device or an admin: shows a
-                          QR code for the app and writes a file for a computer. Through the
+                          Invite a device from afar, on the main device: shows a QR code
+                          for the app and writes a file for a computer. Through the
                           group's hub, the first connected one or -hub's.
   rename <name or ID> <new name>
-                          Give a device of the group another name (on an admin).
-  remove <name or ID>     Remove a device from the group.
+                          Give a device of the group another name (on the main device).
+  remove <name or ID>     Remove a device from the group (on the main device).
 
 This computer
   update [-check]         Install the newest signed release, as root or administrator;
@@ -245,7 +248,7 @@ fn help_all_last() -> &'static str {
 Rarely needed
   global hubs <name or ID>...
                           Set the group's main hubs, in the order they serve, before the
-                          others (on the main device, or an admin that may be a hub).
+                          others (on the main device).
   network                 Take the network this computer is on now as one where the group
                           is: it publishes itself and takes connections only on those.
   config [max-copy|max-copy-away SIZE]

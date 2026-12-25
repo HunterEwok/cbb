@@ -344,7 +344,7 @@ extension WatchLink {
                 return [WatchState.refusedKey: String(localized: "The iPhone cannot do that now.", bundle: .app)]
             }
             guard model.isAdmin else {
-                return [WatchState.refusedKey: String(localized: "Only an admin removes the watch. Remove it on an admin's device.", bundle: .app)]
+                return [WatchState.refusedKey: String(localized: "Only the main device removes the watch. Remove it there.", bundle: .app)]
             }
             UserDefaults.standard.set(String(ask.counter), forKey: Self.counterKey)
             if let p = ask.password, model.group.watchActsNear {

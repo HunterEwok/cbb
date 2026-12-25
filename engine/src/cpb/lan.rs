@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::io::{self, Read, Write};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -213,6 +213,12 @@ impl TimeProvider for SystemClock {
 /// The system's clock for a TLS.
 pub fn tls_clock() -> tls::Clock {
     Arc::new(SystemClock)
+}
+
+/// Whether the address is one of this device's own: only on those it can open a
+/// port.
+fn this_device(ip: IpAddr) -> bool {
+    ip.is_loopback() || UdpSocket::bind((ip, 0)).is_ok()
 }
 
 /// The addresses of a place in the order they are tried. A link-local one
@@ -857,6 +863,7 @@ impl Transport for Lan {
     fn door(&mut self, door: Door) {
         let door = match door {
             Door::To(addrs) => Door::To(self.allowed(&addrs)),
+            Door::Named(addrs) => Door::To(self.allowed(&addrs).into_iter().filter(|a| !this_device(a.ip())).collect()),
             other => other,
         };
         let mut s = self.state();

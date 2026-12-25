@@ -35,6 +35,8 @@ const GROUP: &str = "7f3a 91c2 0b44 e8d1";
 const FINGERPRINT: &str = "31415 92653 58979 32384";
 /// The digits that a new device shows.
 const DIGITS: &str = "12345678";
+/// The request of a new device whose code an admin brought.
+const REQUEST: &str = "fake";
 
 fn id(n: u8) -> Vec<u8> {
     vec![n; 16]
@@ -290,7 +292,8 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
     office.online = false;
     let (in_group, devices) = match name {
         "no_group" => (false, vec![me]),
-        "member" => {
+        "member" | "admin" => {
+            me.admin = name == "admin";
             mac.root = true;
             mac.rights.relay = true;
             (true, vec![me, mac, office])
@@ -303,7 +306,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         }
         other => {
             return Err(error::refused("engine/scenario", "The fake engine has no such scenario.")
-                .details(format!("scenario {other:?}; known: no_group, member, root, root_key_lost")));
+                .details(format!("scenario {other:?}; known: no_group, member, admin, root, root_key_lost")));
         }
     };
     let current = in_group.then(|| api::Copy {
@@ -671,13 +674,25 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
         K::AddDevice(a) => {
             st.admin()?;
             let looks = !a.joiner.is_empty() || !a.digits.is_empty();
-            let first = if !looks {
+            let main = st.devices.iter().find(|d| d.root).map(Dev::r);
+            let first = if !st.me().root && !looks {
+                return Ok((Kind::AddDevice, vec![waits(Ps::NeedCode(s::NeedCode {}))]));
+            } else if !looks {
                 Ps::ShowCode(s::ShowCode {
                     qr: "cbb://pair?fake".into(),
                     expires_ms: NOW_MS + 300_000,
                     ..Default::default()
                 })
             } else if a.joiner.starts_with("cbb://joiner?") || a.digits == DIGITS {
+                if !st.me().root {
+                    // The person at the main device decides.
+                    use s::carried::Stage;
+                    let at = |stage: Stage, name: &str| {
+                        step(Ps::Carried(s::Carried { main: main.clone(), stage: stage as i32, name: name.into() }))
+                    };
+                    let added = step(done(pixel, main.clone(), st.root_generation));
+                    return Ok((Kind::AddDevice, vec![at(Stage::Looks, ""), at(Stage::Asks, "Pixel"), added]));
+                }
                 Ps::Connecting(Default::default())
             } else {
                 let e = error::failed("join/wrong_digits", "These are not the digits of the new device.");
@@ -769,8 +784,15 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 vec![waits(Ps::NeedKey(s::NeedKey {})), waits(preview), step(done(me, None, st.root_generation + 1))],
             )
         }
-        K::AdmitRequest(_) => {
-            return Err(error::unavailable("process admit_request: join requests come with the cpb core"));
+        K::AdmitRequest(a) => {
+            st.root()?;
+            if a.request != REQUEST {
+                return Err(error::refused("join/request_over", "This request is over. Add the device again."));
+            }
+            let by = st.devices.iter().find(|d| d.admin).map(Dev::r);
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
+            let added = done(pixel, Some(me), st.root_generation);
+            (Kind::AddDevice, vec![waits(confirm("Pixel", "android", by)), step(connecting), step(added)])
         }
     })
 }
@@ -829,7 +851,9 @@ impl Fake {
             }
             let mut events = Vec::new();
             let next = if matches!(answer, A::Confirm(false)) {
-                step(Ps::Closed(api::process_state::Closed { reason: "declined".into() }))
+                let brought = matches!(&p.state, Ps::Confirm(c) if c.accepted_by.is_some());
+                let reason = if brought { "refused" } else { "declined" };
+                step(Ps::Closed(api::process_state::Closed { reason: reason.into() }))
             } else if let (Ps::Preview(shown), A::LeaveOut(l)) = (&p.state, &answer) {
                 // The preview again, with the devices left out marked so;
                 // the yes that follows writes it.

@@ -60,22 +60,19 @@ State directory paths for each operating system are listed in
 a device's state directory, follow these rules:
 
 - **Stop the service first and encrypt the backup.** Anyone who reads file-backed keys from a
-  backup can impersonate that device until an admin removes it from the group.
+  backup can impersonate that device until the main device removes it from the group.
 - **Do not copy hardware-bound keys to another machine.** Keys stored in a TPM 2.0 (Linux or
   Windows) or a Mac Secure Enclave are bound to that hardware and cannot load on another computer:
   the service there runs, says that it cannot open its saved group, and exchanges nothing.
 
-### Keep a second device and a second admin
+### Keep a second device
 
 - **To survive a lost main device:** Store your **recovery key** (printed recovery sheet or
   YubiKey) offline in a safe place, and keep at least one other device in the group. Any remaining
   phone or computer in the group can become the new main device using the recovery key
   ([If a device is lost or stolen: move the group](../guide/lost-device.md#2-if-it-was-the-main-device-move-the-group)).
-- **For day-to-day resilience:** Make a second phone an admin (on the main phone, open the phone's
-  device page and tap **Make it an admin**; on a main computer, run `sudo cbb admin NAME`). An
-  admin phone can admit and remove members, and remove a
-  compromised admin computer while the main device is offline—though only the recovery key can
-  replace a lost main device.
+- **An admin is no second main device.** It starts adding devices, which you confirm on the main device.
+  It adds and removes nothing by itself, and only the recovery key replaces a lost main device.
 
 ## Recover a device or main device
 

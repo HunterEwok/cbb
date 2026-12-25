@@ -48,7 +48,7 @@ pub(crate) const SECRET_AT: Range<usize> = 7..39;
 /// The most addresses a link names.
 const MAX_ADDRS: usize = 6;
 /// The longest link anybody makes.
-const MAX_LINK: usize = 1024;
+pub(crate) const MAX_LINK: usize = 1024;
 
 /// What a QR code says, or the same line typed.
 #[derive(Clone, PartialEq, Eq)]
@@ -118,6 +118,13 @@ impl Link {
         text.push_str(start);
         URL_SAFE_NO_PAD.encode_string(bytes.as_slice(), &mut text);
         text
+    }
+
+    /// Whether a new device made it: the host takes no other one.
+    pub(crate) fn is_joiner(&self) -> Result<(), Error> {
+        let message = "This is the code of a group. Scan it with the new device.";
+        let joiner = matches!(self, Link::Joiner { .. });
+        if joiner { Ok(()) } else { Err(Error::Rule { code: "join/group_code", message }) }
     }
 
     /// Reads the line of a QR code.
@@ -324,6 +331,9 @@ pub enum Step {
         name: String,
         /// What else it says of itself. Nothing proves it.
         says: Says,
+        /// The admin that brought its code; None when the person at the host has
+        /// it from the device itself.
+        by: Option<DeviceId>,
     },
     /// On the new device: the host knows it, and the person there decides.
     Waits,

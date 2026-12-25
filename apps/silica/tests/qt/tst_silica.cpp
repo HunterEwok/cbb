@@ -357,7 +357,7 @@ private slots:
         e.code = a.str(QStringLiteral("rights/not_root"));
         QCOMPARE(Api::failure(e).message, QStringLiteral("Only the group's main device can do this."));
         e.code = a.str(QStringLiteral("rights/not_admin"));
-        QCOMPARE(Api::failure(e).message, QStringLiteral("Only an admin can do this."));
+        QCOMPARE(Api::failure(e).message, QStringLiteral("Only the main device or an admin can do this."));
         for (const char *code : {"bus/not_built", "engine/not_written"}) {
             e.code = a.str(QLatin1String(code));
             QCOMPARE(Api::failure(e).message, QStringLiteral("CBB cannot do this yet."));

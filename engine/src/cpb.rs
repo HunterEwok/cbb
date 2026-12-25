@@ -22,7 +22,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
 pub use cbb_api::v1::command_send::Command;
-use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
+use cbb_api::v1::{self as api, engine_hello_result::Role, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
 use cbb_core::bus::error::{Error as BusError, Kind};
@@ -41,6 +41,7 @@ use crate::{Answer, Engine, Events, Log};
 
 mod away;
 mod button;
+mod carried;
 pub mod content;
 pub mod disk;
 mod joining;
@@ -284,6 +285,8 @@ struct Inner {
     /// On the host, the keys of the group owner.
     owner: Mutex<Option<Arc<Safe>>>,
     processes: process::Processes,
+    /// On the host, the new device that came by the code of an admin.
+    request: Mutex<Option<carried::Request>>,
     /// The mailbox of this device.
     mail: Mail,
     /// Held from a question to the place whether the connections go on until
@@ -338,6 +341,7 @@ impl Cpb {
             shelf: Mutex::default(),
             owner: Mutex::default(),
             processes: process::Processes::default(),
+            request: Mutex::default(),
             linking: Mutex::default(),
             leaving: Mutex::default(),
             erasing: Mutex::default(),
@@ -477,6 +481,7 @@ impl Inner {
             Event::Away | Event::Entry => self.away_came(m),
             Event::Over(_) => self.over(),
             Event::Joining(step) => self.lets_in(m, step),
+            Event::Carried(c) => self.carried(m, c),
             Event::Order { from, id, order } => self.asked(m, from, id, order),
             Event::Problem(e) => {
                 let e = bus_error(&e);
@@ -729,6 +734,8 @@ impl Inner {
         })?;
         let closed = lock(&self.closed_notices);
         notices.retain(|n| !closed.contains(&n.id));
+        drop(closed);
+        notices.extend(lock(&self.request).as_ref().map(carried::Request::notice));
         Ok(notices)
     }
 
@@ -1280,10 +1287,14 @@ impl Cpb {
             }
             K::CreateGroup(c) => self.create(c),
             K::Join(j) => self.join(j),
-            K::AddDevice(a) => {
-                self.host()?;
-                self.add_device(a)
-            }
+            K::AddDevice(a) => match self.inner.ask(|m, _, _| show::role(m))? {
+                Role::Admin => self.carry(a),
+                Role::Member => Err(error::not_admin()),
+                _ => {
+                    self.host()?;
+                    self.add_device(a)
+                }
+            },
             // The recovery key moves the group to a device of the group, or
             // to one that is in none.
             K::ChangeRoot(_) => self.change_root(),
@@ -1291,9 +1302,9 @@ impl Cpb {
                 self.host()?;
                 Err(not_written("invitations"))
             }
-            K::AdmitRequest(_) => {
+            K::AdmitRequest(a) => {
                 self.host()?;
-                Err(not_written("a confirmation on a watch"))
+                self.admit_request(&a)
             }
         }
     }

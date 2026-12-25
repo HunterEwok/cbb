@@ -160,12 +160,14 @@ fn an_app_runs_on_the_service_socket() {
 /// and an ID that no process has opens none. The admin socket needs nobody.
 #[test]
 fn a_process_begins_past_the_gate() {
-    use api::process_open::{AddDevice, CreateGroup, Join, Kind, join};
+    use api::process_open::{AddDevice, AdmitRequest, CreateGroup, Join, Kind, join};
     let (host, alone) = (World::with("api-open", HOST, &[ONE]), World::alone("api-open-alone"));
     let add = AddDevice { digits: "55667788".into(), ..Default::default() };
     let own = Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() };
+    let request = AdmitRequest { request: "r1".into() };
     let kinds = [
         (&host, Kind::AddDevice(add)),
+        (&host, Kind::AdmitRequest(request)),
         (&alone, Kind::Join(own)),
         (&alone, Kind::CreateGroup(CreateGroup { keys_in_file: true, ..Default::default() })),
     ];
@@ -180,6 +182,8 @@ fn a_process_begins_past_the_gate() {
         match admin.send(open("")).result.unwrap() {
             R::ProcessOpen(p) => drop(admin.ok(Op::ProcessClose(api::ProcessClose { process: p.process }))),
             R::Error(e) if matches!(kind, Kind::Join(_)) => assert_eq!(e.code, "join/no_network"),
+            // No admin brought a code here.
+            R::Error(e) if matches!(kind, Kind::AdmitRequest(_)) => assert_eq!(e.code, "join/request_over"),
             r => panic!("{r:?}"),
         }
     }
@@ -435,7 +439,9 @@ fn operations_run_as_the_json_tables_requests() {
     // An invitation names no kind of device.
     let (h, _) = request(open(Pk::Invite(po::Invite::default())));
     assert!(h.get("kind").is_none(), "{h}");
-    assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());
+    // The answer to an admin's request lets a device in as well.
+    let (h, _) = request(open(Pk::AdmitRequest(po::AdmitRequest { request: "r1".into() })));
+    assert_eq!((h["op"].as_str(), h["code"].as_str()), (Some("pair"), Some("r1")));
     assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None, ..Default::default() })).code, "api/args");
     // A new group: `new`, with no fields.
     let (h, _) = request(open(Pk::CreateGroup(Default::default())));

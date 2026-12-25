@@ -10,15 +10,15 @@ and continue syncing without needing to pair again.
 
 ## 1. Remove the lost device
 
-Removing a device spreads a signed removal record so every other device refuses connections from
-it and stops sealing copies to it. The **main device** (called *root* in command-line tools) or any
-admin can remove any other device, an admin included; nobody can remove the main device.
+Only the group's **main device** removes a device, an admin included. The others then refuse
+connections from it and give it no more copies. Nobody can remove the main device: if that is the
+one you lost, go on with [section 2](#2-if-it-was-the-main-device-move-the-group).
 
-- **On a phone (main device or admin):**
+- **When the main device is a phone:**
   1. Open **CBB** and tap the lost device on **Home**.
   2. Tap **Remove** and confirm with your face, fingerprint, passcode, or (on an Aurora OS 5 main
      device) your admin PIN.
-- **On a computer (main device or admin, terminal):**
+- **When it is a computer (terminal):**
 
   ```sh
   sudo cbb remove NAME
@@ -26,7 +26,7 @@ admin can remove any other device, an admin included; nobody can remove the main
 
   Replace `NAME` with the device's name or device ID from `cbb status` (omit `sudo` in an
   administrator terminal on Windows).
-- **In the Mac app or tray app (main device or admin):** Open the lost device's details pane,
+- **When it is a computer (Mac app or tray app):** Open the lost device's details pane,
   click **Remove**, and confirm.
 
 **Result:** Every connected device refuses the removed device immediately, and offline devices

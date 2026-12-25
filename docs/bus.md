@@ -365,8 +365,10 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
 | 11 | `set` | control | [what to turn off or on](bus-group.md#commands) | `ok` or `refused` |
 | 12 | `open` | commands | none | `ticket` or `refused` |
 | 13 | `ticket` | commands | 4 the ticket | none |
-| 14 | `order` | commands | [a paste or a quick action](bus-group.md#commands) | `ok` or `refused` |
+| 14 | `order` | commands | [a paste, a quick action or the code of a new device](bus-group.md#commands) | `ok` or `refused` |
 | 15 | `leave` | control | none | `ok` or `refused` |
+| 16 | `code_state` | control | 4 the number of [a code that an admin carries](bus-joining.md#an-admin-carries-the-code) | `code` or `refused` |
+| 17 | `code` | control | [how the code stands](bus-joining.md#an-admin-carries-the-code) | none |
 
 - **The last copy** in `hello`: 0 its ID, 1 its age in seconds, 2 its state (0 lives, 1 a secret,
   2 over, 3 unsent), 3 the group's copy the device had when it made this one.

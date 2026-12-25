@@ -81,6 +81,9 @@ typedef struct _cbb_api_v1_GroupNoticesResult {
 
 typedef struct _cbb_api_v1_Notice {
     char *id;
+    /* One of them is asks_to_join, on the main device: an admin brought the code
+ of a new device, and the person decides (process.open admit_request). Its
+ args: request, name (what the new device calls itself) and by (the admin). */
     char *kind;
     pb_size_t args_count;
     struct _cbb_api_v1_Notice_ArgsEntry *args;

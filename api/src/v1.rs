@@ -1589,6 +1589,9 @@ pub struct GroupNoticesResult {
 pub struct Notice {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
+    /// One of them is asks_to_join, on the main device: an admin brought the code
+    /// of a new device, and the person decides (process.open admit_request). Its
+    /// args: request, name (what the new device calls itself) and by (the admin).
     #[prost(string, tag = "2")]
     pub kind: ::prost::alloc::string::String,
     #[prost(btree_map = "string, string", tag = "3")]
@@ -2478,12 +2481,19 @@ pub struct ProcessOpen {
 }
 /// Nested message and enum types in `ProcessOpen`.
 pub mod process_open {
-    /// Add a device on the local network (the main device alone). The device
-    /// joins as a plain member; the main device makes it an admin later. With
-    /// the code or the digits of the new device this one looks for it
-    /// (connecting); with neither it shows a code of its own (show_code).
-    /// confirm asks about the device that came. done: it is in the group and
-    /// has all it needs.
+    /// Add a device on the local network. The device joins as a plain member;
+    /// the main device makes it an admin later.
+    ///
+    /// On the main device: with the code or the digits of the new device this
+    /// one looks for it (connecting); with neither it shows a code of its own
+    /// (show_code). confirm asks about the device that came. done: it is in
+    /// the group and has all it needs.
+    ///
+    /// On an admin: with neither it waits for the code of the new device
+    /// (need_code), or goes on with one that the main device still has. The
+    /// code or the digits go to the main device (carried), once, and the
+    /// person there decides. The app opens it with a code only after the
+    /// person at the admin confirmed that. A failure takes another code.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct AddDevice {
         /// 0 for the default (5 minutes); at most an hour.
@@ -2544,9 +2554,12 @@ pub mod process_open {
         #[prost(bytes = "vec", tag = "2")]
         pub hub: ::prost::alloc::vec::Vec<u8>,
     }
-    /// Answer a join request on the main device (core cpb).
+    /// On the main device: the question (confirm) about a new device whose
+    /// code an admin brought. A closed process leaves the request open, and
+    /// its notice stays until the person answers or its time is up.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct AdmitRequest {
+        /// As the notice asks_to_join names it.
         #[prost(string, tag = "1")]
         pub request: ::prost::alloc::string::String,
     }
@@ -2725,7 +2738,7 @@ pub struct ProcessState {
     pub version: u64,
     #[prost(
         oneof = "process_state::State",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18"
     )]
     pub state: ::core::option::Option<process_state::State>,
 }
@@ -2806,6 +2819,8 @@ pub mod process_state {
         /// on the local network).
         #[prost(string, tag = "3")]
         pub fingerprint: ::prost::alloc::string::String,
+        /// The admin that brought the code of the new device; absent when the
+        /// person has it from the device itself.
         #[prost(message, optional, tag = "4")]
         pub accepted_by: ::core::option::Option<super::DeviceRef>,
         /// Where the new device says its key is, and what it says it is. It is
@@ -2821,6 +2836,71 @@ pub mod process_state {
     pub struct SentToRoot {
         #[prost(string, tag = "1")]
         pub name: ::prost::alloc::string::String,
+    }
+    /// Of add_device on an admin: the person gives the code of the new device,
+    /// with a process.open that replaces this one.
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct NeedCode {}
+    /// Of add_device on an admin: the code of the new device goes to the main
+    /// device, whose person decides.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct Carried {
+        #[prost(message, optional, tag = "1")]
+        pub main: ::core::option::Option<super::DeviceRef>,
+        #[prost(enumeration = "carried::Stage", tag = "2")]
+        pub stage: i32,
+        /// What the new device calls itself, once the main device asks.
+        #[prost(string, tag = "3")]
+        pub name: ::prost::alloc::string::String,
+    }
+    /// Nested message and enum types in `Carried`.
+    pub mod carried {
+        #[derive(
+            Clone,
+            Copy,
+            Debug,
+            PartialEq,
+            Eq,
+            Hash,
+            PartialOrd,
+            Ord,
+            ::prost::Enumeration
+        )]
+        #[repr(i32)]
+        pub enum Stage {
+            Unspecified = 0,
+            /// The main device is out of reach: CBB has to be open there. The code
+            /// waits here as long as the process is open and the code good.
+            Waits = 1,
+            /// The main device looks for the new one.
+            Looks = 2,
+            /// The main device asks its person.
+            Asks = 3,
+        }
+        impl Stage {
+            /// String value of the enum field names used in the ProtoBuf definition.
+            ///
+            /// The values are not transformed in any way and thus are considered stable
+            /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+            pub fn as_str_name(&self) -> &'static str {
+                match self {
+                    Self::Unspecified => "STAGE_UNSPECIFIED",
+                    Self::Waits => "WAITS",
+                    Self::Looks => "LOOKS",
+                    Self::Asks => "ASKS",
+                }
+            }
+            /// Creates an enum from field names used in the ProtoBuf definition.
+            pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+                match value {
+                    "STAGE_UNSPECIFIED" => Some(Self::Unspecified),
+                    "WAITS" => Some(Self::Waits),
+                    "LOOKS" => Some(Self::Looks),
+                    "ASKS" => Some(Self::Asks),
+                    _ => None,
+                }
+            }
+        }
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct ShowFingerprint {
@@ -2928,6 +3008,10 @@ pub mod process_state {
         Failed(Failed),
         #[prost(message, tag = "15")]
         Closed(Closed),
+        #[prost(message, tag = "17")]
+        NeedCode(NeedCode),
+        #[prost(message, tag = "18")]
+        Carried(Carried),
     }
 }
 #[derive(Clone, PartialEq, ::prost::Message)]

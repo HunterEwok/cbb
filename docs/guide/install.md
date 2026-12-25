@@ -398,7 +398,7 @@ rules added by the installer, and (on macOS) `/Applications/CBB.app` if installe
 
 - **Delete keys and group state too:** Add `--purge` on Unix systems, or run `uninstall.ps1
   -Purge` in an administrator PowerShell on Windows. Afterward, remove the device from the group
-  on an admin device (`sudo cbb remove NAME` or in the phone app).
+  on its main device (`sudo cbb remove NAME` or in the phone app).
 - **Leave the group without uninstalling:** Run `sudo cbb leave` (without `sudo` on rootless
   Linux, or `cbb leave` in an administrator terminal on Windows). This deletes the device's keys
   and group files while keeping Connect Beyond Borders installed so the device can join a group

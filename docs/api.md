@@ -280,6 +280,14 @@ and where its `key` is; a client shows both as the device's own word. The new on
   new ones in another process. The new device stays in `show_code` with `digits_error`, and the
   answer `digits` shows other ones. Only a person's press may send that answer: a client never
   sends it by itself ([why](bus-joining.md#wrong-digits)).
+- **On an admin** `add_device` [sends the code to the main device](bus-joining.md#an-admin-carries-the-code). With neither
+  `joiner` nor `digits` the state is `need_code`: the client takes the code from the person, asks them to confirm it, and
+  opens another process that `replaces` this one. Then `carried` names the main device and the `stage`: `WAITS` (it is out of reach), `LOOKS`
+  for the new device, `ASKS` its person. It ends in `done`, or in `failed` with `join/main_…` ([the codes](reference/errors.md#adding-a-device-on-an-admin)).
+  A code is on its way until it ends: closing the process does not call it back, and `add_device` without a code shows it again.
+- **A device an admin forwarded** is the notice `asks_to_join` on the main device. `admit_request` with its `request`
+  opens a process in `confirm`, whose `accepted_by` names the admin; a client always shows it with the question. Closing the
+  process is no answer, and a no ends it as `closed` with the reason `refused`.
 - **A host that looks for devices itself** (`EngineConfig.no_mdns`) gives the engine the addresses for the
   QR code in `addresses`, and calls `host.listen` before.
 

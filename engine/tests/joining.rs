@@ -9,9 +9,10 @@ mod devices;
 
 use std::sync::atomic::Ordering;
 
+use cbb_api::v1::engine_hello_result::Role;
 use cbb_api::v1::process_answer::Answer as A;
-use cbb_api::v1::process_open::{AddDevice, Join, Kind, join};
-use cbb_api::v1::process_state::State;
+use cbb_api::v1::process_open::{AddDevice, AdmitRequest, Join, Kind, join};
+use cbb_api::v1::process_state::{Carried, Confirm, State, carried::Stage};
 use cbb_api::v1::{self as api, DeviceKind, KeyLevel, event::Event as E, request::Op, response::Result as R};
 use cbb_engine::Engine;
 use devices::{Device, exchange, let_in, scanned, until};
@@ -331,4 +332,178 @@ fn what_a_device_is_does_not_change_by_its_word() {
         host.lines.lock().unwrap().iter().any(|l| l.contains("kind: Phone } of itself")) && host.online().len() == 2
     });
     assert_eq!(host.keys(), [(KeyLevel::KeyFiles, DeviceKind::Computer); 2]);
+}
+
+/// A host and its admin, which see each other.
+fn with_admin(tag: &str) -> (Device, Device) {
+    let (host, admin) = (Device::host(tag), Device::new(tag, "Admin"));
+    let (joins, code) = admin.shows();
+    let (adds, _) = host.open_process(scanned(&code.qr)).unwrap();
+    let_in((&host, &adds), (&admin, &joins));
+    until("they see each other", &[&host, &admin], || admin.online() == ["Admin", "Mac"]);
+    make_admin(&host, &admin, true);
+    (host, admin)
+}
+
+fn make_admin(host: &Device, admin: &Device, on: bool) {
+    let R::EngineStatus(s) = admin.engine.call(Op::EngineStatus(Default::default())).unwrap() else { panic!() };
+    let device = s.device.unwrap().id;
+    let op = if on { Op::AdminsMake(api::AdminsMake { device }) } else { Op::AdminsTake(api::AdminsTake { device }) };
+    host.engine.call(op).unwrap();
+    let role = if on { Role::Admin } else { Role::Member };
+    until("it knows its rights", &[host, admin], || admin.hello().role() == role);
+}
+
+impl Device {
+    /// The request of a new device that waits here, as its notice says.
+    fn requests(&self) -> Vec<api::Notice> {
+        let R::GroupNotices(n) = self.engine.call(Op::GroupNotices(api::GroupNotices {})).unwrap() else { panic!() };
+        n.notices.into_iter().filter(|n| n.kind == "asks_to_join").collect()
+    }
+
+    /// The person opens the request that waits.
+    fn looks(&self) -> (String, u64, Confirm) {
+        until("a request", &[self], || !self.requests().is_empty());
+        let request = self.requests().remove(0).args["request"].clone();
+        let (id, state) = self.open_process(Kind::AdmitRequest(AdmitRequest { request })).unwrap();
+        let State::Confirm(c) = state else { panic!("{state:?}") };
+        (id, 1, c)
+    }
+
+    fn stage(&self, process: &str, stage: Stage) -> Carried {
+        let of = |s: &State| if let State::Carried(c) = s { Some(c.clone()) } else { None };
+        self.follow(process, "stage", |s| of(s).filter(|c| c.stage() == stage)).1
+    }
+}
+
+#[test]
+fn an_admin_takes_the_digits_of_a_new_device_to_the_host() {
+    let ((host, admin), new) = (with_admin("carried"), Device::new("carried", "Pixel"));
+    let (joins, code) = new.shows();
+    // It has no code of its own to show.
+    let (waits, state) = admin.open_process(Kind::AddDevice(AddDevice::default())).unwrap();
+    assert!(matches!(state, State::NeedCode(_)), "{state:?}");
+    let (adds, state) = admin.goes_on(&waits, typed(&code.digits)).unwrap();
+    assert!(matches!(state, State::Carried(_)), "{state:?}");
+    assert_eq!(admin.stage(&adds, Stage::Looks).main.unwrap().name, "Mac");
+    until("the host looks for it", &[&host, &admin], || {
+        host.hears_of(&new);
+        !host.requests().is_empty()
+    });
+    assert_eq!(admin.stage(&adds, Stage::Asks).name, "Pixel");
+    new.follow(&joins, "word that a person decides", |s| matches!(s, State::SentToRoot(_)).then_some(()));
+
+    let notice = host.requests().remove(0);
+    assert_eq!((notice.args["name"].as_str(), notice.args["by"].as_str()), ("Pixel", "Admin"));
+    assert!(!notice.dismissable && notice.args.len() == 3, "{notice:?}");
+    let heard = |e: &E| matches!(e, E::GroupNotice(n) if *n == notice);
+    assert!(host.events.lock().unwrap().iter().any(heard), "a program in the background hears of it");
+    let (asks, version, question) = host.looks();
+    assert_eq!((question.name.as_str(), question.accepted_by.as_ref().unwrap().name.as_str()), ("Pixel", "Admin"));
+    assert_eq!((question.key(), question.kind()), (KeyLevel::KeyFiles, DeviceKind::Computer));
+    assert!(!new.hello().in_group, "not before the person decides");
+    host.answer(&asks, version, A::Confirm(true)).unwrap();
+
+    let (here, there) = (host.done(&asks), admin.done(&adds));
+    assert_eq!((&there.device, there.admitted_by.unwrap().name.as_str()), (&here.device, "Mac"));
+    assert_eq!(new.done(&joins).device, here.device);
+    assert_eq!(new.hello().role(), Role::Member);
+    assert_eq!(host.requests(), []);
+    host.copy("to the new device");
+    until("the copy", &[&host, &admin, &new], || new.came("to the new device") == 1);
+
+    let secret = &code.qr.trim_start_matches("cbb://joiner?")[4..40];
+    for d in [&host, &admin, &new] {
+        let said = format!("{:?}{:?}", d.lines.lock().unwrap(), d.events.lock().unwrap());
+        assert!(!said.contains(secret) && !said.contains(&code.digits), "{}: {said}", d.name);
+    }
+}
+
+/// Nobody opened a screen at the host, so a closed one ends nothing there; an
+/// answer does.
+#[test]
+fn a_request_waits_for_an_answer() {
+    let ((host, admin), new) = (with_admin("waits"), Device::new("waits", "Pixel"));
+    let begins = || {
+        let (joins, code) = new.shows();
+        let (adds, _) = admin.open_process(typed(&code.digits)).unwrap();
+        admin.stage(&adds, Stage::Looks);
+        until("a request", &[&host, &admin], || {
+            host.hears_of(&new);
+            !host.requests().is_empty()
+        });
+        (joins, adds)
+    };
+    let (joins, adds) = begins();
+    let open = |request: String| host.open_process(Kind::AdmitRequest(AdmitRequest { request }));
+    assert_eq!(open("another".into()).unwrap_err().code, "join/request_over");
+    let request = host.requests().remove(0).args["request"].clone();
+    let (asks, ..) = host.looks();
+    host.close(&asks);
+    assert_eq!(host.requests().len(), 1);
+    // The person at the admin looks again, too.
+    admin.stage(&adds, Stage::Asks);
+    admin.close(&adds);
+    let (adds, state) = admin.open_process(Kind::AddDevice(AddDevice::default())).unwrap();
+    assert!(matches!(&state, State::Carried(c) if c.name == "Pixel"), "{state:?}");
+    let (_, State::Failed(f)) = admin.goes_on(&adds, typed("55667788")).unwrap() else { panic!() };
+    assert_eq!(f.error.unwrap().code, "join/carrying");
+    let (adds, _) = admin.open_process(Kind::AddDevice(AddDevice::default())).unwrap();
+
+    let (asks, version, _) = host.looks();
+    host.answer(&asks, version, A::Confirm(false)).unwrap();
+    assert_eq!((admin.fails(&adds).as_str(), new.fails(&joins).as_str()), ("join/main_refused", "join/refused"));
+    assert_eq!((host.requests().len(), open(request).unwrap_err().code.as_str()), (0, "join/request_over"));
+
+    // The person at the host adds a device themselves.
+    let (joins, adds) = begins();
+    let (asks, ..) = host.looks();
+    host.open_process(Kind::AddDevice(AddDevice::default())).unwrap();
+    assert_eq!((admin.fails(&adds).as_str(), new.fails(&joins).as_str()), ("join/main_ended", "join/refused"));
+    assert_eq!(host.requests(), []);
+    let ended = |s: &State| if let State::Closed(c) = s { Some(c.reason.clone()) } else { None };
+    assert_eq!(host.follow(&asks, "end", ended).1, "replaced");
+    let (_, code) = new.shows();
+    let (adds, _) = admin.goes_on(&adds, typed(&code.digits)).unwrap();
+    assert_eq!(admin.fails(&adds), "join/main_busy");
+}
+
+#[test]
+fn only_an_admin_takes_a_code_to_the_host() {
+    let ((host, admin), new) = (with_admin("rights"), Device::new("rights", "Pixel"));
+    let (joins, code) = new.shows();
+    let (adds, _) = admin.open_process(typed(&code.digits)).unwrap();
+    admin.stage(&adds, Stage::Looks);
+    until("a request", &[&host, &admin], || {
+        host.hears_of(&new);
+        !host.requests().is_empty()
+    });
+    let (asks, ..) = host.looks();
+    make_admin(&host, &admin, false);
+    assert_eq!(host.fails(&asks), "join/request_over");
+    assert_eq!((admin.fails(&adds).as_str(), new.fails(&joins).as_str()), ("rights/not_admin", "join/refused"));
+    assert_eq!(admin.open_process(typed(&code.digits)).unwrap_err().code, "rights/not_admin");
+    assert_eq!(admin.open_process(Kind::AdmitRequest(AdmitRequest::default())).unwrap_err().code, "rights/not_root");
+}
+
+/// Digits that no device has; the right ones go after them.
+#[test]
+fn an_admin_hears_of_wrong_digits() {
+    let ((host, admin), new) = (with_admin("wrong"), Device::new("wrong", "Pixel"));
+    let (joins, code) = new.shows();
+    let first = if code.digits.starts_with('9') { '0' } else { '9' };
+    let (adds, _) = admin.open_process(typed(&format!("{first}{}", &code.digits[1..]))).unwrap();
+    admin.stage(&adds, Stage::Looks);
+    host.hears_of(&new);
+    assert_eq!(admin.fails(&adds), "join/wrong_digits");
+    new.answer(&joins, 0, A::Digits(true)).unwrap();
+    let fresh = |s: &State| match s {
+        State::ShowCode(c) if c.digits_error.is_none() && c.digits != code.digits => Some(c.digits.clone()),
+        _ => None,
+    };
+    let (_, digits) = new.follow(&joins, "other digits", fresh);
+    let (adds, _) = admin.goes_on(&adds, typed(&digits)).unwrap();
+    let (asks, version, _) = host.looks();
+    host.answer(&asks, version, A::Confirm(true)).unwrap();
+    assert_eq!(admin.done(&adds).device.unwrap().name, "Pixel");
 }

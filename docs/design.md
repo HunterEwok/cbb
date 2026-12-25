@@ -541,19 +541,17 @@ creates the phone is the root of the group (the wire side is section 9 of
 
 - The app creates the group's first root key in the Secure Enclave (iPhone), StrongBox or
   Keystore (Android) or HUKS (HarmonyOS): a P-256 key that cannot be exported, which signs
-  only after the user's presence. Only the root and the admins it names admit devices; a
-  computer holds an admin key only when the root makes it an admin, so a stolen computer
-  cannot add devices.
+  only after the user's presence. Only the main device admits devices, so a stolen computer
+  cannot add any.
 - A new device joins the phone: "Add a device" opens a home window on the phone and shows its
   six digits and QR code; a phone scans the code, and a computer types the digits
   (`cbb pair -code`) and finds the window by mDNS; the two run CPace with the window's secret,
   and the phone sends the Welcome with the new device's record (protocol section 6, "The
   window and who dials").
-- Every computer is then a member without an admin key; computers still publish themselves.
+- Every computer is then a plain member; computers still publish themselves.
   A small device takes part the same way.
-- Removing a device needs the root or an admin. Losing the root phone is covered by the
-  recovery key, and a second admin phone is an equal admin with a key of its own; see
-  "Admin phones, the devices list and revocation" below.
+- Only the main device removes a device. Losing it is covered by the recovery key; see
+  "The main device, the admins and the list of devices" below.
 - The app syncs while it is open and through its "Sync clipboard" action (Back Tap or the
   Action button on the iPhone); on Android a foreground service receives by itself, and an
   accessibility service or one tap sends ([apps.md](apps.md)). Background sync stays
@@ -738,7 +736,7 @@ sync over the internet, the admins, and remote paste.
 - **Devices and revocation**: `cbb status` lists the members;
   `cbb remove <name>` removes one. A removal is a signed record that spreads to every
   member, which then refuses the removed key. The records and the list are
-  described in "Admin phones, the devices list and revocation" below.
+  described in "The main device, the admins and the list of devices" below.
 - **Leaving the group**: `sudo cbb leave`, or **Leave the group** in the Settings of an app. The
   device tells the devices connected at that moment, erases its keys and records, and forgets what
   belongs to the group, so that it can join one again ([Leaving](bus-group.md#leaving)). On a
@@ -1632,82 +1630,34 @@ when the root changes; the root key. Decided:
 - **No transparency report or warrant canary**: the defence is that the servers hold almost
   nothing.
 
-### Admin phones, the devices list and revocation
+### The main device, the admins and the list of devices
 
-A user may have several phones, for example an iPhone and an Android phone. All of them join
-the one group, and any of them can be an **admin**: it admits and removes devices as far as
-the root lets it, so losing one phone loses nothing. Every app shows the whole group, and an
-admin removes a device in two taps. The wire format is in section 10 of
-[protocol.md](protocol.md).
+All of a person's devices, phones and computers alike, join one group, and every app shows the whole of it.
 
-**Keys.** No key ever leaves the Secure Enclave, StrongBox or HUKS where it was made, so two
-phones never share a key. Instead:
+**Keys.** No key leaves the chip where it was made, so two devices never share one. The **main device**
+(*root*) alone holds the [keys of the group owner](bus-owner.md), which sign every change of the group:
+a device added or removed, the group closed. They sign only after the person confirms with the face, the finger or the passcode, so a
+locked phone in a thief's hand signs nothing. Aurora OS gives an app none of these, so its app asks for a PIN
+of its own, which the TEE checks and counts. The **recovery key**, on paper or a YubiKey, is the only way to
+another main device.
 
-- The phone that makes the group holds its **root key** (protocol section 9). The group's
-  **recovery key**, on paper or a YubiKey, is the only way to change the root.
-- Every admin phone has an **admin key** of its own, which the root names in that phone's
-  device record with its powers (`admit`, `manage`, `remove`, `remove-admins`, `freeze`,
-  `thaw`, `hub`). Root and admin keys sign only when the user confirms with Face ID, Touch
-  ID, the fingerprint or the passcode, so a locked phone in a thief's hand signs nothing.
-  Aurora OS gives an app none of these, so its app asks for a PIN of its own, which the TEE
-  checks and counts.
-- Each phone also has a separate member key, as every member has, for its everyday
-  connections; that key needs no confirmation. Members present it in the TLS handshake and
-  take a peer whose key the records name.
-- Making a second phone an admin: the second phone joins as a member, as every device does; it offers its admin key as it joins and in its hellos, and "Make it an admin" on
-  the root phone writes that key into its device record. There is one button to join, never
-  one to join as an admin, and an invitation names no kind of device. Only the root makes
-  admins.
+**An admin** is a mark in the group's settings that the main device sets and takes back. It gives no key: an
+admin [carries the code of a new device](bus-joining.md#an-admin-carries-the-code) to the main device, where
+the person sees who forwarded it and confirms. So a person adds a device from the one in hand, and a stolen
+admin still adds and removes nothing by itself. Since the mark signs nothing, any phone or computer may have it, also one
+with its keys in a file; the app says what that means first. There is one way to join, as a
+plain member, and the main device makes admins afterward.
 
-**The devices list.** Every admission produces a signed **device record**: the device's key,
-its name, its role and system ("Computers, admins and the operating system" below), its rights
-and, for an admin, its admin key and powers. A removal is a signed `revoke` record. The records
-form one set that every member keeps and gives to every peer it meets, so all members, and
-every app, show the same list. What the list says follows from the set alone, never from the
-order in which records arrived, so the group always converges; the set stays within fixed
-rooms per signer, and the root's checkpoints settle what it keeps (protocol section 10).
+**Rejected.** Admins with keys of their own that add and remove devices: the bus knows one
+owner of a group, and with several signers a stolen admin has to be stopped by the others, who may disagree. An admin's code
+accepted with nobody at the main device: whoever holds the admin would then decide who is in the group.
 
-Every app and the command line show it:
+**The list of devices** is the group's state, which the main device gives to every other one
+([Management of a group](bus-group.md)). The apps show it on **Home**, `cbb status` in a terminal.
 
-- The phone apps: a **Devices** screen (see [apps.md](apps.md)) with every device, its role,
-  an admin mark, whether it is online now and when this phone last saw it; on an admin phone
-  each row has "Remove".
-- The command line on every computer: `cbb status` prints the same list;
-  `cbb remove <name or ID>` removes a device; it runs where the computer is the root or an
-  admin, and elsewhere says so.
-- The Mac app and the tray app on Linux and Windows show the same list from the same
-  records.
-
-**Removing a device.** The root or an admin signs a removal naming the device's keys: its
-member key and, for an admin, its admin key. The record spreads to every member that is on,
-and each refuses the removed keys at once: running connections with that device are closed,
-and new handshakes fail. The devices a removed admin admitted stay as far as the root's
-checkpoint keeps them, which the root's writer writes before the removal (protocol section 10,
-"Checkpoints"). A member that
-was off gets the record from the first member it meets. A removed device need not learn that
-it was removed: the group refuses it and gives it no records. An admin key whose device stays
-silent for 35 days loses its rights (`records::set::ADMIN_SILENCE_MS`).
-
-**Losing a phone.** On the root or another admin: Devices, the lost phone,
-"Remove". If the lost phone held the root key, the user changes the root with the group's
-recovery key on a phone or a computer in hand (`cbb recover`, the apps' change-root screen):
-it makes a new root key, the change is signed by both halves of the recovery key, and the new
-root re-issues the devices the person keeps, so no device has to be paired again; the old
-root's admin keys lose their rights for good (protocol section 10, "A change of root"). A thief
-who knows the lost phone's passcode can act as an admin until the phone is removed.
-
-**A computer as admin.** The root can also make a computer of its group an admin, for a user
-who would rather admit and remove devices from a terminal. A computer offers an admin key
-when it pairs with the root, and `cbb admin` or "Make it an admin" on the root writes it into
-the computer's record. From then on the computer admits devices with `cbb pair` and
-removes them with `cbb remove`, as far as its powers go; it makes no admins and never removes
-the root. Its key is a file where the computer has no TPM, so a thief with the computer can act
-as an admin until another admin removes it; that is the price of the convenience, and why it
-is a choice, not the default.
-
-**Groups that a computer created** have a root and admins as a phone group has, and any
-device but the root is removed by a record ("Computers, admins and the operating system"
-below).
+**Removing a device.** Only the main device removes one, an admin included, in two taps or with `cbb remove`.
+The others then refuse it, also after a restart ([Removing a device](bus-group.md#removing-a-device)).
+Nobody removes the main device: when it is lost, the recovery key moves the group.
 
 ### Members, capabilities, admins and the operating system
 
@@ -1746,59 +1696,8 @@ between the same pair the one the lower ID dialed stays. Computers dial the memb
 that do not dial (no `dials` among their capabilities); phones dial everyone. The installers open the member port in the system's
 firewall on every system, with the user's consent.
 
-**Keys: the creator and the admins.** Any computer can create a group, a Mac included.
-Every new group gets a root key and a recovery key, as a group a phone creates has, and the
-creating computer holds the root key and is the group's **root**. Every other computer gets
-only its member key: no root or admin key reaches it by joining. A computer offers an admin
-key when it pairs with the root ("A computer as admin" above); the root makes it an
-**admin** with `cbb admin <name>` on the root computer or "Make it an admin" on a root phone,
-by writing that key into its device record with the one set every admin gets
-(`records::body::admin_grants`: admit, manage, remove, remove admins, freeze, thaw, hubs). An admin admits devices, signs records and removes devices and other admins; only the
-root makes admins.
-
-**Removing a device.** Every device except the root is removed with a removal record, as in
-a phone group, without a new group:
-
-- a member that is no admin: its member key is removed, and that is all;
-- an admin: its member key and its admin key are removed, and the devices it admitted stay as
-  far as the root's checkpoint keeps them. The root or any admin removes an admin (the power
-  `remove-admins`), or freezes it first ("Who may remove an admin" below). The group's root
-  stays;
-- the root: nobody removes it. A lost root is replaced with the group's recovery key (`cbb
-  recover`, the apps' change-root screen), on any device the person has in hand; no admin
-  takes the group over.
-
-### Who may remove an admin
-
-**The rule.** Every admin has the same set, whatever kind of device it is and whatever keeps
-its admin key: the Secure Enclave or the Keystore behind Face ID or the fingerprint, a
-TPM or a Mac's Secure Enclave that signs unattended, or a file. Any admin removes any other
-admin (`cbb remove`, Remove in the apps), and **any admin freezes any other admin** (`cbb
-freeze <name>`): from then on the frozen admin is no admin, nothing it signs counts beyond the
-records it signed before, its connections are refused, it gets no records and so learns
-nothing of the group until it is unfrozen and connects again, and it cannot paste. Any admin
-then decides: Unfreeze in the apps (`cbb unfreeze`) makes it an admin again, Remove takes it
-out for good. Nobody freezes or removes the root. How the records say it is in protocol
-section 10, "Removals and freezes keep what the author saw".
-
-**Why one set.** A device whose key signs unattended (a server with a TPM, a Mac mini that is
-always on) is often the admin a person relies on most, and splitting admins by what protects
-their keys leaves such a group with no device that can undo a stolen admin. The person who
-makes a device an admin accepts the risk that whoever holds it acts as an admin, other admins'
-removal included. A key in a file is the easiest to steal, so the app says that before the person makes
-such a device an admin, and shows where the key is on its page.
-
-**Freezing first.** A freeze stops a stolen admin at once from any admin device and loses
-nothing: what the frozen admin did before stays, and an unfreeze undoes it. A removal cannot
-be undone. Two admins that freeze each other both stay frozen: a freeze counts whoever signed
-it, so the rule does not depend on which freeze came first, which no member can tell. A freeze
-lists the frozen admin's records that stay, so records of that admin that reached nobody
-before the freeze are lost with it; they were signed after the theft at the earliest, or can
-be signed again after an unfreeze. The root stays above every admin, and the recovery key
-above the root.
-
-**Rejected.** A time limit after which a freeze lapses (a thief would wait it out), and votes
-among admins (a group has one or two admins, so a vote decides nothing).
+**The creator.** Any computer can create a group, a Mac included, and is then its main device, as a phone that
+creates one is.
 
 ### Remote paste
 
@@ -2380,14 +2279,14 @@ defence, is in [threat-model.md](threat-model.md). In short:
 | Someone on the local network reads the traffic                  | TLS 1.3 everywhere                                                         |
 | Someone guesses or intercepts the pairing code of a computer   | CPace inside TLS: one online guess per attempt, at most three per pairing window, no offline attack; the joining device spends the code on one attempt, and never takes it from the command line |
 | A device impersonates a member                                 | mutual TLS by member keys; members and phones dial discovered addresses and take the peer only when the records name its key, so an impostor gets no text |
-| A device is lost or stolen                                     | `cbb remove` or "Remove" in the apps: a removal record that every member and the hub obey at once; any admin freezes or removes a stolen admin; the recovery key replaces a lost root without pairing anything again ([if a device is lost](guide/lost-device.md)) |
+| A device is lost or stolen                                     | `cbb remove` or "Remove" in the apps: a removal record that every member and the hub obey at once; the main device removes a stolen admin; the recovery key replaces a lost root without pairing anything again ([if a device is lost](guide/lost-device.md)) |
 | A member is compromised                                        | it can read the group clipboard, by design. No device changes its system trust for the group |
 | A bug in the network code                                      | memory-safe language; the service runs as an unprivileged user in a systemd sandbox (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateDevices`, no capabilities, restricted address families and system calls) |
 | A local user abuses the console helper                         | the helper listens on nothing; the control socket admits only root and the `cbb` group; single-line injection by default with control characters removed |
 | Requests over the internet                         | the service accepts connections only from private, unique-local and link-local addresses, checked in the program and by systemd; over the internet only through the group's WireGuard tunnel, whose port drops every packet without a key from the group's records |
 | Someone copies a computer's keys                               | the identity and tunnel files are readable only by the service; whoever copies them can act as that device until it is removed, so removing it makes every member and the hub refuse it at once. A Linux computer with a TPM keeps its member, admin and tunnel keys there, a Windows PC with a TPM and a Mac with a Secure Enclave their member and admin keys; every device shows where its keys are |
 | Someone on the internet reads or traces the traffic           | the member TLS inside the group's own WireGuard tunnel, a preshared key per client, frames padded to a fixed grid of sizes; clients talk only to the hub; the project's forwarder holds no keys and passes each packet only to its own group's hub |
-| An admin orders a paste on a member                           | on from the join, Enter and root consoles too, and the target's user turns each off; any admin turns it off everywhere; only admins send; the command is signed and expires in 30 seconds, and the target checks the signature, the removals and a replay cache; control characters removed; a notification and a log on the target; a rate limit; a phone signs only behind Face ID or the fingerprint; a stolen admin is frozen and removed by any other admin (see "Who may remove an admin") |
+| An admin orders a paste on a member                           | on from the join, Enter and root consoles too, and the target's user turns each off; any admin turns it off everywhere; only admins send; the command is signed and expires in 30 seconds, and the target checks the signature, the removals and a replay cache; control characters removed; a notification and a log on the target; a rate limit; a phone signs only behind Face ID or the fingerprint; the main device removes a stolen admin |
 | A compromised dependency or build                              | few dependencies, `govulncheck` and OSV-Scanner, actions pinned to commit SHAs, release builds in CI with checksums and build provenance |
 
 ### Device keys in hardware

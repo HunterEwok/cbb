@@ -63,6 +63,8 @@ pub(super) enum Doing {
     Makes(Option<Box<Begun>>),
     /// Lets a device into the group of this host.
     LetsIn(LetsIn),
+    /// Takes the code of a device from this admin to the host.
+    Carries,
     /// Brings this device into a group; None before it runs, and at the end.
     Joins(Option<New>),
     /// Makes this device the host of its group; None while an answer is
@@ -217,6 +219,7 @@ impl Inner {
             Doing::Makes(begun) => drop(begun),
             Doing::LetsIn(l) => self.stop_letting_in(&l),
             Doing::Takes(takes) => drop(takes),
+            Doing::Carries => self.looks_away(),
             Doing::Joins(new) => new.into_iter().for_each(|n| self.stop_joining(n)),
         }
     }

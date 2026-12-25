@@ -62,7 +62,7 @@ The scenario has 16 screens. A screen's code starts its row numbers.
 | JN | Join | ST | everyone |
 | JI | Join by invitation | ST, a link, a file | everyone |
 | HM | Home | launch in a group | everyone |
-| AD | Add a device | HM | the main device and admins |
+| AD | Add a device | HM | the main device |
 | IN | Send an invitation | HM | the main device |
 | DC | Device card | HM | everyone; actions by rights |
 | PS | Paste on a device | DC | admins, for devices that take remote paste |
@@ -140,8 +140,8 @@ Shows: how to get the invitation, then the confirmation, then the key's fingerpr
 | JI3 | The invitation is read | "Join only with an invitation you asked for": "Join" and "Decline" |
 | JI4 | "Decline" | ST, nothing sent |
 | JI5 | "Join" | "Joining…" and the key's fingerprint, to compare with the one who invited |
-| JI6 | An admin accepted | HM |
-| JI7 | An admin refused, or time ran out | One line with the reason, back to ST |
+| JI6 | The person at the main device accepted | HM |
+| JI7 | They refused, or time ran out | One line with the reason, back to ST |
 
 ### HM. Home
 
@@ -181,6 +181,9 @@ kind of device, or without a camera, the window at once with a QR code, and "Sca
 QR Code" only when a camera exists. A field takes the eight digits that the new device shows: digits
 go only this way, never from the group to the new device. The window lives 5 minutes.
 
+Only the main device shows this screen and sends invitations. An admin gives it the code of a new device with
+`cbb pair` alone.
+
 | Row | Press or event | What happens |
 |---|---|---|
 | AD1 | The screen opens on a phone or tablet with a camera, or "Scan QR Code" | The camera is open |
@@ -218,11 +221,12 @@ allows for this device now; an action that is possible but waits for something i
 reason. Under the buttons, "More": kind, role, MAC, copies, over the internet, last online,
 device ID.
 
-Anyone else sees no buttons and one line: only an admin adds and removes devices.
+Renaming, removing and the admin rights are on the main device alone; other devices do not show these
+buttons.
 
 | Row | Press or event | What happens |
 |---|---|---|
-| DC1 | "Rename" | A name field; after confirmation "Waiting for NAME…", then the new name |
+| DC1 | "Rename" (main device) | A name field; after confirmation "Waiting for NAME…", then the new name |
 | DC2 | "Mute" | Menu: for an hour, for 8 hours, until tomorrow, until I turn it on; the "Muted until…" mark at once |
 | DC3 | "Unmute" | The mark goes at once; on refusal it returns with the reason |
 | DC4 | "Paste on NAME" | PS |
@@ -231,7 +235,7 @@ Anyone else sees no buttons and one line: only an admin adds and removes devices
 | DC7 | "Remove admin rights" | The same, the other way |
 | DC8 | "Make it a hub" (a computer that stopped being one) | Confirmation, "Waiting for NAME…"; its "Hub" setting goes on, the hub starts, the "Hub" mark and "Stop being a hub" |
 | DC9 | "Stop being a hub" | If it is the last hub, a question about that; then "Waiting for NAME…", its "Hub" setting goes off, the mark goes; nobody goes through it until it is made a hub again |
-| DC12 | "Remove from the group" | One question, human confirmation; the tile goes, the card closes to HM |
+| DC12 | "Remove from the group" (main device) | One question, human confirmation; the tile goes, the card closes to HM |
 | DC13 | The device refused | Instead of "Waiting…" one line: what is off on NAME and where to turn it on there |
 | DC14 | The device did not answer in time | Instead of "Waiting…" the line "NAME did not answer", the state as before |
 | DC15 | While "Waiting…" runs | The card's buttons are disabled, except "Cancel"; the action cannot be repeated. "Cancel" exists when the action has a reverse and this device may do it |
@@ -441,7 +445,7 @@ One scenario; the kind of device changes only the layout and which branches exis
 | Phone | Screens one after another, DC and SE as sheets | The whole scenario; never a hub; has OS |
 | Tablet | A sidebar, tiles, the card beside them | As a phone |
 | Computer | One window: tiles and an always open card; a symbol in the menu bar or tray | Creates a group only with a hardware key; may be a hub; AV has paste, quick actions, "Hub"; the system confirms, not the app's biometrics |
-| Watch | Two pages: the connection symbol (HM22), the count of devices online or the reason, and the two switches; then the device list, the card, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and eight digits, which the paired phone, the main device or an admin, scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
+| Watch | Two pages: the connection symbol (HM22), the count of devices online or the reason, and the two switches; then the device list, the card, "Settings" at the bottom | No CR, IN, MV, PS, AV; JN shows its own code and eight digits, which the paired phone, when it is the main device, scans or takes typed on AD; admin actions are confirmed with the watch's passcode; "Settings" holds "Sync without iPhone", on by default and used only while the phone is out of reach; a switch turned out of the phone's reach waits and goes once the phone is in reach, with one line "No network: it goes as soon as there is one", never an error |
 | Small device and server | No screen, the console `cbb` | The same steps as commands: JN by code or digits, LV, the state of HM and WH as text; no actions on others with a key in a file |
 
 ## The console
@@ -451,7 +455,7 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | Rows | Command |
 |---|---|
 | CR | `cbb new` (the recovery key as the grid, CR3) |
-| JN, AD | `cbb pair` on the new device and on the main device, `cbb pair -code` |
+| JN, AD | `cbb pair` on the new device and on the main device or an admin, `cbb pair -code` |
 | IN | `cbb invite`, `cbb pair -invite` |
 | HM, WH | `cbb status` (devices, online, why it does not sync) |
 | HM switches | `cbb sync on` / `off`, `cbb global on` / `off` |
