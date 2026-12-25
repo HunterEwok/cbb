@@ -102,11 +102,15 @@ impl Clipboard {
         new
     }
 
-    /// The copy `c` of the group is what it holds: a hidden text ends with it.
+    /// The copy `c` of the group is what it holds: a hidden text ends with it, and
+    /// one that was hidden lately stays so, whoever copied it again and how.
     pub fn lives(&self, c: &api::Copy) {
         let mut b = self.lock();
         if let Some(h) = b.holds.as_mut().filter(|h| h.text.as_str() == c.text) {
             h.lives = Duration::from_millis(c.ttl_ms.saturating_sub(c.age_ms));
+            if c.kind() == api::CopyKind::Secret {
+                h.kind = Kind::Secret;
+            }
         }
     }
 
@@ -126,10 +130,11 @@ impl Clipboard {
 
     /// A watcher said what the clipboard holds, which nobody copied now;
     /// nothing for a text the group does not carry. Images and files say
-    /// their text, or none.
+    /// their text, or none. A hidden text stays one, though the watcher sees no
+    /// mark on it.
     pub fn is(&self, text: &str, kind: Kind) {
         let mut b = self.lock();
-        if kind == Kind::Text && b.holds.as_ref().is_some_and(|h| h.kind == Kind::Media && h.text.as_str() == text) {
+        if kind == Kind::Text && b.holds.as_ref().is_some_and(|h| h.kind != Kind::Text && h.text.as_str() == text) {
             return;
         }
         b.holds = None;
@@ -168,6 +173,25 @@ mod tests {
     }
 
     #[test]
+    fn a_hidden_text_that_is_copied_again_stays_hidden() {
+        let b = Clipboard::default();
+        let secret = |text: &str| api::Copy {
+            text: text.into(),
+            kind: api::CopyKind::Secret.into(),
+            ttl_ms: 60_000,
+            age_ms: 59_000,
+            ..Default::default()
+        };
+        let t = Instant::now();
+        assert!(b.copied_at("pin", Kind::Text, t));
+        b.lives(&secret("other"));
+        assert_eq!(b.text_at(t).map(|h| h.1), Some(Kind::Text));
+        b.lives(&secret("pin"));
+        assert_eq!(b.text_at(t).map(|h| h.1), Some(Kind::Secret));
+        assert!(b.text_at(t + Duration::from_secs(1)).is_none(), "and ends with the copy");
+    }
+
+    #[test]
     fn it_forgets_old_writes() {
         let (b, t) = (Clipboard::default(), Instant::now());
         for i in 0..=WRITTEN {
@@ -202,6 +226,8 @@ mod tests {
         b.write_at("pin", Kind::Secret, t);
         assert_eq!(b.text_at(t).map(|h| h.1), Some(Kind::Secret));
         assert!(b.text_at(t + HIDDEN).is_none(), "a hidden text past its time");
+        b.is("pin", Kind::Text);
+        assert_eq!(b.text_at(t).map(|h| h.1), Some(Kind::Secret), "a watcher that comes back sees no mark");
         b.is("a picture", Kind::Media);
         assert!(b.text().is_none(), "no text the group carries");
         assert!(!format!("{b:?}").contains("told"));

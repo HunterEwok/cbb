@@ -72,6 +72,34 @@ fn the_service_goes_on_in_its_group_after_a_restart() {
 
 /// LV4: files of the group that do not read stop neither the service nor
 /// what else it does; it says why, and leaves the files as they are.
+/// A hidden text is copied again without the mark, by `cbb copy` or in a program:
+/// this computer hides it still. In a group of one nobody else gets it.
+#[test]
+fn a_hidden_text_stays_hidden_when_it_is_copied_again() {
+    let dir = Dir::empty("hidden");
+    let (svc, _) = dir.start();
+    let made = begin(&svc).unwrap();
+    ask(&svc, "saved", &made.header.code).unwrap();
+    let copies = |text: &str, kind| {
+        let e = svc.send(text.into(), kind, Via::Copy);
+        assert!(e.as_ref().map_or_else(|e| e.code.starts_with("clip/"), |_| true), "{e:?}");
+    };
+    let holds = || svc.clipboard.text().map(|(t, kind)| (t.to_string(), kind));
+    let pin = Some(("pin".to_owned(), Kind::Secret));
+    copies("pin", Kind::Secret);
+    assert_eq!(holds(), pin);
+    copies("another", Kind::Text);
+    copies("pin", Kind::Text);
+    assert_eq!(holds(), pin, "cbb copy");
+    for (text, kind) in [("code", Kind::Secret), ("one more", Kind::Text)] {
+        svc.copied(text, kind).unwrap();
+        assert_eq!(holds(), Some((text.into(), kind)));
+    }
+    svc.copied("code", Kind::Text).unwrap();
+    assert_eq!(holds(), Some(("code".into(), Kind::Secret)), "a program");
+    cbb_engine::Engine::close(svc.engine());
+}
+
 #[test]
 fn a_damaged_group_is_said_and_the_service_runs() {
     let dir = Dir::new("damaged");

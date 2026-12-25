@@ -1078,6 +1078,8 @@ All notable changes to cbb are documented in this file. The format follows
   earlier change waits for its records: that one is finished first.
 - The main device keeps the locks of the administrators over a restart. It erased them when it started before
   they were there, and asked its person again about each device they add.
+- A hidden text that is copied again without the mark stays hidden on the computer that copied it too: `cbb
+  paste -terminal` printed it there. A watcher of the clipboard that starts again takes no mark off either.
 
 ## [0.6.3] - 2026-12-01
 
