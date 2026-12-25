@@ -24,8 +24,6 @@ pub const LOCKED: &str = "locked";
 pub const BUSY: &str = "busy";
 /// Too many pastes or actions from one device: wait a little.
 pub const TOO_MANY: &str = "too_many";
-/// The group's records stop secrets until its root decides.
-pub const SECRETS_STOPPED: &str = "secrets_stopped";
 /// The copy of images or files to paste did not arrive there.
 pub const COPY_MISSING: &str = "copy_missing";
 /// The quick action is off on the device.
@@ -48,7 +46,7 @@ pub const NO_COMMAND: &str = "no_command";
 /// no device sends.
 pub const NO_ANSWER: &str = "no_answer";
 /// Every word; a receiver takes another as none.
-pub const ALL: [&str; 18] = [
+pub const ALL: [&str; 17] = [
     PASTE_OFF,
     ENTER_OFF,
     CONSOLE_OFF,
@@ -57,7 +55,6 @@ pub const ALL: [&str; 18] = [
     LOCKED,
     BUSY,
     TOO_MANY,
-    SECRETS_STOPPED,
     COPY_MISSING,
     ACTION_OFF,
     ACTION_MISSING,
@@ -93,7 +90,6 @@ pub fn advice(word: &str) -> Option<&'static str> {
         LOCKED => "That device is locked, or no one is at it. Unlock it and try again.",
         BUSY => "That device did not answer in time. Try again.",
         TOO_MANY => "Too many at once. Wait a moment and try again.",
-        SECRETS_STOPPED => "Secrets are paused in the group until the main device decides.",
         COPY_MISSING => "The images or files did not reach that device. Try again.",
         ACTION_OFF => {
             "This quick action is off on that device. Its user turns it on there with sudo cbb action enable."

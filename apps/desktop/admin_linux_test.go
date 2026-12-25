@@ -135,9 +135,9 @@ func TestRunConfirmedWithoutCbb(t *testing.T) {
 	old := cbbPlaces
 	cbbPlaces = []string{filepath.Join(t.TempDir(), "cbb")}
 	t.Cleanup(func() { cbbPlaces = old })
-	err := runConfirmed([]string{"freeze", "mac"}, "", false)
+	err := runConfirmed([]string{"remove", "mac"}, "", false)
 	var e *adminError
-	if !errors.As(err, &e) || !strings.Contains(e.Error(), "install it again") || !strings.Contains(e.detail, "sudo cbb freeze mac") {
+	if !errors.As(err, &e) || !strings.Contains(e.Error(), "install it again") || !strings.Contains(e.detail, "sudo cbb remove mac") {
 		t.Fatalf("got %v", err)
 	}
 	// update needs root at once, and says the same.

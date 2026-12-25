@@ -229,10 +229,6 @@
         <translation>נשאר, ונשאר מנהל</translation>
     </message>
     <message>
-        <source>Stays, frozen until you unfreeze it</source>
-        <translation>נשאר, מוקפא עד שתפשירו אותו</translation>
-    </message>
-    <message>
         <source>Stays, no longer an admin: make it an admin again later</source>
         <translation>נשאר, אבל כבר לא מנהל: הפכו אותו למנהל שוב מאוחר יותר</translation>
     </message>
@@ -360,14 +356,6 @@
         <translation>מזהה מכשיר</translation>
     </message>
     <message>
-        <source>Freeze</source>
-        <translation>הקפאה</translation>
-    </message>
-    <message>
-        <source>Freezing %1</source>
-        <translation>מקפיא את %1</translation>
-    </message>
-    <message>
         <source>In the group</source>
         <translation>בקבוצה</translation>
     </message>
@@ -446,14 +434,6 @@
     <message>
         <source>Type</source>
         <translation>סוג</translation>
-    </message>
-    <message>
-        <source>Unfreeze</source>
-        <translation>ביטול הקפאה</translation>
-    </message>
-    <message>
-        <source>Unfreezing %1</source>
-        <translation>מבטל את הקפאת %1</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -627,10 +607,6 @@
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
         <translation>ההדבקה מרחוק כבויה ב־%1. הפעילו אותה שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</translation>
-    </message>
-    <message>
-        <source>Secrets are paused in the group until the main device decides.</source>
-        <translation>הסודות מושהים בקבוצה עד שהמכשיר הראשי יחליט.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -904,16 +880,8 @@
         <translation>%1 העביר את הקבוצה לעצמו: עכשיו הוא המכשיר הראשי של הקבוצה.</translation>
     </message>
     <message>
-        <source>%1 was frozen: the others refuse it until an admin unfreezes it.</source>
-        <translation>%1 הוקפא: האחרים דוחים אותו עד שמנהל יפשיר אותו.</translation>
-    </message>
-    <message>
         <source>%1 was removed from the group.</source>
         <translation>%1 הוסר מהקבוצה.</translation>
-    </message>
-    <message>
-        <source>%1 was unfrozen.</source>
-        <translation>%1 הופשר.</translation>
     </message>
 </context>
 <context>
@@ -927,24 +895,12 @@
         <translation>%1 עזב את הקבוצה.</translation>
     </message>
     <message>
-        <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
-        <translation>%1 הוסר לפני שהמכשיר הראשי השתנה, ועכשיו הוא נספר שוב: הסירו אותו שוב אם הוא לא אמור להיות בקבוצה.</translation>
-    </message>
-    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>החלפה של המכשיר הראשי של הקבוצה בדרך.</translation>
     </message>
     <message>
         <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
         <translation>מכשירים שהיו כבויים ילמדו על כך מהמכשיר הזה. אחרי שכולם היו דלוקים, עזבו את הקבוצה כאן.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
-        <translation>אין חדשות מהמנהל %1 כבר זמן רב: הרשאות הניהול שלו יסתיימו בעוד %2 ימים אם לא יתחבר.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end now.</source>
-        <translation>אין חדשות מהמנהל %1 כבר זמן רב: הרשאות הניהול שלו מסתיימות עכשיו.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -955,20 +911,8 @@
         <translation>רק מפתח השחזור משנה את המכשיר הראשי, ושום דבר לא מבטל זאת. צאו מהקבוצה בכל אחד מהמכשירים שלכם, ואז צרו קבוצה חדשה וצרפו אותם אליה.</translation>
     </message>
     <message>
-        <source>Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.</source>
-        <translation>הסרות שממתינות למנהלים תופסות %1 מהמקום של המכשיר הראשי לרשומות: חברו את המנהלים האלה.</translation>
-    </message>
-    <message>
-        <source>Removals wait until every admin has seen them.</source>
-        <translation>הסרות ממתינות עד שכל מנהל יראה אותן.</translation>
-    </message>
-    <message>
         <source>Someone has the group's recovery key</source>
         <translation>למישהו יש את מפתח השחזור של הקבוצה</translation>
-    </message>
-    <message>
-        <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
-        <translation>המנהל המוקפא %1 מעכב הסרות: הפשירו אותו או הסירו אותו.</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -981,14 +925,6 @@
     <message>
         <source>The group's recovery key is not saved yet: without it, losing this phone means making the group again.</source>
         <translation>מפתח השחזור של הקבוצה עדיין לא נשמר: בלעדיו, אובדן הטלפון הזה פירושו ליצור את הקבוצה מחדש.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>הרשומות של המכשיר הראשי ממתינות לרשומות שאף מכשיר עוד לא העביר.</translation>
-    </message>
-    <message>
-        <source>This phone has a removal to confirm; it does so with your next admin action.</source>
-        <translation>לטלפון הזה יש הסרה לאשר; הוא יעשה זאת בפעולת הניהול הבאה שלכם.</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1392,10 +1328,6 @@
     <message>
         <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
         <translation>הפכו טלפון שני למנהל: הוסיפו אותו לקבוצה, פתחו אותו כאן והקישו ״הפיכה למנהל״. הקישו לסגירה.</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>דורש תשומת לב</translation>
     </message>
     <message>
         <source>New collection…</source>
@@ -1848,10 +1780,6 @@
         <translation>מכשיר הופך למנהל</translation>
     </message>
     <message>
-        <source>A device is frozen or unfrozen</source>
-        <translation>מכשיר מוקפא או מופשר</translation>
-    </message>
-    <message>
         <source>About</source>
         <translation>אודות</translation>
     </message>
@@ -2210,10 +2138,6 @@
         <translation>מנהל</translation>
     </message>
     <message>
-        <source>Admin, frozen by another admin</source>
-        <translation>מנהל, הוקפא על ידי מנהל אחר</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>לוח</translation>
     </message>
@@ -2276,10 +2200,6 @@
     <message>
         <source>device</source>
         <translation>מכשיר</translation>
-    </message>
-    <message>
-        <source>frozen</source>
-        <translation>מוקפא</translation>
     </message>
     <message>
         <source>main device</source>

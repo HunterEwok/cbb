@@ -21,8 +21,6 @@ struct DeviceDetailView: View {
     @State private var demoting = false
     @State private var unhubbing = false
     @State private var copied = false
-    @State private var thawing = false
-    @State private var freezing = false
     @State private var hubbing = false
     @State private var renaming = false
     @State private var newName = ""
@@ -112,22 +110,6 @@ struct DeviceDetailView: View {
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
             Text("No admin can run them there until its user turns them on again on the device itself.")
-        }
-        .alert(Text("Unfreeze \(device?.name ?? "")?"), isPresented: $thawing) {
-            Button {
-                Task { await model.unfreeze(id) }
-            } label: { Text("Unfreeze") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("Another admin froze this computer, as one does with a stolen one: it changes nothing and the others refuse it. Unfreeze it only if it is in safe hands; otherwise remove it.")
-        }
-        .alert(Text("Freeze \(device?.name ?? "")?"), isPresented: $freezing) {
-            Button(role: .destructive) {
-                Task { await model.freeze(id) }
-            } label: { Text("Freeze") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it.")
         }
         .alert(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {
             Button(role: .destructive) {
@@ -314,11 +296,6 @@ struct DeviceDetailView: View {
             }))
         } else if d.may.contains("make_hub") {
             rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
-        }
-        if d.may.contains("thaw") {
-            rows.append(AnyView(action("snowflake", "Unfreeze") { thawing = true }))
-        } else if d.may.contains("freeze") {
-            rows.append(AnyView(action("snowflake", "Freeze", danger: true) { freezing = true }))
         }
         if d.may.contains("remove") {
             rows.append(AnyView(action("trash", "Remove", danger: true) { removing = true }))

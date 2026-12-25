@@ -245,7 +245,7 @@ final class LiveGroup: GroupController {
         return snapshot?.role == .root || snapshot?.role == .admin
     }
 
-    /// Whether this phone holds the group's root, which ends conflicts.
+    /// Whether this phone holds the group's root.
     var isRoot: Bool { inGroup && snapshot?.role == .root }
 
     // MARK: The engine
@@ -583,7 +583,6 @@ final class LiveGroup: GroupController {
             default: nil
             }
             c.rootless = d.rootless
-            c.frozen = d.frozen
             c.device = me ? Self.ownDevice : Member.DeviceInfo(osVersion: d.osVersion.isEmpty ? nil : d.osVersion,
                                                                version: d.version.isEmpty ? nil : d.version).cleaned
             c.mode = me ? syncMode : d.standing.syncOff ? "own" : nil
@@ -1150,21 +1149,6 @@ final class LiveGroup: GroupController {
         // A new device key for the next group: the engine opens again on it.
         open()
         return false
-    }
-
-    /// Unfreezes an admin computer that another admin froze
-    /// (docs/protocol.md, section 10).
-    func unfreeze(_ id: String) async throws {
-        var t = Cbb_Api_V1_AdminsThaw()
-        t.device = Data(hex: id) ?? Data()
-        try await admin(String(localized: "Unfreeze an admin computer", bundle: .app), .adminsThaw(t))
-    }
-
-    /// Freezes an admin computer, as one does with a stolen one.
-    func freeze(_ id: String) async throws {
-        var f = Cbb_Api_V1_AdminsFreeze()
-        f.device = Data(hex: id) ?? Data()
-        try await admin(String(localized: "Freeze an admin computer", bundle: .app), .adminsFreeze(f))
     }
 
     /// Makes an admin computer a hub through the project's forwarder; the

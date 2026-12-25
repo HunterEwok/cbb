@@ -789,7 +789,6 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
             hides(api::AwayServe { on: true, forwarder: "default".into(), ..Default::default() }),
         ]
     };
-    let host_only = [Op::GroupKeyLevel(api::GroupKeyLevel::default()), Op::AdminsFreeze(api::AdminsFreeze::default())];
     let mut host = App::start(HOST, &[ONE]);
     host.meet(1);
     let mut member = App::start(ONE, &[HOST]);
@@ -825,10 +824,8 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         a.call(Op::HostPause(api::HostPause {})).unwrap();
         a.call(Op::HostResume(api::HostResume {})).unwrap();
     }
-    for op in host_only {
-        assert_eq!(host.code(op.clone()), "engine/not_written");
-        assert_eq!(member.code(op), "rights/not_root");
-    }
+    let level = Op::GroupKeyLevel(api::GroupKeyLevel::default());
+    assert_eq!((host.code(level.clone()), member.code(level)), ("engine/not_written".into(), "rights/not_root".into()));
     assert_eq!((host.snapshot(), host.devices().len()), before, "nothing changed");
 }
 
@@ -1369,7 +1366,6 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
     assert_eq!(shown(&host).1[2], "make_admin");
     assert_eq!(host.code(take(&one)), "rights/take_admin");
     assert_eq!((host.code(make(&host.id(HOST))), host.code(make(b"x"))), ("devices/unknown".into(), "api/args".into()));
-    assert_eq!(host.call(Op::AdminsResolve(api::AdminsResolve {})), Ok(R::AdminsResolve(Default::default())));
 }
 
 /// An admin sees that it is one, and still changes nothing itself.
@@ -1385,7 +1381,6 @@ fn an_admin_knows_it_and_changes_no_settings() {
     for op in [
         Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(60_000), secret_ms: None }),
         Op::AdminsTake(api::AdminsTake { device: a.id(ONE) }),
-        Op::AdminsResolve(api::AdminsResolve {}),
     ] {
         assert_eq!(a.code(op), "rights/not_root");
     }

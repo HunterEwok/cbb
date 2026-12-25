@@ -182,7 +182,6 @@ final class WatchLink: NSObject {
                                     actions: d.actions, collection: c)
             w.role = d.isRoot ? "root" : d.admin ? "admin" : nil
             w.hub = d.hub ? true : nil
-            w.frozen = d.frozen ? true : nil
             w.waits = model.isWaiting(d) ? true : nil
             w.near = nearCan(d, model)
             return w
@@ -411,8 +410,6 @@ extension WatchLink {
         case "stop_hub": try await group.stopHub(d.id)
         case "make_admin": try await group.makeAdmin(d.id)
         case "take_admin": try await group.takeAdmin(d.id)
-        case "freeze": try await group.freeze(d.id)
-        case "thaw": try await group.unfreeze(d.id)
         case "mute": try await group.setMuted(d.id, true, forMS: 0)
         case "unmute": try await group.setMuted(d.id, false, forMS: 0)
         case "remove": try await group.remove(d.id)

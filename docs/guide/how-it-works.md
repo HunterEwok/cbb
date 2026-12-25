@@ -72,7 +72,7 @@ Each device has a role in the group:
 | Role | Which devices | What it does |
 |---|---|---|
 | **Main device** (called *root* in command-line tools) | The phone that creates the group, or a computer when you run [without the app](without-app.md) | Holds the group's main key, adds and removes devices, chooses admins, and sets group rules |
-| **Admin** | Another phone or a computer chosen by the main device | Adds and removes ordinary devices, freezes a stolen admin computer, and sends admin actions such as [remote paste](remote-paste.md); an admin phone can also remove another admin |
+| **Admin** | Another phone or a computer chosen by the main device | Adds and removes ordinary devices, and sends admin actions such as [remote paste](remote-paste.md); an admin phone can also remove another admin |
 | **Member** | Every computer, phone, and small device (such as a router or Raspberry Pi; see [small devices](../../member/README.md)) | Syncs the clipboard |
 | **Rootless member** | A Linux computer installed without administrator rights (`sudo`) | Syncs like any member, but cannot be the main device, an admin, or a hub ([rootless members](#rootless-members)) |
 | **Hub** | A computer, router, or small board on the local network | Connects your devices when they are not on the local network; a hub that only passes copies on reads none |

@@ -504,7 +504,6 @@ private struct NotifyToggle: View {
         switch kind {
         case .devices: Text("A device joined or was removed")
         case .admins: Text("A device became an admin")
-        case .frozen: Text("A device was frozen or unfrozen")
         case .takeover: Text("The group moved to another device")
         case .hub: Text("The hub does not answer over the internet")
         }

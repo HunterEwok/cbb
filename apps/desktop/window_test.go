@@ -421,14 +421,12 @@ func (w *window) collections(t *testing.T) {
 	groupJSON, _ := json.Marshal(group)
 	w.wait(`JSON.stringify($order()) === ` + "`" + string(groupJSON) + "`")
 
-	// The search finds by name and system; the filters by state.
+	// The search finds by name and system; the filter by state.
 	w.eval(`$search("macOS")`, nil)
 	w.wait(`$all("#devices .tile").length === 1 && $q('#devices .tile[data-id="mac"]')`)
 	w.eval(`$search("zzz")`, nil)
 	w.wait(`$all("#devices .tile").length === 0 && $q("#devices").textContent.includes("No devices match.")`)
 	w.eval(`$search("")`, nil)
-	w.eval(`$click('[data-filter="attention"]')`, nil)
-	w.wait(`$all("#devices .tile").length === 1 && $q('#devices .tile[data-id="win"]')`)
 	w.eval(`$click('[data-filter="online"]')`, nil)
 	w.wait(fmt.Sprintf(`$all("#devices .tile").length === %d`, w.svc.online()))
 	w.eval(`$click('[data-filter="online"]')`, nil)
@@ -574,12 +572,6 @@ func (w *window) admin(t *testing.T) {
 	if r := ran(); !reflect.DeepEqual(r, [][]string{{"remove", "tv"}}) {
 		t.Errorf("remove ran %q", r)
 	}
-
-	// A frozen admin is unfrozen here, an admin frozen, as the list says.
-	w.eval(`$click('.tile[data-id="win"]')`, nil)
-	w.wait(`$q('[data-action="unfreeze"]') && !$q('[data-action="freeze"]')`)
-	w.eval(`$click('.tile[data-id="iphone"]')`, nil)
-	w.wait(`$q('[data-action="freeze"]') && !$q('[data-action="unfreeze"]')`)
 
 	// Making a computer an admin: its keys are in its hardware.
 	w.eval(`$click('.tile[data-id="srv"]')`, nil)
@@ -1045,12 +1037,7 @@ func (w *window) notices(t *testing.T) {
 	w.svc.mu.Lock()
 	w.svc.status.Notices = []control.Notice{
 		{ID: "change_arriving", Kind: "change_arriving"},
-		{ID: "removals_waiting", Kind: "removals_waiting"},
-		{ID: "root_room_waiting", Kind: "root_room_waiting", Args: map[string]any{"percent": 60}},
-		{ID: "ack_owed", Kind: "ack_owed", Args: map[string]any{"removals": 1, "days_left": 3}},
-		{ID: "frozen_holding:mac", Kind: "frozen_holding", Args: map[string]any{"device": "mac"}},
-		{ID: "checkpoint_stuck", Kind: "checkpoint_stuck"},
-		{ID: "CQkJ", Kind: "returned_after_removal", Args: map[string]any{"device": "gone", "devices": 1}, Dismissable: true},
+		{ID: "left/mac/1", Kind: "device_left", Args: map[string]any{"device": "gone", "name": "Old Mac"}, Dismissable: true},
 		{ID: "x", Kind: "a kind of a later version"},
 	}
 	w.svc.mu.Unlock()
@@ -1065,12 +1052,7 @@ func (w *window) notices(t *testing.T) {
 	w.eval(`[...document.querySelectorAll("#alerts .notice-line p")].map((p) => p.textContent)`, &lines)
 	want := []string{
 		"ⓘ A change of the group's main device is on its way.",
-		"ⓘ Removals wait until every admin has seen them.",
-		"ⓘ Removals that wait for admins fill 60% of the main device's room for records: bring those admins online.",
-		"ⓘ This computer has a removal to confirm; it does so with your next admin action.",
-		"ⓘ The frozen admin MacBook holds removals back: unfreeze it or remove it.",
-		"ⓘ The main device's records wait for records no device has passed on.",
-		"ⓘ gone was removed before the main device changed, and counts again now: remove it again if it should not be in the group.",
+		"ⓘ Old Mac left the group.",
 	}
 	if !reflect.DeepEqual(lines, want) {
 		t.Errorf("the notices read %q", lines)
@@ -1081,7 +1063,7 @@ func (w *window) notices(t *testing.T) {
 		t.Errorf("%d notices offer Hide, want the one that may be hidden", hides)
 	}
 	w.eval(`$click("#alerts .notice-line button")`, nil)
-	w.wait(`[...document.querySelectorAll("#alerts .notice-line p")].length === 6`)
+	w.wait(`[...document.querySelectorAll("#alerts .notice-line p")].length === 1`)
 	w.svc.mu.Lock()
 	var asked []control.Header
 	for _, m := range w.svc.asked {
@@ -1090,7 +1072,7 @@ func (w *window) notices(t *testing.T) {
 		}
 	}
 	w.svc.mu.Unlock()
-	if len(asked) != 1 || asked[0].Value != "CQkJ" {
+	if len(asked) != 1 || asked[0].Value != "left/mac/1" {
 		t.Errorf("Hide asked %+v", asked)
 	}
 }
@@ -1428,7 +1410,7 @@ func newFakeService(t *testing.T) *fakeService {
 		devices: []control.Device{
 			{ID: "self", Name: "This PC", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Admin: true, Root: true, Self: true, Online: true, Listed: true},
 			{ID: "mac", Name: "MacBook", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "macos", OSVersion: "26.1", Online: true, Listed: true, MayHub: true},
-			{ID: "win", Name: "Windows PC", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "windows", Admin: true, Frozen: true, Listed: true},
+			{ID: "win", Name: "Windows PC", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "windows", Admin: true, Listed: true},
 			{ID: "iphone", Name: "iPhone", Role: "phone", OS: "ios", Admin: true, Online: true, Listed: true},
 			{ID: "pixel", Name: "Pixel", Role: "phone", OS: "android", Online: true, Listed: true},
 			{ID: "ipad", Name: "iPad", Role: "phone", OS: "ios", Form: "tablet", Listed: true},
@@ -1456,20 +1438,10 @@ func rootActions(d control.Device) []string {
 	if d.Self {
 		return []string{"rename", "mute"}
 	}
-	a := []string{"rename", "remove", "mute"}
-	switch {
-	case d.Admin:
-		a = append(a, "take_admin")
-	case !d.Frozen:
-		a = append(a, "make_admin")
+	if d.Admin {
+		return []string{"rename", "remove", "mute", "take_admin"}
 	}
-	switch {
-	case d.Frozen:
-		a = append(a, "thaw")
-	case d.Admin:
-		a = append(a, "freeze")
-	}
-	return a
+	return []string{"rename", "remove", "mute", "make_admin"}
 }
 
 // online counts the devices online, this one with them.

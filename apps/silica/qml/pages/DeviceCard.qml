@@ -75,12 +75,6 @@ Item {
                                            function() { app.manage("make_admin", page.device.id) })
             }
             MenuItem {
-                visible: page.acts && (page.device.may || []).indexOf("thaw") >= 0
-                text: qsTr("Unfreeze")
-                onClicked: remorse.execute(qsTr("Unfreezing %1").arg(Devices.name(page.device)),
-                                           function() { app.manage("thaw", page.device.id) })
-            }
-            MenuItem {
                 // What the engine says this phone may do (Device.actions);
                 // the app warns when the group keeps no other hub.
                 visible: page.acts && (page.device.may || []).indexOf("stop_hub") >= 0
@@ -98,13 +92,6 @@ Item {
                 text: qsTr("Make it a hub")
                 onClicked: remorse.execute(qsTr("Making %1 a hub").arg(Devices.name(page.device)),
                                            function() { app.manage("hub", page.device.id) })
-            }
-            MenuItem {
-                // A stolen admin: any admin freezes it and unfreezes it.
-                visible: page.acts && (page.device.may || []).indexOf("freeze") >= 0
-                text: qsTr("Freeze")
-                onClicked: remorse.execute(qsTr("Freezing %1").arg(Devices.name(page.device)),
-                                           function() { app.manage("freeze", page.device.id) })
             }
             MenuItem {
                 // Members and Android and Aurora phones take pastes; iPhones cannot.

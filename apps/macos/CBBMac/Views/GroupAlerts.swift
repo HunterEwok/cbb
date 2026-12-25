@@ -4,9 +4,8 @@ import CBBAPI
 import CBBModel
 import SwiftUI
 
-/// What the group's records stop and what ends it, from cbb status: the
-/// stop and each conflict (docs/protocol.md, section 10). On the group's root it offers what ends each:
-/// cbb resolve for two histories, removing an admin for the others.
+/// What stops the group, from cbb status, and this Mac's mute, which an
+/// admin ends here.
 struct GroupAlerts: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
@@ -26,20 +25,6 @@ struct GroupAlerts: View {
                         } else {
                             Text("An admin of the group ends it.").font(.callout).foregroundStyle(palette.textDim)
                         }
-                    } else if model.isRoot {
-                        HStack {
-                            if line.resolve {
-                                Button { Task { await model.resolve() } } label: { Text("Void both histories") }
-                            }
-                            ForEach(line.remove, id: \.self) { signer in
-                                if let id = signer.id {
-                                    Button(role: .destructive) { Task { await model.remove(id) } } label: { Text("Remove \(signer.name)") }
-                                }
-                            }
-                        }
-                        .disabled(model.busy)
-                    } else if line.resolve || !line.remove.isEmpty {
-                        Text("The group's main device decides.").font(.callout).foregroundStyle(palette.textDim)
                     }
                 }
             }
@@ -49,12 +34,9 @@ struct GroupAlerts: View {
         }
     }
 
-    /// An alert: its sentence, whether cbb resolve ends it, and the devices
-    /// whose removal does.
+    /// An alert: its sentence, and whether an unmute ends it.
     struct Line: Identifiable {
         var text: String
-        var resolve = false
-        var remove: [Conflict.Signer] = []
         /// An admin's mute of this Mac, which an admin ends.
         var unmute = false
         var id: String { text }
@@ -63,25 +45,8 @@ struct GroupAlerts: View {
     static func lines(_ st: Status?) -> [Line] {
         guard let st else { return [] }
         var out: [Line] = []
-        switch st.stop {
-        case .full:
+        if st.stop == .full {
             out.append(Line(text: String(localized: "The group is stopped: its devices exchange only their records, no clipboard, until the group's main device decides.")))
-        case .secrets:
-            out.append(Line(text: String(localized: "The group sends no secrets until its owner decides.")))
-        default:
-            break
-        }
-        for c in st.conflicts {
-            let names = c.signers.map(\.name)
-            let who = names.isEmpty ? String(localized: "devices unknown here") : ListFormatter.localizedString(byJoining: names)
-            switch c.kind {
-            case "two_histories":
-                out.append(Line(text: String(localized: "\(who) signed two histories with one key, as a stolen key or a restore from a backup would."), resolve: true))
-            case "admins":
-                out.append(Line(text: String(localized: "Admins removed or froze each other without seeing it: \(who). The main device removes one of them."), remove: c.signers))
-            default:
-                break
-            }
         }
         if st.muted {
             if let until = MacModel.date(ms: st.mutedUntilMS) {
@@ -169,17 +134,6 @@ struct GroupNotices: View {
         switch n.kind {
         case "change_arriving":
             return String(localized: "A change of the group's main device is on its way.")
-        case "removals_waiting":
-            return String(localized: "Removals wait until every admin has seen them.")
-        case "root_room_waiting":
-            let share = "\(n.args["percent"] ?? "0")%"
-            return String(localized: "Removals that wait for admins fill \(share) of the main device's room for records: bring those admins online.")
-        case "ack_owed":
-            return String(localized: "This computer has a removal to confirm; it does so with your next admin action.")
-        case "frozen_holding":
-            return String(localized: "The frozen admin \(device) holds removals back: unfreeze it or remove it.")
-        case "checkpoint_stuck":
-            return String(localized: "The main device's records wait for records no device has passed on.")
         case "recovery_not_saved":
             return String(localized: "The group's recovery key is not saved yet: without it, losing this device means making the group again.")
         case "refused":
@@ -198,8 +152,6 @@ struct GroupNotices: View {
         case "root_changed":
             let name = n.args["name"] ?? "", from = n.args["from"] ?? ""
             return String(localized: "\(name) is now the group's main device, in place of \(from).")
-        case "returned_after_removal":
-            return String(localized: "\(device) was removed before the main device changed, and counts again now: remove it again if it should not be in the group.")
         default:
             return nil
         }

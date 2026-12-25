@@ -124,10 +124,8 @@ struct ChangeRoot {
         return t('change_root_admin_kept');
       case 'admin_lost':
         return t('change_root_admin_lost');
-      case 'frozen':
-        return t('change_root_frozen');
       default:
-        return row.frozen ? t('change_root_frozen') : t('change_root_stays');
+        return t('change_root_stays');
     }
   }
 

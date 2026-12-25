@@ -85,7 +85,6 @@ val LiveGroup.Device.systemWithVersion: String?
 val LiveGroup.Device.standing: Int?
     get() = when {
         isSelf -> if (admin) R.string.this_phone_admin else R.string.this_phone
-        frozen -> R.string.frozen
         isRoot -> R.string.root
         admin -> R.string.admin
         else -> null

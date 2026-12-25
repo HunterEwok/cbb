@@ -150,7 +150,7 @@ Shows, top to bottom: how many devices are online and two switches beside it, th
 off; one group notice, if any; the last copy received; the devices as tiles, this
 device first, a tile's icon bright while the device is online and dim while it is not; at the
 bottom the connection symbol, always, a legend that names only the marks the tiles show (main
-device, admin, hub, frozen, muted); the "+" button for the main device and admins.
+device, admin, hub, muted); the "+" button for the main device and admins.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -170,7 +170,7 @@ device, admin, hub, frozen, muted); the "+" button for the main device and admin
 | HM16 | Settings | SE |
 | HM17 | Close a group notice | It no longer shows on this device; the next one shows |
 | HM18 | A device comes online or goes | The tile's icon and the count change; "offline" after a delay, without blinking |
-| HM19 | The group stopped, or this device is frozen | One card over the tiles with the reason and one action |
+| HM19 | The group stopped | One card over the tiles with the reason and one action |
 | HM20 | Tiles reordered, sets | The order and the sets are kept; this device does not move |
 | HM22 | The exchange changes | The connection symbol is one of four, in this order: CBB is off (Wi-Fi in a red prohibition sign); a reason of WH that stops or warns (Wi-Fi with a red "!"); "Internet" is off (a yellow house); else all is well (green signal bars) |
 
@@ -212,7 +212,7 @@ Shows: the invitation's QR code, "Share file", a lifetime of one hour. A hub mus
 
 ### DC. Device card
 
-Shows: the symbol, the name, online or not, marks (This device, Main device, Admin, Hub, Frozen,
+Shows: the symbol, the name, online or not, marks (This device, Main device, Admin, Hub,
 Muted until…), one line "system, version, where the keys are". Below, the buttons the engine
 allows for this device now; an action that is possible but waits for something is grey with the
 reason. Under the buttons, "More": kind, role, MAC, copies, over the internet, last online,
@@ -231,8 +231,6 @@ Anyone else sees no buttons and one line: only an admin adds and removes devices
 | DC7 | "Remove admin rights" | The same, the other way |
 | DC8 | "Make it a hub" (a computer that stopped being one) | Confirmation, "Waiting for NAME…"; its "Hub" setting goes on, the hub starts, the "Hub" mark and "Stop being a hub" |
 | DC9 | "Stop being a hub" | If it is the last hub, a question about that; then "Waiting for NAME…", its "Hub" setting goes off, the mark goes; nobody goes through it until it is made a hub again |
-| DC10 | "Freeze" (another admin) | Confirmation, "Waiting…", the "Frozen" mark |
-| DC11 | "Unfreeze" (main device) | Confirmation, "Waiting…", the mark goes |
 | DC12 | "Remove from the group" | One question, human confirmation; the tile goes, the card closes to HM |
 | DC13 | The device refused | Instead of "Waiting…" one line: what is off on NAME and where to turn it on there |
 | DC14 | The device did not answer in time | Instead of "Waiting…" the line "NAME did not answer", the state as before |
@@ -350,8 +348,8 @@ Shows: one question, then "Leaving the group…" or "Closing the group…" over 
 
 ### NT. Group notices
 
-Shows: one notice at a time on HM, each with a close button. Dangerous ones (stop, freeze,
-removal) do not close while their cause remains.
+Shows: one notice at a time on HM, each with a close button. Dangerous ones (a stop) do
+not close while their cause remains.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -359,7 +357,6 @@ removal) do not close while their cause remains.
 | NT2 | "It wasn't me" | The explanation: someone has the recovery key; "Leave the group", then LV |
 | NT3 | A device left the group by itself | "NAME left the group", closable |
 | NT4 | A computer refused a command because of its own switch | On that computer a notice with "Allow"; it turns the switch on after the system confirms |
-| NT5 | An admin must confirm a removal | A notice with the count and the deadline; it goes after the admin's next action |
 | NT6 | A change of the main device is still arriving | A notice without a close button; it goes by itself |
 | NT7 | The group has one admin | Once "Lost your phone?" with a link to the guide, closable |
 | NT8 | A device refused or did not answer, and the action's screen is closed | A notice with the device's name and the reason, closable. On success nothing shows: the tile shows the new state |
@@ -426,8 +423,6 @@ for the answer, cancelling, outcome or reason. The app only shows it.
 | Take back admin rights | DC7 | Make it an admin | yes |
 | Make it a hub | DC8 | Stop being a hub | yes |
 | Stop being a hub | DC9 | Make it a hub | yes |
-| Freeze | DC10 | Unfreeze | only on the main device, which unfreezes |
-| Unfreeze | DC11 | Freeze | yes |
 | Add a device | AD3 | Close the window | yes, it is "Close" (AD10) |
 | Remove from the group | DC12 | none: the device joins again | no |
 | Paste on a device | PS1, PS2 | none | no |
@@ -466,7 +461,6 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | DC5 | `cbb action -on NAME ACTION` |
 | DC6, DC7 | `cbb admin NAME`, `cbb admin -revoke NAME` |
 | DC8, DC9 | `cbb global hub -on NAME`, `cbb global hub off -on NAME` |
-| DC10, DC11 | `cbb freeze NAME`, `cbb unfreeze NAME` |
 | DC12 | `cbb remove NAME` |
 | SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action` |
 | MV | `cbb recovery` |

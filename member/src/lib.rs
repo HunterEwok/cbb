@@ -140,9 +140,6 @@ fn help_advanced() -> &'static str {
                           copy 1m to 1h (5m by default), a secret 5s to 1m (1m by
                           default); every device's copies then carry it; - keeps a
                           value as it is.
-  freeze <name or ID>     Stop an admin, such as a stolen computer, until an admin
-                          unfreezes or removes it.
-  unfreeze <name or ID>   Make a frozen admin an admin again.
   recovery [-yubikey] [-leave <name or ID>]...
                           Make this computer the group's main device with the recovery
                           key, typed from the sheet or sealed on a YubiKey, when the main
@@ -246,7 +243,6 @@ This computer
 fn help_all_last() -> &'static str {
     tr!("
 Rarely needed
-  resolve                 Void both histories of a key that signed two (on the main device).
   global hubs <name or ID>...
                           Set the group's main hubs, in the order they serve, before the
                           others (on the main device, or an admin that may be a hub).
@@ -407,8 +403,6 @@ pub fn main() {
                 "rename" => cli::rename(&g, rest),
                 "keys" => cli::keys(&g, rest),
                 "ttl" => cli::ttl(&g, rest),
-                "freeze" | "unfreeze" => cli::freeze(&g, rest, cmd == "freeze"),
-                "resolve" => cli::resolve(&g, rest),
                 "admin" => cli::admin(&g, rest),
                 "new" => cli::new(&g, rest),
                 "mute" | "unmute" => cli::mute(&g, rest, cmd == "unmute"),

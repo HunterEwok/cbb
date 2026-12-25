@@ -34,10 +34,10 @@
 
 namespace {
 
-QVariantMap device(const QString &id, const QString &name, bool admin = false, bool frozen = false, bool root = false, bool self = false)
+QVariantMap device(const QString &id, const QString &name, bool admin = false, bool root = false, bool self = false)
 {
     return QVariantMap{{QStringLiteral("id"), id},       {QStringLiteral("name"), name},     {QStringLiteral("admin"), admin},
-                       {QStringLiteral("frozen"), frozen}, {QStringLiteral("root"), root}, {QStringLiteral("self"), self}};
+                       {QStringLiteral("root"), root}, {QStringLiteral("self"), self}};
 }
 
 QString dataFile(const QString &name)
@@ -153,7 +153,7 @@ private slots:
     // What changed between two looks, by name, removals last.
     void eventsBetween()
     {
-        const QVariantList first{device(QStringLiteral("me"), QStringLiteral("Phone"), false, false, false, true),
+        const QVariantList first{device(QStringLiteral("me"), QStringLiteral("Phone"), false, false, true),
                                  device(QStringLiteral("a"), QStringLiteral("Anna")), device(QStringLiteral("b"), QStringLiteral("Bob"), true),
                                  device(QStringLiteral("c"), QStringLiteral("Cat")), device(QStringLiteral("a"), QStringLiteral("Twice")),
                                  device(QString(), QStringLiteral("No ID"))};
@@ -161,19 +161,15 @@ private slots:
         QCOMPARE(old.size(), 3);
         QCOMPARE(old.value(QStringLiteral("a")).name, QStringLiteral("Anna"));
 
-        const QVariantList second{device(QStringLiteral("a"), QStringLiteral("Anna"), true, true), device(QStringLiteral("b"), QStringLiteral("Bob"), true, false, true),
+        const QVariantList second{device(QStringLiteral("a"), QStringLiteral("Anna"), true), device(QStringLiteral("b"), QStringLiteral("Bob"), true, true),
                                   device(QStringLiteral("d"), QStringLiteral("Dan"))};
         const auto events = Events::between(old, Events::seen(second));
         QStringList got;
         for (const auto &e : events)
             got << e.kind + QLatin1Char(':') + e.text;
         QCOMPARE(got, QStringList({QStringLiteral("admins:Anna is an admin now."),
-                                   QStringLiteral("frozen:Anna was frozen: the others refuse it until an admin unfreezes it."),
                                    QStringLiteral("takeover:Bob moved the group to itself: it is the group's main device now."),
                                    QStringLiteral("devices:Dan joined the group."), QStringLiteral("devices:Cat was removed from the group.")}));
-        const QVariantList third{device(QStringLiteral("a"), QStringLiteral("Anna"), true, false)};
-        const auto unfrozen = Events::between(Events::seen(second), Events::seen(third));
-        QCOMPARE(unfrozen.first().text, QStringLiteral("Anna was unfrozen."));
     }
 
     // The first look only remembers; later ones post each event whose kind
@@ -190,9 +186,9 @@ private slots:
         QCOMPARE(recent.count(), 0);
 
         QVERIFY(e.isOn(QStringLiteral("devices")));
-        e.setOn(QStringLiteral("frozen"), false);
-        QVERIFY(!e.isOn(QStringLiteral("frozen")));
-        e.observe({device(QStringLiteral("a"), QStringLiteral("Anna"), false, true), device(QStringLiteral("b"), QStringLiteral("Bob"))});
+        e.setOn(QStringLiteral("admins"), false);
+        QVERIFY(!e.isOn(QStringLiteral("admins")));
+        e.observe({device(QStringLiteral("a"), QStringLiteral("Anna"), true), device(QStringLiteral("b"), QStringLiteral("Bob"))});
         QCOMPARE(posted.count(), 1);
         QCOMPARE(posted.first().at(1).toString(), QStringLiteral("devices"));
         QCOMPARE(e.recent().size(), 2);

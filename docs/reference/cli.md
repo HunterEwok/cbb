@@ -20,8 +20,8 @@ All commands except `service`, `agent`, `install`, `confirm-setup`,
   `sync` on this device, and `agent`). Members of the `cbb` group (`_cbb` on macOS) access it
   without `sudo`.
 - **Admin socket**: Used by commands that change the group or device settings (`new`, `pair`,
-  `invite`, `remove`, `rename`, `admin`, `keys`, `ttl`, `recovery`, `freeze`, `unfreeze`,
-  `resolve`, `leave`, `mute`, `unmute`, `sync -on`, `paste-receive`, `action`, `keyboard`,
+  `invite`, `remove`, `rename`, `admin`, `keys`, `ttl`, `recovery`,
+  `leave`, `mute`, `unmute`, `sync -on`, `paste-receive`, `action`, `keyboard`,
   `remote`, `network`, and `global` changes). Only root (or an administrator on Windows) reaches
   the admin socket directly.
 - **Interactive confirmation**: On Linux (polkit), macOS (Touch ID or password), and Windows
@@ -63,7 +63,7 @@ Place global flags before the command name:
 
 Commands are listed in alphabetical order. The core cannot do some of them yet: these answer
 "CBB cannot do this yet." and change nothing. They change a group (`invite`, `rename`, `recovery`), set which keys may be an admin (`keys`),
-freeze an admin (`freeze`, `unfreeze`), or use the internet (`global`). [On the bus](../bus.md#not-built) lists what is not built.
+or use the internet (`global`). [On the bus](../bus.md#not-built) lists what is not built.
 
 | Command | What it does |
 |---|---|
@@ -79,7 +79,6 @@ freeze an admin (`freeze`, `unfreeze`), or use the internet (`global`). [On the 
 | `cbb config [max-copy\|max-copy-away SIZE]` | Shows or sets the maximum size of images and files this device sends or fetches: `max-copy` on the local network (default `100MiB`, range `1MiB` to `1GiB`) and `max-copy-away` through the tunnel (default `25MiB`, at most `max-copy`). Accepts `KiB`, `MiB`, `GiB` (and `KB`, `MB`, `GB`). |
 | `cbb copy [-secret]` | Sends standard input (up to 1 MiB of UTF-8) to the group and this device's clipboard. `-secret` marks it as a secret (memory only, expires after the group's secret lifetime, 60 s by default). |
 | `cbb copy [-text TEXT] [-type png\|jpeg\|gif\|html] FILE...` | Sends files and folders to the group and this device's clipboard up to `max-copy`. Recursively includes folders, skips links and special files, and sanitizes names across operating systems. `-text` attaches plain-text fallback. `-type` (`png`, `jpeg`, `jpg`, `gif`, `html`, or their MIME types) sends a single file as typed clipboard data. |
-| `cbb freeze NAME` | On an admin: freezes admin `NAME` (name or device ID). Records it signed before the freeze remain valid; later signatures are ignored and members refuse its connections until an admin unfreezes or removes it. Cannot freeze the main device or a device that is no admin. |
 | `cbb global` | Shows sync over the internet status on this device: on or off, and how the group is reached. |
 | `cbb global allow` | Lets the service reach the group's hubs as they are now, where the system limits it (Linux with systemd, Windows). Run as root or an administrator; `cbb global` says when it is needed. |
 | `cbb global hub [-firewall ask\|yes\|no] [ADDRESS:PORT]` | Makes this computer a hub, reached at `ADDRESS:PORT` or, without it, at its own public address and TCP port 8765. `-firewall`: whether to open that port in this computer's firewall; it asks by default. |
@@ -114,12 +113,10 @@ freeze an admin (`freeze`, `unfreeze`), or use the internet (`global`). [On the 
 | `cbb remote [add [-appletv \| -roku -consent] [-name NAME] ADDRESS \| code \| cancel \| remove TV \| pastes TV on\|off \| type [-tv TV] [TEXT]]` | Controls TVs on the local network (requires `cbb-helper`). With no arguments, lists paired TVs. `add` pairs with an Android TV or Google TV at `ADDRESS` (ports 6466/6467), an Apple TV with `-appletv` (port 49153, requires Allow Access set to Everyone on the Same Network), or a Roku with `-roku -consent` (plain HTTP port 8060, requires Control by mobile apps enabled). `-name` sets a display name. `code` reads the TV's pairing code or PIN from standard input within 2 minutes; `cancel` aborts pairing. `pastes TV on\|off` routes remote pastes to that TV (one TV at a time). `type` sends `TEXT` or standard input (select TV with `-tv` when multiple exist). `remove` forgets a TV. Addresses over the internet are refused. |
 | `cbb remove NAME` | On an admin: removes `NAME` (name or device ID) from the group with a signed revocation record; any admin removes another admin too. |
 | `cbb rename NAME NEW-NAME` | On an admin: renames `NAME` (name or device ID) to `NEW-NAME` (1 to 64 characters) across the group. |
-| `cbb resolve` | On the main device: voids both conflicting histories of any key that signed two divergent histories (`cbb status` lists them). The key resumes from the record before the fork. |
 | `cbb status` | Prints version, available updates, this device's role, whether the group requires attestation, sync and mute state, internet-sync state, media size limits, connectivity warnings, and the group's device table (OS, version, role, last seen, clock skew). |
 | `cbb sync [on \| off [-for DURATION]]` | Shows or toggles clipboard sync on this device (`on` by default). `off` isolates this clipboard for `DURATION` (`1ms` to `720h`) or until `cbb sync on`; while off, `cbb paste` prints the group's latest text and `cbb copy` still sends. |
 | `cbb sync -on DEVICE on\|off` | Sets clipboard sync on or off on connected device `DEVICE`. |
 | `cbb ttl [COPY [SECRET]]` | Shows group-wide copy lifetimes, or on the main device sets them: ordinary copies `1m` to `1h` (default `5m`), secrets `5s` to `1m` (default `1m`). Use `-` to keep one value unchanged (for example `cbb ttl - 30s`). |
-| `cbb unfreeze NAME` | On the main device or an admin: ends every freeze on admin `NAME`. |
 | `cbb unmute -on DEVICE` | Ends the mute on `DEVICE`. |
 | `cbb update [-check \| -timer \| -auto [on\|off] \| -mirror [URL\|default] \| -installed-by get\|brew\|winget\|docker\|package]` | Checks for or installs the newest signed release on the `stable` channel (requires `sudo` or administrator except `-check`; rootless installs update as the owning user). Automatically rolls back if the updated service does not report healthy within 1 minute. `-check` checks without installing. `-timer` runs scheduled daily checks and logs to `update.log`. `-auto` shows (`on`, `off`, `unset`) or sets daily automatic updates. `-mirror` shows or sets an `https://` release mirror (`default` restores GitHub with `dl.cbb.tools` fallback). `-installed-by` records the installation method (run by installers; non-`get` installations print their package manager's update command instead of self-updating). |
 | `cbb version` | Prints the `cbb` version, platform, build notes, and Rust core version and ABI (also `-version`, `--version`). |

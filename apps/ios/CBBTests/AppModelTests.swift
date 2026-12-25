@@ -165,11 +165,11 @@ final class AppModelTests: XCTestCase {
     /// does not list by its ID.
     func testNoticeNamesTheDevice() {
         var n = Notice()
-        (n.id, n.kind, n.args) = ("s", "admins_silent", ["device": "deck", "days_left": "12"])
+        (n.id, n.kind, n.args) = ("s", "action_refused", ["device": "deck"])
         XCTAssertEqual(NoticesCard.text(n, names: ["deck": "steamdeck"]),
-                       String(localized: "No word from the admin \("steamdeck") for a long time: its admin rights end in \(12) days unless it connects.", bundle: .app))
+                       String(localized: "\("steamdeck") refused it.", bundle: .app))
         XCTAssertEqual(NoticesCard.text(n, names: [:]),
-                       String(localized: "No word from the admin \("deck") for a long time: its admin rights end in \(12) days unless it connects.", bundle: .app))
+                       String(localized: "\("deck") refused it.", bundle: .app))
     }
 
     func testSaidNamesWhereAndWhat() {
@@ -845,10 +845,9 @@ final class AppModelTests: XCTestCase {
     func testGroupEvents() {
         typealias S = GroupEvent.Seen
         let old = ["a": S(name: "deck"), "b": S(name: "mac"), "c": S(name: "pi", admin: true), "d": S(name: "phone2", admin: true)]
-        let new = ["a": S(name: "deck", admin: true), "b": S(name: "mac", frozen: true), "d": S(name: "phone2", admin: true, root: true), "e": S(name: "zero")]
-        XCTAssertEqual(GroupEvent.between(old, new), [.madeAdmin("deck"), .frozen("mac"), .takenOver("phone2"), .added("zero"), .removed("pi")])
+        let new = ["a": S(name: "deck", admin: true), "b": S(name: "mac"), "d": S(name: "phone2", admin: true, root: true), "e": S(name: "zero")]
+        XCTAssertEqual(GroupEvent.between(old, new), [.madeAdmin("deck"), .takenOver("phone2"), .added("zero"), .removed("pi")])
         XCTAssertEqual(GroupEvent.between(new, new), [])
-        XCTAssertEqual(GroupEvent.between(["b": S(name: "mac", frozen: true)], ["b": S(name: "mac")]), [.unfrozen("mac")])
         // This phone is never news to itself.
         let me = AppModel.Computer(id: "me", name: "iphone", online: true, isSelf: true)
         XCTAssertEqual(GroupEvent.seen([me, AppModel.Computer(id: "a", name: "deck", online: false)]), ["a": S(name: "deck")])

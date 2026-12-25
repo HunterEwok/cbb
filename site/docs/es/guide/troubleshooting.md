@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e86caeb0346f -->
+<!-- source: d073c6ccadc7 -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -137,7 +137,7 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 ### Aurora OS 5: el PIN de administrador está bloqueado
 
 - **Causa:** En un dispositivo principal con Aurora OS 5, siete intentos erróneos con el PIN de administrador bloquean de forma permanente el almacén de la clave principal en el elemento seguro del teléfono. El bloqueo se mantiene aunque el teléfono abandone el grupo.
-- **Solución:** Este teléfono ya no puede cambiar el grupo. Si tienes la clave de recuperación del grupo, mueve el grupo a otro dispositivo ([Si se pierde un dispositivo](lost-device.md#3-if-it-was-the-main-device-move-the-group)). Este teléfono solo puede volver a ser dispositivo principal después de que reinstales **CBB**.
+- **Solución:** Este teléfono ya no puede cambiar el grupo. Si tienes la clave de recuperación del grupo, mueve el grupo a otro dispositivo ([Si se pierde un dispositivo](lost-device.md#2-if-it-was-the-main-device-move-the-group)). Este teléfono solo puede volver a ser dispositivo principal después de que reinstales **CBB**.
 
 ## Si sigues atascado
 

@@ -68,7 +68,7 @@ pub mod capability {
     pub const ADMIN_CONFIRM: &str = "admin.confirm";
     pub const PRESENCE: &str = "presence";
     pub const GROUP_CREATE: &str = "group.create";
-    /// Core 0.6: admins, their freezes and the resolution of two histories.
+    /// Admins: the main device makes them and takes their rights back.
     pub const GROUP_ADMINS: &str = "group.admins";
 }
 

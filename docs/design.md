@@ -243,7 +243,7 @@ Bluetooth keyboard.
   carries the capabilities its own device record names (or, before it has one, its `-caps`
   flag, all three by default and `admin` and `dials` for the ZX Next's Pi); with `dials` it
   dials the members with a higher device ID; without it, it publishes `r=listen` and waits.
-  On the root or an admin it takes `remove`, `rename`, `freeze`, `thaw`, `resolve`, `make_admin`,
+  On the root or an admin it takes `remove`, `rename`, `make_admin`,
   `take_admin`, `key_level`, `ttl`, `mute` and `unmute` of another
   device (a command from the core's `manage::order`), and `pair`, a pairing window that a new device dials (`cbb pair`, the core's admission),
   each a record signed with the root's key or an admin key the records name. Another computer
@@ -587,7 +587,7 @@ a prototype tries first.
 #### Notifications
 
 The phone app notifies of the group's events, and iOS and Wear OS show them on the watch: a
-device added or removed, an admin made, frozen or unfrozen, the group's root changed, the hub
+device added or removed, an admin made, the group's root changed, the hub
 unreachable while syncing over the internet, a remote paste received or refused. Each is a setting.
 
 #### Delivery
@@ -855,7 +855,7 @@ prompt, and the service checks that confirmation itself, never what the caller s
 (`member/src/confirm.rs`). Actions come in three tiers:
 
 - **This device itself** (muting or unmuting it, its own sync): no prompt.
-- **The group's everyday changes** (removing or renaming a device, freezing an admin, muting
+- **The group's everyday changes** (removing or renaming a device, muting
   another device, sending remote pastes, the quick actions, updates): one confirmation lasts
   30 seconds, on computers and phones alike. None of them lets a device in, sends copies anywhere new or lets anything type
   on this computer.

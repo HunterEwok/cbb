@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: e86caeb0346f -->
+<!-- source: d073c6ccadc7 -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -137,7 +137,7 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 ### Aurora OS 5: PIN ya msimamizi imefungwa
 
 - **Chanzo:** Kwenye kifaa kikuu chenye Aurora OS 5, majaribio saba yasiyo sahihi ya PIN ya msimamizi hufunga kabisa hifadhi ya ufunguo mkuu katika kipengele salama cha simu. Kufungwa huko hubaki hata baada ya kuondoka kwenye kikundi.
-- **Suluhisho:** Simu hii haiwezi tena kubadilisha kikundi. Ikiwa una ufunguo wa urejeshaji wa kikundi, hamishia kikundi kwenye kifaa kingine ([Kifaa kikipotea](lost-device.md#3-if-it-was-the-main-device-move-the-group)). Simu hii inaweza kuwa kifaa kikuu tena baada tu ya kusakinisha **CBB** upya.
+- **Suluhisho:** Simu hii haiwezi tena kubadilisha kikundi. Ikiwa una ufunguo wa urejeshaji wa kikundi, hamishia kikundi kwenye kifaa kingine ([Kifaa kikipotea](lost-device.md#2-if-it-was-the-main-device-move-the-group)). Simu hii inaweza kuwa kifaa kikuu tena baada tu ya kusakinisha **CBB** upya.
 
 ## Bado umekwama
 

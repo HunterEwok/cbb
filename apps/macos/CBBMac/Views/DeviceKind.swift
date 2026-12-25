@@ -96,10 +96,10 @@ extension Device {
 
 /// A device's marks, the same on its tile and its card: This device for
 /// the one the app runs on, its role when it is above a plain member, a
-/// hub, frozen. The card shows them with their words; a tile shows only
-/// their symbols, at the end of its last line, and the legend under the
-/// tiles says what they mean (DeviceLegend). The
-/// words always go to VoiceOver and the pointer's help.
+/// hub. The card shows them with their words; a tile shows only their
+/// symbols, at the end of its last line, and the legend under the tiles
+/// says what they mean (DeviceLegend). The words always go to VoiceOver and
+/// the pointer's help.
 struct DeviceChips: View {
     let device: Device
     /// With their words, as on the card; a tile shows the symbols alone.
@@ -110,7 +110,6 @@ struct DeviceChips: View {
         let id: String
         let symbol: String
         let title: LocalizedStringKey
-        var danger = false
     }
 
     /// Every mark there is, in the order they stand.
@@ -119,7 +118,6 @@ struct DeviceChips: View {
         Mark(id: "root", symbol: "star.fill", title: "Main device"),
         Mark(id: "admin", symbol: "star", title: "Admin"),
         Mark(id: "hub", symbol: "antenna.radiowaves.left.and.right", title: "Hub"),
-        Mark(id: "frozen", symbol: "snowflake", title: "Frozen", danger: true),
     ]
 
     static func marks(_ device: Device) -> [Mark] {
@@ -128,8 +126,7 @@ struct DeviceChips: View {
             case "self": device.isSelf
             case "root": device.root
             case "admin": !device.root && device.admin
-            case "hub": device.hub
-            default: device.frozen
+            default: device.hub
             }
         }
     }
@@ -142,7 +139,7 @@ struct DeviceChips: View {
             HStack(spacing: 4) {
                 ForEach(marks) { m in
                     Image(systemName: m.symbol).accessibilityLabel(Text(m.title)).help(Text(m.title))
-                        .foregroundStyle(m.danger ? palette.danger : palette.text)
+                        .foregroundStyle(palette.text)
                 }
             }
             .font(.caption.weight(.medium))
@@ -162,9 +159,9 @@ struct DeviceChips: View {
                 .font(.caption.weight(.medium))
                 .lineLimit(1)
                 .fixedSize()
-                .foregroundStyle(m.danger ? palette.danger : palette.text)
+                .foregroundStyle(palette.text)
                 .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(m.danger ? palette.danger.opacity(0.15) : palette.soft, in: Capsule())
+                .background(palette.soft, in: Capsule())
                 .help(Text(m.title))
         }
     }
@@ -181,7 +178,7 @@ struct DeviceLegend: View {
         HStack(spacing: Tokens.spacingMedium) {
             ForEach(DeviceChips.all.filter { shown.contains($0.id) }) { m in
                 Label { Text(m.title) } icon: { Image(systemName: m.symbol) }
-                    .foregroundStyle(m.danger ? palette.danger : palette.textDim)
+                    .foregroundStyle(palette.textDim)
                     .lineLimit(1)
             }
         }

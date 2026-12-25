@@ -301,7 +301,7 @@ struct TileDrop: DropDelegate {
 }
 
 /// A collection as a tile: up to four of its devices' icons, its name and
-/// how many are online, with a mark when one of them needs attention.
+/// how many are online.
 struct CollectionTile: View {
     let collection: Arrangement.Collection
     let devices: [AppModel.Computer]
@@ -310,7 +310,6 @@ struct CollectionTile: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     private var online: Int { devices.filter(\.online).count }
-    private var attention: Bool { devices.contains(where: \.needsAttention) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
@@ -330,7 +329,6 @@ struct CollectionTile: View {
                     }
                 }
                 Spacer()
-                if attention { AttentionMark() }
             }
             Text(verbatim: collection.name)
                 .font(metrics.name)
@@ -355,20 +353,7 @@ struct CollectionTile: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: collection.name))
-        .accessibilityValue(attention ? Text("collection, \(online) of \(devices.count) online, needs attention")
-                                      : Text("collection, \(online) of \(devices.count) online"))
-    }
-}
-
-/// The danger colour's mark on a collection with a device that needs
-/// attention.
-struct AttentionMark: View {
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        Image(systemName: "exclamationmark.circle.fill")
-            .foregroundStyle(palette.danger)
-            .accessibilityHidden(true)
+        .accessibilityValue(Text("collection, \(online) of \(devices.count) online"))
     }
 }
 
@@ -388,7 +373,6 @@ struct CollectionSection: View {
                 HStack(spacing: Tokens.spacingSmall) {
                     Image(systemName: "folder").foregroundStyle(palette.textDim).accessibilityHidden(true)
                     Text(verbatim: collection.name).font(.system(.subheadline, design: .monospaced).weight(.semibold))
-                    if devices.contains(where: \.needsAttention) { AttentionMark() }
                     Spacer()
                     Text("\(devices.filter(\.online).count) of \(devices.count) online").font(.caption).foregroundStyle(palette.textDim)
                 }
@@ -516,9 +500,4 @@ struct ArrangePrompts: ViewModifier {
         }
         arrange.prompt = nil
     }
-}
-
-extension AppModel.Computer {
-    /// Whether it needs the user: an admin computer another admin froze.
-    var needsAttention: Bool { frozen }
 }

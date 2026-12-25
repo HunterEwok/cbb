@@ -72,7 +72,7 @@ final class CBBMacTests: XCTestCase {
 
     /// The engine's answers make one status: this Mac's ID in hex, the
     /// reasons with their parameters, the removal and the newer records
-    /// among them, and the group's settings and conflicts.
+    /// among them, and the group's settings.
     func testStatus() throws {
         var hello = Cbb_Api_V1_EngineHelloResult()
         hello.version = "dev"
@@ -98,15 +98,6 @@ final class CBBMacTests: XCTestCase {
         var g = Cbb_Api_V1_GroupSnapshotResult()
         g.keyLevel = .keyProven
         g.copyTtlMs = 120_000
-        var c = Cbb_Api_V1_GroupSnapshotResult.Conflict()
-        c.kind = "admins"
-        var a = Cbb_Api_V1_DeviceRef()
-        a.name = "studio"
-        a.id = Data([0x0b])
-        var b = Cbb_Api_V1_DeviceRef()
-        b.name = "laptop"
-        c.devices = [a, b]
-        g.conflicts = [c]
         let st = Status(hello: hello, status: s, group: g, away: .init(), notices: [])
         XCTAssertEqual(st.device, "0a")
         XCTAssertEqual(st.version, "dev")
@@ -122,7 +113,6 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(st.keyLevel, .keyProven)
         XCTAssertEqual(st.ttlMS, 120_000)
         XCTAssertEqual(st.secretTTLMS, 60_000, "an unset lifetime keeps the default")
-        XCTAssertEqual(st.conflicts, [Conflict(kind: "admins", signers: [.init(name: "studio", id: "0b"), .init(name: "laptop", id: nil)])])
         var removed = Cbb_Api_V1_Why()
         removed.code = "removed"
         s.why = [removed]
@@ -197,14 +187,12 @@ final class CBBMacTests: XCTestCase {
             return n
         }
         let names = ["ab12": "Studio"]
-        // In whatever language the Mac speaks: the share and the names in
-        // their sentences.
-        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("root_room_waiting", ["percent": "60"]), names: names)).contains("60"))
-        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("frozen_holding", ["device": "ab12"]), names: names)).contains("Studio"))
-        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("returned_after_removal", ["device": "cd34", "devices": "1"]), names: names)).contains("cd34"))
-        XCTAssertNotNil(GroupNotices.text(notice("ack_owed", ["removals": "1", "days_left": "3"]), names: names))
+        // In whatever language the Mac speaks: the names in their
+        // sentences.
+        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("action_refused", ["device": "ab12"]), names: names)).contains("Studio"))
+        XCTAssertTrue(try XCTUnwrap(GroupNotices.text(notice("action_no_answer", ["device": "cd34"]), names: names)).contains("cd34"))
         XCTAssertNil(GroupNotices.text(notice("later"), names: names))
-        for kind in ["change_arriving", "removals_waiting", "checkpoint_stuck", "recovery_not_saved"] {
+        for kind in ["change_arriving", "recovery_not_saved"] {
             XCTAssertNotNil(GroupNotices.text(notice(kind), names: [:]), kind)
         }
         // A refusal names its sender; Allow only where the app turns the

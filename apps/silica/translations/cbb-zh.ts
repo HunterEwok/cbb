@@ -229,10 +229,6 @@
         <translation>留下，仍是管理员</translation>
     </message>
     <message>
-        <source>Stays, frozen until you unfreeze it</source>
-        <translation>留下，冻结到你解冻为止</translation>
-    </message>
-    <message>
         <source>Stays, no longer an admin: make it an admin again later</source>
         <translation>留下，但不再是管理员：之后可再设为管理员</translation>
     </message>
@@ -360,14 +356,6 @@
         <translation>设备 ID</translation>
     </message>
     <message>
-        <source>Freeze</source>
-        <translation>冻结</translation>
-    </message>
-    <message>
-        <source>Freezing %1</source>
-        <translation>正在冻结 %1</translation>
-    </message>
-    <message>
         <source>In the group</source>
         <translation>在群组中</translation>
     </message>
@@ -446,14 +434,6 @@
     <message>
         <source>Type</source>
         <translation>类型</translation>
-    </message>
-    <message>
-        <source>Unfreeze</source>
-        <translation>解冻</translation>
-    </message>
-    <message>
-        <source>Unfreezing %1</source>
-        <translation>正在解冻 %1</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -627,10 +607,6 @@
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
         <translation>%1 上的远程粘贴已关闭。请在那台设备上打开：设置 &gt; 高级 &gt; 从其他设备粘贴。</translation>
-    </message>
-    <message>
-        <source>Secrets are paused in the group until the main device decides.</source>
-        <translation>群组中的机密已暂停，等待主设备决定。</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -904,16 +880,8 @@
         <translation>%1 已把群组移到自己这里：现在它是群组的主设备。</translation>
     </message>
     <message>
-        <source>%1 was frozen: the others refuse it until an admin unfreezes it.</source>
-        <translation>%1 已被冻结：在管理员解冻前，其他设备会拒绝它。</translation>
-    </message>
-    <message>
         <source>%1 was removed from the group.</source>
         <translation>%1 已被移出群组。</translation>
-    </message>
-    <message>
-        <source>%1 was unfrozen.</source>
-        <translation>%1 已解冻。</translation>
     </message>
 </context>
 <context>
@@ -927,24 +895,12 @@
         <translation>%1 已退出群组。</translation>
     </message>
     <message>
-        <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
-        <translation>%1 在主设备更换前已被移除，现在又被计入：如果它不该在群组里，请再次移除。</translation>
-    </message>
-    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>群组主设备的更换即将生效。</translation>
     </message>
     <message>
         <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
         <translation>当时关机的设备会从本设备得知此事。等它们都开过机后，请在此退出群组。</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
-        <translation>管理员 %1 已很久没有消息：除非它连接，否则其管理员权限将在 %2 天后结束。</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end now.</source>
-        <translation>管理员 %1 已很久没有消息：其管理员权限现在结束。</translation>
     </message>
     <message>
         <source>OK</source>
@@ -955,20 +911,8 @@
         <translation>只有恢复密钥能更换主设备，且无法撤销。请在你的每台设备上退出群组，然后新建一个群组并让它们加入。</translation>
     </message>
     <message>
-        <source>Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.</source>
-        <translation>等待管理员的移除操作占用了主设备记录空间的 %1：请让这些管理员上线。</translation>
-    </message>
-    <message>
-        <source>Removals wait until every admin has seen them.</source>
-        <translation>移除操作会等到每位管理员都看到为止。</translation>
-    </message>
-    <message>
         <source>Someone has the group's recovery key</source>
         <translation>有人拿到了群组的恢复密钥</translation>
-    </message>
-    <message>
-        <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
-        <translation>被冻结的管理员 %1 阻碍了移除操作：请解冻或移除它。</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -981,14 +925,6 @@
     <message>
         <source>The group's recovery key is not saved yet: without it, losing this phone means making the group again.</source>
         <translation>群组的恢复密钥尚未保存：没有它，丢失这部手机就意味着要重新建立群组。</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>主设备的记录在等待尚无设备转发的记录。</translation>
-    </message>
-    <message>
-        <source>This phone has a removal to confirm; it does so with your next admin action.</source>
-        <translation>这部手机有一项移除待确认；它会在你下一次管理操作时确认。</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1392,10 +1328,6 @@
     <message>
         <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
         <translation>让第二部手机成为管理员：先把它加入群组，然后在这里打开它并点按“设为管理员”。点按即可关闭。</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>需要关注</translation>
     </message>
     <message>
         <source>New collection…</source>
@@ -1848,10 +1780,6 @@
         <translation>设备成为管理员</translation>
     </message>
     <message>
-        <source>A device is frozen or unfrozen</source>
-        <translation>设备被冻结或解冻</translation>
-    </message>
-    <message>
         <source>About</source>
         <translation>关于</translation>
     </message>
@@ -2210,10 +2138,6 @@
         <translation>管理员</translation>
     </message>
     <message>
-        <source>Admin, frozen by another admin</source>
-        <translation>管理员，已被另一位管理员冻结</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>开发板</translation>
     </message>
@@ -2276,10 +2200,6 @@
     <message>
         <source>device</source>
         <translation>设备</translation>
-    </message>
-    <message>
-        <source>frozen</source>
-        <translation>已冻结</translation>
     </message>
     <message>
         <source>main device</source>

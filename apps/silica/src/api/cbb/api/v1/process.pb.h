@@ -315,7 +315,7 @@ typedef struct _cbb_api_v1_ProcessState_Preview_Row {
     bool has_device;
     cbb_api_v1_DeviceRef device;
     char *os;
-    /* "stays", "out", "admin_kept", "admin_lost" or "frozen". */
+    /* "stays", "out", "admin_kept" or "admin_lost". */
     char *outcome;
 } cbb_api_v1_ProcessState_Preview_Row;
 

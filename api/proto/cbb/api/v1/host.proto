@@ -252,7 +252,8 @@ message HostPushOpen {
   message Origin {
     bytes key = 1;
     uint64 rights = 2;
-    bool frozen = 3;
+    reserved 3;
+    reserved "frozen";
   }
   message Sealing {
     uint64 epoch = 1;

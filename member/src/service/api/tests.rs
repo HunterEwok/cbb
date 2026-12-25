@@ -438,15 +438,6 @@ fn operations_run_as_the_json_tables_requests() {
     let (h, _) = request(open(Pk::CreateGroup(Default::default())));
     assert_eq!(h["op"].as_str(), Some("new"));
 
-    // The admins' operations: `freeze` and `thaw` name the device,
-    // `resolve` nothing.
-    let (h, _) = request(Op::AdminsFreeze(api::AdminsFreeze { device: dev.clone() }));
-    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("freeze"), Some(hexdev.as_str())));
-    let (h, _) = request(Op::AdminsThaw(api::AdminsThaw { device: dev.clone() }));
-    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("thaw"), Some(hexdev.as_str())));
-    let (h, _) = request(Op::AdminsResolve(api::AdminsResolve {}));
-    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("resolve"), None));
-
     // Quick actions: `action_on` with `name` and `device`, `action_remove`
     // with `name`.
     let (h, _) = request(send(C::Action(api::command_send::Action { id: "lock".into() })));

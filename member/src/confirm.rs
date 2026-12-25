@@ -98,15 +98,12 @@ pub const EACH_TIME: [&str; 15] = [
 /// KEEP_SECS: none of them lets a device in or sends copies anywhere new.
 /// Every other operation, also one added later and not listed here, is
 /// confirmed each time.
-pub const KEPT: [&str; 18] = [
+pub const KEPT: [&str; 15] = [
     "sync",
     "mute",
     "unmute",
     "rename",
     "remove",
-    "freeze",
-    "thaw",
-    "resolve",
     "ttl",
     "network",
     "paste_on",
@@ -1792,7 +1789,7 @@ mod tests {
         // is another message.
         let one = hello_message(&h("remove", "laptop"), b"", &challenge);
         assert_ne!(one, hello_message(&h("remove", "tablet"), b"", &challenge));
-        assert_ne!(one, hello_message(&h("freeze", "laptop"), b"", &challenge));
+        assert_ne!(one, hello_message(&h("rename", "laptop"), b"", &challenge));
         assert_ne!(one, hello_message(&Header { consent: true, ..h("remove", "laptop") }, b"", &challenge));
         assert_ne!(one, hello_message(&h("remove", "laptop"), b"x", &challenge));
         assert!(crate::control::is_admin(OP_REGISTER) && !crate::control::is_admin(OP_CHALLENGE));

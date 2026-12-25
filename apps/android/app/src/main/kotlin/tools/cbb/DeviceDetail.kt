@@ -134,7 +134,6 @@ private fun Header(model: AppModel, d: LiveGroup.Device, close: (() -> Unit)?) {
 private fun badges(d: LiveGroup.Device): List<Int> = buildList {
     if (d.isRoot) add(R.string.root) else if (d.admin) add(R.string.admin)
     if (d.hub != null) add(R.string.badge_hub)
-    if (d.frozen) add(R.string.frozen)
 }
 
 @Composable
@@ -148,15 +147,13 @@ private fun Badge(text: String) {
     )
 }
 
-/** ⋯: rename, freeze or unfreeze, make it an admin, make a computer a hub, remove; each asks first where it should. */
+/** ⋯: rename, make it an admin, make a computer a hub, remove; each asks first where it should. */
 @Composable
 private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var promoting by remember { mutableStateOf(false) }
-    var thawing by remember { mutableStateOf(false) }
-    var freezing by remember { mutableStateOf(false) }
     var hubbing by remember { mutableStateOf(false) }
     var unhubbing by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
@@ -182,7 +179,6 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
                 )
             }
             item(R.string.rename) { renaming = true }()
-            if ("thaw" in d.may) item(R.string.unfreeze) { thawing = true }()
             if (d.canMakeAdmin) item(R.string.make_admin) { promoting = true }()
             // A hub is a computer, a router or a board, never a phone; an
             // admin phone makes an admin computer one, as cbb global hub -on
@@ -192,10 +188,6 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
                 item(R.string.stop_hub, danger = true) { unhubbing = true }()
             } else if ("make_hub" in d.may) {
                 item(R.string.make_hub) { hubbing = true }()
-            }
-            // A stolen admin: any admin freezes it and unfreezes it.
-            if ("freeze" in d.may) {
-                item(R.string.freeze, danger = true) { freezing = true }()
             }
             // The main device is never removed: it changes only with the
             // recovery key.
@@ -220,22 +212,6 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
         ) { scope.launch { model.makeAdmin(d.id) } }
     }
     if (renaming) Rename(d, dismiss = { renaming = false }) { name -> scope.launch { model.rename(d.id, name) } }
-    if (thawing) {
-        Confirm(
-            title = stringResource(R.string.unfreeze_title, d.name),
-            body = stringResource(R.string.unfreeze_body),
-            action = stringResource(R.string.unfreeze),
-            dismiss = { thawing = false },
-        ) { scope.launch { model.unfreeze(d.id) } }
-    }
-    if (freezing) {
-        Confirm(
-            title = stringResource(R.string.freeze_title, d.name),
-            body = stringResource(R.string.freeze_body),
-            action = stringResource(R.string.freeze),
-            dismiss = { freezing = false },
-        ) { scope.launch { model.freeze(d.id) } }
-    }
     if (hubbing) {
         Confirm(
             title = stringResource(R.string.make_hub_title, d.name),

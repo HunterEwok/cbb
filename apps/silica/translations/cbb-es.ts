@@ -229,10 +229,6 @@
         <translation>Se queda, y sigue siendo administrador</translation>
     </message>
     <message>
-        <source>Stays, frozen until you unfreeze it</source>
-        <translation>Se queda, congelado hasta que lo descongeles</translation>
-    </message>
-    <message>
         <source>Stays, no longer an admin: make it an admin again later</source>
         <translation>Se queda, ya sin ser administrador: hazlo administrador de nuevo más tarde</translation>
     </message>
@@ -360,14 +356,6 @@
         <translation>ID del dispositivo</translation>
     </message>
     <message>
-        <source>Freeze</source>
-        <translation>Congelar</translation>
-    </message>
-    <message>
-        <source>Freezing %1</source>
-        <translation>Congelando %1</translation>
-    </message>
-    <message>
         <source>In the group</source>
         <translation>En el grupo</translation>
     </message>
@@ -446,14 +434,6 @@
     <message>
         <source>Type</source>
         <translation>Tipo</translation>
-    </message>
-    <message>
-        <source>Unfreeze</source>
-        <translation>Descongelar</translation>
-    </message>
-    <message>
-        <source>Unfreezing %1</source>
-        <translation>Descongelando %1</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -627,10 +607,6 @@
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
         <translation>El pegado remoto está desactivado en %1. Actívalo allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</translation>
-    </message>
-    <message>
-        <source>Secrets are paused in the group until the main device decides.</source>
-        <translation>Los secretos están en pausa en el grupo hasta que decida el dispositivo principal.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -904,16 +880,8 @@
         <translation>%1 movió el grupo a sí mismo: ahora es el dispositivo principal del grupo.</translation>
     </message>
     <message>
-        <source>%1 was frozen: the others refuse it until an admin unfreezes it.</source>
-        <translation>%1 fue congelado: los demás lo rechazan hasta que un administrador lo descongele.</translation>
-    </message>
-    <message>
         <source>%1 was removed from the group.</source>
         <translation>%1 se quitó del grupo.</translation>
-    </message>
-    <message>
-        <source>%1 was unfrozen.</source>
-        <translation>%1 fue descongelado.</translation>
     </message>
 </context>
 <context>
@@ -927,24 +895,12 @@
         <translation>%1 salió del grupo.</translation>
     </message>
     <message>
-        <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
-        <translation>%1 se quitó antes de que cambiara el dispositivo principal y ahora vuelve a contar: quítalo de nuevo si no debe estar en el grupo.</translation>
-    </message>
-    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Está en camino un cambio del dispositivo principal del grupo.</translation>
     </message>
     <message>
         <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
         <translation>Los dispositivos que estaban apagados lo sabrán por este dispositivo. Cuando todos hayan estado encendidos, abandona el grupo aquí.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
-        <translation>No hay noticias del administrador %1 desde hace mucho: sus derechos de administrador terminan en %2 días si no se conecta.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end now.</source>
-        <translation>No hay noticias del administrador %1 desde hace mucho: sus derechos de administrador terminan ahora.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -955,20 +911,8 @@
         <translation>Solo la clave de recuperación cambia el dispositivo principal, y nada lo deshace. Sal del grupo en cada uno de tus dispositivos; luego crea un grupo nuevo y únelos a él.</translation>
     </message>
     <message>
-        <source>Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.</source>
-        <translation>Las eliminaciones que esperan a administradores ocupan %1 del espacio del dispositivo principal para registros: conecta a esos administradores.</translation>
-    </message>
-    <message>
-        <source>Removals wait until every admin has seen them.</source>
-        <translation>Las eliminaciones esperan hasta que todos los administradores las hayan visto.</translation>
-    </message>
-    <message>
         <source>Someone has the group's recovery key</source>
         <translation>Alguien tiene la clave de recuperación del grupo</translation>
-    </message>
-    <message>
-        <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
-        <translation>El administrador congelado %1 retiene las eliminaciones: descongélalo o quítalo.</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -981,14 +925,6 @@
     <message>
         <source>The group's recovery key is not saved yet: without it, losing this phone means making the group again.</source>
         <translation>La clave de recuperación del grupo aún no está guardada: sin ella, perder este teléfono significa crear el grupo de nuevo.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>Los registros del dispositivo principal esperan registros que ningún dispositivo ha transmitido.</translation>
-    </message>
-    <message>
-        <source>This phone has a removal to confirm; it does so with your next admin action.</source>
-        <translation>Este teléfono tiene una eliminación que confirmar; lo hace con tu próxima acción de administrador.</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1392,10 +1328,6 @@
     <message>
         <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
         <translation>Haz administrador a un segundo teléfono: añádelo al grupo, ábrelo aquí y toca Hacer administrador. Toca para cerrar.</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>Requiere atención</translation>
     </message>
     <message>
         <source>New collection…</source>
@@ -1848,10 +1780,6 @@
         <translation>Un dispositivo pasa a ser administrador</translation>
     </message>
     <message>
-        <source>A device is frozen or unfrozen</source>
-        <translation>Un dispositivo se congela o descongela</translation>
-    </message>
-    <message>
         <source>About</source>
         <translation>Acerca de</translation>
     </message>
@@ -2210,10 +2138,6 @@
         <translation>Administrador</translation>
     </message>
     <message>
-        <source>Admin, frozen by another admin</source>
-        <translation>Administrador, congelado por otro administrador</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>Placa</translation>
     </message>
@@ -2276,10 +2200,6 @@
     <message>
         <source>device</source>
         <translation>dispositivo</translation>
-    </message>
-    <message>
-        <source>frozen</source>
-        <translation>congelado</translation>
     </message>
     <message>
         <source>main device</source>

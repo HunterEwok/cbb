@@ -32,8 +32,6 @@ struct WatchState: Codable, Equatable {
         var role: String?
         /// One of the group's hubs.
         var hub: Bool?
-        /// It is frozen.
-        var frozen: Bool?
         /// An action waits for it, as the phone's app state says
         /// (docs/api.md, "Actions that wait").
         var waits: Bool?
@@ -55,7 +53,7 @@ struct WatchState: Codable, Equatable {
     /// of its card that needs no typing, so the watch does what its
     /// phone may, the main device's actions too.
     static let nearActions: Set<String> = [
-        "make_hub", "stop_hub", "make_admin", "take_admin", "freeze", "thaw", "mute", "unmute", "remove",
+        "make_hub", "stop_hub", "make_admin", "take_admin", "mute", "unmute", "remove",
     ]
 
     /// The devices as the watch lists them: those in no collection, then

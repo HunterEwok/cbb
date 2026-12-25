@@ -2,11 +2,12 @@
 // Copyright (C) 2026 HunterEwok
 
 // A device's details (docs/apps.md, Devices), the page Device and, on a big
-// screen, the pane beside Home's devices: its sync, and for an
-// admin its changes and commands: paste on it, rename, mute, freeze and thaw, make an admin (the root,
-// for a phone or a computer with its keys in hardware), make an admin computer a hub (never a phone), hand the group over (the root),
-// take the group over (an admin, from a lost root), remove. A removal by
-// the root is final, so the page asks first and says so.
+// screen, the pane beside Home's devices: its sync, and for an admin its
+// changes and commands: paste on it, rename, mute, make an admin (the root,
+// for a phone or a computer with its keys in hardware), make an admin
+// computer a hub (never a phone), hand the group over (the root), take the
+// group over (an admin, from a lost root), remove. A removal by the root is
+// final, so the page asks first and says so.
 
 import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
@@ -179,13 +180,6 @@ export struct DeviceDetail {
                     });
                   })
                 }
-                if (((this.device() as DeviceInfo).may ?? []).includes('thaw')) {
-                  this.action(t('device_thaw'), false, () => {
-                    this.confirm(t('device_thaw_confirm'), t('device_thaw'), () => {
-                      app.manage('thaw', this.deviceId);
-                    });
-                  })
-                }
                 // A hub is a computer, a router or a board, never a phone:
                 // what the engine says this phone may do
                 // (Device.actions); the root also names a computer with the
@@ -201,14 +195,6 @@ export struct DeviceDetail {
                   this.action(t('device_make_hub'), false, () => {
                     this.confirm(t('device_make_hub_confirm'), t('device_make_hub'), () => {
                       app.manage('hub', this.deviceId);
-                    });
-                  })
-                }
-                // A stolen admin: any admin freezes it and unfreezes it.
-                if (((this.device() as DeviceInfo).may ?? []).includes('freeze')) {
-                  this.action(t('device_freeze'), true, () => {
-                    this.confirm(t('device_freeze_confirm'), t('device_freeze'), () => {
-                      app.manage('freeze', this.deviceId);
                     });
                   })
                 }

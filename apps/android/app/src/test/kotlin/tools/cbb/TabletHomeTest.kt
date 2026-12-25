@@ -10,7 +10,7 @@ import org.junit.Test
 class TabletHomeTest {
     @Test
     fun sectionsRoundTrip() {
-        val all = listOf(TabletSection.All, TabletSection.Attention, TabletSection.Collection("c1:x")) +
+        val all = listOf(TabletSection.All, TabletSection.Collection("c1:x")) +
             SettingsPart.entries.map { TabletSection.Settings(it) }
         for (s in all) assertEquals(s, TabletSection.of(s.key))
     }

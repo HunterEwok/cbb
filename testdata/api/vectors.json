@@ -67,9 +67,9 @@
       "hex": "0801100c8a040408c0cf24"
     },
     {
-      "name": "admins.freeze",
+      "name": "admins.make",
       "message": "Request",
-      "hex": "0801100d8a05120a1005050505050505050505050505050505"
+      "hex": "0801100d8205120a1005050505050505050505050505050505"
     },
     {
       "name": "command.send paste",

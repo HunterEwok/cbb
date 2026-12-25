@@ -78,18 +78,8 @@ private fun noticeText(n: Notice, names: Map<String, String>): String? {
     val device = n.args["device"]?.let { names[it] ?: it } ?: ""
     return when (n.kind) {
         "change_arriving" -> stringResource(R.string.notice_change_arriving)
-        "admins_silent" -> {
-            val days = n.args["days_left"]?.toIntOrNull() ?: 0
-            if (days > 0) stringResource(R.string.notice_admins_silent, device, days) else stringResource(R.string.notice_admins_silent_now, device)
-        }
-        "removals_waiting" -> stringResource(R.string.notice_removals_waiting)
-        "root_room_waiting" -> stringResource(R.string.notice_root_room_waiting, (n.args["percent"] ?: "") + "%")
-        "ack_owed" -> stringResource(R.string.notice_ack_owed)
-        "frozen_holding" -> stringResource(R.string.notice_frozen_holding, device)
-        "checkpoint_stuck" -> stringResource(R.string.notice_checkpoint_stuck)
         // The device is gone from the list: its name comes with the notice.
         "device_left" -> stringResource(R.string.notice_device_left, n.args["name"] ?: device)
-        "returned_after_removal" -> stringResource(R.string.notice_returned_after_removal, device)
         "recovery_not_saved" -> stringResource(R.string.notice_recovery_not_saved)
         else -> null
     }
@@ -322,6 +312,5 @@ private fun outcome(row: ProcessState.Preview.Row): Int = when (row.outcome) {
     "out" -> R.string.change_root_out
     "admin_kept" -> R.string.change_root_admin_kept
     "admin_lost" -> R.string.change_root_admin_lost
-    "frozen" -> R.string.change_root_frozen
     else -> R.string.change_root_stays
 }

@@ -944,32 +944,6 @@ class AppModel(private val app: Context) {
         return done
     }
 
-    /** Unfreezes an admin that another admin froze. */
-    suspend fun unfreeze(id: String) = waitingOn(id) {
-        message = try {
-            group.unfreeze(id)
-            Note(R.string.unfrozen)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
-    /** Freezes a stolen admin: nothing it signs counts until an admin unfreezes it. */
-    suspend fun freeze(id: String) = waitingOn(id) {
-        message = try {
-            group.freeze(id)
-            Note(R.string.frozen_done)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
     /** Makes a computer a hub with a hub command. */
     suspend fun makeHub(id: String) = waitingOn(id) {
         message = try {
@@ -997,7 +971,7 @@ class AppModel(private val app: Context) {
     }
 
     /** The mutes asked for and not yet answered, by device: the tile shows the new state at once and goes back only when it is refused. */
-    /** The devices asked to change (hub, admin, freeze, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
+    /** The devices asked to change (hub, admin, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
     val waiting = mutableStateMapOf<String, Boolean>()
 
     private suspend fun waitingOn(id: String, change: suspend () -> Unit) {
@@ -1250,7 +1224,6 @@ class AppModel(private val app: Context) {
             "locked" -> R.string.refused_locked
             "busy" -> R.string.refused_busy
             "too_many" -> R.string.refused_too_many
-            "secrets_stopped" -> R.string.refused_secrets_stopped
             "copy_missing" -> R.string.refused_copy_missing
             "action_off" -> R.string.refused_action_off
             "action_missing" -> R.string.refused_action_missing

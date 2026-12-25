@@ -26,25 +26,9 @@ export function noticeText(n: Notice): string {
   switch (n.kind) {
     case 'change_arriving':
       return t('notice_change_arriving');
-    case 'admins_silent': {
-      const days = parseInt(args['days_left'] ?? '0') || 0;
-      return days > 0 ? t('notice_admins_silent', device, days) : t('notice_admins_silent_now', device);
-    }
-    case 'removals_waiting':
-      return t('notice_removals_waiting');
-    case 'root_room_waiting':
-      return t('notice_root_room_waiting', `${args['percent'] ?? ''}%`);
-    case 'ack_owed':
-      return t('notice_ack_owed');
-    case 'frozen_holding':
-      return t('notice_frozen_holding', device);
-    case 'checkpoint_stuck':
-      return t('notice_checkpoint_stuck');
     case 'device_left':
       // The device is gone from the list: its name comes with the notice.
       return t('notice_device_left', args['name'] ?? device);
-    case 'returned_after_removal':
-      return t('notice_returned_after_removal', device);
     case 'recovery_not_saved':
       return t('notice_recovery_not_saved');
     default:

@@ -176,7 +176,7 @@ Before changing settings, check what Connect Beyond Borders reports:
   main key's storage in the phone's secure element. The lock outlives leaving the group.
 - **Fix:** This phone cannot change the group any more. If you have the group's recovery key, move
   the group to another device
-  ([If a device is lost](lost-device.md#3-if-it-was-the-main-device-move-the-group)). This phone
+  ([If a device is lost](lost-device.md#2-if-it-was-the-main-device-move-the-group)). This phone
   can be a main device again only after you reinstall **CBB**.
 
 ## Still stuck

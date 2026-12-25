@@ -26,8 +26,8 @@ message Device {
   bool root = 10;
   // Core 0.6 only.
   bool admin = 11;
-  // Core 0.6 only: an admin's freeze holds the device.
-  bool frozen = 12;
+  reserved 12;
+  reserved "frozen";
   // Serves as a hub or relay.
   bool relay = 13;
   // 1-based priority among hubs; 0 when not a hub.
@@ -71,9 +71,9 @@ message Device {
   // What this device may do to it now, as the records and its state allow,
   // so that a screen shows exactly these actions and no others: "rename",
   // "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
-  // "take_admin", "freeze" and "thaw", and "paste" and "actions" while its
-  // user lets others paste there and run a quick action; a name this
-  // version does not know is left out by a screen.
+  // "take_admin", and "paste" and "actions" while its user lets others
+  // paste there and run a quick action; a name this version does not know
+  // is left out by a screen.
   repeated string actions = 30;
   // Online only over a link of this app's own that wakes the device's app
   // now (host.near), not through the group: an iPhone's own watch, a

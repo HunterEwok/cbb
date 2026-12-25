@@ -392,15 +392,14 @@ private fun MenuItem(@StringRes text: Int, close: () -> Unit, act: () -> Unit) {
 
 /**
  * A collection as a tile: up to four of its devices' icons, its name and
- * how many are online, with a mark when one of them needs attention.
+ * how many are online.
  */
 @Composable
 private fun CollectionTile(item: AppModel.Arranged.Collection, modifier: Modifier, open: (() -> Unit)?, menu: () -> Unit) {
     val palette = LocalPalette.current
     val devices = item.devices
     val online = devices.count { it.online }
-    val attention = devices.any { it.needsAttention }
-    val state = stringResource(if (attention) R.string.collection_state_attention else R.string.collection_state, online, devices.size)
+    val state = stringResource(R.string.collection_state, online, devices.size)
     Column(
         modifier.glassTile().focusRing().tap(open, menu).padding(Tokens.spacingMedium).semantics(mergeDescendants = true) { stateDescription = state },
         verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall),
@@ -417,7 +416,6 @@ private fun CollectionTile(item: AppModel.Arranged.Collection, modifier: Modifie
                 }
             }
             Spacer(Modifier.weight(1f))
-            if (attention) AttentionMark()
         }
         Text(item.collection.name, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
@@ -426,12 +424,6 @@ private fun CollectionTile(item: AppModel.Arranged.Collection, modifier: Modifie
             color = palette.textDim,
         )
     }
-}
-
-/** The danger colour's mark on a collection with a device that needs attention. */
-@Composable
-private fun AttentionMark() {
-    Text("!", color = LocalPalette.current.danger, fontWeight = FontWeight.Bold)
 }
 
 /** A collection in the list: a header with its name and how many are online, then its devices. */
@@ -454,7 +446,6 @@ private fun CollectionSection(
                 horizontalArrangement = Arrangement.spacedBy(Tokens.spacingSmall),
             ) {
                 Text(item.collection.name, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (item.devices.any { it.needsAttention }) AttentionMark()
                 Spacer(Modifier.weight(1f))
                 Text(
                     stringResource(R.string.online_count, item.devices.count { it.online }, item.devices.size),
@@ -614,6 +605,3 @@ internal fun ArrangePrompt(model: AppModel) {
         textContentColor = palette.textDim,
     )
 }
-
-/** Whether a device needs the user: an admin computer another admin froze. */
-internal val LiveGroup.Device.needsAttention: Boolean get() = frozen

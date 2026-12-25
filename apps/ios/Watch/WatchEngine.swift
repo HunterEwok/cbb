@@ -163,14 +163,6 @@ final class WatchEngine {
             var r = Cbb_Api_V1_MembersRemove()
             r.device = id
             op = .membersRemove(r)
-        case "freeze":
-            var f = Cbb_Api_V1_AdminsFreeze()
-            f.device = id
-            op = .adminsFreeze(f)
-        case "thaw":
-            var t = Cbb_Api_V1_AdminsThaw()
-            t.device = id
-            op = .adminsThaw(t)
         case "take_admin":
             var t = Cbb_Api_V1_AdminsTake()
             t.device = id

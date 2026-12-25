@@ -70,10 +70,10 @@ a device's state directory, follow these rules:
 - **To survive a lost main device:** Store your **recovery key** (printed recovery sheet or
   YubiKey) offline in a safe place, and keep at least one other device in the group. Any remaining
   phone or computer in the group can become the new main device using the recovery key
-  ([If a device is lost or stolen: move the group](../guide/lost-device.md#3-if-it-was-the-main-device-move-the-group)).
+  ([If a device is lost or stolen: move the group](../guide/lost-device.md#2-if-it-was-the-main-device-move-the-group)).
 - **For day-to-day resilience:** Make a second phone an admin (on the main phone, open the phone's
   device page and tap **Make it an admin**; on a main computer, run `sudo cbb admin NAME`). An
-  admin phone can admit and remove members, freeze a stolen admin computer, and remove a
+  admin phone can admit and remove members, and remove a
   compromised admin computer while the main device is offline—though only the recovery key can
   replace a lost main device.
 
@@ -102,7 +102,7 @@ sudo cbb global move DEVICE
 
 Requirements and behavior:
 
-- `DEVICE` must be a hub-capable computer in the group (not frozen, with syncing over the internet
+- `DEVICE` must be a hub-capable computer in the group (with syncing over the internet
   turned on): the main computer, an admin computer, or a computer listed in the group's hubs record
   (`sudo cbb global hubs`).
 - The new hub inherits the current hub's forwarder unless you pass `-forwarder` (with

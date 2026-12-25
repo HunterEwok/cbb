@@ -116,7 +116,6 @@ fn device(d: &api::Device) -> Device {
         mode: if standing.sync_off { "own" } else { "shared" }.into(),
         root: d.root,
         admin: d.admin,
-        frozen: d.frozen,
         actions: d.actions.clone(),
         muted: standing.muted,
         muted_until_ms: i64::try_from(standing.muted_until_ms).unwrap_or(i64::MAX),
@@ -643,17 +642,9 @@ impl Service {
             "entries" | "entries_get" | "update_way" => {
                 self.needs_group().and_then(|()| Err(error(not_written("the way over the internet"))))
             }
-            "remove"
-            | "rename"
-            | "freeze"
-            | "thaw"
-            | "resolve"
-            | "dismiss"
-            | "ttl"
-            | op::KEY_LEVEL
-            | op::MAKE_ADMIN
-            | op::TAKE_ADMIN
-            | op::LEAVE => self.change(h),
+            "remove" | "rename" | "dismiss" | "ttl" | op::KEY_LEVEL | op::MAKE_ADMIN | op::TAKE_ADMIN | op::LEAVE => {
+                self.change(h)
+            }
             op::NEW => {
                 // A device that may hold no key of a group's hears why first.
                 let may = if self.in_group() { Ok(()) } else { crate::admin::keys_allowed() };
@@ -715,9 +706,6 @@ impl Service {
         let answer = self.ask(match h.op.as_str() {
             "remove" => Op::MembersRemove(api::MembersRemove { device: device()? }),
             "rename" => Op::DevicesDisplayName(api::DevicesDisplayName { device: device()?, name: h.name.clone() }),
-            "freeze" => Op::AdminsFreeze(api::AdminsFreeze { device: device()? }),
-            "thaw" => Op::AdminsThaw(api::AdminsThaw { device: device()? }),
-            "resolve" => Op::AdminsResolve(api::AdminsResolve {}),
             "dismiss" => Op::GroupDismiss(api::GroupDismiss { id: h.value.clone() }),
             "ttl" => {
                 let (copy_ms, secret_ms) = ttl_values(&h.value)?;
@@ -744,7 +732,6 @@ impl Service {
             R::MembersRemove(r) => name(r.device),
             R::AdminsMake(r) => name(r.device),
             R::AdminsTake(r) => name(r.device),
-            R::AdminsFreeze(r) => name(r.device),
             _ => String::new(),
         })
     }
