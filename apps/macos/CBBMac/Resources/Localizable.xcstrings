@@ -16193,6 +16193,52 @@
         }
       }
     },
+    "The main device did not answer. Show a new code on it, then try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب الجهاز الرئيسي. اعرض رمزًا جديدًا عليه، ثم أعد المحاولة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo principal no respondió. Muestra un código nuevo en él y vuelve a intentarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הראשי לא הגיב. הציגו בו קוד חדש ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस ने जवाब नहीं दिया। उस पर नया कोड दिखाएँ, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главное устройство не ответило. Покажите на нём новый код и попробуйте ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu hakikujibu. Onyesha msimbo mpya kwenye kifaa hicho, kisha ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主设备没有响应。请在主设备上显示新代码，然后重试。"
+          }
+        }
+      }
+    },
     "The main device is out of reach. Add this device once more.": {
       "localizations": {
         "ar": {
@@ -16787,6 +16833,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "这台电脑有一项移除待确认；它会在你下一次管理操作时确认。"
+          }
+        }
+      }
+    },
+    "This computer is on a network that is none of the group's. New devices there cannot find it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الحاسوب على شبكة ليست من شبكات المجموعة. لا تستطيع الأجهزة الجديدة هناك العثور عليه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este ordenador está en una red que no es del grupo. Los dispositivos nuevos de esa red no pueden encontrarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המחשב הזה נמצא ברשת שאינה של הקבוצה. מכשירים חדשים שם לא יכולים למצוא אותו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह कंप्यूटर ऐसे नेटवर्क पर है जो समूह का नहीं है। वहाँ नए डिवाइस इसे नहीं ढूँढ सकते।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот компьютер в сети, которой нет среди сетей группы. Новые устройства там его не найдут."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kompyuta hii iko kwenye mtandao ambao si wa kikundi. Vifaa vipya huko haviwezi kuipata."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台电脑所在的网络不属于群组。该网络中的新设备找不到它。"
           }
         }
       }

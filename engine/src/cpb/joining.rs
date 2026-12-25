@@ -65,9 +65,16 @@ fn late(seconds: u32) -> u64 {
     show::wall_ms().saturating_add(u64::from(seconds).saturating_mul(1000))
 }
 
-fn no_network() -> api::Error {
-    let m = "This device is on no local network where others reach it. Connect it to the network of the other device.";
-    error::refused("join/no_network", m)
+/// No new device reaches this one. The interfaces `strange` are on networks,
+/// but on none of the group's.
+fn no_network(strange: &[String]) -> api::Error {
+    if strange.is_empty() {
+        let m =
+            "This device is on no local network where others reach it. Connect it to the network of the other device.";
+        return error::refused("join/no_network", m);
+    }
+    let m = "This network is none of the group's, so a new device cannot find this one here.";
+    api::Error { details: strange.join(", "), ..error::refused("join/strange_network", m) }
 }
 
 /// Why the digits of this new device are of no use, for its person.
@@ -181,14 +188,14 @@ impl Cpb {
         let seconds = if a.expires_s == 0 { CODE_S } else { a.expires_s.min(MAX_CODE_S) };
         let (link, digits) = (Zeroizing::new(a.joiner), Zeroizing::new(a.digits));
         let own = link.is_empty() && digits.is_empty();
-        let addrs = if own { s.reached(&a.addrs)? } else { Vec::new() };
+        let (addrs, strange) = if own { (s.reached(&a.addrs)?, s.place.strange()) } else { Default::default() };
         let (me, id) = (s.clone(), random_id()?);
         // Begun on the thread of the group, so before the first step.
         s.ask(move |m, now, _| {
             let state = if own {
                 m.make_code(now, seconds, addrs).map(|line| {
                     let (qr, modules) = (line.to_string(), me.place.qr_rows(&line));
-                    State::ShowCode(ShowCode { qr, modules, expires_ms: late(seconds), ..Default::default() })
+                    State::ShowCode(ShowCode { qr, modules, expires_ms: late(seconds), strange, ..Default::default() })
                 })
             } else {
                 let came = if link.is_empty() { Came::Digits(&digits) } else { Came::Link(&link) };
@@ -250,7 +257,7 @@ impl Inner {
         if at.is_empty() {
             at = self.place.reached(&lan);
         }
-        if at.is_empty() { Err(no_network()) } else { Ok(at) }
+        if at.is_empty() { Err(no_network(&self.place.strange())) } else { Ok(at) }
     }
 
     /// Runs the device that joins from `disk`, for the process `id`.
@@ -269,7 +276,7 @@ impl Inner {
         self.exchanges(true);
         let addrs = if link.is_none() { self.place.reached(&lan) } else { Vec::new() };
         if link.is_none() && addrs.is_empty() {
-            return Err(no_network());
+            return Err(no_network(&[]));
         }
 
         let early = Arc::new(Early(Mutex::new(Some(Vec::new()))));
@@ -363,6 +370,11 @@ impl Inner {
             Step::In(_) => None,
             Step::Refused => {
                 Some(error::refused("join/refused", "The person at the main device did not let this device in."))
+            }
+            // Whatever became of the code, this device hears nothing of it.
+            Step::Over(Over::Late) => {
+                let m = "The main device did not answer. Show a new code on it, then try again.";
+                Some(error::failed("join/no_answer", m))
             }
             Step::Over(_) => {
                 let m = "The main device is out of reach. Add this device once more.";

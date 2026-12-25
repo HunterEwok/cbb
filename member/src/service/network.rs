@@ -120,7 +120,11 @@ impl Service {
     /// The interfaces in other networks, while this computer is on none of
     /// its group's and so nobody can connect to it.
     pub(super) fn quiet(&self) -> Vec<String> {
-        let strange = if self.networks.here().is_empty() { self.networks.strange() } else { Vec::new() };
-        strange.into_iter().map(|f| f.name).collect()
+        if self.networks.here().is_empty() { self.strange() } else { Vec::new() }
+    }
+
+    /// The interfaces in networks that are none of its group's.
+    pub(super) fn strange(&self) -> Vec<String> {
+        self.networks.strange().into_iter().map(|f| f.name).collect()
     }
 }

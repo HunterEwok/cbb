@@ -177,3 +177,17 @@ fn a_window_follows_the_process_by_its_code() {
     assert!(take(&asked).is_empty());
     std::fs::remove_dir_all(&g.state).unwrap();
 }
+
+/// Another program takes the place of this one, and the code of the main
+/// device is of no use in a network that the group does not know.
+#[test]
+fn the_person_hears_why_the_code_is_of_no_use() {
+    let code = Process { qr: "cbb://pair?x".into(), strange: vec!["eth1".into(), "wlan0".into()], ..state(1, "show") };
+    let (g, asked) = service("pair-replaced", "home", vec![code, state(2, "closed")]);
+    let (ends, out) = run(&g, true, "", &[]);
+    assert_eq!(ends.unwrap_err().message(), "another program began to add a device, or to join a group");
+    assert_eq!(out.matches("none of the group's (eth1, wlan0)").count(), 1, "{out}");
+    assert!(out.contains("sudo cbb network"), "{out}");
+    assert_eq!(take(&asked).len(), 2);
+    std::fs::remove_dir_all(&g.state).unwrap();
+}

@@ -680,6 +680,8 @@ func (d *Desk) engineText(details string) string {
 		return d.T("The person at the main device did not let this device in.")
 	case "join/lost":
 		return d.T("The main device is out of reach. Add this device once more.")
+	case "join/no_answer":
+		return d.T("The main device did not answer. Show a new code on it, then try again.")
 	case "join/late":
 		return d.T("No device joined in time. Add the device again.")
 	case "join/tried":
@@ -688,6 +690,8 @@ func (d *Desk) engineText(details string) string {
 		return d.T("This device could not save the request of the new one. Check its disk, then add the device again.")
 	case "join/unfinished":
 		return d.T("The device is in the group, but it did not get all it needs. Remove it, and add it again.")
+	case "join/strange_network":
+		return d.T("This computer is on a network that is none of the group's. New devices there cannot find it.")
 	case "join/no_network":
 		return d.T("This device is on no local network where others reach it. Connect it to the network of the other device.")
 	case "away/consent":

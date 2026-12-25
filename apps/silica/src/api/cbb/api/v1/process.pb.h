@@ -232,6 +232,12 @@ typedef struct _cbb_api_v1_ProcessState_ShowCode {
  other ones (the answer digits); the QR code is still good. */
     bool has_digits_error;
     cbb_api_v1_Error digits_error;
+    /* Of add_device: the interfaces of this computer on networks that are
+ none of the group's. The code has no address there, so a new device
+ on them does not find this one until the person trusts the network
+ (network.home). */
+    pb_size_t strange_count;
+    char **strange;
 } cbb_api_v1_ProcessState_ShowCode;
 
 typedef struct _cbb_api_v1_ProcessState_Connecting_Browse {
@@ -389,7 +395,7 @@ extern "C" {
 #define cbb_api_v1_ProcessCloseResult_init_default {0}
 #define cbb_api_v1_ProcessState_init_default     {NULL, 0, 0, {cbb_api_v1_ProcessState_Starting_init_default}}
 #define cbb_api_v1_ProcessState_Starting_init_default {0}
-#define cbb_api_v1_ProcessState_ShowCode_init_default {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_default, false, cbb_api_v1_Error_init_default}
+#define cbb_api_v1_ProcessState_ShowCode_init_default {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_default, false, cbb_api_v1_Error_init_default, 0, NULL}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_default {0, NULL, NULL}
 #define cbb_api_v1_ProcessState_Connecting_init_default {NULL, false, cbb_api_v1_ProcessState_Connecting_Browse_init_default}
 #define cbb_api_v1_ProcessState_Connecting_Browse_init_default {NULL}
@@ -426,7 +432,7 @@ extern "C" {
 #define cbb_api_v1_ProcessCloseResult_init_zero  {0}
 #define cbb_api_v1_ProcessState_init_zero        {NULL, 0, 0, {cbb_api_v1_ProcessState_Starting_init_zero}}
 #define cbb_api_v1_ProcessState_Starting_init_zero {0}
-#define cbb_api_v1_ProcessState_ShowCode_init_zero {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_zero, false, cbb_api_v1_Error_init_zero}
+#define cbb_api_v1_ProcessState_ShowCode_init_zero {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_zero, false, cbb_api_v1_Error_init_zero, 0, NULL}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_zero {0, NULL, NULL}
 #define cbb_api_v1_ProcessState_Connecting_init_zero {NULL, false, cbb_api_v1_ProcessState_Connecting_Browse_init_zero}
 #define cbb_api_v1_ProcessState_Connecting_Browse_init_zero {NULL}
@@ -497,6 +503,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowCode_modules_tag 5
 #define cbb_api_v1_ProcessState_ShowCode_announce_tag 6
 #define cbb_api_v1_ProcessState_ShowCode_digits_error_tag 7
+#define cbb_api_v1_ProcessState_ShowCode_strange_tag 8
 #define cbb_api_v1_ProcessState_Connecting_Browse_group_tag 1
 #define cbb_api_v1_ProcessState_Connecting_name_tag 1
 #define cbb_api_v1_ProcessState_Connecting_browse_tag 2
@@ -730,7 +737,8 @@ X(a, POINTER,  SINGULAR, STRING,   invite,            3) \
 X(a, STATIC,   SINGULAR, UINT64,   expires_ms,        4) \
 X(a, POINTER,  REPEATED, STRING,   modules,           5) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  announce,          6) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  digits_error,      7)
+X(a, STATIC,   OPTIONAL, MESSAGE,  digits_error,      7) \
+X(a, POINTER,  REPEATED, STRING,   strange,           8)
 #define cbb_api_v1_ProcessState_ShowCode_CALLBACK NULL
 #define cbb_api_v1_ProcessState_ShowCode_DEFAULT NULL
 #define cbb_api_v1_ProcessState_ShowCode_announce_MSGTYPE cbb_api_v1_ProcessState_ShowCode_Announce

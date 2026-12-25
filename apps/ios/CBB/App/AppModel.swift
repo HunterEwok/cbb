@@ -2098,6 +2098,7 @@ final class AppModel: ObservableObject {
             case "join/wrong_digits": return String(localized: "These are not the digits of the new device. Show new digits on it, and type them here.", bundle: .app)
             case "join/refused": return String(localized: "The person at the main device did not let this device in.", bundle: .app)
             case "join/lost": return String(localized: "The main device is out of reach. Add this device once more.", bundle: .app)
+            case "join/no_answer": return String(localized: "The main device did not answer. Show a new code on it, then try again.", bundle: .app)
             case "join/late": return String(localized: "No device joined in time. Add the device again.", bundle: .app)
             case "join/tried": return String(localized: "The code was wrong too often. Add the device again.", bundle: .app)
             case "join/not_saved": return String(localized: "This device could not save the request of the new one. Check its disk, then add the device again.", bundle: .app)

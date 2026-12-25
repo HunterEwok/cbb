@@ -197,6 +197,7 @@
     {"name": "join_lost", "value": "Kifaa kikuu hakifikiki. Ongeza kifaa hiki tena."},
     {"name": "join_new_digits", "value": "Onyesha tarakimu mpya"},
     {"name": "join_newer", "value": "Msimbo huu ni wa toleo jipya zaidi la CBB. Sasisha CBB kwenye kifaa hiki."},
+    {"name": "join_no_answer", "value": "Kifaa kikuu hakikujibu. Onyesha msimbo mpya kwenye kifaa hicho, kisha ujaribu tena."},
     {"name": "join_no_digits", "value": "Hizi si tarakimu za kifaa kipya. Andika zote kinazoonyesha."},
     {"name": "join_no_network", "value": "Kifaa hiki hakiko kwenye mtandao wa ndani ambapo vingine vinaweza kukifikia. Kiunganishe kwenye mtandao wa kifaa kingine."},
     {"name": "join_not_code", "value": "Huu si msimbo wa CBB."},

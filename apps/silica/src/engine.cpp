@@ -106,6 +106,7 @@ static const struct {
     {"join/wrong_digits", QT_TRANSLATE_NOOP("Errors", "These are not the digits of the new device. Show new digits on it, and type them here.")},
     {"join/refused", QT_TRANSLATE_NOOP("Errors", "The person at the main device did not let this device in.")},
     {"join/lost", QT_TRANSLATE_NOOP("Errors", "The main device is out of reach. Add this device once more.")},
+    {"join/no_answer", QT_TRANSLATE_NOOP("Errors", "The main device did not answer. Show a new code on it, then try again.")},
     {"join/late", QT_TRANSLATE_NOOP("Errors", "No device joined in time. Add the device again.")},
     {"join/tried", QT_TRANSLATE_NOOP("Errors", "The code was wrong too often. Add the device again.")},
     {"join/not_saved", QT_TRANSLATE_NOOP("Errors", "This device could not save the request of the new one. Check its disk, then add the device again.")},

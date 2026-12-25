@@ -233,6 +233,7 @@
     <string name="join_lost">मुख्य डिवाइस तक पहुँचा नहीं जा सकता। इस डिवाइस को फिर से जोड़ें।</string>
     <string name="join_new_digits">नए अंक दिखाएँ</string>
     <string name="join_newer">यह कोड CBB के नए वर्शन का है। इस डिवाइस पर CBB अपडेट करें।</string>
+    <string name="join_no_answer">मुख्य डिवाइस ने जवाब नहीं दिया। उस पर नया कोड दिखाएँ, फिर दोबारा कोशिश करें।</string>
     <string name="join_no_digits">ये किसी नए डिवाइस के अंक नहीं हैं। उस पर दिखने वाले सभी अंक टाइप करें।</string>
     <string name="join_no_network">यह डिवाइस ऐसे किसी स्थानीय नेटवर्क पर नहीं है जहाँ दूसरे डिवाइस इस तक पहुँच सकें। इसे दूसरे डिवाइस के नेटवर्क से कनेक्ट करें।</string>
     <string name="join_not_code">यह CBB का कोड नहीं है।</string>

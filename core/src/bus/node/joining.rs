@@ -87,6 +87,10 @@ pub(super) struct New {
     window: bool,
     /// The host that knows this device.
     host: Option<DeviceId>,
+    /// Until when it looks for the host whose code it has: that code is over
+    /// then, whatever became of it. One that shows its own code waits for as
+    /// long as its person does.
+    until: Option<u64>,
     /// Since when there is no connection to it.
     alone: Option<u64>,
     /// When a new session begins for the sake of a new connection: the answer
@@ -103,8 +107,10 @@ pub struct Shown {
 }
 
 impl New {
-    fn begin(name: &str, by: By) -> New {
+    fn begin(now: u64, name: &str, by: By) -> New {
+        let looks = matches!(by, By::Host { .. });
         New {
+            until: looks.then(|| now.saturating_add(u64::from(CODE_S) * 1000)),
             name: name.into(),
             by,
             met: Vec::new(),
@@ -146,7 +152,10 @@ impl Node<'_> {
     pub(super) fn joining_due(&self) -> Option<u64> {
         match self.joining.as_ref()? {
             Joining::Host(h) => h.admitted.map(|(_, until)| until),
-            Joining::New(n) => n.alone.map(|since| since.saturating_add(LOST_MS)).into_iter().chain(n.renews).min(),
+            Joining::New(n) => {
+                let lost = n.alone.map(|since| since.saturating_add(LOST_MS));
+                [lost, n.renews, n.until].into_iter().flatten().min()
+            }
         }
     }
 
@@ -176,7 +185,7 @@ impl Node<'_> {
                 (By::Own(code), Door::Open)
             }
         };
-        self.joining = Some(Joining::New(New::begin(name, by)));
+        self.joining = Some(Joining::New(New::begin(now, name, by)));
         if door == Door::Open {
             shown.digits = self.show_digits(now)?;
         }
@@ -423,6 +432,10 @@ impl Node<'_> {
             }
             return Ok(());
         }
+        if self.joins().is_some_and(|n| n.until.is_some_and(|until| until <= now)) {
+            self.over(Step::Over(Over::Late));
+            return Ok(());
+        }
         for a in visited {
             let Some(n) = self.joins() else { break };
             match &n.by {
@@ -656,7 +669,7 @@ impl Node<'_> {
             }
             BusEvent::Bootstrapped { device, .. } => {
                 let (Some(host), Some(n)) = (id(&device), self.joins()) else { return Ok(()) };
-                (n.host, n.window) = (Some(host), false);
+                (n.host, n.until, n.window) = (Some(host), None, false);
                 self.say(&format!("the host {host:?} knows this device"));
                 self.step(Step::Waits);
             }

@@ -56,6 +56,13 @@ pub(super) fn error(e: api::Error) -> Error {
             "this device is on no local network where others reach it; connect it to the network of the other device"
         )
         .into(),
+        "join/strange_network" => cbb_core::en!(
+            "this computer is on a network that is none of the group's, so new devices cannot find it; if you trust this network, run sudo cbb network, then try again"
+        )
+        .into(),
+        "join/no_answer" => {
+            cbb_core::en!("the main device did not answer; show a new code on it, then try again").into()
+        }
         "join/late" => cbb_core::en!("no device joined in time").into(),
         "join/not_saved" => cbb_core::en!(
             "this device could not save the request of the new one; check its disk, then add the device again"

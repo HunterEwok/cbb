@@ -90,6 +90,12 @@ pub trait Place: Send + Sync {
         Vec::new()
     }
 
+    /// The interfaces on networks that are none of the group's, whatever others
+    /// this device is on: a new device there does not reach it.
+    fn strange(&self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// The app came on the screen or left it; the answer is whether the
     /// connections of the group go on.
     fn on_screen(&self, on: bool) -> bool {

@@ -697,6 +697,10 @@
         <translation>Picha au faili hazikufika kwenye %1. Jaribu tena.</translation>
     </message>
     <message>
+        <source>The main device did not answer. Show a new code on it, then try again.</source>
+        <translation>Kifaa kikuu hakikujibu. Onyesha msimbo mpya kwenye kifaa hicho, kisha ujaribu tena.</translation>
+    </message>
+    <message>
         <source>The main device is out of reach. Add this device once more.</source>
         <translation>Kifaa kikuu hakifikiki. Ongeza kifaa hiki tena.</translation>
     </message>

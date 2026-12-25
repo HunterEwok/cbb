@@ -979,517 +979,523 @@ public nonisolated struct Cbb_Api_V1_Done: Sendable {
   public init() {}
 }
 
-public nonisolated struct Cbb_Api_V1_Response: Sendable {
+public nonisolated struct Cbb_Api_V1_Response: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var id: UInt64 = 0
+  public var id: UInt64 {
+    get {_storage._id}
+    set {_uniqueStorage()._id = newValue}
+  }
 
-  public var result: Cbb_Api_V1_Response.OneOf_Result? = nil
+  public var result: OneOf_Result? {
+    get {return _storage._result}
+    set {_uniqueStorage()._result = newValue}
+  }
 
   public var error: Cbb_Api_V1_Error {
     get {
-      if case .error(let v)? = result {return v}
+      if case .error(let v)? = _storage._result {return v}
       return Cbb_Api_V1_Error()
     }
-    set {result = .error(newValue)}
+    set {_uniqueStorage()._result = .error(newValue)}
   }
 
   public var done: Cbb_Api_V1_Done {
     get {
-      if case .done(let v)? = result {return v}
+      if case .done(let v)? = _storage._result {return v}
       return Cbb_Api_V1_Done()
     }
-    set {result = .done(newValue)}
+    set {_uniqueStorage()._result = .done(newValue)}
   }
 
   public var engineHello: Cbb_Api_V1_EngineHelloResult {
     get {
-      if case .engineHello(let v)? = result {return v}
+      if case .engineHello(let v)? = _storage._result {return v}
       return Cbb_Api_V1_EngineHelloResult()
     }
-    set {result = .engineHello(newValue)}
+    set {_uniqueStorage()._result = .engineHello(newValue)}
   }
 
   public var engineStatus: Cbb_Api_V1_EngineStatusResult {
     get {
-      if case .engineStatus(let v)? = result {return v}
+      if case .engineStatus(let v)? = _storage._result {return v}
       return Cbb_Api_V1_EngineStatusResult()
     }
-    set {result = .engineStatus(newValue)}
+    set {_uniqueStorage()._result = .engineStatus(newValue)}
   }
 
   public var settings: Cbb_Api_V1_Settings {
     get {
-      if case .settings(let v)? = result {return v}
+      if case .settings(let v)? = _storage._result {return v}
       return Cbb_Api_V1_Settings()
     }
-    set {result = .settings(newValue)}
+    set {_uniqueStorage()._result = .settings(newValue)}
   }
 
   public var engineBug: Cbb_Api_V1_EngineBugResult {
     get {
-      if case .engineBug(let v)? = result {return v}
+      if case .engineBug(let v)? = _storage._result {return v}
       return Cbb_Api_V1_EngineBugResult()
     }
-    set {result = .engineBug(newValue)}
+    set {_uniqueStorage()._result = .engineBug(newValue)}
   }
 
   public var clipSend: Cbb_Api_V1_ClipSendResult {
     get {
-      if case .clipSend(let v)? = result {return v}
+      if case .clipSend(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ClipSendResult()
     }
-    set {result = .clipSend(newValue)}
+    set {_uniqueStorage()._result = .clipSend(newValue)}
   }
 
   public var clipSendMedia: Cbb_Api_V1_ClipSendMediaResult {
     get {
-      if case .clipSendMedia(let v)? = result {return v}
+      if case .clipSendMedia(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ClipSendMediaResult()
     }
-    set {result = .clipSendMedia(newValue)}
+    set {_uniqueStorage()._result = .clipSendMedia(newValue)}
   }
 
   public var clipCurrent: Cbb_Api_V1_ClipCurrentResult {
     get {
-      if case .clipCurrent(let v)? = result {return v}
+      if case .clipCurrent(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ClipCurrentResult()
     }
-    set {result = .clipCurrent(newValue)}
+    set {_uniqueStorage()._result = .clipCurrent(newValue)}
   }
 
   public var clipMedia: Cbb_Api_V1_ClipMediaResult {
     get {
-      if case .clipMedia(let v)? = result {return v}
+      if case .clipMedia(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ClipMediaResult()
     }
-    set {result = .clipMedia(newValue)}
+    set {_uniqueStorage()._result = .clipMedia(newValue)}
   }
 
   public var clipButton: Cbb_Api_V1_ClipButtonResult {
     get {
-      if case .clipButton(let v)? = result {return v}
+      if case .clipButton(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ClipButtonResult()
     }
-    set {result = .clipButton(newValue)}
+    set {_uniqueStorage()._result = .clipButton(newValue)}
   }
 
   public var standing: Cbb_Api_V1_Standing {
     get {
-      if case .standing(let v)? = result {return v}
+      if case .standing(let v)? = _storage._result {return v}
       return Cbb_Api_V1_Standing()
     }
-    set {result = .standing(newValue)}
+    set {_uniqueStorage()._result = .standing(newValue)}
   }
 
   public var devicesList: Cbb_Api_V1_DevicesListResult {
     get {
-      if case .devicesList(let v)? = result {return v}
+      if case .devicesList(let v)? = _storage._result {return v}
       return Cbb_Api_V1_DevicesListResult()
     }
-    set {result = .devicesList(newValue)}
+    set {_uniqueStorage()._result = .devicesList(newValue)}
   }
 
   public var devicesView: Cbb_Api_V1_DevicesViewResult {
     get {
-      if case .devicesView(let v)? = result {return v}
+      if case .devicesView(let v)? = _storage._result {return v}
       return Cbb_Api_V1_DevicesViewResult()
     }
-    set {result = .devicesView(newValue)}
+    set {_uniqueStorage()._result = .devicesView(newValue)}
   }
 
   public var devicesDisplayName: Cbb_Api_V1_DevicesDisplayNameResult {
     get {
-      if case .devicesDisplayName(let v)? = result {return v}
+      if case .devicesDisplayName(let v)? = _storage._result {return v}
       return Cbb_Api_V1_DevicesDisplayNameResult()
     }
-    set {result = .devicesDisplayName(newValue)}
+    set {_uniqueStorage()._result = .devicesDisplayName(newValue)}
   }
 
   public var devicesWhy: Cbb_Api_V1_DevicesWhyResult {
     get {
-      if case .devicesWhy(let v)? = result {return v}
+      if case .devicesWhy(let v)? = _storage._result {return v}
       return Cbb_Api_V1_DevicesWhyResult()
     }
-    set {result = .devicesWhy(newValue)}
+    set {_uniqueStorage()._result = .devicesWhy(newValue)}
   }
 
   public var devicesAddWatch: Cbb_Api_V1_DevicesAddWatchResult {
     get {
-      if case .devicesAddWatch(let v)? = result {return v}
+      if case .devicesAddWatch(let v)? = _storage._result {return v}
       return Cbb_Api_V1_DevicesAddWatchResult()
     }
-    set {result = .devicesAddWatch(newValue)}
+    set {_uniqueStorage()._result = .devicesAddWatch(newValue)}
   }
 
   public var groupSnapshot: Cbb_Api_V1_GroupSnapshotResult {
     get {
-      if case .groupSnapshot(let v)? = result {return v}
+      if case .groupSnapshot(let v)? = _storage._result {return v}
       return Cbb_Api_V1_GroupSnapshotResult()
     }
-    set {result = .groupSnapshot(newValue)}
+    set {_uniqueStorage()._result = .groupSnapshot(newValue)}
   }
 
   public var groupNotices: Cbb_Api_V1_GroupNoticesResult {
     get {
-      if case .groupNotices(let v)? = result {return v}
+      if case .groupNotices(let v)? = _storage._result {return v}
       return Cbb_Api_V1_GroupNoticesResult()
     }
-    set {result = .groupNotices(newValue)}
+    set {_uniqueStorage()._result = .groupNotices(newValue)}
   }
 
   public var groupLifetimes: Cbb_Api_V1_GroupLifetimesResult {
     get {
-      if case .groupLifetimes(let v)? = result {return v}
+      if case .groupLifetimes(let v)? = _storage._result {return v}
       return Cbb_Api_V1_GroupLifetimesResult()
     }
-    set {result = .groupLifetimes(newValue)}
+    set {_uniqueStorage()._result = .groupLifetimes(newValue)}
   }
 
   public var groupKeyLevel: Cbb_Api_V1_GroupKeyLevelResult {
     get {
-      if case .groupKeyLevel(let v)? = result {return v}
+      if case .groupKeyLevel(let v)? = _storage._result {return v}
       return Cbb_Api_V1_GroupKeyLevelResult()
     }
-    set {result = .groupKeyLevel(newValue)}
+    set {_uniqueStorage()._result = .groupKeyLevel(newValue)}
   }
 
   public var groupHardwareForHelpers: Cbb_Api_V1_GroupHardwareForHelpersResult {
     get {
-      if case .groupHardwareForHelpers(let v)? = result {return v}
+      if case .groupHardwareForHelpers(let v)? = _storage._result {return v}
       return Cbb_Api_V1_GroupHardwareForHelpersResult()
     }
-    set {result = .groupHardwareForHelpers(newValue)}
+    set {_uniqueStorage()._result = .groupHardwareForHelpers(newValue)}
   }
 
   public var groupLeave: Cbb_Api_V1_GroupLeaveResult {
     get {
-      if case .groupLeave(let v)? = result {return v}
+      if case .groupLeave(let v)? = _storage._result {return v}
       return Cbb_Api_V1_GroupLeaveResult()
     }
-    set {result = .groupLeave(newValue)}
+    set {_uniqueStorage()._result = .groupLeave(newValue)}
   }
 
   public var membersRemove: Cbb_Api_V1_MembersRemoveResult {
     get {
-      if case .membersRemove(let v)? = result {return v}
+      if case .membersRemove(let v)? = _storage._result {return v}
       return Cbb_Api_V1_MembersRemoveResult()
     }
-    set {result = .membersRemove(newValue)}
+    set {_uniqueStorage()._result = .membersRemove(newValue)}
   }
 
   public var membersRights: Cbb_Api_V1_MembersRightsResult {
     get {
-      if case .membersRights(let v)? = result {return v}
+      if case .membersRights(let v)? = _storage._result {return v}
       return Cbb_Api_V1_MembersRightsResult()
     }
-    set {result = .membersRights(newValue)}
+    set {_uniqueStorage()._result = .membersRights(newValue)}
   }
 
   public var adminsMake: Cbb_Api_V1_AdminsMakeResult {
     get {
-      if case .adminsMake(let v)? = result {return v}
+      if case .adminsMake(let v)? = _storage._result {return v}
       return Cbb_Api_V1_AdminsMakeResult()
     }
-    set {result = .adminsMake(newValue)}
+    set {_uniqueStorage()._result = .adminsMake(newValue)}
   }
 
   public var adminsFreeze: Cbb_Api_V1_AdminsFreezeResult {
     get {
-      if case .adminsFreeze(let v)? = result {return v}
+      if case .adminsFreeze(let v)? = _storage._result {return v}
       return Cbb_Api_V1_AdminsFreezeResult()
     }
-    set {result = .adminsFreeze(newValue)}
+    set {_uniqueStorage()._result = .adminsFreeze(newValue)}
   }
 
   public var adminsResolve: Cbb_Api_V1_AdminsResolveResult {
     get {
-      if case .adminsResolve(let v)? = result {return v}
+      if case .adminsResolve(let v)? = _storage._result {return v}
       return Cbb_Api_V1_AdminsResolveResult()
     }
-    set {result = .adminsResolve(newValue)}
+    set {_uniqueStorage()._result = .adminsResolve(newValue)}
   }
 
   public var adminsTake: Cbb_Api_V1_AdminsTakeResult {
     get {
-      if case .adminsTake(let v)? = result {return v}
+      if case .adminsTake(let v)? = _storage._result {return v}
       return Cbb_Api_V1_AdminsTakeResult()
     }
-    set {result = .adminsTake(newValue)}
+    set {_uniqueStorage()._result = .adminsTake(newValue)}
   }
 
   public var actionsList: Cbb_Api_V1_ActionsListResult {
     get {
-      if case .actionsList(let v)? = result {return v}
+      if case .actionsList(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ActionsListResult()
     }
-    set {result = .actionsList(newValue)}
+    set {_uniqueStorage()._result = .actionsList(newValue)}
   }
 
   public var away: Cbb_Api_V1_Away {
     get {
-      if case .away(let v)? = result {return v}
+      if case .away(let v)? = _storage._result {return v}
       return Cbb_Api_V1_Away()
     }
-    set {result = .away(newValue)}
+    set {_uniqueStorage()._result = .away(newValue)}
   }
 
   public var awayRelays: Cbb_Api_V1_AwayRelaysResult {
     get {
-      if case .awayRelays(let v)? = result {return v}
+      if case .awayRelays(let v)? = _storage._result {return v}
       return Cbb_Api_V1_AwayRelaysResult()
     }
-    set {result = .awayRelays(newValue)}
+    set {_uniqueStorage()._result = .awayRelays(newValue)}
   }
 
   public var processOpen: Cbb_Api_V1_ProcessOpenResult {
     get {
-      if case .processOpen(let v)? = result {return v}
+      if case .processOpen(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ProcessOpenResult()
     }
-    set {result = .processOpen(newValue)}
+    set {_uniqueStorage()._result = .processOpen(newValue)}
   }
 
   public var processState: Cbb_Api_V1_ProcessState {
     get {
-      if case .processState(let v)? = result {return v}
+      if case .processState(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ProcessState()
     }
-    set {result = .processState(newValue)}
+    set {_uniqueStorage()._result = .processState(newValue)}
   }
 
   public var processReadInvite: Cbb_Api_V1_ProcessReadInviteResult {
     get {
-      if case .processReadInvite(let v)? = result {return v}
+      if case .processReadInvite(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ProcessReadInviteResult()
     }
-    set {result = .processReadInvite(newValue)}
+    set {_uniqueStorage()._result = .processReadInvite(newValue)}
   }
 
   public var computerPasteReceive: Cbb_Api_V1_ComputerPasteReceiveResult {
     get {
-      if case .computerPasteReceive(let v)? = result {return v}
+      if case .computerPasteReceive(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ComputerPasteReceiveResult()
     }
-    set {result = .computerPasteReceive(newValue)}
+    set {_uniqueStorage()._result = .computerPasteReceive(newValue)}
   }
 
   public var computerKeyboard: Cbb_Api_V1_ComputerKeyboardResult {
     get {
-      if case .computerKeyboard(let v)? = result {return v}
+      if case .computerKeyboard(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ComputerKeyboardResult()
     }
-    set {result = .computerKeyboard(newValue)}
+    set {_uniqueStorage()._result = .computerKeyboard(newValue)}
   }
 
   public var computerTv: Cbb_Api_V1_ComputerTvResult {
     get {
-      if case .computerTv(let v)? = result {return v}
+      if case .computerTv(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ComputerTvResult()
     }
-    set {result = .computerTv(newValue)}
+    set {_uniqueStorage()._result = .computerTv(newValue)}
   }
 
   public var computerHubAllow: Cbb_Api_V1_ComputerHubAllowResult {
     get {
-      if case .computerHubAllow(let v)? = result {return v}
+      if case .computerHubAllow(let v)? = _storage._result {return v}
       return Cbb_Api_V1_ComputerHubAllowResult()
     }
-    set {result = .computerHubAllow(newValue)}
+    set {_uniqueStorage()._result = .computerHubAllow(newValue)}
   }
 
   public var state: Cbb_Api_V1_AppState {
     get {
-      if case .state(let v)? = result {return v}
+      if case .state(let v)? = _storage._result {return v}
       return Cbb_Api_V1_AppState()
     }
-    set {result = .state(newValue)}
+    set {_uniqueStorage()._result = .state(newValue)}
   }
 
   public var hostListen: Cbb_Api_V1_HostListenResult {
     get {
-      if case .hostListen(let v)? = result {return v}
+      if case .hostListen(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostListenResult()
     }
-    set {result = .hostListen(newValue)}
+    set {_uniqueStorage()._result = .hostListen(newValue)}
   }
 
   public var hostWait: Cbb_Api_V1_HostWaitResult {
     get {
-      if case .hostWait(let v)? = result {return v}
+      if case .hostWait(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostWaitResult()
     }
-    set {result = .hostWait(newValue)}
+    set {_uniqueStorage()._result = .hostWait(newValue)}
   }
 
   public var hostNewDeviceKey: Cbb_Api_V1_HostNewDeviceKeyResult {
     get {
-      if case .hostNewDeviceKey(let v)? = result {return v}
+      if case .hostNewDeviceKey(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostNewDeviceKeyResult()
     }
-    set {result = .hostNewDeviceKey(newValue)}
+    set {_uniqueStorage()._result = .hostNewDeviceKey(newValue)}
   }
 
   public var hostSignDigest: Cbb_Api_V1_HostSignDigestResult {
     get {
-      if case .hostSignDigest(let v)? = result {return v}
+      if case .hostSignDigest(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostSignDigestResult()
     }
-    set {result = .hostSignDigest(newValue)}
+    set {_uniqueStorage()._result = .hostSignDigest(newValue)}
   }
 
   public var hostQrRead: Cbb_Api_V1_HostQrReadResult {
     get {
-      if case .hostQrRead(let v)? = result {return v}
+      if case .hostQrRead(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostQrReadResult()
     }
-    set {result = .hostQrRead(newValue)}
+    set {_uniqueStorage()._result = .hostQrRead(newValue)}
   }
 
   public var hostCard: Cbb_Api_V1_HostCardResult {
     get {
-      if case .hostCard(let v)? = result {return v}
+      if case .hostCard(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostCardResult()
     }
-    set {result = .hostCard(newValue)}
+    set {_uniqueStorage()._result = .hostCard(newValue)}
   }
 
   public var hostAttestStatus: Cbb_Api_V1_HostAttestStatusResult {
     get {
-      if case .hostAttestStatus(let v)? = result {return v}
+      if case .hostAttestStatus(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostAttestStatusResult()
     }
-    set {result = .hostAttestStatus(newValue)}
+    set {_uniqueStorage()._result = .hostAttestStatus(newValue)}
   }
 
   public var hostAttestVerify: Cbb_Api_V1_HostAttestVerifyResult {
     get {
-      if case .hostAttestVerify(let v)? = result {return v}
+      if case .hostAttestVerify(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostAttestVerifyResult()
     }
-    set {result = .hostAttestVerify(newValue)}
+    set {_uniqueStorage()._result = .hostAttestVerify(newValue)}
   }
 
   public var hostPeriod: Cbb_Api_V1_HostPeriodResult {
     get {
-      if case .hostPeriod(let v)? = result {return v}
+      if case .hostPeriod(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostPeriodResult()
     }
-    set {result = .hostPeriod(newValue)}
+    set {_uniqueStorage()._result = .hostPeriod(newValue)}
   }
 
   public var hostPushFace: Cbb_Api_V1_HostPushFaceResult {
     get {
-      if case .hostPushFace(let v)? = result {return v}
+      if case .hostPushFace(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostPushFaceResult()
     }
-    set {result = .hostPushFace(newValue)}
+    set {_uniqueStorage()._result = .hostPushFace(newValue)}
   }
 
   public var hostPushKey: Cbb_Api_V1_HostPushKeyResult {
     get {
-      if case .hostPushKey(let v)? = result {return v}
+      if case .hostPushKey(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostPushKeyResult()
     }
-    set {result = .hostPushKey(newValue)}
+    set {_uniqueStorage()._result = .hostPushKey(newValue)}
   }
 
   public var hostPushLimits: Cbb_Api_V1_HostPushLimitsResult {
     get {
-      if case .hostPushLimits(let v)? = result {return v}
+      if case .hostPushLimits(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostPushLimitsResult()
     }
-    set {result = .hostPushLimits(newValue)}
+    set {_uniqueStorage()._result = .hostPushLimits(newValue)}
   }
 
   public var hostPushRegistration: Cbb_Api_V1_HostPushRegistrationResult {
     get {
-      if case .hostPushRegistration(let v)? = result {return v}
+      if case .hostPushRegistration(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostPushRegistrationResult()
     }
-    set {result = .hostPushRegistration(newValue)}
+    set {_uniqueStorage()._result = .hostPushRegistration(newValue)}
   }
 
   public var hostPushRenewals: Cbb_Api_V1_HostPushRenewalsResult {
     get {
-      if case .hostPushRenewals(let v)? = result {return v}
+      if case .hostPushRenewals(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostPushRenewalsResult()
     }
-    set {result = .hostPushRenewals(newValue)}
+    set {_uniqueStorage()._result = .hostPushRenewals(newValue)}
   }
 
   public var hostPushOpen: Cbb_Api_V1_HostPushOpenResult {
     get {
-      if case .hostPushOpen(let v)? = result {return v}
+      if case .hostPushOpen(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostPushOpenResult()
     }
-    set {result = .hostPushOpen(newValue)}
+    set {_uniqueStorage()._result = .hostPushOpen(newValue)}
   }
 
   public var hostPushOpening: Cbb_Api_V1_HostPushOpeningResult {
     get {
-      if case .hostPushOpening(let v)? = result {return v}
+      if case .hostPushOpening(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostPushOpeningResult()
     }
-    set {result = .hostPushOpening(newValue)}
+    set {_uniqueStorage()._result = .hostPushOpening(newValue)}
   }
 
   public var hostBugOutbox: Cbb_Api_V1_HostBugOutboxResult {
     get {
-      if case .hostBugOutbox(let v)? = result {return v}
+      if case .hostBugOutbox(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostBugOutboxResult()
     }
-    set {result = .hostBugOutbox(newValue)}
+    set {_uniqueStorage()._result = .hostBugOutbox(newValue)}
   }
 
   public var hostReleaseCheck: Cbb_Api_V1_HostReleaseCheckResult {
     get {
-      if case .hostReleaseCheck(let v)? = result {return v}
+      if case .hostReleaseCheck(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostReleaseCheckResult()
     }
-    set {result = .hostReleaseCheck(newValue)}
+    set {_uniqueStorage()._result = .hostReleaseCheck(newValue)}
   }
 
   public var hostReleaseNamed: Cbb_Api_V1_HostReleaseNamedResult {
     get {
-      if case .hostReleaseNamed(let v)? = result {return v}
+      if case .hostReleaseNamed(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostReleaseNamedResult()
     }
-    set {result = .hostReleaseNamed(newValue)}
+    set {_uniqueStorage()._result = .hostReleaseNamed(newValue)}
   }
 
   public var hostReleaseHeld: Cbb_Api_V1_HostReleaseHeldResult {
     get {
-      if case .hostReleaseHeld(let v)? = result {return v}
+      if case .hostReleaseHeld(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostReleaseHeldResult()
     }
-    set {result = .hostReleaseHeld(newValue)}
+    set {_uniqueStorage()._result = .hostReleaseHeld(newValue)}
   }
 
   public var hostReleaseWanted: Cbb_Api_V1_HostReleaseWantedResult {
     get {
-      if case .hostReleaseWanted(let v)? = result {return v}
+      if case .hostReleaseWanted(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostReleaseWantedResult()
     }
-    set {result = .hostReleaseWanted(newValue)}
+    set {_uniqueStorage()._result = .hostReleaseWanted(newValue)}
   }
 
   public var hostReleaseUpdateWay: Cbb_Api_V1_HostReleaseUpdateWayResult {
     get {
-      if case .hostReleaseUpdateWay(let v)? = result {return v}
+      if case .hostReleaseUpdateWay(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostReleaseUpdateWayResult()
     }
-    set {result = .hostReleaseUpdateWay(newValue)}
+    set {_uniqueStorage()._result = .hostReleaseUpdateWay(newValue)}
   }
 
   public var hostAdminConfirm: Cbb_Api_V1_HostAdminConfirmResult {
     get {
-      if case .hostAdminConfirm(let v)? = result {return v}
+      if case .hostAdminConfirm(let v)? = _storage._result {return v}
       return Cbb_Api_V1_HostAdminConfirmResult()
     }
-    set {result = .hostAdminConfirm(newValue)}
+    set {_uniqueStorage()._result = .hostAdminConfirm(newValue)}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1562,6 +1568,8 @@ public nonisolated struct Cbb_Api_V1_Response: Sendable {
   }
 
   public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public nonisolated struct Cbb_Api_V1_Event: Sendable {
@@ -3591,1106 +3599,1144 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
   public static let protoMessageName: String = _protobuf_package + ".Response"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}done\0\u{3}engine_hello\0\u{3}engine_status\0\u{1}settings\0\u{3}engine_bug\0\u{4}\u{d}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{1}standing\0\u{4}\u{f}devices_list\0\u{3}devices_view\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{f}group_snapshot\0\u{3}group_notices\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{3}group_hardware_for_helpers\0\u{3}group_leave\0\u{4}\u{5}members_remove\0\u{3}members_rights\0\u{4}\u{9}admins_make\0\u{3}admins_freeze\0\u{3}admins_resolve\0\u{3}admins_take\0\u{4}\u{8}actions_list\0\u{2}\u{9}away\0\u{3}away_relays\0\u{4}\u{9}process_open\0\u{3}process_state\0\u{3}process_read_invite\0\u{4}\u{8}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{3}computer_hub_allow\0\u{2}\u{7}state\0\u{4}F\u{1}host_listen\0\u{3}host_wait\0\u{4}\u{9}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{8}host_attest_status\0\u{3}host_attest_verify\0\u{3}host_period\0\u{4}\u{7}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{4}\u{2}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{4}\u{a}host_release_check\0\u{3}host_release_named\0\u{4}\u{2}host_release_held\0\u{4}\u{3}host_release_wanted\0\u{3}host_release_update_way\0\u{4}\u{3}host_admin_confirm\0\u{b}command_send\0\u{c}Z\u{1}\u{1}")
 
+  fileprivate class _StorageClass {
+    var _id: UInt64 = 0
+    var _result: Cbb_Api_V1_Response.OneOf_Result?
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _id = source._id
+      _result = source._result
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.id) }()
-      case 2: try {
-        var v: Cbb_Api_V1_Error?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .error(let m) = current {v = m; self.result = nil}
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularUInt64Field(value: &_storage._id) }()
+        case 2: try {
+          var v: Cbb_Api_V1_Error?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .error(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .error(v)
+          }
+        }()
+        case 3: try {
+          var v: Cbb_Api_V1_Done?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .done(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .done(v)
+          }
+        }()
+        case 4: try {
+          var v: Cbb_Api_V1_EngineHelloResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .engineHello(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .engineHello(v)
+          }
+        }()
+        case 5: try {
+          var v: Cbb_Api_V1_EngineStatusResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .engineStatus(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .engineStatus(v)
+          }
+        }()
+        case 6: try {
+          var v: Cbb_Api_V1_Settings?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .settings(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .settings(v)
+          }
+        }()
+        case 7: try {
+          var v: Cbb_Api_V1_EngineBugResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .engineBug(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .engineBug(v)
+          }
+        }()
+        case 20: try {
+          var v: Cbb_Api_V1_ClipSendResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .clipSend(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .clipSend(v)
+          }
+        }()
+        case 21: try {
+          var v: Cbb_Api_V1_ClipSendMediaResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .clipSendMedia(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .clipSendMedia(v)
+          }
+        }()
+        case 22: try {
+          var v: Cbb_Api_V1_ClipCurrentResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .clipCurrent(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .clipCurrent(v)
+          }
+        }()
+        case 23: try {
+          var v: Cbb_Api_V1_ClipMediaResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .clipMedia(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .clipMedia(v)
+          }
+        }()
+        case 24: try {
+          var v: Cbb_Api_V1_ClipButtonResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .clipButton(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .clipButton(v)
+          }
+        }()
+        case 25: try {
+          var v: Cbb_Api_V1_Standing?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .standing(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .standing(v)
+          }
+        }()
+        case 40: try {
+          var v: Cbb_Api_V1_DevicesListResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .devicesList(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .devicesList(v)
+          }
+        }()
+        case 41: try {
+          var v: Cbb_Api_V1_DevicesViewResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .devicesView(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .devicesView(v)
+          }
+        }()
+        case 43: try {
+          var v: Cbb_Api_V1_DevicesDisplayNameResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .devicesDisplayName(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .devicesDisplayName(v)
+          }
+        }()
+        case 44: try {
+          var v: Cbb_Api_V1_DevicesWhyResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .devicesWhy(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .devicesWhy(v)
+          }
+        }()
+        case 45: try {
+          var v: Cbb_Api_V1_DevicesAddWatchResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .devicesAddWatch(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .devicesAddWatch(v)
+          }
+        }()
+        case 60: try {
+          var v: Cbb_Api_V1_GroupSnapshotResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .groupSnapshot(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .groupSnapshot(v)
+          }
+        }()
+        case 61: try {
+          var v: Cbb_Api_V1_GroupNoticesResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .groupNotices(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .groupNotices(v)
+          }
+        }()
+        case 62: try {
+          var v: Cbb_Api_V1_GroupLifetimesResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .groupLifetimes(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .groupLifetimes(v)
+          }
+        }()
+        case 63: try {
+          var v: Cbb_Api_V1_GroupKeyLevelResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .groupKeyLevel(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .groupKeyLevel(v)
+          }
+        }()
+        case 64: try {
+          var v: Cbb_Api_V1_GroupHardwareForHelpersResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .groupHardwareForHelpers(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .groupHardwareForHelpers(v)
+          }
+        }()
+        case 65: try {
+          var v: Cbb_Api_V1_GroupLeaveResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .groupLeave(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .groupLeave(v)
+          }
+        }()
+        case 70: try {
+          var v: Cbb_Api_V1_MembersRemoveResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .membersRemove(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .membersRemove(v)
+          }
+        }()
+        case 71: try {
+          var v: Cbb_Api_V1_MembersRightsResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .membersRights(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .membersRights(v)
+          }
+        }()
+        case 80: try {
+          var v: Cbb_Api_V1_AdminsMakeResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .adminsMake(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .adminsMake(v)
+          }
+        }()
+        case 81: try {
+          var v: Cbb_Api_V1_AdminsFreezeResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .adminsFreeze(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .adminsFreeze(v)
+          }
+        }()
+        case 82: try {
+          var v: Cbb_Api_V1_AdminsResolveResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .adminsResolve(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .adminsResolve(v)
+          }
+        }()
+        case 83: try {
+          var v: Cbb_Api_V1_AdminsTakeResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .adminsTake(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .adminsTake(v)
+          }
+        }()
+        case 91: try {
+          var v: Cbb_Api_V1_ActionsListResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .actionsList(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .actionsList(v)
+          }
+        }()
+        case 100: try {
+          var v: Cbb_Api_V1_Away?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .away(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .away(v)
+          }
+        }()
+        case 101: try {
+          var v: Cbb_Api_V1_AwayRelaysResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .awayRelays(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .awayRelays(v)
+          }
+        }()
+        case 110: try {
+          var v: Cbb_Api_V1_ProcessOpenResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .processOpen(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .processOpen(v)
+          }
+        }()
+        case 111: try {
+          var v: Cbb_Api_V1_ProcessState?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .processState(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .processState(v)
+          }
+        }()
+        case 112: try {
+          var v: Cbb_Api_V1_ProcessReadInviteResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .processReadInvite(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .processReadInvite(v)
+          }
+        }()
+        case 120: try {
+          var v: Cbb_Api_V1_ComputerPasteReceiveResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .computerPasteReceive(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .computerPasteReceive(v)
+          }
+        }()
+        case 121: try {
+          var v: Cbb_Api_V1_ComputerKeyboardResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .computerKeyboard(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .computerKeyboard(v)
+          }
+        }()
+        case 122: try {
+          var v: Cbb_Api_V1_ComputerTvResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .computerTv(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .computerTv(v)
+          }
+        }()
+        case 123: try {
+          var v: Cbb_Api_V1_ComputerHubAllowResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .computerHubAllow(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .computerHubAllow(v)
+          }
+        }()
+        case 130: try {
+          var v: Cbb_Api_V1_AppState?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .state(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .state(v)
+          }
+        }()
+        case 200: try {
+          var v: Cbb_Api_V1_HostListenResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostListen(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostListen(v)
+          }
+        }()
+        case 201: try {
+          var v: Cbb_Api_V1_HostWaitResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostWait(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostWait(v)
+          }
+        }()
+        case 210: try {
+          var v: Cbb_Api_V1_HostNewDeviceKeyResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostNewDeviceKey(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostNewDeviceKey(v)
+          }
+        }()
+        case 211: try {
+          var v: Cbb_Api_V1_HostSignDigestResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostSignDigest(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostSignDigest(v)
+          }
+        }()
+        case 212: try {
+          var v: Cbb_Api_V1_HostQrReadResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostQrRead(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostQrRead(v)
+          }
+        }()
+        case 213: try {
+          var v: Cbb_Api_V1_HostCardResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostCard(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostCard(v)
+          }
+        }()
+        case 221: try {
+          var v: Cbb_Api_V1_HostAttestStatusResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostAttestStatus(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostAttestStatus(v)
+          }
+        }()
+        case 222: try {
+          var v: Cbb_Api_V1_HostAttestVerifyResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostAttestVerify(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostAttestVerify(v)
+          }
+        }()
+        case 223: try {
+          var v: Cbb_Api_V1_HostPeriodResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostPeriod(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostPeriod(v)
+          }
+        }()
+        case 230: try {
+          var v: Cbb_Api_V1_HostPushFaceResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostPushFace(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostPushFace(v)
+          }
+        }()
+        case 231: try {
+          var v: Cbb_Api_V1_HostPushKeyResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostPushKey(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostPushKey(v)
+          }
+        }()
+        case 232: try {
+          var v: Cbb_Api_V1_HostPushLimitsResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostPushLimits(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostPushLimits(v)
+          }
+        }()
+        case 233: try {
+          var v: Cbb_Api_V1_HostPushRegistrationResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostPushRegistration(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostPushRegistration(v)
+          }
+        }()
+        case 235: try {
+          var v: Cbb_Api_V1_HostPushRenewalsResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostPushRenewals(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostPushRenewals(v)
+          }
+        }()
+        case 236: try {
+          var v: Cbb_Api_V1_HostPushOpenResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostPushOpen(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostPushOpen(v)
+          }
+        }()
+        case 237: try {
+          var v: Cbb_Api_V1_HostPushOpeningResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostPushOpening(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostPushOpening(v)
+          }
+        }()
+        case 240: try {
+          var v: Cbb_Api_V1_HostBugOutboxResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostBugOutbox(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostBugOutbox(v)
+          }
+        }()
+        case 250: try {
+          var v: Cbb_Api_V1_HostReleaseCheckResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostReleaseCheck(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostReleaseCheck(v)
+          }
+        }()
+        case 251: try {
+          var v: Cbb_Api_V1_HostReleaseNamedResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostReleaseNamed(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostReleaseNamed(v)
+          }
+        }()
+        case 253: try {
+          var v: Cbb_Api_V1_HostReleaseHeldResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostReleaseHeld(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostReleaseHeld(v)
+          }
+        }()
+        case 256: try {
+          var v: Cbb_Api_V1_HostReleaseWantedResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostReleaseWanted(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostReleaseWanted(v)
+          }
+        }()
+        case 257: try {
+          var v: Cbb_Api_V1_HostReleaseUpdateWayResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostReleaseUpdateWay(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostReleaseUpdateWay(v)
+          }
+        }()
+        case 260: try {
+          var v: Cbb_Api_V1_HostAdminConfirmResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .hostAdminConfirm(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .hostAdminConfirm(v)
+          }
+        }()
+        default: break
         }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .error(v)
-        }
-      }()
-      case 3: try {
-        var v: Cbb_Api_V1_Done?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .done(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .done(v)
-        }
-      }()
-      case 4: try {
-        var v: Cbb_Api_V1_EngineHelloResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .engineHello(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .engineHello(v)
-        }
-      }()
-      case 5: try {
-        var v: Cbb_Api_V1_EngineStatusResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .engineStatus(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .engineStatus(v)
-        }
-      }()
-      case 6: try {
-        var v: Cbb_Api_V1_Settings?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .settings(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .settings(v)
-        }
-      }()
-      case 7: try {
-        var v: Cbb_Api_V1_EngineBugResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .engineBug(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .engineBug(v)
-        }
-      }()
-      case 20: try {
-        var v: Cbb_Api_V1_ClipSendResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .clipSend(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .clipSend(v)
-        }
-      }()
-      case 21: try {
-        var v: Cbb_Api_V1_ClipSendMediaResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .clipSendMedia(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .clipSendMedia(v)
-        }
-      }()
-      case 22: try {
-        var v: Cbb_Api_V1_ClipCurrentResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .clipCurrent(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .clipCurrent(v)
-        }
-      }()
-      case 23: try {
-        var v: Cbb_Api_V1_ClipMediaResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .clipMedia(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .clipMedia(v)
-        }
-      }()
-      case 24: try {
-        var v: Cbb_Api_V1_ClipButtonResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .clipButton(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .clipButton(v)
-        }
-      }()
-      case 25: try {
-        var v: Cbb_Api_V1_Standing?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .standing(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .standing(v)
-        }
-      }()
-      case 40: try {
-        var v: Cbb_Api_V1_DevicesListResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .devicesList(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .devicesList(v)
-        }
-      }()
-      case 41: try {
-        var v: Cbb_Api_V1_DevicesViewResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .devicesView(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .devicesView(v)
-        }
-      }()
-      case 43: try {
-        var v: Cbb_Api_V1_DevicesDisplayNameResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .devicesDisplayName(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .devicesDisplayName(v)
-        }
-      }()
-      case 44: try {
-        var v: Cbb_Api_V1_DevicesWhyResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .devicesWhy(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .devicesWhy(v)
-        }
-      }()
-      case 45: try {
-        var v: Cbb_Api_V1_DevicesAddWatchResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .devicesAddWatch(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .devicesAddWatch(v)
-        }
-      }()
-      case 60: try {
-        var v: Cbb_Api_V1_GroupSnapshotResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .groupSnapshot(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .groupSnapshot(v)
-        }
-      }()
-      case 61: try {
-        var v: Cbb_Api_V1_GroupNoticesResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .groupNotices(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .groupNotices(v)
-        }
-      }()
-      case 62: try {
-        var v: Cbb_Api_V1_GroupLifetimesResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .groupLifetimes(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .groupLifetimes(v)
-        }
-      }()
-      case 63: try {
-        var v: Cbb_Api_V1_GroupKeyLevelResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .groupKeyLevel(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .groupKeyLevel(v)
-        }
-      }()
-      case 64: try {
-        var v: Cbb_Api_V1_GroupHardwareForHelpersResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .groupHardwareForHelpers(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .groupHardwareForHelpers(v)
-        }
-      }()
-      case 65: try {
-        var v: Cbb_Api_V1_GroupLeaveResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .groupLeave(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .groupLeave(v)
-        }
-      }()
-      case 70: try {
-        var v: Cbb_Api_V1_MembersRemoveResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .membersRemove(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .membersRemove(v)
-        }
-      }()
-      case 71: try {
-        var v: Cbb_Api_V1_MembersRightsResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .membersRights(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .membersRights(v)
-        }
-      }()
-      case 80: try {
-        var v: Cbb_Api_V1_AdminsMakeResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .adminsMake(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .adminsMake(v)
-        }
-      }()
-      case 81: try {
-        var v: Cbb_Api_V1_AdminsFreezeResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .adminsFreeze(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .adminsFreeze(v)
-        }
-      }()
-      case 82: try {
-        var v: Cbb_Api_V1_AdminsResolveResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .adminsResolve(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .adminsResolve(v)
-        }
-      }()
-      case 83: try {
-        var v: Cbb_Api_V1_AdminsTakeResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .adminsTake(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .adminsTake(v)
-        }
-      }()
-      case 91: try {
-        var v: Cbb_Api_V1_ActionsListResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .actionsList(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .actionsList(v)
-        }
-      }()
-      case 100: try {
-        var v: Cbb_Api_V1_Away?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .away(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .away(v)
-        }
-      }()
-      case 101: try {
-        var v: Cbb_Api_V1_AwayRelaysResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .awayRelays(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .awayRelays(v)
-        }
-      }()
-      case 110: try {
-        var v: Cbb_Api_V1_ProcessOpenResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .processOpen(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .processOpen(v)
-        }
-      }()
-      case 111: try {
-        var v: Cbb_Api_V1_ProcessState?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .processState(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .processState(v)
-        }
-      }()
-      case 112: try {
-        var v: Cbb_Api_V1_ProcessReadInviteResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .processReadInvite(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .processReadInvite(v)
-        }
-      }()
-      case 120: try {
-        var v: Cbb_Api_V1_ComputerPasteReceiveResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .computerPasteReceive(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .computerPasteReceive(v)
-        }
-      }()
-      case 121: try {
-        var v: Cbb_Api_V1_ComputerKeyboardResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .computerKeyboard(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .computerKeyboard(v)
-        }
-      }()
-      case 122: try {
-        var v: Cbb_Api_V1_ComputerTvResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .computerTv(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .computerTv(v)
-        }
-      }()
-      case 123: try {
-        var v: Cbb_Api_V1_ComputerHubAllowResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .computerHubAllow(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .computerHubAllow(v)
-        }
-      }()
-      case 130: try {
-        var v: Cbb_Api_V1_AppState?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .state(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .state(v)
-        }
-      }()
-      case 200: try {
-        var v: Cbb_Api_V1_HostListenResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostListen(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostListen(v)
-        }
-      }()
-      case 201: try {
-        var v: Cbb_Api_V1_HostWaitResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostWait(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostWait(v)
-        }
-      }()
-      case 210: try {
-        var v: Cbb_Api_V1_HostNewDeviceKeyResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostNewDeviceKey(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostNewDeviceKey(v)
-        }
-      }()
-      case 211: try {
-        var v: Cbb_Api_V1_HostSignDigestResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostSignDigest(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostSignDigest(v)
-        }
-      }()
-      case 212: try {
-        var v: Cbb_Api_V1_HostQrReadResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostQrRead(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostQrRead(v)
-        }
-      }()
-      case 213: try {
-        var v: Cbb_Api_V1_HostCardResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostCard(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostCard(v)
-        }
-      }()
-      case 221: try {
-        var v: Cbb_Api_V1_HostAttestStatusResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostAttestStatus(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostAttestStatus(v)
-        }
-      }()
-      case 222: try {
-        var v: Cbb_Api_V1_HostAttestVerifyResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostAttestVerify(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostAttestVerify(v)
-        }
-      }()
-      case 223: try {
-        var v: Cbb_Api_V1_HostPeriodResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostPeriod(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostPeriod(v)
-        }
-      }()
-      case 230: try {
-        var v: Cbb_Api_V1_HostPushFaceResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostPushFace(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostPushFace(v)
-        }
-      }()
-      case 231: try {
-        var v: Cbb_Api_V1_HostPushKeyResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostPushKey(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostPushKey(v)
-        }
-      }()
-      case 232: try {
-        var v: Cbb_Api_V1_HostPushLimitsResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostPushLimits(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostPushLimits(v)
-        }
-      }()
-      case 233: try {
-        var v: Cbb_Api_V1_HostPushRegistrationResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostPushRegistration(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostPushRegistration(v)
-        }
-      }()
-      case 235: try {
-        var v: Cbb_Api_V1_HostPushRenewalsResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostPushRenewals(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostPushRenewals(v)
-        }
-      }()
-      case 236: try {
-        var v: Cbb_Api_V1_HostPushOpenResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostPushOpen(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostPushOpen(v)
-        }
-      }()
-      case 237: try {
-        var v: Cbb_Api_V1_HostPushOpeningResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostPushOpening(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostPushOpening(v)
-        }
-      }()
-      case 240: try {
-        var v: Cbb_Api_V1_HostBugOutboxResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostBugOutbox(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostBugOutbox(v)
-        }
-      }()
-      case 250: try {
-        var v: Cbb_Api_V1_HostReleaseCheckResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostReleaseCheck(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostReleaseCheck(v)
-        }
-      }()
-      case 251: try {
-        var v: Cbb_Api_V1_HostReleaseNamedResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostReleaseNamed(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostReleaseNamed(v)
-        }
-      }()
-      case 253: try {
-        var v: Cbb_Api_V1_HostReleaseHeldResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostReleaseHeld(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostReleaseHeld(v)
-        }
-      }()
-      case 256: try {
-        var v: Cbb_Api_V1_HostReleaseWantedResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostReleaseWanted(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostReleaseWanted(v)
-        }
-      }()
-      case 257: try {
-        var v: Cbb_Api_V1_HostReleaseUpdateWayResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostReleaseUpdateWay(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostReleaseUpdateWay(v)
-        }
-      }()
-      case 260: try {
-        var v: Cbb_Api_V1_HostAdminConfirmResult?
-        var hadOneofValue = false
-        if let current = self.result {
-          hadOneofValue = true
-          if case .hostAdminConfirm(let m) = current {v = m; self.result = nil}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.result = .hostAdminConfirm(v)
-        }
-      }()
-      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if self.id != 0 {
-      try visitor.visitSingularUInt64Field(value: self.id, fieldNumber: 1)
-    }
-    switch self.result {
-    case .error?: try {
-      guard case .error(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    }()
-    case .done?: try {
-      guard case .done(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    }()
-    case .engineHello?: try {
-      guard case .engineHello(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    }()
-    case .engineStatus?: try {
-      guard case .engineStatus(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-    }()
-    case .settings?: try {
-      guard case .settings(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-    }()
-    case .engineBug?: try {
-      guard case .engineBug(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    }()
-    case .clipSend?: try {
-      guard case .clipSend(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
-    }()
-    case .clipSendMedia?: try {
-      guard case .clipSendMedia(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
-    }()
-    case .clipCurrent?: try {
-      guard case .clipCurrent(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
-    }()
-    case .clipMedia?: try {
-      guard case .clipMedia(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
-    }()
-    case .clipButton?: try {
-      guard case .clipButton(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
-    }()
-    case .standing?: try {
-      guard case .standing(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
-    }()
-    case .devicesList?: try {
-      guard case .devicesList(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
-    }()
-    case .devicesView?: try {
-      guard case .devicesView(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
-    }()
-    case .devicesDisplayName?: try {
-      guard case .devicesDisplayName(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
-    }()
-    case .devicesWhy?: try {
-      guard case .devicesWhy(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
-    }()
-    case .devicesAddWatch?: try {
-      guard case .devicesAddWatch(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
-    }()
-    case .groupSnapshot?: try {
-      guard case .groupSnapshot(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 60)
-    }()
-    case .groupNotices?: try {
-      guard case .groupNotices(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 61)
-    }()
-    case .groupLifetimes?: try {
-      guard case .groupLifetimes(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 62)
-    }()
-    case .groupKeyLevel?: try {
-      guard case .groupKeyLevel(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 63)
-    }()
-    case .groupHardwareForHelpers?: try {
-      guard case .groupHardwareForHelpers(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 64)
-    }()
-    case .groupLeave?: try {
-      guard case .groupLeave(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 65)
-    }()
-    case .membersRemove?: try {
-      guard case .membersRemove(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 70)
-    }()
-    case .membersRights?: try {
-      guard case .membersRights(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 71)
-    }()
-    case .adminsMake?: try {
-      guard case .adminsMake(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 80)
-    }()
-    case .adminsFreeze?: try {
-      guard case .adminsFreeze(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 81)
-    }()
-    case .adminsResolve?: try {
-      guard case .adminsResolve(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 82)
-    }()
-    case .adminsTake?: try {
-      guard case .adminsTake(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 83)
-    }()
-    case .actionsList?: try {
-      guard case .actionsList(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 91)
-    }()
-    case .away?: try {
-      guard case .away(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 100)
-    }()
-    case .awayRelays?: try {
-      guard case .awayRelays(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 101)
-    }()
-    case .processOpen?: try {
-      guard case .processOpen(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 110)
-    }()
-    case .processState?: try {
-      guard case .processState(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 111)
-    }()
-    case .processReadInvite?: try {
-      guard case .processReadInvite(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 112)
-    }()
-    case .computerPasteReceive?: try {
-      guard case .computerPasteReceive(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 120)
-    }()
-    case .computerKeyboard?: try {
-      guard case .computerKeyboard(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 121)
-    }()
-    case .computerTv?: try {
-      guard case .computerTv(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 122)
-    }()
-    case .computerHubAllow?: try {
-      guard case .computerHubAllow(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 123)
-    }()
-    case .state?: try {
-      guard case .state(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 130)
-    }()
-    case .hostListen?: try {
-      guard case .hostListen(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 200)
-    }()
-    case .hostWait?: try {
-      guard case .hostWait(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 201)
-    }()
-    case .hostNewDeviceKey?: try {
-      guard case .hostNewDeviceKey(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 210)
-    }()
-    case .hostSignDigest?: try {
-      guard case .hostSignDigest(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 211)
-    }()
-    case .hostQrRead?: try {
-      guard case .hostQrRead(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 212)
-    }()
-    case .hostCard?: try {
-      guard case .hostCard(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 213)
-    }()
-    case .hostAttestStatus?: try {
-      guard case .hostAttestStatus(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 221)
-    }()
-    case .hostAttestVerify?: try {
-      guard case .hostAttestVerify(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 222)
-    }()
-    case .hostPeriod?: try {
-      guard case .hostPeriod(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 223)
-    }()
-    case .hostPushFace?: try {
-      guard case .hostPushFace(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 230)
-    }()
-    case .hostPushKey?: try {
-      guard case .hostPushKey(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 231)
-    }()
-    case .hostPushLimits?: try {
-      guard case .hostPushLimits(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 232)
-    }()
-    case .hostPushRegistration?: try {
-      guard case .hostPushRegistration(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 233)
-    }()
-    case .hostPushRenewals?: try {
-      guard case .hostPushRenewals(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 235)
-    }()
-    case .hostPushOpen?: try {
-      guard case .hostPushOpen(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 236)
-    }()
-    case .hostPushOpening?: try {
-      guard case .hostPushOpening(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 237)
-    }()
-    case .hostBugOutbox?: try {
-      guard case .hostBugOutbox(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 240)
-    }()
-    case .hostReleaseCheck?: try {
-      guard case .hostReleaseCheck(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 250)
-    }()
-    case .hostReleaseNamed?: try {
-      guard case .hostReleaseNamed(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 251)
-    }()
-    case .hostReleaseHeld?: try {
-      guard case .hostReleaseHeld(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 253)
-    }()
-    case .hostReleaseWanted?: try {
-      guard case .hostReleaseWanted(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 256)
-    }()
-    case .hostReleaseUpdateWay?: try {
-      guard case .hostReleaseUpdateWay(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 257)
-    }()
-    case .hostAdminConfirm?: try {
-      guard case .hostAdminConfirm(let v)? = self.result else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 260)
-    }()
-    case nil: break
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._id != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._id, fieldNumber: 1)
+      }
+      switch _storage._result {
+      case .error?: try {
+        guard case .error(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      }()
+      case .done?: try {
+        guard case .done(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+      }()
+      case .engineHello?: try {
+        guard case .engineHello(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      }()
+      case .engineStatus?: try {
+        guard case .engineStatus(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      }()
+      case .settings?: try {
+        guard case .settings(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      }()
+      case .engineBug?: try {
+        guard case .engineBug(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      }()
+      case .clipSend?: try {
+        guard case .clipSend(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+      }()
+      case .clipSendMedia?: try {
+        guard case .clipSendMedia(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
+      }()
+      case .clipCurrent?: try {
+        guard case .clipCurrent(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+      }()
+      case .clipMedia?: try {
+        guard case .clipMedia(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+      }()
+      case .clipButton?: try {
+        guard case .clipButton(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+      }()
+      case .standing?: try {
+        guard case .standing(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+      }()
+      case .devicesList?: try {
+        guard case .devicesList(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
+      }()
+      case .devicesView?: try {
+        guard case .devicesView(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
+      }()
+      case .devicesDisplayName?: try {
+        guard case .devicesDisplayName(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
+      }()
+      case .devicesWhy?: try {
+        guard case .devicesWhy(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
+      }()
+      case .devicesAddWatch?: try {
+        guard case .devicesAddWatch(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
+      }()
+      case .groupSnapshot?: try {
+        guard case .groupSnapshot(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 60)
+      }()
+      case .groupNotices?: try {
+        guard case .groupNotices(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 61)
+      }()
+      case .groupLifetimes?: try {
+        guard case .groupLifetimes(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 62)
+      }()
+      case .groupKeyLevel?: try {
+        guard case .groupKeyLevel(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 63)
+      }()
+      case .groupHardwareForHelpers?: try {
+        guard case .groupHardwareForHelpers(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 64)
+      }()
+      case .groupLeave?: try {
+        guard case .groupLeave(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 65)
+      }()
+      case .membersRemove?: try {
+        guard case .membersRemove(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 70)
+      }()
+      case .membersRights?: try {
+        guard case .membersRights(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 71)
+      }()
+      case .adminsMake?: try {
+        guard case .adminsMake(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 80)
+      }()
+      case .adminsFreeze?: try {
+        guard case .adminsFreeze(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 81)
+      }()
+      case .adminsResolve?: try {
+        guard case .adminsResolve(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 82)
+      }()
+      case .adminsTake?: try {
+        guard case .adminsTake(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 83)
+      }()
+      case .actionsList?: try {
+        guard case .actionsList(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 91)
+      }()
+      case .away?: try {
+        guard case .away(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 100)
+      }()
+      case .awayRelays?: try {
+        guard case .awayRelays(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 101)
+      }()
+      case .processOpen?: try {
+        guard case .processOpen(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 110)
+      }()
+      case .processState?: try {
+        guard case .processState(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 111)
+      }()
+      case .processReadInvite?: try {
+        guard case .processReadInvite(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 112)
+      }()
+      case .computerPasteReceive?: try {
+        guard case .computerPasteReceive(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 120)
+      }()
+      case .computerKeyboard?: try {
+        guard case .computerKeyboard(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 121)
+      }()
+      case .computerTv?: try {
+        guard case .computerTv(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 122)
+      }()
+      case .computerHubAllow?: try {
+        guard case .computerHubAllow(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 123)
+      }()
+      case .state?: try {
+        guard case .state(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 130)
+      }()
+      case .hostListen?: try {
+        guard case .hostListen(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 200)
+      }()
+      case .hostWait?: try {
+        guard case .hostWait(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 201)
+      }()
+      case .hostNewDeviceKey?: try {
+        guard case .hostNewDeviceKey(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 210)
+      }()
+      case .hostSignDigest?: try {
+        guard case .hostSignDigest(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 211)
+      }()
+      case .hostQrRead?: try {
+        guard case .hostQrRead(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 212)
+      }()
+      case .hostCard?: try {
+        guard case .hostCard(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 213)
+      }()
+      case .hostAttestStatus?: try {
+        guard case .hostAttestStatus(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 221)
+      }()
+      case .hostAttestVerify?: try {
+        guard case .hostAttestVerify(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 222)
+      }()
+      case .hostPeriod?: try {
+        guard case .hostPeriod(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 223)
+      }()
+      case .hostPushFace?: try {
+        guard case .hostPushFace(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 230)
+      }()
+      case .hostPushKey?: try {
+        guard case .hostPushKey(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 231)
+      }()
+      case .hostPushLimits?: try {
+        guard case .hostPushLimits(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 232)
+      }()
+      case .hostPushRegistration?: try {
+        guard case .hostPushRegistration(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 233)
+      }()
+      case .hostPushRenewals?: try {
+        guard case .hostPushRenewals(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 235)
+      }()
+      case .hostPushOpen?: try {
+        guard case .hostPushOpen(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 236)
+      }()
+      case .hostPushOpening?: try {
+        guard case .hostPushOpening(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 237)
+      }()
+      case .hostBugOutbox?: try {
+        guard case .hostBugOutbox(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 240)
+      }()
+      case .hostReleaseCheck?: try {
+        guard case .hostReleaseCheck(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 250)
+      }()
+      case .hostReleaseNamed?: try {
+        guard case .hostReleaseNamed(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 251)
+      }()
+      case .hostReleaseHeld?: try {
+        guard case .hostReleaseHeld(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 253)
+      }()
+      case .hostReleaseWanted?: try {
+        guard case .hostReleaseWanted(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 256)
+      }()
+      case .hostReleaseUpdateWay?: try {
+        guard case .hostReleaseUpdateWay(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 257)
+      }()
+      case .hostAdminConfirm?: try {
+        guard case .hostAdminConfirm(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 260)
+      }()
+      case nil: break
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_Response, rhs: Cbb_Api_V1_Response) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.result != rhs.result {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._id != rhs_storage._id {return false}
+        if _storage._result != rhs_storage._result {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

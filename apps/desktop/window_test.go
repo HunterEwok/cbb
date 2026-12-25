@@ -1176,6 +1176,9 @@ func (w *window) add(t *testing.T) {
 	ran := make(chan []string, 8)
 	adminRun = func(a []string, _ string, _ bool) error {
 		ran <- a
+		if slices.Equal(a, []string{"network"}) {
+			return nil
+		}
 		if len(a) != 3 || a[0] != "pair" || a[1] != "-app" {
 			return fmt.Errorf("ran %q", a)
 		}
@@ -1208,6 +1211,20 @@ func (w *window) add(t *testing.T) {
 	w.eval(`$type("#add-typed", "12345678"); $click("#add-ok")`, nil)
 	w.wait(`$q("#add-error").hidden && $q("#add-type").hidden`)
 
+	// A code with no address in one of this computer's networks: another one
+	// comes once the person trusts that network.
+	w.eval(`$clickText("#add-dialog menu button", "Cancel")`, nil)
+	w.eval(`$settled()`, nil)
+	open()
+	w.wait(`$q("#add-strange").hidden`)
+	w.svc.stands(pairingState{State: "show", QR: "cbb://pair?x", Strange: []string{"eth1"}})
+	w.wait(`!$q("#add-strange").hidden && $q("#add-strange").textContent.includes("none of the group's")`)
+	w.eval(`$click("#add-trust")`, nil)
+	if a := <-ran; !slices.Equal(a, []string{"network"}) {
+		t.Errorf("the button for the network ran %q", a)
+	}
+	w.wait(`$q("#add-text").textContent === "cbb://pair?again" && $q("#add-strange").hidden`)
+
 	// Closed at the question: the device hears no.
 	w.svc.stands(pairingState{State: "confirm", Name: "laptop"})
 	w.wait(`$q("#add-say").textContent === "Add laptop?" && $q("#add-ok").textContent === "Add" && !$q("#add-ok").disabled`)
@@ -1225,7 +1242,7 @@ func (w *window) add(t *testing.T) {
 	w.wait(`!$q("#add-dialog").open && $q("#message").textContent === "laptop joined the group."`)
 	w.eval(`$settled()`, nil)
 	did := w.svc.did()[before:]
-	want := []string{"typed 1234", "typed", "typed 12345678", "typed 12345678", "no", "close", "yes", "close"}
+	want := []string{"typed 1234", "typed", "typed 12345678", "typed 12345678", "close", "typed", "no", "close", "yes", "close"}
 	if !slices.Equal(did, want) {
 		t.Errorf("the person's part was %q, not %q", did, want)
 	}

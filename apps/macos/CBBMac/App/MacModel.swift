@@ -639,7 +639,9 @@ final class MacModel: ObservableObject {
     }
 
     /// Takes the networks this Mac is on now as ones where the group is.
-    func homeNetwork() async {
+    /// True once it did.
+    @discardableResult
+    func homeNetwork() async -> Bool {
         await change(.networkHome(.init()), done: String(localized: "This network is trusted now."))
     }
 
@@ -1158,10 +1160,12 @@ final class MacModel: ObservableObject {
         case "join/wrong_digits": String(localized: "These are not the digits of the new device. Show new digits on it, and type them here.")
         case "join/refused": String(localized: "The person at the main device did not let this device in.")
         case "join/lost": String(localized: "The main device is out of reach. Add this device once more.")
+        case "join/no_answer": String(localized: "The main device did not answer. Show a new code on it, then try again.")
         case "join/late": String(localized: "No device joined in time. Add the device again.")
         case "join/tried": String(localized: "The code was wrong too often. Add the device again.")
         case "join/not_saved": String(localized: "This device could not save the request of the new one. Check its disk, then add the device again.")
         case "join/unfinished": String(localized: "The device is in the group, but it did not get all it needs. Remove it, and add it again.")
+        case "join/strange_network": String(localized: "This computer is on a network that is none of the group's. New devices there cannot find it.")
         case "join/no_network": String(localized: "This device is on no local network where others reach it. Connect it to the network of the other device.")
         case "process/closed": String(localized: "Another program began to add a device, or to join a group.")
         default: nil

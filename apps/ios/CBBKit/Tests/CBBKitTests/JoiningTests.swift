@@ -98,8 +98,10 @@ import XCTest
         await until("the digits") { run.at.digitsShown == "1234 5678" }
         var c = Cbb_Api_V1_ProcessState.ShowCode()
         c.digitsError.code = "join/digits_wrong"
+        c.strange = ["en1"]
         engine.says(.showCode(c))
         await until("why") { (run.at.why as? ApiFailure)?.code == "join/digits_wrong" }
+        XCTAssertEqual(run.at.strange, ["en1"])
         run.newDigits()
         await until("other digits") { engine.asked.last == "p1 digits 2" }
 

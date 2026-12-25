@@ -197,6 +197,7 @@
     {"name": "join_lost", "value": "No se puede acceder al dispositivo principal. Añade este dispositivo otra vez."},
     {"name": "join_new_digits", "value": "Mostrar dígitos nuevos"},
     {"name": "join_newer", "value": "Este código es de una versión más reciente de CBB. Actualiza CBB en este dispositivo."},
+    {"name": "join_no_answer", "value": "El dispositivo principal no respondió. Muestra un código nuevo en él y vuelve a intentarlo."},
     {"name": "join_no_digits", "value": "Estos no son los dígitos de un dispositivo nuevo. Escribe todos los que muestra."},
     {"name": "join_no_network", "value": "Este dispositivo no está en ninguna red local donde otros puedan acceder a él. Conéctalo a la red del otro dispositivo."},
     {"name": "join_not_code", "value": "Esto no es un código de CBB."},
