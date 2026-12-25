@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -68,11 +69,13 @@ func oneConnection(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 	}
 	a, b := g.members[0], g.members[1]
 	r.Case(p+"one-stays", func() error { return oneLink(ctx, a, b, nil, timeout) })
-	r.Case(p+"both-connect", func() error {
+	// How long two connections stood in each of the rounds, also when that is
+	// longer than it may be: one that stays for good is another fault.
+	var stood []time.Duration
+	if r.Do(p+"both-connect", func() error {
 		// Started at the same moment, both find and connect to each other, so
 		// for a moment there are two. Five times, as one of them may still be the
 		// first.
-		doubled := 0
 		for range 5 {
 			var wg sync.WaitGroup
 			errs := make([]error, 2)
@@ -97,19 +100,28 @@ func oneConnection(ctx context.Context, r *Report, f *Fleet, timeout time.Durati
 					err = errors.New("one connection")
 				}
 				return err
-			}) == nil {
-				doubled++
+			}) != nil {
+				continue
 			}
-			// The second one goes after 2 seconds (docs/bus.md).
-			if err := oneLink(ctx, a, b, nil, 5*time.Second); err != nil {
-				return err
+			start := time.Now()
+			if err := oneLink(ctx, a, b, nil, time.Minute); err != nil {
+				return fmt.Errorf("the second connection stays: %w", err)
 			}
+			stood = append(stood, time.Since(start))
 		}
-		if doubled == 0 {
+		if len(stood) == 0 {
 			return errors.New("they never had two connections, so this proves nothing")
 		}
 		return nil
-	})
+	}) == nil {
+		r.Case(p+"second-goes-soon", func() error {
+			// After 2 seconds (docs/bus.md).
+			if late := slices.Max(stood); late > 5*time.Second {
+				return fmt.Errorf("two connections stood for %s, not 2 s: %v", late.Round(time.Second), stood)
+			}
+			return nil
+		})
+	}
 	for _, c := range [][2]*Device{{a, b}, {b, a}} {
 		blocked, other := c[0], c[1]
 		r.Case(p+other.Name+"-connects", func() error {

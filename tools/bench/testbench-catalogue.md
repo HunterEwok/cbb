@@ -155,6 +155,9 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 
 ## 3. Clocks and keys (K)
 
+There is no K1, K3, K4, K5, K7 or K14: a device of a group on the bus has no certificate that runs out, so
+there is nothing to renew, and the main device alone signs who is in the group.
+
 | ID | Case | How | Needs |
 |---|---|---|---|
 | K6 | Clocks: devices up to 10 min apart find each other and sync; more than that apart, or in 1970, they do not, and both say that the date or time is wrong on one of them; a device named with `-peer` is reached whatever the clocks say; a clock that is set right under the running service brings the two together [F8] | time | |
@@ -169,7 +172,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | ID | Case | How | Needs |
 |---|---|---|---|
 | D1 | mDNS: every member, with and without its helper, publishes and browses; avahi, systemd-resolved, mDNSResponder and the Windows DNS client keep working beside it | real, fleet | |
-| D2 | Two computers that connect to each other keep one connection, the other one goes after 2 s, and each connects by itself when the other cannot [P4] | fleet, real | |
+| D2 | Two computers that connect to each other keep one connection: the other one does not stay, and goes after 2 s; each connects by itself when the other cannot [P4] | fleet, real | |
 | D3 | Whom a member connects to: a place whose marks are of its group, for the port and the time they were made for; not one with copied, old or no marks or those of another group; one that joins (`j=1`) only from the main device while digits are typed there; a phone connects to all and is found only while its app is open | fleet, ui | |
 | D6 | Known networks: on one that is not among the group's networks a member opens no port and announces nothing, and `cbb status` says so with what to do; `cbb network` adds the network, and the devices meet | fleet | |
 | D7 | Only private, unique-local and link-local addresses are published and accepted; a public source address on the member port is refused by the program and by the unit's limits | fleet | |
