@@ -19,6 +19,7 @@ use cbb_api::v1::process_state::{Preview, ShowRecovery, State};
 use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::group_copy::{Answered, Held, Opens};
 use cbb_core::bus::local::Local;
+use cbb_core::bus::recognition::Place;
 use cbb_core::bus::records::{RecordName, Records as _, Stored};
 use cbb_core::sheet;
 use cbb_engine::cpb::disk::{Disk, FOLDER, Unopened};
@@ -908,4 +909,60 @@ fn a_move_the_disk_refused_may_come_again() {
 
 fn list_or_zero(d: &Device, process: &str) -> u64 {
     if let (version, State::Preview(_)) = state(d, process) { version } else { 0 }
+}
+
+/// `d` announces itself on the network, and `by` hears of it.
+fn announced(by: &Device, d: &Device) {
+    let R::HostListen(l) = d.engine.call(Op::HostListen(api::HostListen { port: 0 })).unwrap() else { panic!() };
+    let port = u16::try_from(l.port).unwrap();
+    let place = Place { name: std::array::from_fn(|i| *d.name.as_bytes().get(i).unwrap_or(&0)), port };
+    let lan = |d: &Device| d.lan.lock().unwrap().clone().unwrap();
+    let (_, marks) = lan(d).marks(&place).expect("the time is known");
+    lan(by).announced(d.name, &[(std::net::Ipv4Addr::LOCALHOST, port).into()], place, marks);
+}
+
+/// A device that was off while the group moved and another one was removed
+/// afterwards is found by the new main device, although it knows neither of its
+/// secrets.
+#[test]
+fn a_device_that_slept_through_a_move_and_a_removal_comes_back() {
+    let (host, key) = Device::host_and_key("slept");
+    let [one, mut tab, old] = ["Pixel", "iPad", "Watch"].map(|n| Device::new("slept", n));
+    for d in [&one, &tab, &old] {
+        joins(&host, d);
+    }
+    tab.engine.close();
+    finds(&one, &[(&records(&host), 7, "Mac")]);
+    moves(&one, &key);
+    remove(&one, me(&old)).unwrap();
+    tab.restart();
+    announced(&one, &tab);
+    exchange_two(&one, &tab);
+}
+
+/// The main device that a move took out while it was off hears of it, although
+/// another device was removed since and every other one has met the new main
+/// device.
+#[test]
+fn a_main_device_that_slept_through_its_removal_hears_of_it() {
+    let (mut host, key) = Device::host_and_key("slept-host");
+    let [one, tab, old] = ["Pixel", "iPad", "Watch"].map(|n| Device::new("slept-host", n));
+    for d in [&one, &tab, &old] {
+        joins(&host, d);
+    }
+    finds(&one, &[(&records(&host), 7, "Mac")]);
+    host.engine.close();
+    let (process, _, p) = shown(&one, &key);
+    one.answer(&process, 0, A::LeaveOut(LeaveOut { devices: vec![id(&p, "Mac")] })).unwrap();
+    one.answer(&process, list(&one, &process).0, A::Confirm(true)).unwrap();
+    one.answer(&process, 0, A::Saved(true)).unwrap();
+    for d in [&tab, &old] {
+        found(&one, d);
+        until("the device knows of the move", &[&one, d], || !group(d).contains(&"Mac".to_owned()));
+    }
+    exchange_two(&one, &tab);
+    remove(&one, me(&old)).unwrap();
+    host.restart();
+    announced(&one, &host);
+    until("the former main device hears that it was removed", &[&one, &host], || !host.hello().in_group);
 }

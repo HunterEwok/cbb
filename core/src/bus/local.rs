@@ -55,7 +55,6 @@ pub struct Time {
 }
 
 /// The secret before the present one.
-#[derive(Clone)]
 struct Before {
     secret: Secret,
     /// The milliseconds left at `at`; None after a start until the time of
@@ -64,6 +63,9 @@ struct Before {
     at: Option<u64>,
     /// The time of day then; None where the device did not know.
     wall: Option<u64>,
+    /// On a new host: the secret from before it became the host. A removal
+    /// leaves it here, since who slept through the move knows no other one.
+    moved: bool,
 }
 
 impl Before {
@@ -195,6 +197,7 @@ fn encode(
     if let Some(b) = before {
         m.extend([(4, Value::Bytes(b.secret.as_slice())), (5, Value::Uint(b.left))]);
         m.extend(b.wall.map(|w| (6, Value::Uint(w))));
+        m.extend(b.moved.then_some((10, Value::Uint(1))));
     }
     m.extend(own.map(|k| (7, Value::Bytes(k.as_slice()))));
     m.extend(returns.map(|r| (8, Value::Bytes(r.as_slice()))));
@@ -228,7 +231,8 @@ impl Local {
             }
             if let Some(s) = v.get(4) {
                 let left = at(5).filter(|l| *l <= LONGEST_MS).ok_or(Error::Broken("local/left"))?;
-                local.before = Some(Before { secret: secret(s)?, left, at: None, wall: at(6) });
+                local.before =
+                    Some(Before { secret: secret(s)?, left, at: None, wall: at(6), moved: at(10) == Some(1) });
             }
             local.own = v.get(7).map(secret).transpose()?;
             local.returns = v.get(8).map(secret).transpose()?;
@@ -337,17 +341,27 @@ impl Local {
         Some(b.at?.saturating_add(b.left.min(HOUR_MS)))
     }
 
-    /// The present secret becomes the one before, for `left` more, or the one
-    /// before stays where there is no `left`, and `new` is the present one.
-    fn turn(&mut self, t: Time, number: Number, new: Secret, left: Option<u64>) -> impl FnOnce(&mut Local) + use<> {
-        let old = (self.current.take(), self.before.take(), self.own.clone(), self.returns.clone());
-        self.before = match left {
-            Some(left) => {
-                old.0.as_ref().map(|(_, s)| Before { secret: s.clone(), left, at: Some(t.now), wall: t.wall })
-            }
-            None => old.1.clone(),
-        };
-        self.current = Some((number, new));
+    /// The present secret as the one before, for `left` more.
+    fn passes(&self, t: Time, left: u64, moved: bool) -> Option<Before> {
+        let (_, s) = self.current.as_ref()?;
+        Some(Before { secret: s.clone(), left, at: Some(t.now), wall: t.wall, moved })
+    }
+
+    /// The secret from before the move, which a removal leaves in its place while
+    /// it is taken. The devices that knew the one that goes now have a return
+    /// key of this host. It stays for a day at least, as long as who was removed
+    /// is told.
+    fn stays(&self, t: Time) -> Option<Before> {
+        let b = self.before.as_ref().filter(|b| b.moved)?;
+        let left = b.left.checked_sub(b.at.map_or(0, |at| t.now.saturating_sub(at))).filter(|l| *l > 0)?;
+        let (at, wall) = if b.at.is_some() { (Some(t.now), t.wall) } else { (None, b.wall) };
+        Some(Before { secret: b.secret.clone(), left: left.max(BEFORE_MS), at, wall, moved: true })
+    }
+
+    /// `new` becomes the present secret, and `before` the one before.
+    fn turn(&mut self, number: Number, new: Secret, before: Option<Before>) -> impl FnOnce(&mut Local) + use<> {
+        let own = (self.own.clone(), self.returns.clone());
+        let old = (self.current.replace((number, new)), core::mem::replace(&mut self.before, before), own.0, own.1);
         // What puts everything back when it does not get to the disk.
         move |local| (local.current, local.before, local.own, local.returns) = old
     }
@@ -362,7 +376,7 @@ impl Local {
         }
         let is_new = self.number() != Some(m.number);
         let (number, new) = (m.number, m.secret.clone());
-        let back = if is_new { Some(self.turn(t, number, new, Some(BEFORE_MS))) } else { None };
+        let back = if is_new { Some(self.turn(number, new, self.passes(t, BEFORE_MS, false))) } else { None };
         let own = self.own.replace(m.return_key.clone());
         if let Err(e) = self.keep(records) {
             self.own = own;
@@ -418,15 +432,9 @@ impl Local {
         if number.is_none() || !known.is_some_and(stays) {
             let next = number.map_or(0, |n| n.count.saturating_add(1));
             let (secret, first) = (random()?, random()?);
-            // Who slept through the move of the group knows no secret of this
-            // host, so the one from before the move outlasts later changes; the
-            // others come by their return keys.
-            let left = match &self.before {
-                _ if is_new => Some(self.moved_ms.clamp(BEFORE_MS, LONGEST_MS)),
-                Some(b) if b.left > BEFORE_MS => None,
-                _ => Some(BEFORE_MS),
-            };
-            let back = self.turn(t, Number { epoch: state.0, count: next }, secret, left);
+            let left = if is_new { self.moved_ms.clamp(BEFORE_MS, LONGEST_MS) } else { BEFORE_MS };
+            let before = if is_new { None } else { self.stays(t) }.or_else(|| self.passes(t, left, is_new));
+            let back = self.turn(Number { epoch: state.0, count: next }, secret, before);
             if is_new {
                 self.returns = Some(first);
             }
