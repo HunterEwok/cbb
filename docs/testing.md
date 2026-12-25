@@ -399,8 +399,8 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
 Pixel screenshot comparisons run where rendering is deterministic across machines: the tray app on
 Linux with Noto fonts (`fonts-noto-core`, `fonts-noto-mono`, `fonts-droid-fallback`) and Android
 screens under Robolectric native graphics (`ScreenshotTest`). Up to 0.3% differing pixels are
-tolerated for font-smoothing differences across browser builds; failures upload actual and diff
-images as CI artifacts (`tray-screenshots`, `android-screenshots`). Simulator screenshots vary by
+tolerated for font-smoothing differences across browser builds; actual and diff images are CI
+artifacts (`tray-screenshots`, on failures `android-screenshots`). Simulator screenshots vary by
 Xcode and iOS release, so iPhone and Mac screenshots are attached for visual review rather than
 pixel-diffed.
 
@@ -412,8 +412,9 @@ cd apps/android && ./gradlew :app:recordRoborazziFullDebug
 ```
 
 Tray screenshot references match CI's Linux Chrome build; if a local Chrome version differs by more
-than 0.3%, verify the local screenshots visually and adopt the reference images from the failed CI
-job's `tray-screenshots` artifact.
+than 0.3%, verify the local screenshots visually and adopt the reference images from the CI job's
+`tray-screenshots` artifact. It holds every picture that differs at all, from a green run too: replace
+each one whose words or parts changed.
 
 ### Dangerous screens
 
