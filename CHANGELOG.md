@@ -622,6 +622,8 @@ All notable changes to cbb are documented in this file. The format follows
 - With `CBB_HOME_CGNAT=1` a computer makes a group, joins one and announces itself in a network of
   `100.64.0.0/10` too. It took and made connections there, but said "this device is on no local
   network".
+- When the engine refuses to list a group's tiles, the iPhone, Android and Aurora OS apps write why to
+  the log; they showed the devices in the group's order and said nothing.
 - What another device did not do is always an error with a code, whatever the command and whenever it
   goes. A refusal could come back as a success with a status when the app sent the command before it
   was told of the device. A command to a device that is not connected says so in every app; the watch

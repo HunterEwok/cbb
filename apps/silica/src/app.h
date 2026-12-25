@@ -312,6 +312,9 @@ private:
     QString phoneOs() const;
     int arrangement() const { return m_arrangement; }
     bool hasArrangement() const;
+    // The member's tiles. The engine's refusal is logged once until it
+    // changes, as the pages ask at every change of the group.
+    QVariantMap view(Failure *failure) const;
     // The making of the group and the change of its main device, as the
     // engine's processes go.
     void onCreated(const cbb_api_v1_ProcessState &st);
@@ -338,6 +341,7 @@ private:
     BleKeyboard m_keyboard;
     bool m_busy = false;
     QString m_waitingFor;
+    mutable QString m_viewRefused; // what view logged last
     QString m_covering;
     bool m_showcase = false;
     QString m_error;

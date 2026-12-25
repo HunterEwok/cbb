@@ -1385,10 +1385,20 @@ QString App::languageName(const QString &code) const
     return name.isEmpty() ? code : name.left(1).toUpper() + name.mid(1);
 }
 
+QVariantMap App::view(Failure *failure) const
+{
+    const QVariantMap v = m_node.view(failure);
+    const QString why = failure->isNull() || !m_node.running() ? QString() : failure->message + QStringLiteral(" | ") + failure->details;
+    if (!why.isEmpty() && why != m_viewRefused)
+        Errors::log(QStringLiteral("view: %1").arg(why));
+    m_viewRefused = why;
+    return v;
+}
+
 bool App::hasArrangement() const
 {
     Failure failure;
-    return m_node.view(&failure).value(QStringLiteral("custom")).toBool();
+    return view(&failure).value(QStringLiteral("custom")).toBool();
 }
 
 QVariantList App::arranged(const QVariantList &devices, int)
@@ -1397,7 +1407,7 @@ QVariantList App::arranged(const QVariantList &devices, int)
     for (const QVariant &d : devices)
         byId.insert(d.toMap().value(QStringLiteral("id")).toString(), d);
     Failure failure;
-    const QVariantMap view = m_node.view(&failure);
+    const QVariantMap shown = view(&failure);
     if (!failure.isNull()) {
         // The group's order, so the devices still show.
         QVariantList flat;
@@ -1410,7 +1420,7 @@ QVariantList App::arranged(const QVariantList &devices, int)
         return byId.value(id, QVariantMap{{QStringLiteral("id"), id}, {QStringLiteral("name"), id}});
     };
     QVariantList out;
-    for (const QVariant &tile : view.value(QStringLiteral("tiles")).toList()) {
+    for (const QVariant &tile : shown.value(QStringLiteral("tiles")).toList()) {
         const QVariantMap o = tile.toMap();
         if (o.contains(QStringLiteral("device"))) {
             out << QVariantMap{{QStringLiteral("kind"), QStringLiteral("device")},

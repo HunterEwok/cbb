@@ -1174,9 +1174,24 @@ class AppModel(private val app: Context) {
     fun collectionHolding(device: String): Arrangement.Item.Collection? =
         arranged.firstNotNullOfOrNull { (it as? Arranged.Collection)?.collection?.takeIf { c -> device in c.devices } }
 
+    /**
+     * The member's tiles; null in no group, or when the engine refuses them.
+     * A refusal is logged once until it changes, as the screens ask at every
+     * change of the group.
+     */
+    private fun tiles(): Arrangement.View? = try {
+        (if (group.hasGroup) group.view() else null).also { tilesRefused = null }
+    } catch (e: Exception) {
+        if (e.toString() != tilesRefused) Log.e(TAG, "the engine gives no tiles", e)
+        tilesRefused = e.toString()
+        null
+    }
+
+    private var tilesRefused: String? = null
+
     /** Draws the member's tiles for the devices the group lists: the group's order, this phone first, while no member answers. */
     private fun loadTiles() {
-        val v = if (group.hasGroup) runCatching { group.view() }.getOrNull() else null
+        val v = tiles()
         if (v == null) {
             arranged = devices.sortedByDescending { it.isSelf }.map { Arranged.Device(it) }
             customOrder = false
