@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use cbb_core::bytes::{b64, hex, random_bytes, sha256};
-use cbb_engine::cpb::lan::plain;
+use cbb_engine::cpb::lan::{Gate as _, Home, plain};
 use serde::{Deserialize, Serialize};
 
 /// The file in the state folder.
@@ -240,7 +240,7 @@ pub struct System;
 impl Source for System {
     fn interfaces(&self) -> Vec<Interface> {
         let only = crate::interfaces::only();
-        up(|i| only.is_empty() || only.contains(&i.name))
+        up(&crate::interfaces::home(), |i| only.is_empty() || only.contains(&i.name))
     }
 
     fn gateways(&self) -> HashMap<u32, String> {
@@ -248,15 +248,16 @@ impl Source for System {
     }
 }
 
-/// The interfaces that are up and that `takes` takes.
-fn up(takes: impl Fn(&if_addrs::Interface) -> bool) -> Vec<Interface> {
+/// The interfaces that are up and that `takes` takes, with their addresses
+/// that are in `home`.
+fn up(home: &Home, takes: impl Fn(&if_addrs::Interface) -> bool) -> Vec<Interface> {
     let mut out: Vec<Interface> = Vec::new();
     for i in if_addrs::get_if_addrs().unwrap_or_default() {
         let (ip, bits) = match &i.addr {
             if_addrs::IfAddr::V4(a) => (IpAddr::V4(a.ip), a.prefixlen),
             if_addrs::IfAddr::V6(a) => (IpAddr::V6(a.ip), a.prefixlen),
         };
-        if i.is_loopback() || !local(ip) || !takes(&i) {
+        if i.is_loopback() || !local(home, ip) || !takes(&i) {
             continue;
         }
         match out.iter_mut().find(|f| f.name == i.name) {
@@ -270,9 +271,11 @@ fn up(takes: impl Fn(&if_addrs::Interface) -> bool) -> Vec<Interface> {
 }
 
 /// The interfaces of a phone on local networks: neither a tunnel nor the
-/// mobile network, whose addresses are often private as well.
+/// mobile network, whose addresses are often private as well. There
+/// 100.64.0.0/10 is never the local network: the modem has it, and a phone has
+/// no setting for it.
 pub fn of_phone() -> Vec<Interface> {
-    up(|i| !i.is_p2p() && !elsewhere(&i.name))
+    up(&Home { cgnat: false }, |i| !i.is_p2p() && !elsewhere(&i.name))
 }
 
 /// Whether the interface of a phone is one of its modem, as iOS and the makers
@@ -299,13 +302,11 @@ pub fn within(ip: IpAddr, net: IpAddr, prefix: u8) -> bool {
     }
 }
 
-/// Whether an address may be announced: private IPv4, unique-local and
-/// link-local IPv6.
-fn local(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(a) => a.is_private(),
-        IpAddr::V6(a) => a.is_unique_local() || a.is_unicast_link_local(),
-    }
+/// Whether an address may be announced: one that others in `home` may connect
+/// to, but neither this device's own nor an IPv4 one that it gave itself.
+fn local(home: &Home, ip: IpAddr) -> bool {
+    let gave_itself = matches!(ip, IpAddr::V4(a) if a.is_link_local());
+    home.dials(ip) && !ip.is_loopback() && !gave_itself
 }
 
 /// The link-layer address of each interface's IPv4 default gateway, by
@@ -498,6 +499,22 @@ mod tests {
         assert_eq!(m(&["fd00::5/64"], "g"), m(&["fd00::6/64"], "g"));
         assert_eq!(m(&["fe80::1/64", "169.254.1.1/16"], "g"), None);
         assert!(m(&["10.0.0.1/0"], "").is_some());
+    }
+
+    /// A computer is on a network of 100.64.0.0/10 only where the person said
+    /// that it is a local one, as the connections from there count.
+    #[test]
+    fn the_addresses_of_local_networks() {
+        let counts = |a: &str, cgnat| local(&Home { cgnat }, a.parse().unwrap());
+        for a in ["10.0.0.1", "172.16.0.1", "192.168.0.1", "fd00::1", "fe80::1"] {
+            assert!(counts(a, false) && counts(a, true), "{a}");
+        }
+        for a in ["100.64.0.1", "100.127.255.254"] {
+            assert!(!counts(a, false) && counts(a, true), "{a}");
+        }
+        for a in ["100.63.0.1", "100.128.0.1", "8.8.8.8", "169.254.1.1", "127.0.0.1", "::1", "2001:db8::1"] {
+            assert!(!counts(a, false) && !counts(a, true), "{a}");
+        }
     }
 
     #[test]
