@@ -106,3 +106,12 @@ func TestBrokenChannel(t *testing.T) {
 		t.Fatal("a broken request did not end Serve with an error")
 	}
 }
+
+func request(t *testing.T, op string, seq uint64, v any) control.Message {
+	t.Helper()
+	p, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return control.Message{Header: control.Header{Op: op, Seq: seq}, Payload: p}
+}

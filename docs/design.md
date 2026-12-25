@@ -195,16 +195,9 @@ Bluetooth keyboard.
 - **Lifetime.** The end of its input tells the helper to exit, so it ends with `cbb`, also
   when `cbb` is killed. If the helper stops, `cbb` starts it again at the next request, at
   most once in two seconds.
-- **Keys in hardware.** `key-new` makes a device key in the TPM where the machine has one;
-  its answer has no blob, and says why, where the key would go into
-  a file, which `cbb` then makes itself. `keys.json` keeps the blob (`tpm`, or `se` for the
-  Secure Enclave keys that `cbb` makes itself on a Mac); `key-public` loads it by the
-  blob and `key-sign` signs a SHA-256 digest with it, so `cbb`'s handshakes, copies and
-  records are signed in the hardware and the key never leaves it. On a Mac, which has no
-  TPM, `cbb` does this with the Secure Enclave itself (`member/src/sekey.rs`, through
-  Security.framework, the same blobs as Go's `internal/sekey`). The key of the group's
-  [records](bus.md#records-on-a-disk) `cbb` seals itself on every system, with
-  [the TPM](tpm.md) or the Secure Enclave.
+- **Keys in hardware.** The helper keeps and makes no key. The device's keys are the bus's: `cbb` keeps
+  them among its [records](bus.md#records-on-a-disk), and seals the key of the records itself on every
+  system, with [the TPM](tpm.md) or the Secure Enclave (`member/src/sekey.rs`, through Security.framework).
   A YubiKey `cbb` reads itself on every system (`member/src/piv.rs`, through pcscd's socket on Linux, PCSC.framework on a Mac and winscard on
   Windows): it finds the slot by its certificate's key hash, takes the PIN and signs.
 - **The keyboard and the TVs.** `keyboard`, `remote`, `peripheral-status`,
@@ -842,6 +835,8 @@ script in a loop) sends a copy to every other device each time and gets in every
 Its own user turns sync off ("Sync on and off"), or any device mutes it (`cbb mute -on DEVICE
 -for 1h`, the apps' device page): for a time up to 30 days or until it is unmuted. A muted device sends
 nothing, not even a deliberate copy, and takes the copies of the others. Every devices list shows it.
+It is a request that the device itself carries out; the suspension of the bus, which the host decides, would
+stop everything the device sends.
 
 Any device ends the mute, the muted one too, and the last word counts. The mute lasts across
 restarts and ends by itself when its time has passed ([The switch](bus-group.md#the-switch)).
