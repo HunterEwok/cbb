@@ -103,6 +103,7 @@ struct PadSidebar: View {
     @Binding var section: PadSection?
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         List(selection: $section) {
@@ -136,7 +137,16 @@ struct PadSidebar: View {
 
     private func row(_ s: PadSection) -> some View {
         HStack(spacing: Tokens.spacingSmall) {
-            Label { Self.title(s, model) } icon: { Image(systemName: Self.symbol(s)) }
+            if textSize.isAccessibilitySize {
+                // A label would wrap its text under the symbol, out of the
+                // text's own frame: here the symbol stands above it.
+                VStack(alignment: .leading, spacing: 4) {
+                    Image(systemName: Self.symbol(s)).accessibilityHidden(true)
+                    Self.title(s, model).fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Label { Self.title(s, model) } icon: { Image(systemName: Self.symbol(s)) }
+            }
             Spacer()
             if let n = Self.count(s, model) {
                 Text(verbatim: n.formatted())
