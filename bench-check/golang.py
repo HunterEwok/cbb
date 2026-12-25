@@ -24,7 +24,8 @@ def find_go(work, module):
     os.environ["PATH"] += f":/usr/local/go/bin:{Path.home() / 'go/bin'}"
     if there := shutil.which("go"):
         return f"Go is {there}"
-    folder = work / f"go-{VERSION}"
+    # With a dot in front, or `go test ./...` would take its folders for this repository's.
+    folder = work / f".go-{VERSION}"
     if not (folder / "go/bin/go").exists():
         wanted = re.search(r"^toolchain go(\S+)", Path(module).read_text(), re.M)
         if not wanted or wanted[1] != VERSION:

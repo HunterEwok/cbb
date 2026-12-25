@@ -2,27 +2,32 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-"""Runs the test bench on one Linux computer with many processors: every scenario
-with containers, the soaks and the tests of this branch, all beside each other and
-with the lowest priority. It prints what runs and writes a result.
+"""Runs the test bench on one Linux computer with many processors: the scenarios
+with containers and the tests of this branch, all beside each other and with the
+lowest priority. It prints what runs, how busy the processors are, and writes a
+result.
 
-    bench-check/run.py              start, or watch what runs already
+    bench-check/run.py              start the short run, or watch what runs
+    bench-check/run.py full         start the whole one, for a release: with the
+                                    soaks and the scenarios of LONG too
     bench-check/run.py stop         stop it, and remove its containers
     bench-check/run.py only NAME..  start these alone ("scenarios", "soaks",
                                     "tests", or the name of a scenario)
 
 The program comes from two branches until they are one: what is about the group
 from GROUP, what is about the exchange from EXCHANGE. PROGRAM=BRANCH takes all of it
-from one. HOURS (1) is how long the soaks run, JOBS (two for each processor) how
+from one. HOURS (1) is how long the soaks run, JOBS (one for each processor) how
 many scenarios run at once.
 
-What fails beside the others runs once more alone. Both results are shown, and it
-counts as failed either way. Everything is written under bench-check/work. Without
-Go on this computer the version of go.mod is taken from go.dev into that folder.
+What fails beside the others runs once more when few others run, unless it ran
+several times anyway. Both results are shown, and it counts as failed either way.
+Everything is written under bench-check/work. Without Go on this computer the
+version of go.mod is taken from go.dev into that folder.
 """
 
 import os
 import re
+import resource
 import shlex
 import shutil
 import signal
@@ -42,11 +47,12 @@ LOG, PID = WORK / "log.txt", WORK / "pid"
 RESULT, FAILURES = WORK / "result.txt", WORK / "failures.txt"
 BENCH = WORK / "bench"
 CPUS = len(os.sched_getaffinity(0))
-SAY_EVERY = 10
+SAY_EVERY = 30
 NEEDS_GB = 40
 KEEPS_KB = 4 << 20  # the memory that stays free
 HOURS = int(os.environ.get("HOURS", "1"))
-JOBS = int(os.environ.get("JOBS", str(2 * CPUS)))
+JOBS = int(os.environ.get("JOBS", str(CPUS)))
+QUIET = max(2, CPUS // 8)  # so many run at once when what failed runs once more
 
 ONE = os.environ.get("PROGRAM")
 BRANCHES = {"one": ONE} if ONE else {
@@ -63,6 +69,8 @@ TIMES = {"G7-two-at-once": 22, "G26-slept": 3, "G26-again": 3, "G48-out-of-touch
 FIRST = ("I8-update", "G40-random-walk", "E3-many", "S20-fuzz", "G41-matrix", "Y37-mailbox", "G26-")
 SOAK = "E10-soak"
 PILOT = "G1-new"
+# These take a quarter of an hour, mostly of waiting; the short run leaves them out.
+LONG = ("I8-update", "G40-random-walk")
 MINUTES = {"I8-update": 90, "G40-random-walk": 90}
 LIMIT = 45
 
@@ -99,6 +107,12 @@ def slug(label):
 
 def free_memory():
     return int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
+
+
+def busy():
+    """The time of all processors so far, and how much of it they had nothing to do."""
+    times = list(map(int, Path("/proc/stat").read_text().split("\n", 1)[0].split()[1:9]))
+    return sum(times), times[3] + times[4]
 
 
 def last_line(path):
@@ -300,17 +314,27 @@ def run_scenarios(jobs, programs, slots):
     threads = [threading.Thread(target=one, args=(j,)) for j in jobs if j is not pilot]
     for t in threads:
         t.start()
-        time.sleep(0.3)
-    while any(j.state in ("waits", "runs") for j in jobs if j.name != SOAK):
+        time.sleep(0.1)
+    # What failed runs once more as soon as few others run.
+    begun, more, quiet = set(), [], threading.Semaphore(QUIET)
+
+    def again(job):
+        with quiet:
+            if not STOP.is_set():
+                job.alone = scenario(Job(job.suite, job.name, 1, 1), programs[job.program], f"{job.name} once more")
+
+    while True:
+        left = sum(j.state in ("waits", "runs") for j in jobs if j.name != SOAK)
+        if left <= QUIET and not STOP.is_set():
+            for job in jobs:
+                if job.state == "failed" and job.name != SOAK and job.name not in begun and TIMES.get(job.name, 1) == 1:
+                    begun.add(job.name)
+                    more.append(threading.Thread(target=again, args=(job,)))
+                    more[-1].start()
+        if not left:
+            break
         time.sleep(0.5)
-    again = {j.name: j for j in jobs if j.state == "failed" and j.name != SOAK}
-    if again and not STOP.is_set():
-        result(f"ALONE, the {len(again)} that failed beside the others")
-        for name, job in again.items():
-            if STOP.is_set():
-                break
-            job.alone = scenario(Job(job.suite, name, 1, 1), programs[job.program], f"{name} alone")
-    for t in threads:
+    for t in more + threads:
         t.join()
 
 
@@ -362,7 +386,7 @@ def tests(bad):
         result(f"  {'FAILED ' if wrong else 'ok     '}  {label} ({long(time.time() - began)})")
         if wrong:
             text = path.read_text(errors="replace")
-            for line in FAILED_TEST.findall(text)[:20]:
+            for line in FAILED_TEST.findall(text)[:20] or text.splitlines()[-5:]:
                 result(f"             {line.strip()[:240]}")
             bad.append(label)
             failure(label, f"{wrong}, log {path}\n{text[-4000:]}")
@@ -383,19 +407,16 @@ def tests(bad):
 
 
 def progress(jobs, done):
-    """Says every few seconds what runs."""
+    """Says every half a minute what runs and how busy the processors are."""
+    all_before, idle_before = busy()
     while not done.wait(SAY_EVERY):
-        if jobs:
-            over = sum(j.state not in ("waits", "runs") for j in jobs)
-            red = sum(j.state == "failed" for j in jobs)
-            say(f"scenarios: {over} of {len(jobs)} done, {red} failed, {sum(j.state == 'runs' for j in jobs)} run")
-        named = {j.label for j in jobs}
-        going = list(GOING.items())
-        if busy := sorted(label for label, _ in going if label in named):
-            say(f"    {', '.join(busy)[:400]}")
-        for label, (_, path) in going:
-            if label not in named:
-                say(f"    {label}: {last_line(path)}")
+        everything, idle = busy()
+        share = 100 - 100 * (idle - idle_before) // max(1, everything - all_before)
+        all_before, idle_before = everything, idle
+        over = sum(j.state not in ("waits", "runs") for j in jobs)
+        red = sum(j.state == "failed" for j in jobs)
+        say(f"processors {share} % busy | scenarios {over} of {len(jobs)}, {red} failed | runs: "
+            + ", ".join(sorted(GOING))[:300])
 
 
 def missing():
@@ -411,20 +432,26 @@ def missing():
 def work(only):
     signal.signal(signal.SIGTERM, lambda *_: STOP.set())
     os.nice(19)
+    # What the shell of a computer sets must not make a scenario or a test fail.
+    os.umask(0o022)
+    most = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
+    resource.setrlimit(resource.RLIMIT_NOFILE, (most, most))
+    full = bool(os.environ.get("CBB_CHECK_FULL"))
     began = time.time()
     for old in (RESULT, FAILURES):
         old.unlink(missing_ok=True)
     shutil.rmtree(LOGS, ignore_errors=True)
     LOGS.mkdir()
     result(f"bench {output('git', 'rev-parse', '--short=8', 'HEAD')}, {CPUS} processors, {free_memory() >> 20} GB of "
-           f"memory free, {JOBS} scenarios at once, soaks of {HOURS} h")
+           f"memory free, {JOBS} scenarios at once" + (f", soaks of {HOURS} h" if full or "soaks" in only else ""))
     say(find_go(WORK, ROOT / "go.mod"))
     if why := missing():
         result(f"STOPPED: {why}")
         return
     everything = not only
-    jobs = [j for j in scenarios() if everything or j.name in only or "scenarios" in only]
-    soaks = everything or "soaks" in only
+    many = everything or "scenarios" in only
+    jobs = [j for j in scenarios() if j.name in only or many and (full or j.name not in LONG)]
+    soaks = everything and full or "soaks" in only
     if soaks and not any(j.name == SOAK for j in jobs):
         jobs += [j for j in scenarios() if j.name == SOAK]
     if not soaks and SOAK not in only:
@@ -470,7 +497,7 @@ def summary(jobs, bad, took):
     once = [j.label for j in failed if hasattr(j, "alone") and not j.alone]
     rest = [j.label for j in failed if not hasattr(j, "alone")]
     lost = [j.label for j in jobs if j.state in ("not run", "stopped", "waits")]
-    for what, labels in (("failed, alone too", twice), ("failed beside the others, passed alone", once),
+    for what, labels in (("failed twice", twice), ("failed beside the others, passed once more", once),
                          ("failed", rest + bad), ("did not run to the end", lost)):
         if labels:
             result(f"{what}: {', '.join(labels)}")
@@ -507,11 +534,13 @@ def main():
         say("it ends, and removes its containers; up to two minutes")
     elif args[:1] == ["work"]:
         return work(args[1:])
-    elif args and (args[0] != "only" or len(args) == 1):
+    elif args and args != ["full"] and (args[0] != "only" or len(args) == 1):
         return print(__doc__)
     elif pid:
         say("it runs already, here is its log")
     else:
+        if args == ["full"]:
+            os.environ["CBB_CHECK_FULL"], args = "1", []
         with LOG.open("w") as log:
             command = [sys.executable, "-u", str(HERE / "run.py"), "work", *args[1:]]
             pid = subprocess.Popen(command, stdout=log, stderr=log, stdin=subprocess.DEVNULL,
