@@ -581,6 +581,7 @@ All notable changes to cbb are documented in this file. The format follows
 - The test bench checks who may change a group as it is now: the main device alone; any device mutes
   another one or turns its sync off; a removed device erases the group and says why; a device leaves,
   and the main device closes the group. A stolen state, keys in files and a random walk follow the same rules.
+  The group moves with its recovery key to a member and to a device in no group, and back.
 - The soak ([docs/testing.md](docs/testing.md#soak)) runs its members in containers, each with an address
   of its own, for as long as `SOAK_FOR` says. It shows its progress every 10 minutes, and at the end of
   every hour the whole group must have one copy. The bench's soak (E10) does the same.

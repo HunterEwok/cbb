@@ -43,6 +43,8 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"G45-leaving", func() { leaving(ctx, r, f, timeout) }},
 		{"G46-closing", func() { closing(ctx, r, f, timeout) }},
 		{"G26-recovery", func() { recovery(ctx, r, f, timeout) }},
+		{"G26-back", func() { movesBack(ctx, r, f, timeout) }},
+		{"G26-stranger", func() { strangerTakesOver(ctx, r, f, timeout) }},
 		{"G42-rejoin", func() { rejoin(ctx, r, f, timeout) }},
 		{"G43-two-groups", func() { sideBySide(ctx, r, f, timeout) }},
 		{"Y12-partition", func() { partition(ctx, r, f, timeout) }},
@@ -193,63 +195,6 @@ func listsAs(ctx context.Context, members []*Device, name, mark string, gone boo
 		}
 	}
 	return nil
-}
-
-// recovery (G26): the root is lost; an admin takes the group's root with
-// its recovery key, leaving the old root out, admits with it and makes an
-// admin, and the old root, back, is refused. cbb takeover only points to
-// cbb recovery.
-func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/G26-recovery/"
-	g := fleetGroup(ctx, r, f, "fleet/G26-recovery", 3)
-	if g == nil || len(g.members) < 3 {
-		return
-	}
-	root, admin, m := g.members[0], g.members[1], g.members[2]
-	if r.Do(p+"admin", func() error {
-		return succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now")
-	}) != nil {
-		return
-	}
-	if r.Do(p+"root-lost", func() error { return f.stop(ctx, root) }) != nil {
-		return
-	}
-	fails(ctx, r, p+"takeover-refused", admin, errorCase{cmd: "cbb takeover " + root.Name, want: []string{"cbb recovery"}})
-	if r.Do(p+"recovery", func() error {
-		if err := recoverAs(ctx, g, admin, root.Name); err != nil {
-			return err
-		}
-		return listsAs(ctx, []*Device{admin, m}, admin.Name, "root", false, timeout)
-	}) != nil {
-		return
-	}
-	r.Case(p+"new-root-admits", func() error {
-		d, err := f.Add(ctx)
-		if err == nil {
-			_, err = pairOne(ctx, admin, d)
-		}
-		return err
-	})
-	r.Case(p+"new-root-makes-admin", func() error {
-		if err := succeeds(ctx, admin, "cbb admin "+m.Name, "", "is an admin now"); err != nil {
-			return err
-		}
-		return listsAs(ctx, []*Device{admin, m}, m.Name, "admin", false, timeout)
-	})
-	r.Case(p+"old-root-refused", func() error {
-		if err := f.start(ctx, root); err != nil {
-			return err
-		}
-		text := "cbb-bench " + g.run + " from the old root"
-		if err := Copy(ctx, root, text); err != nil {
-			return err
-		}
-		time.Sleep(5 * time.Second)
-		if got, _ := Paste(ctx, m); strings.Contains(got, text) {
-			return errors.New("a member took a copy from the removed root")
-		}
-		return listsAs(ctx, []*Device{admin, m}, root.Name, "", true, timeout)
-	})
 }
 
 // rejoin (G42): a removed device joins again under its name, as it is and with

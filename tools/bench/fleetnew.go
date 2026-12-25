@@ -11,16 +11,16 @@ import (
 	"time"
 )
 
-// What cbb new asks and says; keep these in step with member/src/cli.rs.
+// What cbb new asks and says, and cbb recovery about keys in a file; keep these in step with member/src/cli.rs.
 var (
-	inFileRE  = regexp.MustCompile(`Make the group here, with its keys in a file\? \[y/N\] `)
+	inFileRE  = regexp.MustCompile(`Go on, with the group's keys in a file here\? \[y/N\] `)
 	keptRE    = regexp.MustCompile(`Did you keep the recovery key\? \[y/N\] `)
 	withoutRE = regexp.MustCompile(`Make the group without a kept recovery key\? \[y/N\] `)
 	createdRE = regexp.MustCompile(`Created the group ([0-9a-f]{4}(?: [0-9a-f]{4}){3});`)
 	noneRE    = regexp.MustCompile(`No group was made\.`)
 )
 
-// needsFile is the exit code of cbb new with nobody to ask and no consent to keys
+// needsFile is the exit code of cbb new and cbb recovery with nobody to ask and no consent to keys
 // in a file (member/src/confirm.rs).
 const needsFile = "79"
 

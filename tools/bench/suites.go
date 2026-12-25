@@ -429,24 +429,27 @@ func sheetOf(out string) string {
 	return strings.Join(lines, " ")
 }
 
-// recoverAs has d take the group's root with the group's recovery key
-// (cbb recovery), leaving out the devices named, and waits for its
-// service to come back with its new root key.
+// recoverAs has d take the group over with its recovery key (cbb recovery),
+// leaving out the devices named, and keeps the new recovery key, which takes the
+// place of the used one.
 func recoverAs(ctx context.Context, g *benchGroup, d *Device, leave ...string) error {
 	if g.sheet == "" {
 		return errors.New("cbb new showed no recovery key")
 	}
-	cmd := adminCmd(d) + " recovery"
+	cmd := adminCmd(d) + " recovery -yes -keys-in-file"
 	for _, name := range leave {
 		cmd += " -leave " + shellQuote(name)
 	}
-	if err := succeeds(ctx, d, cmd, g.sheet+"\n", "is the group's root now"); err != nil {
+	out, err := Run(ctx, d, cmd, g.sheet+"\n")
+	if err != nil {
 		return err
 	}
-	return eventually(ctx, 30*time.Second, func() error {
-		_, err := Run(ctx, d, cbbCmd(d)+" status", "")
-		return err
-	})
+	now := sheetOf(out)
+	if !strings.Contains(out, "This computer is the group's main device now") || now == "" || now == g.sheet {
+		return fmt.Errorf("%s did not take the group over with a new recovery key: %q", d.Name, lastLines(out, 3))
+	}
+	g.sheet = now
+	return nil
 }
 
 func adminCmd(d *Device) string {

@@ -11,6 +11,13 @@ import (
 	"time"
 )
 
+// What cbb new and cbb recovery say of keys in a file: how to agree, and what it
+// means (member/src/cli.rs).
+const (
+	agrees = "-keys-in-file agrees to that"
+	guard  = "The group's keys are in a file here: guard this computer"
+)
+
 // fileKeys (K11): keys in files, where a computer has no hardware for them: the
 // person of a new group agrees to that first, asked or by -keys-in-file; cbb new
 // then warns, and every list marks each device's key. Such a device may be an
@@ -28,7 +35,7 @@ func fileKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	root, m := ds[0], ds[1]
 	r.Case(p+"nobody-agreed", func() error {
 		// With nobody asked it says how to agree, and ends with a code of its own.
-		if err := errorShown(ctx, root, errorCase{cmd: "cbb new -yes", want: []string{"cbb new -keys-in-file agrees to that"}}); err != nil {
+		if err := errorShown(ctx, root, errorCase{cmd: "cbb new -yes", want: []string{agrees}}); err != nil {
 			return err
 		}
 		out, err := Run(ctx, root, "cbb new -yes >/dev/null 2>&1; echo $?", "")
@@ -58,7 +65,7 @@ func fileKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return errors.Join(inNoGroup(ctx, root), keepsNothing(ctx, root))
 	})
 	if r.Do(p+"new-warns", func() error {
-		return succeeds(ctx, root, "cbb new -yes -keys-in-file", "", "Its root key is a file here: guard this computer")
+		return succeeds(ctx, root, "cbb new -yes -keys-in-file", "", guard)
 	}) != nil {
 		return
 	}
