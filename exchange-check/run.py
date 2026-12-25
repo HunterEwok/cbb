@@ -2,26 +2,29 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-"""The whole check of this branch on one computer with many processors, with the
-lowest priority, all at once: the tests and the rules, the tests of the exchange
-again and again, fuzzing, the mistakes of planted.py, each of which the tests must
-notice, and the simulations, which take what the others leave. It uses three
-quarters of the processors, prints what runs and writes a result.
+"""The check of this branch on one computer with many processors, with the lowest
+priority, all at once: the tests and the rules, the tests of the exchange again and
+again, fuzzing, the mistakes of planted.py, each of which the tests must notice, and
+the simulations, which take every processor that the others leave. It prints what
+runs, how busy the processors are, and writes a result.
 
-    exchange-check/run.py              start, or watch what runs already
+    exchange-check/run.py              start the short check, or watch what runs
+    exchange-check/run.py full         start the whole one, for a release
     exchange-check/run.py stop         stop it
     exchange-check/run.py only NAME..  start these alone ("tests", "bugs",
                                        "simulations", or the name of one step)
 
 Everything is written under exchange-check/work. Without Go on this computer the
 version of go.mod is taken from go.dev into that folder. A step whose other tools
-are missing is not run, and the result says so. REPEAT, FUZZ and SIMULATE are the
-minutes of each repeated test, of each fuzz target and of all the simulations.
+are missing is not run, and the result says so. SIMULATE is how many runs each
+simulation has, FUZZ the minutes of each fuzz target, REPEAT the minutes of each
+repeated test at most, CPUS how many processors it takes.
 """
 
 import os
 import queue
 import re
+import resource
 import shlex
 import shutil
 import signal
@@ -42,12 +45,14 @@ LOG, PID, RESULT, FAILURES = WORK / "log.txt", WORK / "pid", WORK / "result.txt"
 BASE = "327e7a2dbe9b6e13210619f29fef92fde0569f17"
 ARM = "aarch64-unknown-linux-gnu"
 CPUS = sorted(os.sched_getaffinity(0))
-CPUS = CPUS[: max(1, len(CPUS) * 3 // 4)]
-SAY_EVERY = 10
+CPUS = CPUS[: max(1, int(os.environ.get("CPUS", len(CPUS))))]
+SAY_EVERY = 30
 NEEDS_GB = 80
-BUG_WORKERS = max(1, min(4, len(CPUS) // 6))
-REPEAT, FUZZ, SIMULATE = (int(os.environ.get(n, m)) for n, m in [("REPEAT", 6), ("FUZZ", 5), ("SIMULATE", 45)])
-TIMES = 50
+BUG_WORKERS = max(1, min(8, len(CPUS) // 4))
+FULL = bool(os.environ.get("CBB_CHECK_FULL"))
+REPEAT, FUZZ, SIMULATE = (int(os.environ.get(n, full if FULL else short)) for n, short, full in [
+    ("REPEAT", 6, 6), ("FUZZ", 1, 5), ("SIMULATE", 2500, 8000)])
+TIMES, BESIDE = 48, 4  # how often a test is repeated, and how many of these run at once
 REPEATED = [
     ("over the servers", AWAY), ("files", CONTENT), ("commands", COMMANDS), ("troubles", TROUBLES),
     ("the server", SERVER), ("the server's client", ENGINE),
@@ -59,12 +64,13 @@ SIMULATIONS = [
     ("devices that join", "devices_that"),
     ("devices far from each other", "devices_far"),
 ]
-FIRST, PART = 200_001, 8  # the first number, and how many runs one process makes at once
+FIRST = 200_001  # the number of the first run
 
 SAID = threading.Lock()
 # The lines of the result: about the whole, the tests, the bugs, the simulations, the end.
 WHOLE, TESTS, BUGS, RUNS, END = range(5)
 LINES = [[], [], [], [], []]
+DOING = {}  # what each part does now, for the line of progress
 
 
 def say(text):
@@ -86,6 +92,22 @@ def failure(label, text):
 
 def long(seconds):
     return f"{int(seconds) // 60} min {int(seconds) % 60:02} s"
+
+
+def busy():
+    """The time of all processors so far, and how much of it they had nothing to do."""
+    times = list(map(int, Path("/proc/stat").read_text().split("\n", 1)[0].split()[1:9]))
+    return sum(times), times[3] + times[4]
+
+
+def progress(over):
+    """Says every half a minute what runs and how busy the processors are."""
+    all_before, idle_before = busy()
+    while not over.wait(SAY_EVERY):
+        everything, idle = busy()
+        share = 100 - 100 * (idle - idle_before) // max(1, everything - all_before)
+        all_before, idle_before = everything, idle
+        say(f"processors {share} % busy | " + " | ".join(DOING[part] for part in sorted(DOING)))
 
 
 def slug(label):
@@ -111,17 +133,24 @@ class Step:
         # Whether it runs once more alone when it fails beside the others.
         self.env, self.check, self.cwd, self.again = env or {}, check, cwd, again
         self.log = LOGS / f"{slug(name)}.txt"
-        self.state = "waits"
+        self.state, self.tests = "waits", []  # the tests are those that failed
 
 
 REPEATS = """
 cargo test --locked {tests} --no-run || exit 1
-end=$(( $(date +%s) + {seconds} )); n=0
-while [ $n -lt {times} ] && [ $(date +%s) -lt $end ]; do
-    cargo test --locked {tests} || {{ echo "error: time $((n + 1)) failed"; exit 1; }}
-    n=$((n + 1))
-done
-echo "NOTE $n times"
+end=$(( $(date +%s) + {seconds} )); logs=$(mktemp -d)
+again() {{
+    n=0
+    while [ $n -lt {times} ] && [ $(date +%s) -lt $end ]; do
+        cargo test --locked {tests} || {{ echo "error: time $((n + 1)) of row $1 failed"; return 1; }}
+        n=$((n + 1)); echo $n >"$logs/$1.n"
+    done
+}}
+for row in $(seq {rows}); do again $row >"$logs/$row" 2>&1 & rows="$rows $!"; done
+bad=0; for row in $rows; do wait $row || bad=1; done
+cat "$logs"/[0-9] "$logs"/[0-9][0-9] 2>/dev/null
+echo "NOTE $(cat "$logs"/*.n 2>/dev/null | awk '{{n += $1}} END {{print n + 0}}') times"
+rm -rf "$logs"; exit $bad
 """
 
 ARM_TESTS = f"""
@@ -171,8 +200,8 @@ def tests():
         Step("clippy, all features", lint + "--workspace --all-targets --all-features -- -D warnings", rust),
         Step("clippy, cbb without features", lint + "-p cbb-member --no-default-features --all-targets -- -D warnings",
              rust),
-        *(Step(f"again and again, {name}", REPEATS.format(tests=shlex.join(which), seconds=REPEAT * 60, times=TIMES),
-               rust) for name, which in REPEATED),
+        *(Step(f"again and again, {name}", REPEATS.format(tests=shlex.join(which), seconds=REPEAT * 60,
+                                                          times=TIMES // BESIDE, rows=BESIDE), rust) for name, which in REPEATED),
         Step("the server on arm64", ARM_TESTS, rust),
         *fuzzing(),
     ]
@@ -211,7 +240,7 @@ def run_step(step):
     with step.log.open("w") as out:
         code = subprocess.run(["bash", "-c", step.command], cwd=TREE / step.cwd, env=env, stdout=out, stderr=out,
                               stdin=subprocess.DEVNULL, check=False).returncode
-    if step.target:
+    if step.target and not (code and step.again):
         shutil.rmtree(step.target, ignore_errors=True)
     text = step.log.read_text(errors="replace")
     took = long(time.time() - start)
@@ -230,6 +259,7 @@ def run_step(step):
         failure(f"{step.name} (exit {code}), log {step.log}",
                 "".join(sections(text)[:12]) or "\n".join(text.splitlines()[-25:]))
     step.state = "failed" if code else "ok"
+    step.tests = [m[0] for m in BAD.findall(text) if m[0]]
 
 
 def guarded(step):
@@ -259,7 +289,7 @@ def run_tests(only):
         steps = [s for s in steps if s.name in wanted]
     names = {s.name: s for s in steps}
     result(f"TESTS, {len(steps)} steps", TESTS)
-    going, said = [], time.time()
+    going = []
     while any(s.state in ("waits", "runs") for s in steps):
         for s in steps:
             before = [names[a] for a in s.after]
@@ -276,28 +306,29 @@ def run_tests(only):
                 say(f"starts: {s.name}")
                 going.append(threading.Thread(target=guarded, args=(s,)))
                 going[-1].start()
-        if time.time() - said >= SAY_EVERY:
-            said = time.time()
-            say(f"tests: {sum(s.state not in ('waits', 'runs') for s in steps)} of {len(steps)} steps done, running:")
-            for s in steps:
-                if s.state == "runs":
-                    say(f"    {s.name}: {last_line(s.log)}")
+        DOING[TESTS] = (f"tests {sum(s.state not in ('waits', 'runs') for s in steps)} of {len(steps)}: "
+                        + ", ".join(s.name for s in steps if s.state == "runs"))[:300]
         time.sleep(0.5)
     for t in going:
         t.join()
+    run_again(steps)
+    DOING.pop(TESTS, None)
     return steps
 
 
-def run_alone(steps):
-    """What failed beside everything else, once more with the computer to itself."""
+def run_again(steps):
+    """Of what failed beside everything else the failed tests once more, one step
+    after the other. The simulations go on: they give way to everything."""
     again = [s for s in steps if s.state == "failed" and s.again]
     if again:
-        result("ALONE, what failed beside the others", TESTS)
+        result("ONCE MORE, the tests that failed beside the others", TESTS)
     for s in again:
-        alone = Step(f"{s.name}, alone", s.command, s.needs, env=s.env, cwd=s.cwd, own=s.target is not None)
-        say(f"starts: {alone.name}, a few minutes")
-        guarded(alone)
-        s.state = "ok alone" if alone.state == "ok" else "failed"
+        names = list(dict.fromkeys(s.tests)) if s.target else []
+        command = s.command + (" -- --exact " + shlex.join(names) if names else "")
+        more = Step(f"{s.name}, once more", command, s.needs, env=s.env, cwd=s.cwd, own=False)
+        more.target, DOING[TESTS] = s.target, more.name
+        guarded(more)
+        s.state = "ok again" if more.state == "ok" else "failed"
 
 
 # ---------------------------------------------------------------------------
@@ -371,7 +402,7 @@ def run_bugs(only):
               if not only or f"mistake {n}" in only]
     sets = list(dict.fromkeys(tuple(s) for b in chosen for s in b.sets))
     plain = [Bug(90 + n, f"no mistake: {shlex.join(s)}", [list(s)], []) for n, s in enumerate(sets)]
-    todo, done, now = queue.Queue(), [], {}
+    todo, done = queue.Queue(), []
     for b in plain + chosen:
         todo.put(b)
     result(f"PLANTED MISTAKES, {len(chosen)} and {len(plain)} times the tests without one, {BUG_WORKERS} at a time", BUGS)
@@ -383,10 +414,8 @@ def run_bugs(only):
             try:
                 b = todo.get_nowait()
             except queue.Empty:
-                now.pop(slot, None)
                 shutil.rmtree(target, ignore_errors=True)
                 return
-            now[slot] = b.name
             try:
                 b.run(tree, target)
             except Exception as e:  # one mistake must not end the others
@@ -397,12 +426,10 @@ def run_bugs(only):
     workers = [threading.Thread(target=worker, args=(n,)) for n in range(BUG_WORKERS)]
     for w in workers:
         w.start()
-    said = time.time()
     while any(w.is_alive() for w in workers):
-        if time.time() - said >= SAY_EVERY:
-            said = time.time()
-            say(f"planted mistakes: {len(done)} of {len(plain + chosen)} done, now: {'; '.join(now.values())[:240]}")
+        DOING[BUGS] = f"planted mistakes {len(done)} of {len(plain + chosen)}"
         time.sleep(0.5)
+    DOING.pop(BUGS, None)
     # Only now is it known what fails without a mistake.
     usual, bad = {which: failed for b in plain for which, failed in b.failed.items()}, 0
     for b in plain + chosen:
@@ -437,64 +464,71 @@ def build_simulation():
     return kept
 
 
-class Part:
-    """A few runs in one process, for a processor that has nothing else to do."""
-
-    def __init__(self, program, label, test, first, slot):
-        self.label, self.first, self.slot, self.start = label, first, slot, time.time()
-        self.path = WORK / f"part-{slot}.txt"
-        env = dict(os.environ, CBB_SIM_FIRST=str(first), CBB_SIM_RUNS=str(PART))
-        with self.path.open("w") as out:
-            self.process = subprocess.Popen(
-                [program, test, "--nocapture"], cwd=TREE / "core", env=env, stdout=out, stderr=out,
-                stdin=subprocess.DEVNULL, preexec_fn=lambda: os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0)))
-
-    def over(self):
-        if time.time() - self.start > 2 * 3600:
-            self.process.kill()
-        return self.process.poll() is not None
-
-    def failures(self):
-        text = self.path.read_text(errors="replace")
-        if self.process.returncode == 0 and "0 passed" not in text:
-            return []
-        return [(int(n), why) for n, why in FAILED.findall(text)] or [
-            (self.first, f"ended with {self.process.returncode}: {text[-600:].strip()}")]
+def simulate(program, test, number, slot):
+    """One run in one process, for a processor that has nothing else to do. Why it
+    failed, None when it did not."""
+    path = WORK / f"run-{slot}.txt"
+    env = dict(os.environ, CBB_SIM_FIRST=str(number), CBB_SIM_RUNS="1")
+    with path.open("w") as out:
+        try:
+            code = subprocess.run(
+                [program, test, "--nocapture"], cwd=TREE / "core", env=env, stdout=out, stderr=out, timeout=1800,
+                stdin=subprocess.DEVNULL, check=False,
+                preexec_fn=lambda: os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0))).returncode
+        except subprocess.TimeoutExpired:
+            code = "no end after 30 minutes"
+    text = path.read_text(errors="replace")
+    if code == 0 and re.search(r"^test result: ok\. 1 passed;", text, re.M):
+        return None
+    why = FAILED.findall(text)
+    return why[0][1] if why else f"ended with {code}: {text[-600:].strip()}", path.read_bytes()
 
 
 def run_simulations():
-    """All the simulations by turns until the time is over, on numbers that no
-    earlier run had. How many runs failed."""
-    result(f"SIMULATIONS, {SIMULATE} minutes", RUNS)
+    """All the simulations by turns, one run on each processor. How many failed."""
+    kinds, start = len(SIMULATIONS), time.time()
+    result(f"SIMULATIONS, {SIMULATE} runs of each", RUNS)
     program = build_simulation()
     if not program:
         return 1
-    slots = list(range(max(1, 2 * len(CPUS) // PART)))
-    going, turn, done, failed = [], 0, {label: 0 for label, _ in SIMULATIONS}, {label: [] for label, _ in SIMULATIONS}
-    start = said = time.time()
-    while going or time.time() - start < SIMULATE * 60:
-        while slots and time.time() - start < SIMULATE * 60:
-            label, test = SIMULATIONS[turn % len(SIMULATIONS)]
-            going.append(Part(program, label, test, FIRST + turn // len(SIMULATIONS) * PART, slots.pop()))
-            turn += 1
-        for part in [p for p in going if p.over()]:
-            going.remove(part)
-            slots.append(part.slot)
-            done[part.label] += PART
-            for number, why in part.failures():
-                failed[part.label].append((number, why))
-                say(f"{part.label}: run {number} FAILS: {why[:200]}")
-                (LOGS / f"failed-{slug(part.label)}-{number}.txt").write_bytes(part.path.read_bytes())
-        if time.time() - said >= SAY_EVERY:
-            said = time.time()
-            say(f"simulations, {long(said - start)} of {SIMULATE} min: " + "; ".join(
-                f"{label} {n} runs, {len(failed[label])} failed" for label, n in done.items()))
-        time.sleep(0.1)
+    done, failed = {label: 0 for label, _ in SIMULATIONS}, {label: [] for label, _ in SIMULATIONS}
+    turns, taking = iter(range(kinds * SIMULATE)), threading.Lock()
+
+    def worker(slot):
+        while True:
+            with taking:
+                turn = next(turns, None)
+            if turn is None:
+                return
+            (label, test), number = SIMULATIONS[turn % kinds], FIRST + turn // kinds
+            try:
+                wrong = simulate(program, test, number, slot)
+            except Exception as e:  # one run must not end the others
+                wrong = repr(e), b""
+            why = None
+            if wrong:
+                why, log = wrong[0].splitlines()[0], wrong[1]
+                (LOGS / f"failed-{slug(label)}-{number}.txt").write_bytes(log)
+                say(f"{label}: run {number} FAILS: {why[:200]}")
+            with taking:
+                done[label] += 1
+                if wrong:
+                    failed[label].append((number, why))
+                DOING[RUNS] = (f"simulations {sum(done.values())} of {kinds * SIMULATE}, "
+                               f"{sum(map(len, failed.values()))} failed")
+
+    workers = [threading.Thread(target=worker, args=(n,)) for n in range(len(CPUS))]
+    for w in workers:
+        w.start()
+    for w in workers:
+        w.join()
+    DOING.pop(RUNS, None)
     for label, n in done.items():
         result(f"  {'FAILED  ' if failed[label] else 'ok      '} {label}: {n} runs from {FIRST}, {len(failed[label])} failed",
                RUNS)
         for number, why in sorted(failed[label])[:20]:
             result(f"             run {number}: {why[:400]}", RUNS)
+    say(f"the simulations took {long(time.time() - start)}")
     return sum(map(len, failed.values()))
 
 
@@ -509,6 +543,10 @@ def unpack(tree):
 def work(only):
     os.nice(19)
     os.sched_setaffinity(0, CPUS)
+    # What the shell of a computer sets must not make a test fail.
+    os.umask(0o022)
+    most = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
+    resource.setrlimit(resource.RLIMIT_NOFILE, (most, most))
     begun = time.time()
     for old in (RESULT, FAILURES):
         old.unlink(missing_ok=True)
@@ -517,7 +555,7 @@ def work(only):
     head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=HERE.parent, capture_output=True, text=True,
                           check=True).stdout.strip()
     free = shutil.disk_usage(WORK).free >> 30
-    result(f"commit {head}, {len(CPUS)} processors, {free} GB free")
+    result(f"{'the full' if FULL else 'the short'} check of commit {head}, {len(CPUS)} processors, {free} GB free")
     if free < NEEDS_GB:
         result(f"STOPPED: it needs {NEEDS_GB} GB on this disk")
         return
@@ -546,13 +584,15 @@ def work(only):
         beside(BUGS, "planted mistakes not caught", run_bugs, is_bug)
     if not only or "simulations" in only:
         beside(RUNS, "simulated runs failed", run_simulations)
+    over = threading.Event()
+    threading.Thread(target=progress, args=(over,), daemon=True).start()
     for t in threads:
         t.join()
-    run_alone(steps)
+    over.set()
     if steps:
         lost = sum(s.state == "not run" for s in steps)
         counts[TESTS] = (f"{sum(s.state == 'failed' for s in steps)} of {len(steps)} steps of the tests failed, "
-                         f"{sum(s.state == 'ok alone' for s in steps)} passed only alone, {lost} did not run")
+                         f"{sum(s.state == 'ok again' for s in steps)} passed only once more, {lost} did not run")
     result(f"DONE in {long(time.time() - begun)}: {', '.join(counts[n] for n in sorted(counts))}", END)
 
 
@@ -583,6 +623,8 @@ def main():
         return say("stopped" if pid else "nothing runs")
     if args[:1] == ["work"]:
         return work(args[1:])
+    if args == ["full"]:
+        os.environ["CBB_CHECK_FULL"], args = "1", []
     if args and (args[0] != "only" or len(args) == 1):
         return print(__doc__)
     if pid:
