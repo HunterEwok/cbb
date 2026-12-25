@@ -82,11 +82,6 @@ pub(super) fn point(k: &p256::SecretKey) -> Vec<u8> {
 }
 
 impl Yubi {
-    /// The key and the object of this slot may go from here on.
-    pub fn may_erase(&mut self, slot: u8) {
-        self.erasing = Some(slot);
-    }
-
     /// An empty one with this firmware, the factory management key and the PIN
     /// 123456.
     pub fn new(version: [u8; 3]) -> Yubi {

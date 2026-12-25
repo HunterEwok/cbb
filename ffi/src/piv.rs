@@ -161,11 +161,12 @@ pub(crate) fn erase(
 ) -> Result<()> {
     let management = Zeroizing::new(card.management.clone());
     let mut ask = |n: u8| (n == 1 && !management.is_empty()).then(|| management.clone());
-    Ok(if card.transport == "pcsc" {
+    if card.transport == "pcsc" {
         recovery::erase_one(&card.pin, place, is, &mut ask)?;
     } else {
         recovery::erase(of_app(&card.transport, f, ctx)?.as_mut(), &card.pin, place, is, &mut ask)?;
-    })
+    }
+    Ok(())
 }
 
 /// The recovery key the app gives: `{"qr"}` or `{"text"}` of the sheet, or

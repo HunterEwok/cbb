@@ -191,8 +191,8 @@ the group gets no copy, no name and no key.
   from the device that gave it [the copy of the group](bus-owner.md#for-a-device-outside-the-group). A device that
   missed a change before the move too knows an older one. For it the new host makes the return secrets of the hosts
   before from the recovery keys that the person gave, and erases them with the former local secret. A device that
-  slept through moves to two hosts, of which the later one was not lost, is not found: it says `not_met` after 3 days,
-  and is added again.
+  was off while the group moved twice, each time to a host that was not lost, does not find it on the local network:
+  it says `not_met` after 3 days, and is added again.
 
 ### The proof
 

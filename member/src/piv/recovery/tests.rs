@@ -87,8 +87,11 @@ fn erase_on(y: &Y, place: &Place, s: &[u8; 32]) -> Result<()> {
     erase(&mut Shared(y.clone()), PIN, place, &|opened| opened == s, &mut never)
 }
 
+/// The slots with their keys, and the objects.
+type Holds = (Vec<(u8, Vec<u8>)>, std::collections::BTreeMap<[u8; 3], Vec<u8>>);
+
 /// All that a card holds.
-fn all(y: &Y) -> (Vec<(u8, Vec<u8>)>, std::collections::BTreeMap<[u8; 3], Vec<u8>>) {
+fn all(y: &Y) -> Holds {
     let g = y.lock().unwrap();
     let mut keys: Vec<_> = g.slots.iter().map(|(n, s)| (*n, point(&s.key))).collect();
     keys.sort_unstable();

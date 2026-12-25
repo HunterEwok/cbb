@@ -352,7 +352,7 @@ fn a_computer_opens_the_yubikey_a_phone_sealed_and_a_phone_a_computers() {
         assert_eq!(refused.err().unwrap().code, "recovery/card");
         app.unseal(&card, of(Some(&tag))).unwrap();
     }
-    phone.card.lock().unwrap().as_mut().unwrap().may_erase(place.slot);
+    phone.card.lock().unwrap().as_mut().unwrap().lets_erase(place.slot);
     app.erase(&card, &place, &is).unwrap();
     let Err(gone) = app.unseal(&card, of(Some(&tag))) else { panic!("the recovery key is erased") };
     assert_eq!(gone.code, "recovery/card");

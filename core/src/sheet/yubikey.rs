@@ -96,7 +96,7 @@ pub struct Which<'a> {
     /// The one with this tag.
     pub tag: Option<&'a str>,
     /// Another one than those with these tags.
-    pub not: &'a [String],
+    pub not: &'a [alloc::string::String],
     /// The one in this slot, which the person chose.
     pub slot: Option<u8>,
 }
