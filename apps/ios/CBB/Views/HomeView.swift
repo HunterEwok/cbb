@@ -268,13 +268,20 @@ struct LostPhoneCard: View {
                         .font(.footnote)
                         .foregroundStyle(palette.textDim)
                     // The guide on cbb.tools, in the app's language (NT7).
-                    Link(destination: Self.guide) { Text("If a device is lost or stolen") }
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(palette.accent)
+                    Link(destination: Self.guide) {
+                        Text("If a device is lost or stolen")
+                            // A target a finger hits: 44 points high.
+                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.accent)
                 }
                 Spacer()
                 Button { closed = true } label: {
                     Image(systemName: "xmark").foregroundStyle(palette.textDim)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(Text("Close"))
             }

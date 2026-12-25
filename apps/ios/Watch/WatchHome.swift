@@ -48,9 +48,14 @@ struct WatchHome: View {
                     HStack(alignment: .top) {
                         outcomeLine(o).font(.caption2).foregroundStyle(palette.danger)
                         Spacer()
-                        Button { model.dismiss(o) } label: { Image(systemName: "xmark") }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text("Close"))
+                        Button { model.dismiss(o) } label: {
+                            Image(systemName: "xmark")
+                                // A target a finger hits: 44 points square.
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Close"))
                     }
                 }
             }

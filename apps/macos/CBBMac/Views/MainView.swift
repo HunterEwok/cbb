@@ -582,7 +582,7 @@ struct LostPhoneCard: View {
                     Link(destination: Self.guide) { Text("If a device is lost or stolen") }
                 }
                 Spacer()
-                Button { closed = true } label: { Image(systemName: "xmark") }
+                Button { closed = true } label: { Image(systemName: "xmark").clickTarget() }
                     .buttonStyle(.plain)
                     .foregroundStyle(palette.textDim)
                     .help(Text("Close"))

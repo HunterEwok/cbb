@@ -628,6 +628,8 @@ All notable changes to cbb are documented in this file. The format follows
   `watch_sign`, which served the admin key ([docs/api.md](docs/api.md)).
 
 ### Fixed
+- On the iPhone, the iPad and the Watch the ✕ and the link of the cards on the home screen are as large as
+  a finger needs, and on the Mac the ✕ is as large as a pointer needs.
 - With `CBB_HOME_CGNAT=1` a computer makes a group, joins one and announces itself in a network of
   `100.64.0.0/10` too. It took and made connections there, but said "this device is on no local
   network".

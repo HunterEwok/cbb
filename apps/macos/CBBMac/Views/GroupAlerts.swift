@@ -98,7 +98,7 @@ struct GroupNotices: View {
                             closed = NoticesClosed.adding(s.notice.id, to: closed)
                             if s.notice.dismissable { Task { await model.dismiss(s.notice) } }
                         } label: {
-                            Image(systemName: "xmark")
+                            Image(systemName: "xmark").clickTarget()
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(palette.textDim)
@@ -155,6 +155,14 @@ struct GroupNotices: View {
         default:
             return nil
         }
+    }
+}
+
+extension Image {
+    /// A symbol alone as a button: a target the pointer hits, 28 points
+    /// square.
+    func clickTarget() -> some View {
+        frame(minWidth: 28, minHeight: 28).contentShape(Rectangle())
     }
 }
 
