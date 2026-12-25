@@ -12,7 +12,7 @@ preserve).
 
 Test hooks (`CBB_TEST_*`, `CBB_TPM_SIMULATOR`, `CBB_HELPER`, and in `cbb` itself
 `CBB_RELEASE_DIR` and `CBB_RELEASE_ROOTS`) are read only by test builds (`cbb` with feature
-`testhooks` or `benchtime`, `cbb-helper` with build tag `testhooks`, and Go test binaries).
+`testhooks`, `cbb-helper` with build tag `testhooks`, and Go test binaries).
 Release builds ignore them.
 
 ## Settings files
@@ -92,7 +92,7 @@ These variables do not affect standard installations. See
 | `CBB_PF_CONF` | FreeBSD firewall script | Alternate `pf.conf` path instead of `/etc/pf.conf` for testing. |
 | `CBB_PI` | ZX Spectrum Next `drvtest` install tests | Alternate Pi binary path in place of `build/PIBRIDGE`. |
 | `CBB_PUSH_LIVE_ROOTS` | Live test of the push platforms | CA certificate bundle for checking Apple's sandbox APNs server. |
-| `CBB_RELEASE_BUILD` | Release workflow Rust build | `1` causes compilation to fail if any test-only feature (`benchtime`, `testhooks`, `fuzzing`) is enabled. |
+| `CBB_RELEASE_BUILD` | Release workflow Rust build | `1` causes compilation to fail if any test-only feature (`testhooks`, `fuzzing`) is enabled. |
 | `CBB_RELEASE_DIR` | `get.sh`, `get.ps1`, `cbb update` (`testhooks` build only) | Local directory supplying release files instead of downloading over the network. Ignored by release builds of `cbb`. |
 | `CBB_RELEASE_PQ_DIR` | `tools/release-sign` | Directory holding age-encrypted post-quantum halves of hardware release keys (`~/.config/cbb-release/pq` by default). |
 | `CBB_RELEASE_ROOTS` | `get.sh`, `get.ps1`, `cbb` (`testhooks` build only) | Alternate release root keys file used with `CBB_RELEASE_DIR`. Ignored by release builds of `cbb`. |
@@ -115,14 +115,11 @@ These variables do not affect standard installations. See
 | `CBB_TEST_AVAHI` | Go tests of mDNS and of the service | Enables tests that require a running `avahi-daemon`. |
 | `CBB_TEST_BLUEZ` | `cbb-helper` on Linux (`testhooks` build only) | D-Bus address of a mock BlueZ daemon (`bluetest`) instead of the system bus. Ignored in release builds. |
 | `CBB_TEST_CLIPBOARD` | Windows Go clipboard tests | `1` permits tests to overwrite the live Windows clipboard. |
-| `CBB_TEST_CLOCK` | `benchtime` build | Wall-clock offset (duration or RFC 3339 timestamp) added to the system clock. Ignored in release builds. |
-| `CBB_TEST_CLOCK_FILE` | `benchtime` build | File supplying `CBB_TEST_CLOCK` when `CBB_TEST_CLOCK` is unset. Ignored in release builds. |
 | `CBB_TEST_GROUP` | `cbb` (`testhooks` build only) | `host`, `one` or `two` opens the service as that device of the ready-made group of `testdata/bus`: a service in no group gets that device's records in its state folder, and later starts go on from them. Ignored in release builds. |
 | `CBB_TEST_IPV6` | `cbb` tests | `1` fails IPv6 tests instead of skipping when IPv6 loopback is unavailable. |
 | `CBB_TEST_MDNS_USERS` | Go mDNS tests | Enables root-only multi-user mDNS session tests. |
 | `CBB_TEST_RUN_AS` | `cbb` unit tests (`sys::tests::gives_up_root`) | Internal marker for the unprivileged child process in privilege-drop tests. |
 | `CBB_TEST_RUST_SERVICE` | Go end-to-end tests (`internal/service`) | Path to the `cbb` binary, a `testhooks` build with `cbb-helper` beside it, that the tests start. |
-| `CBB_TEST_SCALE` | `benchtime` build | Time-acceleration multiplier for long intervals (`100000` by default; `1` moves only the clock). Ignored in release builds. |
 | `CBB_TEST_STATUS_URL` | `cbb-helper` (`testhooks` build only) | Base URL overriding `https://cbb.tools/attest/` for attestation status-list tests. Ignored in release builds. |
 | `CBB_TEST_STOPS_IN` | tests of the engine (`engine/tests/disk.rs`) | Internal marker for the child process that ends without cleaning up: the folder of the group it leaves files in. |
 | `CBB_TEST_TPM_ROOTS` | `cbb-helper` (`testhooks` build only) | PEM file replacing built-in TPM manufacturer root certificates for EK verification. Ignored in release builds. |

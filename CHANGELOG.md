@@ -580,6 +580,9 @@ All notable changes to cbb are documented in this file. The format follows
   running service.
 
 ### Removed
+- The bench's time-scaled build (`benchtime`) with `CBB_TEST_SCALE`, `CBB_TEST_CLOCK` and
+  `CBB_TEST_CLOCK_FILE`: the program has no time left that it scaled, and the bench sets the clocks of
+  its containers itself.
 - The engine inside a phone's app asks the app for no signature: `sign` of `cbb_host`, and
   `device_key` and `group_key` of `EngineConfig` ([docs/api.md](docs/api.md), "The engine inside the
   app"). The bus signs with the device's own key.

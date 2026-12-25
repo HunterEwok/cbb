@@ -1802,8 +1802,8 @@ apps/ios/CBBKit/Tests/CBBKitTests/KitEdgesTests.swift testPairingRecords: the TX
 apps/android/kit/src/test/kotlin/tools/cbb/kit/DiscoveryTest.kt txt: the app no longer reads announcements; the core finds the devices (member/src/discovery has its tests)
 apps/android/kit/src/test/kotlin/tools/cbb/kit/DiscoveryTest.kt aWindowFoundByMdnsMakesTheCodeTheCoreReads: the TXT records and links of the pairing of 0.6 are gone with the app's own announcements
 internal/actions/actions_test.go TestSettings: Go kept a second copy of the service's settings that nothing ran; keeps_settings_and_log of member/src/actions.rs tests the ones in use
-internal/benchtime/benchtime_test.go TestParseClock: Go's clock of the time-scaled build moved nothing; reads_go_durations_and_times of member/src/benchtime.rs tests the one in use
-internal/benchtime/benchtime_test.go TestScale: Go's scale of the time-scaled build scaled nothing; times_are_themselves_but_in_the_time_scaled_build of core/src/benchtime.rs tests the one in use
+internal/benchtime/benchtime_test.go TestParseClock: Go's clock of the time-scaled build moved nothing, and that build is gone; the bench's time suite (tools/bench/timesuite.go) sets the clocks of its containers
+internal/benchtime/benchtime_test.go TestScale: Go's scale of the time-scaled build scaled nothing, and that build is gone; no time of a group on the bus is long enough to need one
 internal/clip/clip_test.go TestKindAndViaJSON: Go's kinds of a copy had no reader; the core's clip.rs has them
 internal/clip/edges_test.go TestManifestRefusesNegativeZero: Go's reader of manifests had no caller; strict and strict_generated of core/src/vectors.rs hold the core's to the vectors
 internal/clip/media_test.go TestManifestValidate: Go's reader of manifests had no caller; strict and strict_generated of core/src/vectors.rs hold the core's to the vectors
@@ -1864,3 +1864,5 @@ engine/tests/fake.rs a_device_shows_its_own_code_and_a_phone_that_scans_it_opens
 engine/tests/fake.rs a_new_device_joins_and_sees_the_fingerprint_to_compare: no person compares fingerprints on the local network; a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare
 tools/repocheck/decisions_test.go TestCheckDecisions: the repository holds no register of decisions, so nothing checks one
 tools/repocheck/decisions_test.go TestCheckReplacedCites: no file cites a decision by its number any more; TestCheckInternal checks that
+core/src/benchtime.rs times_are_themselves_but_in_the_time_scaled_build: no time in the program was scaled any more, so the time-scaled build is gone
+member/src/benchtime.rs reads_go_durations_and_times: the bench sets the clocks of its containers itself (tools/bench/timesuite.go), so the service reads no clock for it

@@ -193,7 +193,6 @@ func TestCheck(t *testing.T) {
 			want: []string{"internal/x/x.go:6: reads a test hook directly"},
 		},
 		{name: "a Go test reads hooks", file: "internal/x/x_test.go", content: header + "package x\n\nvar v = os.Getenv(\"CBB_TEST_X\")\n"},
-		{name: "a Go file of the bench only", file: "internal/x/on.go", content: header + "//go:build benchtime\n\npackage x\n\nvar v = os.Getenv(\"CBB_TEST_X\")\n"},
 		{name: "a tool reads hooks", file: "tools/bench/x.go", content: header + "package x\n\nvar v = os.Getenv(\"CBB_TEST_X\")\n"},
 		{
 			name: "copied Rust code without its notice", file: "internal/third_party/cpace/x.rs", content: "fn f() {}\n",

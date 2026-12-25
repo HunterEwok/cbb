@@ -13,8 +13,8 @@ import (
 )
 
 func TestReadInTests(t *testing.T) {
-	t.Setenv("CBB_TEST_CLOCK", "+3h")
-	if !Enabled() || Getenv("CBB_TEST_CLOCK") != "+3h" {
+	t.Setenv("CBB_TEST_STATUS_URL", "http://127.0.0.1:1/")
+	if !Enabled() || Getenv("CBB_TEST_STATUS_URL") != "http://127.0.0.1:1/" {
 		t.Fatal("a test binary does not read the hooks")
 	}
 }
@@ -28,7 +28,7 @@ func TestNotReadInAProgram(t *testing.T) {
 	dir := t.TempDir()
 	for _, c := range []struct {
 		tags, want string
-	}{{"", ""}, {"testhooks", "+3h"}} {
+	}{{"", ""}, {"testhooks", "http://127.0.0.1:1/"}} {
 		bin := filepath.Join(dir, "prog"+c.tags)
 		if runtime.GOOS == "windows" {
 			bin += ".exe"
@@ -38,7 +38,7 @@ func TestNotReadInAProgram(t *testing.T) {
 			t.Fatalf("go build -tags=%q: %v\n%s", c.tags, err, out)
 		}
 		run := exec.Command(bin)
-		run.Env = append(os.Environ(), "CBB_TEST_CLOCK=+3h")
+		run.Env = append(os.Environ(), "CBB_TEST_STATUS_URL=http://127.0.0.1:1/")
 		out, err := run.Output()
 		if err != nil {
 			t.Fatal(err)
