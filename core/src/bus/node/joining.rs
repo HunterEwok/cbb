@@ -391,7 +391,7 @@ impl Node<'_> {
         while let Ok(request) = self.core.admission_request(stay) {
             let number = request.code_number.to_vec();
             match self.core.drop_admission_request(&number) {
-                Err(Status::WrongState) => stay += 1,
+                Err(Status::WrongState) => stay = stay.saturating_add(1),
                 dropped => self.check("refuse a new device", dropped)?,
             }
             self.pump(now)?;

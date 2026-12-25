@@ -46,7 +46,7 @@ The move gives the group a new recovery key: keep it in a safe place. Destroy th
 CBB says that it is no longer needed.
 
 After the move look at the list of devices. If it has a device that you removed earlier, remove it again. A device
-that was off through more than one change of the group's devices may not find the new main device. After three days it
+that was already off when a device was removed before the move may not find the new main device. After three days it
 says that it has not met its group: leave the group on it, and add it again.
 
 To see which phones and computers have the newest copy of the group, which a move needs, run `cbb group-copy` on a main

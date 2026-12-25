@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 50d256fabf51 -->
+<!-- source: 3a019c98914f -->
 # Si se pierde o roban un dispositivo
 
 Para cualquiera cuyo teléfono, ordenador u otro dispositivo del grupo se haya perdido o haya sido robado. En esta página quitas el dispositivo perdido, congelas un ordenador administrador robado, mueves el grupo a un nuevo dispositivo principal si has perdido el dispositivo principal y desactivas funciones remotas en tus demás dispositivos.
@@ -32,7 +32,7 @@ El **dispositivo principal** guarda la clave principal del grupo. Si el disposit
 
 El traslado da al grupo una clave de recuperación nueva: guárdala en un lugar seguro. Destruye la usada cuando CBB diga que ya no hace falta.
 
-Después del traslado, mira la lista de dispositivos. Si aparece un dispositivo que quitaste antes, quítalo otra vez. Un dispositivo que estuvo apagado mientras los dispositivos del grupo cambiaban más de una vez puede no encontrar el nuevo dispositivo principal. Al cabo de tres días dice que no se ha encontrado con su grupo: abandona el grupo en él y vuelve a añadirlo.
+Después del traslado, mira la lista de dispositivos. Si aparece un dispositivo que quitaste antes, quítalo otra vez. Un dispositivo que ya estaba apagado cuando se quitó otro dispositivo antes del traslado puede no encontrar el nuevo dispositivo principal. Al cabo de tres días dice que no se ha encontrado con su grupo: abandona el grupo en él y vuelve a añadirlo.
 
 Para ver qué teléfonos y ordenadores tienen la copia más reciente del grupo, necesaria para el traslado, ejecuta `cbb group-copy` en el dispositivo principal si es un ordenador.
 

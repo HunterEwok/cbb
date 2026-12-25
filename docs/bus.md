@@ -184,9 +184,10 @@ the group gets no copy, no name and no key.
   taken, and of no others. The device has to announce
   itself for that, so on a phone the app has to be open once.
 - **Another host** makes both secrets anew and takes the former local secret until every device of the group has
-  come, at most 35 days (`Times::moved`). It has that secret from its own records, or from the device that gave
-  it [the copy of the group](bus-owner.md#for-a-device-outside-the-group). A device that slept through two changes
-  of the secret knows neither one: it finds the new host no more, says `not_met` after 3 days, and is added again.
+  come, at most 35 days (`Times::moved`), whoever it removes meanwhile. It has that secret from its own records, or
+  from the device that gave it [the copy of the group](bus-owner.md#for-a-device-outside-the-group). A device that
+  missed a change before the move too knows an older one: it finds the new host no more, says `not_met` after
+  3 days, and is added again.
 
 ### The proof
 

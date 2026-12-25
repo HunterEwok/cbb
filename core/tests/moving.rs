@@ -736,8 +736,7 @@ fn the_new_host_takes_the_secret_from_before_the_move_for_35_days() {
         let device = Local::restore(of(device).0.as_deref(), None).unwrap();
         let exported = Zeroizing::new([7; 32]);
         let dial = device.shared().lock().dial(&exported, None);
-        let known = host.shared().lock().answer(&dial, &exported).is_some();
-        known
+        host.shared().lock().answer(&dial, &exported).is_some()
     };
     let (mut g, key) = group(&ALL);
     g.pass(60_000);
@@ -756,17 +755,23 @@ fn the_new_host_takes_the_secret_from_before_the_move_for_35_days() {
     take(&mut g, HOST, ONE, &key, &[HOST]);
     g.pass(36 * DAY);
     assert!(!recognizes(&g, ONE, TWO), "it has to be added again");
-    // And so does one that slept through the move and a removal after it.
+    // Removals after the move change nothing of that, nor for the former host.
     let (mut g, key) = group(&ALL);
     g.pass(60_000);
     g.stop(TWO);
-    let new = take(&mut g, HOST, ONE, &key, &[]);
+    g.stop(HOST);
+    let new = take(&mut g, HOST, ONE, &key, &[HOST]);
     g.pass(60_000);
-    assert!(recognizes(&g, ONE, TWO));
     let (now, outside) = (g.now, g.ids[OUTSIDE]);
     g.member(ONE).remove(now, Box::new(new.owner), &[outside]).unwrap();
+    g.pass(20 * DAY);
+    assert!(recognizes(&g, ONE, TWO) && recognizes(&g, ONE, HOST));
+    g.start(TWO).unwrap();
+    g.start(HOST).unwrap();
     g.pass(60_000);
-    assert!(!recognizes(&g, ONE, TWO));
+    together(&mut g, ONE, &[ONE, TWO]);
+    let over = Some(Waiting::Stopped(StopReason::Removed));
+    assert_eq!(g.member(HOST).waiting(), over, "the former host hears that it is out");
 }
 
 /// The power goes or the disk fails at the one write of the move: the device

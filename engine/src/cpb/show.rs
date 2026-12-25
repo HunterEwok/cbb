@@ -190,7 +190,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     let actions = |d: DeviceId, near: bool, muted: bool, hub: Option<&str>, carries: Carries| -> Vec<String> {
         let mark = if m.settings().is_admin(d) { "take_admin" } else { "make_admin" };
         let copy = if m.settings().lets_keep(d) { "drop_copy" } else { "keep_copy" };
-        let copy = Some(copy).filter(|_| m.settings().says(d).kind.keeps_copy());
+        let copy = m.settings().says(d).kind.keeps_copy().then_some(copy);
         let owner = ["remove", mark].into_iter().chain(copy).filter(|_| host);
         // Any device mutes another one that hears it now.
         let mute = near.then_some(if muted { "unmute" } else { "mute" });

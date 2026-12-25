@@ -55,6 +55,7 @@ pub struct Time {
 }
 
 /// The secret before the present one.
+#[derive(Clone)]
 struct Before {
     secret: Secret,
     /// The milliseconds left at `at`; None after a start until the time of
@@ -336,11 +337,16 @@ impl Local {
         Some(b.at?.saturating_add(b.left.min(HOUR_MS)))
     }
 
-    /// The present secret becomes the one before, for `left` more, and `new` the
-    /// present one.
-    fn turn(&mut self, t: Time, number: Number, new: Secret, left: u64) -> impl FnOnce(&mut Local) + use<> {
+    /// The present secret becomes the one before, for `left` more, or the one
+    /// before stays where there is no `left`, and `new` is the present one.
+    fn turn(&mut self, t: Time, number: Number, new: Secret, left: Option<u64>) -> impl FnOnce(&mut Local) + use<> {
         let old = (self.current.take(), self.before.take(), self.own.clone(), self.returns.clone());
-        self.before = old.0.as_ref().map(|(_, s)| Before { secret: s.clone(), left, at: Some(t.now), wall: t.wall });
+        self.before = match left {
+            Some(left) => {
+                old.0.as_ref().map(|(_, s)| Before { secret: s.clone(), left, at: Some(t.now), wall: t.wall })
+            }
+            None => old.1.clone(),
+        };
         self.current = Some((number, new));
         // What puts everything back when it does not get to the disk.
         move |local| (local.current, local.before, local.own, local.returns) = old
@@ -356,7 +362,7 @@ impl Local {
         }
         let is_new = self.number() != Some(m.number);
         let (number, new) = (m.number, m.secret.clone());
-        let back = if is_new { Some(self.turn(t, number, new, BEFORE_MS)) } else { None };
+        let back = if is_new { Some(self.turn(t, number, new, Some(BEFORE_MS))) } else { None };
         let own = self.own.replace(m.return_key.clone());
         if let Err(e) = self.keep(records) {
             self.own = own;
@@ -412,7 +418,14 @@ impl Local {
         if number.is_none() || !known.is_some_and(stays) {
             let next = number.map_or(0, |n| n.count.saturating_add(1));
             let (secret, first) = (random()?, random()?);
-            let left = if is_new { self.moved_ms.clamp(BEFORE_MS, LONGEST_MS) } else { BEFORE_MS };
+            // Who slept through the move of the group knows no secret of this
+            // host, so the one from before the move outlasts later changes; the
+            // others come by their return keys.
+            let left = match &self.before {
+                _ if is_new => Some(self.moved_ms.clamp(BEFORE_MS, LONGEST_MS)),
+                Some(b) if b.left > BEFORE_MS => None,
+                _ => Some(BEFORE_MS),
+            };
             let back = self.turn(t, Number { epoch: state.0, count: next }, secret, left);
             if is_new {
                 self.returns = Some(first);
@@ -467,11 +480,10 @@ impl Local {
         let Some(host) = self.host.as_mut().filter(|h| h.changed) else { return Ok(()) };
         write(records, RecordName::Devices, &encode_devices(host))?;
         host.changed = false;
-        if host.devices.values().all(|up| *up) {
-            if let Some(b) = self.before.as_mut().filter(|b| b.left > BEFORE_MS) {
-                b.left = BEFORE_MS;
-                self.keep(records)?;
-            }
+        let all = host.devices.values().all(|up| *up);
+        if let Some(b) = self.before.as_mut().filter(|b| all && b.left > BEFORE_MS) {
+            b.left = BEFORE_MS;
+            self.keep(records)?;
         }
         Ok(())
     }

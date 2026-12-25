@@ -247,8 +247,9 @@ approved nothing, and the recovery key stays good. With `keep` the move is appro
 
 **What a move cannot do.** The new host has the changes of the owner key that are in the copy and those it made. A
 device that misses an older one cannot follow, and is added again. A former host that is taken out while
-it is off, or sleeps through more than 16 changes of the owner key, goes on as the host of the old group,
-alone or with devices that were taken out too. Two devices that each keep a move made with the same
+it is off hears of it when it meets the new one, as any removed device. It goes on as the host of the old group,
+alone or with devices that were taken out too, when it sleeps through more than 16 changes of the owner key, or
+comes when the new host no longer takes [the former local secret](bus.md#the-local-secret). Two devices that each keep a move made with the same
 recovery key divide the group for good: so the person destroys the old key once
 [it is of no use](#moving-the-group).
 

@@ -7,6 +7,7 @@
 //! answers. The sender is the device the bus names; a message never states
 //! its own.
 
+use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec;

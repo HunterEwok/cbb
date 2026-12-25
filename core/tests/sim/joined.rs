@@ -869,7 +869,7 @@ impl<'m> House<'m> {
         for d in &inside {
             let has = self.devices[*d].member.as_ref().unwrap().group_copy();
             let keeps = self.devices[*d].about.says().kind.keeps_copy();
-            if has != Some(whole).filter(|_| keeps) {
+            if has != keeps.then_some(whole) {
                 return Err(format!("{} keeps {has:?}, and the host {whole:?}", self.devices[*d].name));
             }
         }

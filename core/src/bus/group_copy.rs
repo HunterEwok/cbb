@@ -278,7 +278,7 @@ impl Held {
         let used = used.iter().map(|[name, mark]| (*name, *mark)).collect();
         let present = v.get(6).map(|k| key(k).ok_or(Error::Broken("copy/recovery"))).transpose()?;
         let group = v.get(7).and_then(Value::as_bytes).ok_or(Error::Broken("copy/group"))?.len();
-        if v.as_map().is_none_or(|m| m.len() != 7 + usize::from(present.is_some())) {
+        if v.as_map().is_none_or(|m| m.len() != if present.is_some() { 8 } else { 7 }) {
             return Err(Error::Broken("copy/form"));
         }
         Ok(Held {

@@ -296,13 +296,28 @@ fn the_secret_from_before_a_move_waits_for_every_device() {
     assert!(l.before.is_none());
 }
 
-/// A removal after a move makes a secret more: whoever slept through both is
-/// not recognized, and has to be added again.
+/// Removals after a move make secrets more. Whoever slept through all of it
+/// knows only the one from before the move, so that one stays as long as it
+/// would have, on the disk too. Once every device came, it goes as any other.
 #[test]
-fn a_removal_after_a_move_ends_the_secret_from_before_it() {
+fn the_secret_from_before_a_move_outlasts_later_removals() {
     let (mut l, mut records, had) = moved();
-    l.hosts(at(1), HERE[0], (4, 2), &[ME, HERE[1]], &mut records).unwrap();
-    assert!(l.before.as_ref().is_some_and(|b| b.secret != had.secret && b.left == BEFORE_MS));
+    let is_there = |l: &Local| l.before.as_ref().is_some_and(|b| b.secret == had.secret);
+    let day = |n: u64| at(n * DAY_MS);
+    l.hosts(day(1), HERE[0], (4, 2), &[ME, HERE[1]], &mut records).unwrap();
+    l.hosts(day(2), HERE[0], (4, 3), &[ME], &mut records).unwrap();
+    assert!(is_there(&l) && l.number() == Some(Number { epoch: 4, count: 2 }));
+    assert_eq!(l.tick(day(34), &mut records), Ok(false));
+    let mut late = again(&records);
+    assert!(is_there(&late));
+    assert_eq!(late.tick(day(35), &mut records.clone()), Ok(true));
+    assert!(late.before.is_none(), "the removals do not make it last longer");
+
+    let present = l.current.as_ref().map(|(_, s)| s.clone());
+    assert!(l.has(ME, l.number().unwrap()));
+    l.note(&mut records).unwrap();
+    l.hosts(day(34), HERE[0], (4, 4), &[], &mut records).unwrap();
+    assert!(l.before.as_ref().is_some_and(|b| Some(&b.secret) == present.as_ref() && b.left == BEFORE_MS));
 }
 
 /// A member keeps its own secrets when it becomes the host: the devices that

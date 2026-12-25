@@ -129,8 +129,8 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 - **A lost host** in a stranger's hands holds the return keys. It recognizes each device that did not
   meet the new host yet, and that device names itself to it.
 - **A lost host** also holds the former secret of the local network, by which the new host recognizes devices
-  until each of them has come, at most 35 days. So long it sees that the new host is near. When all have come the
-  new host takes only the present secret.
+  until each of them has come, at most 35 days. So long it sees that the new host is near, and so does a device
+  of the group that is removed after the move. When all have come the new host takes only the present secret.
 - **A used recovery key** opens nothing in the group any more. Together with a copy of the group from before the move
   it still makes a main device of the group as it was then. The devices that know the later group refuse it; one that
   was off since before the move follows the main device it meets first. So destroy a recovery key once it was
