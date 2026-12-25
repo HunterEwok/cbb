@@ -127,7 +127,9 @@ A copy, a command and its outcome, an offer of files or a word that a device lea
   session later, new or started again, gets nothing of before: what lay in its mailbox does not open.
 - **A session that changed** ends what was on its way in it, and nothing goes again in the new one.
 - **What did not go out yet** waits up to 10 seconds, because the bus has no room for it, the group is changing,
-  or the device has not said what it takes. That is no second time.
+  or the device has not said what it takes. That is no second time. A device takes nothing of the others, apart from
+  the host, before the host certified the group state for its session, and sends nothing until then: so what is for
+  it waits until its first word in the session and in the group state. One with a mailbox is waited for 2 seconds.
 - **A device that wakes up** takes its mailbox first and waits up to 2 seconds for it before it hears the others.
   Otherwise an older copy could come after a newer one, and what the bus says of a new session could end
   the one that the mailbox needs.

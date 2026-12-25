@@ -1036,7 +1036,9 @@ fn answers_do_not_push_out_what_the_bus_says_once() {
         g.now += 500;
         let now = g.now;
         if n % 4 == 0 {
-            g.copy(TWO, &format!("copy {n}"));
+            // It says so to the others, and asks what they are.
+            let muted = (n % 8 == 0).then_some(Off { until: None, wall: 0, by: None });
+            g.member(TWO).mute(now, muted).unwrap();
         }
         for d in [HOST, ONE, TWO] {
             g.member(d).drive(now).unwrap();

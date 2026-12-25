@@ -38,7 +38,7 @@ All notable changes to cbb are documented in this file. The format follows
   copy lives. Files need a hub or one network. A text that the mailbox of a sleeping device does not take says so,
   with both lengths.
 - A copy, a command and an offer of files go once: straight, and after 2 seconds without an answer, or at once
-  where the device is not there, into its mailbox. Nothing goes again. A copy that no other device and no mailbox
+  where the device is not there, into its mailbox. Nothing goes again. What is for a device that just started waits for its first word. A copy that no other device and no mailbox
   took says "Not sent: no other device got this copy." in every app and in `cbb copy`.
 - The copies of a group stand in the order of one time that its devices agree on: the date of a device
   may be wrong.

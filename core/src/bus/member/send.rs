@@ -217,7 +217,7 @@ impl Member<'_> {
 
     fn step(&mut self, now: u64, s: &mut Sending) -> Result<Option<Fate>, Error> {
         let Some(o) = self.others.get(&s.to).filter(|o| !o.left) else { return Ok(Some(Fate::Gone)) };
-        let (session, straight, passed) = (o.session, o.near, o.relay);
+        let (session, hears, straight, passed) = (o.session, o.hears, o.near, o.relay);
         // A copy needs the word of the device whether it takes one.
         let ready = o.takes.is_some() || !matches!(s.what, What::Copy(_));
         let there = s.token.is_some() || s.lies;
@@ -258,11 +258,17 @@ impl Member<'_> {
         if !ready || self.waiting.is_some() {
             return Ok(None);
         }
+        let answer = s.born.saturating_add(ANSWER_MS);
         match life {
-            _ if straight => self.ask(now, s, None),
+            None if !straight && !passed => Ok(Some(Fate::Silent { went: s.went })),
+            // On its way to a device that did not say a word yet it may be lost.
+            _ if !hears && (life.is_none() || straight && now < answer) => {
+                s.next = if life.is_some() { s.until.min(answer) } else { s.until };
+                Ok(None)
+            }
+            _ if straight && hears => self.ask(now, s, None),
             Some(life) => self.ask(now, s, Some(life)),
-            None if passed => self.ask(now, s, None),
-            None => Ok(Some(Fate::Silent { went: s.went })),
+            None => self.ask(now, s, None),
         }
     }
 

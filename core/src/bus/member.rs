@@ -226,6 +226,10 @@ struct Other {
     proven: bool,
     /// There is none, and its server passes on what is for it now.
     relay: bool,
+    /// It takes what this device says: one of the two is the host, or it said a
+    /// word in this session and this group state. Before that it may have no
+    /// certificate of the group yet, and loses what comes to it.
+    hears: bool,
     /// What it takes; None until it said so.
     takes: Option<Takes>,
     /// It is muted, by the clock of this device.
@@ -1448,23 +1452,27 @@ impl<'m> Member<'m> {
             // Before the certificate nobody takes a word of this device, so
             // every meeting starts now.
             Happened::Ready | Happened::Group | Happened::Suspended(_) => {
+                if matches!(h, Happened::Group) {
+                    self.others.values_mut().for_each(|o| o.hears = false);
+                }
                 self.meet_all(now);
                 let all: Vec<DeviceId> = self.others.keys().copied().collect();
                 all.into_iter().for_each(|d| self.wake(now, d));
             }
             Happened::Began => {
                 self.others.values_mut().for_each(|o| {
-                    o.session = false;
+                    (o.session, o.hears) = (false, false);
                     o.clock = None;
                 });
                 self.meet_all(now);
             }
             Happened::Session(d) => {
                 let boots = self.node.peers().iter().find(|p| p.id == d).map(|p| p.boots);
+                let host = self.node.standing().role == Role::Host || self.is_host(d);
                 let o = self.others.entry(d).or_default();
                 let left = o.left && boots.is_none_or(|b| b == o.boots);
                 o.begins(boots.unwrap_or(o.boots));
-                (o.session, o.left) = (true, left);
+                (o.session, o.hears, o.left) = (true, host, left);
                 if let Some(c) = &mut self.carrying {
                     c.met(now, d);
                 }
@@ -1762,7 +1770,7 @@ impl Other {
     /// more, but for what it is.
     fn begins(&mut self, boots: u32) {
         self.boots = boots;
-        (self.session, self.left) = (false, false);
+        (self.session, self.hears, self.left) = (false, false, false);
         (self.clock, self.clock_next, self.version_next, self.secret_next) = (None, 0, 0, 0);
     }
 }

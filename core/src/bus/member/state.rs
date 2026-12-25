@@ -197,7 +197,7 @@ impl Member<'_> {
         let end = |o: Option<Off>| o.map(|o| o.until.unwrap_or(0));
         let same = end(o.muted).zip(end(muted)).is_some_and(|(a, b)| a.abs_diff(b) < 5_000);
         let switched = o.takes != Some(s.takes) || (o.muted.is_some() || muted.is_some()) && !same;
-        let first = o.takes.is_none();
+        let first = !core::mem::replace(&mut o.hears, true) || o.takes.is_none();
         let copy = core::mem::replace(&mut o.copy_kept, s.copy) != s.copy;
         (o.muted, o.takes) = (muted, Some(s.takes));
         let about = Some(About {
@@ -403,7 +403,7 @@ impl Member<'_> {
         if self.waiting.is_some() {
             return;
         }
-        let talks = self.others.iter().filter(|(_, o)| o.talks());
+        let talks = self.others.iter().filter(|(_, o)| o.talks() && o.hears);
         let due = |o: &super::Other| [o.clock_next, o.secret_next, o.version_next].map(|at| at <= now);
         let all: Vec<(DeviceId, [bool; 3])> = talks.map(|(d, o)| (*d, due(o))).collect();
         for (d, [clock, secret, version]) in all {
@@ -432,7 +432,7 @@ impl Member<'_> {
             let secret = secret.filter(|_| !self.sends(*d, |w| matches!(w, What::Secret(_))));
             clock.into_iter().chain(secret).chain(version).min()
         };
-        self.others.iter().filter(|(_, o)| o.talks()).filter_map(of).min()
+        self.others.iter().filter(|(_, o)| o.talks() && o.hears).filter_map(of).min()
     }
 
     /// What became of the local secret that went to `to`.

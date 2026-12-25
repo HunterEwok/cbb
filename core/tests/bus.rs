@@ -95,6 +95,27 @@ fn two_members_and_the_host_start_and_a_copy_reaches_both_others() {
     }
 }
 
+/// A device takes nothing of the others before the host gave it a certificate,
+/// so what is for it waits until it says a word.
+#[test]
+fn a_copy_waits_for_a_device_that_has_no_certificate_yet() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let [host, two] = [HOST, TWO].map(|d| g.ids[d]);
+    g.stop(TWO);
+    g.net.part(host, two, true);
+    g.start(TWO).unwrap();
+    g.settle();
+    assert!(!g.member(TWO).standing().ready);
+    g.copy(ONE, "made a moment too early");
+    g.pass(1_000);
+    assert_eq!(g.shown(TWO), None);
+    g.net.part(host, two, false);
+    g.pass(4_000);
+    assert_eq!(g.shown(TWO).as_deref(), Some("made a moment too early"), "{}", g.log(TWO));
+    let one = g.member(TWO).devices().into_iter().find(|d| d.peer.id != host).unwrap();
+    assert_eq!(one.about.unwrap().version, "0.7.0", "it is asked what it is no sooner either");
+}
+
 #[test]
 fn the_group_owners_names_of_the_devices_come() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
