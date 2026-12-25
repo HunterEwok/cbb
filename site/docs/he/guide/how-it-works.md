@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6d891d89c6a5 -->
+<!-- source: 277e76f61cc1 -->
 # איך זה עובד
 
 למי שרוצה להבין מה קורה להעתקות שלו ואיך Connect Beyond Borders מחבר בין המכשירים שלו. Connect Beyond Borders חולק לוח העתקה אחד בין המכשירים שלכם בלי חשבון, בלי שירות ענן ובלי שרת מרכזי.

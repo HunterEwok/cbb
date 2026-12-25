@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6d891d89c6a5 -->
+<!-- source: 277e76f61cc1 -->
 # Как это работает
 
 Для тех, кто хочет понять, что происходит со скопированными данными и как Connect Beyond Borders

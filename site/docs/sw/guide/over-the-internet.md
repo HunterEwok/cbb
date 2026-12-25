@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: dd90be96a03e -->
+<!-- source: d673a780697a -->
 # Kupitia intaneti
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa karibu. Kwenye ukurasa huu, unaweka kompyuta kwenye mtandao wa karibu kama **kitovu**, unawasha usawazishaji kupitia intaneti kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko kwenye mtandao wa karibu.
@@ -16,14 +16,14 @@ Kifaa kinachojiunga na kikundi chako kina usawazishaji kupitia intaneti umewashw
 
 Chagua aina ya kitovu unayotaka:
 
-- **Kitovu kinachosoma nakala:** **Kifaa kikuu** cha kikundi chako (ikiwa ni kompyuta) au kompyuta ya **msimamizi**. Vifaa hufunga nakala kwa ajili yake kama kwa kifaa kingine chochote kinachosoma, kwa hiyo funguo zake lazima ziwe kwenye maunzi, kama za kila msimamizi ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
+- **Kitovu kinachosoma nakala:** **Kifaa kikuu** cha kikundi chako (ikiwa ni kompyuta) au kompyuta ya **msimamizi**. Vifaa hufunga nakala kwa ajili yake kama kwa kifaa kingine chochote kinachosoma, kwa hiyo funguo zake lazima ziwe kwenye maunzi ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
 - **Kitovu kinachopitisha nakala tu:** Kompyuta yoyote ya kawaida au bodi ndogo katika kikundi chako. Vifaa hufunga nakala mwisho hadi mwisho bila kukihusisha, kwa hiyo hakisomi nakala zozote, hakitengenezi nakala zake zenyewe, hakikubali kubandika kwa mbali wala vitendo vya haraka, na hakihitaji chipu ya usalama ya maunzi. Kifaa kikuu cha kikundi pekee ndicho kinaweza kuteua kitovu kinachopitisha nakala tu.
 
 Kikundi kinaweza kuwa na vitovu kadhaa kwa mpangilio wa kipaumbele; ni kitovu kilicho mtandaoni chenye kipaumbele cha juu zaidi pekee kinachohudumu kwa wakati mmoja. Ili kuweka mpangilio kutoka kwenye kifaa kikuu (au kompyuta ya msimamizi inayoweza kuwa kitovu), endesha `sudo cbb global hubs NAME...`.
 
 ## 2. Kiwashe kwenye kitovu
 
-Unaweza kusanidi kitovu kutoka programu ya kompyuta, kutoka simu ya msimamizi, au kutoka terminal.
+Unaweza kusanidi kitovu kutoka programu ya kompyuta, kutoka simu kuu, au kutoka terminal.
 
 ### Kwa kutumia programu ya Mac au programu ya trei
 
@@ -33,7 +33,7 @@ Unaweza kusanidi kitovu kutoka programu ya kompyuta, kutoka simu ya msimamizi, a
 
 **Matokeo:** Programu inawasha usawazishaji kupitia intaneti kwa kompyuta hii na inaisanidi kama kitovu kwa kutumia kisambazaji cha mradi kwenye `cbb.tools`, kwa hiyo huhitaji kufungua mlango wowote kwenye kipanga njia chako.
 
-### Kwa kutumia simu ya msimamizi
+### Kwa kutumia simu kuu
 
 1. Kwenye kompyuta unayotaka kuifanya kitovu, washa usawazishaji kupitia intaneti kwanza (`sudo cbb global on`, au washa **Intaneti** katika programu ya kompyuta).
 2. Kwenye simu yako, fungua **CBB** na uguse kompyuta kwenye **Mwanzo**.
@@ -138,8 +138,8 @@ Mara usawazishaji kupitia intaneti unapofanya kazi kupitia kitovu, unaweza kuali
 
 ### Alika na ukubali kifaa
 
-1. Kwenye kifaa kikuu au msimamizi, unda mwaliko:
-   - **Kwenye terminal kwenye kompyuta ya msimamizi:** Endesha `sudo cbb invite`. Huandika `cbb.cbbinvite` kwa kompyuta na huchapisha msimbo wa QR kwa simu; kifaa chochote hujiunga nao. Acha amri ikiendeshwa hadi kifaa kipya kijiunge.
+1. Kwenye kifaa kikuu, unda mwaliko:
+   - **Kwenye terminal:** Endesha `sudo cbb invite`. Huandika `cbb.cbbinvite` kwa kompyuta na huchapisha msimbo wa QR kwa simu; kifaa chochote hujiunga nao. Acha amri ikiendeshwa hadi kifaa kipya kijiunge.
    - **Kwenye programu ya simu au kompyuta:** Gusa **+** kwenye **Mwanzo** (au chagua **Ongeza kifaa > Kifaa kiko mbali? Tuma mwaliko** katika programu ya kompyuta) na ufuate maelekezo.
 2. Tuma faili ya mwaliko, maandishi (`cbb://join#...`), au msimbo wa QR kwenye kifaa kipya kupitia njia unayoiamini. Yeyote anayeshikilia mwaliko ambao haujatumika anaweza kuomba kujiunga, ingawa bado unaidhinisha kukubaliwa kwa kulinganisha alama za funguo.
 3. Kwenye kifaa kipya, tumia mwaliko:

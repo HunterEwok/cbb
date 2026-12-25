@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 6d891d89c6a5 -->
+<!-- source: 277e76f61cc1 -->
 # كيف يعمل
 
 لمن يريد أن يفهم ما الذي يحدث لما ينسخه وكيف يربط Connect Beyond Borders أجهزته. يشارك Connect Beyond Borders حافظة واحدة بين أجهزتك الخاصة من دون حساب أو خدمة سحابية أو خادم مركزي.

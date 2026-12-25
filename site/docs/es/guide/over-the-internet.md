@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: dd90be96a03e -->
+<!-- source: d673a780697a -->
 # Por internet
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red local. En esta página configuras un ordenador de la red local como **hub**, activas la sincronización por internet en tus demás dispositivos, configuras opcionalmente un **reenviador** o un **relé ciego** e invitas dispositivos que no están en la red local.
@@ -16,14 +16,14 @@ Un **hub** es un ordenador, un router o una placa pequeña en la red local (Linu
 
 Elige qué tipo de hub quieres:
 
-- **Un hub que lee las copias:** El **dispositivo principal** de tu grupo (si es un ordenador) o un ordenador **administrador**. Los dispositivos sellan las copias para él igual que para cualquier otro dispositivo lector, así que sus claves deben estar en hardware, como las de todo administrador ([Claves y atestación](keys.md#admins-and-attestation)).
+- **Un hub que lee las copias:** El **dispositivo principal** de tu grupo (si es un ordenador) o un ordenador **administrador**. Los dispositivos sellan las copias para él igual que para cualquier otro dispositivo lector, así que sus claves deben estar en hardware ([Claves y atestación](keys.md#admins-and-attestation)).
 - **Un hub que solo reenvía las copias:** Cualquier ordenador normal o placa pequeña de tu grupo. Los dispositivos sellan las copias de extremo a extremo sin incluirlo, así que no lee ninguna copia, no hace copias propias, no acepta pegados remotos ni acciones rápidas y no necesita chip de seguridad por hardware. Solo el dispositivo principal del grupo puede designar un hub que solo reenvía las copias.
 
 Un grupo puede tener varios hubs en orden de prioridad; solo el hub en línea con mayor prioridad presta servicio cada vez. Para fijar el orden desde el dispositivo principal (o desde un ordenador administrador que pueda ser hub), ejecuta `sudo cbb global hubs NAME...`.
 
 ## 2. Actívalo en el hub
 
-Puedes configurar el hub desde una app de escritorio, desde un teléfono administrador o desde una terminal.
+Puedes configurar el hub desde una app de escritorio, desde el teléfono principal o desde una terminal.
 
 ### Usando la app para Mac o la app de la bandeja
 
@@ -33,7 +33,7 @@ Puedes configurar el hub desde una app de escritorio, desde un teléfono adminis
 
 **Resultado:** La app activa la sincronización por internet en este ordenador y lo configura como hub mediante el reenviador del proyecto en `cbb.tools`, así que no necesitas abrir ningún puerto en tu router.
 
-### Usando un teléfono administrador
+### Usando el teléfono principal
 
 1. En el ordenador que quieras convertir en hub, activa primero la sincronización por internet (`sudo cbb global on`, o activa **Internet** en la app de escritorio).
 2. En tu teléfono, abre **CBB** y toca el ordenador en **Inicio**.
@@ -138,8 +138,8 @@ Cuando la sincronización por internet ya funciona a través de un hub, puedes i
 
 ### Invitar y admitir un dispositivo
 
-1. En el dispositivo principal o en un administrador, crea una invitación:
-   - **En una terminal en un ordenador administrador:** Ejecuta `sudo cbb invite`. Crea `cbb.cbbinvite` para un ordenador e imprime un código QR para un teléfono; cualquier dispositivo se une con ella. Mantén el comando en marcha hasta que el nuevo dispositivo se una.
+1. En el dispositivo principal, crea una invitación:
+   - **En una terminal:** Ejecuta `sudo cbb invite`. Crea `cbb.cbbinvite` para un ordenador e imprime un código QR para un teléfono; cualquier dispositivo se une con ella. Mantén el comando en marcha hasta que el nuevo dispositivo se una.
    - **En una app de teléfono o escritorio:** Toca **+** en **Inicio** (o elige **Añadir un dispositivo > ¿El dispositivo está lejos? Envía una invitación** en una app de escritorio) y sigue las indicaciones.
 2. Envía el archivo de invitación, el texto (`cbb://join#...`) o el código QR al nuevo dispositivo por un canal de confianza. Cualquiera que tenga una invitación sin usar puede pedir unirse, aunque tú sigues aprobando la admisión comprobando las huellas de clave.
 3. En el nuevo dispositivo, usa la invitación:
