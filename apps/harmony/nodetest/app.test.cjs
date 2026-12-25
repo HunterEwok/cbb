@@ -227,6 +227,10 @@ describe('the app on the fake engine', () => {
     await until(() => a.member.nameOf(OFFICE) === 'Work PC');
     assert.strictEqual(await a.manage('make_admin', OFFICE), true);
     assert.strictEqual(a.error, '');
+    const office = () => a.member.devices.find((d) => d.id === OFFICE);
+    await until(() => office().admin === true);
+    assert.strictEqual(await a.manage('take_admin', OFFICE), true);
+    await until(() => office().admin === false && office().may.includes('make_admin'));
     // A command reaches the Mac, which is online.
     for (const action of ['mute', 'unmute', 'sync_off', 'sync_on']) {
       assert.strictEqual(await a.manage(action, MAC, undefined, 5), true, action);

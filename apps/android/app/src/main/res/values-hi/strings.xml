@@ -397,6 +397,7 @@
     <string name="reason_rename">किसी डिवाइस का नाम बदलें</string>
     <string name="reason_set_mode">किसी कंप्यूटर का सिंक मोड बदलें</string>
     <string name="reason_stop_hub">किसी कंप्यूटर का हब होना बंद करें</string>
+    <string name="reason_take_admin">किसी डिवाइस के एडमिन अधिकार हटाएँ</string>
     <string name="reason_ttl">बदलें कि कॉपी और सीक्रेट कितनी देर रहते हैं</string>
     <string name="reason_unmute">किसी डिवाइस को अनम्यूट करें</string>
     <string name="recovery_06">समूह के साथ ही बनी, और इसकी शीट सिर्फ़ एक बार दिखाई गई। शीट के बिना समूह का मुख्य डिवाइस नहीं बदला जा सकता: अगर शीट खो जाए, तो नया समूह बनाएँ।</string>
@@ -505,6 +506,10 @@
     <string name="sync_turned_off">सिंक बंद है: कुछ बाहर नहीं जाता, कुछ अंदर नहीं आता।</string>
     <string name="sync_turned_on">सिंक चालू है।</string>
     <string name="tagline">इस फ़ोन और आपके कंप्यूटरों के लिए एक ही क्लिपबोर्ड।</string>
+    <string name="take_admin">एडमिन अधिकार हटाएँ</string>
+    <string name="take_admin_body">यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता या हटाता।</string>
+    <string name="take_admin_title">%1$s के एडमिन अधिकार हटाएँ?</string>
+    <string name="taken_admin">यह अब एडमिन नहीं है: यह समूह में बना रहता है।</string>
     <string name="theme_blueprint">ब्लूप्रिंट</string>
     <string name="theme_board">ब्लैकबोर्ड</string>
     <string name="theme_dark">गहरा</string>

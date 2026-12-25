@@ -54,6 +54,9 @@ All notable changes to cbb are documented in this file. The format follows
 - The exchange of a device turns off and on again, for good or for a while, and stays so over a
   restart ([docs/bus-group.md](docs/bus-group.md), "The switch"). What is copied there meanwhile stays
   there.
+- The Android, HarmonyOS and Aurora OS apps and the window on Linux and Windows have **Remove admin
+  rights** on an admin's page, on the main device, as the iPhone and Mac apps do: the device stays in
+  the group.
 - The settings of a group: the main device sets how long copies and secrets live (`cbb ttl`) and which
   devices are admins, and gives that to every device ([docs/bus-group.md](docs/bus-group.md)).
 - One device tells another what to do: a remote paste of a text, images or files, a quick action, sync

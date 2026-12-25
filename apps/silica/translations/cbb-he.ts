@@ -396,8 +396,16 @@
         <translation>הסרה</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>הסרת הרשאות מנהל</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>מסיר את %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>מסיר את הרשאות המנהל מ-%1</translation>
     </message>
     <message>
         <source>Rename</source>

@@ -396,8 +396,16 @@
         <translation>Удалить</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>Снять права администратора</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>Удаление: %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>%1 перестаёт быть администратором</translation>
     </message>
     <message>
         <source>Rename</source>

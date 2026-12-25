@@ -104,6 +104,8 @@
     {"name": "device_status_online", "value": "En línea"},
     {"name": "device_status_self", "value": "Este teléfono"},
     {"name": "device_system_other", "value": "dispositivo"},
+    {"name": "device_take_admin", "value": "Quitar derechos de administrador"},
+    {"name": "device_take_admin_confirm", "value": "Sigue en el grupo y se sincroniza como antes, pero ya no añade ni quita dispositivos."},
     {"name": "device_type", "value": "Tipo"},
     {"name": "device_unmute", "value": "Quitar silencio"},
     {"name": "done", "value": "Hecho"},

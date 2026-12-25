@@ -75,6 +75,12 @@ Item {
                                            function() { app.manage("make_admin", page.device.id) })
             }
             MenuItem {
+                visible: page.acts && (page.device.may || []).indexOf("take_admin") >= 0
+                text: qsTr("Remove admin rights")
+                onClicked: remorse.execute(qsTr("Removing admin rights from %1").arg(Devices.name(page.device)),
+                                           function() { app.manage("take_admin", page.device.id) })
+            }
+            MenuItem {
                 // What the engine says this phone may do (Device.actions);
                 // the app warns when the group keeps no other hub.
                 visible: page.acts && (page.device.may || []).indexOf("stop_hub") >= 0

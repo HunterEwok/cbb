@@ -148,15 +148,16 @@ private fun Badge(text: String) {
 }
 
 /** The actions of [DeviceMenu], as the engine names them. */
-private val MENU = setOf("rename", "make_admin", "make_hub", "stop_hub", "remove")
+private val MENU = setOf("rename", "make_admin", "take_admin", "make_hub", "stop_hub", "remove")
 
-/** ⋯: rename, make it an admin, make a computer a hub, remove; each asks first where it should. */
+/** ⋯: rename, make it an admin or take that back, make a computer a hub, remove; each asks first where it should. */
 @Composable
 private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var promoting by remember { mutableStateOf(false) }
+    var demoting by remember { mutableStateOf(false) }
     var hubbing by remember { mutableStateOf(false) }
     var unhubbing by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
@@ -186,6 +187,7 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
             }
             if ("rename" in d.may) item(R.string.rename) { renaming = true }()
             if (d.canMakeAdmin) item(R.string.make_admin) { promoting = true }()
+            if ("take_admin" in d.may) item(R.string.take_admin, danger = true) { demoting = true }()
             // A hub is a computer, a router or a board, never a phone; an
             // admin phone makes an admin computer one, as cbb global hub -on
             // does. What the engine says this phone may do (Device.actions):
@@ -214,6 +216,14 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
             action = stringResource(R.string.make_admin),
             dismiss = { promoting = false },
         ) { scope.launch { model.makeAdmin(d.id) } }
+    }
+    if (demoting) {
+        Confirm(
+            title = stringResource(R.string.take_admin_title, d.name),
+            body = stringResource(R.string.take_admin_body),
+            action = stringResource(R.string.take_admin),
+            dismiss = { demoting = false },
+        ) { scope.launch { model.takeAdmin(d.id) } }
     }
     if (renaming) Rename(d, dismiss = { renaming = false }) { name -> scope.launch { model.rename(d.id, name) } }
     if (hubbing) {

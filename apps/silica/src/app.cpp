@@ -401,6 +401,11 @@ void App::manage(const QString &action, const QString &device, const QString &na
             r.which_op = cbb_api_v1_Request_admins_make_tag;
             r.op.admins_make.device = a.id(device);
         };
+    } else if (action == QStringLiteral("take_admin")) {
+        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
+            r.which_op = cbb_api_v1_Request_admins_take_tag;
+            r.op.admins_take.device = a.id(device);
+        };
     } else if (action == QStringLiteral("hub")) {
         build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
             r.which_op = cbb_api_v1_Request_away_serve_tag;
@@ -438,8 +443,8 @@ void App::manage(const QString &action, const QString &device, const QString &na
         emit managed(action, device, false);
         return;
     }
-    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("make_admin"), QStringLiteral("hub"),
-                                      QStringLiteral("hub_off")};
+    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("make_admin"), QStringLiteral("take_admin"),
+                                      QStringLiteral("hub"), QStringLiteral("hub_off")};
     if (waits.contains(action)) {
         // Nothing goes twice while the device has not answered.
         if (m_waitingFor == device)

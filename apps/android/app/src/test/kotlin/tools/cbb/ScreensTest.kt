@@ -176,12 +176,17 @@ class ScreensTest {
     fun aDevicesMenuOffersWhatTheEngineAllows() {
         model = AppModel(context)
         val me = LiveGroup.Device("me", "phone", online = true, role = "phone", os = "android", isSelf = true, admin = true)
-        val nas = LiveGroup.Device("nas", "nas", online = false, role = "computer", os = "linux", may = listOf("remove"))
+        val nas = LiveGroup.Device("nas", "nas", online = false, role = "computer", os = "linux", may = listOf("take_admin", "remove"))
         model.showcase(listOf(me, nas))
         compose.setContent { AppTheme("terminal", Appearance.DARK) { DeviceDetail(model, "nas") {} } }
         compose.onNodeWithContentDescription(str(R.string.more)).performClick()
         compose.onNodeWithText(str(R.string.remove)).assertExists()
         for (gone in listOf(R.string.rename, R.string.make_admin, R.string.make_hub)) compose.onNodeWithText(str(gone)).assertDoesNotExist()
+        // An admin's rights go only after the question.
+        compose.onNodeWithText(str(R.string.take_admin)).performClick()
+        compose.onNodeWithText(context.getString(R.string.take_admin_title, "nas")).assertExists()
+        compose.onNodeWithText(str(R.string.take_admin_body)).assertExists()
+        compose.onNodeWithText(str(R.string.cancel)).performClick()
         model.showcase(listOf(me, nas.copy(may = emptyList())), root = false, admin = true)
         compose.waitForIdle()
         compose.onNodeWithContentDescription(str(R.string.more)).assertDoesNotExist()

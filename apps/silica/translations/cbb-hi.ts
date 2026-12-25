@@ -396,8 +396,16 @@
         <translation>हटाएँ</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>एडमिन अधिकार हटाएँ</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>%1 हटाया जा रहा है</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>%1 से एडमिन अधिकार हटाए जा रहे हैं</translation>
     </message>
     <message>
         <source>Rename</source>

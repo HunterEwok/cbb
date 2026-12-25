@@ -209,14 +209,12 @@ In the user interface, the device that holds the group's root key is called the 
      - **Quick actions** ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15; iOS and Android): Lists the preset
        and user-defined actions enabled on an online computer; reboot and shutdown ask for a second
        confirmation. **Turn all off** signs `actions-off`.
-     - **Overflow menu (`…`):** **Rename**, **Make it an admin** (main device only; warns when a
-       computer stores its keys in files), **Make it a hub** (for a computer that
-       stopped being one; a phone is never a hub; signs a `hub` command per [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11,
-       "Several hubs"), and **Remove** (asks once, then requires biometric, passcode, or PIN confirmation). Moving
-       the main-device role uses the recovery key rather than device removal. On the iPhone and
-       iPad these are buttons on the card, only those the engine lists for the device
-       (`Device.actions`), with **Remove admin rights** and **Stop being a hub** once taken
-       ([The reference apps](#the-reference-apps)).
+     - **Overflow menu (`…`):** **Make it an admin** or **Remove admin rights** (main device
+       only), **Make it a hub** (for a computer that stopped being one; a phone is never a hub; signs a `hub` command per [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11,
+       "Several hubs"), and **Remove** (main device only; asks once, then requires biometric, passcode, or PIN confirmation). Moving
+       the main-device role uses the recovery key rather than device removal. Every app
+       offers only what the engine lists for the device (`Device.actions`); on the iPhone and
+       iPad these are buttons on the card ([The reference apps](#the-reference-apps)).
    - **Non-admin view:** Displays device information without admin actions and states that only an
      admin can add or remove devices.
 
