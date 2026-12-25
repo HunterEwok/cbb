@@ -69,12 +69,12 @@ func TestBrokenGroupFiles(t *testing.T) {
 	before := contents(t, folder)
 	for range 2 {
 		s = restartService(t, s)
-		if w := s.why(t); w.Code != "broken" || w.Value != "records/damaged" || !strings.Contains(w.Detail, "index") {
+		if w := s.why(t); w.Code != "damaged" || w.Value != "records/damaged" || !strings.Contains(w.Detail, "index") {
 			t.Fatalf("the service says %+v", w)
 		}
 		_, err := s.do(t, control.Header{Op: control.OpCopy}, "lost")
 		var re *control.RequestError
-		if !errors.As(err, &re) || !strings.Contains(re.Msg, "is damaged") {
+		if !errors.As(err, &re) || !strings.Contains(re.Msg, "is damaged") || !strings.Contains(re.Msg, "cbb leave") {
 			t.Fatalf("a copy ends with %v", err)
 		}
 		if !s.logged("records/damaged") {

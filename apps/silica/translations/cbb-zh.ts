@@ -761,6 +761,10 @@
         <translation>手机的安全元件中有一个损坏的密钥。</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>此设备保存的群组已损坏。请在此处退出群组，然后重新加入。</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>这不是新设备的数字。请输入它显示的全部数字。</translation>
     </message>
@@ -823,6 +827,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>此设备的安全芯片中没有其群组的密钥。</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>此设备的存储空间已满。请释放一些空间，然后重试。如果仍无效，请重启此设备。</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -2019,6 +2027,10 @@
         <translation>一切都在同步。</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>请释放一些空间，然后重启此设备。</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>如果你信任此网络，请将其标记为受信任。</translation>
     </message>
@@ -2111,6 +2123,10 @@
         <translation>交换因群组的记录而停止。</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged.</source>
+        <translation>此设备保存的群组已损坏。</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>此设备不在任何群组中。</translation>
     </message>
@@ -2133,6 +2149,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>此设备的安全芯片中没有其群组的密钥。</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>此设备的存储空间已满。</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

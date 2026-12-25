@@ -122,6 +122,21 @@ fn the_host_leaves_without_closing_only_when_its_key_is_gone() {
     }
 }
 
+/// What the person can put right says how, in the words of cbb; the engine's
+/// code stays in the details.
+#[test]
+fn a_full_disk_and_damaged_records_say_what_to_do() {
+    for (code, says) in [
+        ("records/full", "free up some space, then try again"),
+        ("records/damaged", "leave the group here (cbb leave)"),
+        ("bus/broken_record", "take the group back with its recovery key (cbb recovery)"),
+    ] {
+        let e = api::Error { code: code.into(), message: "No.".into(), ..Default::default() };
+        let answer = crate::check(control::failure(&error(e))).unwrap_err();
+        assert!(answer.message().contains(says) && answer.details().starts_with(code), "{}", answer.for_log());
+    }
+}
+
 /// The user's order of the tiles is kept in the state folder; a change that
 /// does not read says so.
 #[test]

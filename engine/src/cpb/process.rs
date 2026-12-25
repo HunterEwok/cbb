@@ -24,7 +24,7 @@ use cbb_core::bus::transport::Nowhere;
 use cbb_core::bytes::hex;
 use cbb_core::sheet;
 
-use super::disk::{Disk, Shared, unsaved};
+use super::disk::{Disk, Shared, unwritten};
 use super::joining::{LetsIn, New};
 use super::moving::Takes;
 use super::owner::Safe;
@@ -45,7 +45,7 @@ impl Begun {
     fn stand(&mut self, unkept: bool) -> Result<(), api::Error> {
         self.safe.set_unkept(unkept);
         let kept = self.disk.write(RecordName::Owner, true, &self.safe.record()?);
-        kept.map_err(|e| unsaved(format!("the keys of the group owner: {e}")))?;
+        kept.map_err(|e| unwritten("the keys of the group owner", e))?;
         self.disk.stand()
     }
 }

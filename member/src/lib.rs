@@ -12,6 +12,8 @@
 
 #[macro_use]
 mod l10n;
+#[macro_use]
+mod stdio;
 
 mod actions;
 mod admin;
@@ -37,6 +39,7 @@ pub mod files;
 pub mod fuzzing;
 mod global_cli;
 mod group_cli;
+mod help;
 mod helper;
 mod hub;
 mod hubport;
@@ -277,40 +280,16 @@ fn help_all() -> String {
 }
 
 /// cbb help [advanced|all|COMMAND]: the short help, the advanced commands,
-/// every command, or the entries of one command in cbb help all.
+/// every command, or what help.rs says of one.
 fn help(topic: Option<&str>) -> Result<String> {
     Ok(match topic {
         None => help_short().to_string(),
         Some("advanced") => format!("{}\n\n{}", tr!("Usage: cbb <command> [arguments]"), help_advanced()),
         Some("all") => help_all(),
         Some(cmd) => {
-            let entries = help_entries(&help_all(), cmd);
-            if entries.is_empty() {
-                return Err(Error::msg(tr!("no command \"{}\"; cbb help all lists every command", cmd)));
-            }
-            entries
+            help::of(cmd).ok_or_else(|| Error::msg(tr!("no command \"{}\"; cbb help all lists every command", cmd)))?
         }
     })
-}
-
-/// The entries of cbb help all whose command is cmd: an entry starts two
-/// spaces in, and its further lines further in.
-fn help_entries(all: &str, cmd: &str) -> String {
-    let mut out = String::new();
-    let mut take = false;
-    for line in all.lines() {
-        let entry = line.starts_with("  ") && !line.starts_with("   ");
-        if entry {
-            take = line.split_whitespace().next() == Some(cmd);
-        } else if !line.starts_with("   ") {
-            take = false;
-        }
-        if take {
-            out.push_str(line);
-            out.push('\n');
-        }
-    }
-    out
 }
 
 /// Reports whether this is an OpenWrt router, whose /var is in RAM and
@@ -376,6 +355,13 @@ pub fn main() {
         }
         Some(cmd) => {
             let rest = &args[1..];
+            // Before the command does anything.
+            if help::asked(rest)
+                && let Some(text) = help::after(cmd.trim_start_matches('-'))
+            {
+                print!("{text}");
+                std::process::exit(0);
+            }
             let res = match cmd {
                 "pair" => pair_cli::pair(&g, rest),
                 "invite" => group_cli::invite(&g, rest),
@@ -785,9 +771,7 @@ fn cmd_paste(g: &Global, args: &[String]) -> Result<()> {
     }
     // Flushed here: a full disk fails the paste rather than lose the text
     // quietly at exit.
-    let mut stdout = std::io::stdout();
-    stdout.write_all(&out).and_then(|_| stdout.flush()).context(tr!("cannot write the text"))?;
-    Ok(())
+    stdio::whole(&out).context(tr!("cannot write the text"))
 }
 
 /// Makes a text safe to paste into a terminal, as the full member's
@@ -1314,15 +1298,13 @@ fn cmd_watch(g: &Global, args: &[String]) -> Result<()> {
     let first = r.read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?;
     check(first)?;
     let mut last = 0;
-    let mut out = std::io::stdout();
-    while let Some(m) = r.read()? {
+    while let Some(mut m) = r.read()? {
         if m.header.op != "write" || m.header.seq <= last {
             continue;
         }
         last = m.header.seq;
-        out.write_all(&m.payload).context(tr!("cannot write the text"))?;
-        out.write_all(if zero { b"\0" } else { b"\n" }).context(tr!("cannot write the text"))?;
-        out.flush().ok();
+        m.payload.push(if zero { 0 } else { b'\n' });
+        stdio::whole(&m.payload).context(tr!("cannot write the text"))?;
     }
     Err(Error::msg(tr!("the service stopped")))
 }
@@ -1754,10 +1736,14 @@ mod tests {
                 assert!(!help(Some(cmd)).unwrap().is_empty(), "{cmd} is not in cbb help all");
             }
         }
-        // The commands systems start are only in the reference.
-        for cmd in ["service", "agent", "paste-helper", "next"] {
-            assert!(help(Some(cmd)).is_err(), "{cmd}");
+        // The commands systems start are not in the list, and say who starts
+        // them.
+        for cmd in ["service", "agent", "next"] {
+            let text = help(Some(cmd)).unwrap();
+            assert!(!all.contains(&format!("\n  {cmd} ")) && text.starts_with(&format!("usage: cbb {cmd}")), "{text}");
+            assert!(text.contains("Systems and installers start it."), "{text}");
         }
+        assert!(help(Some("frobnicate")).is_err());
         assert!(help(Some("update")).unwrap().contains("update -mirror"));
     }
 

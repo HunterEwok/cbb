@@ -92,9 +92,6 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("The group's records give this device nothing."),
             tr!("Ask the group's root about this device.")
         ),
-        "change_arriving" => {
-            tr!("A change of the group's root is arriving: CBB asks the other devices for it.").to_string()
-        }
         "stopped" => format!(
             "{} {}",
             tr!("The group's records stop the exchange."),
@@ -124,6 +121,24 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
                 )
             )
         }
+        "damaged" => {
+            let cause = if crate::error::show_details() { format!(" ({})", r.detail) } else { String::new() };
+            format!(
+                "{}{cause} {}",
+                tr!("The saved group of this device is damaged."),
+                tr!(
+                    "Leave the group here (cbb leave), then join it again; on the main device take the group back with its recovery key (cbb recovery)."
+                )
+            )
+        }
+        "disk_full" => {
+            let cause = if crate::error::show_details() { format!(" ({})", r.detail) } else { String::new() };
+            format!(
+                "{}{cause} {}",
+                tr!("This device's storage is full."),
+                tr!("Free up some space, then restart this device.")
+            )
+        }
         "group_older" => {
             let cause = if crate::error::show_details() { format!(" ({})", r.detail) } else { String::new() };
             format!(
@@ -138,7 +153,6 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("Turn sync on.")
         ),
         "sync_off" => format!("{} {}", tr!("Sync is off on this device."), tr!("Turn sync on.")),
-        "only_device" => format!("{} {}", tr!("This is the group's only device."), tr!("Add a phone or a computer.")),
         "away_off" => format!("{} {}", tr!("No device of the group is on this network."), tr!("Turn on Internet.")),
         "new_network" => format!(
             "{} {}",
@@ -163,21 +177,6 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("Internet is on, but the group has no hub."),
             tr!("Make a computer on the local network the hub, in its advanced settings.")
         ),
-        "hub_not_met" => format!(
-            "{} {}",
-            tr!("Internet is on, but this device has not been on the hub's local network yet."),
-            tr!(
-                "Connect it once to the hub's local network while the hub is on: then it reaches the hub from anywhere."
-            )
-        ),
-        "tunnel_blocked" => format!(
-            "{} {}",
-            tr!("The tunnel to the hub {} does not get through.", r.device),
-            tr!("This network may block tunnels: turn on the tunnel's disguise on the hub.")
-        ),
-        "hub_unreachable" => {
-            format!("{} {}", tr!("The hub {} does not answer.", r.device), tr!("Check that the hub is on and online."))
-        }
         "host_silent" => format!(
             "{} {}",
             tr!("The group's main device {} does not answer.", r.device),
@@ -187,18 +186,6 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             "{} {}",
             tr!("Connected, but no other device of the group is online."),
             tr!("Turn on another device of the group.")
-        ),
-        "relay_down" => format!(
-            "{} {}",
-            tr!("The relay does not answer."),
-            tr!("Check the internet connection; CBB tries again by itself.")
-        ),
-        "hub_waiting" => format!(
-            "{} {}",
-            tr!("This device is the hub, and no device has connected yet."),
-            tr!(
-                "Devices that connect over the internet reach it after they connect once to its local network with Internet on."
-            )
         ),
         "muted" if r.until_ms > 0 => format!(
             "{} {}",
@@ -213,24 +200,9 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("This device is muted: its copies do not reach the group."),
             tr!("cbb unmute -on with this device's name ends it.")
         ),
-        "forwarder_down" => format!(
-            "{} {}",
-            tr!("The forwarder does not take this hub."),
-            tr!("Devices that connect over the internet may not reach it; CBB tries again by itself.")
-        ),
-        "entries_stale" => format!(
-            "{} {}",
-            tr!("The list of the forwarders' entry points is out of date."),
-            tr!("Update CBB on a computer of the group.")
-        ),
         "newer" => {
             format!("{} {}", tr!("The group has records of a newer version."), tr!("Update CBB on this device."))
         }
-        "unreached" => format!(
-            "{} {}",
-            tr!("Devices on the local network cannot connect to this one: {}.", r.devices.join(", ")),
-            tr!("Let CBB through this computer's firewall.")
-        ),
         "devices_offline" => tr!("Offline: {}.", r.devices.join(", ")).to_string(),
         "devices_sync_off" => tr!("Sync is off on: {}.", r.devices.join(", ")).to_string(),
         "devices_muted" => tr!("Muted: {}.", r.devices.join(", ")).to_string(),
@@ -478,7 +450,7 @@ mod tests {
             .flat_map(|l| l.split(" |").next().unwrap().split(", "))
             .map(|c| c.trim_matches('`'))
             .collect();
-        assert_eq!(codes.len(), 24, "{codes:?}");
+        assert_eq!(codes.len(), 26, "{codes:?}");
         let mut once = codes.clone();
         once.sort_unstable();
         once.dedup();
@@ -492,6 +464,12 @@ mod tests {
             value: "0.7.0".into(),
             detail: String::new(),
         };
+        // And no other: a reason that nobody gives any more has no words here.
+        let said = include_str!("status_text.rs").split("pub fn why_line").nth(1).unwrap();
+        let said = said.split("\n}\n").next().unwrap().lines().filter_map(|l| l.strip_prefix("        \""));
+        for code in said.filter_map(|l| l.split('"').next()) {
+            assert!(codes.contains(&code), "{code} is not in docs/apps.md");
+        }
         for code in codes {
             for until in [0, 1_800_000_000_000] {
                 let line = why_line(&reason(code, until));
@@ -499,9 +477,7 @@ mod tests {
             }
         }
         assert!(why_line(&reason("devices_offline", 0)).contains("deck, pi"));
-        for of_a_device in ["tunnel_blocked", "host_silent"] {
-            assert!(why_line(&reason(of_a_device, 0)).contains("mac"));
-        }
+        assert!(why_line(&reason("host_silent", 0)).contains("mac"));
         assert!(why_line(&reason("update", 0)).contains("0.7.0"));
         assert_ne!(why_line(&reason("muted", 0)), why_line(&reason("muted", 1_800_000_000_000)));
         assert_eq!(why_line(&reason("from_later", 0)), "from_later");

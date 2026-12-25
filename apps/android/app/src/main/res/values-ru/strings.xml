@@ -150,7 +150,9 @@
     <string name="error_old_key">Ключ группы на этом телефоне создан прежней версией приложения. Выйдите из группы на этом телефоне и настройте её заново.</string>
     <string name="error_paste_refused">Устройство не вставило текст.</string>
     <string name="error_root_leaves">Это главное устройство группы: вместо выхода закройте группу.</string>
+    <string name="error_saved_damaged">Сохранённая группа этого устройства повреждена. Выйдите здесь из группы и вступите снова.</string>
     <string name="error_saved_newer">Эту группу сохранила более новая версия CBB. Обновите CBB на этом устройстве.</string>
+    <string name="error_storage_full">Хранилище этого устройства заполнено. Освободите место и попробуйте снова. Если не поможет, перезагрузите это устройство.</string>
     <string name="error_timed_out">За пять минут код никто не отсканировал. Попробуйте снова.</string>
     <string name="error_too_long">Этот текст слишком длинный.</string>
     <string name="error_too_many_codes">Слишком много неверных кодов. Попробуйте снова с новым кодом.</string>
@@ -575,9 +577,12 @@
     <string name="why_broken_t">Ошибка остановила группу на этом устройстве.</string>
     <string name="why_clock_off_d">Включите автоматическую установку даты и времени на обоих.</string>
     <string name="why_clock_off_t">Неверная дата или время: это устройство или другое устройство группы.</string>
+    <string name="why_damaged_t">Сохранённая группа этого устройства повреждена.</string>
     <string name="why_devices_muted_t">Заглушены: %1$s.</string>
     <string name="why_devices_offline_t">Не в сети: %1$s.</string>
     <string name="why_devices_sync_off_t">Синхронизация выключена на: %1$s.</string>
+    <string name="why_disk_full_d">Освободите место и перезагрузите это устройство.</string>
+    <string name="why_disk_full_t">Хранилище этого устройства заполнено.</string>
     <string name="why_group_closed_d">Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь.</string>
     <string name="why_group_closed_t">Группа закрыта.</string>
     <string name="why_group_older_d">Выйдите из группы на всех устройствах и создайте новую.</string>

@@ -81,11 +81,14 @@ fn a_damaged_group_is_said_and_the_service_runs() {
         let (svc, lines) = dir.start();
         assert!(svc.in_group(), "it does not take itself for a new device");
         let st = svc.status().unwrap();
-        assert_eq!(st.why[0].code, "broken");
+        assert_eq!(st.why[0].code, "damaged");
+        let line = crate::status_text::why_line(&st.why[0]);
+        assert!(line.contains("is damaged.") && line.contains("cbb leave") && line.contains("cbb recovery"), "{line}");
         assert!(st.why[0].detail.contains("records/damaged"), "{:?}", st.why);
         assert!(lines.lock().unwrap().iter().any(|l| l.contains("records/damaged") && l.contains("index")));
         let e = svc.send("lost".into(), Kind::Text, Via::Copy).unwrap_err();
         assert_eq!(e.code, "records/damaged");
+        assert!(e.message.contains("Leave the group here"), "{}", e.message);
         cbb_engine::Engine::close(svc.engine());
     }
     assert_eq!(std::fs::read(&file).unwrap(), b"no index");

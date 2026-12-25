@@ -644,6 +644,10 @@ func (d *Desk) engineText(details string) string {
 		return d.T("An earlier version of CBB made this group.")
 	case "records/key_lost":
 		return d.T("This device's security chip does not have the key to its group.")
+	case "records/damaged", "bus/broken_record":
+		return d.T("The saved group of this device is damaged. Leave the group here, then join again.")
+	case "records/full":
+		return d.T("This device's storage is full. Free up some space, then try again. If that does not help, restart this device.")
 	case "group/already":
 		return d.T("This device is already in a group.")
 	case "group/root_leaves":

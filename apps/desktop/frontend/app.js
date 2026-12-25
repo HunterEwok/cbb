@@ -1194,6 +1194,8 @@ function whyTitle(r) {
     case "host_silent": return t("The group's main device %s does not answer.", r.device);
     case "broken": return t("An error stopped the group on this device.");
     case "key_lost": return t("This device's security chip does not have the key to its group.");
+    case "damaged": return t("The saved group of this device is damaged.");
+    case "disk_full": return t("This device's storage is full.");
     case "alone": return t("Connected, but no other device of the group is online.");
     case "muted": return r.until_ms ? t("This device is muted until %s: its copies do not reach the group.", date) : t("This device is muted: its copies do not reach the group.");
     case "group_older": return t("An earlier version of CBB made this group.");
@@ -1224,6 +1226,8 @@ function whyAction(r) {
     case "host_silent": return t("Turn it on and bring it to this network.");
     case "broken": return t("Restart this device. To see the cause, turn on Show error details.");
     case "key_lost": return t("If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.");
+    case "damaged": return t("Leave the group on this device, then join again.");
+    case "disk_full": return t("Free up some space, then restart this device.");
     case "alone": return t("Turn on another device of the group.");
     case "muted": return t("Unmute it from a trusted device of the group.");
     case "nothing_here": return t("Ask the group's owner to restore its rights.");

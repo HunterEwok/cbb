@@ -761,6 +761,10 @@
         <translation>फ़ोन के सुरक्षित तत्व में एक खराब कुंजी है।</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>इस डिवाइस पर सहेजा गया समूह खराब हो गया है। यहाँ समूह छोड़ें, फिर दोबारा शामिल हों।</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>ये किसी नए डिवाइस के अंक नहीं हैं। उस पर दिखने वाले सभी अंक टाइप करें।</translation>
     </message>
@@ -823,6 +827,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>इस डिवाइस का स्टोरेज भर गया है। कुछ जगह खाली करें, फिर दोबारा कोशिश करें। अगर इससे काम न बने, तो यह डिवाइस रीस्टार्ट करें।</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -2019,6 +2027,10 @@
         <translation>सब कुछ सिंक हो रहा है।</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>कुछ जगह खाली करें, फिर यह डिवाइस रीस्टार्ट करें।</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>अगर आप इस नेटवर्क पर भरोसा करते हैं, तो इसे विश्वसनीय के रूप में चिह्नित करें।</translation>
     </message>
@@ -2111,6 +2123,10 @@
         <translation>समूह के रिकॉर्ड ने आदान-प्रदान रोक दिया है।</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged.</source>
+        <translation>इस डिवाइस पर सहेजा गया समूह खराब हो गया है।</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>यह डिवाइस किसी समूह में नहीं है।</translation>
     </message>
@@ -2133,6 +2149,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>इस डिवाइस का स्टोरेज भर गया है।</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

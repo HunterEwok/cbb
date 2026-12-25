@@ -761,6 +761,10 @@
         <translation>Kipengele salama cha simu kina ufunguo ulioharibika.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika. Ondoka kwenye kikundi hapa, kisha ujiunge tena.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Hizi si tarakimu za kifaa kipya. Andika zote kinazoonyesha.</translation>
     </message>
@@ -823,6 +827,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>Hifadhi ya kifaa hiki imejaa. Ondoa baadhi ya vitu ili kupata nafasi, kisha ujaribu tena. Isiposaidia, washa upya kifaa hiki.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -2019,6 +2027,10 @@
         <translation>Kila kitu kinasawazishwa.</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>Ondoa baadhi ya vitu ili kupata nafasi, kisha uwashe upya kifaa hiki.</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>Ikiwa unauamini mtandao huu, uutie alama kama unaoaminika.</translation>
     </message>
@@ -2111,6 +2123,10 @@
         <translation>Rekodi za kikundi zimesimamisha ubadilishanaji.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged.</source>
+        <translation>Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika.</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>Kifaa hiki hakimo kwenye kikundi chochote.</translation>
     </message>
@@ -2133,6 +2149,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>Hifadhi ya kifaa hiki imejaa.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

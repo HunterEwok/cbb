@@ -489,6 +489,8 @@ that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet*
 | `behind` | `stop` | `detail` | This device was away while the owner key changed more often than the host can make up for. It has to leave the group here and be added again. |
 | `broken` | `stop` | `value`, `detail` | An error stopped the group on this device; `value` is its code. |
 | `key_lost` | `stop` | `value`, `detail` | The security chip does not have the key to this device's records: the disk or the app's data came from another device, or the chip was erased. Leave and join again; a computer whose disk was moved gets its group back with the disk in its former place. |
+| `damaged` | `stop` | `value`, `detail` | The records of the group on this device do not read. Leave the group here and join it again; on the main device the recovery key brings the group back. |
+| `disk_full` | `stop` | `value`, `detail` | The disk had no room when the group was to start: free some, then restart the device. |
 | `alone` | `stop` | `detail` | Connected to the hub, but no other group device is online. |
 | `muted` | `warn` | `until_ms` | This device is muted; local copies do not reach the group. |
 | `group_older` | `stop` | — | An earlier version of CBB made this group, and this one does not read its settings: leave it on every device, then make a new one. |

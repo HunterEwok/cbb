@@ -587,7 +587,7 @@ fn the_write_can_be_tried_again() {
     let (moved, _) = sign(&g, ONE, &offer, &[]).unwrap();
     g.records[ONE].slip(0, 28);
     let e = moved.keep(&mut g.records[ONE], OWNER).unwrap_err();
-    assert_eq!(e.code(), "bus/record");
+    assert_eq!(e.code(), "records/full");
     moved.keep(&mut g.records[ONE], OWNER).unwrap();
     let there = kept(&g.records[ONE]);
     moved.keep(&mut g.records[ONE], OWNER).unwrap();

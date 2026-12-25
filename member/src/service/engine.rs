@@ -81,9 +81,8 @@ impl Place for Around {
     }
 
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error> {
-        files::write_atomic(&self.service()?.state_dir.join(ARRANGEMENT), bytes, 0o600).map_err(|e| {
-            error::failed("devices/arrange", "The order of the devices could not be kept.").details(e.for_log())
-        })
+        files::write_atomic(&self.service()?.state_dir.join(ARRANGEMENT), bytes, 0o600)
+            .map_err(|e| files::not_kept("devices/arrange", "The order of the devices could not be kept.", &e))
     }
 
     fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {

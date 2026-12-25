@@ -150,7 +150,9 @@
     <string name="error_old_key">这部手机的群组密钥由旧版应用生成。请在这部手机上退出群组并重新设置。</string>
     <string name="error_paste_refused">设备未粘贴。</string>
     <string name="error_root_leaves">这是群组的主设备：请关闭群组，而不是退出。</string>
+    <string name="error_saved_damaged">此设备保存的群组已损坏。请在此处退出群组，然后重新加入。</string>
     <string name="error_saved_newer">此群组由较新版本的 CBB 保存。请更新此设备上的 CBB。</string>
+    <string name="error_storage_full">此设备的存储空间已满。请释放一些空间，然后重试。如果仍无效，请重启此设备。</string>
     <string name="error_timed_out">五分钟内没有手机扫描二维码。请重试。</string>
     <string name="error_too_long">此文本过长。</string>
     <string name="error_too_many_codes">错误代码次数过多。请用新代码重试。</string>
@@ -575,9 +577,12 @@
     <string name="why_broken_t">一个错误使此设备上的群组停止。</string>
     <string name="why_clock_off_d">请在两台设备上都开启自动设置日期和时间。</string>
     <string name="why_clock_off_t">这台设备或群组中另一台设备的日期或时间不正确。</string>
+    <string name="why_damaged_t">此设备保存的群组已损坏。</string>
     <string name="why_devices_muted_t">已静音：%1$s。</string>
     <string name="why_devices_offline_t">离线：%1$s。</string>
     <string name="why_devices_sync_off_t">以下设备已关闭同步：%1$s。</string>
+    <string name="why_disk_full_d">请释放一些空间，然后重启此设备。</string>
+    <string name="why_disk_full_t">此设备的存储空间已满。</string>
     <string name="why_group_closed_d">当时关机的设备会从本设备得知此事。等它们都开过机后，请在此退出群组。</string>
     <string name="why_group_closed_t">群组已关闭。</string>
     <string name="why_group_older_d">在所有设备上退出群组，然后创建新群组。</string>

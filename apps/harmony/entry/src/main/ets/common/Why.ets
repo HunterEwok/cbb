@@ -9,8 +9,8 @@ import { Why } from '../model/Member';
 
 // The codes with a title and an action of their own.
 const TITLED: string[] = ['not_in_group', 'removed', 'group_closed', 'stopped', 'behind', 'nothing_here', 'sync_off', 'away_off', 'new_network',
-  'clock_off', 'no_proof', 'not_met', 'no_hub', 'host_silent', 'broken', 'key_lost', 'alone', 'muted', 'group_older', 'newer', 'devices_offline',
-  'devices_sync_off', 'devices_muted', 'update'];
+  'clock_off', 'no_proof', 'not_met', 'no_hub', 'host_silent', 'broken', 'key_lost', 'damaged', 'disk_full', 'alone', 'muted', 'group_older', 'newer',
+  'devices_offline', 'devices_sync_off', 'devices_muted', 'update'];
 const NO_ACTION: string[] = ['devices_offline', 'devices_sync_off', 'devices_muted', 'update'];
 
 // What is wrong.
@@ -45,7 +45,14 @@ export function whyAction(r: Why): string {
   if (!TITLED.includes(r.code) || NO_ACTION.includes(r.code)) {
     return '';
   }
-  return t(`why_${r.code === 'removed' ? 'not_in_group' : r.code}_d`);
+  switch (r.code) {
+    case 'removed':
+      return t('why_not_in_group_d');
+    case 'damaged':
+      return t('why_key_lost_d');
+    default:
+      return t(`why_${r.code}_d`);
+  }
 }
 
 // The code and the core's detail, for the error details.

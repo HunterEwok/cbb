@@ -596,6 +596,7 @@ All notable changes to cbb are documented in this file. The format follows
   build whose Gradle cache is empty. Builds outside CI, F-Droid's too, use Maven Central as before.
 
 ### Removed
+- The words of `cbb status` for ten reasons that nothing gives any more, such as a hub that was not met.
 - Freezing an admin and the conflicts of a group's records, which the bus does not have: `cbb freeze`,
   `cbb unfreeze` and `cbb resolve`, **Freeze** and **Unfreeze** in the apps with their mark, notices,
   switch and the filter **Needs attention**, and `admins.freeze`, `admins.thaw`, `admins.resolve`,
@@ -637,6 +638,13 @@ All notable changes to cbb are documented in this file. The format follows
   systemd unit that it restarts, the hub's socket among them. The sixth run failed with "Failed to
   start cbb-hub.socket". Moving the hub to another port does the same for the service.
 - `uninstall.sh` removes the polkit folders that `install.sh` made under `/etc`.
+- `-h`, `-help` and `--help` after any `cbb` command print its usage and do nothing else. `cbb version
+  -h` printed the version, `cbb service -h` and `cbb agent -h` failed.
+- A command whose output nobody reads any more, as in `cbb new -yes | head`, ends at once with the exit
+  code `141`. `cbb` crashed with a report instead.
+- With a full disk every app and `cbb` say that the storage of this device is full and what to do; only
+  the details had it. For damaged records of the group they say to leave and join again, and `cbb` also
+  that the main device takes the group back with its recovery key.
 - With `CBB_HOME_CGNAT=1` a computer makes a group, joins one and announces itself in a network of
   `100.64.0.0/10` too. It took and made connections there, but said "this device is on no local
   network".

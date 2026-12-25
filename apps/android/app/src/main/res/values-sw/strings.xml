@@ -150,7 +150,9 @@
     <string name="error_old_key">Ufunguo wa kikundi wa simu hii uliundwa na toleo la awali la programu. Ondoka kwenye kikundi kwenye simu hii na uiweke upya.</string>
     <string name="error_paste_refused">Kifaa hakikubandika.</string>
     <string name="error_root_leaves">Hiki ni kifaa kikuu cha kikundi: badala ya kuondoka, funga kikundi.</string>
+    <string name="error_saved_damaged">Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika. Ondoka kwenye kikundi hapa, kisha ujiunge tena.</string>
     <string name="error_saved_newer">Toleo jipya zaidi la CBB lilihifadhi kikundi hiki. Sasisha CBB kwenye kifaa hiki.</string>
+    <string name="error_storage_full">Hifadhi ya kifaa hiki imejaa. Ondoa baadhi ya vitu ili kupata nafasi, kisha ujaribu tena. Isiposaidia, washa upya kifaa hiki.</string>
     <string name="error_timed_out">Hakuna simu iliyochanganua msimbo ndani ya dakika tano. Jaribu tena.</string>
     <string name="error_too_long">Maandishi haya ni marefu mno.</string>
     <string name="error_too_many_codes">Misimbo mingi mno isiyo sahihi. Jaribu tena kwa msimbo mpya.</string>
@@ -575,9 +577,12 @@
     <string name="why_broken_t">Hitilafu imesimamisha kikundi kwenye kifaa hiki.</string>
     <string name="why_clock_off_d">Weka tarehe na saa zijiweke kiotomatiki kwenye vyote viwili.</string>
     <string name="why_clock_off_t">Tarehe au saa si sahihi kwenye kifaa hiki au kwenye kifaa kingine cha kikundi.</string>
+    <string name="why_damaged_t">Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika.</string>
     <string name="why_devices_muted_t">Vimenyamazishwa: %1$s.</string>
     <string name="why_devices_offline_t">Nje ya mtandao: %1$s.</string>
     <string name="why_devices_sync_off_t">Usawazishaji umezimwa kwenye: %1$s.</string>
+    <string name="why_disk_full_d">Ondoa baadhi ya vitu ili kupata nafasi, kisha uwashe upya kifaa hiki.</string>
+    <string name="why_disk_full_t">Hifadhi ya kifaa hiki imejaa.</string>
     <string name="why_group_closed_d">Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki. Vyote vikishawashwa, ondoka kwenye kikundi hapa.</string>
     <string name="why_group_closed_t">Kikundi kimefungwa.</string>
     <string name="why_group_older_d">Ondoka kwenye kikundi kwenye vifaa vyote, kisha unda kipya.</string>

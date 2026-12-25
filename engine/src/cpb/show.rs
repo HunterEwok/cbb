@@ -9,6 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use cbb_api::v1::{self as api, engine_hello_result::Role, group_snapshot_result::Stop, why::Level};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
+use cbb_core::bus::error::FULL;
 use cbb_core::bus::mark::{DeviceKind, KeyPlace};
 use cbb_core::bus::member::{Member, Met, Waiting};
 use cbb_core::bus::message::{Carries, Mac};
@@ -289,13 +290,16 @@ pub fn over(over: Over) -> api::Why {
 }
 
 /// The group stopped on this device by an error. A key that is lost has a
-/// reason of its own, and so has a group of an earlier CBB: the person leaves
-/// the group, and joins it again or makes a new one.
+/// reason of its own, and so have damaged records and a group of an earlier
+/// CBB: the person leaves the group, and joins it again or makes a new one. A
+/// full disk is one that they put right themselves.
 pub fn broken(e: &api::Error) -> api::Why {
     let detail = format!("{}: {} ({})", e.code, e.message, e.details);
     let code = match e.code.as_str() {
         KEY_LOST => "key_lost",
         "records/older" => "group_older",
+        "records/damaged" | "bus/broken_record" => "damaged",
+        FULL => "disk_full",
         _ => "broken",
     };
     api::Why { value: e.code.clone(), detail, ..reason(code, Level::Stop) }

@@ -568,9 +568,10 @@ fn a_start_whose_record_cannot_be_written_announces_nothing_and_says_why() {
     let e = g.start(ONE).unwrap_err();
     let error = RecordError { code: 28, doing: "write" };
     assert_eq!(e, Error::Record { name: RecordName::Bus { kind: 2, index: 0 }, error });
-    assert_eq!((e.code().as_str(), e.kind()), ("bus/record", Kind::Failed));
+    assert_eq!((e.code().as_str(), e.kind()), ("records/full", Kind::Failed));
+    assert!(e.message().contains("Free up some space"), "{}", e.message());
     assert_eq!(e.details(), "record 2.0 of the bus: write, code 28");
-    assert!(g.log(ONE).contains("bus/record"), "{}", g.log(ONE));
+    assert!(g.log(ONE).contains("records/full"), "{}", g.log(ONE));
     assert_eq!(g.net.sent(), sent, "nothing went out");
     g.records[ONE].fail(None);
     g.start(ONE).unwrap();

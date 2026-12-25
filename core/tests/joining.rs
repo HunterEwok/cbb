@@ -481,7 +481,7 @@ fn a_device_after_one_that_was_not_all_written_is_let_in_or_not() {
         disk.slip(usize::MAX, 28);
         if let Err(e) = answer {
             refused += 1;
-            assert_eq!(e.code(), "bus/record", "{after}: {}", home.said());
+            assert_eq!(e.code(), "records/full", "{after}: {}", home.said());
             home.admit(tablet, "Tablet");
         }
         // What was not written goes on by itself.

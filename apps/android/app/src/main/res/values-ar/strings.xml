@@ -150,7 +150,9 @@
     <string name="error_old_key">أنشأ إصدار أقدم من التطبيق مفتاح المجموعة لهذا الهاتف. غادر المجموعة على هذا الهاتف وأعد إعداده.</string>
     <string name="error_paste_refused">لم يلصق الجهاز.</string>
     <string name="error_root_leaves">هذا هو الجهاز الرئيسي للمجموعة: أغلق المجموعة بدلًا من مغادرتها.</string>
+    <string name="error_saved_damaged">المجموعة المحفوظة على هذا الجهاز تالفة. غادر المجموعة هنا ثم انضم مجددًا.</string>
     <string name="error_saved_newer">حفظ إصدار أحدث من CBB هذه المجموعة. حدِّث CBB على هذا الجهاز.</string>
+    <string name="error_storage_full">مساحة التخزين على هذا الجهاز ممتلئة. وفّر بعض المساحة ثم حاول مرة أخرى. إذا لم ينجح ذلك، فأعد تشغيل هذا الجهاز.</string>
     <string name="error_timed_out">لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى.</string>
     <string name="error_too_long">هذا النص طويل جدًا.</string>
     <string name="error_too_many_codes">رموز خاطئة كثيرة جدًا. حاول مرة أخرى برمز جديد.</string>
@@ -575,9 +577,12 @@
     <string name="why_broken_t">أوقف خطأ المجموعة على هذا الجهاز.</string>
     <string name="why_clock_off_d">فعّل ضبط التاريخ والوقت تلقائيًا على كليهما.</string>
     <string name="why_clock_off_t">التاريخ أو الوقت غير صحيح على هذا الجهاز أو على جهاز آخر من المجموعة.</string>
+    <string name="why_damaged_t">المجموعة المحفوظة على هذا الجهاز تالفة.</string>
     <string name="why_devices_muted_t">مكتومة: %1$s.</string>
     <string name="why_devices_offline_t">غير متصل: %1$s.</string>
     <string name="why_devices_sync_off_t">المزامنة متوقفة على: %1$s.</string>
+    <string name="why_disk_full_d">وفّر بعض المساحة ثم أعد تشغيل هذا الجهاز.</string>
+    <string name="why_disk_full_t">مساحة التخزين على هذا الجهاز ممتلئة.</string>
     <string name="why_group_closed_d">الأجهزة التي كانت مطفأة تعرف ذلك من هذا الجهاز. بعد أن تعمل كلها مرة، غادر المجموعة هنا.</string>
     <string name="why_group_closed_t">أُغلقت المجموعة.</string>
     <string name="why_group_older_d">غادر المجموعة على كل الأجهزة، ثم أنشئ مجموعة جديدة.</string>

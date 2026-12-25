@@ -150,7 +150,9 @@
     <string name="error_old_key">מפתח הקבוצה של הטלפון הזה נוצר בגרסה קודמת של האפליקציה. עזבו את הקבוצה בטלפון הזה והגדירו אותו מחדש.</string>
     <string name="error_paste_refused">המכשיר לא הדביק.</string>
     <string name="error_root_leaves">זה המכשיר הראשי של הקבוצה: במקום לעזוב את הקבוצה, סגרו אותה.</string>
+    <string name="error_saved_damaged">הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב.</string>
     <string name="error_saved_newer">גרסה חדשה יותר של CBB שמרה את הקבוצה הזו. עדכנו את CBB במכשיר הזה.</string>
+    <string name="error_storage_full">האחסון במכשיר הזה מלא. פנו מקום ונסו שוב. אם זה לא עוזר, הפעילו מחדש את המכשיר הזה.</string>
     <string name="error_timed_out">אף טלפון לא סרק את הקוד בתוך חמש דקות. נסו שוב.</string>
     <string name="error_too_long">הטקסט הזה ארוך מדי.</string>
     <string name="error_too_many_codes">יותר מדי קודים שגויים. נסו שוב עם קוד חדש.</string>
@@ -575,9 +577,12 @@
     <string name="why_broken_t">שגיאה עצרה את הקבוצה במכשיר הזה.</string>
     <string name="why_clock_off_d">הפעילו הגדרה אוטומטית של תאריך ושעה בשניהם.</string>
     <string name="why_clock_off_t">התאריך או השעה שגויים במכשיר הזה או במכשיר אחר של הקבוצה.</string>
+    <string name="why_damaged_t">הקבוצה השמורה במכשיר הזה פגומה.</string>
     <string name="why_devices_muted_t">מושתקים: %1$s.</string>
     <string name="why_devices_offline_t">לא מחוברים: %1$s.</string>
     <string name="why_devices_sync_off_t">הסנכרון כבוי במכשירים: %1$s.</string>
+    <string name="why_disk_full_d">פנו מקום והפעילו מחדש את המכשיר הזה.</string>
+    <string name="why_disk_full_t">האחסון במכשיר הזה מלא.</string>
     <string name="why_group_closed_d">מכשירים שהיו כבויים ילמדו על כך מהמכשיר הזה. אחרי שכולם היו דלוקים, עזבו את הקבוצה כאן.</string>
     <string name="why_group_closed_t">הקבוצה נסגרה.</string>
     <string name="why_group_older_d">צאו מהקבוצה בכל המכשירים, ואז צרו חדשה.</string>

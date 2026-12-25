@@ -1791,8 +1791,7 @@ fn global_commands() {
             Case {
                 name: "global -h",
                 args: &["global", "-h"],
-                code: 2,
-                stderr: "cbb global relay ADDRESS:PORT|off",
+                stdout: "cbb global relay ADDRESS:PORT|off",
                 ..Case::default()
             },
         ],
@@ -2201,15 +2200,73 @@ fn run_basics() {
                 stderr: "the command comes right after the program: cbb status",
                 ..Case::default()
             },
-            Case {
-                name: "remove -h",
-                args: &["remove", "-h"],
-                code: 2,
-                stderr: "usage: cbb remove",
-                ..Case::default()
-            },
+            Case { name: "remove -h", args: &["remove", "-h"], stdout: "  remove <name or ID>", ..Case::default() },
         ],
     );
+}
+
+/// Every command says how it is called when -h follows it: on standard
+/// output, with 0, and it does nothing else.
+#[test]
+fn every_command_has_help() {
+    // The commands that main() of member/src/lib.rs knows.
+    let main = include_str!("../src/lib.rs");
+    let (_, list) = main.split_once("let res = match cmd {").unwrap();
+    let (list, _) = list.split_once("                \"cbb\" if !rest.is_empty()").unwrap();
+    let mut commands: Vec<&str> = vec!["hub-server"];
+    for arm in list.lines().filter(|l| l.starts_with("                \"")) {
+        let (names, _) = arm.split_once(" => ").unwrap();
+        commands.extend(names.split('"').skip(1).step_by(2).filter(|n| !n.starts_with('-')));
+    }
+    assert!(commands.len() > 35 && commands.contains(&"service") && commands.contains(&"unmute"), "{commands:?}");
+    let dir = tempdir("help");
+    let mut failed = Vec::new();
+    for cmd in commands {
+        for flag in ["-h", "--help"] {
+            let r = run_in(&dir, &[cmd, flag], "", json!({}), b"");
+            let named = r.stdout.lines().any(|l| l.split_whitespace().any(|w| w == cmd));
+            if r.code != 0 || !named || !r.stderr.is_empty() || !r.sent.is_empty() {
+                failed.push(format!("cbb {cmd} {flag}: {}, {:?}, {:?}, sent {:?}", r.code, r.stdout, r.stderr, r.sent));
+            }
+        }
+    }
+    let r = run_in(&dir, &["global", "hub", "-h"], "", json!({}), b"");
+    assert!(r.code == 0 && r.stdout.contains("cbb global hub off") && r.sent.is_empty(), "{:?}", r.stdout);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+/// A reader that has gone, as after cbb help all | head, ends the command
+/// quietly; a standard output that takes nothing is an error that says so.
+#[test]
+fn a_reader_that_has_gone_ends_the_command() {
+    for args in [&["help", "all"][..], &["version"], &["service", "-h"]] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let out = Command::new(bin::cbb()).args(args).env("CBB_LANG", "en").stdout(writer).output().unwrap();
+        assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stderr).as_ref()), (Some(141), ""), "{args:?}");
+    }
+    // No group is made whose recovery key nobody read.
+    let dir = tempdir("gone");
+    let (sock, got) = (dir.join("admin.sock"), Arc::new(Mutex::new(Vec::new())));
+    serve(UnixListener::bind(&sock).unwrap(), making(true), got.clone());
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let mut new = Command::new(bin::cbb());
+    new.args(["new", "-yes"]).env("CBB_LANG", "en").env("CBB_SOCKET", dir.join("control.sock"));
+    let out = new.stdout(writer).output().unwrap();
+    assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stderr).as_ref()), (Some(141), ""));
+    let ops: Vec<String> = got.lock().unwrap().iter().map(|s: &Sent| s.op().to_string()).collect();
+    assert!(ops.contains(&"new".to_string()) && !ops.contains(&"recovery_key".to_string()), "{ops:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+    #[cfg(target_os = "linux")]
+    {
+        let full = std::fs::OpenOptions::new().write(true).open("/dev/full").unwrap();
+        let out = Command::new(bin::cbb()).arg("version").env("CBB_LANG", "en").stdout(full).output().unwrap();
+        let said = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{said}");
+        assert!(said.starts_with("cbb: cannot write the text: No space left on device"), "{said}");
+    }
 }
 
 /// cbb own-command writes the user's own command in the user's settings
