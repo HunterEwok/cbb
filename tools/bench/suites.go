@@ -254,8 +254,7 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 }
 
 // atHome leaves out the devices that are only over the internet (the role away
-// without member or hub): they cannot pair by code, and join by invitation
-// in the away suite.
+// without member or hub): a device joins on the network of the main one.
 func atHome(devices []*Device) []*Device {
 	var out []*Device
 	for _, d := range devices {

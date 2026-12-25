@@ -78,7 +78,6 @@ catalogue.
 | I.57 | Authenticode on Windows | I24 |
 | I.58 | `CBB_ERROR_DETAILS` and the installers' errors | I25 |
 | I.59 | Incompatible prior-format group left on first start, settings kept, reported in status | I26 |
-| I.60 | Cross-version group interoperability between compatible releases | I27 |
 
 ## G. Groups, pairing and roles
 
@@ -114,12 +113,6 @@ catalogue.
 | G.28 | A QR code of another session refused | G10 |
 | G.30 | A second phone joins and becomes an admin | G11 |
 | G.31 | The iPad joins as a phone | G11, H15 |
-| G.32 | `cbb invite`, `-for`, `-o` | G12, G13 |
-| G.33 | `cbb pair -invite` and the guest tunnel | G12 |
-| G.34 | Fingerprints on both sides, `yes` | G12 |
-| G.35 | Invitations refused (no, reuse, expiry, hub off, failures, cancelled, other group) | G13 |
-| G.36 | Nothing left on the hub after an invitation | G13 |
-| G.37 | Invitations from a phone through a computer hub | G14 |
 | G.38 | The hub's addresses allowed for a join and taken back | G15 |
 | G.39 | A joining broken off leaves a device whole in the group or outside it | G16 |
 | G.40 | `cbb admin` and `cbb admin -revoke` | G20 |
@@ -161,7 +154,6 @@ catalogue.
 | K.12 | TPM keys on Windows | K8, K13 |
 | K.13 | The Mac's signing key through the agent | K8 |
 | K.14 | Phones' keys in hardware | K8, G2 |
-| K.15 | The sealed WireGuard key | K8 |
 | K.16 | The identity file's permissions | K8, S16 |
 | K.17 | Attestation required, or not | K9 |
 | K.18 | The key store shown (`file`, `hardware`, `proven`) | K9, U1 |
@@ -199,7 +191,6 @@ catalogue.
 | D.24 | ALPN and client certificates required | D15 |
 | D.25 | A new address; roaming | D16 |
 | D.26 | TXT records, announcements and goodbyes | D17 |
-| D.27 | Capabilities: `admin`, `dials`, `hub` in the hello, records and pairing | D18, D3 |
 
 ## Y. Sync of text
 
@@ -275,7 +266,7 @@ catalogue.
 | O.12 | HTML | O4 |
 | O.13 | HTML size limits | O4 |
 | O.14 | `cbb config max-copy` | O5 |
-| O.15 | `cbb config max-copy-away` | O5, O10 |
+| O.15 | `cbb config max-copy-away` | O5 |
 | O.16 | A file over the limit refused with why | O5 |
 | O.17 | Text-only devices keep their text | O6 |
 | O.18 | A transfer goes on after a cut | O7 |
@@ -285,8 +276,7 @@ catalogue.
 | O.22 | Texts before media | O8 |
 | O.23 | The content of images and files on the disk | O9 |
 | O.24 | The agent's received folder | O9 |
-| O.25 | Media over the internet through the hub | O10 |
-| O.26 | `missing` and retry | O10 |
+| O.25 | Files through a server | O10 |
 | O.27 | The phones' share sheets | O11, A13 |
 | O.28 | The phones save received files | O11 |
 | O.29 | The phones serve their own copies | O11 |
@@ -359,57 +349,33 @@ catalogue.
 
 | ID | Function | Cases |
 |---|---|---|
-| W.1 | `cbb global on` | W1 |
-| W.2 | `cbb global off`, `-yes` | W1 |
+| W.1 | `cbb global on`, `-yes` | W1 |
+| W.2 | `cbb global off` | W1 |
 | W.3 | The systemd drop-in | W2 |
 | W.4 | The Windows rule `cbb-home-only` | W2 |
-| W.5 | The program's own limit on macOS | W2 |
-| W.6 | `cbb global allow` | W2 |
-| W.7 | Fail closed | W3, S9 |
-| W.8 | `cbb global hub` with addresses and `-port` | W4 |
-| W.9 | `-firewall ask/yes/no` and closing the port | W4 |
-| W.10 | Plain WireGuard by default, `-obfuscate`, `-no-obfuscate` | W4, W35 |
-| W.11 | `-forwarder`, `-forwarder-key` | W4, W10 |
-| W.12 | VLESS by default at a forwarder, `-no-vless` | W4, W34 |
-| W.13 | The router as the hub | W4 |
-| W.14 | `cbb global` status | W5 |
-| W.15 | The hub's offer | W5, W10 |
-| W.16 | The order of a hub's addresses | W10 |
-| W.17 | The hub's addresses change | W11 |
-| W.18 | The hub's key and its next key | W12 |
-| W.19 | The hub down or hung | W13 |
-| W.20 | Several hubs, failover and back | W14 |
-| W.21 | `cbb global move` | W15 |
-| W.22 | No phone is a hub | W16 |
-| W.24 | cbb without its helper as a client | W17 |
-| W.25 | A client behind on obfuscation | W18 |
-| W.26 | Client isolation | W19, S3 |
-| W.27 | One port on the hub | W19, S4 |
-| W.28 | Unknown WireGuard keys get nothing | W20, S5 |
-| W.29 | A removed device over the internet dropped | W21, S6 |
-| W.30 | `cbb forward` and its registration | W30 |
-| W.31 | `-records` and what the forwarder keeps | W30, W40 |
-| W.32 | `-show-key`, `-key` | W31 |
-| W.33 | The forwarder restarted or down | W31 |
-| W.34 | The forwarder's limits | W32 |
-| W.35 | Groups apart on one forwarder | W33 |
-| W.36 | `-vless-xhttp`, `-vless-listen` | W34, W46 |
-| W.37 | `cbb relay -group`, `-open` | W36 |
-| W.38 | `cbb global relay` and its consent | W36 |
-| W.39 | Relay credentials and pseudonyms | W37 |
-| W.40 | The relay's limits | W38 |
-| W.41 | Server credential periods | W39 |
-| W.42 | Padded lists | W39 |
-| W.43 | The servers keep nothing | W40, S18 |
-| W.44 | The push sender | W41 |
-| W.45 | Phones over the internet: the Rust tunnel and the loopback port | W42 |
-| W.46 | Over the internet on Android in the background | W42 |
-| W.47 | A hub that only passes the copies on (`-forward-only`), and `cbb global hub off` | W43 |
-| W.48 | The ways out carry only cbb | W44 |
-| W.49 | A hub registers inside VLESS | W45, W46 |
-| W.50 | VLESS over XHTTP behind a web server | W46 |
-| W.51 | Updates through the forwarder's mirror over VLESS | W47 |
-| W.52 | The project's relay follows its key and address from the signed lists | W48 |
+| W.5 | `cbb global allow` | W2 |
+| W.6 | Fail closed | W3, S9 |
+| W.7 | `cbb global hub`, with an address and without | W4 |
+| W.8 | `-firewall ask/yes/no` and closing the port | W4 |
+| W.9 | The router as a hub | W4 |
+| W.10 | `cbb global` status | W5 |
+| W.11 | The order of a hub's addresses | W10 |
+| W.12 | The hub's addresses change | W11 |
+| W.13 | The hub down or hung | W13, Y41 |
+| W.14 | Several hubs | W14 |
+| W.15 | `cbb global move` | W15 |
+| W.16 | No phone is a hub | W16 |
+| W.17 | `cbb global hub off`, `-on DEVICE`, `-yes` | W22 |
+| W.18 | One port on the hub, and a server apart from the service | S3, S4 |
+| W.19 | The entry to a hub, and who has none | S5, W21 |
+| W.20 | The key and the certificate of a server | W30 |
+| W.21 | The free limit of the project's server | W31 |
+| W.22 | The settings file of the server | W32 |
+| W.23 | Groups apart at one server | W33 |
+| W.24 | VLESS over XHTTP in front of the server | W34 |
+| W.25 | What the server writes down | W40, S8, S18 |
+| W.26 | The push sender | W41 |
+| W.27 | Phones over the internet | W42 |
 
 ## U. The command line, the control socket and errors
 
@@ -502,8 +468,8 @@ catalogue.
 |---|---|---|
 | S.1 | Nothing readable on the internet path | S1 |
 | S.2 | Nothing readable on the LAN | S2, S21 |
-| S.3 | The invitation file | S7 |
-| S.4 | What the relay and forwarder learn | S8 |
+| S.3 | A removed device over the internet | S6 |
+| S.4 | What the server learns | S8 |
 | S.5 | The installers' rules | S12 |
 | S.6 | A stranger on the local network | S14, S21 |
 | S.7 | Files at rest | S16 |
@@ -511,8 +477,6 @@ catalogue.
 | S.9 | Robustness against fuzzed frames | S20 |
 | S.10 | Signed releases checked on the devices | S22 |
 | S.11 | A stolen admin computer | S24 |
-| S.12 | Copies sealed end to end: no device in between reads them | S25 |
-| S.13 | Commands sealed for their receiver | S26 |
 
 ## E. Load, concurrency and faults
 

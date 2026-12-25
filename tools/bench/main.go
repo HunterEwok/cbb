@@ -63,7 +63,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if fs.NArg() != 1 {
-		_, _ = fmt.Fprintln(stderr, "usage: bench [flags] check|reset|smoke|full|faults|desktop|away|relay|fleet|time|phone|all|coverage")
+		_, _ = fmt.Fprintln(stderr, "usage: bench [flags] check|reset|smoke|full|faults|desktop|fleet|time|phone|all|coverage")
 		return 2
 	}
 	if *coverDir != "" {
