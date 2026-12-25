@@ -211,13 +211,13 @@ func stateDir(ctx context.Context, d *Device) (string, error) {
 	return "", Skipped("the bench does not read this device's state directory yet")
 }
 
-// secretCopy (C6, S10): a secret copy arrives, never reaches a disk, and is
+// hiddenCopy (C6, S10): a hidden copy arrives, never reaches a disk, and is
 // gone 60 s after the copy; the Linux services cannot swap.
-func secretCopy(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration) {
-	const prefix = "full/S10-secret/"
-	marker := fmt.Sprintf("cbb-bench %s secret", g.run)
+func hiddenCopy(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration) {
+	const prefix = "full/S10-hidden/"
+	marker := fmt.Sprintf("cbb-bench %s hidden", g.run)
 	if r.Do(prefix+"copy", func() error {
-		_, err := Run(ctx, g.hub, cbbCmd(g.hub)+" copy -secret", marker)
+		_, err := Run(ctx, g.hub, cbbCmd(g.hub)+" copy -hidden", marker)
 		return err
 	}) != nil {
 		return
@@ -251,7 +251,7 @@ func secretCopy(ctx context.Context, r *Report, g *benchGroup, timeout time.Dura
 				return nil
 			}
 			if err == nil && strings.Contains(got, marker) {
-				err = fmt.Errorf("%s still has the secret 65 s after the copy", d.Name)
+				err = fmt.Errorf("%s still has the hidden text 65 s after the copy", d.Name)
 			}
 			return err
 		})

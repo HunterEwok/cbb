@@ -123,7 +123,8 @@ func badNetwork(ctx context.Context, r *Report, g *benchGroup, timeout time.Dura
 }
 
 // portBlocked (E8): a member's port is closed both ways for a minute while
-// the others copy; once it opens, the member ends on the last copy.
+// the others copy; once it opens and the member is online again, the next copy
+// reaches it.
 func portBlocked(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration) {
 	const prefix = "faults/E8-port/"
 	d := linuxMember(g)
@@ -155,7 +156,7 @@ func portBlocked(ctx context.Context, r *Report, g *benchGroup, timeout time.Dur
 	r.Case(prefix+d.Name+"/kept-out", func() error { return staysAway(ctx, d, last) })
 	r.Case(prefix+d.Name+"/open", open)
 	// The member's dials back off up to a minute after failures.
-	r.Case(prefix+d.Name+"/catches-up", func() error { return arrives(ctx, d, last, 90*time.Second) })
+	r.Case(prefix+d.Name+"/catches-up", func() error { return syncs(ctx, g, others[0], d, "E8 after the port opened", 90*time.Second) })
 }
 
 // blockPort closes a Linux member's port both ways, with a timer on the
@@ -249,7 +250,12 @@ func hungService(ctx context.Context, r *Report, g *benchGroup, timeout time.Dur
 	if from == d {
 		from = g.members[len(g.members)-1]
 	}
-	if from != d && r.Do(prefix+"copy", func() error { return Copy(ctx, from, text) }) == nil {
+	if from != d && r.Do(prefix+"copy", func() error {
+		if err := listsAs(ctx, []*Device{from}, d.Name, " online ", false, time.Minute); err != nil {
+			return err
+		}
+		return Copy(ctx, from, text)
+	}) == nil {
 		r.Case(prefix+d.Name+"/catches-up", func() error { return arrives(ctx, d, seen(text, from, d), 2*timeout) })
 	}
 }

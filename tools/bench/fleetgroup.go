@@ -103,7 +103,7 @@ func roles(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 				return err
 			}
 		}
-		return succeeds(ctx, m1, "cbb ttl", "", "A copy lives 5m in the group and a secret 1m")
+		return succeeds(ctx, m1, "cbb ttl", "", "A copy lives 5m in the group and a hidden text 1m")
 	})
 	r.Case(p+"no-such-device", func() error {
 		for _, cmd := range []string{"cbb admin nobody", "cbb remove nobody", "cbb sync -on nobody off"} {

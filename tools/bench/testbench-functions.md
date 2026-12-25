@@ -213,30 +213,32 @@ catalogue.
 | Y.6 | The 1 MiB limit | Y5 |
 | Y.7 | Every path | Y6 |
 | Y.8 | The last copy wins | Y10, Y11 |
-| Y.9 | Convergence after a partition | Y12 |
+| Y.9 | Two halves of a group that copy apart | Y12 |
 | Y.10 | Copies of devices whose clocks differ | Y13 |
 | Y.12 | A clock set back over a restart | Y14 |
-| Y.13 | Duplicates written once (4096 IDs) | Y15 |
+| Y.13 | Duplicates written once | Y15 |
 | Y.14 | Universal Clipboard reported once | Y15 |
-| Y.15 | Forwarding between members | Y16 |
+| Y.15 | A copy goes to those that its device reaches, and nobody passes it on | Y16 |
 | Y.16 | Only live events written | Y20 |
-| Y.17 | The 30 s after being away | Y21, Y22 |
+| Y.17 | What was copied while a device was away | Y21, Y22, Y37, Y39 |
 | Y.18 | A member that lost its peers keeps its clipboard | Y23 |
 | Y.19 | No echo | Y24 |
 | Y.20 | Clipboard managers make no event | Y24, Y25 |
 | Y.21 | The primary selection | Y26 |
 | Y.22 | Auto-paste of a phone's event | Y27 |
-| Y.23 | `cbb copy -secret` and its 60 s | Y30 |
-| Y.24 | Secrets never on disk | Y30, S10 |
+| Y.23 | `cbb copy -hidden` and its 60 s | Y30 |
+| Y.24 | Hidden texts never on disk | Y30, S10 |
 | Y.25 | Password managers' marks respected | Y31 |
-| Y.26 | Received secrets carry the marks | Y32 |
-| Y.27 | Secrets in hellos are marks | Y33 |
-| Y.28 | The memory of skipped secrets | Y34 |
-| Y.29 | Secrets from the phones | Y35 |
+| Y.26 | Received hidden texts carry the marks | Y32 |
+| Y.28 | The memory of hidden texts | Y34 |
+| Y.29 | Hidden texts from the phones | Y35 |
 | Y.30 | `cbb copy` reads standard input | Y1 |
 | Y.31 | `cbb paste` prints the clipboard | Y1, M3 |
-| Y.32 | `cbb paste -terminal`, `-lines`, `-secret` | Y35, H3 |
+| Y.32 | `cbb paste -terminal`, `-lines`, `-hidden` | Y35, H3 |
 | Y.33 | A device that joins reads copies from the next one on | Y36 |
+| Y.34 | The mailbox of a device that is not there | Y37, Y41 |
+| Y.35 | Devices that see only the hub | Y38 |
+| Y.36 | How long a copy waits | Y40 |
 
 ## M. Sync on and off
 
@@ -267,17 +269,17 @@ catalogue.
 | O.6 | Links and special files left out | O2 |
 | O.7 | Names made safe | O2 |
 | O.8 | Nothing executable; quarantine; Mark of the Web | O2 |
-| O.9 | `cbb copy FILE...` and `-text` | O3 |
-| O.10 | `cbb copy -type` | O3 |
+| O.9 | `cbb send -on DEVICE FILE...` | O3 |
+| O.10 | `cbb copy` refuses files and names `cbb send` | O3 |
 | O.11 | `cbb paste -o DIR` | O3 |
 | O.12 | HTML | O4 |
 | O.13 | HTML size limits | O4 |
 | O.14 | `cbb config max-copy` | O5 |
 | O.15 | `cbb config max-copy-away` | O5, O10 |
-| O.16 | A copy over the limit reported | O5 |
-| O.17 | Text-only devices take the text | O6 |
-| O.18 | Resuming a fetch | O7 |
-| O.19 | A newer copy stops a fetch | O7 |
+| O.16 | A file over the limit refused with why | O5 |
+| O.17 | Text-only devices keep their text | O6 |
+| O.18 | A transfer goes on after a cut | O7 |
+| O.19 | A transfer whose sender or receiver restarts | O7 |
 | O.20 | Chunk hashes | O7 |
 | O.21 | The 15 s stall cancel | O7 |
 | O.22 | Texts before media | O8 |
@@ -288,9 +290,9 @@ catalogue.
 | O.27 | The phones' share sheets | O11, A13 |
 | O.28 | The phones save received files | O11 |
 | O.29 | The phones serve their own copies | O11 |
-| O.30 | Flatpak's document portal and FileTransfer | O12 |
+| O.30 | Flatpak's FileTransfer | O12 |
 | O.31 | Progress shown | O13 |
-| O.32 | A copy passed on by a router's small memory | O14 |
+| O.32 | A large file on a router with little memory | O14 |
 | O.33 | Fetch limits and padding | O15 |
 | O.34 | GIF images, animated too | O16 |
 | O.35 | Received images and videos in the phones' gallery | O17 |
@@ -321,7 +323,7 @@ catalogue.
 | T.20 | Clocks that differ do not matter | T8 |
 | T.21 | Rate limits | T9 |
 | T.22 | Cleaning the text | T10 |
-| T.23 | Secret pastes | T11 |
+| T.23 | Hidden pastes | T11 |
 | T.24 | The target's notification and log | T12 |
 | T.25 | A target that the sender does not reach | T13 |
 | T.26 | Turning it off from afar | T14 |
@@ -331,6 +333,7 @@ catalogue.
 | T.30 | Apple TV, Samsung, LG, Roku | T19 |
 | T.31 | Keyboard layouts and the Nano's console | T20 |
 | T.32 | Remote paste of images and files | T21 |
+| T.33 | A remote command too old when it arrives | T22 |
 
 ## Q. Quick actions
 

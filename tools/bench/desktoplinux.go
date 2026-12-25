@@ -81,9 +81,9 @@ func primarySelection(ctx context.Context, r *Report, g *benchGroup, l *Device, 
 	})
 }
 
-// formats (O4, O1): formatted text and a PNG copied on the Linux member
-// reach the desktop d as formatted text and as an image, and the members
-// without a desktop clipboard get the plain text.
+// formats (O4, O1): formatted text copied on the Linux member reaches the
+// desktop d as formatted text. A picture copied there stays there, for only
+// text goes to the group; sent to d, it lands in its folder for downloads.
 func formats(ctx context.Context, r *Report, run string, l, d *Device, timeout time.Duration) {
 	put := func(mime, data string) error {
 		if l.Clipboard == "wayland" {
@@ -123,6 +123,13 @@ func formats(ctx context.Context, r *Report, run string, l, d *Device, timeout t
 		return err
 	})
 	r.Case("desktop/O1-png/"+l.Name+"-to-"+d.Name, func() error {
+		before := fmt.Sprintf("cbb-bench %s O1 before the picture", run)
+		if err := Copy(ctx, l, before); err != nil {
+			return err
+		}
+		if err := arrives(ctx, d, before, timeout); err != nil {
+			return err
+		}
 		// A PNG made by the bench's own Python: 4x4 pixels of the run's
 		// colour, so each run's image differs.
 		png, err := Run(ctx, l, `python3 -c 'import sys,zlib,struct,hashlib
@@ -141,7 +148,25 @@ sys.stdout.buffer.write(b"\x89PNG\r\n\x1a\n"+ch(b"IHDR",struct.pack(">IIBBBBB",4
 		if err != nil {
 			return err
 		}
-		return hasType("public.png", "PNG", "Bitmap")
+		if err := staysAway(ctx, d, before); err == nil {
+			return fmt.Errorf("a picture copied on %s took the text of %s away", l.Name, d.Name)
+		}
+		if _, err := send(ctx, l, d, "/tmp/o1.png", time.Minute); err != nil {
+			return err
+		}
+		want, err := Run(ctx, l, "sha256sum </tmp/o1.png", "")
+		if err != nil {
+			return err
+		}
+		sum := "shasum -a 256 <\"$HOME/Downloads/CBB/o1.png\""
+		if d.OS == "windows" {
+			sum = `(Get-FileHash -Algorithm SHA256 (Join-Path $env:USERPROFILE 'Downloads\CBB\o1.png')).Hash.ToLower()`
+		}
+		got, err := Run(ctx, d, sum, "")
+		if err == nil && firstField(got) != firstField(want) {
+			err = fmt.Errorf("%s has another picture than %s sent", d.Name, l.Name)
+		}
+		return err
 	})
 }
 
@@ -293,70 +318,39 @@ func tpmKeys(ctx context.Context, r *Report, g *benchGroup, l *Device) {
 	})
 }
 
-// pasteFile is what the file name holds in the copy that d's cbb paste -o
-// saves into a new folder.
-func pasteFile(ctx context.Context, d *Device, name string, timeout time.Duration) (string, error) {
-	if d.OS == "windows" {
-		return RunFor(ctx, d, `$o = Join-Path $env:TEMP 'cbb-bench-paste'; Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $o; New-Item -ItemType Directory $o | Out-Null; `+cbbCmd(d)+` paste -o $o | Out-Null; Get-Content -Raw (Join-Path $o '`+name+`')`, "", timeout)
+// pasteFileOn makes a file name holding text in d's temporary folder and pastes
+// it on l from there. The file is on l's clipboard even where no key was pressed.
+func pasteFileOn(ctx context.Context, l, d *Device, name, text string) error {
+	if _, err := Run(ctx, l, cbbCmd(l)+" paste-receive on", ""); err != nil {
+		return err
 	}
-	return RunFor(ctx, d, "o=/tmp/cbb-bench-paste; rm -rf $o && mkdir $o && "+cbbCmd(d)+" paste -o $o >/dev/null && cat $o/"+name, "", timeout)
-}
-
-// copyFile makes a file name holding text in d's temporary folder and
-// copies it with cbb copy.
-func copyFile(ctx context.Context, d *Device, name, text string) error {
 	var err error
 	if d.OS == "windows" {
-		_, err = RunFor(ctx, d, `$f = Join-Path $env:TEMP '`+name+`'; [IO.File]::WriteAllText($f, '`+strings.ReplaceAll(text, "'", "''")+`'); `+cbbCmd(d)+` copy $f`, "", time.Minute)
+		_, err = RunFor(ctx, d, `$f = Join-Path $env:TEMP '`+name+`'; [IO.File]::WriteAllText($f, '`+strings.ReplaceAll(text, "'", "''")+`'); `+cbbCmd(d)+` paste -on `+l.Name+` $f`, "", time.Minute)
 	} else {
-		_, err = RunFor(ctx, d, "printf %s "+shellQuote(text)+" >/tmp/"+name+" && "+cbbCmd(d)+" copy /tmp/"+name, "", time.Minute)
+		_, err = RunFor(ctx, d, "printf %s "+shellQuote(text)+" >/tmp/"+name+" && "+cbbCmd(d)+" paste -on "+l.Name+" /tmp/"+name, "", time.Minute)
 	}
 	return err
 }
 
-// flatpakFiles (O12): a file a Flatpak app copies is under the document
-// portal's /run/user/UID/doc, which the agent reads and sends; a file from
-// the group is offered to Flatpak apps through the FileTransfer portal
-// beside its path.
+// flatpakFiles (O12): a file pasted on l from afar is offered to Flatpak apps
+// through the FileTransfer portal beside its path.
 func flatpakFiles(ctx context.Context, r *Report, run string, l, d *Device, timeout time.Duration) {
 	p := "desktop/O12-flatpak/" + l.Name
 	if l.Clipboard != "wayland" {
 		r.Skip(p, "checked under Wayland")
 		return
 	}
-	text := fmt.Sprintf("cbb-bench %s O12 from a Flatpak app", run)
-	r.Case(p+"/document-portal", func() error {
-		if _, err := Run(ctx, l, "printf %s "+shellQuote(text)+" >/tmp/o12-doc.txt", ""); err != nil {
-			return err
-		}
-		out, err := Run(ctx, l, "command -v flatpak >/dev/null && "+wlEnv+"flatpak document-export --app=org.cbbbench.App /tmp/o12-doc.txt", "")
-		doc := strings.TrimSpace(out)
-		if err != nil || !strings.HasPrefix(doc, "/run/user/") {
-			return Skipped("no flatpak or document portal on " + l.Name)
-		}
-		defer func() {
-			_, _ = Run(context.WithoutCancel(ctx), l, wlEnv+"flatpak document-unexport /tmp/o12-doc.txt; rm -f /tmp/o12-doc.txt", "")
-		}()
-		if _, err := Run(ctx, l, wlEnv+"wl-copy -t text/uri-list "+shellQuote("file://"+doc), ""); err != nil {
-			return err
-		}
-		return eventually(ctx, timeout+time.Minute, func() error {
-			got, err := pasteFile(ctx, d, "o12-doc.txt", time.Minute)
-			if err == nil && strings.TrimSpace(got) != text {
-				err = fmt.Errorf("%s saved %q from the document portal's file, not %q", d.Name, firstLine(got), text)
-			}
-			return err
-		})
-	})
+	text := fmt.Sprintf("cbb-bench %s O12 for a Flatpak app", run)
 	r.Case(p+"/file-transfer", func() error {
 		has, _ := Run(ctx, l, "gdbus introspect --session -d org.freedesktop.portal.Documents -o /org/freedesktop/portal/documents 2>/dev/null | grep -c org.freedesktop.portal.FileTransfer || true", "")
 		if strings.TrimSpace(has) == "0" || strings.TrimSpace(has) == "" {
 			return Skipped("no FileTransfer portal on " + l.Name)
 		}
-		// A file copied on d reaches l's clipboard with the portal's key
-		// beside its path.
+		// A file pasted from d is on l's clipboard with the portal's key beside
+		// its path.
 		name := "cbb-bench-" + run + "-O12.txt"
-		if err := copyFile(ctx, d, name, text+" written"); err != nil {
+		if err := pasteFileOn(ctx, l, d, name, text+" written"); err != nil {
 			return err
 		}
 		return eventually(ctx, timeout, func() error {

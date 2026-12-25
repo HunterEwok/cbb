@@ -13,8 +13,12 @@ import (
 	"time"
 )
 
-// syncs copies a text on from and waits for it on to.
+// syncs copies a text on from and waits for it on to. A copy goes out once, to the
+// devices that are online, so first from lists to as one.
 func syncs(ctx context.Context, g *benchGroup, from, to *Device, what string, timeout time.Duration) error {
+	if err := listsAs(ctx, []*Device{from}, to.Name, " online ", false, timeout); err != nil {
+		return err
+	}
 	text := "cbb-bench " + g.run + " " + what
 	if err := Copy(ctx, from, text); err != nil {
 		return err

@@ -70,11 +70,9 @@ func mutedRow(ctx context.Context, members []*Device, name string, muted bool, t
 	return nil
 }
 
-// syncOffHere (M8): cbb sync off on a device: cbb status says so, it
-// lasts across a restart, cbb copy there still sends, cbb sync on ends it
-// and the group's copies come again, and with -for it ends by itself.
-// The fleet's members are headless, where cbb paste prints the group's
-// text with sync off too, so the cases read cbb status.
+// syncOffHere (M8): cbb sync off on a device: cbb status says so, it lasts across
+// a restart, cbb copy there says that the copy stays, which it does, and cbb
+// sync on ends it, as the time of -for does.
 func syncOffHere(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/M8-sync-off/"
 	g := fleetGroup(ctx, r, f, "fleet/M8-sync-off", 3)
@@ -92,8 +90,11 @@ func syncOffHere(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if err := succeeds(ctx, b, "cbb status", "", "Sync is off until cbb sync on"); err != nil {
 			return err
 		}
-		// cbb copy still sends.
-		return syncs(ctx, g, b, c, "cbb copy with sync off", timeout)
+		here := "cbb-bench " + g.run + " cbb copy with sync off"
+		if err := succeeds(ctx, b, "cbb copy 2>&1", here, staysHere); err != nil {
+			return err
+		}
+		return errors.Join(staysAway(ctx, a, here), staysAway(ctx, c, here), arrives(ctx, b, here, timeout))
 	}) != nil {
 		return
 	}
@@ -274,10 +275,8 @@ func muteFromAfar(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 }
 
 // lifetimes (M10): the group's copies setting: the main device sets how long a
-// copy and a secret live (cbb ttl), every member shows it, a value out of
-// bounds and any other device are refused; a device cut off for 10
-// seconds writes the secret made meanwhile while it lives 1m, and not once
-// it lives 5s.
+// copy and a hidden text live (cbb ttl), every member shows it, and a value out
+// of bounds and any other device are refused. What the times do is Y40.
 func lifetimes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/M10-ttl/"
 	g := fleetGroup(ctx, r, f, "fleet/M10-ttl", 2)
@@ -290,9 +289,9 @@ func lifetimes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			return succeeds(ctx, d, "cbb ttl", "", want)
 		})
 	}
-	r.Case(p+"default", func() error { return shows(b, "A copy lives 5m in the group and a secret 1m") })
+	r.Case(p+"default", func() error { return shows(b, "A copy lives 5m in the group and a hidden text 1m") })
 	r.Case("fleet/M10-ttl", func() error {
-		want := "A copy lives 2m in the group and a secret 5s"
+		want := "A copy lives 2m in the group and a hidden text 5s"
 		if err := succeeds(ctx, root, "cbb ttl 2m 5s", "", want); err != nil {
 			return err
 		}
@@ -301,47 +300,15 @@ func lifetimes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return syncs(ctx, g, root, b, "after the setting changed", timeout)
 	})
-	for _, c := range []struct{ v, want string }{{"30s", "a copy lives from 1m to 1h"}, {"2h", "a copy lives from 1m to 1h"}, {"- 4s", "a secret lives from 5s to 1m"}, {"- 2m", "a secret lives from 5s to 1m"}} {
+	for _, c := range []struct{ v, want string }{{"30s", "a copy lives from 1m to 1h"}, {"2h", "a copy lives from 1m to 1h"}, {"- 4s", "a hidden text lives from 5s to 2m"}, {"- 3m", "a hidden text lives from 5s to 2m"}} {
 		fails(ctx, r, p+"bounds-"+strings.ReplaceAll(c.v, " ", ""), root, errorCase{cmd: "cbb ttl " + c.v, want: []string{c.want}})
 	}
 	fails(ctx, r, p+"main-device-only", b, errorCase{cmd: "cbb ttl 10m", want: []string{mainOnly}})
-	// late cuts b off, copies a secret on the root, waits 10 seconds and
-	// brings b back, which then writes the secret only while it lives.
-	late := func(what string, live bool) error {
-		if err := cut(ctx, root, b); err != nil {
+	r.Case(p+"longest", func() error {
+		want := "A copy lives 1h in the group and a hidden text 2m"
+		if err := succeeds(ctx, root, "cbb ttl 1h 2m", "", want); err != nil {
 			return err
 		}
-		defer func() { _ = heal(ctx, root, b) }()
-		// Only once the connection is gone: a copy sent into one that
-		// stalls arrives with the age it had when it was sent.
-		if err := gone(ctx, b, root.Name, timeout); err != nil {
-			return err
-		}
-		text := "cbb-bench " + g.run + " " + what
-		if _, err := Run(ctx, root, cbbCmd(root)+" copy -secret", text); err != nil {
-			return err
-		}
-		time.Sleep(10 * time.Second)
-		if err := heal(ctx, root, b); err != nil {
-			return err
-		}
-		if live {
-			return arrives(ctx, b, text, timeout)
-		}
-		if err := notArrives(ctx, b, text, 20*time.Second); err != nil {
-			return fmt.Errorf("%w after the secret's 5s had passed", err)
-		}
-		return syncs(ctx, g, root, b, "after the late secret", timeout)
-	}
-	r.Case("fleet/M10-window", func() error { return late("past its lifetime", false) })
-	r.Case(p+"back", func() error {
-		want := "A copy lives 2m in the group and a secret 1m"
-		if err := succeeds(ctx, root, "cbb ttl - 1m", "", want); err != nil {
-			return err
-		}
-		if err := shows(b, want); err != nil {
-			return err
-		}
-		return late("within its lifetime", true)
+		return shows(b, want)
 	})
 }

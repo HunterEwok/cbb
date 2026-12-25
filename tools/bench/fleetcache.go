@@ -21,10 +21,9 @@ func contents(ctx context.Context, d *Device) ([]string, error) {
 	return strings.Split(strings.TrimSpace(out), "\n")[:strings.Count(out, "\n")], err
 }
 
-// cache (O9): the content of a copied file is on the sender's disk sealed, for
-// the service alone, for as long as the copy lives; it goes a minute after
-// another copy took its place, without a word of anybody, and a restart removes
-// it.
+// cache (O9): a file on its way is on no disk readable, and what a device keeps
+// of it is for its service alone; the sender keeps nothing of it a minute after
+// it was delivered, nor after a restart.
 func cache(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/O9-cache/"
 	g := fleetGroup(ctx, r, f, "fleet/O9-cache", 2)
@@ -33,55 +32,52 @@ func cache(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}
 	a, b := g.members[0], g.members[1]
 	mark := "cbb-bench " + g.run + " O9"
-	holds := func(want bool, within time.Duration) error {
-		return eventually(ctx, within, func() error {
-			fs, err := contents(ctx, a)
-			if err == nil && (len(fs) > 0) != want {
-				err = fmt.Errorf("%s holds %d files with content, want some: %v", a.Name, len(fs), want)
-			}
-			return err
-		})
-	}
-	copies := func(name string) error {
+	sends := func(name string) error {
 		file := "/tmp/o9/" + name
 		if _, err := Run(ctx, a, "mkdir -p /tmp/o9 && yes '"+mark+"' | head -c 300000 >"+file, ""); err != nil {
 			return err
 		}
-		if _, err := RunFor(ctx, a, "cbb copy "+file, "", time.Minute); err != nil {
-			return err
-		}
-		return holds(true, timeout)
+		_, err := send(ctx, a, b, file, time.Minute)
+		return err
 	}
 	if r.Do(p+"sealed", func() error {
-		if err := copies("one"); err != nil {
+		if err := sends("one"); err != nil {
 			return err
 		}
-		fs, err := contents(ctx, a)
-		if err != nil {
-			return err
-		}
-		for _, l := range fs {
-			if !strings.HasPrefix(l, "600 ") {
-				return fmt.Errorf("a file with the content of a copy is not for the service alone: %s", l)
+		for _, d := range g.members {
+			fs, err := contents(ctx, d)
+			if err != nil {
+				return err
+			}
+			for _, l := range fs {
+				if !strings.HasPrefix(l, "600 ") {
+					return fmt.Errorf("a file with content on %s is not for the service alone: %s", d.Name, l)
+				}
+			}
+			out, err := Run(ctx, d, "grep -rl -- '"+mark+"' /var/lib/cbb /run/cbb || true", "")
+			if err != nil {
+				return err
+			}
+			if strings.TrimSpace(out) != "" {
+				return fmt.Errorf("the file sent is readable on the disk of %s: %s", d.Name, out)
 			}
 		}
-		out, err := Run(ctx, a, "grep -rl -- '"+mark+"' /var/lib/cbb /run/cbb || true", "")
-		if err == nil && strings.TrimSpace(out) != "" {
-			err = fmt.Errorf("the copied file is readable on %s's disk: %s", a.Name, out)
-		}
-		return err
+		return nil
 	}) != nil {
 		return
 	}
-	r.Case(p+"replaced", func() error {
-		if err := syncs(ctx, g, a, b, "replaces the file", timeout); err != nil {
+	sendsNoMore := func(within time.Duration) error {
+		return eventually(ctx, within, func() error {
+			fs, err := contents(ctx, a)
+			if err == nil && len(fs) > 0 {
+				err = fmt.Errorf("%s still holds %d files with content", a.Name, len(fs))
+			}
 			return err
-		}
-		// No copy follows: the content goes all the same.
-		return holds(false, contentKeep+30*time.Second)
-	})
+		})
+	}
+	r.Case(p+"delivered", func() error { return sendsNoMore(contentKeep + 30*time.Second) })
 	r.Case(p+"restart", func() error {
-		if err := copies("two"); err != nil {
+		if err := sends("two"); err != nil {
 			return err
 		}
 		if _, err := Run(ctx, a, fleetKill, ""); err != nil {
@@ -91,7 +87,7 @@ func cache(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			if _, err := Run(ctx, a, "cbb status", ""); err != nil {
 				return err
 			}
-			return holds(false, 0)
+			return sendsNoMore(0)
 		})
 	})
 }

@@ -35,7 +35,7 @@
 #         (600 s) a burst of SOAK_BURST_LEN (60) copies one a second, some of
 #         them texts at the limit, the burst's last copy checked on every
 #         member; every SOAK_FILE_EVERY (1800 s) a file of up to
-#         SOAK_FILE_MAX (64 MiB) checked by its hash on every member; the
+#         SOAK_FILE_MAX (64 MiB) to one member, checked there by its hash; the
 #         kills fall inside a burst. The stand runs under nice 10 and, where
 #         taskset is, on the one core SOAK_CPU (the last one), so that a calm
 #         stand beside it keeps its numbers.
@@ -310,11 +310,13 @@ follow() {
 	! grep -q 'soak verdict FAIL' "$log"
 }
 
-# whole: the member answers, is in the group it was in, and sees all of it.
+# whole: the member answers, is in the group it was in, and is connected to all
+# of it: a copy goes once, to those that are online.
 whole() {
 	st=$(cli "$1" status 2>&1) || return 1
 	echo "$st" | grep -q "group $(cat "$dir/group")" || return 1
-	[ "$(echo "$st" | grep -c ' Linux ')" -ge "$members" ]
+	[ "$(echo "$st" | grep -c ' Linux ')" -ge "$members" ] || return 1
+	[ "$(echo "$st" | grep -c ' Linux .* online ')" -ge "$members" ]
 }
 
 # Waits until every member pastes text, at most wait_max seconds; adds the
@@ -351,39 +353,18 @@ arrives() { # text, sent at (ms)
 	echo $(($(ms) - sent)) >>"$dir/delivery.ms"
 }
 
-# The same for a file, checked by its SHA-256 in each member's paste -o.
-file_arrives() { # file, sent at (ms)
-	want=$(sha256sum "$1" | cut -d' ' -f1)
-	base=$(basename "$1")
-	left=
-	m=1
-	while [ "$m" -le "$members" ]; do
-		left="$left $m"
-		m=$((m + 1))
-	done
-	end=$(($(secs) + wait_max * 4))
-	while [ -n "$left" ] && [ "$(secs)" -le "$end" ]; do
-		still=
-		for m in $left; do
-			out=$dir/m$m/out
-			rm -rf "$out"
-			mkdir -p "$out"
-			if cli "$m" paste -o /state/out >/dev/null 2>&1 && [ -f "$out/$base" ] &&
-				[ "$(sha256sum "$out/$base" | cut -d' ' -f1)" = "$want" ]; then
-				echo "$m $(($(ms) - $2))" >>"$dir/delivery.members"
-			else
-				still="$still $m"
-			fi
-			rm -rf "$out"
-		done
-		left=$still
-		[ -z "$left" ] || sleep 1
-	done
-	[ -z "$left" ] || {
-		missing=$left
-		return 1
-	}
-	echo $(($(ms) - $2)) >>"$dir/delivery.ms"
+# The file that was delivered to a member, checked by its SHA-256 in what the
+# member's paste -o saves.
+file_arrived() { # file, member
+	out=$dir/m$2/out
+	rm -rf "$out"
+	mkdir -p "$out"
+	got=
+	if cli "$2" paste -o /state/out >/dev/null 2>&1 && [ -f "$out/$(basename "$1")" ]; then
+		got=$(sha256sum "$out/$(basename "$1")" | cut -d' ' -f1)
+	fi
+	rm -rf "$out"
+	[ "$got" = "$(sha256sum "$1" | cut -d' ' -f1)" ]
 }
 
 # A text of about n bytes, unique by its first line.
@@ -643,20 +624,22 @@ burst() {
 
 file_copy() {
 	from=$(rand 1 "$members")
+	to=$((from % members + 1))
 	n=$(rand 1 "$file_max")
-	f=$dir/files/soak-$copies.bin
-	mkdir -p "$dir/files"
+	f=$dir/m$from/soak-$copies.bin
 	head -c "$n" /dev/urandom >"$f"
 	sent=$(ms)
-	if cli "$from" copy "$f" >/dev/null 2>&1; then
-		copies=$((copies + 1))
-		checked=$((checked + 1))
-		if file_arrives "$f" "$sent"; then
-			arrived=$((arrived + 1))
-		else
-			missed=$((missed + 1))
-			say "soak fault file=$((copies - 1)) bytes=$n from=$from missing_on=$(echo "${missing# }" | tr ' ' ',')"
-		fi
+	copies=$((copies + 1))
+	checked=$((checked + 1))
+	# cbb send ends when the other member has the file, or with why not.
+	if said=$(cli "$from" send -on "$name-$to" "/state/$(basename "$f")" 2>&1) && file_arrived "$f" "$to"; then
+		arrived=$((arrived + 1))
+		took=$(($(ms) - sent))
+		echo "$took" >>"$dir/delivery.ms"
+		echo "$to $took" >>"$dir/delivery.members"
+	else
+		missed=$((missed + 1))
+		say "soak fault file=$((copies - 1)) bytes=$n from=$from missing_on=$to said=$(echo "$said" | tr '\n ' '|_' | cut -c1-200)"
 	fi
 	rm -f "$f"
 }

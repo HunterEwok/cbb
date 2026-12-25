@@ -586,6 +586,9 @@ All notable changes to cbb are documented in this file. The format follows
 - The soak ([docs/testing.md](docs/testing.md#soak)) runs its members in containers, each with an address
   of its own, for as long as `SOAK_FOR` says. It shows its progress every 10 minutes, and at the end of
   every hour the whole group must have one copy. The bench's soak (E10) does the same.
+- The test bench checks the exchange between devices as it is now: text goes to the group and files to one
+  device; a copy goes out once; the hub's server helps a device that sleeps and two that do not see each
+  other; hidden texts and commands do not outlive their time.
 - `tools/bench/long.sh` starts the bench's long runs with one command each ([docs/testing.md](docs/testing.md#bench-scenarios)):
   it builds the program, goes on without the terminal, shows the log and ends with the result.
 

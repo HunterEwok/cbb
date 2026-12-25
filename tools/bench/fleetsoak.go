@@ -118,6 +118,14 @@ func soak(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 				return err
 			}
 		}
+		// A copy goes to those that are online, so the next one waits for all.
+		for _, m := range ms {
+			if m != a {
+				if err := online(ctx, a, m, true, 2*time.Minute); err != nil {
+					return err
+				}
+			}
+		}
 		return syncs(ctx, g, b, a, fmt.Sprintf("E10 after fault %d", n), 2*time.Minute)
 	}
 	r.Case(p+"run", func() error {

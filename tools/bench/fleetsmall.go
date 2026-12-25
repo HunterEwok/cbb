@@ -171,29 +171,27 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if _, err := Run(ctx, hub, "head -c 300000 /dev/urandom >/tmp/o6.bin", ""); err != nil {
 			return err
 		}
-		beside := "cbb-bench " + g.run + " the words beside the file"
-		if _, err := RunFor(ctx, hub, "cbb copy -text '"+beside+"' /tmp/o6.bin", "", time.Minute); err != nil {
+		last := "cbb-bench " + g.run + " the words before the file"
+		if err := Copy(ctx, hub, last); err != nil {
 			return err
 		}
-		if err := arrives(ctx, small, beside, timeout); err != nil {
-			return fmt.Errorf("the text that goes with a copy: %w", err)
-		}
-		if _, err := RunFor(ctx, hub, "cbb copy /tmp/o6.bin", "", time.Minute); err != nil {
+		if err := arrives(ctx, small, last, timeout); err != nil {
 			return err
 		}
-		// The small device takes the event but keeps its last text; the
-		// file is only in its service's content cache (O9), which serves
-		// it on to the group, and nowhere else.
-		time.Sleep(5 * time.Second)
-		if got, err := Paste(ctx, small); err != nil || got != beside {
-			return fmt.Errorf("after a copy of a file with no text %s holds %q (%w), not its last text", small.Name, got, err)
+		if _, err := send(ctx, hub, small, "/tmp/o6.bin", time.Minute); err != nil {
+			return err
 		}
-		out, err := Run(ctx, small, "find / -xdev -type f -size +100k -newer /tmp/o6.start ! -path '/proc/*' ! -path '/usr/*' ! -path '/var/lib/cbb/content/*' 2>/dev/null", "")
+		// Its programs read text alone, so the last one stays; the file waits in
+		// the service's folder for cbb paste -o, and is nowhere else.
+		if got, err := Paste(ctx, small); err != nil || got != last {
+			return fmt.Errorf("after a file %s holds %q (%w), not its last text", small.Name, got, err)
+		}
+		out, err := Run(ctx, small, "find / -xdev -type f -size +100k -newer /tmp/o6.start ! -path '/proc/*' ! -path '/usr/*' ! -path '/var/lib/cbb/*' 2>/dev/null", "")
 		if err != nil {
 			return err
 		}
 		if strings.TrimSpace(out) != "" {
-			return fmt.Errorf("%s keeps file data outside its content cache: %s", small.Name, out)
+			return fmt.Errorf("%s keeps file data outside its service's folder: %s", small.Name, out)
 		}
 		return nil
 	})

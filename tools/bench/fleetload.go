@@ -284,17 +284,18 @@ func pastedFile(ctx context.Context, d *Device, timeout time.Duration) (string, 
 	return firstField(out), nil
 }
 
-// bigTransfers (E4, O7): three members send 50 MiB files at once and every
-// other member ends with the newest whole; a text sent right after the
-// files arrives on time; on a slow link a fetch cut in the middle, and one
-// whose sender restarts, still ends whole, and a newer copy stops a fetch.
+// bigTransfers (E4, O7): three members send 50 MiB files to one at once and
+// each is told that its file is there; a text sent meanwhile arrives on time;
+// on a slow link a transfer goes on after a cut that ended the connection, and
+// one whose sender or receiver restarts never leaves a part of a file as the
+// whole.
 func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/E4-big/"
 	g := fleetGroup(ctx, r, f, "fleet/E4-big", 5)
 	if g == nil || len(g.members) < 5 {
 		return
 	}
-	senders, receivers := g.members[:3], g.members[3:]
+	senders, to, other := g.members[:3], g.members[3], g.members[4]
 	sums := map[string]bool{}
 	if r.Do(p+"files", func() error {
 		for i, d := range senders {
@@ -308,15 +309,16 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	}) != nil {
 		return
 	}
-	sendAll := func() error {
+	// sendAll has the three send at once, runs act meanwhile and waits for all.
+	sendAll := func(act func() error) error {
 		errs := make(chan error, len(senders))
 		for i, d := range senders {
 			go func() {
-				_, err := RunFor(ctx, d, fmt.Sprintf("cbb copy /tmp/big-%d", i), "", time.Minute)
+				_, err := send(ctx, d, to, fmt.Sprintf("/tmp/big-%d", i), 3*time.Minute)
 				errs <- err
 			}()
 		}
-		var all []error
+		all := []error{act()}
 		for range senders {
 			all = append(all, <-errs)
 		}
@@ -324,130 +326,112 @@ func bigTransfers(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	}
 	r.Case("fleet/E4-whole", func() error {
 		start := time.Now()
-		if err := sendAll(); err != nil {
+		if err := sendAll(func() error { return nil }); err != nil {
 			return err
 		}
-		var first string
-		for _, d := range append(slices.Clone(receivers), senders...) {
-			var sum string
-			err := eventually(ctx, 2*time.Minute, func() error {
-				var err error
-				sum, err = pastedFile(ctx, d, time.Minute)
-				if err == nil && !sums[sum] {
-					err = fmt.Errorf("%s saved a file that none sent: %s", d.Name, sum)
+		r.Metric("E4/three-50MiB", "s", time.Since(start).Seconds())
+		sum, err := pastedFile(ctx, to, time.Minute)
+		if err == nil && !sums[sum] {
+			err = fmt.Errorf("%s saved a file that none sent: %s", to.Name, sum)
+		}
+		return err
+	})
+	r.Case("fleet/E4-text-on-time", func() error {
+		return sendAll(func() error {
+			time.Sleep(500 * time.Millisecond)
+			text := "cbb-bench " + g.run + " text beside the files"
+			if err := Copy(ctx, other, text); err != nil {
+				return err
+			}
+			for _, d := range g.members[:4] {
+				if err := arrives(ctx, d, text, 5*time.Second); err != nil {
+					return err
 				}
+			}
+			return nil
+		})
+	})
+
+	// O7 on a slow link: 50 MiB at 40 Mbit/s take about ten seconds.
+	from := senders[0]
+	r.Case(p+"slow", func() error {
+		_, err := Run(ctx, to, "tc qdisc replace dev eth0 root tbf rate 40mbit burst 64kb latency 400ms", "")
+		if err == nil {
+			_, err = Run(ctx, from, "tc qdisc replace dev eth0 root tbf rate 40mbit burst 64kb latency 400ms", "")
+		}
+		return err
+	})
+	defer func() {
+		for _, d := range []*Device{from, to} {
+			_, _ = Run(context.WithoutCancel(ctx), d, "tc qdisc del dev eth0 root || true", "")
+		}
+	}()
+	// broken sends a new file, runs act 4 s later, and returns the file's sum
+	// and what the sender said.
+	broken := func(act func() error) (string, error, error) {
+		sum, err := fileOn(ctx, from, "/tmp/big-0", 50)
+		if err != nil {
+			return "", nil, err
+		}
+		said := make(chan error, 1)
+		go func() {
+			_, err := send(ctx, from, to, "/tmp/big-0", 3*time.Minute)
+			said <- err
+		}()
+		time.Sleep(4 * time.Second)
+		err = act()
+		return sum, <-said, err
+	}
+	r.Case("fleet/O7-cut-resumes", func() error {
+		sum, said, err := broken(func() error {
+			if err := cut(ctx, from, to); err != nil {
+				return err
+			}
+			// Silent for 15 s, the connection ends.
+			time.Sleep(18 * time.Second)
+			return heal(ctx, from, to)
+		})
+		if err := errors.Join(err, said); err != nil {
+			return err
+		}
+		got, err := pastedFile(ctx, to, time.Minute)
+		if err == nil && got != sum {
+			err = fmt.Errorf("%s saved %s, not the file sent (%s)", to.Name, got, sum)
+		}
+		sums[sum] = true
+		return err
+	})
+	for name, d := range map[string]*Device{"sender": from, "receiver": to} {
+		r.Case("fleet/O7-"+name+"-restarts", func() error {
+			sum, said, err := broken(func() error {
+				_, err := Run(ctx, d, fleetKill, "")
 				return err
 			})
 			if err != nil {
 				return err
 			}
-			if first == "" {
-				first = sum
-			} else if sum != first {
-				return fmt.Errorf("%s ended with another file than the others", d.Name)
+			var re *RunError
+			if errors.As(said, &re) && (strings.TrimSpace(re.Output) == "" || strings.Contains(re.Output, "no answer within")) {
+				return fmt.Errorf("cbb send says nothing of why: %w", said)
 			}
-		}
-		r.Metric("E4/three-50MiB", "s", time.Since(start).Seconds())
-		return nil
-	})
-	r.Case("fleet/E4-text-on-time", func() error {
-		if err := sendAll(); err != nil {
-			return err
-		}
-		text := "cbb-bench " + g.run + " text after the files"
-		if err := Copy(ctx, receivers[0], text); err != nil {
-			return err
-		}
-		for _, d := range append([]*Device{receivers[1]}, senders...) {
-			if err := arrives(ctx, d, text, 5*time.Second); err != nil {
+			if err := eventually(ctx, time.Minute, func() error {
+				_, err := Run(ctx, d, "cbb status", "")
+				return err
+			}); err != nil {
 				return err
 			}
-		}
-		return nil
-	})
-
-	// O7 on a slow link: 50 MiB at 40 Mbit/s take about ten seconds.
-	from, to := senders[0], receivers[0]
-	slow := func() error {
-		_, err := Run(ctx, to, "tc qdisc replace dev eth0 root tbf rate 40mbit burst 64kb latency 400ms", "")
-		return err
-	}
-	fast := func() { _, _ = Run(context.WithoutCancel(ctx), to, "tc qdisc del dev eth0 root || true", "") }
-	sum0 := ""
-	r.Case(p+"slow", func() error {
-		var err error
-		if sum0, err = fileOn(ctx, from, "/tmp/big-0", 50); err != nil {
-			return err
-		}
-		return slow()
-	})
-	defer fast()
-	r.Case("fleet/O7-cut-resumes", func() error {
-		if _, err := RunFor(ctx, from, "cbb copy /tmp/big-0", "", time.Minute); err != nil {
-			return err
-		}
-		time.Sleep(4 * time.Second)
-		if err := cut(ctx, from, to); err != nil {
-			return err
-		}
-		time.Sleep(5 * time.Second)
-		if err := heal(ctx, from, to); err != nil {
-			return err
-		}
-		sum, err := pastedFile(ctx, to, 3*time.Minute)
-		if err == nil && sum != sum0 {
-			err = fmt.Errorf("%s saved %s, not the file sent (%s)", to.Name, sum, sum0)
-		}
-		return err
-	})
-	r.Case("fleet/O7-sender-restarts", func() error {
-		sum, err := fileOn(ctx, from, "/tmp/big-0", 50)
-		if err != nil {
-			return err
-		}
-		if _, err := RunFor(ctx, from, "cbb copy /tmp/big-0", "", time.Minute); err != nil {
-			return err
-		}
-		time.Sleep(4 * time.Second)
-		if _, err := Run(ctx, from, fleetKill, ""); err != nil {
-			return err
-		}
-		got, err := pastedFile(ctx, to, 3*time.Minute)
-		// The member's loop starts the service again; the next case copies
-		// on it, so wait until it answers.
-		if up := eventually(ctx, time.Minute, func() error {
-			_, err := Run(ctx, from, "cbb status", "")
-			return err
-		}); up != nil {
-			return up
-		}
-		switch {
-		case err != nil:
-			// The copy may be gone with the sender's memory; the receiver
-			// must then say so, not hang.
-			var re *RunError
-			if errors.As(err, &re) && strings.TrimSpace(re.Output) != "" && !strings.Contains(re.Output, "no answer within") {
-				_, _ = fmt.Fprintf(r.out, "     O7: after the sender restarted: %s\n", firstLine(re.Output))
-				return nil
+			if said == nil {
+				got, err := pastedFile(ctx, to, time.Minute)
+				if err == nil && got != sum {
+					err = fmt.Errorf("%s was told that the file is there, and %s saved %s, not %s", from.Name, to.Name, got, sum)
+				}
+				return err
 			}
-			return err
-		case got != sum:
-			return fmt.Errorf("%s saved %s, not the file sent (%s)", to.Name, got, sum)
-		}
-		return nil
-	})
-	r.Case("fleet/O7-newer-stops-fetch", func() error {
-		if _, err := fileOn(ctx, from, "/tmp/big-0", 50); err != nil {
-			return err
-		}
-		if _, err := RunFor(ctx, from, "cbb copy /tmp/big-0", "", time.Minute); err != nil {
-			return err
-		}
-		time.Sleep(2 * time.Second)
-		text := "cbb-bench " + g.run + " newer than the file"
-		if err := Copy(ctx, senders[1], text); err != nil {
-			return err
-		}
-		return arrives(ctx, to, text, 5*time.Second)
-	})
+			// Not delivered: a file of before or none, never a part of this one.
+			if got, err := pastedFile(ctx, to, time.Minute); err == nil && got != "" && got != sum && !sums[got] {
+				return fmt.Errorf("%s saved a part of a file as a file: %s", to.Name, got)
+			}
+			return online(ctx, from, to, true, time.Minute)
+		})
+	}
 }

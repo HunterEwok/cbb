@@ -70,7 +70,8 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"U7-damaged", func() { damagedRecords(ctx, r, f, timeout) }},
 		{"U13-second-instance", func() { secondInstance(ctx, r, f, timeout) }},
 		{"Q6-actions", func() { quickActions(ctx, r, f, timeout) }},
-		{"Y34-secret-memory", func() { secretMemory(ctx, r, f, timeout) }},
+		{"Y37-mailbox", func() { mailboxes(ctx, r, f, timeout) }},
+		{"Y34-hidden-memory", func() { hiddenMemory(ctx, r, f, timeout) }},
 		{"D10-wan", func() { wanSide(ctx, r, f) }},
 		{"Y36-joined-later", func() { joinedLater(ctx, r, f, timeout) }},
 		{"E1-latency", func() { latency(ctx, r, f, timeout) }},
@@ -301,16 +302,18 @@ func sideBySide(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 	})
 }
 
-// partition (Y12): the group split in two halves that each copy, then
-// joined again: every member ends on one text.
+// partition (Y12): the group split in two halves that each copy. Without a
+// server each half keeps its text when they are together again, for a copy goes
+// out once, and the next one is everywhere. With a hub that both halves reach,
+// the split is none for the texts: the later one wins at once.
 func partition(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/Y12-partition/"
-	g := fleetGroup(ctx, r, f, "fleet/Y12-partition", 4)
-	if g == nil || len(g.members) < 4 {
+	g := fleetGroup(ctx, r, f, "fleet/Y12-partition", 5)
+	if g == nil || len(g.members) < 5 {
 		return
 	}
-	left, right := g.members[:2], g.members[2:]
-	if r.Do(p+"split", func() error {
+	hub, left, right := g.members[0], g.members[1:3], g.members[3:]
+	split := func(left, right []*Device) error {
 		for _, a := range left {
 			for _, b := range right {
 				if err := cut(ctx, a, b); err != nil {
@@ -318,49 +321,69 @@ func partition(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 				}
 			}
 		}
+		// Silent for 15 s, a connection ends.
+		time.Sleep(20 * time.Second)
 		return nil
-	}) != nil {
-		_ = heal(ctx, g.members...)
-		return
 	}
-	r.Case(p+"each-half", func() error {
-		if err := Copy(ctx, left[0], "cbb-bench "+g.run+" left"); err != nil {
-			return err
+	copies := func(what string) (l, r string, err error) {
+		l, r = "cbb-bench "+g.run+" left "+what, "cbb-bench "+g.run+" right "+what
+		if err := Copy(ctx, left[0], l); err != nil {
+			return l, r, err
 		}
 		time.Sleep(time.Second)
-		if err := Copy(ctx, right[0], "cbb-bench "+g.run+" right"); err != nil {
+		return l, r, Copy(ctx, right[0], r)
+	}
+	with := append([]*Device{hub}, left...)
+	r.Case(p+"each-half", func() error {
+		if err := split(with, right); err != nil {
+			return errors.Join(err, heal(ctx, g.members...))
+		}
+		tl, tr, err := copies("without a server")
+		if err := errors.Join(err, arrives(ctx, left[1], tl, timeout), arrives(ctx, right[1], tr, timeout), heal(ctx, g.members...)); err != nil {
 			return err
 		}
-		if err := arrives(ctx, left[1], "cbb-bench "+g.run+" left", timeout); err != nil {
+		if err := online(ctx, left[0], right[0], true, time.Minute); err != nil {
 			return err
 		}
-		return arrives(ctx, right[1], "cbb-bench "+g.run+" right", timeout)
+		return errors.Join(notArrives(ctx, left[1], tr, 5*time.Second), notArrives(ctx, right[1], tl, 5*time.Second))
 	})
-	r.Case(p+"heal", func() error { return heal(ctx, g.members...) })
-	r.Case(p+"converge", func() error { return sameText(ctx, g.members, 60*time.Second) })
-}
-
-// sameText waits until every member holds one text.
-func sameText(ctx context.Context, members []*Device, timeout time.Duration) error {
-	return eventually(ctx, timeout, func() error {
-		var first string
-		for i, m := range members {
-			got, err := Paste(ctx, m)
-			if err != nil {
+	r.Case(p+"next-everywhere", func() error {
+		for _, m := range g.members[1:] {
+			if err := online(ctx, hub, m, true, time.Minute); err != nil {
 				return err
 			}
-			if i == 0 {
-				first = got
-			} else if got != first {
-				return fmt.Errorf("%s has %s, %s has %s", members[0].Name, describe(first), m.Name, describe(got))
-			}
 		}
-		return nil
+		text := "cbb-bench " + g.run + " after the split"
+		if err := Copy(ctx, hub, text); err != nil {
+			return err
+		}
+		return sameTextIs(ctx, g.members, text, timeout)
+	})
+	if r.Do(p+"server", func() error { return serverOn(ctx, g, hub) }) != nil {
+		return
+	}
+	r.Case(p+"over-the-hub", func() error {
+		if err := split(left, right); err != nil {
+			return errors.Join(err, heal(ctx, g.members...))
+		}
+		_, last, err := copies("over the hub")
+		return errors.Join(err, sameTextIs(ctx, g.members, last, time.Minute), heal(ctx, g.members...))
 	})
 }
 
-// line (Y16): five members where each reaches only its neighbours; a copy at
-// one end reaches the other by forwarding.
+// sameTextIs waits until every member holds text.
+func sameTextIs(ctx context.Context, members []*Device, text string, timeout time.Duration) error {
+	for _, m := range members {
+		if err := arrives(ctx, m, text, timeout); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// line (Y16): five members in a line, where each reaches only its neighbours, and
+// no server: a copy goes to those that its device reaches, and nobody passes it
+// on; once all see each other again, the next one is everywhere.
 func line(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/Y16-line/"
 	g := fleetGroup(ctx, r, f, "fleet/Y16-line", 5)
@@ -377,16 +400,44 @@ func line(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 				}
 			}
 		}
-		return nil
+		for _, m := range ms[2:] {
+			if err := online(ctx, ms[0], m, false, time.Minute); err != nil {
+				return err
+			}
+		}
+		return online(ctx, ms[0], ms[1], true, time.Minute)
 	}) != nil {
 		return
 	}
-	text := "cbb-bench " + g.run + " along the line"
-	r.Case(p+"end-to-end", func() error {
+	r.Case(p+"neighbours", func() error {
+		text := "cbb-bench " + g.run + " along the line"
 		if err := Copy(ctx, ms[0], text); err != nil {
 			return err
 		}
-		return arrives(ctx, ms[len(ms)-1], text, 2*timeout)
+		if err := arrives(ctx, ms[1], text, timeout); err != nil {
+			return err
+		}
+		for _, m := range ms[2:] {
+			if err := staysAway(ctx, m, text); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	r.Case(p+"all-again", func() error {
+		if err := heal(ctx, ms...); err != nil {
+			return err
+		}
+		for _, m := range ms[1:] {
+			if err := online(ctx, ms[0], m, true, time.Minute); err != nil {
+				return err
+			}
+		}
+		text := "cbb-bench " + g.run + " to all of the line"
+		if err := Copy(ctx, ms[0], text); err != nil {
+			return err
+		}
+		return sameTextIs(ctx, ms, text, timeout)
 	})
 }
 

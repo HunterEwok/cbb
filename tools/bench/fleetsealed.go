@@ -90,7 +90,7 @@ func joinedLater(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		return
 	}
 	r.Case("fleet/Y36-joined-later", func() error {
-		// The hellos have passed the copy's mark by now.
+		// Whatever the devices tell each other at first has passed by now.
 		time.Sleep(15 * time.Second)
 		got, err := Paste(ctx, d)
 		if err != nil {

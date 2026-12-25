@@ -298,7 +298,7 @@ Two profiles are supported (`SOAK_PROFILE`):
   10 to 60 minutes.
 - **load**: 8 members; the calm schedule plus a 60-second burst of one copy per second every 10
   minutes (one in ten near the 1 MiB text limit, last copy verified on all members) and a random
-  file up to 64 MiB every 30 minutes (verified by SHA-256 on all members), with kills timed inside
+  file up to 64 MiB every 30 minutes to one of them (verified there by SHA-256), with kills timed inside
   bursts. Runs under `nice 10` and pinned to one CPU core (`taskset`) so a calm stand beside it is
   not perturbed.
 
@@ -323,9 +323,9 @@ after a 1-hour warm-up following start or restart), while single-sample metrics 
 
 `verdict` (and `stop`) reports `PASS` only when all fixed bounds hold:
 
-- Zero missed copies (a checked text copy must reach all members within 60 s; a file within 240 s),
-  including copies sent immediately after a kill. These bounds cover the time a
-  member takes to connect again.
+- Zero missed copies: a checked text copy must reach all members within 60 s. A copy goes once, to the
+  devices that are online, so after a kill the stand first waits until the member is connected to all.
+  A file counts as missed unless `cbb send` says that it was delivered and the member saves it whole.
 - Zero broken restarts.
 - One copy in the whole group at the end of every hour.
 - Delivery `p95` at most 10 s (`10000 ms`).
