@@ -12,7 +12,7 @@ use std::sync::atomic::Ordering;
 use cbb_api::v1::process_answer::Answer as A;
 use cbb_api::v1::process_open::{AddDevice, Join, Kind, join};
 use cbb_api::v1::process_state::State;
-use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
+use cbb_api::v1::{self as api, DeviceKind, KeyLevel, event::Event as E, request::Op, response::Result as R};
 use cbb_engine::Engine;
 use devices::{Device, exchange, let_in, scanned, until};
 
@@ -22,6 +22,14 @@ fn typed(digits: &str) -> Kind {
 
 fn by(line: &str) -> Kind {
     Kind::Join(Join { code: Some(join::Code::Qr(line.into())), ..Default::default() })
+}
+
+/// The system of `host` finds `new` on the local network.
+fn finds(host: &Device, new: &Device) {
+    let R::HostListen(l) = new.engine.call(Op::HostListen(api::HostListen { port: 0 })).unwrap() else { panic!() };
+    let found =
+        api::HostFound { key: "new".into(), addrs: vec![format!("127.0.0.1:{}", l.port)], ..Default::default() };
+    host.engine.call(Op::HostFound(found)).unwrap();
 }
 
 #[test]
@@ -44,10 +52,7 @@ fn the_host_scans_the_code_of_a_new_device() {
     // but the one that found it.
     new.restart();
     assert!(new.hello().in_group);
-    let R::HostListen(l) = new.engine.call(Op::HostListen(api::HostListen { port: 0 })).unwrap() else { panic!() };
-    let found =
-        api::HostFound { key: "new".into(), addrs: vec![format!("127.0.0.1:{}", l.port)], ..Default::default() };
-    host.engine.call(Op::HostFound(found)).unwrap();
+    finds(&host, &new);
     exchange(&host, &new, "second");
 
     let ends = |d: &Device| d.events.lock().unwrap().iter().filter(|e| matches!(e, E::Process(_))).count();
@@ -308,4 +313,22 @@ fn what_is_no_code_begins_nothing() {
     assert_eq!(code(&new, Kind::Join(Join { code: Some(digits), ..Default::default() })), "join/host_digits");
     assert_eq!(code(&new, Kind::AddDevice(AddDevice::default())), "group/none");
     assert_eq!(new.files(), ["lock"]);
+}
+
+/// The main device noted what the new one is when it let it in, and shows that
+/// whatever the device says later.
+#[test]
+fn what_a_device_is_does_not_change_by_its_word() {
+    let (host, mut new) = (Device::host("kind"), Device::new("kind", "Pixel"));
+    let (joins, code) = new.shows();
+    let (adds, _) = host.open_process(scanned(&code.qr)).unwrap();
+    let_in((&host, &adds), (&new, &joins));
+    exchange(&host, &new, "first");
+    *new.form.lock().unwrap() = Some("phone");
+    new.restart();
+    finds(&host, &new);
+    until("they meet again", &[&host, &new], || {
+        host.lines.lock().unwrap().iter().any(|l| l.contains("kind: Phone } of itself")) && host.online().len() == 2
+    });
+    assert_eq!(host.keys(), [(KeyLevel::KeyFiles, DeviceKind::Computer); 2]);
 }

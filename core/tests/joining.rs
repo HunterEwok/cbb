@@ -358,6 +358,48 @@ fn what_a_new_device_does_not_say_is_unknown() {
     assert!(home.said().contains("says Says { key: Hardware, kind: Phone } of itself"), "{}", home.said());
 }
 
+/// Anybody at the door may send a word: it is that guest's own, and says
+/// nothing of the device that asks.
+#[test]
+fn the_word_of_another_guest_is_not_that_of_the_new_device() {
+    let mut home = Home::new();
+    let now = home.now;
+    let place = std::net::SocketAddr::from(([127, 0, 0, 1], 0));
+    let line = home.host().make_code(now, CODE_S, vec![place]).unwrap();
+    home.run();
+    let mut guest = home.net.join_new();
+    guest.door(Door::To(vec![place]));
+    let there = guest.guests()[0].address;
+    // A small device whose key is in a file.
+    guest.send(To::Reply(there), &[0, 7, 1, 4]).unwrap();
+    home.run();
+    let (new, _) = home.new_device("Phone", Some(&line));
+    home.run();
+    let (id, _) = home.asks();
+    guest.send(To::Reply(there), &[0, 7, 1, 4]).unwrap();
+    home.run();
+    home.admit(id, "Phone");
+    home.is_in(new);
+}
+
+/// A device that is in the group hears what the next one is.
+#[test]
+fn everybody_hears_what_a_new_device_is() {
+    let mut home = Home::new();
+    let join = |home: &mut Home, name| {
+        let (new, shown) = home.new_device(name, None);
+        home.take(Came::Link(&shown.link));
+        let (id, _) = home.asks();
+        home.admit(id, name);
+        home.is_in(new);
+        (new, id)
+    };
+    let (first, _) = join(&mut home, "Phone");
+    home.about = phone(KeyPlace::File);
+    let (_, second) = join(&mut home, "Tablet");
+    assert_eq!(home.devices[first].member.settings().says(second), home.about.says(), "{}", home.said());
+}
+
 /// Whom the group owner did not sign in leaves no mark, whatever failed.
 #[test]
 fn a_device_that_is_not_let_in_is_not_noted() {
