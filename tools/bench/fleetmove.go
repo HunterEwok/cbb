@@ -143,6 +143,16 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return errors.Join(listsAs(ctx, []*Device{taker, m}, root.Name, "root", false, timeout),
 			syncs(ctx, g, taker, m, "from a device that did not take the group over", timeout))
 	}
+	// stillMember checks the same of a taker that started again. The bus begins no
+	// session without a main device, so the taker exchanges nothing until there is
+	// one; for the others, whose sessions go on, the main device is still the lost one.
+	stillMember := func() error {
+		if err := eventually(ctx, 20*time.Second, func() error { return succeeds(ctx, taker, "cbb status", "", "(Linux, member), group") }); err != nil {
+			return err
+		}
+		return errors.Join(listsAs(ctx, []*Device{admin, m}, root.Name, "root", false, timeout),
+			syncs(ctx, g, admin, m, "in sessions that go on without the main device", timeout))
+	}
 	r.Case(p+"no-consent", func() error {
 		if err := errorShown(ctx, taker, errorCase{cmd: "cbb recovery -yes", stdin: g.sheet + "\n", want: []string{agrees}}); err != nil {
 			return err
@@ -197,8 +207,9 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 	// Each way that it breaks off once the new recovery key shows.
 	for _, c := range []struct {
-		name string
-		ends func(*talk) error
+		name  string
+		ends  func(*talk) error
+		after func() error
 	}{
 		{"new-key-not-kept", func(t *talk) error {
 			if err := t.say("n"); err != nil {
@@ -211,9 +222,9 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 				return err
 			}
 			return t.refuses("Nothing changed", joinTime)
-		}},
-		{"command-gone", func(t *talk) error { t.stop(); return nil }},
-		{"service-killed", func(*talk) error { return signalService(ctx, taker, "KILL") }},
+		}, asIs},
+		{"command-gone", func(t *talk) error { t.stop(); return nil }, asIs},
+		{"service-killed", func(*talk) error { return signalService(ctx, taker, "KILL") }, stillMember},
 	} {
 		r.Case(p+c.name, func() error {
 			t, _, _, err := startMove(ctx, taker, g.sheet, root.Name)
@@ -233,7 +244,7 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			if err := c.ends(t); err != nil {
 				return err
 			}
-			return asIs()
+			return c.after()
 		})
 	}
 	used := g.sheet
