@@ -45,6 +45,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"G46-closing", func() { closing(ctx, r, f, timeout) }},
 		{"G26-recovery", func() { recovery(ctx, r, f, timeout) }},
 		{"G26-back", func() { movesBack(ctx, r, f, timeout) }},
+		{"G26-again", func() { movesAgain(ctx, r, f, timeout) }},
 		{"G26-slept", func() { sleptThrough(ctx, r, f, timeout) }},
 		{"G26-behind", func() { behindCopy(ctx, r, f, timeout) }},
 		{"G26-stranger", func() { strangerTakesOver(ctx, r, f, timeout) }},
@@ -197,18 +198,22 @@ func succeeds(ctx context.Context, d *Device, cmd, stdin, want string) error {
 	return nil
 }
 
-// statusRow is the line of a device in cbb status on d.
+// errNotListed: cbb status answered, and has no line of the device.
+var errNotListed = errors.New("not listed")
+
+// statusRow is the line of a device in the devices list of cbb status on d, which
+// ends with its ID; other lines may begin with its name as well.
 func statusRow(ctx context.Context, d *Device, name string) (string, error) {
 	out, err := Run(ctx, d, "cbb status", "")
 	if err != nil {
 		return "", err
 	}
 	for _, l := range strings.Split(out, "\n") {
-		if strings.HasPrefix(l, name+" ") {
+		if fs := strings.Fields(l); strings.HasPrefix(l, name+" ") && deviceIDRE.MatchString(fs[len(fs)-1]) {
 			return l, nil
 		}
 	}
-	return "", fmt.Errorf("%s does not list %s", d.Name, name)
+	return "", fmt.Errorf("%s: %s: %w", d.Name, name, errNotListed)
 }
 
 // listsAs waits until every member lists the device name with the mark (an
@@ -221,7 +226,10 @@ func listsAs(ctx context.Context, members []*Device, name, mark string, gone boo
 				if err == nil {
 					return fmt.Errorf("%s still lists %s: %s", m.Name, name, row)
 				}
-				return nil
+				if errors.Is(err, errNotListed) {
+					return nil
+				}
+				return err
 			}
 			if err == nil && !strings.Contains(row, mark) {
 				err = fmt.Errorf("%s lists %s as %q, without %q", m.Name, name, row, mark)

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -432,19 +433,25 @@ func sheetOf(out string) string {
 // leaving out the devices named, and keeps the new recovery key, which takes the
 // place of the used one.
 func recoverAs(ctx context.Context, g *benchGroup, d *Device, leave ...string) error {
-	if g.sheet == "" {
+	return recoverWith(ctx, g, d, []string{g.sheet}, leave...)
+}
+
+// recoverWith is recoverAs with the recovery keys of the moves to devices that are
+// lost since, in the order of the moves: the first moved the group first.
+func recoverWith(ctx context.Context, g *benchGroup, d *Device, sheets []string, leave ...string) error {
+	if slices.Contains(sheets, "") {
 		return errors.New("cbb new showed no recovery key")
 	}
-	cmd := adminCmd(d) + " recovery -yes -keys-in-file"
+	cmd := adminCmd(d) + " recovery -yes -keys-in-file" + strings.Repeat(" -again", len(sheets)-1)
 	for _, name := range leave {
 		cmd += " -leave " + shellQuote(name)
 	}
-	out, err := Run(ctx, d, cmd, g.sheet+"\n")
+	out, err := Run(ctx, d, cmd, strings.Join(sheets, "\n")+"\n")
 	if err != nil {
 		return err
 	}
 	now := sheetOf(out)
-	if !strings.Contains(out, "This computer is the group's main device now") || now == "" || now == g.sheet {
+	if !strings.Contains(out, "This computer is the group's main device now") || now == "" || slices.Contains(sheets, now) {
 		return fmt.Errorf("%s did not take the group over with a new recovery key: %q", d.Name, lastLines(out, 3))
 	}
 	g.sheet = now

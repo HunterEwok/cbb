@@ -18,6 +18,7 @@ var (
 	copyRE    = regexp.MustCompile(`The copy of the group: (.+)\r?\n`)
 	staysRE   = regexp.MustCompile(`(?m)^Stays in the group: (.*)\r?\n`)
 	leavesRE  = regexp.MustCompile(`(?m)^Leaves the group: (.*)\r?\n`)
+	beforeRE  = regexp.MustCompile(`Did this recovery key already move the group, to a device that is lost now\?.*\[y/N\] `)
 	takeRE    = regexp.MustCompile(`Make this computer the group's main device, with these devices\? \[y/N\] `)
 	goWithRE  = regexp.MustCompile(`Move the group here without a kept recovery key\? \[y/N\] `)
 	mainNowRE = regexp.MustCompile(`This computer is the group's main device now\. Keep the new recovery key\.`)
@@ -31,7 +32,7 @@ const (
 	oldKeyRan = "was used"
 	// Which it says of the used recovery key: whether another device has the
 	// group's new copy by then.
-	destroyIt  = "The recovery key you used opens nothing any more: destroy it."
+	destroyIt  = "The recovery key you used acts for the group until you destroy it."
 	keepItToo  = "Keep the recovery key you used as well"
 	noCopyYet  = "has the new copy of the group yet"
 	lookAtThem = "Look at them once more"
@@ -56,6 +57,12 @@ func startMove(ctx context.Context, d *Device, sheet string, leave ...string) (t
 		return nil, "", "", err
 	}
 	if err = errors.Join(t.say("y"), t.say(sheet)); err != nil {
+		return nil, "", "", err
+	}
+	if _, err = t.see(beforeRE, joinTime); err != nil {
+		return nil, "", "", err
+	}
+	if err = t.say("n"); err != nil {
 		return nil, "", "", err
 	}
 	if _, err = t.see(takeRE, joinTime); err != nil {
@@ -306,6 +313,28 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	r.Case(p+"used-key-is-dead", func() error {
 		return errorShown(ctx, m, errorCase{cmd: moves, stdin: used + "\n", want: []string{otherKey, oldKeyRan}})
 	})
+	r.Case(p+"sheet-destroyed", func() error {
+		// The used key acts for the group as its owner key, so cbb status asks for
+		// its end until the person says that the sheet is gone.
+		const asks = "A recovery key that moved the group here acts for it until you destroy it"
+		if err := succeeds(ctx, taker, "cbb status", "", asks); err != nil {
+			return err
+		}
+		if out, err := Run(ctx, taker, "cbb recovery -destroy", "n\n"); err == nil {
+			return fmt.Errorf("a no to the question whether the sheet is destroyed ended well: %q", out)
+		}
+		if err := succeeds(ctx, taker, "cbb status", "", asks); err != nil {
+			return err
+		}
+		if _, err := Run(ctx, taker, "cbb recovery -destroy", "y\n"); err != nil {
+			return err
+		}
+		out, err := Run(ctx, taker, "cbb status", "")
+		if err == nil && strings.Contains(out, asks) {
+			err = fmt.Errorf("%s still asks to destroy the sheet: %q", taker.Name, out)
+		}
+		return err
+	})
 	r.Case(p+"off-meanwhile", func() error {
 		if err := f.start(ctx, late); err != nil {
 			return err
@@ -401,6 +430,101 @@ func sleptThrough(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 			return err
 		}
 		return overFor(ctx, root, wasRemoved, time.Minute)
+	})
+}
+
+// movesAgain (G26): the new main device is lost as well, before the one that now
+// takes the group over heard of the first move. With the recovery keys of both
+// moves it goes on in the same group: the devices that went along with the first
+// move follow, the lost main devices too once they are found.
+func movesAgain(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	const p = "fleet/G26-again/"
+	g := fleetGroup(ctx, r, f, "fleet/G26-again", 4)
+	if g == nil || len(g.members) < 4 {
+		return
+	}
+	first, second, m, late := g.members[0], g.members[1], g.members[2], g.members[3]
+	keys := []string{g.sheet}
+	if r.Do(p+"first-move", func() error {
+		if err := errors.Join(f.stop(ctx, late), f.stop(ctx, first)); err != nil {
+			return err
+		}
+		if err := recoverAs(ctx, g, second, first.Name); err != nil {
+			return err
+		}
+		keys = append(keys, g.sheet)
+		if err := errors.Join(g.moved(ctx, []*Device{second, m}, timeout), listsAs(ctx, []*Device{m}, second.Name, "root", false, timeout)); err != nil {
+			return err
+		}
+		// The other device has the new copy, so what it says next is certain.
+		if err := eventually(ctx, timeout, func() error {
+			out, err := Run(ctx, second, "cbb status", "")
+			if err == nil && strings.Contains(out, noCopyYet) {
+				err = fmt.Errorf("%s says that no other device has the group's new copy", second.Name)
+			}
+			return err
+		}); err != nil {
+			return err
+		}
+		return errors.Join(f.stop(ctx, second), f.start(ctx, late))
+	}) != nil {
+		return
+	}
+	r.Case(p+"newer-copy-is-near", func() error {
+		return errorShown(ctx, late, errorCase{cmd: "cbb recovery -yes -keys-in-file", stdin: keys[0] + "\n", want: []string{oldKeyRan}})
+	})
+	if r.Do(p+"second-move", func() error {
+		// With the newer copy out of reach the old one has to do.
+		if err := f.stop(ctx, m); err != nil {
+			return err
+		}
+		if err := recoverWith(ctx, g, late, keys); err != nil {
+			return err
+		}
+		return listsAs(ctx, []*Device{late}, late.Name, "root", false, timeout)
+	}) != nil {
+		return
+	}
+	r.Case(p+"member-follows", func() error {
+		if err := f.start(ctx, m); err != nil {
+			return err
+		}
+		if err := listsAs(ctx, []*Device{m}, late.Name, "root", false, time.Minute); err != nil {
+			return err
+		}
+		return errors.Join(g.moved(ctx, []*Device{late, m}, timeout), syncs(ctx, g, m, late, "to the second new main device", timeout))
+	})
+	r.Case(p+"lost-main-device-found", func() error {
+		if err := f.start(ctx, second); err != nil {
+			return err
+		}
+		if err := listsAs(ctx, []*Device{second}, late.Name, "root", false, time.Minute); err != nil {
+			return err
+		}
+		if err := errorShown(ctx, second, errorCase{cmd: "cbb remove " + m.Name, want: []string{mainOnly}}); err != nil {
+			return err
+		}
+		for _, d := range []*Device{late, m, second} {
+			for _, to := range []*Device{late, m, second} {
+				if to == d {
+					continue
+				}
+				if err := syncs(ctx, g, d, to, "after the second move from "+d.Name+" to "+to.Name, timeout); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	r.Case(p+"first-main-device-found", func() error {
+		// The first move left it out, but the list of the old copy has it again.
+		if err := f.start(ctx, first); err != nil {
+			return err
+		}
+		if err := listsAs(ctx, []*Device{first}, late.Name, "root", false, time.Minute); err != nil {
+			return err
+		}
+		return errors.Join(syncs(ctx, g, first, m, "from the first main device", timeout), syncs(ctx, g, m, first, "to the first main device", timeout))
 	})
 }
 

@@ -268,12 +268,13 @@ func agesOnly(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 }
 
 // outOfTouch (G48): a device sleeps through a removal and then through a move of
-// the group to another main device. Without a server between them the two know no
-// common secret of the local network (docs/bus.md, "The local secret"), so it
-// does not follow; after three days it tells the person what to do, and that
-// brings it back.
+// the group, and comes back by itself. One that sleeps through moves to two main
+// devices shares no secret of the local network with the second (docs/bus.md, "The
+// local secret"): after three days it tells the person what to do, and that brings
+// it back.
 func outOfTouch(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "time/G48-out-of-touch/"
+	const unmet = "Days since this device last met the main device of its group: "
 	g := fleetGroup(ctx, r, f, "time/G48-out-of-touch", 5, clockEnv...)
 	if g == nil || len(g.members) < 5 {
 		return
@@ -296,17 +297,46 @@ func outOfTouch(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 	}) != nil {
 		return
 	}
-	if r.Do(p+"does-not-follow", func() error {
+	if r.Do(p+"comes-back", func() error {
+		if err := f.start(ctx, late); err != nil {
+			return err
+		}
+		if err := errors.Join(listsAs(ctx, []*Device{late}, taker.Name, "root", false, time.Minute), listsAs(ctx, []*Device{late}, gone.Name, "", true, timeout),
+			bothWays(ctx, g, late, m, "after a removal and a move", timeout)); err != nil {
+			return err
+		}
+		out, err := Run(ctx, late, "cbb status", "")
+		if err == nil && strings.Contains(out, unmet) {
+			err = fmt.Errorf("%s says that it has not met the main device: %q", late.Name, out)
+		}
+		return err
+	}) != nil {
+		return
+	}
+	if r.Do(p+"two-moves", func() error {
+		// Nobody lost the first new main device, so nobody gives its key again.
+		if err := f.stop(ctx, late); err != nil {
+			return err
+		}
+		if err := recoverAs(ctx, g, m); err != nil {
+			return err
+		}
+		if err := listsAs(ctx, []*Device{taker}, m.Name, "root", false, timeout); err != nil {
+			return err
+		}
+		if err := recoverAs(ctx, g, taker); err != nil {
+			return err
+		}
+		if err := listsAs(ctx, []*Device{m}, taker.Name, "root", false, timeout); err != nil {
+			return err
+		}
 		if err := f.start(ctx, late); err != nil {
 			return err
 		}
 		if err := eventually(ctx, timeout, func() error { return succeeds(ctx, late, "cbb status", "", "(Linux, member), group") }); err != nil {
 			return err
 		}
-		if err := refusedSync(ctx, g, taker, late, "after a move it cannot follow", 2*quiet); err != nil {
-			return err
-		}
-		return succeeds(ctx, late, "cbb status", "", "(Linux, member), group")
+		return refusedSync(ctx, g, taker, late, "after two moves", 2*quiet)
 	}) != nil {
 		return
 	}
@@ -317,7 +347,7 @@ func outOfTouch(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 			}
 		}
 		return eventually(ctx, time.Minute, func() error {
-			for _, want := range []string{"Days since this device last met the main device of its group: 4.", "leave the group on it and add it again"} {
+			for _, want := range []string{unmet + "4.", "leave the group on it and add it again"} {
 				if err := succeeds(ctx, late, "cbb status", "", want); err != nil {
 					return err
 				}
