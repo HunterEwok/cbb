@@ -2,35 +2,56 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-"""Checks the exchange between devices as a whole, with the lowest priority:
-every test, the new tests again and again, planted mistakes that the tests
-must catch, a long simulation, the server for arm64, and fuzzing. Everything
-is written under exchange-check/work.
+"""The whole check of this branch on one computer with many processors, with the
+lowest priority, all at once: the tests and the rules, the tests of the exchange
+again and again, fuzzing, the mistakes of planted.py, each of which the tests must
+notice, and the simulations, which take what the others leave. It uses three
+quarters of the processors, prints what runs and writes a result.
 
-    exchange-check/run.py          start, or watch what runs already
-    exchange-check/run.py stop     stop it
+    exchange-check/run.py              start, or watch what runs already
+    exchange-check/run.py stop         stop it
+    exchange-check/run.py only NAME..  start these alone ("tests", "bugs",
+                                       "simulations", or the name of one step)
 
-What a machine has no tools for is skipped and said so. ONLY="rust go" makes
-only these steps; REPEAT, SIMULATE and FUZZ are minutes for each part of them.
+Everything is written under exchange-check/work. Without Go on this computer the
+version of go.mod is taken from go.dev into that folder. A step whose other tools
+are missing is not run, and the result says so. REPEAT, FUZZ and SIMULATE are the
+minutes of each repeated test, of each fuzz target and of all the simulations.
 """
 
 import os
+import queue
 import re
+import shlex
 import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
+from golang import find_go
 from planted import AWAY, COMMANDS, CONTENT, ENGINE, PLANTED, SERVER, TROUBLES
 
 HERE = Path(__file__).resolve().parent
 WORK = HERE / "work"
-TREE, LOGS = WORK / "tree", WORK / "logs"
-LOG, PID, RESULT = WORK / "log.txt", WORK / "pid", WORK / "result.txt"
+TREE = WORK / "tree"
+LOGS = WORK / "logs"
+LOG, PID, RESULT, FAILURES = WORK / "log.txt", WORK / "pid", WORK / "result.txt", WORK / "failures.txt"
 BASE = "327e7a2dbe9b6e13210619f29fef92fde0569f17"
 ARM = "aarch64-unknown-linux-gnu"
+CPUS = sorted(os.sched_getaffinity(0))
+CPUS = CPUS[: max(1, len(CPUS) * 3 // 4)]
+SAY_EVERY = 10
+NEEDS_GB = 80
+BUG_WORKERS = max(1, min(4, len(CPUS) // 6))
+REPEAT, FUZZ, SIMULATE = (int(os.environ.get(n, m)) for n, m in [("REPEAT", 6), ("FUZZ", 5), ("SIMULATE", 45)])
+TIMES = 50
+REPEATED = [
+    ("over the servers", AWAY), ("files", CONTENT), ("commands", COMMANDS), ("troubles", TROUBLES),
+    ("the server", SERVER), ("the server's client", ENGINE),
+]
 SIMULATIONS = [
     ("a group in trouble", "a_group_in"),
     ("a group that moves", "a_group_that"),
@@ -38,348 +59,539 @@ SIMULATIONS = [
     ("devices that join", "devices_that"),
     ("devices far from each other", "devices_far"),
 ]
-REPEATED = [
-    ("over the servers", AWAY), ("files", CONTENT), ("commands", COMMANDS), ("troubles", TROUBLES),
-    ("the server", SERVER), ("the server's client", ENGINE),
-]
-REPEAT, SIMULATE, FUZZ = (int(os.environ.get(n, m)) * 60 for n, m in [("REPEAT", 6), ("SIMULATE", 12), ("FUZZ", 5)])
-TIMES = 50
-SAY_EVERY = 10
-GIB = 1 << 20  # in the KiB of /proc/meminfo
-going = set()
+FIRST, PART = 200_001, 8  # the first number, and how many runs one process makes at once
+
+SAID = threading.Lock()
+# The lines of the result: about the whole, the tests, the bugs, the simulations, the end.
+WHOLE, TESTS, BUGS, RUNS, END = range(5)
+LINES = [[], [], [], [], []]
 
 
 def say(text):
-    print(time.strftime("%H:%M:%S"), text, flush=True)
+    with SAID:
+        print(time.strftime("%H:%M:%S"), text, flush=True)
+
+
+def result(text, part=WHOLE):
+    say(text)
+    with SAID:
+        LINES[part].append(text + "\n")
+        RESULT.write_text("".join(line for lines in LINES for line in lines))
+
+
+def failure(label, text):
+    with SAID, FAILURES.open("a") as f:
+        f.write(f"\n######## {label}\n{text}\n")
 
 
 def long(seconds):
     return f"{int(seconds) // 60} min {int(seconds) % 60:02} s"
 
 
-def free():
-    """The memory that is left, in KiB."""
-    return int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
+def slug(label):
+    return re.sub(r"\W+", "-", label).strip("-")
 
 
-def processors():
-    return len(os.sched_getaffinity(0))
+def environment(target, **more):
+    env = dict(os.environ, CARGO_TARGET_DIR=str(target), CARGO_TERM_COLOR="never", CARGO_INCREMENTAL="0",
+               CARGO_PROFILE_DEV_DEBUG="0")
+    env.update({k: str(v) for k, v in more.items()})
+    return env
+
+
+# ---------------------------------------------------------------------------
+# The tests
 
 
 class Step:
-    """One part of the check. What went wrong is in `bad`, what this machine
-    cannot do in `skipped`."""
-
-    def __init__(self, label):
-        self.label, self.bad, self.skipped, self.good, self.start = label, [], [], [], time.time()
-
-    def begin(self, command, log, cwd=TREE, env=None):
-        path = LOGS / f"{log}.txt"
-        out = path.open("w")
-        jobs = str(max(2, min(processors(), free() // (2 * GIB))))
-        base = {"CARGO_TERM_COLOR": "never", "CARGO_INCREMENTAL": "0", "CARGO_TARGET_DIR": str(WORK / "target"),
-                "CARGO_BUILD_JOBS": jobs, "GOFLAGS": f"-p={jobs}"}
-        p = subprocess.Popen(command, cwd=cwd, env={**os.environ, **base, **(env or {})}, stdout=out, stderr=out,
-                             stdin=subprocess.DEVNULL, start_new_session=True)
-        going.add(p.pid)
-        p.path, p.began = path, time.time()
-        return p
-
-    def wait(self, p, what, minutes):
-        """Waits for a program; None when it ended well, or what is wrong."""
-        said = time.time()
-        wrong = None
-        while p.poll() is None:
-            time.sleep(0.2)
-            if time.time() - said >= SAY_EVERY:
-                said = time.time()
-                lines = p.path.read_text(errors="replace")[-2000:].strip().splitlines()
-                say(f"{self.label} {what}, {long(said - p.began)}: {lines[-1].strip()[:110] if lines else ''}")
-            if time.time() - p.began > minutes * 60:
-                wrong = f"not over after {minutes} minutes"
-            elif free() < 2 * GIB:
-                wrong = "stopped: this machine has less than 2 GiB of memory left"
-            if wrong:
-                end(p.pid)
-                p.wait()
-        going.discard(p.pid)
-        return wrong or (None if p.returncode == 0 else f"ended with {p.returncode}")
-
-    def run(self, what, command, minutes=40, **more):
-        """Runs a program and keeps what is wrong with it. True when all is well."""
-        p = self.begin(command, name(f"{self.label} {what}"), **more)
-        wrong = self.wait(p, what, minutes)
-        if wrong:
-            self.fails(what, wrong, p.path)
-        return not wrong
-
-    def fails(self, what, wrong, path):
-        kept = path.with_name(f"FAILED-{path.name}")
-        shutil.copy(path, kept)
-        self.bad.append(f"{what}: {wrong}, {kept.relative_to(HERE.parent)}\n{told(path)}")
-        say(f"{self.label} {what} FAILS: {wrong}")
-
-    def skip(self, what, why):
-        self.skipped.append(f"{what}: {why}")
-        say(f"{self.label} {what} skipped: {why}")
+    def __init__(self, name, command, needs=(), after=(), env=None, check=None, cwd=".", own=True, again=False):
+        self.name, self.command, self.needs, self.after = name, command, needs, after
+        # A folder of its own to build in, so that cargo does not wait for another step.
+        self.target = WORK / f"target-{slug(name)}" if own else None
+        # Whether it runs once more alone when it fails beside the others.
+        self.env, self.check, self.cwd, self.again = env or {}, check, cwd, again
+        self.log = LOGS / f"{slug(name)}.txt"
+        self.state = "waits"
 
 
-def name(text):
-    return re.sub(r"\W+", "-", text).strip("-")
+REPEATS = """
+cargo test --locked {tests} --no-run || exit 1
+end=$(( $(date +%s) + {seconds} )); n=0
+while [ $n -lt {times} ] && [ $(date +%s) -lt $end ]; do
+    cargo test --locked {tests} || {{ echo "error: time $((n + 1)) failed"; exit 1; }}
+    n=$((n + 1))
+done
+echo "NOTE $n times"
+"""
+
+ARM_TESTS = f"""
+emulator=$(command -v qemu-aarch64-static || command -v qemu-aarch64) || {{ echo "MISSING qemu-aarch64"; exit 77; }}
+command -v aarch64-linux-gnu-gcc >/dev/null || {{ echo "MISSING aarch64-linux-gnu-gcc"; exit 77; }}
+rustup target list --installed | grep -qx {ARM} || {{ echo "MISSING the Rust target {ARM}"; exit 77; }}
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$emulator -L /usr/aarch64-linux-gnu"
+cargo test --locked -p cbb-mailbox --target {ARM}
+"""
 
 
-def told(path):
-    """The lines of a log that say what failed."""
-    lines = path.read_text(errors="replace").splitlines()
-    says = re.compile(r"\.\.\. FAILED|panicked at|^\s*--- FAIL|^FAIL\s|^error|^run \d+: |assertion|DATA RACE|SUMMARY:")
-    found = [i for i, line in enumerate(lines) if says.search(line)]
-    shown = sorted({k for i in found[:12] for k in (i, i + 1) if k < len(lines)}) or range(max(0, len(lines) - 12), len(lines))
-    return "\n".join("        " + lines[i].strip()[:220] for i in shown)
-
-
-def end(pid, how=signal.SIGKILL):
-    try:
-        os.killpg(pid, how)
-    except OSError:
-        pass
-
-
-def tests_of(path):
-    text = path.read_text(errors="replace")
-    counts = [tuple(map(int, m)) for m in re.findall(r"^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored", text, re.M)]
-    return [sum(c) for c in zip(*counts)] if counts else [0, 0, 0]
-
-
-def rust(s):
-    """Every test of the Rust programs."""
-    p = s.begin(["cargo", "test", "--locked", "--workspace", "--all-features", "--no-fail-fast"], "rust")
-    wrong = s.wait(p, "all tests", 60)
-    passed, failed, ignored = tests_of(p.path)
-    s.good.append(f"{passed} passed, {failed} failed, {ignored} ignored")
-    if wrong:
-        s.fails("all tests", wrong, p.path)
-
-
-def go(s):
-    """Every test of the Go programs."""
-    if not shutil.which("go"):
-        return s.skip("all tests", "there is no go here")
-    s.run("all tests", ["go", "test", "-timeout", "20m", "./..."], 60)
-
-
-def rules(s):
-    """The rules of the repository, its documentation and its website."""
-    if not shutil.which("go"):
-        return s.skip("everything", "there is no go here")
-    s.run("repocheck", ["go", "run", "./tools/repocheck", "-tests-since", BASE])
-    s.run("docs", ["go", "run", "./tools/docs"])
-    s.run("site", ["go", "run", "./tools/site", "check"])
-    s.run("strings", ["go", "run", "./tools/strings", "-lint"])
-    s.run("go vet", ["go", "vet", "./..."])
-
-
-def clippy(s):
-    """The linter, for this system."""
-    if subprocess.run(["cargo", "clippy", "--version"], cwd=TREE, capture_output=True, check=False).returncode:
-        return s.skip("everything", "this Rust has no clippy")
-    for more in (["--workspace", "--all-targets"], ["--workspace", "--all-targets", "--all-features"],
-                 ["-p", "cbb-member", "--no-default-features", "--all-targets"]):
-        s.run(" ".join(more), ["cargo", "clippy", "--locked", *more, "--", "-D", "warnings"])
-
-
-def repeats(s):
-    """The tests of the exchange, many times."""
-    for what, which in REPEATED:
-        start, times = time.time(), 0
-        while times < TIMES and time.time() - start < REPEAT:
-            if not s.run(f"{what}, time {times + 1}", ["cargo", "test", "--locked", *which], 20):
-                break
-            times += 1
-        s.good.append(f"{what} {times} times")
-
-
-def planted(s):
-    """One mistake after another in the code: a test has to fail."""
-    caught = 0
-    for number, (what, tests, changes) in enumerate(PLANTED, 1):
-        before = {}
-        for file, old, new in changes:
-            path = TREE / file
-            text = path.read_text()
-            before.setdefault(path, text)
-            if text.count(old) != 1:
-                s.bad.append(f"{what}: the text to replace is there {text.count(old)} times in {file}")
-                break
-            path.write_text(text.replace(old, new))
-        else:
-            found = None
-            for i, which in enumerate(tests):
-                label = f"{number} of {len(PLANTED)}, {what}"
-                p = s.begin(["cargo", "test", "--locked", "--no-fail-fast", *which], name(f"planted {number} {i}"))
-                wrong = s.wait(p, label, 15)
-                text = p.path.read_text(errors="replace")
-                if wrong and ("could not compile" in text or "memory left" in wrong):
-                    s.fails(what, "it does not build" if "could not compile" in text else wrong, p.path)
-                    found = ""
-                    break
-                if wrong:
-                    names = re.findall(r"^test (\S+) .*FAILED", text, re.M)
-                    found = ", ".join(names[:3]) or wrong
-                    break
-            if found:
-                caught += 1
-                say(f"{s.label} {number} of {len(PLANTED)} CAUGHT, {what}: {found[:160]}")
-            elif found is None:
-                s.bad.append(f"NOT CAUGHT: {what}")
-                say(f"{s.label} {number} of {len(PLANTED)} NOT CAUGHT, {what}")
-        for path, text in before.items():
-            path.write_text(text)
-    s.good.append(f"{caught} of {len(PLANTED)} caught")
-
-
-def simulation(s):
-    """The five simulations, on numbers that no earlier run had."""
-    release = {f"CARGO_PROFILE_RELEASE_{k}": "true" for k in ("DEBUG_ASSERTIONS", "OVERFLOW_CHECKS")}
-    command = ["cargo", "test", "--release", "--locked", "-p", "cbb-core", "--all-features", "--test", "simulation"]
-    if not s.run("building", [*command, "--no-run"], env=release):
-        return
-    built = re.search(r"Executable .*simulation\.rs \((.+)\)", (LOGS / f"{name(s.label + ' building')}.txt").read_text())
-    program = WORK / "simulation"
-    shutil.copy(TREE / built[1], program)
-    part = 20 * processors()
-    for what, test in SIMULATIONS:
-        first, done, failed, start = 200_001, 0, 0, time.time()
-        while time.time() - start < SIMULATE and failed < 5:
-            env = {"CBB_SIM_FIRST": str(first + done), "CBB_SIM_RUNS": str(part)}
-            if not s.run(f"{what}, from {first + done}", [str(program), test, "--nocapture"], 30, env=env):
-                failed += 1
-            done += part
-        s.good.append(f"{what}: {done} runs from {first}")
-
-
-def arm(s):
-    """The server's tests, built for arm64 and run by an emulator."""
-    emulator = shutil.which("qemu-aarch64-static") or shutil.which("qemu-aarch64")
-    linker = shutil.which("aarch64-linux-gnu-gcc")
-    targets = subprocess.run(["rustup", "target", "list", "--installed"], cwd=TREE, capture_output=True, text=True, check=False)
-    lacks = [what for what, there in [("qemu-aarch64", emulator), ("aarch64-linux-gnu-gcc", linker),
-                                      (f"the Rust target {ARM}", ARM in targets.stdout)] if not there]
-    if lacks:
-        return s.skip("the server", f"there is no {' and no '.join(lacks)} here")
-    key = "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_"
-    env = {f"{key}LINKER": linker, f"{key}RUNNER": f"{emulator} -L /usr/aarch64-linux-gnu"}
-    if s.run("the server", ["cargo", "test", "--locked", "-p", "cbb-mailbox", "--target", ARM], env=env):
-        s.good.append("the server's tests pass")
-
-
-def fuzz(s):
-    """Random input for every reader."""
-    there = subprocess.run(["cargo", "+nightly", "fuzz", "--version"], cwd=TREE, capture_output=True, check=False)
-    if there.returncode:
-        return s.skip("everything", "there is no nightly Rust with cargo-fuzz here")
+def fuzzing():
+    """The build of the targets of each crate, and then every target by itself."""
+    steps, there = [], "cargo +nightly fuzz --version"
     for crate in ("core", "member"):
-        targets = sorted(p.stem for p in (TREE / crate / "fuzz/fuzz_targets").glob("*.rs"))
-        env = {"CARGO_TARGET_DIR": str(WORK / "target-fuzz")}
-        if not s.run(f"building for {crate}", ["cargo", "+nightly", "fuzz", "build"], cwd=TREE / crate, env=env):
-            continue
-        together = max(1, min(processors() // 2, free() // (4 * GIB)))
-        for at in range(0, len(targets), together):
-            now = []
-            for target in targets[at:at + together]:
-                # Its own folder to write new input to, and the seeds beside it.
-                fresh = WORK / "corpus" / target
-                fresh.mkdir(parents=True, exist_ok=True)
-                seeds = TREE / crate / "fuzz/corpus" / target
-                command = ["cargo", "+nightly", "fuzz", "run", target, str(fresh), *([str(seeds)] if seeds.is_dir() else []),
-                           "--", f"-max_total_time={FUZZ}", "-rss_limit_mb=2048"]
-                now.append((target, s.begin(command, name(f"fuzz {target}"), cwd=TREE / crate, env=env)))
-            for target, p in now:
-                wrong = s.wait(p, f"{target} and {len(now) - 1} others", FUZZ // 60 + 20)
-                if wrong:
-                    s.fails(target, wrong, p.path)
-                else:
-                    s.good.append(target)
+        build, shared = f"build of the fuzz targets, {crate}", {"CARGO_TARGET_DIR": WORK / f"target-fuzz-{crate}"}
+        steps.append(Step(build, f"{there} >/dev/null 2>&1 || {{ echo 'MISSING nightly Rust with cargo-fuzz'; exit 77; }}\n"
+                          "cargo +nightly fuzz build", ("cargo",), env=shared, cwd=crate, own=False))
+        for path in sorted((TREE / crate / "fuzz/fuzz_targets").glob("*.rs")):
+            # Its own folder to write new input to, and the seeds beside it.
+            fresh, seeds = WORK / "corpus" / crate / path.stem, TREE / crate / "fuzz/corpus" / path.stem
+            fresh.mkdir(parents=True, exist_ok=True)
+            folders = shlex.join(map(str, [fresh, *([seeds] if seeds.is_dir() else [])]))
+            steps.append(Step(f"fuzz {crate} {path.stem}", f"cargo +nightly fuzz run {path.stem} {folders} -- "
+                              f"-max_total_time={FUZZ * 60} -rss_limit_mb=2048", ("cargo",), [build], shared, cwd=crate,
+                              own=False))
+    return steps
 
 
-STEPS = [rust, go, rules, clippy, repeats, planted, simulation, arm, fuzz]
+def tests():
+    test = "cargo test --locked --no-fail-fast "
+    rust, go = ("cargo", "cc"), ("go",)
+    parts = [("core", "cbb-core"), ("engine", "cbb-engine"), ("cbb", "cbb-member"), ("the server", "cbb-mailbox")]
+    lint = "cargo clippy --version >/dev/null 2>&1 || { echo 'MISSING clippy'; exit 77; }\ncargo clippy --locked "
+    return [
+        *(Step(name, f"{test}-p {crate} --all-features", rust, again=True) for name, crate in parts),
+        Step("the rest of Rust", test + "--workspace --all-features " + " ".join(f"--exclude {c}" for _, c in parts),
+             rust, again=True),
+        Step("Go", "go test -timeout 60m ./...", go, again=True, own=False),
+        Step("go vet", "go vet ./...", go, own=False),
+        Step("repocheck", f"go run ./tools/repocheck -tests-since {BASE}", go, own=False),
+        Step("documentation", "go run ./tools/docs", go, own=False),
+        Step("website", "go run ./tools/site check", go, own=False),
+        Step("strings", "go run ./tools/strings -lint", go, own=False),
+        Step("clippy", lint + "--workspace --all-targets -- -D warnings", rust),
+        Step("clippy, all features", lint + "--workspace --all-targets --all-features -- -D warnings", rust),
+        Step("clippy, cbb without features", lint + "-p cbb-member --no-default-features --all-targets -- -D warnings",
+             rust),
+        *(Step(f"again and again, {name}", REPEATS.format(tests=shlex.join(which), seconds=REPEAT * 60, times=TIMES),
+               rust) for name, which in REPEATED),
+        Step("the server on arm64", ARM_TESTS, rust),
+        *fuzzing(),
+    ]
 
 
-def result(text):
-    print(text, flush=True)
-    with RESULT.open("a") as f:
-        f.write(text + "\n")
+CARGO = re.compile(r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored", re.M)
+GO = re.compile(r"^(ok|FAIL)\s+\S+\s", re.M)
+BAD = re.compile(
+    r"^(?:test (.+) \.\.\. FAILED|\s*--- FAIL: (\S+).*|(FAIL\s+\S+.*)|(error(?:\[\w+\])?: .+)|(panic: .+)|"
+    r"(SUMMARY: .+)|(WARNING: DATA RACE))$", re.M)
 
 
-def git(*args, cwd=HERE.parent):
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+def counted(text):
+    """What a log counts, as passed, failed and skipped."""
+    n = [sum(map(int, column)) for column in zip(*CARGO.findall(text))]
+    if n:
+        return f"{n[0]} passed, {n[1]} failed, {n[2]} skipped"
+    packages = GO.findall(text)
+    return f"{packages.count('ok')} packages passed, {packages.count('FAIL')} failed" if packages else ""
 
 
-def work():
-    signal.signal(signal.SIGTERM, lambda *_: ([end(p) for p in going], os._exit(1)))
+def broken(text):
+    """The lines of a log that name what failed, each once."""
+    return list(dict.fromkeys(next(filter(None, m)).strip() for m in BAD.findall(text)))
+
+
+def sections(text):
+    """The words of the Rust and Go tests that failed."""
+    found = re.findall(r"^---- .+? ----\n(?:.*\n){1,12}", text, re.M)
+    return found + re.findall(r"^\s*--- FAIL: .*\n(?:\s{4,}.*\n){0,12}", text, re.M)
+
+
+def run_step(step):
+    start = time.time()
+    env = environment(step.target or TREE / "target", **step.env)
+    with step.log.open("w") as out:
+        code = subprocess.run(["bash", "-c", step.command], cwd=TREE / step.cwd, env=env, stdout=out, stderr=out,
+                              stdin=subprocess.DEVNULL, check=False).returncode
+    if step.target:
+        shutil.rmtree(step.target, ignore_errors=True)
+    text = step.log.read_text(errors="replace")
+    took = long(time.time() - start)
+    if code == 77 and (why := re.findall(r"^MISSING (.+)$", text, re.M)):
+        result(f"  NOT RUN  {step.name}: this computer has no {why[-1]}", TESTS)
+        step.state = "not run"
+        return
+    note = "".join(f"; {n}" for n in re.findall(r"^NOTE (.+)$", text, re.M))
+    result(f"  {'FAILED  ' if code else 'ok      '} {step.name}: {counted(text) or 'done'} ({took}){note}", TESTS)
+    if code:
+        names = broken(text) or text.splitlines()[-3:]
+        for line in names[:40]:
+            result(f"             {line[:240]}", TESTS)
+        if len(names) > 40:
+            result(f"             and {len(names) - 40} more, see {step.log}", TESTS)
+        failure(f"{step.name} (exit {code}), log {step.log}",
+                "".join(sections(text)[:12]) or "\n".join(text.splitlines()[-25:]))
+    step.state = "failed" if code else "ok"
+
+
+def guarded(step):
+    try:
+        run_step(step)
+    except Exception as e:  # one step must not end the others
+        result(f"  FAILED   {step.name}: {e!r}", TESTS)
+        step.state = "failed"
+
+
+def last_line(path):
+    try:
+        with path.open("rb") as f:
+            f.seek(max(0, path.stat().st_size - 2000))
+            lines = [x.strip() for x in f.read().decode(errors="replace").splitlines() if x.strip()]
+        return lines[-1][:110] if lines else ""
+    except OSError:
+        return ""
+
+
+def run_tests(only):
+    """Runs the steps all at once. Those that failed and are worth another try."""
+    steps = tests()
+    if only:
+        wanted = {s.name for s in steps if s.name in only}
+        wanted |= {a for s in steps if s.name in wanted for a in s.after}
+        steps = [s for s in steps if s.name in wanted]
+    names = {s.name: s for s in steps}
+    result(f"TESTS, {len(steps)} steps", TESTS)
+    going, said = [], time.time()
+    while any(s.state in ("waits", "runs") for s in steps):
+        for s in steps:
+            before = [names[a] for a in s.after]
+            if s.state != "waits" or any(b.state in ("waits", "runs") for b in before):
+                continue
+            if lost := [b.name for b in before if b.state != "ok"]:
+                s.state = "not run"
+                say(f"  NOT RUN  {s.name}: {lost[0]} did not work")
+            elif gone := [n for n in s.needs if not shutil.which(n)]:
+                s.state = "not run"
+                result(f"  NOT RUN  {s.name}: this computer has no {', '.join(gone)}", TESTS)
+            else:
+                s.state = "runs"
+                say(f"starts: {s.name}")
+                going.append(threading.Thread(target=guarded, args=(s,)))
+                going[-1].start()
+        if time.time() - said >= SAY_EVERY:
+            said = time.time()
+            say(f"tests: {sum(s.state not in ('waits', 'runs') for s in steps)} of {len(steps)} steps done, running:")
+            for s in steps:
+                if s.state == "runs":
+                    say(f"    {s.name}: {last_line(s.log)}")
+        time.sleep(0.5)
+    for t in going:
+        t.join()
+    return steps
+
+
+def run_alone(steps):
+    """What failed beside everything else, once more with the computer to itself."""
+    again = [s for s in steps if s.state == "failed" and s.again]
+    if again:
+        result("ALONE, what failed beside the others", TESTS)
+    for s in again:
+        alone = Step(f"{s.name}, alone", s.command, s.needs, env=s.env, cwd=s.cwd, own=s.target is not None)
+        say(f"starts: {alone.name}, a few minutes")
+        guarded(alone)
+        s.state = "ok alone" if alone.state == "ok" else "failed"
+
+
+# ---------------------------------------------------------------------------
+# The planted mistakes
+
+
+class Bug:
+    """One mistake, or with no changes the tests as they are: what fails without
+    a mistake says nothing about one."""
+
+    def __init__(self, number, name, sets, changes):
+        self.number, self.name, self.sets, self.changes = number, name, sets, changes
+        self.trouble, self.failed, self.took = None, {}, 0
+
+    def run(self, tree, target):
+        start, before = time.time(), {}
+        try:
+            for file, old, new in self.changes:
+                path = tree / file
+                text = path.read_text()
+                before.setdefault(path, text)
+                if text.count(old) != 1:
+                    self.trouble = f"NOT PLANTED, the text is there {text.count(old)} times in {file}"
+                    return
+                path.write_text(text.replace(old, new))
+            for turn, which in enumerate(self.sets):
+                self.look(tree, target, turn, which)
+                if self.trouble:
+                    return
+        finally:
+            for path, text in before.items():
+                path.write_text(text)
+            self.took = time.time() - start
+
+    def look(self, tree, target, turn, which):
+        log, cargo = LOGS / f"bug-{self.number:02}-{turn}.txt", ["cargo", "test", "--locked", "--no-fail-fast", *which]
+        env = environment(target, CARGO_BUILD_JOBS=max(2, len(CPUS) // BUG_WORKERS))
+        with log.open("w") as out:
+            if subprocess.run([*cargo, "--no-run"], cwd=tree, env=env, stdout=out, stderr=out, stdin=subprocess.DEVNULL,
+                              check=False).returncode:
+                self.trouble = f"NOT BUILT, see {log}"
+                return
+            out.flush()
+            try:
+                code = subprocess.run(["timeout", "-k", "10", "1800", *cargo], cwd=tree, env=env, stdout=out, stderr=out,
+                                      stdin=subprocess.DEVNULL, check=False).returncode
+            finally:
+                out.flush()
+        failed = [x for x in broken(log.read_text(errors="replace")) if not x.startswith("error")]
+        if code == 124:
+            failed.append("the tests hang")
+        elif code and not failed:
+            failed.append("the tests ended early")
+        self.failed[tuple(which)] = failed
+
+    def verdict(self, usual):
+        """What the tests made of it, without the tests that fail anyway."""
+        if self.trouble:
+            return "NOT RUN", self.trouble
+        everything = [x for failed in self.failed.values() for x in failed]
+        if not self.changes:
+            return ("FAILED" if everything else "ok"), ", ".join(everything[:9]) or "they pass"
+        new = [x for which, failed in self.failed.items() for x in failed if x not in usual.get(which, [])]
+        if new:
+            return "caught", ", ".join(new)[:200]
+        return "MISSED", f"only what fails anyway: {', '.join(everything)[:160]}" if everything else "all tests pass"
+
+
+def run_bugs(only):
+    chosen = [Bug(n, f"mistake {n}: {name}", sets, changes) for n, (name, sets, changes) in enumerate(PLANTED, 1)
+              if not only or f"mistake {n}" in only]
+    sets = list(dict.fromkeys(tuple(s) for b in chosen for s in b.sets))
+    plain = [Bug(90 + n, f"no mistake: {shlex.join(s)}", [list(s)], []) for n, s in enumerate(sets)]
+    todo, done, now = queue.Queue(), [], {}
+    for b in plain + chosen:
+        todo.put(b)
+    result(f"PLANTED MISTAKES, {len(chosen)} and {len(plain)} times the tests without one, {BUG_WORKERS} at a time", BUGS)
+
+    def worker(slot):
+        tree, target = WORK / f"bugs-{slot}", WORK / f"bugs-{slot}-target"
+        unpack(tree)
+        while True:
+            try:
+                b = todo.get_nowait()
+            except queue.Empty:
+                now.pop(slot, None)
+                shutil.rmtree(target, ignore_errors=True)
+                return
+            now[slot] = b.name
+            try:
+                b.run(tree, target)
+            except Exception as e:  # one mistake must not end the others
+                b.trouble = repr(e)
+            done.append(b)
+            say(f"  over: {b.name} ({long(b.took)})")
+
+    workers = [threading.Thread(target=worker, args=(n,)) for n in range(BUG_WORKERS)]
+    for w in workers:
+        w.start()
+    said = time.time()
+    while any(w.is_alive() for w in workers):
+        if time.time() - said >= SAY_EVERY:
+            said = time.time()
+            say(f"planted mistakes: {len(done)} of {len(plain + chosen)} done, now: {'; '.join(now.values())[:240]}")
+        time.sleep(0.5)
+    # Only now is it known what fails without a mistake.
+    usual, bad = {which: failed for b in plain for which, failed in b.failed.items()}, 0
+    for b in plain + chosen:
+        word, why = b.verdict(usual) if b in done else ("NOT RUN", "its worker ended early")
+        bad += word not in ("caught", "ok")
+        result(f"  {word:<8} {b.name}: {why} ({long(b.took)})", BUGS)
+    return bad
+
+
+# ---------------------------------------------------------------------------
+# The simulations
+
+FAILED = re.compile(r"^run (\d+): (.*)$", re.M)
+
+
+def build_simulation():
+    say("the simulation is built, a few minutes ...")
+    env = environment(WORK / "target-simulation", CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS="true",
+                      CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS="true")
+    command = ["cargo", "test", "--release", "--locked", "-p", "cbb-core", "--all-features", "--test", "simulation",
+               "--no-run"]
+    built = subprocess.run(command, cwd=TREE, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, check=False)
+    log = LOGS / "simulation-build.txt"
+    log.write_text(built.stdout)
+    found = re.search(r"Executable .*simulation\.rs \((.+)\)", built.stdout)
+    if built.returncode or not found:
+        result(f"  FAILED   the simulation does not build, see {log}: {last_line(log)}", RUNS)
+        return None
+    kept = WORK / "simulation"
+    shutil.copy(TREE / found[1], kept)
+    return kept
+
+
+class Part:
+    """A few runs in one process, for a processor that has nothing else to do."""
+
+    def __init__(self, program, label, test, first, slot):
+        self.label, self.first, self.slot, self.start = label, first, slot, time.time()
+        self.path = WORK / f"part-{slot}.txt"
+        env = dict(os.environ, CBB_SIM_FIRST=str(first), CBB_SIM_RUNS=str(PART))
+        with self.path.open("w") as out:
+            self.process = subprocess.Popen(
+                [program, test, "--nocapture"], cwd=TREE / "core", env=env, stdout=out, stderr=out,
+                stdin=subprocess.DEVNULL, preexec_fn=lambda: os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0)))
+
+    def over(self):
+        if time.time() - self.start > 2 * 3600:
+            self.process.kill()
+        return self.process.poll() is not None
+
+    def failures(self):
+        text = self.path.read_text(errors="replace")
+        if self.process.returncode == 0 and "0 passed" not in text:
+            return []
+        return [(int(n), why) for n, why in FAILED.findall(text)] or [
+            (self.first, f"ended with {self.process.returncode}: {text[-600:].strip()}")]
+
+
+def run_simulations():
+    """All the simulations by turns until the time is over, on numbers that no
+    earlier run had. How many runs failed."""
+    result(f"SIMULATIONS, {SIMULATE} minutes", RUNS)
+    program = build_simulation()
+    if not program:
+        return 1
+    slots = list(range(max(1, 2 * len(CPUS) // PART)))
+    going, turn, done, failed = [], 0, {label: 0 for label, _ in SIMULATIONS}, {label: [] for label, _ in SIMULATIONS}
+    start = said = time.time()
+    while going or time.time() - start < SIMULATE * 60:
+        while slots and time.time() - start < SIMULATE * 60:
+            label, test = SIMULATIONS[turn % len(SIMULATIONS)]
+            going.append(Part(program, label, test, FIRST + turn // len(SIMULATIONS) * PART, slots.pop()))
+            turn += 1
+        for part in [p for p in going if p.over()]:
+            going.remove(part)
+            slots.append(part.slot)
+            done[part.label] += PART
+            for number, why in part.failures():
+                failed[part.label].append((number, why))
+                say(f"{part.label}: run {number} FAILS: {why[:200]}")
+                (LOGS / f"failed-{slug(part.label)}-{number}.txt").write_bytes(part.path.read_bytes())
+        if time.time() - said >= SAY_EVERY:
+            said = time.time()
+            say(f"simulations, {long(said - start)} of {SIMULATE} min: " + "; ".join(
+                f"{label} {n} runs, {len(failed[label])} failed" for label, n in done.items()))
+        time.sleep(0.1)
+    for label, n in done.items():
+        result(f"  {'FAILED  ' if failed[label] else 'ok      '} {label}: {n} runs from {FIRST}, {len(failed[label])} failed",
+               RUNS)
+        for number, why in sorted(failed[label])[:20]:
+            result(f"             run {number}: {why[:400]}", RUNS)
+    return sum(map(len, failed.values()))
+
+
+# ---------------------------------------------------------------------------
+
+
+def unpack(tree):
+    shutil.rmtree(tree, ignore_errors=True)
+    subprocess.run(["git", "clone", "-q", "--shared", HERE.parent, tree], check=True)
+
+
+def work(only):
     os.nice(19)
-    # Something is always left for the other programs of the machine.
-    cores = sorted(os.sched_getaffinity(0))
-    os.sched_setaffinity(0, cores[max(1, len(cores) // 16):] if len(cores) > 2 else cores)
+    os.sched_setaffinity(0, CPUS)
     begun = time.time()
-    RESULT.unlink(missing_ok=True)
+    for old in (RESULT, FAILURES):
+        old.unlink(missing_ok=True)
     shutil.rmtree(LOGS, ignore_errors=True)
     LOGS.mkdir()
-    shutil.rmtree(TREE, ignore_errors=True)
-    git("worktree", "prune")
-    git("worktree", "add", "--detach", "--force", str(TREE), "HEAD")
-    only = os.environ.get("ONLY", "").split()
-    steps = [f for f in STEPS if not only or f.__name__ in only]
-    head = git("rev-parse", "--short", "HEAD")
-    result(f"commit {head}, {processors()} processors, {free() // GIB} GiB of memory free, {len(steps)} steps")
-    bad = 0
-    for number, step in enumerate(steps, 1):
-        s = Step(f"[{number}/{len(steps)} {step.__name__}]")
-        say(f"{s.label} {step.__doc__.splitlines()[0]}")
-        try:
-            step(s)
-        except Exception as e:  # The other steps go on, and this one says why it did not.
-            s.bad.append(f"the check itself broke: {type(e).__name__}: {e}")
-        git("checkout", "--", ".", cwd=TREE)
-        bad += len(s.bad)
-        state = "FAILED" if s.bad else "SKIPPED" if s.skipped and not s.good else "ok"
-        result(f"{s.label} {state} in {long(time.time() - s.start)}{': ' + '; '.join(s.good) if s.good else ''}")
-        for text in s.skipped:
-            result(f"    skipped, {text}")
-        for text in s.bad:
-            result(f"    {text}")
-    result(f"DONE in {long(time.time() - begun)}, {bad or 'nothing'} failed")
+    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=HERE.parent, capture_output=True, text=True,
+                          check=True).stdout.strip()
+    free = shutil.disk_usage(WORK).free >> 30
+    result(f"commit {head}, {len(CPUS)} processors, {free} GB free")
+    if free < NEEDS_GB:
+        result(f"STOPPED: it needs {NEEDS_GB} GB on this disk")
+        return
+    say(find_go(WORK, HERE.parent / "go.mod"))
+    unpack(TREE)
+    is_step, is_bug = [o for o in only if o in [s.name for s in tests()]], [o for o in only if re.fullmatch(r"mistake \d+", o)]
+    if unknown := [o for o in only if o not in (*is_step, *is_bug, "tests", "bugs", "simulations")]:
+        result(f"STOPPED: there is no {', '.join(unknown)}")
+        return
+    steps, counts, threads = [], {}, []
+
+    def beside(part, words, function, *args):
+        def whole():
+            try:
+                counts[part] = f"{function(*args)} {words}"
+            except Exception as e:  # what broke here must not end the others
+                counts[part] = f"STOPPED before the end, {words}: {e!r}"
+                result(f"  FAILED   {counts[part]}", part)
+
+        threads.append(threading.Thread(target=whole))
+        threads[-1].start()
+
+    if not only or "tests" in only or is_step:
+        beside(TESTS, "steps of the tests", lambda: steps.extend(run_tests(is_step)) or len(steps))
+    if not only or "bugs" in only or is_bug:
+        beside(BUGS, "planted mistakes not caught", run_bugs, is_bug)
+    if not only or "simulations" in only:
+        beside(RUNS, "simulated runs failed", run_simulations)
+    for t in threads:
+        t.join()
+    run_alone(steps)
+    if steps:
+        lost = sum(s.state == "not run" for s in steps)
+        counts[TESTS] = (f"{sum(s.state == 'failed' for s in steps)} of {len(steps)} steps of the tests failed, "
+                         f"{sum(s.state == 'ok alone' for s in steps)} passed only alone, {lost} did not run")
+    result(f"DONE in {long(time.time() - begun)}: {', '.join(counts[n] for n in sorted(counts))}", END)
 
 
 def running():
     try:
         pid = int(PID.read_text())
         os.kill(pid, 0)
-        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
-        return pid if state != "Z" and b"run.py" in Path(f"/proc/{pid}/cmdline").read_bytes() else None
+        return pid if b"run.py" in Path(f"/proc/{pid}/cmdline").read_bytes() else None
     except (OSError, ValueError):
         return None
 
 
+def alive(pid):
+    try:
+        os.waitpid(pid, os.WNOHANG)
+    except ChildProcessError:
+        pass
+    return running() is not None
+
+
 def main():
     WORK.mkdir(exist_ok=True)
-    for more in (".cargo/bin", "go/bin"):
-        os.environ["PATH"] += f":{Path.home() / more}"
-    os.environ["PATH"] += ":/usr/local/go/bin"
-    pid = running()
-    if sys.argv[1:] == ["stop"]:
+    os.environ["PATH"] += f":{Path.home() / '.cargo/bin'}"
+    args, pid = sys.argv[1:], running()
+    if args == ["stop"]:
         if pid:
-            os.kill(pid, signal.SIGTERM)
+            os.killpg(pid, signal.SIGTERM)
         return say("stopped" if pid else "nothing runs")
-    if sys.argv[1:] == ["work"]:
-        return work()
+    if args[:1] == ["work"]:
+        return work(args[1:])
+    if args and (args[0] != "only" or len(args) == 1):
+        return print(__doc__)
     if pid:
         say("it runs already, here is its log")
     else:
-        if shutil.disk_usage(WORK).free < 60 << 30:
-            sys.exit("the check needs 60 GiB of disk, and there is less")
         with LOG.open("w") as log:
-            command = [sys.executable, "-u", str(HERE / "run.py"), "work"]
-            pid = subprocess.Popen(command, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True).pid
+            command = [sys.executable, "-u", str(HERE / "run.py"), "work", *args[1:]]
+            pid = subprocess.Popen(command, stdout=log, stderr=log, stdin=subprocess.DEVNULL,
+                                   start_new_session=True).pid
         PID.write_text(str(pid))
         say("started; Ctrl-C ends only this view, the check goes on")
     with LOG.open() as log:
@@ -391,17 +603,12 @@ def main():
                     break
                 time.sleep(0.5)
         except KeyboardInterrupt:
-            return print("\nthe check goes on; exchange-check/run.py shows it again, exchange-check/run.py stop ends it")
+            return print(f"\nthe check goes on; {shlex.quote(sys.argv[0])} shows it again, with stop it ends")
     if RESULT.exists():
         print(f"\n===== result, also in {RESULT} =====\n{RESULT.read_text()}")
-
-
-def alive(pid):
-    try:
-        os.waitpid(pid, os.WNOHANG)
-    except ChildProcessError:
-        pass
-    return running() is not None
+        if FAILURES.exists():
+            print(f"===== what the failed tests said is in {FAILURES} =====")
+    return None
 
 
 if __name__ == "__main__":
