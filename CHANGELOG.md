@@ -736,6 +736,8 @@ All notable changes to cbb are documented in this file. The format follows
   said that the action was not approved.
 - A group that was made or joined right after another one was left or erased could be refused with "CBB
   runs on this device already.", when CBB was starting another program at that moment.
+- The main device rests when it has no copy of the group to give, and when the group is closed after a write of that
+  copy failed. It looked for one without end, and the processor was busy.
 - Of two copies made within one second of each other, the later one stays on every device of a group on
   the bus. When two devices met just then, the earlier one could win on one of them, and the two
   showed different copies.

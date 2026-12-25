@@ -70,6 +70,8 @@ impl Member<'_> {
         if self.keeping.again.is_some_and(|at| at > now) {
             return;
         }
+        // Whatever is still to be done now is done, or says anew when it goes on.
+        self.keeping.again = None;
         if !self.keeps_copy() {
             return self.drop_copy(now);
         }
@@ -83,22 +85,20 @@ impl Member<'_> {
         if held.as_ref().is_some_and(is) || self.next().is_some_and(|next| next.hash() == self.node.settings_hash()) {
             return;
         }
-        self.keeping.again = None;
         let recoveries = held.map(|h| h.recoveries.clone()).unwrap_or_default();
         let kept = self.kept().and_then(|records| Held::of_host(&records, made, &recoveries));
-        match kept.and_then(|held| held.map_or(Ok(()), |held| self.keep_copy(held))) {
+        match kept.and_then(|held| held.map(|held| self.keep_copy(held)).transpose()) {
             // The others hear that there is a newer one.
-            Ok(()) => self.meet_all(now),
-            Err(e) => {
-                self.keeping.again = Some(now.saturating_add(MAX_AGAIN_MS));
-                self.problem(e);
-            }
+            Ok(Some(())) => return self.meet_all(now),
+            // The bus wrote none yet.
+            Ok(None) => {}
+            Err(e) => self.problem(e),
         }
+        self.keeping.again = Some(now.saturating_add(MAX_AGAIN_MS));
     }
 
     /// This device keeps no copy: one that it has goes from the disk.
     fn drop_copy(&mut self, now: u64) {
-        self.keeping.again = None;
         if self.keeping.held.is_none() {
             return;
         }

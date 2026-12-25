@@ -13,7 +13,7 @@ use cbb_core::bus::member::{Event, Waiting};
 use cbb_core::bus::owner::SEED;
 use cbb_core::bus::records::{RecordName, Records as _};
 use cpb::device::names::StopReason;
-use group::{Group, HOST, ONE, OUTSIDE, TWO};
+use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO};
 
 const KEY: [u8; SEED] = [3; SEED];
 const ALL: [usize; 4] = [HOST, ONE, TWO, OUTSIDE];
@@ -253,6 +253,28 @@ fn a_copy_that_cannot_be_written_comes_later() {
         }
     }
     assert!(met >= 2, "the write of the copy failed {met} times");
+}
+
+/// The write failed, and then the person closes the group: there is nothing to
+/// keep any more, and the host comes to rest.
+#[test]
+fn a_copy_of_a_closed_group_is_not_written_again() {
+    let mut met = 0;
+    for after in 0..12 {
+        let mut g = group(&ALL);
+        let first = all_have(&mut g, &ALL);
+        g.records[HOST].slip(after, 28);
+        if g.set_lifetimes(Some(60_000), None).is_err() || copy(&mut g, HOST).as_ref() != Some(&first) {
+            continue;
+        }
+        met += 1;
+        let closure = g.closure_in(EPOCH + 1);
+        g.close(&closure).unwrap();
+        // It fails where a device wants to be looked at without end.
+        g.pass(LONG);
+        assert_eq!(g.member(HOST).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)));
+    }
+    assert!(met > 0, "the write of the copy never failed");
 }
 
 /// A lost message is said again.
