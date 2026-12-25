@@ -2,8 +2,8 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The processes of the app API (docs/api.md, "Processes"). One is open at a
-//! time: the making of a group, which is here, or a joining on either side
-//! ([`super::joining`]). A new group is whole before the person sees its
+//! time: the making of a group, which is here, a joining on either side
+//! ([`super::joining`]), or a move of the group to this device ([`super::moving`]). A new group is whole before the person sees its
 //! recovery key, and stays once they kept it or went without
 //! ([`Disk::stand`]).
 //!
@@ -26,6 +26,7 @@ use cbb_core::sheet;
 
 use super::disk::{Disk, Shared, unsaved};
 use super::joining::{LetsIn, New};
+use super::moving::Takes;
 use super::owner::Safe;
 use super::running::{Running, parts};
 use super::{Cpb, Inner, Place, args, bus_error, done, lock, show};
@@ -47,13 +48,13 @@ impl Begun {
         kept.map_err(|e| unsaved(format!("the keys of the group owner: {e}")))?;
         self.disk.stand()
     }
+}
 
-    fn sheet(&self, place: &dyn Place) -> State {
-        let Recovery { seed, mark } = &self.recovery;
-        let text = sheet::text(seed).lines().map(str::to_owned).collect();
-        let qr = sheet::qr(seed, mark);
-        State::ShowRecovery(state::ShowRecovery { text, modules: place.qr_rows(&qr), qr })
-    }
+/// Shows a new recovery key for the person to keep.
+pub(super) fn sheet(Recovery { seed, mark }: &Recovery, place: &dyn Place) -> State {
+    let text = sheet::text(seed).lines().map(str::to_owned).collect();
+    let qr = sheet::qr(seed, mark);
+    State::ShowRecovery(state::ShowRecovery { text, modules: place.qr_rows(&qr), qr })
 }
 
 /// What a process does.
@@ -64,6 +65,9 @@ pub(super) enum Doing {
     LetsIn(LetsIn),
     /// Brings this device into a group; None before it runs, and at the end.
     Joins(Option<New>),
+    /// Makes this device the host of its group; None while an answer is
+    /// carried out.
+    Takes(Option<Box<Takes>>),
 }
 
 pub(super) struct Process {
@@ -192,6 +196,7 @@ impl Inner {
         match p.doing {
             Doing::Makes(begun) => drop(begun),
             Doing::LetsIn(l) => self.stop_letting_in(&l),
+            Doing::Takes(takes) => drop(takes),
             Doing::Joins(new) => new.into_iter().for_each(|n| self.stop_joining(n)),
         }
     }
@@ -199,7 +204,7 @@ impl Inner {
 
 /// What a group is made at, by a clock of its own: it runs from its records,
 /// which name no time of this clock.
-const NOW: u64 = 1;
+pub(super) const NOW: u64 = 1;
 
 impl Cpb {
     /// Makes a group with this device as its host, called `name` in it.
@@ -227,7 +232,7 @@ impl Cpb {
             safe: Safe::new(&*vault, owner.private(), owner.public_key(), &made.closure)?,
             recovery: made.recovery,
         };
-        let p = Process::new(random_id()?, begun.sheet(&*s.place), Doing::Makes(Some(Box::new(begun))));
+        let p = Process::new(random_id()?, sheet(&begun.recovery, &*s.place), Doing::Makes(Some(Box::new(begun))));
         let opened = p.opened();
         s.processes.begin(p);
         // An engine that closed meanwhile takes the group with it.
@@ -238,6 +243,10 @@ impl Cpb {
     /// What the person says to the process.
     pub(super) fn answer(&self, a: api::ProcessAnswer) -> Answer {
         let answer = a.answer.ok_or_else(|| args("Give the answer."))?;
+        let takes = |p: &mut Process| matches!(p.doing, Doing::Takes(_));
+        if self.inner.processes.with_any(&a.process, takes) == Some(true) {
+            return self.takes(&a.process, a.version, &answer);
+        }
         match answer {
             A::Confirm(yes) => self.decide(&a.process, a.version, yes),
             A::Digits(true) => self.show_digits(&a.process),
@@ -268,7 +277,7 @@ impl Cpb {
             // The person closed it meanwhile, so the group is gone.
             let p = open.as_mut().filter(find).ok_or_else(unknown)?;
             if let Err(e) = sealed.and_then(|()| begun.stand(matches!(answer, A::Skip(_)))) {
-                p.go(begun.sheet(&*s.place));
+                p.go(sheet(&begun.recovery, &*s.place));
                 p.doing = Doing::Makes(Some(begun));
                 s.processes.news.notify_all();
                 return Err(e);
@@ -277,7 +286,7 @@ impl Cpb {
         };
         s.run(s.place.start(disk));
         s.open().inspect_err(|_| s.stop())?;
-        s.place.runs();
+        s.place.runs(true);
         self.inner.came_in(process, "this device made a group")?;
         done()
     }

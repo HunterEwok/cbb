@@ -179,6 +179,9 @@ struct Service {
     engine: OnceLock<cbb_engine::cpb::Cpb>,
     /// The process that joins a device, which somebody follows (pairing.rs).
     followed: pairing::Followed,
+    /// What the engine finds when it looks for a copy of a group.
+    #[cfg(test)]
+    copies: Mutex<Option<Box<dyn cbb_engine::cpb::moving::Copies>>>,
     /// What this computer's clipboard holds.
     clipboard: clipboard::Clipboard,
     /// The app API's subscribers and the app's state (api.rs).
@@ -518,6 +521,8 @@ impl Service {
             },
             engine: OnceLock::new(),
             followed: pairing::Followed::new(me.clone()),
+            #[cfg(test)]
+            copies: Mutex::default(),
             clipboard: clipboard::Clipboard::default(),
             watchers: Mutex::new(Vec::new()),
             api: api::Api::default(),

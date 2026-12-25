@@ -30,6 +30,7 @@ use cbb_core::bus::group::{Missing, Recovery};
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::message::{Carries, Id};
 use cbb_core::bus::node::{Role as BusRole, StopReason};
+use cbb_core::bus::owner::SEED;
 use cbb_core::bus::switch::Off;
 use cbb_core::mailbox::address::{Address, Host};
 use zeroize::Zeroizing;
@@ -44,6 +45,7 @@ pub mod content;
 pub mod disk;
 mod joining;
 pub mod lan;
+pub mod moving;
 mod orders;
 pub mod owner;
 mod process;
@@ -55,6 +57,7 @@ use away::{Mail, Want};
 use content::{Fetched, Outgoing, Shelf};
 use disk::{Disk, Over, Vault};
 use lan::Lan;
+use moving::Copies;
 use owner::Safe;
 use running::Running;
 pub use running::{Clock, Door, Start, Waker};
@@ -131,9 +134,10 @@ pub trait Place: Send + Sync {
         Err(error::unavailable("a new group"))
     }
 
-    /// The group this device came into runs, or one that it joins does: the
-    /// device is on the local network for it.
-    fn runs(&self) {}
+    /// A group runs that did not run before, or runs again after a move: the
+    /// device is on the local network for it. `new`: this device came into it
+    /// just now, or joins it.
+    fn runs(&self, _new: bool) {}
 
     /// Where a device that is in no group yet reaches this one on the local
     /// network, the best address first; it opens the port of `lan` for that.
@@ -145,6 +149,18 @@ pub trait Place: Send + Sync {
     /// Keeps the recovery key on a YubiKey, which asks for a touch.
     fn seal(&self, _: &api::process_answer::Card, _: &Recovery) -> Result<(), api::Error> {
         Err(error::unavailable("a YubiKey"))
+    }
+
+    /// Opens the recovery key on a YubiKey, which asks for a touch: the one that
+    /// `tag` names ([`Recovery::tag`]), or the only one there.
+    fn unseal(&self, _: &api::process_answer::Card, _tag: Option<&str>) -> Result<Zeroizing<[u8; SEED]>, api::Error> {
+        Err(error::unavailable("a YubiKey"))
+    }
+
+    /// Where the copies of the group are that this device can take over with
+    /// the recovery key.
+    fn copies(&self) -> Result<Box<dyn Copies>, api::Error> {
+        Err(bus_error(&Missing::Move.error()))
     }
 
     /// This device left its group, or the group is over for it as `over`
@@ -1270,7 +1286,7 @@ impl Cpb {
             }
             // The recovery key moves the group to a device of the group, or
             // to one that is in none.
-            K::ChangeRoot(_) => Err(bus_error(&Missing::Move.error())),
+            K::ChangeRoot(_) => self.change_root(),
             K::Invite(_) => {
                 self.host()?;
                 Err(not_written("invitations"))

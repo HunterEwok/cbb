@@ -288,6 +288,7 @@ fn a_yubikey_that_left_leaves_the_recovery_key_on_the_screen() {
     let mut c = phone.open(&cfg);
     let (process, shown) = create(&mut c).unwrap();
     let e = c.call(answer(&process, A::Card(Card { pin: "123456".into(), ..Default::default() }))).unwrap_err();
+    assert_eq!(e.code, "recovery/card");
     assert!(format!("{e:?}").contains("left the phone"), "{e:?}");
     assert!(!c.hello().in_group);
     let R::ProcessState(s) = c.ok(Op::ProcessNext(api::ProcessNext { process: process.clone(), ..Default::default() }))
@@ -305,6 +306,7 @@ fn a_yubikey_that_left_leaves_the_recovery_key_on_the_screen() {
 /// each opens the recovery key which the other put there.
 #[test]
 fn a_computer_opens_the_yubikey_a_phone_sealed_and_a_phone_a_computers() {
+    use super::Place as _;
     use api::process_answer::{Answer as A, Card};
     const PIN: &str = "123456";
     let d = dir("yubikey");
@@ -329,6 +331,16 @@ fn a_computer_opens_the_yubikey_a_phone_sealed_and_a_phone_a_computers() {
     };
     assert_eq!(o.secret, *recovery.seed);
     c.done();
+
+    // For a move: a device of the group names it, one in no group cannot.
+    let app = super::App::new(&config(&d), phone.host(), d.clone().into(), Default::default(), None).unwrap();
+    let card = Card { pin: PIN.into(), ..Default::default() };
+    for tag in [Some(recovery.tag()), None] {
+        assert_eq!(*app.unseal(&card, tag.as_deref()).unwrap(), *recovery.seed);
+    }
+    let other = app.unseal(&card, Some("0123456789abcdef")).unwrap_err();
+    assert_eq!(other.code, "recovery/card");
+    drop(app);
     let _ = std::fs::remove_dir_all(&d);
 }
 

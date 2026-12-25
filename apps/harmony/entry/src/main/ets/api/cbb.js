@@ -22515,6 +22515,9 @@ this[keys[i]] = properties[keys[i]];
 
 Preview.prototype.rows = $util.emptyArray;
 Preview.prototype.waiting = false;
+Preview.prototype.madeMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+Preview.prototype.from = "";
+Preview.prototype.older = false;
 
 Preview.create = function create(properties) {
 return new Preview(properties);
@@ -22532,6 +22535,12 @@ for (let i = 0; i < message.rows.length; ++i)
 $root.cbb.api.v1.ProcessState.Preview.Row.encode(message.rows[i], writer.uint32(10).fork(), q + 1).ldelim();
 if (message.waiting != null && Object.hasOwnProperty.call(message, "waiting"))
 writer.uint32(16).bool(message.waiting);
+if (message.madeMs != null && Object.hasOwnProperty.call(message, "madeMs"))
+writer.uint32(24).uint64(message.madeMs);
+if (message.from != null && Object.hasOwnProperty.call(message, "from"))
+writer.uint32(34).string(message.from);
+if (message.older != null && Object.hasOwnProperty.call(message, "older"))
+writer.uint32(40).bool(message.older);
 return writer;
 };
 
@@ -22566,6 +22575,18 @@ break;
 }
 case 2: {
 message.waiting = reader.bool();
+break;
+}
+case 3: {
+message.madeMs = reader.uint64();
+break;
+}
+case 4: {
+message.from = reader.string();
+break;
+}
+case 5: {
+message.older = reader.bool();
 break;
 }
 default:

@@ -1,0 +1,691 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! A device takes the group over with the recovery key, as its app sees it
+//! (docs/bus-owner.md, "Moving the group").
+
+#[allow(dead_code, reason = "the tests of a joining use the rest of it")]
+mod devices;
+#[path = "moving/many.rs"]
+mod many;
+
+use std::sync::Arc;
+
+use cbb_api::v1::engine_hello_result::Role;
+use cbb_api::v1::process_answer::{self as answer, Answer as A, Card, LeaveOut, Sheet};
+use cbb_api::v1::process_open::{ChangeRoot, Kind};
+use cbb_api::v1::process_state::{Preview, ShowRecovery, State};
+use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
+use cbb_core::bus::moving::Copy;
+use cbb_core::bus::records::{RecordName, Records as _, Stored};
+use cbb_core::sheet;
+use cbb_engine::cpb::disk::{Disk, FOLDER, Unopened};
+use cbb_engine::cpb::moving::Found;
+use cbb_engine::whole::faults::{self, How};
+use cbb_engine::{Engine, error};
+use devices::{Device, File, exchange, let_in, scanned, until};
+
+const CHANGE: Kind = Kind::ChangeRoot(ChangeRoot {});
+
+fn typed(key: &str) -> A {
+    A::Sheet(Sheet { sheet: Some(answer::sheet::Sheet::Text(key.into())) })
+}
+
+fn card(pin: &str) -> A {
+    A::Card(Card { pin: pin.into(), ..Default::default() })
+}
+
+/// The records of a device as they are on its disk now. It goes on.
+fn records(d: &Device) -> Vec<Stored> {
+    let aside = d.dir.join("aside");
+    for _ in 0..100 {
+        let _ = std::fs::remove_dir_all(&aside);
+        std::fs::create_dir_all(aside.join(FOLDER)).unwrap();
+        let files = std::fs::read_dir(d.dir.join(FOLDER)).unwrap().flatten();
+        // A file that goes meanwhile has the whole thing begin again.
+        let copied = files.filter(|f| f.path().is_file()).all(|f| {
+            let to = aside.join(FOLDER).join(f.file_name());
+            f.file_name() == "lock" || std::fs::copy(f.path(), to).is_ok()
+        });
+        if let (true, Ok(Some(mut disk))) = (copied, Disk::open(&aside, &File)) {
+            return disk.load().unwrap();
+        }
+    }
+    panic!("the records of {} do not stay still", d.name);
+}
+
+/// The device finds these copies: the records of the host they are of, their
+/// time and their place.
+fn finds(d: &Device, copies: &[(&[Stored], u64, &str)]) {
+    let copies: Vec<_> = copies.iter().map(|(r, ms, from)| (r.to_vec(), *ms, (*from).to_owned())).collect();
+    *d.finds.lock().unwrap() = Some(Arc::new(move |_| {
+        let one = |(r, made_ms, from): &(Vec<Stored>, u64, String)| Found {
+            copy: Copy::of(r).unwrap(),
+            made_ms: *made_ms,
+            from: from.clone(),
+        };
+        Ok(copies.iter().map(one).collect())
+    }));
+}
+
+/// A new device comes into the group of the host.
+fn joins(host: &Device, new: &Device) {
+    let (joins, code) = new.shows();
+    let (adds, _) = host.open_process(scanned(&code.qr)).unwrap();
+    let_in((host, &adds), (new, &joins));
+}
+
+/// The host and a member, which finds the copy of now, and the recovery key.
+fn two(tag: &str) -> (Device, Device, String) {
+    let (host, key) = Device::host_and_key(tag);
+    let one = Device::new(tag, "Pixel");
+    joins(&host, &one);
+    finds(&one, &[(&records(&host), 7, "Mac")]);
+    (host, one, key)
+}
+
+fn state(d: &Device, process: &str) -> (u64, State) {
+    let n = api::ProcessNext { process: process.into(), ..Default::default() };
+    let R::ProcessState(s) = d.engine.call(Op::ProcessNext(n)).unwrap() else { panic!() };
+    (s.version, s.state.unwrap())
+}
+
+fn list(d: &Device, process: &str) -> (u64, Preview) {
+    let (version, State::Preview(p)) = state(d, process) else { panic!("{:?}", state(d, process)) };
+    (version, p)
+}
+
+fn recovery(d: &Device, process: &str) -> ShowRecovery {
+    let (_, State::ShowRecovery(r)) = state(d, process) else { panic!("{:?}", state(d, process)) };
+    r
+}
+
+/// What the list says of each device.
+fn outcomes(p: &Preview) -> Vec<(&str, &str)> {
+    let mut all: Vec<_> =
+        p.rows.iter().map(|r| (r.device.as_ref().unwrap().name.as_str(), r.outcome.as_str())).collect();
+    all.sort_unstable();
+    all
+}
+
+fn id(p: &Preview, name: &str) -> Vec<u8> {
+    p.rows.iter().find_map(|r| r.device.as_ref().filter(|d| d.name == name)).unwrap().id.clone()
+}
+
+/// The person gives the key and looks at the list.
+fn shown(d: &Device, key: &str) -> (String, u64, Preview) {
+    let (process, first) = d.open_process(CHANGE).unwrap();
+    assert!(matches!(first, State::NeedKey(_)), "{first:?}");
+    d.answer(&process, 0, typed(key)).unwrap();
+    let (version, preview) = list(d, &process);
+    (process, version, preview)
+}
+
+/// The person says yes to the list, and sees the new recovery key.
+fn agreed(d: &Device, key: &str) -> (String, ShowRecovery) {
+    let (process, version, _) = shown(d, key);
+    d.answer(&process, version, A::Confirm(true)).unwrap();
+    let r = recovery(d, &process);
+    (process, r)
+}
+
+/// The whole move; the answer is the new recovery key.
+fn moves(d: &Device, key: &str) -> String {
+    let (process, r) = agreed(d, key);
+    d.answer(&process, 0, A::Saved(true)).unwrap();
+    assert!(matches!(state(d, &process).1, State::Done(_)));
+    r.text.join("\n")
+}
+
+fn refused(r: Result<(), api::Error>, code: &str) -> api::Error {
+    let e = r.unwrap_err();
+    assert_eq!(e.code, code, "{e:?}");
+    e
+}
+
+/// The names of the devices the device has in its group.
+fn group(d: &Device) -> Vec<String> {
+    let R::DevicesList(l) = d.engine.call(Op::DevicesList(api::DevicesList { offline: true })).unwrap() else {
+        panic!()
+    };
+    let mut names: Vec<_> = l.devices.into_iter().map(|d| d.name).collect();
+    names.sort_unstable();
+    names
+}
+
+fn me(d: &Device) -> Vec<u8> {
+    let R::EngineStatus(s) = d.engine.call(Op::EngineStatus(api::EngineStatus {})).unwrap() else { panic!() };
+    s.device.unwrap().id
+}
+
+/// The device is a member as before.
+fn member(d: &Device) {
+    let hello = d.hello();
+    assert!(hello.in_group);
+    assert_eq!(hello.role(), Role::Member, "{:#?}", d.lines);
+}
+
+/// A device that ran anew is found on the network again.
+fn found(by: &Device, d: &Device) {
+    // One that listens stays there: whoever heard of it earlier still comes.
+    let open = d.lan.lock().unwrap().as_ref().and_then(|l| l.port()).map(u32::from);
+    let port = open.unwrap_or_else(|| {
+        let R::HostListen(l) = d.engine.call(Op::HostListen(api::HostListen { port: 0 })).unwrap() else { panic!() };
+        l.port
+    });
+    let addrs = vec![format!("127.0.0.1:{port}")];
+    by.engine.call(Op::HostFound(api::HostFound { key: d.name.into(), addrs, ..Default::default() })).unwrap();
+}
+
+/// The member meets the new one, and so has the group with it.
+fn hears_of(member: &Device, new: &Device) {
+    found(new, member);
+    until("the member meets the new device", &[member, new], || group(member).contains(&new.name.to_owned()));
+}
+
+fn remove(d: &Device, device: Vec<u8>) -> Result<(), api::Error> {
+    d.engine.call(Op::MembersRemove(api::MembersRemove { device })).map(drop)
+}
+
+#[test]
+fn a_member_becomes_the_main_device() {
+    let (host, one, key) = two("move");
+    exchange(&host, &one, "before");
+    let (process, version, preview) = shown(&one, &key);
+    assert_eq!(outcomes(&preview), [("Mac", "stays"), ("Pixel", "stays")]);
+    assert_eq!((preview.made_ms, preview.from.as_str(), preview.older), (7, "Mac", false));
+    refused(one.answer(&process, version - 1, A::Confirm(true)), "process/stale");
+    assert_eq!(list(&one, &process), (version, preview));
+    one.answer(&process, version, A::Confirm(true)).unwrap();
+    let new = recovery(&one, &process).text.join("\n");
+    assert_ne!(new, key);
+    member(&one);
+    assert_eq!((one.person.asked(), one.runs.lock().unwrap().len()), (0, 1), "nothing happened yet");
+
+    one.answer(&process, 0, A::Saved(true)).unwrap();
+    let State::Done(end) = state(&one, &process).1 else { panic!() };
+    assert_eq!(end.device.unwrap().name, "Pixel");
+    assert_eq!(one.hello().role(), Role::Root);
+    assert_eq!((one.person.asked(), &*one.runs.lock().unwrap()), (1, &vec![true, false]));
+    refused(one.answer(&process, 0, A::Saved(true)), "process/unknown");
+    one.close(&process);
+
+    // The former main device hears it, and both go on.
+    found(&host, &one);
+    until("the former main device is a member", &[&host, &one], || host.hello().role() == Role::Member);
+    exchange(&host, &one, "after");
+    for (d, code) in [(&host, "rights/not_root"), (&one, "move/host")] {
+        let e = match d.name {
+            "Mac" => remove(d, me(&one)),
+            _ => d.open_process(CHANGE).map(drop),
+        };
+        refused(e, code);
+    }
+
+    // Neither key is anywhere, and the new one is as good as the first.
+    for key in [&key, &new] {
+        let seed = sheet::read(key).unwrap().secret;
+        for d in [&host, &one] {
+            for (name, bytes) in records(d) {
+                assert!(!bytes.windows(32).any(|w| w == seed.as_slice()), "{} has the key in the {name}", d.name);
+            }
+            let said = format!("{:?}{:?}", d.lines.lock().unwrap(), d.events.lock().unwrap());
+            assert!(!said.contains(key.lines().next().unwrap()), "{said}");
+        }
+    }
+    finds(&host, &[(&records(&one), 8, "Pixel")]);
+    let (process, _) = host.open_process(CHANGE).unwrap();
+    refused(host.answer(&process, 0, typed(&key)), "move/key");
+    host.close(&process);
+    moves(&host, &new);
+    found(&one, &host);
+    until("the group is back", &[&host, &one], || one.hello().role() == Role::Member);
+    exchange(&host, &one, "back");
+}
+
+/// After a start from its disk the new main device still is the owner.
+#[test]
+fn the_new_main_device_can_change_the_group() {
+    let (host, mut one, key) = two("owns");
+    let (process, _) = agreed(&one, &key);
+    one.answer(&process, 0, A::Skip(true)).unwrap();
+    one.restart();
+    assert_eq!(one.hello().role(), Role::Root);
+    let R::GroupNotices(n) = one.engine.call(Op::GroupNotices(api::GroupNotices {})).unwrap() else { panic!() };
+    assert_eq!(n.notices.iter().map(|n| n.kind.as_str()).collect::<Vec<_>>(), ["recovery_not_saved"]);
+    let tab = Device::new("owns", "iPad");
+    joins(&one, &tab);
+    assert_eq!(group(&one), ["Mac", "Pixel", "iPad"]);
+    remove(&one, me(&host)).unwrap();
+    assert_eq!(group(&one), ["Pixel", "iPad"]);
+    exchange_two(&one, &tab);
+}
+
+fn exchange_two(a: &Device, b: &Device) {
+    a.copy("one way");
+    until("the copy of the main device", &[a, b], || b.came("one way") == 1);
+    b.copy("the other way");
+    until("the copy of the member", &[a, b], || a.came("the other way") == 1);
+}
+
+/// The person takes the lost main device out; what they saw is what is signed.
+#[test]
+fn a_device_in_no_group_takes_the_group_of_a_lost_one() {
+    let (mut host, one, key) = two("lost");
+    let mut new = Device::new("lost", "Phone");
+    finds(&new, &[(&records(&host), 0, "Pixel")]);
+    host.engine.close();
+    let (process, _, preview) = shown(&new, &key);
+    assert_eq!(outcomes(&preview), [("Mac", "stays"), ("Phone", "stays"), ("Pixel", "stays")]);
+    assert!(!new.hello().in_group);
+    let out = |ids: Vec<Vec<u8>>| A::LeaveOut(LeaveOut { devices: ids });
+    let (mac, pixel) = (id(&preview, "Mac"), id(&preview, "Pixel"));
+    new.answer(&process, 0, out(vec![pixel])).unwrap();
+    assert_eq!(outcomes(&list(&new, &process).1), [("Mac", "stays"), ("Phone", "stays"), ("Pixel", "out")]);
+    refused(new.answer(&process, 0, out(vec![vec![7; 32]])), "devices/unknown");
+    refused(new.answer(&process, 0, out(vec![vec![7]])), "api/args");
+    assert_eq!(outcomes(&list(&new, &process).1), [("Mac", "stays"), ("Phone", "stays"), ("Pixel", "out")]);
+    new.answer(&process, 0, out(vec![mac])).unwrap();
+    let (version, preview) = list(&new, &process);
+    assert_eq!(outcomes(&preview), [("Mac", "out"), ("Phone", "stays"), ("Pixel", "stays")]);
+    new.answer(&process, version, A::Confirm(true)).unwrap();
+    new.answer(&process, 0, A::Saved(true)).unwrap();
+    assert_eq!(group(&new), ["Phone", "Pixel"]);
+    assert_eq!(&*new.runs.lock().unwrap(), &[true]);
+
+    found(&one, &new);
+    until("the member hears of the move", &[&one, &new], || group(&one) == ["Phone", "Pixel"]);
+    exchange_two(&new, &one);
+    new.restart();
+    assert_eq!(new.hello().role(), Role::Root);
+
+    // The lost one is found. The new main device does not know it on the
+    // network, and it goes on alone with the group it had.
+    host.restart();
+    // Whichever end closes it first says so.
+    let line = "it did not prove to be a device of the group";
+    let says = |d: &Device| d.lines.lock().unwrap().iter().filter(|l| l.contains(line)).count();
+    let before = says(&host) + says(&new);
+    found(&new, &host);
+    until("they are strangers", &[&host, &new], || says(&host) + says(&new) > before);
+    assert_eq!((host.hello().role(), group(&new)), (Role::Root, vec!["Phone".to_owned(), "Pixel".to_owned()]));
+}
+
+/// Whatever the person does before the last step, nothing changed.
+#[test]
+fn a_move_that_is_given_up_changes_nothing() {
+    let (host, one, key) = two("given-up");
+    let before = records(&one).len();
+    let ends = |step: usize| {
+        let (process, _) = one.open_process(CHANGE).unwrap();
+        if step > 0 {
+            one.answer(&process, 0, typed(&key)).unwrap();
+        }
+        if step > 1 {
+            one.answer(&process, list(&one, &process).0, A::Confirm(true)).unwrap();
+        }
+        process
+    };
+    for step in 0..3 {
+        let process = ends(step);
+        one.close(&process);
+        refused(one.answer(&process, 0, A::Saved(true)), "process/unknown");
+        // Another process takes the place of one that was left as well.
+        ends(step);
+    }
+    let no = ends(1);
+    one.answer(&no, 0, A::Confirm(false)).unwrap();
+    assert!(matches!(state(&one, &no).1, State::Closed(c) if c.reason == "refused"));
+    member(&one);
+    assert_eq!((one.person.asked(), one.runs.lock().unwrap().len(), records(&one).len()), (0, 1, before));
+    exchange(&host, &one, "as before");
+    // The recovery key is still good.
+    moves(&one, &key);
+}
+
+#[test]
+fn each_step_takes_its_own_answers() {
+    let (_host, one, key) = two("answers");
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    let all = |fits: &[usize]| {
+        let every = [
+            typed(&key),
+            A::Confirm(true),
+            A::Confirm(false),
+            A::LeaveOut(LeaveOut::default()),
+            A::Saved(true),
+            A::Saved(false),
+            A::Skip(true),
+            A::Skip(false),
+            A::Digits(true),
+        ];
+        for (n, a) in every.into_iter().enumerate().filter(|(n, _)| !fits.contains(n)) {
+            assert_eq!(one.answer(&process, 0, a).unwrap_err().code, "process/answer", "{n}");
+        }
+    };
+    all(&[0]);
+    one.answer(&process, 0, typed(&key)).unwrap();
+    all(&[1, 2, 3]);
+    one.answer(&process, list(&one, &process).0, A::Confirm(true)).unwrap();
+    all(&[4, 6]);
+    member(&one);
+}
+
+#[test]
+fn what_opens_nothing_says_why() {
+    let (host, one, key) = two("why");
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    let mut wrong = key.clone();
+    let last = if wrong.ends_with('0') { "1" } else { "0" };
+    wrong.replace_range(wrong.len() - 1.., last);
+    for bad in ["", "hello", &wrong] {
+        assert_ne!(refused(one.answer(&process, 0, typed(bad)), "recovery/sheet").message, "");
+    }
+    refused(one.answer(&process, 0, A::Sheet(Sheet::default())), "api/args");
+    let (other, others) = Device::host_and_key("why-other");
+    refused(one.answer(&process, 0, typed(&others)), "move/key");
+    refused(one.answer(&process, 0, card("right")), "recovery/card");
+    refused(one.answer(&process, 0, card("wrong")), "card/pin");
+
+    // The group of another host, of which this one has the key.
+    finds(&one, &[(&records(&other), 1, "Mac")]);
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    refused(one.answer(&process, 0, typed(&others)), "move/other");
+    finds(&one, &[]);
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    refused(one.answer(&process, 0, typed(&key)), "move/no_copy");
+    *one.finds.lock().unwrap() = Some(Arc::new(|_| Err(error::failed("test/away", "No network."))));
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    refused(one.answer(&process, 0, typed(&key)), "test/away");
+    assert!(matches!(state(&one, &process).1, State::NeedKey(_)));
+
+    // A place that has nothing to give is told at once.
+    *one.finds.lock().unwrap() = None;
+    refused(one.open_process(CHANGE).map(drop), "engine/unavailable");
+    refused(host.open_process(CHANGE).map(drop), "engine/unavailable");
+    member(&one);
+}
+
+/// The newest copy that is good counts, whatever the others are.
+#[test]
+fn the_newest_good_copy_is_taken() {
+    let (host, one, key) = two("newest");
+    let first = records(&host);
+    let tab = Device::new("newest", "iPad");
+    joins(&host, &tab);
+    let second = records(&host);
+    let mut broken = second.clone();
+    let copy = &mut broken.iter_mut().find(|(n, _)| *n == RecordName::GroupCopy).unwrap().1;
+    let end = copy.len() - 1;
+    copy[end] ^= 1;
+    let three = [("Mac", "stays"), ("Pixel", "stays"), ("iPad", "stays")];
+    hears_of(&one, &tab);
+
+    finds(&one, &[(&broken, 99, "broken"), (&first, 98, "first"), (&second, 5, "second"), (&second, 6, "third")]);
+    let (process, _, p) = shown(&one, &key);
+    assert_eq!((p.from.as_str(), p.older), ("third", false));
+    assert_eq!(outcomes(&p), three);
+    assert!(one.lines.lock().unwrap().iter().any(|l| l.contains("from broken") && l.contains("move/damaged")));
+    one.close(&process);
+
+    finds(&one, &[(&first, 98, "first")]);
+    let (process, _, p) = shown(&one, &key);
+    assert_eq!((outcomes(&p).len(), p.older), (2, true), "this device knows a later list");
+    one.close(&process);
+
+    finds(&one, &[(&broken, 99, "broken")]);
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    refused(one.answer(&process, 0, typed(&key)), "move/damaged");
+}
+
+/// A device in no group finds the copy of before a move, which the used recovery
+/// key opens, beside a later one, which says that it was used.
+#[test]
+fn a_used_recovery_key_opens_no_old_copy_beside_a_later_one() {
+    let (host, one, key) = two("used");
+    let old = records(&host);
+    finds(&one, &[(&old, 1, "Mac")]);
+    let new_key = moves(&one, &key);
+    let now = records(&one);
+    let (tab, other) = (Device::new("used", "iPad"), Device::host("used-other"));
+    finds(&tab, &[(&old, 9, "old"), (&now, 1, "now"), (&records(&other), 9, "other")]);
+    let (process, _) = tab.open_process(CHANGE).unwrap();
+    refused(tab.answer(&process, 0, typed(&key)), "move/key");
+    let says = "a copy of the group from old is passed over: this recovery key was used since";
+    assert!(tab.lines.lock().unwrap().iter().any(|l| l == says));
+    tab.answer(&process, 0, typed(&new_key)).unwrap();
+    assert_eq!(list(&tab, &process).1.from, "now");
+}
+
+/// The person said yes to a list that is not the group any more: they see it
+/// again, and keep the new recovery key they have.
+#[test]
+fn a_group_that_changed_after_the_list_is_shown_again() {
+    let (host, one, key) = two("changed");
+    let (process, first) = agreed(&one, &key);
+    let tab = Device::new("changed", "iPad");
+    joins(&host, &tab);
+    hears_of(&one, &tab);
+    refused(one.answer(&process, 0, A::Saved(true)), "move/changed");
+    member(&one);
+    found(&host, &one);
+    exchange_two(&host, &one);
+    let (version, p) = list(&one, &process);
+    assert_eq!((outcomes(&p).len(), p.older), (2, true), "the same copy is still all there is");
+    one.answer(&process, version, A::Confirm(true)).unwrap();
+    assert_eq!(one.hello().role(), Role::Root, "nobody is asked for the new key again");
+    assert_eq!(group(&one), ["Mac", "Pixel"]);
+    // It is the one that was shown.
+    let new = first.text.join("\n");
+    let phone = Device::new("changed", "Phone");
+    finds(&phone, &[(&records(&one), 9, "Pixel")]);
+    let (process, _) = phone.open_process(CHANGE).unwrap();
+    phone.answer(&process, 0, typed(&new)).unwrap();
+}
+
+/// The person does not confirm it, or the chip is away: they try again, and
+/// the keys of before stay good.
+#[test]
+fn who_does_not_confirm_it_changes_nothing() {
+    let (host, one, key) = two("declined");
+    let (process, _) = agreed(&one, &key);
+    one.person.says(Some(Unopened::Declined));
+    refused(one.answer(&process, 0, A::Saved(true)), "owner/declined");
+    member(&one);
+    one.person.says(Some("the chip is off".into()));
+    let e = refused(one.answer(&process, list(&one, &process).0, A::Confirm(true)), "records/key");
+    assert_eq!(e.details, "the chip is off");
+    assert_eq!(one.runs.lock().unwrap().len(), 1, "it never stopped");
+    exchange(&host, &one, "meanwhile");
+    one.person.says(None);
+    one.answer(&process, list(&one, &process).0, A::Confirm(true)).unwrap();
+    assert_eq!(one.hello().role(), Role::Root);
+}
+
+#[test]
+fn a_yubikey_gives_the_key_and_takes_the_new_one() {
+    let (host, one, key) = two("card");
+    let tag = |key: &str, d: &Device| {
+        let tag = cbb_core::bus::moving::tag(&records(d)).unwrap();
+        (tag, sheet::read(key).unwrap().secret)
+    };
+    let (_other, others) = Device::host_and_key("card-other");
+    // The key of another group is on it as well.
+    *one.card.0.lock().unwrap() = vec![("0000000000000000".into(), sheet::read(&others).unwrap().secret)];
+    one.card.0.lock().unwrap().push(tag(&key, &one));
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    refused(one.answer(&process, 0, card("wrong")), "card/pin");
+    one.answer(&process, 0, card("right")).unwrap();
+    one.answer(&process, list(&one, &process).0, A::Confirm(true)).unwrap();
+    let shown = recovery(&one, &process);
+    refused(one.answer(&process, 0, card("wrong")), "card/pin");
+    assert_eq!(recovery(&one, &process), shown);
+    // The key is on it, and the person does not confirm the move.
+    one.person.says(Some(Unopened::Declined));
+    refused(one.answer(&process, 0, card("right")), "owner/declined");
+    one.person.says(None);
+    one.answer(&process, list(&one, &process).0, A::Confirm(true)).unwrap();
+    assert_eq!(one.hello().role(), Role::Root);
+    let keys = one.card.0.lock().unwrap().clone();
+    assert_eq!(keys.len(), 3, "it went there once");
+    assert_eq!(keys[2], tag(&shown.text.join("\n"), &one));
+
+    // With the keys of both moves on it, the one of the group opens.
+    *host.card.0.lock().unwrap() = keys;
+    found(&host, &one);
+    until("the former main device is a member", &[&host, &one], || host.hello().role() == Role::Member);
+    finds(&host, &[(&records(&one), 1, "Pixel")]);
+    let (process, _) = host.open_process(CHANGE).unwrap();
+    host.answer(&process, 0, card("right")).unwrap();
+    list(&host, &process);
+}
+
+/// The person leaves the screen while the device looks for a copy.
+#[test]
+fn a_process_that_is_closed_while_it_looks_takes_nothing() {
+    let (host, one, key) = two("closed");
+    let copy = records(&host);
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    one.close(&process);
+    let (engine, id) = (one.engine.clone(), Arc::new(std::sync::Mutex::new(String::new())));
+    let which = id.clone();
+    *one.finds.lock().unwrap() = Some(Arc::new(move |_| {
+        let process = which.lock().unwrap().clone();
+        let n = api::ProcessNext { process: process.clone(), ..Default::default() };
+        let R::ProcessState(s) = engine.call(Op::ProcessNext(n)).unwrap() else { panic!() };
+        assert!(matches!(s.state, Some(State::Connecting(_))), "{s:?}");
+        let again = api::ProcessAnswer { process: process.clone(), answer: Some(A::Skip(true)), ..Default::default() };
+        assert_eq!(engine.call(Op::ProcessAnswer(again)).unwrap_err().code, "process/busy");
+        engine.call(Op::ProcessClose(api::ProcessClose { process })).unwrap();
+        Ok(vec![Found { copy: Copy::of(&copy).unwrap(), made_ms: 0, from: String::new() }])
+    }));
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    id.lock().unwrap().clone_from(&process);
+    refused(one.answer(&process, 0, typed(&key)), "process/unknown");
+    member(&one);
+    // The place that finds the copies has the engine.
+    *one.finds.lock().unwrap() = None;
+}
+
+/// The main device keeps its keys: it is refused before anything asks for the
+/// keys of a group owner.
+#[test]
+fn a_main_device_takes_no_group() {
+    let (host, one, key) = two("host");
+    let R::GroupLeave(l) =
+        host.engine.call(Op::GroupLeave(api::GroupLeave { close: true, without_closing: false })).unwrap()
+    else {
+        panic!()
+    };
+    assert!(l.closed);
+    let asked = host.person.asked();
+    finds(&host, &[(&records(&host), 1, "Mac")]);
+    refused(host.open_process(CHANGE).map(drop), "group/closed");
+    let (alone, _) = Device::host_and_key("host-alone");
+    finds(&alone, &[(&records(&alone), 1, "Mac")]);
+    let before = alone.person.asked();
+    refused(alone.open_process(CHANGE).map(drop), "move/host");
+    assert_eq!((host.person.asked(), alone.person.asked()), (asked, before));
+    // A member of the closed group erased it.
+    until("the group is over", &[&host, &one], || !one.hello().in_group);
+    drop(key);
+}
+
+/// The power goes, or the disk refuses, at a step of what the move writes:
+/// the device is the main one, or what it was, and says so.
+fn cut(tag: &str, inside: bool) {
+    let (host, key) = Device::host_and_key(tag);
+    let mut one = Device::new(tag, "Pixel");
+    if inside {
+        joins(&host, &one);
+    }
+    let copy = records(&host);
+    // It meets nobody, so that each try begins with the same records.
+    host.engine.close();
+    let kept = one.dir.with_extension("kept");
+    let _ = std::fs::remove_dir_all(&kept);
+    one.engine.close();
+    std::fs::create_dir_all(&kept).unwrap();
+    let copies = |from: &std::path::Path, to: &std::path::Path| {
+        let _ = std::fs::remove_dir_all(to);
+        std::fs::create_dir_all(to).unwrap();
+        for f in std::fs::read_dir(from).into_iter().flatten().flatten() {
+            std::fs::copy(f.path(), to.join(f.file_name())).unwrap();
+        }
+    };
+    copies(&one.dir.join(FOLDER), &kept);
+    for how in [How::Dies, How::Fails] {
+        let (mut taken, mut not) = (0, 0);
+        // Not at every byte: a file cut anywhere is cut.
+        for step in (0..).step_by(2503) {
+            copies(&kept, &one.dir.join(FOLDER));
+            one.restart();
+            finds(&one, &[(&copy, 1, "Mac")]);
+            let (process, _) = agreed(&one, &key);
+            faults::at(step, how);
+            let answered = one.answer(&process, 0, A::Saved(true));
+            let says = one.hello();
+            let never = faults::off();
+            one.restart();
+            let is = one.hello();
+            let at = format!("step {step} ({how:?}): {answered:?}");
+            assert_eq!(
+                is.role() == Role::Root,
+                answered.is_ok() || how == How::Dies && is.role() == Role::Root,
+                "{at}"
+            );
+            if how == How::Fails {
+                // It went on from what it is.
+                assert_eq!((says.in_group, says.role()), (is.in_group, is.role()), "{at}");
+            }
+            if is.role() == Role::Root {
+                assert_eq!(group(&one), ["Mac", "Pixel"], "{at}");
+                taken += 1;
+            } else {
+                assert_eq!(is.in_group, inside, "{at}");
+                not += 1;
+            }
+            if never {
+                break;
+            }
+        }
+        assert!(not > 10 && taken > 0, "{how:?}: {not} cut, {taken} taken");
+    }
+    let _ = std::fs::remove_dir_all(&kept);
+}
+
+#[test]
+fn a_cut_leaves_a_member_or_the_main_device() {
+    cut("cut-member", true);
+}
+
+#[test]
+fn a_cut_leaves_no_group_or_the_main_device() {
+    cut("cut-new", false);
+}
+
+/// The disk is full at the end: the person says yes once more.
+#[test]
+fn a_move_the_disk_refused_may_come_again() {
+    let (host, one, key) = two("full");
+    let (process, _) = agreed(&one, &key);
+    let mut ask = A::Saved(true);
+    for step in [0, 9_000] {
+        faults::at(step, How::Fails);
+        let e = one.answer(&process, list_or_zero(&one, &process), ask).unwrap_err();
+        assert!(!faults::off());
+        assert_eq!((e.code.as_str(), e.details.is_empty()), ("bus/record", false), "{e:?}");
+        member(&one);
+        ask = A::Confirm(true);
+    }
+    found(&host, &one);
+    exchange(&host, &one, "in between");
+    one.answer(&process, list(&one, &process).0, ask).unwrap();
+    assert_eq!(one.hello().role(), Role::Root);
+    let ends = one.events.lock().unwrap().iter().filter(|e| matches!(e, E::Process(_))).count();
+    assert_eq!(ends, 2, "of the joining and of the move");
+}
+
+fn list_or_zero(d: &Device, process: &str) -> u64 {
+    if let (version, State::Preview(_)) = state(d, process) { version } else { 0 }
+}

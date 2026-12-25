@@ -37,7 +37,7 @@ use crate::bus::message::{
 };
 use crate::bus::node::joining::Shown;
 use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
-use crate::bus::records::{RecordError, RecordName};
+use crate::bus::records::{RecordError, RecordName, Stored};
 use crate::bus::settings::Settings;
 use crate::bus::switch::{self, Off, Switches};
 use crate::mailbox::address::Address;
@@ -916,6 +916,13 @@ impl<'m> Member<'m> {
             self.node.joined(d);
             self.events.push_back(Event::Devices);
         }
+    }
+
+    /// The records of this device, as they are now: for the move of the group
+    /// to it ([`crate::bus::moving`]).
+    pub fn kept(&mut self) -> Result<Vec<Stored>, Error> {
+        let name = RecordName::GroupCopy;
+        self.node.records().load().map_err(|error| Error::Record { name, error })
     }
 
     /// Reads back why the group is over, and says it once it is there.

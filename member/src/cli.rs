@@ -383,13 +383,17 @@ fn recovery_key(g: &Global, code: &str, name: &str, payload: Vec<u8>) -> Result<
 }
 
 /// Has the person keep the recovery key of the group `code`, on a YubiKey
-/// with `card` and else as they see it here; the group is made then. None when
-/// they want no group. Without `asks`, whoever reads the output keeps it.
-fn keep(g: &Global, code: &str, sheet: &RecoverySheet, asks: bool, card: bool) -> Result<Option<Message>> {
+/// with `card` and else as they see it here; the group is made then, or
+/// `moves` here. None when they want that not. Without `asks`, whoever reads the
+/// output keeps it.
+fn keep(g: &Global, code: &str, sheet: &RecoverySheet, asks: bool, card: bool, moves: bool) -> Result<Option<Message>> {
     if card {
         match on_yubikey(g, code) {
-            // The sheet is there still.
-            Err(e) => eprintln!("{}", tr!("The recovery key is not on the YubiKey: {}", e.message())),
+            // The sheet is there still, unless the key is on the YubiKey and
+            // something after that failed.
+            Err(e) if recovery_key(g, code, "show", Vec::new()).is_ok_and(|m| m.header.name == "sheet") => {
+                eprintln!("{}", tr!("The recovery key is not on the YubiKey: {}", e.message()));
+            }
             made => return made.map(Some),
         }
     }
@@ -406,9 +410,15 @@ fn keep(g: &Global, code: &str, sheet: &RecoverySheet, asks: bool, card: bool) -
     println!();
     print!("{}", crate::qr(&sheet.qr));
     println!();
-    let without = tr!(
-        "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Make the group without a kept recovery key? [y/N] "
-    );
+    let without = if moves {
+        tr!(
+            "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Move the group here without a kept recovery key? [y/N] "
+        )
+    } else {
+        tr!(
+            "Without it nobody can move the group to another device: if this computer is lost, you make a new group and add every device again. Make the group without a kept recovery key? [y/N] "
+        )
+    };
     let how = if !asks || yes(tr!("Did you keep the recovery key? [y/N] "))? {
         "saved"
     } else if yes(without)? {
@@ -518,16 +528,13 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     // A window that cannot get the code needs no group.
     let window = app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
     let m = ask(g, header(crate::control::op::NEW))?;
-    let code = m.header.code;
+    let code = m.header.code.clone();
     if let Some((app, file)) = window {
         return hand_over(app, file, &code).inspect_err(|_| {
             let _ = recovery_key(g, &code, "close", Vec::new());
         });
     }
-    let sheet = serde_json::from_slice::<RecoverySheet>(&m.payload);
-    let kept = sheet
-        .map_err(|e| Error::with(tr!("the service gave no recovery key"), e))
-        .and_then(|sheet| keep(g, &code, &sheet, asks, card));
+    let kept = sheet(&m).and_then(|sheet| keep(g, &code, &sheet, asks, card, false));
     let Ok(Some(made)) = kept else {
         // Else the service lets go of it when it makes another one or stops.
         let _ = recovery_key(g, &code, "close", Vec::new());
@@ -538,12 +545,7 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     let s = made.header.status.unwrap_or_default();
     println!("{}", tr!("Created the group {}; this computer is its root.", s.group));
     if s.keys_in == "file" {
-        println!(
-            "{}",
-            tr!(
-                "Its root key is a file here: guard this computer, since whoever copies the file can act as the group's root. A group made on a phone keeps its root key in the phone's hardware."
-            )
-        );
+        println!("{}", root_key_in_file());
     }
     println!(
         "{}",
@@ -554,16 +556,22 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// The recovery key that cbb new shows once.
+fn root_key_in_file() -> &'static str {
+    tr!(
+        "Its root key is a file here: guard this computer, since whoever copies the file can act as the group's root. A group made on a phone keeps its root key in the phone's hardware."
+    )
+}
+
+fn sheet(m: &Message) -> Result<RecoverySheet> {
+    serde_json::from_slice(&m.payload).map_err(|e| Error::with(tr!("the service gave no recovery key"), e))
+}
+
+/// The recovery key that cbb new and cbb recovery show once.
 #[derive(serde::Deserialize)]
 struct RecoverySheet {
     sheet: String,
     qr: String,
 }
-
-/// The most cbb recovery reads: the QR code's text with its admin CA fits
-/// well within it, as the core's own limit.
-const MAX_SHEET_TEXT: usize = 4096;
 
 /// One line of standard input without echo where it is a terminal, at most
 /// limit bytes, trimmed, as Go's readSecretLine.
@@ -582,72 +590,110 @@ fn read_secret_line(limit: usize) -> Result<String> {
     Ok(line.trim().to_string())
 }
 
-/// cbb recovery: claims the group with its recovery key, typed from the
-/// sheet or its QR code's text, or on a YubiKey with -yubikey, as Go's
-/// cmdRecovery; on a device in no group it restores the group from a
-/// device of it on the local network. The key comes from standard input, never the
-/// command line.
+fn recovery_usage() -> &'static str {
+    tr!("cbb recovery [-yes | -yubikey] [-leave NAME]...
+  It asks for the group's recovery key: type it from the sheet, or paste the text of its QR code.
+  -leave    names a device that does not stay in the group, such as the lost main device
+  -yubikey  reads the recovery key from the YubiKey plugged in here and puts the new one there; it asks for the PIN
+  -yes      asks nothing: whoever reads the output keeps the new recovery key")
+}
+
+/// cbb recovery: this computer takes the group over with its recovery key.
+/// The key comes from standard input, never from the command line, or from a
+/// YubiKey. The person looks at the devices and keeps the new recovery key;
+/// until then nothing changes.
 pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
-    use std::io::{IsTerminal, Write as _};
-    fn use_text() -> &'static str {
-        tr!(
-            "cbb recovery [-yubikey] [-leave NAME]..., then type the recovery key from the sheet (or paste its QR code's text), or with -yubikey the YubiKey's PIN; -leave names a device that does not stay in the group, such as a lost root"
-        )
-    }
-    let mut h = Header { kind: "secret".into(), ..header("recover") };
-    let mut i = 0;
-    while i < args.len() {
-        match flag(&args[i]) {
-            Some("yubikey") => h.name = "yubikey".into(),
+    let (mut asks, mut card, mut leave) = (true, false, Vec::new());
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match flag(a) {
+            Some("yes") => asks = false,
+            Some("yubikey") => card = true,
             Some("leave") => {
-                let name = args.get(i + 1).filter(|n| !n.starts_with('-')).ok_or_else(|| usage(use_text()))?;
-                h.leave.push(name.clone());
-                i += 1;
+                let name = it.next().filter(|n| !n.starts_with('-')).ok_or_else(|| usage(recovery_usage()))?;
+                leave.push(name.clone());
             }
-            _ => return Err(usage(use_text())),
+            _ => return Err(usage(recovery_usage())),
         }
-        i += 1;
     }
+    if card && !asks {
+        return Err(usage(recovery_usage()));
+    }
+    let code = ask(g, header(crate::control::op::RECOVER))?.header.code;
+    let moved = give_key(g, &code, card).and_then(|list| moves(g, &code, list, leave, asks, card));
+    let Ok(Some(moved)) = moved else {
+        // Else the service lets go of it when it begins another one or stops.
+        let _ = recovery_key(g, &code, "close", Vec::new());
+        moved?;
+        println!("{}", tr!("Nothing changed."));
+        std::process::exit(1)
+    };
+    let Some(now) = moved.header.status.filter(|s| !s.group.is_empty()) else {
+        return Err(Error::msg(tr!(
+            "the service did not make this device the group's root; cbb status shows the group"
+        )));
+    };
+    println!(
+        "{}",
+        tr!(
+            "This computer is the group's root now. The recovery key you used opens nothing any more: destroy it, and keep the new one."
+        )
+    );
+    if now.keys_in == "file" {
+        println!("{}", root_key_in_file());
+    }
+    Ok(())
+}
+
+/// Takes the group over in the process `code`, which gave the list `now`: the
+/// answer to its last step, or None when the person does not want it.
+fn moves(
+    g: &Global,
+    code: &str,
+    mut now: Message,
+    leave: Vec<String>,
+    asks: bool,
+    card: bool,
+) -> Result<Option<Message>> {
+    if !leave.is_empty() {
+        let h = Header { code: code.into(), name: "leave".into(), leave, ..header(crate::control::op::RECOVERY_KEY) };
+        now = request(g, &Message::new(h, Vec::new())).inspect_err(|_| drop(show_moving(&now)))?;
+    }
+    loop {
+        let version = show_moving(&now)?;
+        if asks && !yes(tr!("Make this computer the group's root, with these devices? [y/N] "))? {
+            return Ok(None);
+        }
+        let seen =
+            Header { code: code.into(), name: "yes".into(), seq: version, ..header(crate::control::op::RECOVERY_KEY) };
+        let next = request(g, &Message::new(seen, Vec::new())).and_then(|m| match m.header.name.as_str() {
+            "sheet" => keep(g, code, &sheet(&m)?, asks, card, true),
+            _ => Ok(Some(m)),
+        });
+        match next {
+            // The person kept the new key already, so they get another try:
+            // a full disk, or a group that changed meanwhile.
+            Err(e) if asks => {
+                eprintln!("cbb: {}", crate::l10n::error_text(&e));
+                now = recovery_key(g, code, "show", Vec::new()).map_err(|_| e)?;
+            }
+            next => return next,
+        }
+    }
+}
+
+/// Reads the recovery key, or the PIN of the YubiKey that has it, and gives it
+/// to the process `code`. Somebody at a terminal may try again.
+fn give_key(g: &Global, code: &str, card: bool) -> Result<Message> {
+    use std::io::IsTerminal as _;
     let terminal = std::io::stdin().is_terminal();
-    // Who stays and who leaves, asked once before the key is typed: a
-    // change of root cannot be undone.
-    // In no group, the key restores the group from a device of it on the local network.
-    let restoring = request(g, &Message::new(header("status"), Vec::new()))
-        .ok()
-        .and_then(|m| m.header.status)
-        .is_some_and(|s| s.group.is_empty());
-    if terminal
-        && !restoring
-        && let Ok(m) = request(g, &Message::new(header("devices"), Vec::new()))
-    {
-        let leaves = |d: &crate::control::Device| {
-            h.leave
-                .iter()
-                .any(|n| d.name.eq_ignore_ascii_case(n) || (n.len() >= 4 && d.id.starts_with(&n.to_lowercase())))
-        };
-        let (gone, stay): (Vec<_>, Vec<_>) = m.header.devices.iter().partition(|d| leaves(d));
-        let names = |v: &[&crate::control::Device]| v.iter().map(|d| d.name.as_str()).collect::<Vec<_>>().join(", ");
-        println!("{}", tr!("Stays in the group: {}", names(&stay)));
-        if !gone.is_empty() {
-            println!("{}", tr!("Leaves the group: {}", names(&gone)));
-        }
-        print!("{}", tr!("Make this computer the group's root, with these devices? [y/N] "));
-        std::io::stdout().flush().ok();
-        let mut line = String::new();
-        std::io::stdin().read_line(&mut line).ok();
-        if !matches!(line.trim().to_lowercase().as_str(), "y" | "yes") {
-            println!("{}", tr!("Nothing changed."));
-            std::process::exit(1);
-        }
-    }
-    let card = h.name == "yubikey";
-    if terminal {
-        if card {
+    loop {
+        if terminal && card {
             eprint!(
                 "{}",
                 tr!("Plug in the YubiKey with the group's recovery key, then type its PIN and press Enter: ")
             );
-        } else {
+        } else if terminal {
             eprintln!(
                 "{}",
                 tr!(
@@ -655,37 +701,60 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
                 )
             );
         }
+        let text = read_secret_line(if card { 64 } else { cbb_core::sheet::MAX_INPUT })?;
+        if text.is_empty() {
+            return Err(usage(if card { tr!("no PIN was typed") } else { tr!("no recovery key was typed") }));
+        }
+        if terminal && card {
+            eprintln!("{}", tr!("Touch the YubiKey when it blinks."));
+        }
+        match recovery_key(g, code, if card { "yubikey" } else { "key" }, text.into_bytes()) {
+            Err(e) if terminal => eprintln!("cbb: {}", crate::l10n::error_text(&e)),
+            given => return given,
+        }
     }
-    let text = read_secret_line(if card { 64 } else { MAX_SHEET_TEXT })?;
-    if text.is_empty() {
-        return Err(usage(if card { tr!("no PIN was typed") } else { tr!("no recovery key was typed") }));
+}
+
+/// Prints the devices of the group that this computer can take over; the
+/// answer is the version of the list, which the person's yes names.
+fn show_moving(m: &Message) -> Result<u64> {
+    let list: crate::control::Moving =
+        serde_json::from_slice(&m.payload).map_err(|e| Error::with(tr!("the service gave no list of devices"), e))?;
+    for line in moving_lines(&list) {
+        println!("{line}");
     }
-    if card && terminal {
-        eprintln!("{}", tr!("Touch the YubiKey when it blinks."));
+    Ok(list.version)
+}
+
+fn moving_lines(list: &crate::control::Moving) -> Vec<String> {
+    let names = |out: bool| {
+        // Devices of one name are told apart by their IDs.
+        let name = |d: &crate::control::MovingDevice| {
+            let twice = list.devices.iter().filter(|o| o.name == d.name).count() > 1;
+            if twice && !d.id.is_empty() { format!("{} ({:.8})", d.name, d.id) } else { d.name.clone() }
+        };
+        list.devices.iter().filter(|d| d.out == out).map(name).collect::<Vec<_>>().join(", ")
+    };
+    let made = i64::try_from(list.made_ms).ok().filter(|ms| *ms > 0).map(local_minute);
+    let of: Vec<_> = made.into_iter().chain(Some(list.from.clone()).filter(|f| !f.is_empty())).collect();
+    let mut lines = Vec::new();
+    if !of.is_empty() {
+        lines.push(tr!("The copy of the group: {}", of.join(", ")));
     }
-    let m = request(g, &Message::new(h, text.into_bytes()))?;
-    if m.header.done && restoring {
-        println!(
-            "{}",
+    if list.older {
+        lines.push(
             tr!(
-                "The group is restored: this device is its root now, and every device stays in the group; cbb remove takes out a lost one."
+                "The group has changed since this copy was made: a device that was removed meanwhile would be in it again. Name it with -leave."
             )
+            .into(),
         );
-        return Ok(());
     }
-    // The group changes its root at once (rule 33).
-    if m.header.done {
-        println!(
-            "{}",
-            tr!(
-                "This device is the group's root now, by its recovery key, and every device stays in the group; cbb remove takes out a lost one. The service restarts to sign with its new root key."
-            )
-        );
-        return Ok(());
+    lines.push(tr!("Stays in the group: {}", names(false)));
+    let gone = names(true);
+    if !gone.is_empty() {
+        lines.push(tr!("Leaves the group: {}", gone));
     }
-    // A recovery that the service did not finish says so, rather than
-    // ending without a word.
-    Err(Error::msg(tr!("the service did not make this device the group's root; cbb status shows the group")))
+    lines
 }
 
 #[cfg(test)]
@@ -905,14 +974,83 @@ mod tests {
         }
     }
 
-    /// cbb recovery takes only -yubikey and -leave NAME
+    /// The person sees who is in the group, how old that is, and tells two
+    /// devices of one name apart.
+    #[test]
+    fn the_devices_of_a_group_that_moves_are_shown() {
+        use crate::control::{Moving, MovingDevice};
+        let device = |id: &str, name: &str, out| MovingDevice { id: id.repeat(32), name: name.into(), out };
+        let mut list = Moving {
+            devices: vec![device("a1", "Mac", true), device("b2", "Phone", false), device("", "desk", false)],
+            ..Default::default()
+        };
+        assert_eq!(moving_lines(&list), ["Stays in the group: Phone, desk", "Leaves the group: Mac"]);
+        list.devices = vec![device("a1", "Phone", false), device("b2", "Phone", false)];
+        (list.made_ms, list.from, list.older) = (1_766_600_000_000, "Mac".into(), true);
+        let lines = moving_lines(&list);
+        assert_eq!(lines[0], format!("The copy of the group: {}, Mac", local_minute(1_766_600_000_000)));
+        assert!(lines[1].contains("-leave"), "{lines:?}");
+        assert_eq!(lines[2..], ["Stays in the group: Phone (a1a1a1a1), Phone (b2b2b2b2)"]);
+    }
+
+    /// cbb recovery goes through the steps of the service in their order, and a
+    /// yes names the list that was shown.
+    #[cfg(unix)]
+    #[test]
+    fn a_recovery_follows_the_service() {
+        use crate::control::{self, Moving, MovingDevice, Status, op};
+        use std::sync::{Arc, Mutex};
+        type Said = (String, u64, Vec<String>);
+        let said: Arc<Mutex<Vec<Said>>> = Arc::default();
+        let seen = said.clone();
+        let g = crate::tests::fake_service("cli-recovery", move |m| {
+            let h = &m.header;
+            assert_eq!((h.op.as_str(), h.code.as_str()), (op::RECOVERY_KEY, "moves"));
+            seen.lock().unwrap().push((h.name.clone(), h.seq, h.leave.clone()));
+            let mac = MovingDevice { id: "a1".repeat(32), name: "Mac".into(), out: h.name == "leave" };
+            let list = Moving { version: 7, devices: vec![mac], ..Default::default() };
+            let list = serde_json::to_vec(&list).unwrap();
+            let named = |name: &str| Header { code: "moves".into(), name: name.into(), ..Default::default() };
+            vec![match h.name.as_str() {
+                "leave" => control::reply(named("list"), list),
+                "yes" => control::reply(named("sheet"), br#"{"sheet":"AAAA BBBB","qr":"CBBR1"}"#.to_vec()),
+                "saved" => {
+                    let s = Status { group: "CBB".into(), ..Default::default() };
+                    control::reply(Header { status: Some(s), ..Default::default() }, Vec::new())
+                }
+                n => control::failure(&Error::msg(format!("not now: {n}"))),
+            }]
+        });
+        // The list that the key gave.
+        let h = Header { code: "moves".into(), name: "leave".into(), ..header(op::RECOVERY_KEY) };
+        let list = request(&g, &Message::new(h, Vec::new())).unwrap();
+        said.lock().unwrap().clear();
+        let moved = moves(&g, "moves", list, vec!["Mac".into()], false, false).unwrap().unwrap();
+        assert_eq!(moved.header.status.unwrap().group, "CBB");
+        let steps = std::mem::take(&mut *said.lock().unwrap());
+        let none = Vec::new();
+        assert_eq!(
+            steps,
+            [("leave".into(), 0, vec!["Mac".to_string()]), ("yes".into(), 7, none.clone()), ("saved".into(), 0, none)]
+        );
+        std::fs::remove_dir_all(&g.state).unwrap();
+    }
+
+    /// cbb recovery takes only -yes, -yubikey and -leave NAME
     /// (docs/reference/cli.md): any other argument, or -leave without a
     /// name, is a usage error before the service is asked or a key read.
     #[test]
     fn recovery_refuses_arguments_out_of_its_usage() {
         let g = Global::at(std::env::temp_dir().join("cbb-recovery-usage"), "/nonexistent/cbb.sock".into());
         let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        for args in [a(&["-pin"]), a(&["-leave"]), a(&["-leave", "-yubikey"]), a(&["pi"]), a(&["-yubikey", "-leave"])] {
+        for args in [
+            a(&["-pin"]),
+            a(&["-leave"]),
+            a(&["-leave", "-yubikey"]),
+            a(&["pi"]),
+            a(&["-yubikey", "-leave"]),
+            a(&["-yes", "-yubikey"]),
+        ] {
             let r = recovery(&g, &args);
             assert!(r.as_ref().is_err_and(is_usage), "{args:?}: {:?}", r.err());
         }

@@ -1863,6 +1863,39 @@ public class ProcessState(
       schemaIndex = 1,
     )
     public val waiting: Boolean = false,
+    /**
+     * When the main device made the copy of the group that has these
+     * devices, in Unix milliseconds; 0 when nobody knows.
+     */
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#UINT64",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "madeMs",
+      schemaIndex = 2,
+    )
+    public val made_ms: Long = 0L,
+    /**
+     * The name of the place that had the copy.
+     */
+    @field:WireField(
+      tag = 4,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 3,
+    )
+    public val from: String = "",
+    /**
+     * This device knows a later state of the group: a device that was
+     * removed since may be in the list again.
+     */
+    @field:WireField(
+      tag = 5,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 4,
+    )
+    public val older: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Preview, Nothing>(ADAPTER, unknownFields) {
     @field:WireField(
@@ -1885,6 +1918,9 @@ public class ProcessState(
       if (unknownFields != other.unknownFields) return false
       if (rows != other.rows) return false
       if (waiting != other.waiting) return false
+      if (made_ms != other.made_ms) return false
+      if (from != other.from) return false
+      if (older != other.older) return false
       return true
     }
 
@@ -1894,6 +1930,9 @@ public class ProcessState(
         result = unknownFields.hashCode()
         result = result * 37 + rows.hashCode()
         result = result * 37 + waiting.hashCode()
+        result = result * 37 + made_ms.hashCode()
+        result = result * 37 + from.hashCode()
+        result = result * 37 + older.hashCode()
         super.hashCode = result
       }
       return result
@@ -1903,14 +1942,20 @@ public class ProcessState(
       val result = mutableListOf<String>()
       if (rows.isNotEmpty()) result += """rows=$rows"""
       result += """waiting=$waiting"""
+      result += """made_ms=$made_ms"""
+      result += """from=${sanitize(from)}"""
+      result += """older=$older"""
       return result.joinToString(prefix = "Preview{", separator = ", ", postfix = "}")
     }
 
     public fun copy(
       rows: List<Row> = this.rows,
       waiting: Boolean = this.waiting,
+      made_ms: Long = this.made_ms,
+      from: String = this.from,
+      older: Boolean = this.older,
       unknownFields: ByteString = this.unknownFields,
-    ): Preview = Preview(rows, waiting, unknownFields)
+    ): Preview = Preview(rows, waiting, made_ms, from, older, unknownFields)
 
     public companion object {
       @JvmField
@@ -1928,6 +1973,15 @@ public class ProcessState(
           if (value.waiting != false) {
             size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.waiting)
           }
+          if (value.made_ms != 0L) {
+            size += ProtoAdapter.UINT64.encodedSizeWithTag(3, value.made_ms)
+          }
+          if (value.from != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(4, value.from)
+          }
+          if (value.older != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(5, value.older)
+          }
           return size
         }
 
@@ -1936,11 +1990,29 @@ public class ProcessState(
           if (value.waiting != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.waiting)
           }
+          if (value.made_ms != 0L) {
+            ProtoAdapter.UINT64.encodeWithTag(writer, 3, value.made_ms)
+          }
+          if (value.from != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 4, value.from)
+          }
+          if (value.older != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.older)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Preview) {
           writer.writeBytes(value.unknownFields)
+          if (value.older != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.older)
+          }
+          if (value.from != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 4, value.from)
+          }
+          if (value.made_ms != 0L) {
+            ProtoAdapter.UINT64.encodeWithTag(writer, 3, value.made_ms)
+          }
           if (value.waiting != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.waiting)
           }
@@ -1950,10 +2022,13 @@ public class ProcessState(
         override fun decode(reader: ProtoReader): Preview {
           val rows = mutableListOf<Row>()
           var waiting: Boolean = false
+          var made_ms: Long = 0L
+          var from: String = ""
+          var older: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                2 -> {
+                2, 3, 5 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -1962,12 +2037,18 @@ public class ProcessState(
             when (tag) {
               1 -> rows.add(Row.ADAPTER.decode(reader))
               2 -> waiting = ProtoAdapter.BOOL.decode(reader)
+              3 -> made_ms = ProtoAdapter.UINT64.decode(reader)
+              4 -> from = ProtoAdapter.STRING.decode(reader)
+              5 -> older = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return Preview(
             rows = rows,
             waiting = waiting,
+            made_ms = made_ms,
+            from = from,
+            older = older,
             unknownFields = unknownFields
           )
         }

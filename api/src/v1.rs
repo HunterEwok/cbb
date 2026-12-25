@@ -2881,6 +2881,17 @@ pub mod process_state {
         /// person's yes writes over it, so screens ask for that first.
         #[prost(bool, tag = "2")]
         pub waiting: bool,
+        /// When the main device made the copy of the group that has these
+        /// devices, in Unix milliseconds; 0 when nobody knows.
+        #[prost(uint64, tag = "3")]
+        pub made_ms: u64,
+        /// The name of the place that had the copy.
+        #[prost(string, tag = "4")]
+        pub from: ::prost::alloc::string::String,
+        /// This device knows a later state of the group: a device that was
+        /// removed since may be in the list again.
+        #[prost(bool, tag = "5")]
+        pub older: bool,
     }
     /// Nested message and enum types in `Preview`.
     pub mod preview {

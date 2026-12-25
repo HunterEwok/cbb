@@ -182,7 +182,18 @@ CBB_SIM_JOINED=30 cargo test -p cbb-core --test simulation -- --nocapture # of d
 CBB_SIM_MOVED=30 cargo test -p cbb-core --test simulation -- --nocapture  # of a group that moves
 ```
 
-A run repeated by its number shows each message and the log lines between them as well. A bug it finds
+`engine/tests/moving/many.rs` moves a group six times in a run through the engine's processes, with its
+threads, its disk and real connections. The person leaves at any step, does not confirm or has a used
+recovery key; the disk fails or the power goes at any byte of the write; the host changes the group
+meanwhile or is off; damaged and old copies lie beside the good one. After each move there is one host,
+the others follow it, and copies go both ways. A number repeats what the people do, not the order in
+which messages arrive. `cargo test` makes 3 runs. A longer series:
+
+```sh
+CBB_MOVES_FIRST=100 CBB_MOVES_RUNS=200 cargo test -p cbb-engine --features cpb,faults --test moving many -- --nocapture
+```
+
+A run of the core repeated by its number shows each message and the log lines between them as well. A bug it finds
 gets two tests: its shortest form in `core/tests/troubles.rs` or `moving.rs`, and its number in `FOUND`
 or `FOUND_MOVED` in `core/tests/simulation.rs`. When the simulation learns something new, the numbers
 mean other runs. Then undo each fix for a moment, find the first number that fails without it, and write
