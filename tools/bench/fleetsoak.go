@@ -23,6 +23,8 @@ const (
 	soakCopyEvery   = 30 * time.Second
 	soakFaultEvery  = time.Hour
 	soakSampleEvery = 5 * time.Minute
+	soakAgreeEvery  = time.Hour
+	soakShowEvery   = 10 * time.Minute
 	soakRSSGrowth   = 1.5      // the last part's mean RSS against the first's
 	soakRSSSlackKiB = 16 << 10 // and a fixed margin over it
 	soakFDSlack     = 8        // descriptors over the first part's most
@@ -39,7 +41,9 @@ type soakSample struct {
 // hour (a cut between two members, a frozen member, a killed service), each
 // followed by sync again. Every 5 minutes it samples each service's memory
 // and descriptors: at the end they must be flat (the last sixth against the
-// first) and no service may have restarted but the one a fault killed.
+// first) and no service may have restarted but the one a fault killed. Every
+// hour two members copy at the same moment, and the group must settle on one
+// of the two. A line every 10 minutes shows how far it is.
 func soak(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/E10-soak/"
 	if soakFor <= 0 {
@@ -71,8 +75,8 @@ func soak(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	if r.Do(p+"start", sample) != nil {
 		return
 	}
-	var copies, faults int
-	var missed []string
+	var copies, faults, hours int
+	var missed, apart []string
 	// fault breaks something for a while and waits until the group syncs
 	// again; a killed service's new PID is taken as its own.
 	fault := func(n int) error {
@@ -119,8 +123,11 @@ func soak(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	r.Case(p+"run", func() error {
 		end := start.Add(soakFor)
 		faultEvery, sampleEvery := min(soakFaultEvery, soakFor/4), min(soakSampleEvery, soakFor/12)
+		agreeEvery, showEvery := min(soakAgreeEvery, soakFor/4), min(soakShowEvery, soakFor/12)
 		nextFault := start.Add(faultEvery)
 		nextSample := start.Add(sampleEvery)
+		nextAgree := start.Add(agreeEvery)
+		nextShow := start.Add(showEvery)
 		for time.Now().Before(end) {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -138,6 +145,23 @@ func soak(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 				}
 				nextSample = nextSample.Add(sampleEvery)
 			}
+			if time.Now().After(nextAgree) {
+				hours++
+				copies += 2
+				if err := settle(ctx, ms, fmt.Sprintf("cbb-bench %s E10 hour %d", g.run, hours), timeout); err != nil {
+					apart = append(apart, fmt.Sprintf("hour %d: %v", hours, err))
+				}
+				nextAgree = nextAgree.Add(agreeEvery)
+			}
+			if time.Now().After(nextShow) {
+				most := 0
+				for _, m := range ms {
+					most = max(most, samples[m][len(samples[m])-1].rss)
+				}
+				r.Note(p+"run", fmt.Sprintf("%s of %s: %d copies, %d missed, %d faults, %d hours checked, %d with two copies, %d MiB at most",
+					time.Since(start).Round(time.Second), soakFor, copies, len(missed), faults, hours, len(apart), most>>10))
+				nextShow = time.Now().Add(showEvery)
+			}
 			copies++
 			from := ms[rand.IntN(len(ms))]
 			text := fmt.Sprintf("cbb-bench %s E10 copy %d from %s", g.run, copies, from.Name)
@@ -154,10 +178,14 @@ func soak(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			time.Sleep(time.Until(time.Now().Add(soakCopyEvery).Truncate(soakCopyEvery)))
 		}
 		r.Note(p+"run", fmt.Sprintf("%d copies and %d faults over %s", copies, faults, time.Since(start).Round(time.Minute)))
+		var errs []error
 		if len(missed) > 0 {
-			return fmt.Errorf("%d of %d copies did not arrive everywhere, first %s", len(missed), copies, missed[0])
+			errs = append(errs, fmt.Errorf("%d of %d copies did not arrive everywhere, first %s", len(missed), copies, missed[0]))
 		}
-		return nil
+		if len(apart) > 0 {
+			errs = append(errs, fmt.Errorf("the group did not have one copy in %d of %d hours, first in %s", len(apart), hours, apart[0]))
+		}
+		return errors.Join(errs...)
 	})
 	r.Case(p+"flat", func() error {
 		if err := sample(); err != nil {
@@ -178,6 +206,49 @@ func soak(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		r.Metric("E10/rss-most", "KiB", float64(most))
 		return errors.Join(errs...)
 	})
+}
+
+// settle has two members copy at the same moment and waits until every member
+// has the same one of the two; ten seconds later they must still have it.
+func settle(ctx context.Context, ms []*Device, text string, timeout time.Duration) error {
+	one := rand.IntN(len(ms))
+	texts := map[*Device]string{ms[one]: text + " one", ms[(one+1)%len(ms)]: text + " two"}
+	errs := make(chan error, len(texts))
+	for d, t := range texts {
+		go func() { errs <- Copy(ctx, d, t) }()
+	}
+	if err := errors.Join(<-errs, <-errs); err != nil {
+		return err
+	}
+	var had string
+	same := func() error {
+		has := map[string][]string{}
+		for _, m := range ms {
+			got, err := Paste(ctx, m)
+			if err != nil {
+				return err
+			}
+			got = strings.TrimSpace(got)
+			has[got] = append(has[got], m.Name)
+			had = got
+		}
+		if len(has) != 1 || !strings.HasPrefix(had, text) {
+			return fmt.Errorf("the members have %q", has)
+		}
+		return nil
+	}
+	if err := eventually(ctx, timeout, same); err != nil {
+		return err
+	}
+	first := had
+	time.Sleep(10 * time.Second)
+	if err := same(); err != nil {
+		return err
+	}
+	if had != first {
+		return fmt.Errorf("the group settled on %q, ten seconds later it has %q", first, had)
+	}
+	return nil
 }
 
 // soakFlat compares the last sixth of a service's samples with the first

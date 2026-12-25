@@ -578,6 +578,9 @@ All notable changes to cbb are documented in this file. The format follows
   actions answer, and how a copy's content lies on the disk, as the group on the bus does it. Its time
   suite runs an ordinary build in containers whose clocks are ahead, behind or changed under the
   running service.
+- The soak ([docs/testing.md](docs/testing.md#soak)) runs its members in containers, each with an address
+  of its own, for as long as `SOAK_FOR` says. It shows its progress every 10 minutes, and at the end of
+  every hour the whole group must have one copy. The bench's soak (E10) does the same.
 
 ### Removed
 - The bench's time-scaled build (`benchtime`) with `CBB_TEST_SCALE`, `CBB_TEST_CLOCK` and

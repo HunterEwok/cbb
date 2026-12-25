@@ -475,7 +475,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | E7 | A bad network [F4]: 30% loss, 300 ms delay and reordering at the hub; 20 copies; the last wins, nothing twice | real, fleet | |
 | E8 | The member port blocked both ways for a minute [F5]; the member catches up | real, fleet | |
 | E9 | Restarts during everything: members killed at random every 30 s for 10 minutes while copying | fleet | |
-| E10 | Soak for 24 h: a copy every 30 s from a random member, a fault every hour, memory and descriptors sampled every 5 minutes; flat, no restarts [Soak] | real, fleet | |
+| E10 | Soak for 24 h: a copy every 30 s from a random member, a fault every hour, two copies at the same moment every hour after which all have one, memory and descriptors sampled every 5 minutes; flat, no restarts; a line of progress every 10 minutes [Soak] | real, fleet | |
 | E11 | The service hung [F13]: SIGSTOP; commands answer within seconds; after SIGCONT it catches up | real | |
 | E12 | Small-device budgets: a small device capped as a Raspberry Pi Zero (512 MiB, 0.25 CPU) and as a router (128 MiB, 0.25 CPU) joins a group; idle memory and CPU, 20-copy arrival p95, memory after 200 more copies, and container peak stay within each class's budget (`fleetbudget.go`); a real Pi Zero and router confirm measurements before a release | fleet, real | |
 

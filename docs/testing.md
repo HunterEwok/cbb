@@ -285,10 +285,12 @@ member must never act on state it has not finished saving:
 
 ## Soak
 
-`tools/soak/soak.sh` runs a local loopback (`127.0.0.1`) group of `cbb` and `cbb-helper` processes
-for days, verifies that copies arrive on every member, kills random members with `SIGKILL` (leaving
-member 1 alive for the full run so slow leaks surface), and checks that restarted members recover
-intact. Multiple stands can run concurrently by setting `SOAK_NAME`, `SOAK_DIR`, and `SOAK_PORT`.
+`tools/soak/soak.sh` runs a small group for days on one Linux machine with Docker. Each member is a
+container with an address of its own, joins as people let devices in, and finds the others by mDNS.
+The stand checks that copies arrive on every member, kills the service of random members with
+`SIGKILL` (never that of member 1, so that slow leaks surface), and checks that a restarted member
+recovers intact. At the end of every hour two members copy at the same moment, and the whole group
+must settle on one of the two. Several stands run at once, each with its own `SOAK_NAME`.
 
 Two profiles are supported (`SOAK_PROFILE`):
 
@@ -300,7 +302,16 @@ Two profiles are supported (`SOAK_PROFILE`):
   bursts. Runs under `nice 10` and pinned to one CPU core (`taskset`) so a calm stand beside it is
   not perturbed.
 
-Commands: `sh tools/soak/soak.sh start BINDIR`, `status`, `verdict`, and `stop`.
+```sh
+SOAK_FOR=3600 sh tools/soak/soak.sh run BINDIR   # one hour, with the log on the screen
+SOAK_FOR=604800 sh tools/soak/soak.sh start BINDIR   # a week, in the background
+sh tools/soak/soak.sh follow    # the log as it grows; status and verdict show what there is so far
+sh tools/soak/soak.sh stop      # stops the stand and prints the log and the verdict
+```
+
+`BINDIR` holds `cbb` and `cbb-helper` as a release has them (musl: with glibc the memory seems to
+grow). Every 10 minutes the log gets a line with the time run, copies, losses, restarts, and memory.
+`stop` keeps the log beside the stand's folder, and after a `FAIL` the folder with the members' logs.
 
 Every 24 hours, a summary line is written to `soak.log` with copies sent, checked, arrived, and
 missed; kills and whole vs. broken restarts; checked-copy delivery percentiles (`p50`, `p95`, `max`
@@ -316,6 +327,7 @@ after a 1-hour warm-up following start or restart), while single-sample metrics 
   including copies sent immediately after a kill. These bounds cover the time a
   member takes to connect again.
 - Zero broken restarts.
+- One copy in the whole group at the end of every hour.
 - Delivery `p95` at most 10 s (`10000 ms`).
 - No member's RSS floor grows by more than 1 MiB (`calm`) or 4 MiB (`load`) over its first window's
   floor, and no member's RSS floor rises for three consecutive windows (a rise being at least 64 KiB
