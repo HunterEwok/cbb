@@ -60,6 +60,8 @@ pub struct Joined {
     pub removed: usize,
     /// How often the power of the host went, or its disk failed.
     pub cuts: usize,
+    /// The runs whose devices heard each other only in the next session.
+    pub met_late: usize,
     pub messages: usize,
     /// The sum of everything that went over the network.
     pub sum: u64,
@@ -748,6 +750,9 @@ impl<'m> House<'m> {
     /// A message arrives. The network may know the two by other names than when
     /// it was sent.
     fn arrives(&mut self, from: usize, to: usize, m: Flying) -> Result<(), String> {
+        if let Some(to) = &self.devices[to].member {
+            self.watch.arrives(&m, to.standing().group);
+        }
         for f in [nobody(from), self.devices[from].id] {
             for t in [nobody(to), self.devices[to].id] {
                 self.net.deliver(&Flying { from: f, to: t, bytes: m.bytes.clone() });
@@ -1044,16 +1049,50 @@ impl<'m> House<'m> {
                 return Err(format!("{} keeps {has:?}, and the host {whole:?}", self.devices[*d].name));
             }
         }
-        for from in inside.clone() {
-            let text = self.copy(from)?;
-            self.pass(2 * SECOND)?;
-            for d in &inside {
-                let m = self.devices[*d].member.as_ref().unwrap();
-                if m.shown(self.now).and_then(|h| h.text.as_ref()).is_none_or(|t| **t != text) {
-                    return Err(format!("{} has no copy of {}", self.devices[*d].name, self.devices[from].name));
-                }
-            }
+        if !self.everybody_copies(&inside, true)? {
+            // Until one of the two begins its next session.
+            self.pass(DAY + MINUTE)?;
+            self.everybody_copies(&inside, false)?;
+            self.did.met_late += 1;
         }
         self.watch.records("the host", &mut self.devices[HOST].records.clone())
+    }
+
+    /// Each of `inside` copies something, and the others have it at once, but
+    /// for those that are [`House::apart`] from it where that is allowed. False
+    /// when one of those did not get it.
+    fn everybody_copies(&mut self, inside: &[usize], may_be_apart: bool) -> Result<bool, String> {
+        let mut all = true;
+        for from in inside {
+            let text = self.copy(*from)?;
+            self.pass(2 * SECOND)?;
+            for d in inside {
+                let m = self.devices[*d].member.as_ref().unwrap();
+                if m.shown(self.now).and_then(|h| h.text.as_ref()).is_some_and(|t| **t == text) {
+                    continue;
+                }
+                if !may_be_apart || !self.apart(*from, *d) {
+                    return Err(format!("{} has no copy of {}", self.devices[*d].name, self.devices[*from].name));
+                }
+                all = false;
+            }
+        }
+        Ok(all)
+    }
+
+    /// Whether two devices do not hear each other because the group changed
+    /// while they began to, as in the group of four (`apart` in `mod.rs`): the
+    /// one case that waits for the bus (docs/bus.md, "Joining the exchange").
+    /// The host is never apart from anybody.
+    fn apart(&self, a: usize, b: usize) -> bool {
+        if a == b || a == HOST || b == HOST {
+            return false;
+        }
+        let of = |d: usize| {
+            let s = self.devices[d].member.as_ref().unwrap().standing();
+            ((self.devices[d].id.0.to_vec(), s.boots), s.group)
+        };
+        let ((a, in_a), (b, in_b)) = (of(a), of(b));
+        self.watch.missed(&a, &b, in_b) || self.watch.missed(&b, &a, in_a)
     }
 }

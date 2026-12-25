@@ -178,7 +178,8 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
     println!(
         "{} groups that others join: {} devices are in, {} questions, {} of them about devices \
          whose code came over an admin ({} went out), {} times no, {} times wrong digits, \
-         {} devices let in that never came, {} removed, {} times the host lost its power, {} messages",
+         {} devices let in that never came, {} removed, {} times the host lost its power, \
+         {} times devices that met in their next session, {} messages",
         numbers.len(),
         sum(|j| j.inside),
         sum(|j| j.asked),
@@ -189,6 +190,7 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
         sum(|j| j.lost),
         sum(|j| j.removed),
         sum(|j| j.cuts),
+        sum(|j| j.met_late),
         sum(|j| j.messages),
     );
 }

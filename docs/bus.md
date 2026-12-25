@@ -329,7 +329,7 @@ of the oldest, and the log says so.
 
 A group that changes just while two members begin a pipe can keep them apart until the next session
 of either: the bus of one discards the answer of the other as one of an earlier group state, and makes
-no new one. The simulation allows this one case (`apart` in `core/tests/sim/mod.rs`).
+no new one. The simulation allows this one case (`apart` in `core/tests/sim`).
 
 ## The end of a group and a new owner key
 
