@@ -317,8 +317,7 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 	r.Case(p+"old-main-device", func() error {
 		// Left out while it was off, it hears of that once it meets the new main
-		// device. That one finds it only until the next removal (docs/bus.md, "The
-		// local secret").
+		// device.
 		if err := f.start(ctx, root); err != nil {
 			return err
 		}
@@ -355,6 +354,53 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		}
 		return overFor(ctx, d, wasRemoved, timeout)
+	})
+}
+
+// sleptThrough (G26): a member and the old main device are off while the group moves
+// and its new main device then removes another one. Back, the member follows, and
+// the old main device, which was left out, hears that it was removed.
+func sleptThrough(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	const p = "fleet/G26-slept/"
+	g := fleetGroup(ctx, r, f, "fleet/G26-slept", 5)
+	if g == nil || len(g.members) < 5 {
+		return
+	}
+	root, taker, m, gone, late := g.members[0], g.members[1], g.members[2], g.members[3], g.members[4]
+	if r.Do(p+"moves", func() error {
+		if err := errors.Join(f.stop(ctx, root), f.stop(ctx, late)); err != nil {
+			return err
+		}
+		if err := recoverAs(ctx, g, taker, root.Name); err != nil {
+			return err
+		}
+		return errors.Join(g.moved(ctx, []*Device{taker, m, gone}, timeout), listsAs(ctx, []*Device{taker, m, gone}, taker.Name, "root", false, timeout))
+	}) != nil {
+		return
+	}
+	if r.Do(p+"removes", func() error {
+		if err := succeeds(ctx, taker, "cbb remove "+gone.Name, "", "Removed "); err != nil {
+			return err
+		}
+		return errors.Join(overFor(ctx, gone, wasRemoved, timeout), listsAs(ctx, []*Device{taker, m}, gone.Name, "", true, timeout))
+	}) != nil {
+		return
+	}
+	r.Case(p+"member-follows", func() error {
+		if err := f.start(ctx, late); err != nil {
+			return err
+		}
+		if err := listsAs(ctx, []*Device{late}, taker.Name, "root", false, time.Minute); err != nil {
+			return err
+		}
+		return errors.Join(listsAs(ctx, []*Device{late}, gone.Name, "", true, timeout),
+			syncs(ctx, g, late, m, "from the device that slept", timeout), syncs(ctx, g, m, late, "to the device that slept", timeout))
+	})
+	r.Case(p+"old-main-device-hears", func() error {
+		if err := f.start(ctx, root); err != nil {
+			return err
+		}
+		return overFor(ctx, root, wasRemoved, time.Minute)
 	})
 }
 
