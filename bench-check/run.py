@@ -17,7 +17,8 @@ from one. HOURS (1) is how long the soaks run, JOBS (two for each processor) how
 many scenarios run at once.
 
 What fails beside the others runs once more alone. Both results are shown, and it
-counts as failed either way. Everything is written under bench-check/work.
+counts as failed either way. Everything is written under bench-check/work. Without
+Go on this computer the version of go.mod is taken from go.dev into that folder.
 """
 
 import os
@@ -30,6 +31,8 @@ import sys
 import threading
 import time
 from pathlib import Path
+
+from golang import find_go
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -415,6 +418,7 @@ def work(only):
     LOGS.mkdir()
     result(f"bench {output('git', 'rev-parse', '--short=8', 'HEAD')}, {CPUS} processors, {free_memory() >> 20} GB of "
            f"memory free, {JOBS} scenarios at once, soaks of {HOURS} h")
+    say(find_go(WORK, ROOT / "go.mod"))
     if why := missing():
         result(f"STOPPED: {why}")
         return
@@ -494,6 +498,7 @@ def alive(pid):
 
 def main():
     WORK.mkdir(exist_ok=True)
+    os.environ["PATH"] += f":{Path.home() / '.cargo/bin'}"
     args, pid = sys.argv[1:], running()
     if args == ["stop"]:
         if not pid:
