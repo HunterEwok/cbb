@@ -40,6 +40,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"G5-late", func() { lateCodes(ctx, r, f) }},
 		{"G20-roles", func() { roles(ctx, r, f, timeout) }},
 		{"G23-removal", func() { removal(ctx, r, f, timeout) }},
+		{"G47-carried", func() { carried(ctx, r, f, timeout) }},
 		{"G45-leaving", func() { leaving(ctx, r, f, timeout) }},
 		{"G46-closing", func() { closing(ctx, r, f, timeout) }},
 		{"G26-recovery", func() { recovery(ctx, r, f, timeout) }},

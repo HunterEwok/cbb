@@ -190,9 +190,7 @@ func pairingWindow(ctx context.Context, r *Report, f *Fleet) {
 		return err
 	})
 	r.Case("fleet/G9-not-main", func() error {
-		// Until an admin can bring a code to the main device, only that one
-		// lets a device in.
-		want := []string{"only the group's main device does this"}
+		want := []string{notAdmin}
 		m := g.members[1]
 		for _, ec := range []errorCase{
 			{cmd: "cbb pair", want: want},

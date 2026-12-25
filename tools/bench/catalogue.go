@@ -38,7 +38,7 @@ var automated = map[string][]string{
 	"E7": {"faults"}, "E8": {"faults"}, "E11": {"faults"},
 	// The fleet of containers.
 	"G5": {"fleet"}, "G6": {"fleet"}, "G9": {"fleet"}, "G20": {"fleet"}, "G21": {"fleet"},
-	"G45": {"fleet"}, "G46": {"fleet"}, "G26": {"fleet"}, "G30": {"fleet"}, "G42": {"fleet"}, "G43": {"fleet"},
+	"G45": {"fleet"}, "G46": {"fleet"}, "G47": {"fleet"}, "G26": {"fleet"}, "G30": {"fleet"}, "G42": {"fleet"}, "G43": {"fleet"},
 	"Y12": {"fleet"}, "Y16": {"fleet"}, "M3": {"fleet"}, "M6": {"fleet"}, "D15": {"fleet"},
 	"D9": {"fleet"}, "O14": {"fleet"}, "E10": {"fleet"}, "E12": {"fleet"},
 	"E3": {"fleet"}, "E5": {"fleet"}, "E9": {"fleet"}, "S13": {"fleet"}, "S14": {"fleet"},

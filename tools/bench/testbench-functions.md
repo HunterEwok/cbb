@@ -105,7 +105,7 @@ catalogue.
 | G.19 | Two groups let devices in at once | G7 |
 | G.20 | One guess for each digits | G5, G8 |
 | G.21 | The door is shut while no code is shown | G8, S20 |
-| G.22 | `cbb pair` on a member that is not the main device | G9 |
+| G.22 | `cbb pair` on a member that is neither the main device nor an admin | G9 |
 | G.23 | A device in a group keeps it | G9 |
 | G.24 | What the main device gives the new one | G3 |
 | G.25 | A computer joins a phone's group by QR code | G10 |
@@ -149,6 +149,7 @@ catalogue.
 | G.75 | A device leaves the group (`cbb leave`) | G45 |
 | G.76 | The main device closes the group (`cbb leave -close`) and leaves it then | G46 |
 | G.77 | A removed device erases the group and says why | G23, G46 |
+| G.78 | An admin takes the code of a new device to the main device (`cbb pair`) | G47 |
 
 ## K. Clocks and keys
 

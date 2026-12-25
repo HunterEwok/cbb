@@ -106,7 +106,7 @@ member without `cbb-helper`, an admin, and a removed device.
 | G6 | One device at a time: another `cbb pair` on the main device ends the joining before it, which says so and lets nobody in | fleet | |
 | G7 | Two main devices each let a device in at the same moment on one network: each new device lands in the group where its digits were typed | fleet | |
 | G8 | Strangers at the open door: the digits are over after 20 wrong tries of one window, one for each digits; a guest that joins nothing has 10 s, 16 messages and 32 KiB each, 16 guests at once, 4 of one address; the door is shut while no code is shown; the core's tests check it (`core/src/bus`), no suite does | fleet, helper | |
-| G9 | `cbb pair` and `cbb pair -code` on a member that is not the main device are refused and name the main device, on an admin too until it can carry a code there; the member keeps its group | real, fleet | |
+| G9 | `cbb pair` and `cbb pair -code` on a member that is neither the main device nor an admin are refused and name both; the member keeps its group | real, fleet | |
 | G10 | A computer joins a phone's group by QR code (the phone dials it; fingerprint and code checked); cbb without its helper and the Nano the same; a QR code of another session is refused | ui, fleet | |
 | G11 | A second phone joins from its Start screen and becomes an admin; an iPad joins as a phone | ui | iPhone, iPad |
 | G12 | Remote invitation: `cbb invite` on the hub, `cbb pair -invite` over the internet; both show the same fingerprint; `yes` admits; the guest tunnel reaches only the pairing [P11] | real | |
@@ -114,6 +114,7 @@ member without `cbb-helper`, an admin, and a removed device.
 | G14 | An admin phone's invitation goes through a computer hub of the group; a phone with no hub to invite through says so, and its own device is no hub to name | fleet | |
 | G15 | Joining with the hub's addresses only: the service may reach them for the join and a failed join takes them back | real | |
 | G16 | A joining broken off: the service of the new or of the main device killed at the question and through the joining, the network cut after the question and back; the new device is whole in the group or keeps nothing of it, the main device lists every device that is in, and after a removal of what it lists the same device joins again | fleet | |
+| G47 | An admin takes the code of a new device to the main device with `cbb pair`: the digits, or the line of its QR code; `cbb pair` there names the admin and what the new device says of itself, and asks; nothing happens without a yes. The admin says how it ends: a no, wrong digits, a main device that adds another one, is away (the code waits for it) or started again; when the main device does not reach the new one, that the time is over, no reason and not earlier; the command may end on the admin once the code is there, the next one goes on with it, and another code is refused until then; one whose rights were taken back is refused; no log has a code | fleet | |
 
 ### 2.2 Admins, the root and removal
 
