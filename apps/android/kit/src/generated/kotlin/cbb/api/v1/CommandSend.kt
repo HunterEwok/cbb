@@ -616,7 +616,7 @@ public class CommandSend(
     )
     public val text: String? = null,
     /**
-     * Paste the group's current copy (text, secret or media).
+     * Paste the current copy of the sender (text, hidden text or media).
      */
     @field:WireField(
       tag = 2,

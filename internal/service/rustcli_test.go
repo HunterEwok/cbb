@@ -55,26 +55,31 @@ func TestRustCommandLine(t *testing.T) {
 	misuse("pair", "-now")
 	misuse("rename", "deck")
 	misuse("mute", "-on", "desk", "-for", "a while")
-	misuse("copy", "-secret", "report.txt")
+	misuse("copy", "-type", "png", "report.txt")
+	misuse("send", "report.txt")
 	misuse("sync", "-on", "desk", "off", "-for", "1h")
 	misuse("remove")
 
 	notYet("invite")
-	want(" 2m in the group and a secret 30s", "ttl", "2m", "30s")
+	want(" 2m in the group and a hidden text 30s", "ttl", "2m", "30s")
 
-	if out, code := pi.run(t, "a secret", "copy", "-secret"); code != 0 {
-		t.Fatalf("cbb copy -secret exited with %d: %s", code, out)
+	if out, code := pi.run(t, "a hidden text", "copy", "-hidden"); code != 0 {
+		t.Fatalf("cbb copy -hidden exited with %d: %s", code, out)
 	}
-	want("a secret", "paste")
-	from, to := filepath.Join(t.TempDir(), "report.txt"), t.TempDir()
-	if err := os.WriteFile(from, []byte("a report"), 0o600); err != nil {
+	want("a hidden text", "paste")
+	from, to := filepath.Join(t.TempDir(), "report.html"), t.TempDir()
+	if err := os.WriteFile(from, []byte("<b>a report</b>"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if out, code := pi.run(t, "", "copy", from); code != 0 {
+	if out, code := pi.run(t, "", "copy", from); code != 1 || !strings.Contains(out, "cbb send -on DEVICE") {
 		t.Fatalf("cbb copy FILE exited with %d: %s", code, out)
 	}
-	want("report.txt", "paste", "-o", to)
-	if b, err := os.ReadFile(filepath.Join(to, "report.txt")); err != nil || string(b) != "a report" {
+	if out, code := pi.run(t, "", "copy", "-type", "html", "-text", "a report", from); code != 0 {
+		t.Fatalf("cbb copy -type html exited with %d: %s", code, out)
+	}
+	want("a report", "paste")
+	want("clipboard.html", "paste", "-o", to)
+	if b, err := os.ReadFile(filepath.Join(to, "clipboard.html")); err != nil || string(b) != "<b>a report</b>" {
 		t.Errorf("cbb paste -o saved %q, %v", b, err)
 	}
 }

@@ -533,6 +533,14 @@
         <translation>%1 Enter या नई पंक्तियाँ नहीं लेता। एक पंक्ति भेजें, या वहाँ Enter की अनुमति दें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</translation>
     </message>
     <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 फ़ाइलें नहीं लेता।</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>%1 पर और फ़ाइलों की जगह नहीं है: पहले आई फ़ाइलें अभी ली नहीं गई हैं।</translation>
+    </message>
+    <message>
         <source>%1 has no such quick action.</source>
         <translation>%1 पर ऐसी कोई त्वरित क्रिया नहीं है।</translation>
     </message>
@@ -593,6 +601,14 @@
         <translation>कोई डिवाइस समय पर नहीं जुड़ा। डिवाइस को फिर से जोड़ें।</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
+        <translation>नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने हब से जाती हैं।</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
+        <translation>नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने हब से जाता है।</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>%1 पर अभी कुछ भी पेस्ट नहीं कर सकता: कोई साइन इन नहीं है, या वहाँ CBB नहीं चल रहा।</translation>
     </message>
@@ -639,6 +655,14 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>कुछ गड़बड़ हो गई। दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>%1 पर सिंक बंद है। उसे वहाँ चालू करें और फिर कोशिश करें।</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>यह उससे ज़्यादा है जितना %1 एक बार में लेता है। कम भेजें।</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -1489,8 +1513,12 @@
         <translation>एक छवि</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट या इमेज कॉपी करें, या फ़ाइलें CBB से साझा करें।</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>इमेज और फ़ाइलें एक ही डिवाइस पर जाती हैं: CBB में वह डिवाइस खोलें और उन्हें वहीं से भेजें।</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट कॉपी करें, या इमेज और फ़ाइलें भेजने के लिए CBB में कोई डिवाइस खोलें।</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>

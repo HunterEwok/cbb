@@ -1977,9 +1977,9 @@ final class AppModel: ObservableObject {
         case "enter_off": return String(localized: "\(d) does not take Enter or line breaks. Send one line, or allow Enter there: Settings, Advanced, Paste from other devices.", bundle: .app)
         case "console_off": return String(localized: "Only a text console is open on \(d), and pasting into consoles is off there.", bundle: .app)
         case "app_closed": return String(localized: "Open the CBB app on \(d). On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.", bundle: .app)
-        case "no_target": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.", bundle: .app)
+        case "no_target", "no_user": return String(localized: "Nothing on \(d) can paste now: no one is signed in, or CBB does not run there.", bundle: .app)
         case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.", bundle: .app)
-        case "busy": return String(localized: "\(d) did not answer in time. Try again.", bundle: .app)
+        case "busy", "late": return String(localized: "\(d) did not answer in time. Try again.", bundle: .app)
         case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.", bundle: .app)
         case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.", bundle: .app)
         case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.", bundle: .app)
@@ -1988,6 +1988,10 @@ final class AppModel: ObservableObject {
         case "action_key_in_file": return String(localized: "\(d) runs this quick action only for devices whose keys are in hardware.", bundle: .app)
         case "hub_off": return String(localized: "\(d) becomes a hub once Internet is turned on there.", bundle: .app)
         case "not_a_hub": return String(localized: "\(d) cannot be a hub.", bundle: .app)
+        case "no_files": return String(localized: "\(d) does not take files.", bundle: .app)
+        case "too_large": return String(localized: "That is more than \(d) takes at once. Send less.", bundle: .app)
+        case "no_room": return String(localized: "\(d) has no room for more files: those that came before are not taken yet.", bundle: .app)
+        case "sync_off": return String(localized: "Sync is off on \(d). Turn it on there and try again.", bundle: .app)
         case "no_command": return String(localized: "\(d) does not have this command.", bundle: .app)
         case "no_answer": return String(localized: "No answer from \(d). It may have done it: look before you try again.", bundle: .app)
         default: return String(localized: "\(d) refused it.", bundle: .app)
@@ -1996,7 +2000,11 @@ final class AppModel: ObservableObject {
 
     private static func summary(_ error: Error) -> String {
         if let f = error as? PendingGroup.Failure {
-            return f == .notReady ? String(localized: "Adding a computer is not ready yet.", bundle: .app) : String(localized: "No computers connected.", bundle: .app)
+            switch f {
+            case .notReady: return String(localized: "Adding a computer is not ready yet.", bundle: .app)
+            case .noComputers: return String(localized: "No computers connected.", bundle: .app)
+            case .mediaToOneDevice: return String(localized: "Images and files go to one device: open the device in CBB and send them there.", bundle: .app)
+            }
         }
         if let f = error as? LiveGroup.Failure {
             switch f {
@@ -2062,6 +2070,8 @@ final class AppModel: ObservableObject {
             switch f.code {
             case "commands/not_done": return String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app)
             case "clip/too_long": return String(localized: "This text is too long.", bundle: .app)
+            case "clip/over_limit": return String(localized: "Not sent: this text is too large for the free server. More goes through your own hub.", bundle: .app)
+            case "clip/no_files": return String(localized: "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.", bundle: .app)
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
             case "records/older": return String(localized: "An earlier version of CBB made this group.", bundle: .app)
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)
@@ -2108,7 +2118,7 @@ final class AppModel: ObservableObject {
             return String(localized: "Could not get the image from the computers. Copy it there again, then try again.", bundle: .app)
         }
         if error is LiveGroup.ClipboardUnreadable {
-            return String(localized: "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.", bundle: .app)
+            return String(localized: "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.", bundle: .app)
         }
         if error is LiveGroup.Failure {
             return String(localized: "Could not reach the computer. Is it on the same network as this phone, and does its firewall let CBB in?", bundle: .app)
@@ -2120,7 +2130,7 @@ final class AppModel: ObservableObject {
 /// Stands in for the group in previews and tests: no group, no computers.
 @MainActor
 final class PendingGroup: GroupController {
-    enum Failure: Error { case notReady, noComputers }
+    enum Failure: Error { case notReady, noComputers, mediaToOneDevice }
     var hasGroup: Bool { false }
     var isAdmin: Bool { true }
     var computers: [AppModel.Computer] { [] }

@@ -610,7 +610,7 @@ private fun Modifier.groupDrop(model: AppModel): Modifier {
             override fun onDrop(event: DragAndDropEvent): Boolean {
                 over = false
                 val d = dropped(event, activity) ?: return false
-                scope.launch { if (d.text != null) model.syncFromOutside(d.text, waitMS = 0) else model.sendShared(d.uris, waitMS = 0) }
+                if (d.text != null) scope.launch { model.syncFromOutside(d.text, waitMS = 0) } else model.sharedMedia()
                 return true
             }
         }

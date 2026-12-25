@@ -533,6 +533,14 @@
         <translation>%1 не принимает Enter и переводы строк. Отправьте одну строку или разрешите Enter там: Настройки, Расширенные, Вставка с других устройств.</translation>
     </message>
     <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 не принимает файлы.</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>На %1 нет места для новых файлов: прежние ещё не забрали.</translation>
+    </message>
+    <message>
         <source>%1 has no such quick action.</source>
         <translation>На %1 нет такого быстрого действия.</translation>
     </message>
@@ -593,6 +601,14 @@
         <translation>Ни одно устройство не вступило вовремя. Добавьте устройство ещё раз.</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
+        <translation>Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой хаб.</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
+        <translation>Не отправлено: этот текст слишком велик для бесплатного сервера. Больше можно через свой хаб.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>На %1 сейчас нечему вставить: никто не вошёл в систему или CBB там не запущен.</translation>
     </message>
@@ -639,6 +655,14 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>Что-то пошло не так. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>На %1 выключена синхронизация. Включите её там и повторите попытку.</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>Это больше, чем %1 принимает за один раз. Отправьте меньше.</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -1489,8 +1513,12 @@
         <translation>Изображение</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>Картинки и файлы отправляются на одно устройство: откройте его в CBB и отправьте оттуда.</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст, а картинки и файлы отправьте со страницы устройства в CBB.</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>

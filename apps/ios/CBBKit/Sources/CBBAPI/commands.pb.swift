@@ -195,7 +195,7 @@ public nonisolated struct Cbb_Api_V1_CommandSend: Sendable {
       set {what = .text(newValue)}
     }
 
-    /// Paste the group's current copy (text, secret or media).
+    /// Paste the current copy of the sender (text, hidden text or media).
     public var copy: Data {
       get {
         if case .copy(let v)? = what {return v}
@@ -217,7 +217,7 @@ public nonisolated struct Cbb_Api_V1_CommandSend: Sendable {
     public nonisolated enum OneOf_What: Equatable, Sendable {
       /// At most 4096 bytes.
       case text(String)
-      /// Paste the group's current copy (text, secret or media).
+      /// Paste the current copy of the sender (text, hidden text or media).
       case copy(Data)
 
     }

@@ -179,7 +179,8 @@ making the %s group	%s समूह बनाया जा रहा है
 adding %s to the %s group	%s को %s समूह में जोड़ा जा रहा है
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add %s के साथ समाप्त हुआ: %s
 creating the service	सेवा बनाई जा रही है
-creating the service of the hub's server	हब के सर्वर की सेवा बनाई जा रही है
+removing the server of the hub	हब का सर्वर हटाना
+This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	यह पीसी अब हब नहीं है: हब Linux, macOS और FreeBSD पर चलता है।
 setting the service's path failed with %s	सेवा का पथ सेट करना %s के साथ विफल रहा
 setting the port	पोर्ट सेट किया जा रहा है
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	इस PC पर 100.64.0.0/10 लोकल नेटवर्क माना जाता है (-HomeCgnat on)।

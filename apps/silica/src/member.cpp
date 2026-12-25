@@ -334,7 +334,7 @@ void Member::opened()
     // Something the app does not send (files, or another type) stays as
     // it is, rather than the group's copy going over it.
     if (key.isEmpty() && data && !data->formats().isEmpty())
-        return showError({tr("The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB."),
+        return showError({tr("The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files."),
                           QStringLiteral("member: the clipboard holds ") + data->formats().join(QStringLiteral(", "))});
     const bool moved = !key.isEmpty() && key != m_seen;
     seen(key);
@@ -352,7 +352,7 @@ void Member::opened()
         if (m_muted || own)
             return;
         if (!png.isEmpty())
-            sendImage(png);
+            refuseMedia(QStringLiteral("the clipboard holds an image"));
         else
             sendBoardText(key, secret);
         return;
@@ -405,37 +405,9 @@ QString Member::imageKey(const QByteArray &png)
     return QChar(0) + QStringLiteral("image:") + QString::fromLatin1(QCryptographicHash::hash(png, QCryptographicHash::Sha256).toHex());
 }
 
-void Member::sendImage(const QByteArray &png)
+void Member::refuseMedia(const QString &what)
 {
-    if (png.size() > maxSendBytes)
-        return;
-    Api::Arena arena;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_send_media_tag);
-    auto *part = static_cast<cbb_api_v1_MediaPart *>(arena.array(1, sizeof(cbb_api_v1_MediaPart)));
-    part->type = arena.str(QStringLiteral("image/png"));
-    part->data = arena.bytes(png);
-    r.op.clip_send_media.parts_count = 1;
-    r.op.clip_send_media.parts = part;
-    Api::Response a(cbb_api_v1_Response_fields);
-    Failure failure;
-    if (!ask(r, a, &failure))
-        return showError(failure);
-    m_error.clear();
-    m_last = tr("An image");
-    emit changed();
-}
-
-void Member::sendFiles(const QStringList &paths)
-{
-    if (!running() || m_muted || paths.isEmpty())
-        return;
-    Failure failure;
-    const int count = copyMedia(paths, &failure).isEmpty() ? 0 : paths.size();
-    if (!failure.isNull())
-        return showError(failure);
-    m_error.clear();
-    m_last = count == 1 ? QFileInfo(paths.first()).fileName() : tr("%1 files").arg(count);
-    emit changed();
+    showError({tr("Images and files go to one device: open the device in CBB and send them there."), QStringLiteral("member: ") + what});
 }
 
 QString Member::copyFiles(const QStringList &paths, Failure *failure)

@@ -1267,8 +1267,8 @@ mod tests {
             assert!(out.starts_with(b"CBBERR ") && out.ends_with(b"\r\nSUP>"), "{}", out.escape_ascii());
         }
         assert_eq!(
-            command_args("cbb next copy -secret 3 00000000"),
-            Some(vec!["next".into(), "copy".into(), "-secret".into(), "3".into(), "00000000".into()])
+            command_args("cbb next copy -hidden 3 00000000"),
+            Some(vec!["next".into(), "copy".into(), "-hidden".into(), "3".into(), "00000000".into()])
         );
         assert_eq!(command_args("sudo cbb next paste"), None);
     }

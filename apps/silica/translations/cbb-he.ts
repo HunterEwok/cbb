@@ -533,6 +533,14 @@
         <translation>%1 לא מקבל Enter או מעברי שורה. שלחו שורה אחת, או התירו Enter שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</translation>
     </message>
     <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 לא מקבל קבצים.</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>אין ב־%1 מקום לקבצים נוספים: אלה שהגיעו קודם עדיין לא נלקחו.</translation>
+    </message>
+    <message>
         <source>%1 has no such quick action.</source>
         <translation>ל־%1 אין פעולה מהירה כזו.</translation>
     </message>
@@ -593,6 +601,14 @@
         <translation>אף מכשיר לא הצטרף בזמן. הוסיפו את המכשיר שוב.</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
+        <translation>לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך הרכזת שלכם.</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
+        <translation>לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך הרכזת שלכם.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>שום דבר ב־%1 לא יכול להדביק עכשיו: אף אחד לא מחובר, או ש־CBB לא פועל שם.</translation>
     </message>
@@ -639,6 +655,14 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>משהו השתבש. נסו שוב.</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>הסנכרון כבוי ב־%1. הפעילו אותו שם ונסו שוב.</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>זה יותר ממה ש־%1 מקבל בבת אחת. שלחו פחות.</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -1489,8 +1513,12 @@
         <translation>תמונה</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט או תמונה, או שתפו קבצים עם CBB.</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>תמונות וקבצים נשלחים למכשיר אחד: פתחו את המכשיר ב-CBB ושלחו אותם משם.</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט, או פתחו מכשיר ב-CBB כדי לשלוח אליו תמונות וקבצים.</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>

@@ -100,6 +100,32 @@ fn cases() -> Vec<(&'static str, Case)> {
                         file: "/tmp/shot.png".into(),
                         data: vec![],
                     }],
+                    device: vec![],
+                }),
+            ),
+        ),
+        (
+            "clip.send_media to a device",
+            req(
+                4,
+                request::Op::ClipSendMedia(api::ClipSendMedia {
+                    text: String::new(),
+                    parts: vec![api::MediaPart { path: "Trip".into(), dir: true, ..Default::default() }],
+                    device: vec![2; 32],
+                }),
+            ),
+        ),
+        (
+            "clip.files answer",
+            resp(
+                5,
+                response::Result::ClipFiles(api::ClipFilesResult {
+                    files: vec![api::Files {
+                        id: vec![9; 16],
+                        origin: Some(dev(1, "Mac")),
+                        parts: vec![api::MediaPart { path: "a.txt".into(), size: 3, ..Default::default() }],
+                        time_ms: 1_800_000_000_000,
+                    }],
                 }),
             ),
         ),

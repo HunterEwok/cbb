@@ -8,9 +8,9 @@
 //! faces the internet, so it is asked for on its own. The port stays open
 //! while this computer is a hub, and cbb closes it when that ends (another
 //! port, cbb global off). The rule cbb opened is remembered by the system's
-//! way (Linux: /etc/cbb/firewall.hub through firewall.sh; Windows: the rule
-//! cbb-hub); the Mac's application firewall allows a listed program on every
-//! port already.
+//! way (/etc/cbb/firewall.hub through firewall.sh); the Mac's application
+//! firewall allows a listed program on every port already, and Windows runs no
+//! hub.
 
 use std::io::Write;
 
@@ -106,62 +106,9 @@ impl Firewall for Script {
     }
 }
 
-/// The rule cbb opens on Windows.
-const HUB_RULE: &str = "cbb-hub";
-
-fn windows_rule(port: i64) -> String {
-    format!(
-        "New-NetFirewallRule -Name '{}' -Group 'cbb' -DisplayName 'CBB hub (TCP {})' -Direction Inbound -Action Allow -Protocol TCP -LocalPort {} -Program \"$env:ProgramFiles\\cbb\\cbb.exe\" -Profile Any",
-        HUB_RULE, port, port
-    )
-}
-
-/// Windows Firewall, always on.
-struct WindowsFirewall;
-
-impl Firewall for WindowsFirewall {
-    fn name(&self) -> &'static str {
-        tr!("Windows Firewall")
-    }
-
-    fn active(&self) -> bool {
-        true
-    }
-
-    fn opened(&self) -> i64 {
-        powershell(&format!("[string](Get-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue | Get-NetFirewallPortFilter).LocalPort", HUB_RULE))
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(0)
-    }
-
-    fn open(&self, port: i64) -> Result<()> {
-        let script = format!(
-            "$ErrorActionPreference = 'Stop'\nRemove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue\n{} -Description 'The group''s devices that connect over the internet reach the CBB hub here.' | Out-Null\n",
-            HUB_RULE,
-            windows_rule(port)
-        );
-        powershell(&script).map(|_| ())
-    }
-
-    fn close(&self) -> Result<()> {
-        powershell(&format!("Remove-NetFirewallRule -Name '{}' -ErrorAction SilentlyContinue", HUB_RULE)).map(|_| ())
-    }
-
-    fn commands(&self, port: i64) -> Vec<String> {
-        vec![format!("  {}", windows_rule(port))]
-    }
-}
-
 /// This system's firewall for the hub's port, if cbb handles one.
 pub(crate) fn system() -> Option<Box<dyn Firewall>> {
-    if cfg!(windows) {
-        Some(Box::new(WindowsFirewall))
-    } else if cfg!(any(target_os = "linux", target_os = "freebsd")) {
-        Some(Box::new(Script))
-    } else {
-        None
-    }
+    if cfg!(any(target_os = "linux", target_os = "freebsd")) { Some(Box::new(Script)) } else { None }
 }
 
 /// Whether cbb adds the rule: it asks, or -firewall answered.
@@ -185,23 +132,13 @@ impl Mode {
 }
 
 /// Who may change the firewall.
-#[cfg(not(windows))]
 fn admin_name() -> &'static str {
     tr!("root (sudo)")
 }
-#[cfg(windows)]
-fn admin_name() -> &'static str {
-    tr!("an administrator")
-}
 
 /// What closes the hub's port that cbb opened.
-#[cfg(not(windows))]
 fn close_hint() -> String {
     tr!("run sudo sh {} hub-close", firewall_script())
-}
-#[cfg(windows)]
-fn close_hint() -> String {
-    tr!("run Remove-NetFirewallRule -Name cbb-hub in a PowerShell opened as administrator").into()
 }
 
 /// The port on which this computer takes its group as a hub, or 0.
@@ -474,21 +411,6 @@ mod tests {
                 assert!(fw.commands(9000).is_empty());
             }
             assert!(close_hint().contains("hub-close"), "{}", close_hint());
-        }
-        let w = WindowsFirewall;
-        assert_eq!(w.name(), "Windows Firewall");
-        assert!(w.active());
-        let cmds = w.commands(9000);
-        assert_eq!(cmds.len(), 1);
-        let c = &cmds[0];
-        assert!(c.starts_with("  New-NetFirewallRule -Name 'cbb-hub' -Group 'cbb'"), "{c}");
-        assert!(c.contains("-Direction Inbound -Action Allow -Protocol TCP -LocalPort 9000"), "{c}");
-        assert!(c.contains("cbb\\cbb.exe"), "{c}");
-        if !cfg!(windows) {
-            // No PowerShell here: nothing is open, and nothing opens.
-            assert_eq!(w.opened(), 0);
-            assert!(w.open(9000).is_err());
-            assert!(w.close().is_err());
         }
     }
 }

@@ -182,6 +182,8 @@
   "No permission to use the service: add your user to the cbb group and log in again.": "Sin permiso para usar el servicio: añade tu usuario al grupo cbb y vuelve a iniciar sesión.",
   "No permission to use the service: add your user to the cbb group and sign in again.": "Sin permiso para usar el servicio: añade tu usuario al grupo cbb y vuelve a iniciar sesión.",
   "Not authorized to run cbb as the administrator.": "Sin autorización para ejecutar cbb como administrador.",
+  "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": "No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de tu propio hub.",
+  "Not sent: this text is too large for the free server. More goes through your own hub.": "No se envió: este texto es demasiado grande para el servidor gratuito. A través de tu propio hub caben textos mayores.",
   "Not this one": "Este no",
   "OK": "Aceptar",
   "Off": "Desactivado",

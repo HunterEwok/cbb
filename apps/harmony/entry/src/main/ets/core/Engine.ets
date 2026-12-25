@@ -77,6 +77,12 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'clip/too_long') {
     return t('error_too_long');
   }
+  if (code === 'clip/over_limit') {
+    return t('error_over_limit');
+  }
+  if (code === 'clip/no_files') {
+    return t('error_no_files');
+  }
   if (code === 'records/newer') {
     return t('error_saved_newer');
   }

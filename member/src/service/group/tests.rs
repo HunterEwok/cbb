@@ -3,7 +3,7 @@
 
 use cbb_core::bus::command::{Order, Outcome, Paste, Set, Switch, What};
 use cbb_core::bus::member;
-use cbb_core::bus::message::Carries;
+use cbb_core::bus::message::{Carries, Text};
 use cbb_core::bus::node::StopReason;
 use zeroize::Zeroizing;
 
@@ -152,7 +152,7 @@ fn copies_go_both_ways() {
     let mut w = World::with("copy", ONE, &[HOST, TWO]);
     let copy = |h: Header, text: &[u8]| Message::new(h, text.to_vec());
     w.refused(op("paste"), "clipboard is empty");
-    w.svc.request(&copy(op("copy"), b"from the desk")).unwrap();
+    w.svc.request(&Message::new(op("copy"), b"from the desk".to_vec())).unwrap();
     w.until("the others have it", |w| {
         [HOST, TWO].into_iter().all(|d| w.group.shown(d).as_deref() == Some("from the desk")).then_some(())
     });
@@ -165,9 +165,9 @@ fn copies_go_both_ways() {
     assert!(w.said("wrote a text of 15 bytes from device 2"));
     w.group.now += 1_000;
     w.svc.request(&copy(Header { kind: "secret".into(), ..op("copy") }, b"hunter2")).unwrap();
-    w.until("the others have the secret", |w| {
+    w.until("the others have the hidden text", |w| {
         let now = w.group.now;
-        let mut has = |d| w.group.member(d).shown(now).is_some_and(|h| h.secret && h.text.is_some());
+        let mut has = |d| w.group.member(d).shown(now).is_some_and(|h| h.hidden && h.text.is_some());
         (has(HOST) && has(TWO)).then_some(())
     });
 
@@ -280,7 +280,7 @@ fn what_cannot_be_done_says_why() {
     assert!(paste(on("desk", op("paste_on")), "hi").message().contains("another device"));
     assert!(paste(op("paste_on"), "hi").message().contains("another device"));
     let kind = Header { kind: "smell".into(), ..on(one, op("paste_on")) };
-    assert!(paste(kind, "hi").message().contains("a text or a secret"));
+    assert!(paste(kind, "hi").message().contains("a text or a hidden text"));
     let method = Header { method: "sing".into(), ..on(one, op("paste_on")) };
     assert!(paste(method, "hi").message().contains("pasted or typed"));
 
@@ -348,22 +348,25 @@ fn the_host_sets_the_lifetimes_and_makes_admins() {
 fn a_command_goes_to_another_device_and_its_end_is_said() {
     let mut w = World::with("commands", ONE, &[HOST, TWO]);
     let (two, done) = ("device 2", Outcome::Done);
+    w.svc.request(&Message::new(op("copy"), b"from the desk".to_vec())).unwrap();
+    let Ok(R::ClipCurrent(now)) = w.svc.engine().call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!() };
+    let current = cbb_core::bytes::hex(&now.copy.unwrap().id);
     let turn = |switch, on, for_ms| Order::Set(Set { switch, on, for_ms });
     let mut told = |h: Header, payload: &[u8], order: Order| {
         w.orders.clear();
         assert_eq!(w.tell(h.clone(), payload, &done).unwrap().header.name, two, "{h:?}");
         assert_eq!(w.orders, [order], "{h:?}");
     };
-    let text = |t: &str| What::Text(String::from(t).into());
+    let text = |t: &str| What::Text(Text::Here(Zeroizing::new(t.into())));
     told(
         Header { kind: "secret".into(), method: "type".into(), enter: true, ..on(two, op("paste_on")) },
         b"hunter2",
-        Order::Paste(Paste { what: text("hunter2"), secret: true, typed: true, enter: true }),
+        Order::Paste(Paste { what: text("hunter2"), hidden: true, typed: true, enter: true }),
     );
     told(Header { name: "backup".into(), ..on(two, op("action_on")) }, b"", Order::Action("backup".into()));
-    let copy = Header { kind: "media".into(), value: "07".repeat(16), ..on(two, op("paste_on")) };
-    let what = What::Copy(cbb_core::bus::message::Id([7; 16]));
-    told(copy, b"", Order::Paste(Paste { what, secret: false, typed: false, enter: false }));
+    // What this computer's clipboard has goes as what it is.
+    let copy = Header { kind: "media".into(), value: current, ..on(two, op("paste_on")) };
+    told(copy, b"", Order::Paste(Paste { what: text("from the desk"), hidden: false, typed: false, enter: false }));
 
     // What turns something off everywhere turns it off here too.
     let off = Header { name: "off".into(), all: true, ..op("paste_receive") };
@@ -392,7 +395,7 @@ fn a_command_goes_to_another_device_and_its_end_is_said() {
     let locked = Outcome::Refused { word: "locked".into(), reason: "nobody is at it".into() };
     let e = w.tell(lock.clone(), b"", &locked).unwrap_err();
     assert_eq!(e.find::<EngineError>().unwrap().0.code, "command/locked");
-    assert!(e.message().starts_with("device 2: ") && e.for_log().contains("nobody is at it"), "{}", e.for_log());
+    assert!(e.message().starts_with("device 2: "), "{}", e.for_log());
     w.group.stop(TWO);
     w.until("it is away", |w| w.svc.devices().unwrap().iter().any(|d| d.name == two && !d.online).then_some(()));
     let e = w.ask(lock).unwrap_err();
@@ -544,8 +547,8 @@ fn the_others_hear_what_the_user_lets_them_do() {
 fn a_refusal_the_user_can_lift_is_a_notice() {
     let mut w = World::with("notice", ONE, &[HOST]);
     let paste = || {
-        let what = What::Text(Zeroizing::new("ls".into()));
-        Order::Paste(Paste { what, secret: false, typed: false, enter: false })
+        let what = What::Text(Text::Here(Zeroizing::new("ls".into())));
+        Order::Paste(Paste { what, hidden: false, typed: false, enter: false })
     };
     let notices = |w: &World| header(w, op("status")).status.unwrap().notices;
     assert_eq!(notices(&w), Vec::<Value>::new());

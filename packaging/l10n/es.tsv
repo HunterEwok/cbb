@@ -179,7 +179,8 @@ making the %s group	creando el grupo %s
 adding %s to the %s group	añadiendo %s al grupo %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add terminó con %s: %s
 creating the service	creando el servicio
-creating the service of the hub's server	creando el servicio del servidor del hub
+removing the server of the hub	eliminar el servidor del hub
+This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	Este PC ya no es un hub: un hub funciona en Linux, macOS y FreeBSD.
 setting the service's path failed with %s	no se pudo fijar la ruta del servicio: %s
 setting the port	fijando el puerto
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	En este PC, 100.64.0.0/10 cuenta como red local (-HomeCgnat on).

@@ -271,6 +271,8 @@ fn is_open(op: &Op) -> bool {
             | Op::ClipOpened(_)
             | Op::ClipTook(_)
             | Op::ClipStanding(_)
+            | Op::ClipFiles(_)
+            | Op::ClipFilesTook(_)
             | Op::DevicesList(_)
             | Op::DevicesView(_)
             | Op::DevicesWhy(_)

@@ -1495,22 +1495,10 @@ jobs:
             if ($dir -eq $data -and -not $acl.AreAccessRulesProtected) { throw "$dir inherits its access list" }
             if (@($sids | Where-Object { $_ -notin @('S-1-5-18', 'S-1-5-32-544', $service) }).Count -ne 0) { throw "$dir lets in $($sids -join ', ')" }
           }
-          # The hub's server is a service of its own: its data lets in its account and
-          # not the service cbb, which reaches the socket in run\ alone.
-          if ((Get-Service cbb-hub).Status -ne 'Running') { throw 'the server of the hub does not run' }
-          $hub = Join-Path $env:ProgramData 'cbb-hub'
-          function letsIn($dir) {
-            $acl = New-Object Security.AccessControl.DirectorySecurity -ArgumentList $dir, ([Security.AccessControl.AccessControlSections]::Access)
-            @($acl.GetAccessRules($true, $true, [Security.Principal.NTAccount]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique) -join ', '
-          }
-          $own = 'BUILTIN\Administrators, NT AUTHORITY\SYSTEM, NT SERVICE\cbb-hub'
-          if ((letsIn $hub) -ne $own) { throw "$hub lets in $(letsIn $hub)" }
-          if ((letsIn "$hub\data") -ne $own) { throw "$hub\data lets in $(letsIn "$hub\data")" }
-          if ((letsIn "$hub\run") -ne 'BUILTIN\Administrators, NT AUTHORITY\SYSTEM, NT SERVICE\cbb, NT SERVICE\cbb-hub') { throw "$hub\run lets in $(letsIn "$hub\run")" }
-          for ($i = 0; $i -lt 20 -and -not (Test-Path "$hub\run\hub.sock"); $i++) { Start-Sleep -Milliseconds 500 }
-          if (-not (Test-Path "$hub\run\hub.sock")) { Get-Content "$hub\logs\server.log"; throw 'the server of the hub does not listen' }
-          & .github/hubsocket.ps1 "$hub\run\hub.sock"
-          if ((Get-NetFirewallRule -Name cbb-hub-closed).Action -ne 'Block') { throw 'the server of the hub may connect to others' }
+          # A hub runs on other systems: no service of its server, no folder, no rule.
+          if (Get-Service cbb-hub -ErrorAction SilentlyContinue) { throw 'a server of a hub on Windows' }
+          if (Test-Path (Join-Path $env:ProgramData 'cbb-hub')) { throw 'a folder of a hub on Windows' }
+          if (Get-NetFirewallRule -Name 'cbb-hub*' -ErrorAction SilentlyContinue) { throw 'a firewall rule of a hub on Windows' }
           $cbb = "$env:ProgramFiles\cbb\cbb.exe"
           # The tray app, with its sign-in entry and Start menu shortcut.
           if (-not (Test-Path "$env:ProgramFiles\cbb\cbb-desktop.exe")) { throw 'no tray app' }
@@ -1638,18 +1626,24 @@ jobs:
           $filter = Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallAddressFilter
           if ($filter.RemoteAddress -contains '192.168.0.0/16' -or $filter.RemoteAddress.Count -ne 9) { throw "the outbound rule's addresses: $($filter.RemoteAddress -join ', ')" }
           function blocked { @((Get-NetFirewallRule -Name cbb-home-only | Get-NetFirewallAddressFilter).RemoteAddress) }
-          # The next install closes the port of a hub of 0.6 and keeps the one of a hub of
-          # now; the addresses allowed on the internet go, as the service asks for none.
-          New-NetFirewallRule -Name cbb-hub -Group cbb -DisplayName 'CBB hub' -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8764 | Out-Null
+          # The next install takes away the hub that an earlier one made here: its port, the
+          # service of its server and the folder; the addresses allowed on the internet go
+          # too, as the service asks for none.
+          New-NetFirewallRule -Name cbb-hub -Group cbb -DisplayName 'CBB hub' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765 | Out-Null
+          New-NetFirewallRule -Name cbb-hub-closed -Group cbb -DisplayName 'CBB hub server' -Direction Outbound -Action Block -Service cbb-hub | Out-Null
+          New-Service -Name cbb-hub -BinaryPathName "`"$env:ProgramFiles\cbb\cbb.exe`" hub-server" | Out-Null
+          New-Item -ItemType Directory "$env:ProgramData\cbb-hub\data" | Out-Null
+          Set-Content "$env:ProgramData\cbb-hub\data\kept" 'x'
           Set-ItemProperty $svcKey -Name AwayAllow -Value 'on 198.51.100.9'
           Get-NetFirewallRule -Name cbb-home-only | Remove-NetFirewallRule
           # -HomeCgnat on makes 100.64.0.0/10 home: in the service's environment, the inbound
           # rules and the outbound rule.
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -HomeCgnat on
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (Get-NetFirewallRule -Name cbb-hub -ErrorAction SilentlyContinue) { throw 'the hub''s port stayed open' }
+          if (Get-NetFirewallRule -Name 'cbb-hub*' -ErrorAction SilentlyContinue) { throw 'the firewall rules of the hub stayed' }
+          if (Get-Service cbb-hub -ErrorAction SilentlyContinue) { throw 'the server of the hub stayed' }
+          if (Test-Path "$env:ProgramData\cbb-hub") { throw 'the folder of the hub stayed' }
           if (Get-ItemProperty $svcKey -Name AwayAllow -ErrorAction SilentlyContinue) { throw 'the addresses on the internet stayed' }
-          New-NetFirewallRule -Name cbb-hub -Group cbb -DisplayName 'CBB hub' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8765 | Out-Null
           homeOnly 'Outbound Block True'
           $svcEnv = @((Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\cbb).Environment)
           if ($svcEnv -notcontains 'CBB_HOME_CGNAT=1' -or $svcEnv -notcontains 'CBB_PORT=9000') { throw "the service environment: $svcEnv" }
@@ -1659,8 +1653,6 @@ jobs:
           if (-not ($in -match '^100\.64\.0\.0')) { throw "the inbound rules' addresses: $($in -join ', ')" }
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -HomeCgnat off
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (-not (Get-NetFirewallRule -Name cbb-hub -ErrorAction SilentlyContinue)) { throw 'the hub''s port was closed' }
-          Get-NetFirewallRule -Name cbb-hub | Remove-NetFirewallRule
           if ((blocked).Count -ne 9) { throw "after -HomeCgnat off: $(blocked)" }
           powershell -NoProfile -ExecutionPolicy Bypass -File $install -Port 8764 -NoFirewall
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -1682,9 +1674,9 @@ jobs:
 
           powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\cbb\uninstall.ps1" -Purge
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (Get-Service cbb, cbb-hub -ErrorAction SilentlyContinue) { throw 'uninstall.ps1 left the service' }
+          if (Get-Service cbb -ErrorAction SilentlyContinue) { throw 'uninstall.ps1 left the service' }
           if (Get-NetFirewallRule -Group cbb -ErrorAction SilentlyContinue) { throw 'uninstall.ps1 left firewall rules' }
-          foreach ($p in @("$env:ProgramFiles\cbb", "$env:ProgramData\cbb", "$env:ProgramData\cbb-hub",
+          foreach ($p in @("$env:ProgramFiles\cbb", "$env:ProgramData\cbb",
               'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\cbb')) {
             if (Test-Path $p) { throw "uninstall.ps1 left $p" }
           }
@@ -2943,7 +2935,9 @@ jobs:
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/clippy-targets.log"
-          for t in x86_64-pc-windows-gnu aarch64-apple-darwin x86_64-unknown-freebsd; do
+          cargo clippy --locked -p cbb-member --target x86_64-pc-windows-gnu --all-targets -- -D warnings 2>&1 | tee -a "$log"
+          for t in aarch64-apple-darwin x86_64-unknown-freebsd; do
+            # The server that a hub runs too: Windows runs none.
             cargo clippy --locked -p cbb-member -p cbb-mailbox --target "$t" --all-targets -- -D warnings 2>&1 | tee -a "$log"
           done
           if grep '^warning' "$log"; then exit 1; fi

@@ -54,6 +54,8 @@ message Request {
     ClipTook clip_took = 26;
     ClipSync clip_sync = 27;
     ClipStanding clip_standing = 28;
+    ClipFiles clip_files = 29;
+    ClipFilesTook clip_files_took = 30;
 
     DevicesList devices_list = 40;
     DevicesView devices_view = 41;
@@ -166,6 +168,7 @@ message Response {
     ClipMediaResult clip_media = 23;
     ClipButtonResult clip_button = 24;
     Standing standing = 25;
+    ClipFilesResult clip_files = 26;
 
     DevicesListResult devices_list = 40;
     DevicesViewResult devices_view = 41;
@@ -227,14 +230,16 @@ message Response {
 }
 
 message Event {
+  reserved 22;
+  reserved "clip_secret_undelivered";
   oneof event {
     // A copy arrived for this device's clipboard.
     Copy clip_arrived = 20;
     // This device's Standing changed (another device muted it, or it
     // turned its own sync off).
     Standing clip_standing = 21;
-    // Core cpb: a large secret did not reach some readers.
-    SecretUndelivered clip_secret_undelivered = 22;
+    // Files of another device are here whole.
+    Files clip_files_arrived = 23;
 
     GroupSnapshotResult group_changed = 60;
     Notice group_notice = 61;
@@ -255,10 +260,6 @@ message Event {
     Error engine_bug = 2;
   }
 
-  message SecretUndelivered {
-    bytes copy = 1;
-    repeated DeviceRef devices = 2;
-  }
   message RootChanged {
     DeviceRef from = 1;
     DeviceRef to = 2;

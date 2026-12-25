@@ -183,7 +183,6 @@ impl Member<'_> {
     /// that went on before ends.
     pub fn make_code(&mut self, now: u64, seconds: u32, addrs: Vec<SocketAddr>) -> Result<Zeroizing<String>, Error> {
         self.node.check_host()?;
-        self.check_room()?;
         let line = self.node.make_code(now, seconds, addrs)?;
         self.drive(now)?;
         Ok(line)
@@ -193,7 +192,6 @@ impl Member<'_> {
     /// device, as [`Member::make_code`].
     pub fn take_code(&mut self, now: u64, seconds: u32, code: Came<'_>) -> Result<(), Error> {
         self.node.check_host()?;
-        self.check_room()?;
         match code {
             Came::Link(line) => self.node.take_link(now, seconds, Link::read(line)?)?,
             Came::Digits(digits) => self.node.take_digits(now, seconds, digits)?,
@@ -236,8 +234,7 @@ impl Member<'_> {
             let Some(number) = self.node.request_of(device) else {
                 return Err(Error::Rule { code: "join/gone", message: "The device no longer asks to join." });
             };
-            self.check_room()?;
-            let before = self.note(device)?;
+            let before = self.note(now, device)?;
             let done = self.node.owner_does(now, &mut vec![owner], "admit a device", |bus| {
                 bus.draft_begin()?;
                 let line = bus.draft_add_member(Some(&number), name.as_bytes())?;
@@ -249,7 +246,7 @@ impl Member<'_> {
             });
             let done = self.unfinished(device, done, late, |node| node.has(device));
             if done.as_ref().is_err_and(|e| !matches!(e, Error::Unfinished(_))) {
-                self.forget(before);
+                self.forget(now, before);
             }
             done?;
         }
@@ -347,6 +344,7 @@ mod tests {
     use cpb::crypto::Signer as Whose;
 
     use super::*;
+    use crate::bus::mail::NoMail;
     use crate::bus::node::{DeviceKey, Diagnostics, Role};
     use crate::bus::records::{MemoryRecords, Records as _};
     use crate::bus::transport::Nowhere;
@@ -368,6 +366,7 @@ mod tests {
         let parts = |records: &MemoryRecords| Parts {
             records: Box::new(records.clone()),
             transport: Box::new(Nowhere),
+            mail: Box::new(NoMail),
             key: DeviceKey::InRecords,
             log: Box::new(|_| {}),
             diagnostics: Diagnostics::Release,

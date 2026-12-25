@@ -533,6 +533,14 @@
         <translation>لا يقبل %1 زر Enter ولا فواصل الأسطر. أرسل سطرًا واحدًا، أو اسمح بـEnter هناك: الإعدادات، متقدم، لصق من أجهزة أخرى.</translation>
     </message>
     <message>
+        <source>%1 does not take files.</source>
+        <translation>لا يستقبل %1 الملفات.</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>لا توجد مساحة لملفات أخرى على %1: الملفات السابقة لم تؤخذ بعد.</translation>
+    </message>
+    <message>
         <source>%1 has no such quick action.</source>
         <translation>ليس لدى %1 إجراء سريع كهذا.</translation>
     </message>
@@ -593,6 +601,14 @@
         <translation>لم ينضم أي جهاز في الوقت المحدد. أضف الجهاز مرة أخرى.</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
+        <translation>لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر محورك الخاص.</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
+        <translation>لم يُرسل: هذا النص أكبر مما يمرّره الخادم المجاني. يمكن إرسال نصوص أكبر عبر محورك الخاص.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>لا شيء على %1 يستطيع اللصق الآن: لم يسجّل أحد الدخول، أو أن CBB لا يعمل هناك.</translation>
     </message>
@@ -639,6 +655,14 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>حدث خطأ ما. حاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>المزامنة متوقفة على %1. شغّلها هناك وحاول مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>هذا أكثر مما يستقبله %1 دفعة واحدة. أرسل أقل.</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -1489,8 +1513,12 @@
         <translation>صورة</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB.</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>تُرسل الصور والملفات إلى جهاز واحد: افتح الجهاز في CBB وأرسلها من هناك.</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا، أو افتح جهازًا في CBB لترسل إليه الصور والملفات.</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>

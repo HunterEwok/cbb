@@ -94,21 +94,19 @@ pub fn vless(data: &[u8]) {
 /// What a server with mailboxes answers (docs/mailbox.md), and what a person
 /// types or scans of its address: the first byte picks the sizes of the
 /// pieces. The frames of a live connection are the same however they come,
-/// and an address or an entry that is taken is written again as itself.
+/// and an address that is taken is written again as itself.
 pub fn mailbox(data: &[u8]) {
     use crate::mailbox::address::Address;
     use crate::mailbox::answer::{self, Failure, Head};
     use crate::mailbox::frames::{Heard, Reader};
-    use crate::mailbox::place::Entry;
     let Some((&step, data)) = data.split_first() else { return };
     if let Ok(Some(h)) = Head::read(data) {
         let _ = h.failure(data.get(h.http.len..).unwrap_or_default());
     }
     let _ = Failure::of(500, None, data);
-    let _ = (answer::about(data), answer::opened(data), answer::kept(data));
-    let _ = (answer::list(data), answer::group(data));
+    let _ = (answer::about(data), answer::opened(data), answer::put(data));
     let heard = |step: usize| -> (Vec<Heard>, bool) {
-        let (mut r, mut all) = (Reader::new(1000), Vec::new());
+        let (mut r, mut all) = (Reader::default(), Vec::new());
         for piece in data.chunks(step) {
             if r.push(piece).is_err() {
                 return (all, true);
@@ -134,9 +132,6 @@ pub fn mailbox(data: &[u8]) {
     }
     if let Ok(a) = Address::typed(text) {
         assert_eq!(Address::from_link(&a.link()), Ok(a), "the link of a typed address gives another");
-    }
-    if let Some(e) = Entry::of(text) {
-        assert_eq!(*e.text(), text, "an entry written again is another");
     }
 }
 
@@ -170,17 +165,31 @@ pub fn yubikey_object(data: &[u8]) {
     }
 }
 
-/// A message of another device of the group (docs/bus.md, "Messages"): one
-/// that reads says the same after it is written again.
+/// A request of another device of the group (docs/bus-exchange.md, "Protocols"), after a
+/// byte that names its protocol: one that reads says the same after it is
+/// written again. The same for the answers and the list of an offer.
 pub fn message(data: &[u8]) {
-    use crate::bus::message::{Body, Message};
-    let Ok(m) = Message::decode(data) else { return };
-    // What is not known is not kept, so it is not written.
-    if m.body == Body::Unknown {
-        return;
+    use crate::bus::content::{read_list, write_list};
+    use crate::bus::group_time::Reading;
+    use crate::bus::message::{PROTOCOLS, Request, State};
+    let Some((on, body)) = data.split_first() else { return };
+    let on = PROTOCOLS.get(usize::from(*on)).map_or(u16::from(*on), |p| p.number);
+    if let Ok(r) = Request::decode(on, body) {
+        assert_eq!(r.protocol(), on, "a request of another protocol");
+        let again = Request::decode(on, &r.encode()).expect("a request written again does not read");
+        assert_eq!(again, r, "a request written again says something else");
     }
-    let again = Message::decode(&m.encode()).expect("a message written again does not read");
-    assert_eq!(again, m, "a message written again says something else");
+    if let Ok(s) = State::decode(body) {
+        assert_eq!(State::decode(&s.encode()), Ok(s), "a state written again says something else");
+    }
+    if let Ok(r) = Reading::decode(body) {
+        assert_eq!(Reading::decode(&r.encode()), Ok(r), "a reading written again says something else");
+    }
+    if let Some(files) = read_list(body)
+        && let Some(list) = write_list(&files)
+    {
+        assert_eq!(read_list(&list), Some(files), "a list written again names other files");
+    }
 }
 
 /// What a neighbour announces (docs/bus.md, "Finding each other"): a line

@@ -179,7 +179,8 @@ making the %s group	inaunda kikundi %s
 adding %s to the %s group	inaongeza %s kwenye kikundi %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add imetoka na %s: %s
 creating the service	inaunda huduma
-creating the service of the hub's server	inaunda huduma ya seva ya kitovu
+removing the server of the hub	kuondoa seva ya kitovu
+This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	Kompyuta hii si kitovu tena: kitovu hufanya kazi kwenye Linux, macOS na FreeBSD.
 setting the service's path failed with %s	kuweka njia ya huduma kumeshindwa na %s
 setting the port	inaweka mlango
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	100.64.0.0/10 inahesabiwa kama mtandao wa karibu kwenye PC hii (-HomeCgnat on).

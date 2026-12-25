@@ -10,6 +10,7 @@ use std::collections::VecDeque;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use cbb_api::v1 as api;
 use cbb_core::bytes::sha256;
 use cbb_core::secret::Redacted;
 use zeroize::Zeroizing;
@@ -21,13 +22,16 @@ use crate::clip::Kind;
 const ECHO: Duration = Duration::from_secs(10);
 /// How many of the last writes are remembered.
 const WRITTEN: usize = 16;
-/// How long a secret counts as what the clipboard holds.
-const SECRET: Duration = Duration::from_millis(cbb_core::clip::DEFAULT_SECRET_TTL_MS);
+/// How long a hidden text counts as what the clipboard holds while nobody said
+/// when it ends.
+const HIDDEN: Duration = Duration::from_millis(cbb_core::clip::DEFAULT_HIDDEN_TTL_MS);
 
 struct Text {
     text: Zeroizing<String>,
     kind: Kind,
     at: Instant,
+    /// For a hidden text: how long after `at` it is there.
+    lives: Duration,
 }
 
 #[derive(Default)]
@@ -44,7 +48,7 @@ impl Inner {
     }
 
     fn put(&mut self, text: &str, kind: Kind, now: Instant) {
-        self.holds = Some(Text { text: Zeroizing::new(text.to_owned()), kind, at: now });
+        self.holds = Some(Text { text: Zeroizing::new(text.to_owned()), kind, at: now, lives: HIDDEN });
     }
 }
 
@@ -98,6 +102,14 @@ impl Clipboard {
         new
     }
 
+    /// The copy `c` of the group is what it holds: a hidden text ends with it.
+    pub fn lives(&self, c: &api::Copy) {
+        let mut b = self.lock();
+        if let Some(h) = b.holds.as_mut().filter(|h| h.text.as_str() == c.text) {
+            h.lives = Duration::from_millis(c.ttl_ms.saturating_sub(c.age_ms));
+        }
+    }
+
     /// It holds images or files now, with `text` as their plain text.
     pub fn media(&self, text: &str) {
         self.lock().put(text, Kind::Media, Instant::now());
@@ -126,7 +138,7 @@ impl Clipboard {
         }
     }
 
-    /// The text it holds, while a secret has not outlived its time.
+    /// The text it holds, while a hidden one has not outlived its time.
     pub fn text(&self) -> Option<(Zeroizing<String>, Kind)> {
         self.text_at(Instant::now())
     }
@@ -134,7 +146,7 @@ impl Clipboard {
     fn text_at(&self, now: Instant) -> Option<(Zeroizing<String>, Kind)> {
         let b = self.lock();
         let h = b.holds.as_ref()?;
-        let gone = h.kind == Kind::Secret && now.saturating_duration_since(h.at) >= SECRET;
+        let gone = h.kind == Kind::Secret && now.saturating_duration_since(h.at) >= h.lives;
         (!gone && !h.text.is_empty()).then(|| (h.text.clone(), h.kind))
     }
 }
@@ -189,7 +201,7 @@ mod tests {
         assert!(!b.copied_at("told", Kind::Text, t), "nobody copied it now");
         b.write_at("pin", Kind::Secret, t);
         assert_eq!(b.text_at(t).map(|h| h.1), Some(Kind::Secret));
-        assert!(b.text_at(t + SECRET).is_none(), "a secret past its time");
+        assert!(b.text_at(t + HIDDEN).is_none(), "a hidden text past its time");
         b.is("a picture", Kind::Media);
         assert!(b.text().is_none(), "no text the group carries");
         assert!(!format!("{b:?}").contains("told"));

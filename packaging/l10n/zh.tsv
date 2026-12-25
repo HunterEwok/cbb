@@ -179,7 +179,8 @@ making the %s group	创建 %s 用户组
 adding %s to the %s group	将 %s 加入 %s 用户组
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add 退出，代码 %s：%s
 creating the service	创建服务
-creating the service of the hub's server	创建中心节点服务器的服务
+removing the server of the hub	移除中心节点的服务器
+This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	这台电脑不再是中心节点：中心节点只能在 Linux、macOS 和 FreeBSD 上运行。
 setting the service's path failed with %s	设置服务路径失败：%s
 setting the port	设置端口
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	在这台电脑上，100.64.0.0/10 算作本地网络（-HomeCgnat on）。

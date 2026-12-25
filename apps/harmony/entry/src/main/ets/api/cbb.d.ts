@@ -54,6 +54,7 @@ export namespace cbb {
                 error?: (string|null);
                 detail?: (string|null);
                 project?: (boolean|null);
+                mostText?: (number|null);
             }
 
             class Endpoint implements IEndpoint {
@@ -67,6 +68,7 @@ export namespace cbb {
                 public error: string;
                 public detail: string;
                 public project: boolean;
+                public mostText: number;
                 public static create(properties?: cbb.api.v1.IEndpoint): cbb.api.v1.Endpoint;
                 public static encode(message: cbb.api.v1.IEndpoint, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Endpoint;
@@ -352,12 +354,14 @@ export namespace cbb {
             interface IClipSendMedia {
                 text?: (string|null);
                 parts?: (cbb.api.v1.IMediaPart[]|null);
+                device?: (Uint8Array|null);
             }
 
             class ClipSendMedia implements IClipSendMedia {
                 constructor(properties?: cbb.api.v1.IClipSendMedia);
                 public text: string;
                 public parts: cbb.api.v1.IMediaPart[];
+                public device: Uint8Array;
                 public static create(properties?: cbb.api.v1.IClipSendMedia): cbb.api.v1.ClipSendMedia;
                 public static encode(message: cbb.api.v1.IClipSendMedia, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ClipSendMedia;
@@ -374,6 +378,62 @@ export namespace cbb {
                 public static create(properties?: cbb.api.v1.IClipSendMediaResult): cbb.api.v1.ClipSendMediaResult;
                 public static encode(message: cbb.api.v1.IClipSendMediaResult, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ClipSendMediaResult;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IFiles {
+                id?: (Uint8Array|null);
+                origin?: (cbb.api.v1.IDeviceRef|null);
+                parts?: (cbb.api.v1.IMediaPart[]|null);
+                timeMs?: (number|null);
+            }
+
+            class Files implements IFiles {
+                constructor(properties?: cbb.api.v1.IFiles);
+                public id: Uint8Array;
+                public origin?: (cbb.api.v1.IDeviceRef|null);
+                public parts: cbb.api.v1.IMediaPart[];
+                public timeMs: number;
+                public static create(properties?: cbb.api.v1.IFiles): cbb.api.v1.Files;
+                public static encode(message: cbb.api.v1.IFiles, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Files;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IClipFiles {
+            }
+
+            class ClipFiles implements IClipFiles {
+                constructor(properties?: cbb.api.v1.IClipFiles);
+                public static create(properties?: cbb.api.v1.IClipFiles): cbb.api.v1.ClipFiles;
+                public static encode(message: cbb.api.v1.IClipFiles, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ClipFiles;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IClipFilesResult {
+                files?: (cbb.api.v1.IFiles[]|null);
+            }
+
+            class ClipFilesResult implements IClipFilesResult {
+                constructor(properties?: cbb.api.v1.IClipFilesResult);
+                public files: cbb.api.v1.IFiles[];
+                public static create(properties?: cbb.api.v1.IClipFilesResult): cbb.api.v1.ClipFilesResult;
+                public static encode(message: cbb.api.v1.IClipFilesResult, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ClipFilesResult;
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            interface IClipFilesTook {
+                id?: (Uint8Array|null);
+            }
+
+            class ClipFilesTook implements IClipFilesTook {
+                constructor(properties?: cbb.api.v1.IClipFilesTook);
+                public id: Uint8Array;
+                public static create(properties?: cbb.api.v1.IClipFilesTook): cbb.api.v1.ClipFilesTook;
+                public static encode(message: cbb.api.v1.IClipFilesTook, writer?: $protobuf.Writer): $protobuf.Writer;
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ClipFilesTook;
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 
@@ -1728,6 +1788,8 @@ export namespace cbb {
                 clipTook?: (cbb.api.v1.IClipTook|null);
                 clipSync?: (cbb.api.v1.IClipSync|null);
                 clipStanding?: (cbb.api.v1.IClipStanding|null);
+                clipFiles?: (cbb.api.v1.IClipFiles|null);
+                clipFilesTook?: (cbb.api.v1.IClipFilesTook|null);
                 devicesList?: (cbb.api.v1.IDevicesList|null);
                 devicesView?: (cbb.api.v1.IDevicesView|null);
                 devicesArrange?: (cbb.api.v1.IDevicesArrange|null);
@@ -1831,6 +1893,8 @@ export namespace cbb {
                 public clipTook?: (cbb.api.v1.IClipTook|null);
                 public clipSync?: (cbb.api.v1.IClipSync|null);
                 public clipStanding?: (cbb.api.v1.IClipStanding|null);
+                public clipFiles?: (cbb.api.v1.IClipFiles|null);
+                public clipFilesTook?: (cbb.api.v1.IClipFilesTook|null);
                 public devicesList?: (cbb.api.v1.IDevicesList|null);
                 public devicesView?: (cbb.api.v1.IDevicesView|null);
                 public devicesArrange?: (cbb.api.v1.IDevicesArrange|null);
@@ -1910,7 +1974,7 @@ export namespace cbb {
                 public hostReleaseUpdateWay?: (cbb.api.v1.IHostReleaseUpdateWay|null);
                 public hostAdminConfirm?: (cbb.api.v1.IHostAdminConfirm|null);
                 public hostAdminRegisterKey?: (cbb.api.v1.IHostAdminRegisterKey|null);
-                public op?: ("engineHello"|"engineStatus"|"eventsSubscribe"|"settingsGet"|"settingsSet"|"engineBug"|"engineBugAnswer"|"engineBugReport"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"clipOpened"|"clipTook"|"clipSync"|"clipStanding"|"devicesList"|"devicesView"|"devicesArrange"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupDismiss"|"groupRootChangeSeen"|"groupLeave"|"groupLifetimes"|"groupKeyLevel"|"groupHardwareForHelpers"|"membersRemove"|"membersRights"|"membersSecrets"|"membersCommands"|"adminsMake"|"adminsTake"|"commandSend"|"actionsList"|"actionsSet"|"actionsRemove"|"awayStatus"|"awaySet"|"awayRelays"|"awayHubs"|"awayServe"|"networkHome"|"processOpen"|"processAnswer"|"processNext"|"processClose"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"computerHubAllow"|"stateWatch"|"stateGet"|"intentCancel"|"hostFound"|"hostLost"|"hostListen"|"hostPause"|"hostResume"|"hostWait"|"hostNear"|"hostAbilities"|"hostEntered"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostAttestEvidence"|"hostAttestStatus"|"hostAttestVerify"|"hostPeriod"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushSend"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostBugSent"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseOffer"|"hostReleaseHeld"|"hostReleaseStore"|"hostReleaseGet"|"hostReleaseWanted"|"hostReleaseUpdateWay"|"hostAdminConfirm"|"hostAdminRegisterKey");
+                public op?: ("engineHello"|"engineStatus"|"eventsSubscribe"|"settingsGet"|"settingsSet"|"engineBug"|"engineBugAnswer"|"engineBugReport"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"clipOpened"|"clipTook"|"clipSync"|"clipStanding"|"clipFiles"|"clipFilesTook"|"devicesList"|"devicesView"|"devicesArrange"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupDismiss"|"groupRootChangeSeen"|"groupLeave"|"groupLifetimes"|"groupKeyLevel"|"groupHardwareForHelpers"|"membersRemove"|"membersRights"|"membersSecrets"|"membersCommands"|"adminsMake"|"adminsTake"|"commandSend"|"actionsList"|"actionsSet"|"actionsRemove"|"awayStatus"|"awaySet"|"awayRelays"|"awayHubs"|"awayServe"|"networkHome"|"processOpen"|"processAnswer"|"processNext"|"processClose"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"computerHubAllow"|"stateWatch"|"stateGet"|"intentCancel"|"hostFound"|"hostLost"|"hostListen"|"hostPause"|"hostResume"|"hostWait"|"hostNear"|"hostAbilities"|"hostEntered"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostAttestEvidence"|"hostAttestStatus"|"hostAttestVerify"|"hostPeriod"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushSend"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostBugSent"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseOffer"|"hostReleaseHeld"|"hostReleaseStore"|"hostReleaseGet"|"hostReleaseWanted"|"hostReleaseUpdateWay"|"hostAdminConfirm"|"hostAdminRegisterKey");
                 public static create(properties?: cbb.api.v1.IRequest): cbb.api.v1.Request;
                 public static encode(message: cbb.api.v1.IRequest, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Request;
@@ -1942,6 +2006,7 @@ export namespace cbb {
                 clipMedia?: (cbb.api.v1.IClipMediaResult|null);
                 clipButton?: (cbb.api.v1.IClipButtonResult|null);
                 standing?: (cbb.api.v1.IStanding|null);
+                clipFiles?: (cbb.api.v1.IClipFilesResult|null);
                 devicesList?: (cbb.api.v1.IDevicesListResult|null);
                 devicesView?: (cbb.api.v1.IDevicesViewResult|null);
                 devicesDisplayName?: (cbb.api.v1.IDevicesDisplayNameResult|null);
@@ -2008,6 +2073,7 @@ export namespace cbb {
                 public clipMedia?: (cbb.api.v1.IClipMediaResult|null);
                 public clipButton?: (cbb.api.v1.IClipButtonResult|null);
                 public standing?: (cbb.api.v1.IStanding|null);
+                public clipFiles?: (cbb.api.v1.IClipFilesResult|null);
                 public devicesList?: (cbb.api.v1.IDevicesListResult|null);
                 public devicesView?: (cbb.api.v1.IDevicesViewResult|null);
                 public devicesDisplayName?: (cbb.api.v1.IDevicesDisplayNameResult|null);
@@ -2057,7 +2123,7 @@ export namespace cbb {
                 public hostReleaseWanted?: (cbb.api.v1.IHostReleaseWantedResult|null);
                 public hostReleaseUpdateWay?: (cbb.api.v1.IHostReleaseUpdateWayResult|null);
                 public hostAdminConfirm?: (cbb.api.v1.IHostAdminConfirmResult|null);
-                public result?: ("error"|"done"|"engineHello"|"engineStatus"|"settings"|"engineBug"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"standing"|"devicesList"|"devicesView"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupLifetimes"|"groupKeyLevel"|"groupHardwareForHelpers"|"groupLeave"|"membersRemove"|"membersRights"|"adminsMake"|"adminsTake"|"actionsList"|"away"|"awayRelays"|"processOpen"|"processState"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"computerHubAllow"|"state"|"hostListen"|"hostWait"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostAttestStatus"|"hostAttestVerify"|"hostPeriod"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseHeld"|"hostReleaseWanted"|"hostReleaseUpdateWay"|"hostAdminConfirm");
+                public result?: ("error"|"done"|"engineHello"|"engineStatus"|"settings"|"engineBug"|"clipSend"|"clipSendMedia"|"clipCurrent"|"clipMedia"|"clipButton"|"standing"|"clipFiles"|"devicesList"|"devicesView"|"devicesDisplayName"|"devicesWhy"|"devicesAddWatch"|"groupSnapshot"|"groupNotices"|"groupLifetimes"|"groupKeyLevel"|"groupHardwareForHelpers"|"groupLeave"|"membersRemove"|"membersRights"|"adminsMake"|"adminsTake"|"actionsList"|"away"|"awayRelays"|"processOpen"|"processState"|"processReadInvite"|"computerPasteReceive"|"computerKeyboard"|"computerTv"|"computerHubAllow"|"state"|"hostListen"|"hostWait"|"hostNewDeviceKey"|"hostSignDigest"|"hostQrRead"|"hostCard"|"hostAttestStatus"|"hostAttestVerify"|"hostPeriod"|"hostPushFace"|"hostPushKey"|"hostPushLimits"|"hostPushRegistration"|"hostPushRenewals"|"hostPushOpen"|"hostPushOpening"|"hostBugOutbox"|"hostReleaseCheck"|"hostReleaseNamed"|"hostReleaseHeld"|"hostReleaseWanted"|"hostReleaseUpdateWay"|"hostAdminConfirm");
                 public static create(properties?: cbb.api.v1.IResponse): cbb.api.v1.Response;
                 public static encode(message: cbb.api.v1.IResponse, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Response;
@@ -2067,7 +2133,7 @@ export namespace cbb {
             interface IEvent {
                 clipArrived?: (cbb.api.v1.ICopy|null);
                 clipStanding?: (cbb.api.v1.IStanding|null);
-                clipSecretUndelivered?: (cbb.api.v1.Event.ISecretUndelivered|null);
+                clipFilesArrived?: (cbb.api.v1.IFiles|null);
                 groupChanged?: (cbb.api.v1.IGroupSnapshotResult|null);
                 groupNotice?: (cbb.api.v1.INotice|null);
                 groupRootChanged?: (cbb.api.v1.Event.IRootChanged|null);
@@ -2083,7 +2149,7 @@ export namespace cbb {
                 constructor(properties?: cbb.api.v1.IEvent);
                 public clipArrived?: (cbb.api.v1.ICopy|null);
                 public clipStanding?: (cbb.api.v1.IStanding|null);
-                public clipSecretUndelivered?: (cbb.api.v1.Event.ISecretUndelivered|null);
+                public clipFilesArrived?: (cbb.api.v1.IFiles|null);
                 public groupChanged?: (cbb.api.v1.IGroupSnapshotResult|null);
                 public groupNotice?: (cbb.api.v1.INotice|null);
                 public groupRootChanged?: (cbb.api.v1.Event.IRootChanged|null);
@@ -2093,7 +2159,7 @@ export namespace cbb {
                 public stateChanged?: (cbb.api.v1.IAppState|null);
                 public engineLog?: (string|null);
                 public engineBug?: (cbb.api.v1.IError|null);
-                public event?: ("clipArrived"|"clipStanding"|"clipSecretUndelivered"|"groupChanged"|"groupNotice"|"groupRootChanged"|"groupHalted"|"groupJoinRequest"|"process"|"stateChanged"|"engineLog"|"engineBug");
+                public event?: ("clipArrived"|"clipStanding"|"clipFilesArrived"|"groupChanged"|"groupNotice"|"groupRootChanged"|"groupHalted"|"groupJoinRequest"|"process"|"stateChanged"|"engineLog"|"engineBug");
                 public static create(properties?: cbb.api.v1.IEvent): cbb.api.v1.Event;
                 public static encode(message: cbb.api.v1.IEvent, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Event;
@@ -2101,21 +2167,6 @@ export namespace cbb {
             }
 
             namespace Event {
-
-                interface ISecretUndelivered {
-                    copy?: (Uint8Array|null);
-                    devices?: (cbb.api.v1.IDeviceRef[]|null);
-                }
-
-                class SecretUndelivered implements ISecretUndelivered {
-                    constructor(properties?: cbb.api.v1.Event.ISecretUndelivered);
-                    public copy: Uint8Array;
-                    public devices: cbb.api.v1.IDeviceRef[];
-                    public static create(properties?: cbb.api.v1.Event.ISecretUndelivered): cbb.api.v1.Event.SecretUndelivered;
-                    public static encode(message: cbb.api.v1.Event.ISecretUndelivered, writer?: $protobuf.Writer): $protobuf.Writer;
-                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.Event.SecretUndelivered;
-                    public static getTypeUrl(typeUrlPrefix?: string): string;
-                }
 
                 interface IRootChanged {
                     from?: (cbb.api.v1.IDeviceRef|null);

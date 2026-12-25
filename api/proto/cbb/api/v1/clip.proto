@@ -19,7 +19,7 @@ message Copy {
   // Text, or the plain-text alternative of media; empty for a hidden
   // secret.
   string text = 5 [(cbb.api.v1.secret) = true];
-  // Images and files; absent for text.
+  // Images and files; for text its formatting, one part of type text/html.
   repeated MediaPart media = 6;
   // Not sealed to this device, so it cannot read it: its text is empty and
   // its media cannot be fetched.
@@ -64,14 +64,44 @@ message ClipSendResult {
   Copy copy = 1;
 }
 
-// clip.send_media: send images and files.
+// clip.send_media: images and files. Without a device they are the copy of
+// this device alone, which goes to one device with command.send; a text with
+// its formatting goes to the group. With one they go to that device, which
+// saves them, and the answer comes once it has them all or says why not, as
+// for command.send.
 message ClipSendMedia {
   string text = 1 [(cbb.api.v1.secret) = true];
   repeated MediaPart parts = 2;
+  bytes device = 3;
 }
 
 message ClipSendMediaResult {
+  // Absent when they went to a device.
   Copy copy = 1;
+}
+
+// Files that another device sent to this one and that wait here until the
+// person has them.
+message Files {
+  // Names them for clip.media and clip.files_took.
+  bytes id = 1;
+  DeviceRef origin = 2;
+  repeated MediaPart parts = 3;
+  // When they came, in milliseconds since 1970.
+  uint64 time_ms = 4;
+}
+
+// clip.files: the files that wait here, the oldest first.
+message ClipFiles {}
+
+message ClipFilesResult {
+  repeated Files files = 1;
+}
+
+// clip.files_took: the person has these files, and this device keeps them no
+// longer.
+message ClipFilesTook {
+  bytes id = 1;
 }
 
 // clip.current: the group's current copy.
@@ -83,8 +113,10 @@ message ClipCurrentResult {
   Copy copy = 1;
 }
 
-// clip.media: fetch the parts of a media copy into a new directory.
+// clip.media: the parts of a media copy, or files that wait here, into a new
+// directory.
 message ClipMedia {
+  // The copy, or Files.id.
   bytes copy = 1;
   // A new directory on this device.
   string into = 2;

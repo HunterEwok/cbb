@@ -29,7 +29,7 @@ pub enum RecordName {
         /// Which record of that kind.
         index: u32,
     },
-    /// The numbers and IDs of copies ([`crate::bus::clip::Kept`]).
+    /// The newest stamp and the clock of the group ([`crate::bus::clip`]).
     Copies,
     /// Whether the device exchanges copies ([`crate::bus::switch`]).
     Switch,

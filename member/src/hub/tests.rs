@@ -17,7 +17,7 @@ pub fn inside() -> Run {
         let (from, input) = std::io::pipe()?;
         let (output, to) = std::io::pipe()?;
         let how = How {
-            times: Times::PAGE,
+            times: Some(Times::PAGE),
             state_every: LONG,
             debug: true,
             clock: Arc::new(cbb_mailbox::clock::System),

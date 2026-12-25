@@ -369,6 +369,98 @@
         }
       }
     },
+    "%@ does not take files.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستقبل %@ الملفات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no acepta archivos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ לא מקבל קבצים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ फ़ाइलें नहीं लेता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не принимает файлы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haipokei faili."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不接收文件。"
+          }
+        }
+      }
+    },
+    "%@ has no room for more files: those that came before are not taken yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مساحة لملفات أخرى على %@: الملفات السابقة لم تؤخذ بعد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no tiene sitio para más archivos: los que llegaron antes aún no se han recogido."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין ב־%@ מקום לקבצים נוספים: אלה שהגיעו קודם עדיין לא נלקחו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर और फ़ाइलों की जगह नहीं है: पहले आई फ़ाइलें अभी ली नहीं गई हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ нет места для новых файлов: прежние ещё не забрали."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haina nafasi ya faili zaidi: zilizofika awali bado hazijachukuliwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有空间存放更多文件：之前收到的文件尚未取走。"
+          }
+        }
+      }
+    },
     "%@ has no such quick action.": {
       "localizations": {
         "ar": {
@@ -9523,6 +9615,98 @@
         }
       }
     },
+    "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر محورك الخاص."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de tu propio hub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך הרכזת שלכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने हब से जाती हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой хаб."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haikutumwa: picha na faili hazipiti kwenye seva ya bure. Hupitia ndani ya mtandao mmoja au kitovu chako mwenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发送：图片和文件不通过免费服务器传输。它们可在同一网络内或通过您自己的中心节点传输。"
+          }
+        }
+      }
+    },
+    "Not sent: this text is too large for the free server. More goes through your own hub.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُرسل: هذا النص أكبر مما يمرّره الخادم المجاني. يمكن إرسال نصوص أكبر عبر محورك الخاص."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envió: este texto es demasiado grande para el servidor gratuito. A través de tu propio hub caben textos mayores."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך הרכזת שלכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने हब से जाता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не отправлено: этот текст слишком велик для бесплатного сервера. Больше можно через свой хаб."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haikutumwa: maandishi haya ni makubwa mno kwa seva ya bure. Makubwa zaidi hupitia kitovu chako mwenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的中心节点传输。"
+          }
+        }
+      }
+    },
     "Not this one": {
       "localizations": {
         "ar": {
@@ -13249,6 +13433,52 @@
         }
       }
     },
+    "Sync is off on %@. Turn it on there and try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المزامنة متوقفة على %@. شغّلها هناك وحاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización está desactivada en %@. Actívala allí e inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסנכרון כבוי ב־%@. הפעילו אותו שם ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर सिंक बंद है। उसे वहाँ चालू करें और फिर कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ выключена синхронизация. Включите её там и повторите попытку."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usawazishaji umezimwa kwenye %@. Uwashe huko kisha ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上的同步已关闭。请在那里打开后重试。"
+          }
+        }
+      }
+    },
     "Sync is off on this device until %@.": {
       "localizations": {
         "ar": {
@@ -14027,6 +14257,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "终端"
+          }
+        }
+      }
+    },
+    "That is more than %@ takes at once. Send less.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا أكثر مما يستقبله %@ دفعة واحدة. أرسل أقل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es más de lo que %@ acepta de una vez. Envía menos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זה יותר ממה ש־%@ מקבל בבת אחת. שלחו פחות."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह उससे ज़्यादा है जितना %@ एक बार में लेता है। कम भेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это больше, чем %@ принимает за один раз. Отправьте меньше."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hii ni zaidi ya kile %@ hupokea kwa mara moja. Tuma kidogo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这超过了 %@ 一次可接收的大小。请减少发送量。"
           }
         }
       }

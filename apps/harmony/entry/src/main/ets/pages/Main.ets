@@ -258,10 +258,11 @@ struct Main {
     }
   }
 
-  // Dropped beside the tiles: to the group, as Share sends it.
+  // Dropped beside the tiles: a text goes to the group, as Share sends it;
+  // images and files want a tile.
   dropBeside(event: DragEvent): void {
     const s = dropped(event, `${getContext(this).cacheDir}/drop-${Date.now()}`);
-    app.member.sendDropped(s.text, s.files, s.types);
+    app.member.sendDropped(s.text, s.files.length);
   }
 
   // The arrows choose the device before or after the chosen one, as they stand.

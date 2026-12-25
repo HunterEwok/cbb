@@ -1,0 +1,299 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! The way over a server (docs/bus-exchange.md, "Over a server"): this device's own
+//! mailbox, and what it gives to those of the others. An implementation speaks
+//! to the server ([`crate::mailbox`]) and knows nothing of what a unit holds.
+
+use alloc::vec::Vec;
+
+use crate::bus::card::Card;
+use crate::mailbox::address::Address;
+use crate::mailbox::tiers::Tier;
+
+/// What came of the units for the mailbox of another device.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Posted {
+    /// The server has them, or gave them to the device at once: `connected` says
+    /// that the device is connected to the server now.
+    Taken {
+        /// Whether it is.
+        connected: bool,
+    },
+    /// They were only to be passed on, and the device is not connected.
+    Away,
+    /// The mailbox is there and does not take them: the code of the server.
+    Refused(&'static str),
+    /// Nobody knows: the server was not reached, or its answer was lost.
+    Failed,
+}
+
+/// What came of the server.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Came {
+    /// This device's mailbox is open at this server, and takes so much.
+    Open(Address, Tier),
+    /// A unit; its number when the server keeps it until [`Mail::took`].
+    Unit(Option<u64>, Vec<u8>),
+    /// Everything that lay in the mailbox was given.
+    All,
+    /// This device is no longer connected to its mailbox.
+    Closed,
+    /// What came of the units with this token.
+    Posted(u64, Posted),
+}
+
+/// Carries units over a server.
+pub trait Mail: Send {
+    /// Gives units, one after another, to a mailbox, which keeps them `life` seconds
+    /// and takes all of them or none; with 0 they are only passed on.
+    /// [`Came::Posted`] with `token` says what came of them.
+    fn post(&mut self, token: u64, to: &Card, life: u64, units: Vec<u8>);
+
+    /// The next thing that came.
+    fn came(&mut self) -> Option<Came>;
+
+    /// This device has what was in the unit of this number in its mailbox, and in all
+    /// before it: the server erases them.
+    fn took(&mut self, number: u64);
+}
+
+/// A device without a server.
+#[derive(Clone, Copy, Debug)]
+pub struct NoMail;
+
+impl Mail for NoMail {
+    fn post(&mut self, _: u64, _: &Card, _: u64, _: Vec<u8>) {}
+
+    fn came(&mut self) -> Option<Came> {
+        None
+    }
+
+    fn took(&mut self, _: u64) {}
+}
+
+#[cfg(feature = "std")]
+pub use in_memory::{Desk, Office};
+
+#[cfg(feature = "std")]
+mod in_memory {
+    use std::collections::{BTreeMap, VecDeque};
+    use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+    use std::vec::Vec;
+
+    use super::{Came, Card, Mail, Posted};
+    use crate::mailbox::address::{Address, Host};
+    use crate::mailbox::ask::Owner;
+    use crate::mailbox::names::{Name, Token};
+    use crate::mailbox::tiers::{Tier, UNIT_LIFE};
+    use crate::mailbox::unit::UNIT;
+
+    /// Where the server in memory says that it is.
+    fn place() -> Address {
+        Address { host: Host::Name("mailbox.example".into()), port: 443, key: None }
+    }
+
+    type Waker = Arc<dyn Fn() + Send + Sync>;
+
+    struct Lies {
+        number: u64,
+        until: u64,
+        unit: Vec<u8>,
+    }
+
+    #[derive(Default)]
+    struct Box {
+        lies: Vec<Lies>,
+        connected: bool,
+        /// What the owner did not take yet.
+        news: VecDeque<Came>,
+        waker: Option<Waker>,
+    }
+
+    #[derive(Default)]
+    struct State {
+        now: u64,
+        boxes: BTreeMap<Name, Box>,
+        next: u64,
+        /// The server answers nobody.
+        down: bool,
+        tier: Option<Tier>,
+        put: usize,
+        kept: usize,
+        units: usize,
+        /// After so many units the next connection of a mailbox breaks.
+        breaks: BTreeMap<Name, usize>,
+    }
+
+    impl Box {
+        fn tell(&mut self, came: Came) {
+            self.news.push_back(came);
+            self.waker.iter().for_each(|w| w());
+        }
+    }
+
+    /// A server in memory, for tests: it keeps units and passes them on as
+    /// docs/mailbox.md says.
+    #[derive(Clone, Default)]
+    pub struct Office(Arc<Mutex<State>>);
+
+    impl Office {
+        fn state(&self) -> MutexGuard<'_, State> {
+            self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        }
+
+        /// The mailbox of the owner of `secret`, not connected yet.
+        pub fn desk(&self, secret: Token) -> Desk {
+            let name = Owner::new(secret).putter(&Tier::HUB).name;
+            self.state().boxes.entry(name).or_default();
+            Desk { office: self.clone(), name, posted: VecDeque::new() }
+        }
+
+        /// What its mailboxes take from now on.
+        pub fn takes(&self, tier: Tier) {
+            self.state().tier = Some(tier);
+        }
+
+        /// It is `now` seconds: what outlived its time goes.
+        pub fn time(&self, now: u64) {
+            let mut s = self.state();
+            s.now = now;
+            s.boxes.values_mut().for_each(|b| b.lies.retain(|l| l.until > now));
+        }
+
+        /// The server is there, or answers nobody.
+        pub fn up(&self, up: bool) {
+            let names: Vec<Name> = self.state().boxes.keys().copied().collect();
+            self.state().down = !up;
+            if !up {
+                names.into_iter().for_each(|n| self.connect(n, false));
+            }
+        }
+
+        /// The owner of a mailbox connects to it, or is gone.
+        pub fn connect(&self, name: Name, on: bool) {
+            let mut s = self.state();
+            let (down, tier) = (s.down, s.tier.unwrap_or(Tier::NO_PASS));
+            let breaks = if on && !down { s.breaks.remove(&name) } else { None };
+            let Some(b) = s.boxes.get_mut(&name) else { return };
+            if on == b.connected || (on && down) {
+                return;
+            }
+            b.connected = on;
+            if !on {
+                return b.tell(Came::Closed);
+            }
+            b.tell(Came::Open(place(), tier));
+            let lies = b.lies.iter().map(|l| Came::Unit(Some(l.number), l.unit.clone()));
+            let lies: Vec<Came> = lies.take(breaks.unwrap_or(usize::MAX)).collect();
+            lies.into_iter().for_each(|i| b.tell(i));
+            if breaks.is_some() {
+                b.connected = false;
+                return b.tell(Came::Closed);
+            }
+            b.tell(Came::All);
+        }
+
+        /// The next connection of this mailbox breaks after `units` of what lies there.
+        pub fn breaks(&self, name: Name, units: usize) {
+            self.state().breaks.insert(name, units);
+        }
+
+        /// How many units lie in a mailbox.
+        pub fn lie(&self, name: Name) -> usize {
+            self.state().boxes.get(&name).map_or(0, |b| b.lies.len())
+        }
+
+        /// How often something was given so far, and how often to be kept.
+        pub fn put(&self) -> (usize, usize) {
+            let s = self.state();
+            (s.put, s.kept)
+        }
+
+        /// The units that were given so far.
+        pub fn units(&self) -> usize {
+            self.state().units
+        }
+
+        fn post(&self, to: &Card, life: u64, units: &[u8]) -> Posted {
+            let mut s = self.state();
+            if s.down {
+                return Posted::Failed;
+            }
+            let tier = s.tier.unwrap_or(Tier::NO_PASS);
+            let putter = super::super::card::Card { packets: tier.packets, ..to.clone() }.putter();
+            if life > UNIT_LIFE || units.is_empty() || !units.len().is_multiple_of(UNIT) {
+                return Posted::Refused("request/malformed");
+            }
+            let count = units.len() / UNIT;
+            if count as u64 > putter.most(life) {
+                return Posted::Refused("tier/refused");
+            }
+            let first = s.next.saturating_add(1);
+            s.next = s.next.saturating_add(count as u64);
+            s.put = s.put.saturating_add(1);
+            s.kept = s.kept.saturating_add(usize::from(life > 0));
+            s.units = s.units.saturating_add(count);
+            let until = s.now.saturating_add(life);
+            let Some(b) = s.boxes.get_mut(&to.name) else { return Posted::Refused("mailbox/unknown") };
+            let connected = b.connected;
+            if life == 0 {
+                if !connected {
+                    return Posted::Away;
+                }
+                units.chunks(UNIT).for_each(|u| b.tell(Came::Unit(None, u.to_vec())));
+                return Posted::Taken { connected };
+            }
+            if b.lies.len().saturating_mul(UNIT).saturating_add(units.len())
+                > usize::try_from(tier.room).unwrap_or(usize::MAX)
+            {
+                return Posted::Refused("mailbox/full");
+            }
+            for (number, unit) in (first..).zip(units.chunks(UNIT)) {
+                b.lies.push(Lies { number, until, unit: unit.to_vec() });
+                if connected {
+                    b.tell(Came::Unit(Some(number), unit.to_vec()));
+                }
+            }
+            Posted::Taken { connected }
+        }
+    }
+
+    /// The way of one device to an [`Office`].
+    pub struct Desk {
+        office: Office,
+        name: Name,
+        posted: VecDeque<Came>,
+    }
+
+    impl Desk {
+        /// The name of its mailbox.
+        pub fn name(&self) -> Name {
+            self.name
+        }
+
+        /// Calls `waker` whenever something comes. It must not call the office.
+        pub fn wakes(&self, waker: Waker) {
+            if let Some(b) = self.office.state().boxes.get_mut(&self.name) {
+                b.waker = Some(waker);
+            }
+        }
+    }
+
+    impl Mail for Desk {
+        fn post(&mut self, token: u64, to: &Card, life: u64, units: Vec<u8>) {
+            let posted = self.office.post(to, life, &units);
+            self.posted.push_back(Came::Posted(token, posted));
+        }
+
+        fn came(&mut self) -> Option<Came> {
+            self.posted.pop_front().or_else(|| self.office.state().boxes.get_mut(&self.name)?.news.pop_front())
+        }
+
+        fn took(&mut self, number: u64) {
+            if let Some(b) = self.office.state().boxes.get_mut(&self.name) {
+                b.lies.retain(|l| l.number > number);
+            }
+        }
+    }
+}

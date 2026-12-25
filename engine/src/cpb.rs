@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 pub use cbb_api::v1::command_send::Command;
 use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::DeviceId;
-use cbb_core::bus::clip::Held;
+use cbb_core::bus::clip::{Content, Held};
 use cbb_core::bus::error::{Error as BusError, Kind};
 use cbb_core::bus::group::{Missing, Recovery};
 use cbb_core::bus::member::{About, Event, Member, Waiting};
@@ -43,12 +43,15 @@ mod away;
 mod button;
 pub mod content;
 pub mod disk;
+mod files;
 mod joining;
 pub mod lan;
 pub mod moving;
 mod orders;
 pub mod owner;
+mod posts;
 mod process;
+mod received;
 mod running;
 mod show;
 mod tiles;
@@ -201,6 +204,19 @@ pub trait Place: Send + Sync {
         Carries::default()
     }
 
+    /// The folder where files wait that other devices send, until the person has
+    /// them ([`Cpb::files`]); None for a device that saves none.
+    fn received(&self) -> Option<PathBuf> {
+        None
+    }
+
+    /// The most bytes of images or files that this device takes at once: over a
+    /// straight way, and over a server. After a change of this or of
+    /// [`Place::received`] it calls [`Cpb::carries_changed`].
+    fn most(&self) -> (u64, u64) {
+        (content::MAX_COPY, content::MAX_COPY)
+    }
+
     /// Whether this device serves its group as a hub while the way over the
     /// internet is on here. It runs on the group's thread; after a change the
     /// place calls [`Cpb::hub_changed`].
@@ -239,6 +255,8 @@ pub struct Commander {
     pub host: bool,
     /// What it says it is.
     pub kind: api::DeviceKind,
+    /// It is reached over its server alone now.
+    pub relay: bool,
 }
 
 /// What the engine is told of the device it runs on.
@@ -283,6 +301,7 @@ struct Inner {
     shelf: Mutex<Option<Shelf>>,
     /// On the host, the keys of the group owner.
     owner: Mutex<Option<Arc<Safe>>>,
+    offers: files::Offers,
     processes: process::Processes,
     /// The mailbox of this device.
     mail: Mail,
@@ -337,6 +356,7 @@ impl Cpb {
             lan: Mutex::default(),
             shelf: Mutex::default(),
             owner: Mutex::default(),
+            offers: files::Offers::default(),
             processes: process::Processes::default(),
             linking: Mutex::default(),
             leaving: Mutex::default(),
@@ -350,6 +370,7 @@ impl Cpb {
             news: Condvar::new(),
             closed: AtomicBool::new(false),
         });
+        inner.received().iter().for_each(received::Received::clean);
         // A group that is over from its start is erased once it is here.
         let leaving = lock(&inner.leaving);
         if let Some(start) = start {
@@ -391,6 +412,7 @@ impl Inner {
             *lock(&self.lan) = s.lan.clone();
             *lock(&self.shelf) = Some(shelf.clone());
             *lock(&self.owner) = s.owner.take().map(Arc::new);
+            s.parts.mail = self.mail.carrier(s.door.waker());
             Running::start(s, about, shelf, Box::new(told), Box::new(broke))
         });
         let running = running.unwrap_or_else(|e| {
@@ -477,7 +499,8 @@ impl Inner {
             Event::Away | Event::Entry => self.away_came(m),
             Event::Over(_) => self.over(),
             Event::Joining(step) => self.lets_in(m, step),
-            Event::Order { from, id, order } => self.asked(m, from, id, order),
+            Event::Order { from, request, order } => self.asked(m, from, request, order),
+            Event::Offer { from, id, purpose, media } => self.offered(m, from, id, purpose, media),
             Event::Problem(e) => {
                 let e = bus_error(&e);
                 (self.setup.log)(&cbb_core::said!("the group: {}: {} ({})", e.code, e.message, e.details));
@@ -573,7 +596,10 @@ impl Inner {
         let me = self.clone();
         // Asked there, so that the last answer is the one that stays. Err: it
         // is in no group, or its group stopped and says why.
-        let _ = self.ask(move |m, now, _| m.carries_out(now, me.place.carries()));
+        let _ = self.ask(move |m, now, _| {
+            m.carries_out(now, me.place.carries());
+            me.takes(m, now);
+        });
     }
 
     /// This device becomes a hub or ends that, as the place says.
@@ -654,6 +680,7 @@ impl Inner {
     fn no_away(&self) {
         self.place.entry(None);
         self.mail.close();
+        self.offers.close();
     }
 
     fn names(&self, m: &Member<'_>) -> show::Names {
@@ -797,6 +824,11 @@ impl Engine for Cpb {
             | Op::ClipStanding(_)) => {
                 s.group()?;
                 self.clip(op)
+            }
+            Op::ClipFiles(_) => Ok(R::ClipFiles(api::ClipFilesResult { files: self.files() })),
+            Op::ClipFilesTook(f) => {
+                self.files_took(&f.id)?;
+                done()
             }
             op @ (Op::DevicesList(_)
             | Op::DevicesView(_)
@@ -991,42 +1023,58 @@ impl Cpb {
         self.inner.shelf()?.outgoing(max)
     }
 
-    /// Sends images or files to the group, with `text` for programs that
-    /// take no images. Content that the group's copy has already goes only
-    /// with `again`.
+    /// The person copied images or files here, with `text` for programs that take
+    /// no images: they stay on this device until they are sent to another one. A
+    /// text with its formatting goes to the group. What the current copy has
+    /// already is copied only with `again`.
     pub fn copy_media(&self, text: String, media: Outgoing, again: bool) -> Result<Option<api::Copy>, api::Error> {
         let s = &self.inner;
-        let media = s.shelf()?.put(media)?;
+        let shelf = s.shelf()?;
+        let media = shelf.put(media)?;
         let text = Zeroizing::new(text);
+        let html = shelf.html(&media).filter(|_| !text.is_empty());
+        let media = html.is_none().then_some(media);
         let (sent, key) = s
             .ask(move |m, now, names| {
-                let same = |h: &&Held| h.media.as_ref().is_some_and(|m| m.key() == media.key());
+                let same = |h: &&Held| match &media {
+                    Some(media) => h.media.as_ref().is_some_and(|m| m.key() == media.key()),
+                    None => (h.text.as_ref(), h.html.as_ref()) == (Some(&text), html.as_ref()),
+                };
                 if again || m.shown(now).filter(same).is_none() {
-                    m.media(now, text, media)?;
+                    m.copy(now, Content { text, html, hidden: false, media })?;
                 }
                 Ok(m.current().map(|h| (show::copy(m, h, now, names), button::key(h))).unzip())
             })?
-            .map_err(|e| bus_error(&e))?;
+            .map_err(|e: BusError| bus_error(&e))?;
         s.own.sent_media(key.flatten());
         Ok(sent)
     }
 
-    /// The images or files of the group's copy with the ID `copy`, at most
-    /// `max` bytes of them. What is not on this device yet comes from
-    /// another one first, for which it waits.
+    /// The images or files of the current copy with the ID `copy`, or the
+    /// formatting of its text, or what another device sent with this ID, at most
+    /// `max` bytes. It waits for what is still on its way here.
     pub fn fetch(&self, copy: &[u8], max: u64) -> Result<Fetched, api::Error> {
         let s = &self.inner;
         let id = copy.try_into().map(Id).ok();
         let held = s.ask(move |m, now, _| m.shown(now).filter(|h| Some(h.id) == id).cloned())?;
-        let held =
-            held.ok_or_else(|| error::refused("clip/gone", "This copy is no longer the group's current copy."))?;
+        let Some(held) = held else {
+            let gone = || error::refused("clip/gone", "This copy is no longer the group's current copy.");
+            let came = id.and_then(|id| self.came(id)).ok_or_else(gone)??;
+            content::fits(&came.manifest, max)?;
+            return Ok(came);
+        };
+        let text = held.text.unwrap_or_default();
+        if let Some(html) = held.html {
+            return Ok(Fetched::formatted(text, &html));
+        }
         let Some(manifest) = held.media else {
             return Err(error::refused("clip/no_media", "This copy holds no images or files."));
         };
-        let source = held.source;
-        let ask = |items, sink| s.ask(move |m, now, _| m.fetch(now, source, items, sink));
-        let blob = s.shelf()?.fetch(&manifest, max, ask)?;
-        Ok(Fetched { text: held.text.unwrap_or_default(), manifest, blob })
+        // They were copied here, so nobody else has them.
+        let blob = s.shelf()?.fetch(&manifest, max, |_, _| Err(bus_error(&BusError::Away)))?;
+        let mut fetched = Fetched::sealed(manifest, blob);
+        fetched.text = text;
+        Ok(fetched)
     }
 
     fn send_media(&self, m: api::ClipSendMedia) -> Result<Option<api::Copy>, api::Error> {
@@ -1042,6 +1090,9 @@ impl Cpb {
             media.part(&p.r#type, &p.path)?;
             if p.file.is_empty() { media.write(&p.data)? } else { media.file(p.file.as_ref())? }
         }
+        if !m.device.is_empty() {
+            return self.send_files(&m.device, media).map(|()| None);
+        }
         self.copy_media(m.text, media, true)
     }
 
@@ -1052,7 +1103,7 @@ impl Cpb {
                 let text = Zeroizing::new(c.text);
                 s.own.sent(Some(text.to_string()));
                 let sent = s.ask(move |m, now, names| {
-                    if c.secret { m.secret(now, text) } else { m.copy(now, text) }?;
+                    m.copy(now, Content { text, html: None, hidden: c.secret, media: None })?;
                     Ok(m.current().map(|h| show::copy(m, h, now, names)))
                 })?;
                 R::ClipSend(api::ClipSendResult { copy: sent.map_err(|e| bus_error(&e))? })
@@ -1243,7 +1294,7 @@ impl Cpb {
                 self.host()?;
                 R::GroupLifetimes(self.set(move |m, now, _| {
                     m.set_lifetimes(now, l.copy_ms, l.secret_ms)?;
-                    Ok(api::GroupLifetimesResult { copy_ms: m.settings().copy_ms, secret_ms: m.settings().secret_ms })
+                    Ok(api::GroupLifetimesResult { copy_ms: m.settings().copy_ms, secret_ms: m.settings().hidden_ms })
                 })?)
             }
             Op::GroupKeyLevel(_) => {

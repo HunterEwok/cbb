@@ -224,7 +224,7 @@ func writeSeeds(dir, out string) error {
 	if err := writeAnnouncementSeeds(filepath.Join(filepath.Dir(dir), "bus", "recognition.json"), filepath.Join(out, "announcement")); err != nil {
 		return err
 	}
-	if err := writeMessageSeeds(filepath.Join(filepath.Dir(dir), "bus", "hello.json"), filepath.Join(out, "message")); err != nil {
+	if err := writeMessageSeeds(filepath.Join(filepath.Dir(dir), "bus", "state.json"), filepath.Join(out, "message")); err != nil {
 		return err
 	}
 	return writeAPISeeds(dir, filepath.Join(out, "api"), base)
@@ -260,8 +260,13 @@ func writeAnnouncementSeeds(path, out string) error {
 	return nil
 }
 
+// stateProtocol is the place of the protocol of a device's state in PROTOCOLS
+// (core/src/bus/message.rs).
+const stateProtocol = 1
+
 // writeMessageSeeds writes the seeds of the reader of messages between
-// devices: the examples of hello at path.
+// devices: the examples of a device's state at path, each after the place of
+// its protocol among the core's.
 func writeMessageSeeds(path, out string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -279,7 +284,7 @@ func writeMessageSeeds(path, out string) error {
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(out, fmt.Sprint(i+1)), b, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(out, fmt.Sprint(i+1)), append([]byte{stateProtocol}, b...), 0o644); err != nil {
 			return err
 		}
 	}

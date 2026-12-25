@@ -6,13 +6,12 @@
 #
 #   powershell -ExecutionPolicy Bypass -File "$env:ProgramFiles\cbb\uninstall.ps1" [-Purge]
 #
-# It stops and deletes the service and the one of the hub's server, stops the agents, and removes the
+# It stops and deletes the service, stops the agents, and removes the
 # files in Program Files, the PATH entry, the sign-in entries, the Start menu
 # shortcut of the tray app, the uninstaller
 # entry, the update task with cbb update's folder and the firewall rules that
 # install.ps1 added, and only those. The
-# device's keys and group membership, in ProgramData\cbb, and what the
-# hub's server keeps, in ProgramData\cbb-hub, stay for a reinstall unless
+# device's keys and group membership, in ProgramData\cbb, stay for a reinstall unless
 # -Purge, which also deletes the cbb group. -Details (or CBB_ERROR_DETAILS=1) shows the full error of a
 # failure.
 [CmdletBinding()]
@@ -34,10 +33,8 @@ if (-not (Test-Path $catalogs)) {
 . (Join-Path $PSScriptRoot 'l10n.ps1') $catalogs
 
 $name = 'cbb'
-$hubName = 'cbb-hub'
 $programDir = Join-Path $env:ProgramFiles $name
 $dataDir = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) $name
-$hubDir = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) $hubName
 $details = $Details -or $env:CBB_ERROR_DETAILS -eq '1'
 $step = T 'starting'
 
@@ -68,11 +65,9 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 }
 
 $step = T 'deleting the service'
-foreach ($svc in @($name, $hubName)) {
-	if (Get-Service -Name $svc -ErrorAction SilentlyContinue) {
-		Stop-Service -Name $svc -Force -ErrorAction SilentlyContinue
-		& sc.exe delete $svc | Out-Null
-	}
+if (Get-Service -Name $name -ErrorAction SilentlyContinue) {
+	Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
+	& sc.exe delete $name | Out-Null
 }
 
 $step = T 'stopping the agents and the tray app'
@@ -107,11 +102,11 @@ Remove-Item -Recurse -Force $programDir -ErrorAction SilentlyContinue
 
 if ($Purge) {
 	$step = T 'removing %s and the %s group' $dataDir $name
-	Remove-Item -Recurse -Force $dataDir, $hubDir -ErrorAction SilentlyContinue
+	Remove-Item -Recurse -Force $dataDir -ErrorAction SilentlyContinue
 	# With errors allowed: Windows PowerShell 5.1 stops on a program's error output.
 	& { $ErrorActionPreference = 'Continue'; & net.exe localgroup $name /delete 2>&1 | Out-Null }
 	Write-Host (T 'CBB is removed, with this device''s keys; it left its group.')
 } else {
-	Remove-Item -Recurse -Force (Join-Path $dataDir 'run'), (Join-Path $hubDir 'run') -ErrorAction SilentlyContinue
+	Remove-Item -Recurse -Force (Join-Path $dataDir 'run') -ErrorAction SilentlyContinue
 	Write-Host (T 'CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.' $dataDir)
 }

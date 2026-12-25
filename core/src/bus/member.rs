@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! One device of a group: the bus below ([`crate::bus::node`]), CBB's messages
+//! One device of a group: the bus below ([`crate::bus::node`]), CBB's requests
 //! and the current copy above it.
 //!
 //! A device exchanges once it has the certificate of the host in this
-//! session. With each device it has a path to it first meets: both say what
-//! their clipboards hold, and the copy that wins goes to the other one.
-//! After that a copy goes to everybody at the moment of copying. The bus
-//! confirms nothing, so what has no answer is sent again, the messages of the
-//! bus itself among it.
+//! session. It says to each device it meets what it is and takes. What a person
+//! copies goes to everybody once, at that moment, and what they send to one
+//! device to that one alone. Whoever is not there finds it in its mailbox, for
+//! as long as the thing lives. The bus confirms nothing: a device that has a
+//! thing says so.
 
 use alloc::boxed::Box;
 use alloc::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -22,44 +22,42 @@ use cpb::device::names::{RecordKind, Role, StopReason};
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
-use crate::bus::away::{Away, Hub};
-use crate::bus::clip::{Clip, Content, Held, Taken, Times};
-use crate::bus::command::{Commands, End, Order, Outcome, Set, Switch};
-use crate::bus::content::{Contents, Fetch, Given, Item, Sink, Step};
+use crate::bus::away::Away;
+use crate::bus::card::Card;
+use crate::bus::clip::{Came, Clip, Content, Held, Stamp, Taken, Times};
+use crate::bus::command::{Commands, End, Order, Outcome, Paste, Set, Switch, What as Pastes};
+use crate::bus::content::{Contents, Fetch, Giving, media_ok};
 use crate::bus::error::Error;
 use crate::bus::group::Meet;
+use crate::bus::group_time::{Clock, GroupTime};
 use crate::bus::joining::{self, Link};
+use crate::bus::limits::{CLOCK_WAIT_MS, CLOCK_WAITING, COMMAND_MS, SESSION_MS};
 use crate::bus::local::{DAY_MS, Local, Number, Time};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bus::memory::Memory;
 use crate::bus::message::{
-    self, Body, Carries, Copy, Get, Hello, Id, LIMITS, Last, LocalSecret, MAX_ALT_TEXT, MAX_RANGE, MAX_SETTINGS,
-    MAX_TEXT, Mac, Message, Range, Refused, SecretMark, Takes, protocol,
+    Carries, Code, Do, Id, MAX_HTML, MAX_TEXT, Mac, Made, Object, PROTOCOLS, Purpose, Request, Takes, Text, Took, code,
+    code_of,
 };
 use crate::bus::node::joining::Shown;
-use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
+use crate::bus::node::{ExchangeId, Happened, Node, Parts, Peer, RequestHandle, Standing};
 use crate::bus::records::{RecordError, RecordName, Stored};
 use crate::bus::settings::Settings;
 use crate::bus::switch::{self, Off, Switches};
 use crate::mailbox::address::Address;
-use crate::media::Manifest;
-use crate::refusal::BUSY as TARGET_BUSY;
+use crate::media::{MAX_MEDIA, Manifest};
+use crate::refusal;
 
-/// What has no answer for this long is sent again, and again after twice
-/// the time, up to [`MAX_AGAIN_MS`].
-const AGAIN_MS: u64 = 5_000;
+mod files;
+mod send;
+mod state;
+
+use files::{Getting, Lent, Offered, Thing};
+use send::{Sending, What};
+use state::Meeting;
+
+/// What a record did not take is tried again after this long.
 const MAX_AGAIN_MS: u64 = 60_000;
-/// A long copy may take this much longer for its way, a second for so many
-/// bytes.
-const BYTES_A_SECOND: usize = 64 << 10;
-/// The answer to one that asks for more content than there is room for.
-const BUSY: &str = "busy";
-/// The message IDs of a device remembered, with the answers they got.
-const MAX_ANSWERS: usize = 1024;
-/// Who got the local secret is written after this long, in one go.
-const NOTE_MS: u64 = 10_000;
-/// The meetings of a device that wait for its word.
-const MAX_ASKED: usize = 4;
 
 /// What a device says of itself.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -92,9 +90,13 @@ pub struct Met {
     pub peer: Peer,
     /// Whether messages go to it now.
     pub near: bool,
-    /// What it says of itself; None until the first meeting.
+    /// They go over its server, since there is no straight way.
+    pub relay: bool,
+    /// It has a mailbox, where a command may wait for it a moment.
+    pub mailbox: bool,
+    /// What it says of itself; None until it did.
     pub about: Option<About>,
-    /// Whether its exchange is off, as it said at the last meeting.
+    /// Whether its exchange is off, as it said last.
     pub off: bool,
     /// It is muted, as it said then, and until when.
     pub muted: Option<Off>,
@@ -128,11 +130,10 @@ pub enum Event {
     Standing,
     /// A device came or went, or its name or what it says of itself came.
     Devices,
-    /// A copy of another device is on the clipboard; of a secret this device
-    /// does not get, only that there is one.
+    /// A copy of another device is on the clipboard; of a hidden text that this
+    /// device does not take, only that there is one.
     Arrived(Id),
-    /// The copy ended: its lifetime is over, or the group has a younger one
-    /// that this device does not get.
+    /// The copy ended: its lifetime is over.
     Ended(Id),
     /// The exchange turned on or off on this device, or it was muted or no
     /// longer: see [`Member::off`] and [`Member::muted`].
@@ -142,10 +143,24 @@ pub enum Event {
     Order {
         /// Who.
         from: DeviceId,
-        /// The message that waits for the answer.
-        id: Id,
-        /// What.
+        /// By which the app says how it ended.
+        request: RequestHandle,
+        /// What. A text in it is whole, and files came before it with their
+        /// offer.
         order: Order,
+    },
+    /// Another device offers images or files. The app asks for them
+    /// ([`Member::fetch`]), and says whether they arrived
+    /// ([`Member::arrived`]).
+    Offer {
+        /// Who.
+        from: DeviceId,
+        /// The offer.
+        id: Id,
+        /// What they are for.
+        purpose: Purpose,
+        /// Which ones.
+        media: Arc<Manifest>,
     },
     /// What concerns the way over the internet is other now: see
     /// [`Member::away`].
@@ -167,41 +182,12 @@ pub enum Event {
     Problem(Error),
 }
 
-#[derive(Clone, Debug)]
-enum Answer {
-    Ok,
-    Refused(String),
-    /// How what it asked for ended.
-    Of(Outcome),
-    /// A `hello`: another one always has a new ID.
-    None,
-    /// Not remembered: the same message again gets a new answer.
-    Again,
-}
-
-struct Pending {
-    copy: Id,
-    message: Id,
-    number: u64,
-    /// It won a meeting with this device, so it goes though it is unsent.
-    won: bool,
-    /// The message on its way in the node.
-    token: Option<u64>,
-    next: u64,
-    wait: u64,
-}
-
-struct Asked {
-    message: Id,
-    mine: Option<Last>,
-}
-
-/// The local secret or the settings on their way to a device, on the host.
-struct Giving<N> {
-    message: Id,
-    number: N,
-    next: u64,
-    wait: u64,
+/// A thing that came before the clock of its sender was known.
+struct Early {
+    at: u64,
+    request: RequestHandle,
+    made: Made,
+    thing: Thing,
 }
 
 #[derive(Default)]
@@ -212,31 +198,36 @@ struct Other {
     /// The number of that session, or of a later one whose keys are not
     /// made yet.
     boots: u32,
-    /// There is a path to it now.
+    /// There is a straight path to it now.
     near: bool,
     /// The device itself is at the end of that path.
     proven: bool,
-    /// What it takes; None until it said so in a meeting.
+    /// There is none, and its server passes on what is for it now.
+    relay: bool,
+    /// What it takes; None until it said so.
     takes: Option<Takes>,
     /// It is muted, by the clock of this device.
     muted: Option<Off>,
     /// What it says of itself.
     about: Option<About>,
-    asked: Vec<Asked>,
-    ask_next: Option<u64>,
-    ask_wait: u64,
-    copy: Option<Pending>,
-    /// The secret of this device that it has.
-    has: Option<Id>,
-    giving: Option<Giving<Number>>,
-    /// The number of the group's settings it has, as it said.
-    settings: Option<u64>,
-    setting: Option<Giving<u64>>,
-    answers: VecDeque<(Id, Answer)>,
+    /// Where its mailbox is, as it says.
+    card: Option<Card>,
+    /// This device says to it what it is.
+    meeting: Option<Meeting>,
+    /// In which of its exchanges it said its state last.
+    said: Option<ExchangeId>,
+    /// The version of its app, and when it is asked for.
+    version: String,
+    version_next: u64,
+    /// What its clock said, and when it is asked again.
+    clock: Option<Clock>,
+    clock_next: u64,
+    /// What came before that.
+    early: Vec<Early>,
+    /// When it is given the local secret again.
+    secret_next: u64,
     /// It left the group in this session.
     left: bool,
-    /// The place of the last `hello` of it that counted.
-    said: u32,
     /// On the host, the log says that its word is not what the settings have.
     differs: bool,
 }
@@ -261,15 +252,38 @@ pub struct Member<'m> {
     switches: Switches,
     /// What this device takes while its exchange is on.
     takes: Takes,
+    /// The most bytes of files that it takes at once: over a straight way, and
+    /// over a server.
+    most_files: (u64, u64),
     commands: Commands,
+    /// What goes to the others now.
+    sendings: Vec<Sending>,
+    /// Who the current copy goes to, or went.
+    given: BTreeSet<DeviceId>,
+    /// Its text and its formatting, when no message holds them.
+    long_copy: [Option<Object>; 2],
+    /// The copy is longer than the only way to a device takes: how long, and
+    /// the most there.
+    too_long: Option<(usize, usize)>,
     contents: Box<dyn Contents>,
-    /// The ranges of content on their way to the others.
-    given: Given,
+    /// The long texts, and the files, that others may ask for.
+    lent: Vec<Lent>,
+    offers: Vec<Offered>,
+    /// The contents that others asked for and get now.
+    givings: Vec<Giving>,
+    /// What this device asks for, and the things it is for.
     fetches: Vec<Fetch>,
+    getting: Vec<Getting>,
+    number: u64,
     local: Local,
     settings: Settings,
-    /// The longest settings that go to the others, in bytes.
-    settings_room: usize,
+    /// The settings as the host gives them.
+    settings_bytes: Zeroizing<Vec<u8>>,
+    /// The time of the group.
+    time: GroupTime,
+    /// When to look again for the devices that only a server reaches, while the
+    /// mailbox is open.
+    look_over: Option<u64>,
     /// The records of the host that this device has or may have, the one that
     /// goes first at the end.
     hosting: Vec<RecordName>,
@@ -290,6 +304,8 @@ pub struct Member<'m> {
     note_at: Option<u64>,
     /// This device leaves the group: it takes and gives nothing more.
     leaving: bool,
+    /// Who waits for the others to know it.
+    leaves: Vec<(DeviceId, End)>,
 }
 
 impl<'m> Member<'m> {
@@ -297,7 +313,7 @@ impl<'m> Member<'m> {
     /// host answers.
     pub fn start(
         time: Time,
-        memory: &'m mut Memory,
+        memory: &'m mut Memory<'m>,
         mut parts: Parts,
         about: About,
         times: Times,
@@ -308,16 +324,20 @@ impl<'m> Member<'m> {
         let of = |name| records.iter().find(|(n, _)| *n == name).map(|(_, kept)| kept.as_slice());
         let local = Local::restore(of(RecordName::Local), of(RecordName::Devices))?;
         parts.transport.recognizes(&local.shared());
-        let node = Node::start(now, memory, parts, &records, &LIMITS)?;
+        memory.says(&about.version);
+        let node = Node::start(now, memory, parts, &records, &PROTOCOLS)?;
         let mut member = Member::around(node, local, about, times)?;
         if let Some(kept) = of(RecordName::Copies) {
-            member.clip.restore(now, kept)?;
+            member.time = member.clip.restore(kept)?;
         }
         member.away = of(RecordName::Away).map_or(Ok(Away::default()), Away::restore)?;
         member.settings = of(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
         if member.settings.number > 0 {
-            member.clip.lifetimes(member.settings.copy_ms, member.settings.secret_ms);
+            member.clip.lifetimes(member.settings.copy_ms, member.settings.hidden_ms);
+            member.settings_bytes = member.settings.keep();
         }
+        member.node.mailbox(member.away.card().cloned());
+        member.know_cards();
         member.hosting = [RecordName::GroupCopy, RecordName::Owner].into();
         member.hosting.retain(|name| of(*name).is_some() || member.node.standing().role == Role::Host);
         member.switches = of(RecordName::Switch).map_or(Ok(Switches::default()), switch::read)?;
@@ -332,7 +352,7 @@ impl<'m> Member<'m> {
     /// the joining before, a power cut among it, the caller drops them.
     pub fn join(
         time: Time,
-        memory: &'m mut Memory,
+        memory: &'m mut Memory<'m>,
         parts: Parts,
         about: About,
         times: Times,
@@ -343,7 +363,8 @@ impl<'m> Member<'m> {
             Meet::Show(addrs) => (None, addrs),
             Meet::Link(line) => (Some(Link::read(line)?), Vec::new()),
         };
-        let mut node = Node::fresh(memory, parts, &LIMITS)?;
+        memory.says(&about.version);
+        let mut node = Node::fresh(memory, parts, &PROTOCOLS)?;
         let shown = node.join(time.now, link, name, about.says(), addrs)?;
         let mut member = Member::around(node, Local::restore(None, None)?, about, times)?;
         member.begin(time)?;
@@ -360,7 +381,7 @@ impl<'m> Member<'m> {
         for p in self.node.reached() {
             let o = self.others.entry(p.device).or_default();
             (o.near, o.proven) = (true, p.proven);
-            o.meet(now);
+            self.meet(now, p.device);
         }
         self.drive(now)?;
         Ok(())
@@ -371,20 +392,31 @@ impl<'m> Member<'m> {
         let listed = node.hosted().map(|h| h.devices.iter().copied().collect()).unwrap_or_default();
         Ok(Member {
             node,
-            clip: Clip::new(me, times),
+            clip: Clip::new(me, times)?,
             about,
             others: BTreeMap::new(),
             events: VecDeque::new(),
             waiting: Some(Waiting::Host),
             switches: Switches::default(),
-            takes: Takes { copies: true, secrets: true, carries: Carries::default() },
+            takes: Takes { copies: true, hidden: true, files: false, carries: Carries::default() },
+            most_files: (MAX_MEDIA.unsigned_abs(), MAX_MEDIA.unsigned_abs()),
             commands: Commands::default(),
             contents: Box::new(Nothing),
-            given: Given::default(),
+            sendings: Vec::new(),
+            given: BTreeSet::new(),
+            long_copy: [None, None],
+            too_long: None,
+            lent: Vec::new(),
+            offers: Vec::new(),
+            givings: Vec::new(),
             fetches: Vec::new(),
+            getting: Vec::new(),
+            number: 0,
+            settings_bytes: Zeroizing::default(),
+            time: GroupTime::default(),
+            look_over: None,
             local,
             settings: Settings::default(),
-            settings_room: MAX_SETTINGS,
             hosting: Vec::new(),
             listed,
             signed: None,
@@ -394,6 +426,7 @@ impl<'m> Member<'m> {
             ending: None,
             note_at: None,
             leaving: false,
+            leaves: Vec::new(),
         })
     }
 
@@ -413,7 +446,9 @@ impl<'m> Member<'m> {
         let met = |peer: Peer| {
             let o = self.others.get(&peer.id);
             Met {
-                near: o.is_some_and(|o| o.talks() && o.proven),
+                near: o.is_some_and(|o| o.talks() && (o.proven || o.relay)),
+                relay: o.is_some_and(|o| o.relay),
+                mailbox: o.is_some_and(|o| o.session && !o.left) && self.node.card(peer.id).is_some(),
                 about: o.and_then(|o| o.about.clone()),
                 off: o.and_then(|o| o.takes).is_some_and(|t| !t.copies),
                 muted: o.and_then(|o| o.muted),
@@ -440,14 +475,14 @@ impl<'m> Member<'m> {
         self.clip.held()
     }
 
-    /// The copy while it lives, a secret this device only knows of among
+    /// The copy while it lives, a hidden text this device only knows of among
     /// them.
     pub fn shown(&self, now: u64) -> Option<&Held> {
-        self.clip.held().filter(|h| h.text.is_some() || self.clip.is_hidden(now))
+        self.clip.held().filter(|h| h.text.is_some() || self.clip.is_only_known(now))
     }
 
-    /// Whether the copy of this device reached nobody and waits for the
-    /// group.
+    /// Whether the copy made here reached nobody. It goes to nobody any more:
+    /// the person copies it again.
     pub fn unsent(&self, now: u64) -> bool {
         self.clip.unsent(now)
     }
@@ -468,10 +503,16 @@ impl<'m> Member<'m> {
         &self.settings
     }
 
-    /// The person changed how long a copy and a secret live in the group, in
+    /// Whether `text` is one of the hidden texts that were here lately, so that
+    /// whoever finds it on the clipboard knows what it is.
+    pub fn was_hidden(&self, text: &str) -> bool {
+        self.clip.was_hidden(text)
+    }
+
+    /// The person changed how long a copy and a hidden text live in the group, in
     /// milliseconds; None keeps one, 0 is the default. Only the host may.
-    pub fn set_lifetimes(&mut self, now: u64, copy: Option<u64>, secret: Option<u64>) -> Result<(), Error> {
-        self.set(now, self.settings.with_lifetimes(copy, secret)?)
+    pub fn set_lifetimes(&mut self, now: u64, copy: Option<u64>, hidden: Option<u64>) -> Result<(), Error> {
+        self.set(now, self.settings.with_lifetimes(copy, hidden)?)
     }
 
     /// The person made another device of the group an admin, or took that
@@ -489,89 +530,28 @@ impl<'m> Member<'m> {
         if self.node.standing().role != Role::Host {
             return Err(Error::Rule { code: "rights/not_root", message: "Only the main device can do this." });
         }
-        if to == self.settings {
-            return Ok(());
-        }
-        let number = self.settings.number.saturating_add(1);
-        self.apply(Settings { number, ..to })?;
+        self.change(now, to)?;
         self.drive(now)?;
         Ok(())
-    }
-
-    fn apply(&mut self, s: Settings) -> Result<(), Error> {
-        let name = RecordName::Settings;
-        self.node.records().write(name, false, &s.keep()).map_err(|error| Error::Record { name, error })?;
-        if s.length() > self.settings_room {
-            let length = s.length();
-            self.node.log(&format!("the settings may have {length} bytes, too many for a message: nobody gets them"));
-        }
-        self.clip.lifetimes(s.copy_ms, s.secret_ms);
-        self.settings = s;
-        self.events.push_back(Event::Settings);
-        Ok(())
-    }
-
-    /// Whether the settings of the group have room for the marks of one more
-    /// device, so that settings that no message carries never come to be.
-    pub(super) fn check_room(&mut self) -> Result<(), Error> {
-        let devices = self.node.hosted().map_or(0, |h| h.devices.len());
-        let length = Settings::longest(devices.saturating_add(1));
-        if length <= self.settings_room {
-            return Ok(());
-        }
-        self.node.log(&format!(
-            "no room for another device: the settings of {devices} and one more may have {length} bytes, at most {}",
-            self.settings_room
-        ));
-        let message = "The settings of the group have no room for another device.";
-        Err(Error::Rule { code: "group/settings_full", message })
-    }
-
-    /// Settings of more than so many bytes go to nobody. For a test, which has
-    /// no group of thousands.
-    #[doc(hidden)]
-    pub fn set_settings_room(&mut self, bytes: usize) {
-        self.settings_room = bytes;
     }
 
     /// Notes what `device`, which the person admits now, said of itself at the
     /// door, before the change of the group is signed: a power cut then loses
     /// none of it. Gives the settings of before.
-    pub(super) fn note(&mut self, device: DeviceId) -> Result<Settings, Error> {
+    pub(super) fn note(&mut self, now: u64, device: DeviceId) -> Result<Settings, Error> {
         let before = self.settings.clone();
         let says = self.node.said_by(device);
         let number = before.number.saturating_add(1);
-        self.apply(Settings { number, ..before.with_says(device, says) })?;
+        self.apply(now, Settings { number, ..before.with_says(device, says) })?;
         Ok(before)
     }
 
     /// Takes back what [`Member::note`] did, for a device that is not in the
     /// group after all. Nobody got those settings yet.
-    pub(super) fn forget(&mut self, before: Settings) {
-        if let Err(e) = self.apply(before) {
+    pub(super) fn forget(&mut self, now: u64, before: Settings) {
+        if let Err(e) = self.apply(now, before) {
             self.problem(e);
         }
-    }
-
-    /// The host heard `device` say what it is. That its key is in a file
-    /// changes the mark; nothing else does, as nothing proves it.
-    fn compare(&mut self, device: DeviceId, says: Says) -> Result<(), Error> {
-        let noted = self.settings.says(device);
-        if self.node.standing().role != Role::Host || !self.node.has(device) {
-            return Ok(());
-        }
-        let key = says.key != KeyPlace::Unknown && says.key != noted.key;
-        let kind = says.kind != DeviceKind::Unknown && says.kind != noted.kind;
-        let first = self.others.get_mut(&device).is_some_and(|o| !core::mem::replace(&mut o.differs, key || kind));
-        if first && (key || kind) {
-            self.node.log(&format!("{device:?} says {says:?} of itself, the settings have {noted:?}"));
-        }
-        let to = self.settings.with_key(device, says.key);
-        if to == self.settings {
-            return Ok(());
-        }
-        self.node.log(&format!("the key of {device:?} is in a file from now on"));
-        self.apply(Settings { number: self.settings.number.saturating_add(1), ..to })
     }
 
     /// The number of the secret this device is recognized by on a local
@@ -606,6 +586,11 @@ impl<'m> Member<'m> {
     /// [`Member::drive`], since somebody may have set the clock. An exchange
     /// that was off at the start ends by the clock of the group from then on.
     pub fn time_of_day(&mut self, now: u64, wall: u64) {
+        if let Some(was) = self.wall_at(now) {
+            // Somebody set the clock, which changes nothing for the group.
+            let by = i64::try_from(wall.abs_diff(was)).unwrap_or(i64::MAX);
+            self.time.date_set(if wall >= was { by } else { by.saturating_neg() });
+        }
         self.wall = Some((now, wall));
         let Switches { off, muted } = &mut self.switches;
         [off, muted].into_iter().flatten().for_each(|o| o.look(now, wall));
@@ -638,10 +623,22 @@ impl<'m> Member<'m> {
         Ok(())
     }
 
-    /// Whether this device takes secrets; it does unless told not to. One
+    /// Whether this device takes hidden texts; it does unless told not to. One
     /// that does not hears that there is one.
-    pub fn takes_secrets(&mut self, now: u64, takes: bool) {
-        self.takes(now, Takes { secrets: takes, ..self.takes });
+    pub fn takes_hidden(&mut self, now: u64, takes: bool) {
+        self.takes(now, Takes { hidden: takes, ..self.takes });
+    }
+
+    /// Whether this device saves files that others send; it does not unless told
+    /// to.
+    pub fn takes_files(&mut self, now: u64, takes: bool) {
+        self.takes(now, Takes { files: takes, ..self.takes });
+    }
+
+    /// The most bytes of images or files that this device takes at once: over a
+    /// straight way, and over a server.
+    pub fn most_files(&mut self, straight: u64, server: u64) {
+        self.most_files = (straight, server);
     }
 
     /// What this device keeps of the way over the internet.
@@ -655,6 +652,9 @@ impl<'m> Member<'m> {
         let mut away = self.away.clone();
         away.turn(on)?;
         self.keep_away(away)?;
+        self.node.mailbox(self.away.card().cloned());
+        self.own_card(now)?;
+        self.meet_all(now);
         if on || self.away.entry().is_none() { Ok(()) } else { self.serve(now, false) }
     }
 
@@ -665,7 +665,7 @@ impl<'m> Member<'m> {
         self.away.serve(on, self.node.standing().group)?;
         self.events.push_back(if on { Event::Entry } else { Event::Away });
         if said {
-            self.others.values_mut().for_each(|o| o.meet(now));
+            self.meet_all(now);
         }
         Ok(())
     }
@@ -675,62 +675,20 @@ impl<'m> Member<'m> {
     pub fn serving(&mut self, now: u64, address: Address, entry: [u8; 32]) {
         if self.away.serving(address, entry) {
             self.events.push_back(Event::Away);
-            self.others.values_mut().for_each(|o| o.meet(now));
+            self.meet_all(now);
         }
-    }
-
-    fn keep_away(&mut self, away: Away) -> Result<(), Error> {
-        let name = RecordName::Away;
-        self.node.records().write(name, true, &away.keep()).map_err(|error| Error::Record { name, error })?;
-        let same = away.on() == self.away.on() && away.hubs().eq(self.away.hubs());
-        self.away = away;
-        if !same {
-            self.events.push_back(Event::Away);
-        }
-        Ok(())
     }
 
     /// Another device turns the way over the internet off here.
-    fn internet_came(&mut self, now: u64, from: DeviceId) -> Answer {
+    fn internet_came(&mut self, now: u64, from: DeviceId) -> Outcome {
         self.node.log(&format!("{from:?} turns the way over the internet off"));
         match self.internet(now, false) {
-            Ok(()) => Answer::Ok,
+            Ok(()) => Outcome::Done,
             Err(e) => {
                 let reason = format!("{e}");
                 self.problem(e);
-                Answer::Of(Outcome::Refused { word: String::new(), reason })
+                Outcome::Refused { word: String::new(), reason }
             }
-        }
-    }
-
-    /// A hub makes a new entry for each state of the group, and a hub that
-    /// says nothing any more is forgotten.
-    fn hubs(&mut self, now: u64) {
-        match self.away.group(self.node.standing().group) {
-            Ok(false) => {}
-            Ok(true) => self.events.push_back(Event::Entry),
-            Err(e) => self.problem(e),
-        }
-        let Some(wall) = self.wall_at(now).filter(|_| self.away.hubs().next().is_some()) else { return };
-        let mut away = self.away.clone();
-        if away.forget_old(wall)
-            && let Err(e) = self.keep_away(away)
-        {
-            self.problem(e);
-        }
-    }
-
-    /// `from` says that it is a hub, or that it is none.
-    fn hub_came(&mut self, now: u64, from: DeviceId, hub: Option<Hub>) {
-        let wall = self.wall_at(now);
-        let mut away = self.away.clone();
-        let new = match hub {
-            Some(hub) => away.heard(from, hub, wall),
-            None => away.forget(from),
-        };
-        if new && let Err(e) = self.keep_away(away) {
-            // It says so again at the next meeting.
-            self.problem(e);
         }
     }
 
@@ -743,7 +701,7 @@ impl<'m> Member<'m> {
     fn takes(&mut self, now: u64, takes: Takes) {
         if self.takes != takes {
             self.takes = takes;
-            self.others.values_mut().for_each(|o| o.meet(now));
+            self.meet_all(now);
         }
     }
 
@@ -751,14 +709,12 @@ impl<'m> Member<'m> {
         let was = core::mem::replace(&mut self.switches, to);
         let changed = was.off.is_some() != to.off.is_some() || was.muted != to.muted;
         self.events.push_back(Event::Switch);
-        if to.muted.is_some() {
+        if to.muted.is_some() || to.off.is_some() {
             // What nobody has yet goes to nobody.
             self.clip.stays();
         }
         if changed {
-            for o in self.others.values_mut() {
-                o.meet(now);
-            }
+            self.meet_all(now);
         }
     }
 
@@ -777,40 +733,64 @@ impl<'m> Member<'m> {
 
     /// Tells `to` to do `order`; `end` hears the outcome, after 30 seconds at
     /// the latest.
-    pub fn command(&mut self, now: u64, to: DeviceId, order: Order, end: End) -> Result<(), Error> {
-        self.commands.send(now, to, order, end)?;
+    pub fn command(&mut self, now: u64, to: DeviceId, mut order: Order, end: End) -> Result<(), Error> {
+        if let Order::Paste(Paste { what: Pastes::Text(text), .. }) = &mut order
+            && let Text::Here(t) = text
+            && let Some(o) = self.long(now, Some(to), t, 0)
+        {
+            *text = Text::Object(o);
+        }
+        self.send_do(now, to, order, end);
         self.drive(now)?;
         Ok(())
     }
 
-    /// This device leaves the group: it says so to every device that messages
-    /// go to now, and takes and gives nothing more. `end` is asked for each
-    /// of them; what it gives hears that the device knows it. The app then
-    /// ends the member and erases its records.
+    /// This device leaves the group: it says so to every device that a message
+    /// or a unit reaches now, and takes and gives nothing more. `end` is asked
+    /// for each of them; what it gives hears that the device knows it, or finds
+    /// it in its mailbox. The app then ends the member and erases its records.
     pub fn leave(&mut self, now: u64, mut end: impl FnMut(DeviceId) -> End) -> Result<(), Error> {
-        for d in self.talks() {
-            self.commands.leave(now, d, end(d))?;
+        let hears = |d: &DeviceId, o: &Other| o.talks() || (o.session && !o.left && self.node.card(*d).is_some());
+        let all: Vec<DeviceId> = self.others.iter().filter(|(d, o)| hears(d, o)).map(|(d, _)| *d).collect();
+        self.sendings.clear();
+        for d in all {
+            self.leaves.push((d, end(d)));
+            self.send(now, d, What::Leave);
         }
         self.leaving = true;
         self.drive(now)?;
         Ok(())
     }
 
-    /// How what `from` asked for in the message `id` ended:
-    /// [`Event::Order`].
-    pub fn ordered(&mut self, from: DeviceId, id: Id, outcome: Outcome) -> Result<(), Error> {
-        let Some(on) = self.commands.done(from, id) else { return Ok(()) };
-        let answer = Answer::Of(outcome);
-        let kept = self.others.get_mut(&from).and_then(|o| o.answers.iter_mut().find(|(i, _)| *i == id));
-        if let Some((_, kept)) = kept {
-            // The same message again gets it too.
-            kept.clone_from(&answer);
+    /// How the command `request` of another device ended: [`Event::Order`].
+    pub fn ordered(&mut self, now: u64, request: RequestHandle, outcome: &Outcome) -> Result<(), Error> {
+        self.ended(now, request, outcome);
+        self.drive(now)?;
+        Ok(())
+    }
+
+    /// The answer to a command says how it ended.
+    fn ended(&mut self, now: u64, request: RequestHandle, outcome: &Outcome) {
+        if !self.commands.done(request) {
+            return;
         }
-        self.answer(from, on, id, &answer)
+        match outcome.code() {
+            None => self.node.reply(now, request, &[]),
+            Some((code, reason)) => self.node.fail(now, request, code, reason),
+        }
+    }
+
+    /// The app did not say how a command ended in all the time that the other
+    /// device waits.
+    fn commands_late(&mut self, now: u64) {
+        while let Some(r) = self.commands.late(now) {
+            self.node.fail(now, r, Code::OUTCOME_UNKNOWN, "nothing says how it ended");
+        }
     }
 
     /// Another device turns something off or on here.
-    fn set_came(&mut self, now: u64, from: DeviceId, id: Id, s: Set) -> Answer {
+    /// None for what the app does.
+    fn set_came(&mut self, now: u64, from: DeviceId, s: Set) -> Option<Outcome> {
         let end = |ms: u64| Off {
             until: (ms > 0).then(|| now.saturating_add(ms)),
             // Without the time of day the end is lost at a start.
@@ -821,34 +801,18 @@ impl<'m> Member<'m> {
         let to = match s.switch {
             Switch::Mute => Switches { muted: off(s.on), ..self.switches },
             Switch::Exchange => Switches { off: off(!s.on), ..self.switches },
-            Switch::Internet if !s.on => return self.internet_came(now, from),
-            Switch::Paste | Switch::Actions | Switch::Internet | Switch::Hub => {
-                return self.order_came(from, id, protocol::CONTROL, Order::Set(s));
-            }
+            Switch::Internet if !s.on => return Some(self.internet_came(now, from)),
+            Switch::Paste | Switch::Actions | Switch::Internet | Switch::Hub => return None,
         };
         self.node.log(&format!("{from:?} turns {:?} {}", s.switch, if s.on { "on" } else { "off" }));
-        match self.switch(now, to) {
-            Ok(()) => Answer::Ok,
+        Some(match self.switch(now, to) {
+            Ok(()) => Outcome::Done,
             Err(e) => {
                 let reason = format!("{e}");
                 self.problem(e);
-                Answer::Of(Outcome::Refused { word: String::new(), reason })
+                Outcome::Refused { word: String::new(), reason }
             }
-        }
-    }
-
-    /// Another device asks for something the app carries out.
-    fn order_came(&mut self, from: DeviceId, id: Id, on: u16, order: Order) -> Answer {
-        if !self.commands.take(from, id, on) {
-            return Answer::Refused(TARGET_BUSY.into());
-        }
-        self.events.push_back(Event::Order { from, id, order });
-        Answer::None
-    }
-
-    /// What this device says of its copy: nothing while the exchange is off.
-    fn mine(&self, now: u64) -> Option<Last> {
-        self.clip.last(now).filter(|_| self.off().is_none())
+        })
     }
 
     /// The next thing that happened.
@@ -856,29 +820,56 @@ impl<'m> Member<'m> {
         self.events.pop_front()
     }
 
-    /// The person copied `text` here. It is on this device's clipboard at
-    /// once and goes to every device met; one that is away gets it at the
-    /// next meeting, by the rule. The error of a record leaves everything
-    /// as it was: a number goes out only once it is on the disk.
-    pub fn copy(&mut self, now: u64, text: Zeroizing<String>) -> Result<Id, Error> {
-        self.copied(now, Content { text, secret: false, media: None })
-    }
-
-    /// The person copied the secret `text` here. It goes to the devices that
-    /// take secrets, from this one alone; the others hear that there is one.
-    pub fn secret(&mut self, now: u64, text: Zeroizing<String>) -> Result<Id, Error> {
-        self.copied(now, Content { text, secret: true, media: None })
-    }
-
-    /// The person copied the images or files `media` here, with `text` for
-    /// programs that take no images. The others get the list, and ask for
-    /// the content when they want it: it has to be among what
-    /// [`Member::gives`] reads from.
-    pub fn media(&mut self, now: u64, text: Zeroizing<String>, media: Arc<Manifest>) -> Result<Id, Error> {
-        if !message::media_ok(&media) {
+    /// The person copied `c` here. It is on this device's clipboard at once, and
+    /// a text goes to every device of the group, once: whoever is not there finds
+    /// it in its mailbox, or does not get it. Images and files stay here until
+    /// the person sends them to a device ([`Member::send_files`]).
+    ///
+    /// [`Error::OverLimit`] says that the copy is here and went nowhere: the only
+    /// way to the others is over a server that does not take so much.
+    pub fn copy(&mut self, now: u64, c: Content) -> Result<Id, Error> {
+        if c.media.as_ref().is_some_and(|m| !media_ok(m)) {
             return Err(Error::Unsaved);
         }
-        self.copied(now, Content { text, secret: false, media: Some(media) })
+        if c.text.len() > MAX_TEXT {
+            return Err(Error::TooLong { length: c.text.len(), limit: MAX_TEXT });
+        }
+        let html = c.html.filter(|h| !h.is_empty() && h.len() <= MAX_HTML);
+        let id = Id::random()?;
+        let group = self.time.at(self.wall_at(now).unwrap_or(0));
+        self.clip.copy(now, group, id, Content { html, ..c });
+        if self.off().is_some() || self.muted().is_some() {
+            self.clip.stays();
+        }
+        self.keep();
+        self.given.clear();
+        self.long_copy = [None, None];
+        self.too_long = None;
+        let texts = self.clip.held().filter(|h| !h.stays()).map(|h| (h.text.clone(), h.html.clone()));
+        if let Some((Some(text), html)) = texts {
+            self.long_copy[0] = self.long(now, None, &text, 0);
+            let beside = if self.long_copy[0].is_some() { 0 } else { text.len() };
+            self.long_copy[1] = html.and_then(|h| self.long(now, None, &h, beside));
+        }
+        self.drive(now)?;
+        match self.too_long {
+            Some((length, limit)) if self.clip.unsent(now) => Err(Error::OverLimit { length, limit }),
+            _ => Ok(id),
+        }
+    }
+
+    /// The copy made here goes to the devices that did not get it yet, also to
+    /// one that this device meets a moment later.
+    fn give(&mut self, now: u64) {
+        let held = self.clip.held().filter(|h| !h.stays() && h.text.is_some() && h.here(now) < SESSION_MS);
+        let me = self.node.standing().me;
+        let Some(id) = held.filter(|h| Some(h.source) == me).map(|h| h.id) else { return };
+        let takes = |o: &Other| !o.left && o.takes.is_none_or(|t| t.copies);
+        let to = self.others.iter().filter(|(d, o)| takes(o) && !self.given.contains(d)).map(|(d, _)| *d);
+        for d in to.collect::<Vec<_>>() {
+            self.given.insert(d);
+            self.send(now, d, What::Copy(id));
+        }
     }
 
     /// Where the images and files are that this device gives to others.
@@ -886,53 +877,11 @@ impl<'m> Member<'m> {
         self.contents = contents;
     }
 
-    /// Asks for `items` of a copy made on `source`: that device first, then
-    /// any other. They go into `sink`, one after another.
-    pub fn fetch(&mut self, now: u64, source: DeviceId, items: Vec<Item>, sink: Box<dyn Sink>) {
-        self.fetches.push(Fetch::new(now, source, items, sink));
-    }
-
-    fn copied(&mut self, now: u64, c: Content) -> Result<Id, Error> {
-        let limit = if c.media.is_some() { MAX_ALT_TEXT } else { MAX_TEXT };
-        if c.text.len() > limit {
-            return Err(Error::TooLong { length: c.text.len(), limit });
-        }
-        let id = Id::random()?;
-        let number = self.number()?;
-        self.clip.copy(now, id, c);
-        if self.off().is_some() || self.muted().is_some() {
-            self.clip.stays();
-        }
-        self.keep();
-        let stays = self.off().is_some() || self.muted().is_some();
-        let gives = |o: &Other| !stays && o.talks();
-        let near: Vec<DeviceId> = self.others.iter().filter(|(_, o)| gives(o)).map(|(d, _)| *d).collect();
-        for d in near {
-            self.give(now, d, id, number, false)?;
-        }
-        self.drive(now)?;
-        Ok(id)
-    }
-
-    /// The next number for a copy, on the disk.
-    fn number(&mut self) -> Result<u64, Error> {
-        let number = self.clip.take_number();
-        let kept = self.clip.kept();
-        let name = RecordName::Copies;
-        match self.node.records().write(name, false, &kept) {
-            Ok(()) => Ok(number),
-            Err(error) => {
-                self.clip.untake_number();
-                Err(Error::Record { name, error })
-            }
-        }
-    }
-
     /// Writes what the device keeps of the copies. Without it a copy could
     /// come back after the next start, no more, so the exchange goes on and
     /// the error goes to the app.
     fn keep(&mut self) {
-        let kept = self.clip.kept();
+        let kept = self.clip.kept(&self.time);
         let name = RecordName::Copies;
         if let Err(error) = self.node.records().write(name, false, &kept) {
             self.problem(Error::Record { name, error });
@@ -942,15 +891,6 @@ impl<'m> Member<'m> {
     pub(super) fn problem(&mut self, e: Error) {
         self.node.log(&format!("{e}"));
         self.events.push_back(Event::Problem(e));
-    }
-
-    /// The copy `copy` goes to `to`, if it takes copies.
-    fn give(&mut self, now: u64, to: DeviceId, copy: Id, number: u64, won: bool) -> Result<(), Error> {
-        let message = Id::random()?;
-        if let Some(o) = self.others.get_mut(&to).filter(|o| o.takes.is_some_and(|t| t.copies)) {
-            o.copy = Some(Pending { copy, message, number, won, token: None, next: now, wait: AGAIN_MS });
-        }
-        Ok(())
     }
 
     /// Takes what came and does what is due. Returns when to call again at
@@ -967,24 +907,31 @@ impl<'m> Member<'m> {
                 moved = true;
                 self.happened(now, h)?;
             }
-            self.look(now);
+            while let Some(d) = self.node.data() {
+                moved = true;
+                self.data_came(now, d);
+            }
+            self.look(now)?;
+            self.look_over_servers(now)?;
             self.turn_on_when_due(now);
             self.local_secret(now);
             self.is_in();
             self.hubs(now);
             self.end(now);
+            self.commands_late(now);
+            self.too_early(now);
             if self.clip.tick(now)
                 && let Some(h) = self.clip.held()
             {
                 self.events.push_back(Event::Ended(h.id));
             }
-            moved |= self.due(now)?;
-            moved |= self.fetch_due(now)?;
-            let talks = self.talks();
-            while let Some((to, on, m)) = self.commands.due(now, |d| talks.contains(&d)) {
-                self.node.send(to, on, m.encode());
-                moved = true;
+            if !self.leaving && !self.over() {
+                self.give(now);
+                self.ask_around(now);
+                moved |= self.meet_due(now)?;
+                moved |= self.files_due(now)?;
             }
+            moved |= self.send_due(now)?;
             if !moved {
                 return Ok(self.deadline(now, bus));
             }
@@ -1027,39 +974,29 @@ impl<'m> Member<'m> {
         self.problem(Error::Record { name, error });
     }
 
-    /// The devices messages go to now.
-    fn talks(&self) -> Vec<DeviceId> {
-        let exchanges = self.waiting.is_none();
-        self.others.iter().filter(|(_, o)| exchanges && o.talks()).map(|(d, _)| *d).collect()
-    }
-
     fn deadline(&self, now: u64, bus: Option<u64>) -> Option<u64> {
         let stopped = matches!(self.waiting, Some(Waiting::Stopped(_)));
-        let talking = self.waiting.is_none();
-        let over = self.over() || self.leaving;
-        let others = self.others.values().filter(|o| !over && o.near && !o.left);
-        let copy = |o: &Other| o.copy.as_ref().filter(|_| talking && o.session).map(|c| c.next);
-        let giving = |o: &Other| o.giving.as_ref().filter(|_| talking && o.session).map(|g| g.next);
-        let setting = |o: &Other| o.setting.as_ref().filter(|_| talking && o.session).map(|g| g.next);
-        let others = others.flat_map(|o| [o.ask_next, copy(o), giving(o), setting(o)]).flatten();
-        // A copy that turns unsent changes what is due.
+        let quiet = self.over() || self.leaving;
+        let others = self.others.values().filter(|o| !quiet && (o.near || o.relay) && !o.left);
+        let meetings = others.filter_map(|o| o.meeting.as_ref().map(Meeting::due));
+        let early = self.others.values().flat_map(|o| &o.early).map(|e| e.at.saturating_add(CLOCK_WAIT_MS));
         let unsent = self.clip.unsent_at().filter(|t| *t > now);
         let ends = [self.switches.off, self.switches.muted].map(|o| o.and_then(|o| o.until));
-        let talks = self.talks();
-        let commands = self.commands.deadline(|d| talks.contains(&d));
         // After a failure nothing of it is done before it is tried again.
         let local = self.local_again.or_else(|| self.local.deadline().into_iter().chain(self.note_at).min());
         let local = local.filter(|_| !stopped);
-        let fetches = self.fetches.iter().filter_map(Fetch::due);
         let ending = self.ending.map(|(at, _)| at);
-        others
+        let busy = [self.around_due(), self.files_next(), self.look_over].into_iter().flatten().filter(|_| !quiet);
+        meetings
+            .chain(early)
             .chain(ending)
-            .chain(fetches)
+            .chain(busy)
             .chain(bus)
+            .chain(self.sendings_due())
             .chain(self.clip.deadline())
             .chain(unsent)
             .chain(ends.into_iter().flatten())
-            .chain(commands)
+            .chain(self.commands.deadline())
             .chain(local)
             .min()
     }
@@ -1090,7 +1027,7 @@ impl<'m> Member<'m> {
             if let Some(h) = hosted {
                 let me = standing.me.ok_or(Error::Broken("device/key"))?;
                 if let Some(s) = self.settings.hosted(h.state.0, &h.devices, me, self.about.says()) {
-                    self.apply(s)?;
+                    self.apply(t.now, s)?;
                 }
                 let others: Vec<DeviceId> = h.devices.into_iter().filter(|d| *d != me).collect();
                 changed = self.local.hosts(t, me, h.state, &others, self.node.records())?;
@@ -1124,10 +1061,9 @@ impl<'m> Member<'m> {
         Ok(())
     }
 
-    /// Looks who is there: a path that came is a meeting, one that went
-    /// takes what was on its way with it. What the bus sent while there was
-    /// no path goes first.
-    fn look(&mut self, now: u64) {
+    /// Looks who is there: a path that came is a meeting, and what the bus sent
+    /// while there was none goes first.
+    fn look(&mut self, now: u64) -> Result<(), Error> {
         let standing = self.node.standing();
         let waiting = match self.waiting {
             Some(Waiting::Stopped(r)) => Some(Waiting::Stopped(r)),
@@ -1150,36 +1086,42 @@ impl<'m> Member<'m> {
         for d in reached.keys() {
             self.others.entry(*d).or_default();
         }
+        let mut meets = BTreeSet::new();
         for p in self.node.peers() {
             let o = self.others.entry(p.id).or_default();
             if o.boots != p.boots {
                 // It began again: the keys made with it are gone.
-                o.boots = p.boots;
-                o.left = false;
-                o.session = false;
-                o.has = None;
-                o.meet(now);
+                o.begins(p.boots);
+                meets.insert(p.id);
             }
         }
+        let mut ways = BTreeSet::new();
         for (d, o) in &mut self.others {
             let near = reached.contains_key(d);
             let proven = reached.get(d).is_some_and(|p| *p);
-            if (near, proven) == (o.near, o.proven) {
+            let relay = !near && self.node.over_server(*d);
+            if (near, proven, relay) == (o.near, o.proven, o.relay) {
                 continue;
             }
-            o.proven = proven;
             if o.session {
                 self.events.push_back(Event::Devices);
             }
-            if near == o.near {
-                continue;
-            }
-            o.near = near;
-            o.meet(now);
-            if near {
-                self.node.repeat(*d);
+            let same = (near, relay) == (o.near, o.relay);
+            (o.near, o.proven, o.relay) = (near, proven, relay);
+            if !same {
+                ways.insert(*d);
             }
         }
+        for d in meets.union(&ways) {
+            self.meet(now, *d);
+            self.wake(now, *d);
+        }
+        for d in ways {
+            if self.others.get(&d).is_some_and(|o| o.near || o.relay) {
+                self.node.repeat(d);
+            }
+        }
+        Ok(())
     }
 
     /// The host forgets the devices that were removed and ends the connections
@@ -1204,34 +1146,31 @@ impl<'m> Member<'m> {
             // Before the certificate nobody takes a word of this device, so
             // every meeting starts now.
             Happened::Ready | Happened::Group | Happened::Suspended(_) => {
-                for o in self.others.values_mut() {
-                    // The messages of a new state of the group count anew.
-                    if matches!(h, Happened::Group) {
-                        o.said = 0;
-                    }
-                    o.meet(now);
-                }
+                self.meet_all(now);
+                let all: Vec<DeviceId> = self.others.keys().copied().collect();
+                all.into_iter().for_each(|d| self.wake(now, d));
             }
             Happened::Began => {
-                for o in self.others.values_mut() {
+                self.others.values_mut().for_each(|o| {
                     o.session = false;
-                    o.meet(now);
-                }
+                    o.clock = None;
+                });
+                self.meet_all(now);
             }
             Happened::Session(d) => {
                 let boots = self.node.peers().iter().find(|p| p.id == d).map(|p| p.boots);
                 let o = self.others.entry(d).or_default();
-                o.session = true;
-                o.said = 0;
-                o.left &= boots.is_none_or(|b| b == o.boots);
-                o.boots = boots.unwrap_or(o.boots);
-                o.meet(now);
+                let left = o.left && boots.is_none_or(|b| b == o.boots);
+                o.begins(boots.unwrap_or(o.boots));
+                (o.session, o.left) = (true, left);
+                self.meet(now, d);
+                self.wake(now, d);
                 self.events.push_back(Event::Devices);
             }
             // The keys this device had with it are gone there.
             Happened::Later(d) => {
-                if let Some(o) = self.others.get_mut(&d).filter(|o| o.near && o.ask_next.is_none()) {
-                    o.meet(now);
+                if self.others.get(&d).is_some_and(|o| (o.near || o.relay) && o.meeting.is_none()) {
+                    self.meet(now, d);
                 }
             }
             Happened::Joining(step) => self.events.push_back(Event::Joining(step)),
@@ -1244,554 +1183,234 @@ impl<'m> Member<'m> {
                     self.ending = Some((now, reason));
                 }
             }
-            Happened::Unsent(token, _) => {
-                // The node has said why in the log. The transfer ended with
-                // the group state or the session, which starts a meeting;
-                // else the copy goes again when it is due.
-                for c in self.others.values_mut().filter_map(|o| o.copy.as_mut()) {
-                    if c.token == Some(token) {
-                        c.token = None;
-                    }
-                }
+            Happened::Request { from, request, exchange, protocol, body } => {
+                self.request_came(now, from, (request, exchange), protocol, &body);
             }
-            Happened::Message { from, protocol, place, bytes } => match Message::decode(&bytes) {
-                Ok(m) => self.message(now, from, protocol, place, m)?,
-                Err(rule) => self.node.log(&format!("a message of {from:?} breaks {rule}")),
+            Happened::Notice { from, body } => match Took::decode(&body) {
+                Ok(t) => self.took(now, from, &t),
+                Err(rule) => self.node.log(&format!("a notification of {from:?} breaks {rule}")),
             },
+            Happened::ContentOver { with, transfer, mine } => self.content_over(with, transfer, mine),
+            Happened::Answered { from, exchange, answer } => {
+                // An answer nobody waits for says nothing.
+                let _ = self.met_by(now, from, exchange, &answer)?
+                    || self.answered(now, exchange, &answer)
+                    || self.given_came(now, exchange, &answer);
+            }
+            Happened::Posted(token, how) => self.posted(now, token, how),
+            Happened::Mailbox(at) => self.mailbox(now, at)?,
         }
         Ok(())
-    }
-
-    fn answer(&mut self, to: DeviceId, protocol: u16, re: Id, answer: &Answer) -> Result<(), Error> {
-        let body = match answer {
-            Answer::Ok => Body::Ok,
-            Answer::Refused(code) => Body::Refused(Refused { code: code.clone(), reason: String::new() }),
-            Answer::Of(outcome) => outcome.body(),
-            Answer::None | Answer::Again => return Ok(()),
-        };
-        let m = Message { id: Id::random()?, re: Some(re), body };
-        self.node.send(to, protocol, m.encode());
-        Ok(())
-    }
-
-    fn message(&mut self, now: u64, from: DeviceId, on: u16, place: u32, m: Message) -> Result<(), Error> {
-        if self.leaving && !matches!(m.body, Body::Ok | Body::Refused(_)) {
-            return Ok(());
-        }
-        let o = self.others.entry(from).or_default();
-        // The same message again: it gets the answer it got.
-        if let Some((_, answer)) = o.answers.iter().find(|(id, _)| *id == m.id) {
-            let answer = answer.clone();
-            return self.answer(from, on, m.id, &answer);
-        }
-        let answer = match (m.body, m.re) {
-            (Body::Hello(h), re) => {
-                self.hello(now, from, place, m.id, re, h)?;
-                Answer::None
-            }
-            (Body::Copy(c), None) if c.secret != (on == protocol::SECRET) => Answer::Refused("protocol".into()),
-            (Body::Get(g), None) => {
-                let answer = self.range(from, m.id, g)?;
-                self.answer(from, on, m.id, &answer)?;
-                Answer::Again
-            }
-            (Body::Range(r), Some(re)) => {
-                self.fetched(re, |f| f.came(now, from, re, r));
-                Answer::Again
-            }
-            (Body::Copy(c), None) if c.secret && !self.takes.secrets => Answer::Refused("off".into()),
-            (Body::Copy(c), None) => self.came(now, from, c.id, |clip| clip.take(now, from, c)),
-            (Body::SecretMark(m), None) => self.came(now, from, m.id, |clip| clip.mark(now, from, m)),
-            (Body::Ok, Some(re)) => {
-                if let Some(c) = o.copy.take_if(|c| c.message == re) {
-                    o.has = o.takes.is_some_and(|t| t.secrets).then_some(c.copy);
-                    self.clip.shared(c.copy);
-                }
-                if let Some(g) = o.giving.take_if(|g| g.message == re)
-                    && self.local.has(from, g.number)
-                {
-                    self.note_at.get_or_insert(now.saturating_add(NOTE_MS));
-                }
-                if let Some(g) = o.setting.take_if(|g| g.message == re) {
-                    o.settings = Some(g.number);
-                }
-                self.commands.answered(from, re, None);
-                Answer::None
-            }
-            (Body::Refused(r), Some(re)) => {
-                if o.copy.take_if(|c| c.message == re).is_some() {
-                    // The word comes from outside: only a known one is said.
-                    let word =
-                        Some(r.code.as_str()).filter(|w| w.len() <= 16 && w.bytes().all(|b| b.is_ascii_lowercase()));
-                    self.node.log(&format!("{from:?} refused a copy: {}", word.unwrap_or("?")));
-                }
-                self.commands.answered(from, re, Some(&r));
-                // One that is busy is asked again.
-                if r.code != BUSY {
-                    self.fetched(re, |f| {
-                        f.refused(now, from);
-                        Ok(())
-                    });
-                }
-                Answer::None
-            }
-            (Body::LocalSecret(_) | Body::Settings(_), None) if !self.is_host(from) => {
-                self.node.log(&format!("what only the host gives came of {from:?}: not taken"));
-                Answer::Refused("host".into())
-            }
-            (Body::LocalSecret(s), None) => self.local_came(now, &s),
-            (Body::Settings(s), None) => self.settings_came(s),
-            (Body::Set(s), None) => self.set_came(now, from, m.id, s),
-            (Body::Leave, None) if self.is_host(from) => Answer::Refused("host".into()),
-            (Body::Leave, None) => {
-                if let Some(o) = self.others.get_mut(&from) {
-                    o.left = true;
-                    o.meet(now);
-                }
-                self.hub_came(now, from, None);
-                self.node.log(&format!("{from:?} left the group"));
-                self.events.push_back(Event::Devices);
-                Answer::Ok
-            }
-            (Body::Open | Body::Order(..), None) if on != protocol::COMMAND => Answer::Refused("protocol".into()),
-            (Body::Open, None) => {
-                let ticket = self.commands.ticket(now, from)?;
-                let m = Message { id: Id::random()?, re: Some(m.id), body: Body::Ticket(ticket) };
-                self.node.send(from, on, m.encode());
-                Answer::Again
-            }
-            (Body::Order(ticket, order), None) if self.commands.punch(now, from, ticket) => {
-                self.order_came(from, m.id, on, order)
-            }
-            // It was under way for too long, or this device began again.
-            (Body::Order(..), None) => Answer::Refused(TARGET_BUSY.into()),
-            (Body::Ticket(ticket), Some(re)) => {
-                if let Some(m) = self.commands.ticket_came(from, re, ticket)? {
-                    self.node.send(from, on, m.encode());
-                }
-                Answer::None
-            }
-            // An answer nobody waits for says nothing.
-            (_, Some(_)) => Answer::None,
-            (Body::Ok | Body::Refused(_) | Body::Range(_) | Body::Ticket(_), None) => Answer::None,
-            (Body::Unknown, None) => Answer::Refused("unsupported".into()),
-        };
-        self.answer(from, on, m.id, &answer)?;
-        if let Some(o) = self.others.get_mut(&from).filter(|_| !matches!(answer, Answer::Again)) {
-            if o.answers.len() >= MAX_ANSWERS {
-                o.answers.pop_front();
-            }
-            o.answers.push_back((m.id, answer));
-        }
-        Ok(())
-    }
-
-    /// `to` asks for a range of an image or a file.
-    fn range(&mut self, to: DeviceId, re: Id, g: Get) -> Result<Answer, Error> {
-        let refused = |word: &str| Ok(Answer::Refused(word.into()));
-        let length = usize::try_from(g.length).ok().filter(|l| (1..=MAX_RANGE).contains(l));
-        let Some(length) = length else { return refused("length") };
-        if self.off().is_some() {
-            return refused("off");
-        }
-        if !self.given.room(to, length, |token| self.node.waits(token)) {
-            return refused(BUSY);
-        }
-        let bytes = match self.contents.read(&g.sha256, g.offset, length) {
-            Ok(Some(bytes)) => bytes,
-            Ok(None) => return refused("absent"),
-            Err(e) => {
-                self.problem(Error::Keep(e));
-                return refused("failed");
-            }
-        };
-        let body = Body::Range(Range { sha256: g.sha256, offset: g.offset, bytes });
-        let m = Message { id: Id::random()?, re: Some(re), body };
-        let token = self.node.send(to, protocol::CONTENT, m.encode());
-        self.given.went(to, token, length);
-        Ok(Answer::Again)
-    }
-
-    /// Does `f` with the fetch that sent the message `re`.
-    fn fetched(&mut self, re: Id, f: impl FnOnce(&mut Fetch) -> Result<(), Error>) {
-        let Some(at) = self.fetches.iter().position(|f| f.asked(re)) else { return };
-        if let Some(fetch) = self.fetches.get_mut(at)
-            && let Err(e) = f(fetch)
-        {
-            self.fetches.swap_remove(at).end(Err(e));
-        }
-    }
-
-    /// Asks for the content that is due. True when it gave the node
-    /// something.
-    fn fetch_due(&mut self, now: u64) -> Result<bool, Error> {
-        let talking = self.waiting.is_none();
-        let may = |o: &Other| talking && o.talks() && o.takes.is_some_and(|t| t.copies);
-        let near: Vec<DeviceId> = self.others.iter().filter(|(_, o)| may(o)).map(|(d, _)| *d).collect();
-        let mut moved = false;
-        let mut at = 0;
-        while let Some(f) = self.fetches.get_mut(at) {
-            f.hears(|d| self.node.coming(d, protocol::CONTENT));
-            match f.step(now, &near)? {
-                Step::Ask(to, gets) => {
-                    moved = true;
-                    for (id, get) in gets {
-                        let m = Message { id, re: None, body: Body::Get(get) };
-                        self.node.send(to, protocol::CONTENT, m.encode());
-                    }
-                }
-                Step::Wait => {}
-                Step::Over(result) => {
-                    self.fetches.swap_remove(at).end(result);
-                    continue;
-                }
-            }
-            at = at.saturating_add(1);
-        }
-        Ok(moved)
     }
 
     fn is_host(&self, device: DeviceId) -> bool {
         self.node.peers().iter().any(|p| p.id == device && p.host)
     }
 
-    /// The host gave the settings of the group.
-    fn settings_came(&mut self, s: Settings) -> Answer {
-        if s.number <= self.settings.number {
-            return if s == self.settings { Answer::Ok } else { Answer::Refused("older".into()) };
-        }
-        match self.apply(s) {
-            Ok(()) => Answer::Ok,
-            Err(e) => {
-                // Without an answer the host sends them again.
-                self.problem(e);
-                Answer::None
-            }
-        }
-    }
-
-    /// The host gave the secret for the local networks.
-    fn local_came(&mut self, now: u64, s: &LocalSecret) -> Answer {
-        let wall = self.wall_at(now);
-        match self.local.take(Time { now, wall }, s, self.node.records()) {
-            Ok(true) => {
-                self.node.recognizes(&self.local.shared());
-                Answer::Ok
-            }
-            Ok(false) => Answer::Refused("older".into()),
-            Err(e) => {
-                // Without an answer the host sends it again.
-                self.problem(e);
-                Answer::None
-            }
-        }
-    }
-
-    fn came(&mut self, now: u64, from: DeviceId, id: Id, take: impl FnOnce(&mut Clip) -> Taken) -> Answer {
-        if self.off().is_some() {
-            return Answer::Refused("off".into());
-        }
-        let taken = take(&mut self.clip);
-        self.keep();
-        match taken {
-            Taken::New { met } => {
-                self.events.push_back(Event::Arrived(id));
-                for (d, o) in &mut self.others {
-                    // Whatever this device was giving is no longer current.
-                    o.copy = None;
-                    // The copy came by a meeting, so the others may not have
-                    // it: they meet again.
-                    if met && *d != from {
-                        o.meet(now);
-                    }
-                }
-                Answer::Ok
-            }
-            Taken::Have => Answer::Ok,
-            Taken::Refused(why) => {
-                self.node.log(&format!("a copy of {from:?} is not taken: {}", why.word()));
-                Answer::Refused(why.word().into())
-            }
-        }
-    }
-
-    /// `hello` came: a device asks to meet, or answers this one.
-    fn hello(
+    /// `from` asks for something.
+    fn request_came(
         &mut self,
         now: u64,
         from: DeviceId,
-        place: u32,
-        message: Id,
-        re: Option<Id>,
-        h: Hello,
-    ) -> Result<(), Error> {
-        self.clip.said(from, h.number);
-        let wall = self.wall_at(now);
-        let mine = match re {
-            // The answer says that this device needs nothing of the bus again,
-            // and a certificate that was lost comes only from its host.
-            None if !self.node.standing().ready => return Ok(()),
-            None => {
-                let mine = self.mine(now);
-                self.say_hello(now, from, Some(message), mine)?;
-                mine
-            }
-            Some(re) => {
-                let Some(o) = self.others.get_mut(&from) else { return Ok(()) };
-                let Some(at) = o.asked.iter().position(|a| a.message == re) else { return Ok(()) };
-                let mine = o.asked.swap_remove(at).mine;
-                o.asked.clear();
-                o.ask_next = None;
-                self.node.settled(&from);
-                mine
+        (request, exchange): (RequestHandle, ExchangeId),
+        on: u16,
+        body: &[u8],
+    ) {
+        let asked = match Request::decode(on, body) {
+            Ok(asked) => asked,
+            Err(rule) => {
+                self.node.log(&format!("a request of {from:?} on {on:#06x} breaks {rule}"));
+                return self.node.fail(now, request, rule.code(), &format!("{rule}"));
             }
         };
-        let mut says = Says::default();
-        if let Some(o) = self.others.get_mut(&from) {
-            // On the way a later one overtook it, and what that said holds.
-            if place < o.said {
-                return Ok(());
+        if self.leaving {
+            return self.node.fail(now, request, Code::NOT_ALLOWED, "the device leaves the group");
+        }
+        self.others.entry(from).or_default();
+        match asked {
+            Request::State(s) => {
+                self.says(now, from, exchange, *s);
+                // The answer says that this device needs nothing of the bus
+                // again, and a certificate that was lost comes only from its
+                // host.
+                if self.node.standing().ready {
+                    let state = self.state(now).encode();
+                    self.node.reply(now, request, &state);
+                } else {
+                    self.node.fail(now, request, Code::BUSY, "no certificate of the host yet");
+                }
             }
-            o.said = place;
-            let ends = |ms: u64| Off {
-                until: (ms > 0).then(|| now.saturating_add(ms)),
-                wall: wall.filter(|_| ms > 0).map_or(0, |w| w.saturating_add(ms)),
-                by: None,
-            };
-            let muted = h.muted.map(|s| ends(s.saturating_mul(1_000)));
-            let end = |o: Option<Off>| o.map(|o| o.until.unwrap_or(0));
-            let same = end(o.muted).zip(end(muted)).is_some_and(|(a, b)| a.abs_diff(b) < 5_000);
-            let other = |t: Takes| (t.copies, t.carries) != (h.takes.copies, h.takes.carries);
-            let switched = o.takes.is_some_and(other) || (o.muted.is_some() || muted.is_some()) && !same;
-            o.muted = muted;
-            o.takes = Some(h.takes);
-            o.settings = Some(h.settings);
-            let about = Some(About {
-                version: h.version,
-                form: h.form,
-                os: h.os.unwrap_or_default(),
-                os_version: h.os_version.unwrap_or_default(),
-                mac: h.mac,
-                key: h.key,
-            });
-            says = about.as_ref().map(About::says).unwrap_or_default();
-            if o.about != about || switched {
-                o.about = about;
+            Request::Clock => {
+                let reading = self.reading(now).encode();
+                self.node.reply(now, request, &reading);
+            }
+            Request::Copy(_) if self.off().is_some() => {
+                self.node.fail(now, request, code::OFF, "the exchange is off");
+            }
+            Request::Offer(o) if o.purpose == Purpose::Files && self.off().is_some() => {
+                self.node.fail(now, request, code::OFF, "the exchange is off");
+            }
+            Request::Offer(o) if o.purpose == Purpose::Files && !self.takes.files => {
+                self.node.fail(now, request, code_of(refusal::NO_FILES), "the device saves no files");
+            }
+            Request::Copy(c) => self.aged(now, from, request, c.made, Thing::Copy(c)),
+            Request::Offer(o) => self.aged(now, from, request, o.made, Thing::Offer(o)),
+            Request::Do(d) => self.aged(now, from, request, d.made, Thing::Do(d)),
+            Request::Get(g) => self.get(now, from, request, &g),
+            Request::Done(id, how) => {
+                self.arrived_there(now, from, id, how);
+                self.done(now, Some(request));
+            }
+            Request::LocalSecret(_) if !self.is_host(from) => {
+                self.node.log(&format!("what only the host gives came of {from:?}: not taken"));
+                self.node.fail(now, request, Code::NOT_ALLOWED, "only the host gives it");
+            }
+            Request::LocalSecret(s) => match self.local_came(now, &s) {
+                Ok(true) => self.done(now, Some(request)),
+                Ok(false) => self.node.fail(now, request, code::OLDER, "the device has a newer one"),
+                Err(e) => {
+                    self.problem(e);
+                    self.node.fail(now, request, Code::EXECUTION_FAILED, "the record was not written");
+                }
+            },
+            Request::Leave if self.is_host(from) => {
+                self.node.fail(now, request, Code::NOT_ALLOWED, "the host does not leave its group");
+            }
+            Request::Leave => {
+                self.node.log(&format!("{from:?} left the group"));
+                self.done(now, Some(request));
+                if let Some(o) = self.others.get_mut(&from) {
+                    o.left = true;
+                }
+                self.hub_came(now, from, None);
                 self.events.push_back(Event::Devices);
             }
         }
-        if let Err(e) = self.compare(from, says) {
-            // The next meeting tries it again.
-            self.problem(e);
-        }
-        self.hub_came(now, from, h.hub);
-        // The clipboard of a device whose exchange is off is its own.
-        if self.off().is_some() || !h.takes.copies {
-            return Ok(());
-        }
-        let meeting = self.clip.meeting(from, mine, h.last);
-        let had = self.clip.held().map(|h| h.id);
-        let offers = self.clip.met(now, &meeting);
-        let has = self.clip.held().map(|h| h.id);
-        if has != had {
-            // The group's copy is one this device does not get here. The
-            // others may not know of it: they meet again.
-            self.events.extend(had.map(Event::Ended));
-            for (_, o) in self.others.iter_mut().filter(|(d, _)| **d != from) {
-                o.meet(now);
+    }
+
+    /// `thing`, which was `made` so long ago, is done once this device knows how
+    /// long it was on its way.
+    fn aged(&mut self, now: u64, from: DeviceId, request: RequestHandle, made: Made, thing: Thing) {
+        let Some(o) = self.others.get_mut(&from) else { return };
+        match o.clock {
+            Some(clock) => {
+                let age = made.age.saturating_add(clock.way(now, made.clock));
+                self.came(now, from, request, thing, age);
             }
-        }
-        let Some(copy) = has.filter(|_| offers) else { return Ok(()) };
-        let secret = self.clip.held().is_some_and(|h| h.secret);
-        let given = |o: &Other| (secret && o.has == Some(copy)) || o.copy.as_ref().is_some_and(|c| c.copy == copy);
-        if self.others.get(&from).is_some_and(given) {
-            return Ok(());
-        }
-        // A copy passed on gets a number of its own: the other device may
-        // have heard of the last one already.
-        match self.number() {
-            Ok(number) => self.give(now, from, copy, number, true),
-            Err(e) => {
-                self.problem(e);
-                Ok(())
+            None if o.early.len() < CLOCK_WAITING => {
+                o.early.push(Early { at: now, request, made, thing });
+                o.clock_next = o.clock_next.min(now);
             }
+            None => self.node.fail(now, request, Code::BUSY, "too much came before the clock was known"),
         }
     }
 
-    fn say_hello(&mut self, now: u64, to: DeviceId, re: Option<Id>, mine: Option<Last>) -> Result<(), Error> {
-        let id = Id::random()?;
-        let left = |o: Off| o.until.map_or(0, |t| t.saturating_sub(now).div_ceil(1_000));
-        let muted = self.muted().map(left);
-        let o = self.others.entry(to).or_default();
-        // A copy on its way to it comes still, so its number is not said yet.
-        let number = o.copy.as_ref().map_or(self.clip.number(), |c| c.number.saturating_sub(1));
-        if re.is_none() {
-            if o.asked.len() >= MAX_ASKED {
-                o.asked.remove(0);
-            }
-            o.asked.push(Asked { message: id, mine });
-        }
-        let hello = Hello {
-            version: self.about.version.clone(),
-            form: self.about.form.clone(),
-            last: mine,
-            number,
-            settings: self.settings.number,
-            takes: Takes {
-                copies: self.off().is_none(),
-                secrets: self.off().is_none() && self.takes.secrets,
-                carries: self.takes.carries,
-            },
-            // What another device would refuse is not said.
-            os: Some(self.about.os.clone()).filter(|v| message::os_ok(v)),
-            os_version: Some(self.about.os_version.clone()).filter(|v| message::os_version_ok(v)),
-            mac: self.about.mac,
-            muted,
-            hub: self.away.says().cloned(),
-            key: self.about.key,
-        };
-        let m = Message { id, re, body: Body::Hello(hello) };
-        self.node.send(to, protocol::CONTROL, m.encode());
-        Ok(())
+    /// The clock of `from` is known: what waited for it is done.
+    pub(super) fn clock_known(&mut self, now: u64, from: DeviceId) {
+        let early = self.others.get_mut(&from).map(|o| core::mem::take(&mut o.early)).unwrap_or_default();
+        early.into_iter().for_each(|e| self.aged(now, from, e.request, e.made, e.thing));
     }
 
-    /// Whether this device has nothing more to say. The host of a closed
-    /// group repeats to the others that it is closed.
-    fn over(&self) -> bool {
-        let stopped = matches!(self.waiting, Some(Waiting::Stopped(_)));
-        stopped && self.node.standing().role != Role::HostAfterClosure
+    /// Gives up what waited for a clock too long.
+    fn too_early(&mut self, now: u64) {
+        let mut late = Vec::new();
+        for (d, o) in &mut self.others {
+            late.extend(o.early.extract_if(.., |e| Member::waited(e.at, now)).map(|e| (*d, e.request)));
+        }
+        for (d, request) in late {
+            self.node.log(&format!("a thing of {d:?} is dropped: its clock did not answer, so its age is not known"));
+            self.node.fail(now, request, code::LATE, "the clock of the sender did not answer");
+        }
     }
 
-    /// Sends what is due to the devices there is a path to. True when it
-    /// gave the node something.
-    fn due(&mut self, now: u64) -> Result<bool, Error> {
-        if self.leaving || self.over() {
-            return Ok(false);
-        }
-        let talking = self.waiting.is_none();
-        let mut moved = false;
-        let unsent = self.clip.unsent(now);
-        let near: Vec<DeviceId> = self.others.iter().filter(|(_, o)| o.near && !o.left).map(|(d, _)| *d).collect();
-        for d in near {
-            let Some(o) = self.others.get_mut(&d) else { continue };
-            // An unsent copy is not sent by itself: a meeting decides on it.
-            if unsent && o.copy.as_ref().is_some_and(|c| !c.won) {
-                o.meet(now);
+    /// `thing` of `from`, which is `age` old, is here, maybe without the contents
+    /// it names.
+    fn came(&mut self, now: u64, from: DeviceId, request: RequestHandle, thing: Thing, age: u64) {
+        if matches!(thing, Thing::Do(_)) {
+            if age > COMMAND_MS {
+                self.node.log(&format!("a command of {from:?} is {age} ms old: not begun"));
+                return self.node.fail(now, request, code::LATE, "it was under way for too long");
             }
-            let talking = talking && o.session;
-            if o.ask_next.is_some_and(|t| t <= now) {
-                let again = o.ask_wait > AGAIN_MS;
-                o.ask_next = Some(now.saturating_add(o.ask_wait));
-                o.ask_wait = longer(o.ask_wait);
-                if again {
-                    // No answer: it may miss a message of the bus.
-                    self.node.repeat(d);
-                }
-                if talking {
-                    let mine = self.mine(now);
-                    self.say_hello(now, d, None, mine)?;
-                    moved = true;
+            if !self.commands.begin(now, request) {
+                return self.node.fail(now, request, Code::BUSY, "too many commands at once");
+            }
+        }
+        self.get_all(now, from, Some(request), thing, age);
+    }
+
+    /// `thing` of `from`, which is `age` old, is here with all its contents.
+    fn is_here(&mut self, now: u64, from: DeviceId, request: Option<RequestHandle>, thing: Thing, age: u64) {
+        match thing {
+            Thing::Copy(c) => self.copy_came(now, from, request, c, age),
+            Thing::Offer(o) => {
+                let taken = self.offer_came(from, o);
+                let Some(r) = request else { return };
+                match taken {
+                    Ok(()) => self.node.reply(now, r, &[]),
+                    Err((code, cause)) => self.node.fail(now, r, code, cause),
                 }
             }
-            moved |= talking && self.give_local(now, d)?;
-            moved |= talking && self.give_settings(now, d)?;
-            moved |= talking && self.send_copy(now, d);
+            Thing::Do(Do { order, .. }) => {
+                let Some(request) = request else { return };
+                let done = if let Order::Set(s) = &order { self.set_came(now, from, *s) } else { None };
+                match done {
+                    Some(outcome) => self.ended(now, request, &outcome),
+                    None => self.events.push_back(Event::Order { from, request, order }),
+                }
+            }
+            Thing::Settings(..) => {}
         }
-        Ok(moved)
     }
 
-    /// The host gives `to` the secret for the local networks when it does not
-    /// have the present one.
-    fn give_local(&mut self, now: u64, to: DeviceId) -> Result<bool, Error> {
-        let Some(o) = self.others.get_mut(&to) else { return Ok(false) };
-        let Some(secret) = self.local.for_device(to) else {
-            o.giving = None;
-            return Ok(false);
+    fn copy_came(
+        &mut self,
+        now: u64,
+        from: DeviceId,
+        request: Option<RequestHandle>,
+        c: crate::bus::message::Copy,
+        age: u64,
+    ) {
+        let whole = |t: Option<Text>| match t {
+            Some(Text::Here(t)) => Some(t),
+            _ => None,
         };
-        let Some(message) = Giving::due(&mut o.giving, now, secret.number)? else { return Ok(false) };
-        let m = Message { id: message, re: None, body: Body::LocalSecret(secret) };
-        self.node.send(to, protocol::CONTROL, m.encode());
-        Ok(true)
-    }
-
-    /// The host gives `to` the settings of the group when it said that it has
-    /// older ones.
-    fn give_settings(&mut self, now: u64, to: DeviceId) -> Result<bool, Error> {
-        let number = self.settings.number;
-        let host = self.node.standing().role == Role::Host;
-        let Some(o) = self.others.get_mut(&to) else { return Ok(false) };
-        if !host || o.settings.is_none_or(|has| has >= number) || self.settings.length() > self.settings_room {
-            o.setting = None;
-            return Ok(false);
+        let stamp = Stamp { time: c.stamp, id: c.id };
+        let came = Came { stamp, source: from, age, hidden: c.hidden, text: whole(c.text), html: whole(c.html) };
+        let group = self.wall_at(now).filter(|_| self.time.sure()).map(|wall| self.time.at(wall));
+        let taken = if self.off().is_some() { Taken::Refused(code::OFF) } else { self.clip.take(now, group, came) };
+        match taken {
+            Taken::New => {
+                self.keep();
+                self.events.push_back(Event::Arrived(c.id));
+                self.done(now, request);
+            }
+            Taken::Known => {
+                if self.clip.held().is_none_or(|h| h.id != c.id) {
+                    self.node.log(&format!("a copy of {from:?} is older than the one here"));
+                }
+                self.done(now, request);
+            }
+            Taken::Refused(why) => {
+                self.node.log(&format!("a copy of {from:?} is not taken: {why:?}"));
+                if let Some(r) = request {
+                    self.node.fail(now, r, why, "the copy is not taken");
+                }
+            }
         }
-        let Some(message) = Giving::due(&mut o.setting, now, number)? else { return Ok(false) };
-        let m = Message { id: message, re: None, body: Body::Settings(self.settings.clone()) };
-        self.node.send(to, protocol::CONTROL, m.encode());
-        Ok(true)
-    }
-
-    /// Sends the copy that goes to `to` when it is due, with its true age.
-    fn send_copy(&mut self, now: u64, to: DeviceId) -> bool {
-        let Some(o) = self.others.get_mut(&to) else { return false };
-        let Some(c) = o.copy.as_mut().filter(|c| c.next <= now) else { return false };
-        // A newer copy took its place, or its time is over.
-        let held = self.clip.held().filter(|h| h.id == c.copy);
-        let Some((h, text)) = held.and_then(|h| h.text.as_ref().map(|text| (h, text))) else {
-            o.copy = None;
-            return false;
-        };
-        let (id, number, age, source, secret) = (h.id, c.number, h.age(now) / 1000, h.source, h.secret);
-        let body = if secret && !o.takes.is_some_and(|t| t.secrets) {
-            Body::SecretMark(SecretMark { id, number, age })
-        } else {
-            Body::Copy(Copy { id, number, source, age, secret, text: text.clone(), media: h.media.clone() })
-        };
-        let m = Message { id: c.message, re: None, body };
-        let bytes = m.encode();
-        let long = bytes.len() / BYTES_A_SECOND;
-        let on = if let Body::Copy(c) = &m.body { c.protocol(bytes.len()) } else { protocol::COPY };
-        c.token = Some(self.node.send(to, on, bytes));
-        let way = u64::try_from(long).unwrap_or(0).saturating_mul(1_000);
-        c.next = now.saturating_add(c.wait).saturating_add(way);
-        c.wait = longer(c.wait);
-        true
-    }
-}
-
-fn longer(wait: u64) -> u64 {
-    wait.saturating_mul(2).clamp(AGAIN_MS, MAX_AGAIN_MS)
-}
-
-impl<N: PartialEq> Giving<N> {
-    /// The ID of the message that gives what has the `number`, when one is
-    /// due. Each has an ID of its own: the answer to an earlier one says that
-    /// the device had the earlier thing.
-    fn due(giving: &mut Option<Giving<N>>, now: u64, number: N) -> Result<Option<Id>, Error> {
-        let wait = match giving {
-            Some(g) if g.number == number && g.next > now => return Ok(None),
-            Some(g) if g.number == number => longer(g.wait),
-            _ => AGAIN_MS,
-        };
-        let message = Id::random()?;
-        *giving = Some(Giving { message, number, next: now.saturating_add(wait), wait });
-        Ok(Some(message))
     }
 }
 
 impl Other {
     /// Whether messages go to it now.
     fn talks(&self) -> bool {
-        self.session && self.near && !self.left
+        self.session && (self.near || self.relay) && !self.left
     }
 
-    /// A meeting starts anew: what was on its way is decided by it.
-    fn meet(&mut self, now: u64) {
-        self.asked.clear();
-        self.copy = None;
-        self.giving = None;
-        self.settings = None;
-        self.setting = None;
-        self.ask_next = Some(now);
-        self.ask_wait = AGAIN_MS;
+    /// It has a new session, or this device has: what it said before counts no
+    /// more, but for what it is.
+    fn begins(&mut self, boots: u32) {
+        self.boots = boots;
+        (self.session, self.left) = (false, false);
+        (self.clock, self.clock_next, self.version_next, self.secret_next) = (None, 0, 0, 0);
     }
 }

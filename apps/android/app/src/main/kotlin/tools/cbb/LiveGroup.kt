@@ -130,7 +130,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     class RootLeaves(val others: List<String>, cause: Throwable? = null) : Exception("group/root_leaves", cause)
 
     class Failure(val kind: Kind, cause: Throwable? = null) : Exception(kind.name, cause) {
-        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_GROUP, HUB_UNREACHABLE, ONLY_ROOT }
+        enum class Kind { UNREACHABLE, NOT_CONFIRMED, NO_NETWORK, TIMED_OUT, TOO_MANY_WRONG_CODES, NOT_ADMIN, NO_COMPUTERS, NO_SCREEN, NO_GROUP, HUB_UNREACHABLE, ONLY_ROOT, MEDIA_ONE_DEVICE }
     }
 
     /** A device of the group, as the screens show it: a computer, or this phone. */
@@ -1110,9 +1110,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Pastes an image or files where a computer's focus is (docs/protocol.md,
-     * section 15): they go to the group as a copy, then a paste command of
-     * kind media names that copy; the computer fetches it, puts it in its
-     * clipboard and presses the paste keys.
+     * section 15): they stay on this phone as a copy, and a paste command
+     * names that copy; the computer fetches it, puts it in its clipboard and
+     * presses the paste keys.
      */
     suspend fun pasteShared(id: String, shared: Files.Shared, enter: Boolean) {
         if (!hasGroup) throw Failure(Failure.Kind.NO_COMPUTERS)
@@ -1403,10 +1403,11 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                 // Text goes without a connection: the member keeps it as the group's
                 // copy and hands it to each peer as its connection opens.
                 is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text, secret = b.secret || secret)))
+                // An image goes to one device, from its page: it stays in the clipboard.
                 is Clipboard.Board.Image -> {
-                    // An image waits for a computer, which fetches it from the phone.
-                    if (!connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
-                    sendMedia(Files.Shared.Image(b.image))
+                    if (!opening) throw Failure(Failure.Kind.MEDIA_ONE_DEVICE)
+                    Log.i(TAG, "opening: the clipboard's image stays on this phone")
+                    return SyncResult.NOTHING_NEW to null
                 }
                 is Clipboard.Board.Own -> {}
             }
@@ -1599,15 +1600,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         return take(c)
     }
 
-    /** Sends what the user shared with the app: an image, or files, which the computers fetch from this phone. */
-    fun sendShared(shared: Files.Shared): SyncResult {
-        if (!hasGroup || !connected()) throw Failure(Failure.Kind.NO_COMPUTERS)
-        notMuted()
-        sendMedia(shared)
-        return SyncResult.SENT
-    }
-
-    /** Sends an image or files: the computers fetch them from this phone. Answers the copy as sent. */
+    /** A copy of an image or files, which stays on this phone until a paste command names it. */
     private fun sendMedia(shared: Files.Shared): Copy? {
         val parts = when (shared) {
             is Files.Shared.Image -> listOf(MediaPart(type = shared.image.type, data_ = shared.image.bytes.toByteString()))

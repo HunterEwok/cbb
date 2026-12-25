@@ -50,8 +50,11 @@ json = ["dep:cbb-core", "dep:serde_json"]
 # The test group of four devices (core/tests/group), which the tests of the
 # engine on the bus run.
 cpb = { workspace = true }
-# The server that the tests of the mailboxes talk to, and a CA for it.
+# A CA for the server that the tests of the mailboxes talk to.
 cbb-core = { path = "../core", features = ["std", "testkit"] }
+
+# Windows runs no server.
+[target.'cfg(not(windows))'.dev-dependencies]
 cbb-mailbox = { path = "../mailbox" }
 
 [[test]]

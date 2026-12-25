@@ -15,6 +15,7 @@ use cpb::device::failure::Failure;
 use cpb::device::log::LogRecord;
 use cpb::device::names::StopReason;
 use cpb::status::{ErrorClass, Status};
+use cpb_application_protocols::Refusal;
 
 use crate::bus::moving::Refused;
 use crate::bus::records::{RecordError, RecordName};
@@ -43,6 +44,13 @@ pub enum Error {
         /// and the place in the bus's source; empty when it gave none.
         cause: String,
     },
+    /// The application protocols of the bus refused a call.
+    Protocols {
+        /// What the core asked for.
+        doing: &'static str,
+        /// Why.
+        refusal: Refusal,
+    },
     /// The device takes no further step in its group.
     Stopped(StopReason),
     /// A record could not be written or read.
@@ -66,6 +74,17 @@ pub enum Error {
         /// The most it may have.
         limit: usize,
     },
+    /// The only way to the other devices is over a server that takes no text of
+    /// this length. The copy is on this device, and nowhere else.
+    OverLimit {
+        /// Its length in bytes.
+        length: usize,
+        /// The most that server takes.
+        limit: usize,
+    },
+    /// The only way to the device is over a server with a limit, and no images or
+    /// files go there.
+    NoFiles,
     /// No device that is here has the images or files of a copy.
     Away,
     /// What came is not what the copy lists.
@@ -97,6 +116,13 @@ pub enum Error {
     },
 }
 
+/// In a group of CBB every device may send to every other one. The bus has no
+/// such permission between a new group state and the line of the other device in
+/// it, and on a new device until the host lets it in.
+fn passes(refusal: Refusal) -> bool {
+    refusal.may_pass() || matches!(refusal, Refusal::NotPermitted | Refusal::ResponseNotPermitted)
+}
+
 impl Error {
     /// The error of a call that made no core yet.
     pub(crate) fn failure(doing: &'static str, f: &Failure) -> Error {
@@ -126,6 +152,7 @@ impl Error {
                 let name = status.name();
                 format!("bus/{}", name.strip_prefix("CPB_STATUS_").unwrap_or(name).to_ascii_lowercase())
             }
+            Error::Protocols { .. } => "bus/protocols".into(),
             Error::Stopped(reason) => {
                 let name = reason.name();
                 format!("bus/stopped_{}", name.strip_prefix("CPB_STOP_").unwrap_or(name).to_ascii_lowercase())
@@ -135,6 +162,8 @@ impl Error {
             Error::Broken(_) => "bus/broken_record".into(),
             Error::Older => "records/older".into(),
             Error::TooLong { .. } => "clip/too_long".into(),
+            Error::OverLimit { .. } => "clip/over_limit".into(),
+            Error::NoFiles => "clip/no_files".into(),
             Error::Away => "clip/away".into(),
             Error::Damaged => "clip/damaged".into(),
             Error::Keep(_) => "clip/keep".into(),
@@ -155,9 +184,18 @@ impl Error {
                 ErrorClass::NeedsPerson => Kind::Refused,
                 ErrorClass::Unrecoverable => Kind::Bug,
             },
+            Error::Protocols { refusal, .. } => {
+                if passes(*refusal) {
+                    Kind::Failed
+                } else {
+                    Kind::Bug
+                }
+            }
             Error::Stopped(_)
             | Error::Older
             | Error::TooLong { .. }
+            | Error::OverLimit { .. }
+            | Error::NoFiles
             | Error::Unsaved
             | Error::Unsigned
             | Error::NotMoved { .. }
@@ -172,17 +210,33 @@ impl Error {
         }
     }
 
+    /// Whether the bus did not take a request only for this moment: there is no
+    /// session, no room, or this device just took a group state.
+    pub fn may_pass(&self) -> bool {
+        matches!(self, Error::Protocols { refusal, .. } if passes(*refusal))
+    }
+
     /// The short message for a person.
     pub fn message(&self) -> String {
         match self {
             Error::Bus { status: Status::NotBuilt, .. } => "CBB cannot do this yet.".into(),
             Error::Bus { status, .. } => status.text().to_string_lossy().into_owned(),
+            Error::Protocols { .. } => "This device could not ask the other one.".into(),
             Error::Stopped(_) => "This device no longer takes part in its group.".into(),
             Error::Record { .. } => "This device could not save its state.".into(),
             Error::Random(_) => "This device has no random numbers now.".into(),
             Error::Broken(_) => "This device cannot read its saved state.".into(),
             Error::Older => "An earlier version of CBB made this group. Leave it here, then make a new one.".into(),
             Error::TooLong { .. } => "This text is too long to send.".into(),
+            Error::OverLimit { length, limit } => crate::en!(
+                "Not sent: the text is {} KB, and the free server passes up to {} KB. More goes through your own hub.",
+                length.div_ceil(1024),
+                limit.div_ceil(1024)
+            ),
+            Error::NoFiles => crate::en!(
+                "Not sent: images and files do not go through the free server. They go inside one network or through your own hub."
+            )
+            .into(),
             Error::Away => "The device that has these files is not here now.".into(),
             Error::Damaged => "The files did not come whole.".into(),
             Error::Keep(_) => "This device could not save the files.".into(),
@@ -201,12 +255,16 @@ impl Error {
                 format!("{doing}: {} ({})", status.name(), status.value())
             }
             Error::Bus { doing, status, cause } => format!("{doing}: {} ({}), {cause}", status.name(), status.value()),
+            Error::Protocols { doing, refusal } => format!("{doing}: {refusal:?}"),
             Error::Stopped(reason) => format!("the bus stopped: {} ({})", reason.name(), reason.value()),
             Error::Record { name, error } => format!("{name}: {error}"),
             Error::Random(e) => e.clone(),
             Error::Broken(rule) => format!("breaks {rule}"),
             Error::Older => "the settings of the group are of an earlier version of the record".into(),
-            Error::TooLong { length, limit } => format!("{length} bytes, at most {limit}"),
+            Error::TooLong { length, limit } | Error::OverLimit { length, limit } => {
+                format!("{length} bytes, at most {limit}")
+            }
+            Error::NoFiles => "the only way to the device is a server with a limit".into(),
             Error::Away => "no device near has the content of the copy".into(),
             Error::Damaged => "the SHA-256 of what came is another one".into(),
             Error::Keep(e) => format!("the content: {e}"),

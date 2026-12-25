@@ -8,6 +8,8 @@
 
 use std::io::{Read, Write};
 use std::net::Shutdown;
+use std::os::fd::AsFd;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
@@ -76,9 +78,7 @@ pub fn command(args: &[String]) -> Result<i32> {
     let folder = folder.ok_or_else(|| Error::msg(cbb_core::en!("-for needs -dir, or STATE_DIRECTORY")))?;
     let only = peer::Account::named(&user)?;
     match a.socket {
-        #[cfg(unix)]
         None => {
-            use std::os::fd::AsFd;
             // systemd has accepted it (packaging/linux/cbb-hub.socket).
             let fd = std::io::stdin().as_fd().try_clone_to_owned().context(cbb_core::en!("the standard input"))?;
             let s = UnixStream::from(fd);
@@ -87,46 +87,7 @@ pub fn command(args: &[String]) -> Result<i32> {
             }
             serve(s, beside::how(Some(folder)))
         }
-        #[cfg(not(unix))]
-        None => Err(Error::msg(cbb_core::en!("-for needs -socket"))),
-        #[cfg(not(windows))]
         Some(path) => wait(&path, &only, &folder).map(|()| 1),
-        #[cfg(windows)]
-        Some(path) => as_service(Box::new(move || wait(&path, &only, &folder))).map(|()| 1),
-    }
-}
-
-/// Runs `serves` under Windows' service manager until that stops it, or in
-/// the console.
-#[cfg(windows)]
-fn as_service(serves: Box<dyn FnOnce() -> Result<()> + Send>) -> Result<()> {
-    use crate::sys::service_windows;
-
-    static ENDS: Mutex<Option<std::sync::mpsc::Sender<Result<()>>>> = Mutex::new(None);
-    fn stop() {
-        if let Some(ends) = ENDS.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
-            // Nobody listens any more: it has ended.
-            let _ = ends.send(Ok(()));
-        }
-    }
-    let run: service_windows::Run = Box::new(move |in_service| {
-        if !in_service {
-            return serves();
-        }
-        let (tell, ended) = std::sync::mpsc::channel();
-        *ENDS.lock().unwrap_or_else(PoisonError::into_inner) = Some(tell.clone());
-        std::thread::spawn(move || tell.send(serves()));
-        // The end of the process ends the server; its files are whole at
-        // every moment.
-        let end = ended.recv().unwrap_or(Ok(()));
-        if let Err(e) = &end {
-            crate::service::log_line(&cbb_core::said!("cbb: {}", e.for_log()));
-        }
-        end
-    });
-    match service_windows::run("cbb-hub", run, stop) {
-        Ok(end) => end,
-        Err(run) => run(false),
     }
 }
 
@@ -182,14 +143,10 @@ fn listen(path: &Path) -> Result<UnixListener> {
         _ => {}
     }
     let l = UnixListener::bind(path).context(cbb_core::en!("cannot listen at {}", path.display()))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        // The folder lets in the group of the service, and the server asks
-        // the system who is there.
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o660))
-            .context(cbb_core::en!("cannot narrow {}", path.display()))?;
-    }
+    // The folder lets in the group of the service, and the server asks the
+    // system who is there.
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o660))
+        .context(cbb_core::en!("cannot narrow {}", path.display()))?;
     Ok(l)
 }
 

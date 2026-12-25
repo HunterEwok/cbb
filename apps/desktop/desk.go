@@ -636,6 +636,10 @@ func (d *Desk) engineText(details string) string {
 		return d.T("The device is not connected. Try again when it shows as connected.")
 	case "clip/too_long":
 		return d.T("This text is too long.")
+	case "clip/over_limit":
+		return d.T("Not sent: this text is too large for the free server. More goes through your own hub.")
+	case "clip/no_files":
+		return d.T("Not sent: images and files do not go through the free server. They go inside one network or through your own hub.")
 	case "process/unknown":
 		return d.T("This was not finished. Start it again.")
 	case "records/newer":

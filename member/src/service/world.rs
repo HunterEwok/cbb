@@ -5,12 +5,14 @@
 //! one device of the test group on the bus (testdata/bus), whose others the
 //! test drives. A test waits for what it expects, never for a fixed time.
 
+use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Times;
-use cbb_core::bus::command::{Order, Outcome};
+use cbb_core::bus::command::{End, Order, Outcome};
 use cbb_core::bus::mark::KeyPlace;
-use cbb_core::bus::member::Event;
+use cbb_core::bus::member::{Event, Member};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::Signer as _;
+use cbb_engine::cpb::content::Shelf;
 use cbb_engine::cpb::disk::KeyStore;
 use cbb_engine::cpb::owner::Safe;
 use cbb_engine::cpb::{Door, Start};
@@ -149,10 +151,11 @@ impl World {
         let (svc, m) = (self.svc.clone(), Message::new(h, payload.to_vec()));
         let asked = std::thread::spawn(move || svc.request(&m));
         self.until("the answer", |w| {
+            let now = w.group.now;
             for d in [HOST, ONE, TWO] {
                 for e in std::mem::take(&mut w.group.events[d]) {
-                    if let Event::Order { from, id, order } = e {
-                        w.group.member(d).ordered(from, id, outcome.clone()).unwrap();
+                    if let Event::Order { request, order, .. } = e {
+                        w.group.member(d).ordered(now, request, outcome).unwrap();
                         w.orders.push(order);
                     }
                 }
@@ -164,12 +167,25 @@ impl World {
 
     /// Tells this computer to do `order`, as the device `from`.
     pub fn told(&mut self, from: usize, order: Order) -> Outcome {
+        self.given(from, |m, now, me, end| m.command(now, me, order, end).unwrap())
+    }
+
+    /// How what the device `from` gives this computer ended.
+    pub fn given<T>(&mut self, from: usize, f: impl FnOnce(&mut Member<'static>, u64, DeviceId, End) -> T) -> Outcome {
         let (now, me) = (self.group.now, self.group.ids[self.me]);
         let ended = Arc::new(Mutex::new(None));
         let end = ended.clone();
-        let end = Box::new(move |o| *end.lock().unwrap() = Some(o));
-        self.group.member(from).command(now, me, order, end).unwrap();
-        self.until("the command ended", |_| ended.lock().unwrap().clone())
+        f(self.group.member(from), now, me, Box::new(move |o| *end.lock().unwrap() = Some(o)));
+        self.until("it ended", |_| ended.lock().unwrap().clone())
+    }
+
+    /// Where another device keeps the images and files that it sends.
+    pub fn shelf(&mut self, device: usize) -> Shelf {
+        let folder = self.dir.join(format!("device {device}"));
+        std::fs::create_dir_all(&folder).unwrap();
+        let shelf = Shelf::new(folder);
+        self.group.member(device).gives(Box::new(shelf.clone()));
+        shelf
     }
 
     /// The code of the engine's error a request ends with.

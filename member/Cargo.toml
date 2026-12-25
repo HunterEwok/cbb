@@ -68,8 +68,6 @@ web = ["cbb-core/web", "dep:rustls", "dep:rsa"]
 cbb-api = { path = "../api" }
 cbb-core = { path = "../core", features = ["std", "tls"] }
 cbb-engine = { path = "../engine", features = ["cpb"] }
-# The server that a hub runs beside its service.
-cbb-mailbox = { path = "../mailbox" }
 if-addrs = "0.16.0"
 libc = "0.2.189"
 prost = { version = "0.14", default-features = false, features = ["derive", "std"] }
@@ -111,6 +109,10 @@ rustls = { version = "0.23.46", default-features = false, features = ["std"], op
 # asks its system.
 [target.'cfg(not(any(target_os = "ios", target_os = "watchos")))'.dependencies]
 mdns-sd = "0.23.0"
+
+# The server that a hub runs beside its service; Windows runs none.
+[target.'cfg(not(windows))'.dependencies]
+cbb-mailbox = { path = "../mailbox" }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement_NetManagement", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Cryptography", "Win32_Security_Cryptography_Catalog", "Win32_Security_Cryptography_Sip", "Win32_Security_WinTrust", "Win32_Storage_FileSystem", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_SystemInformation", "Win32_System_Com", "Win32_System_Console", "Win32_System_IO", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_Time", "Win32_System_TpmBaseServices", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

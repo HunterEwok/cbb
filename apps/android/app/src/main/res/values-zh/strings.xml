@@ -118,7 +118,7 @@
     <string name="error_admins_full">群组已有 16 名管理员，不能再多了。</string>
     <string name="error_arrangement">磁贴保持原样：该更改不适用。</string>
     <string name="error_chip">此手机的安全芯片没有回应。请重试。</string>
-    <string name="error_clipboard_unreadable">剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。</string>
+    <string name="error_clipboard_unreadable">剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字；要发送图片和文件，请在 CBB 中打开目标设备。</string>
     <string name="error_command_refused">电脑拒绝了。</string>
     <string name="error_consent">请先允许通过互联网同步。</string>
     <string name="error_copy_unread">此副本未针对这部手机加密封装，因此无法在此读取。请在那台设备上重新复制。</string>
@@ -134,8 +134,10 @@
     <string name="error_image_too_large">此图片大于 100 MB，因此留在电脑上。</string>
     <string name="error_image_unavailable">无法从电脑获取图片。请在那边重新复制，然后重试。</string>
     <string name="error_in_group">此设备已在群组中。</string>
+    <string name="error_media_one_device">图片和文件只发送到一台设备：请在 CBB 中打开该设备并从那里发送。</string>
     <string name="error_muted">此设备已静音：它的副本不会到达群组。</string>
     <string name="error_nfc_off">NFC 已关闭。请在手机设置中开启，然后重试。</string>
+    <string name="error_no_files">未发送：图片和文件不通过免费服务器传输。它们可在同一网络内或通过您自己的中心节点传输。</string>
     <string name="error_no_network">把这部手机连到与你的电脑相同的本地网络，然后重试。</string>
     <string name="error_no_nfc">这部手机既没有 NFC，也没有可连接 YubiKey 的 USB 接口。</string>
     <string name="error_no_screen">CBB 当时不在屏幕上，因此无法请求指纹、面容或屏幕锁定。请打开 CBB 后重试。</string>
@@ -148,6 +150,7 @@
     <string name="error_not_yet">CBB 目前还无法执行此操作。</string>
     <string name="error_nothing_to_leave">这部手机不在任何群组中，因此无需离开。</string>
     <string name="error_old_key">这部手机的群组密钥由旧版应用生成。请在这部手机上退出群组并重新设置。</string>
+    <string name="error_over_limit">未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的中心节点传输。</string>
     <string name="error_paste_refused">设备未粘贴。</string>
     <string name="error_root_leaves">这是群组的主设备：请关闭群组，而不是退出。</string>
     <string name="error_saved_newer">此群组由较新版本的 CBB 保存。请更新此设备上的 CBB。</string>
@@ -174,7 +177,6 @@
     <string name="event_taken_over">%1$s 已把群组移到自己这里：现在它是群组的主设备。</string>
     <string name="fetched">已从电脑获取。</string>
     <string name="files_saved">已保存到“下载”中的 CBB 文件夹。</string>
-    <string name="files_sent">已发送到电脑，它们现在正从这部手机获取。</string>
     <string name="filter_online">在线</string>
     <string name="group">群组</string>
     <string name="group_closed_done">群组已关闭。请让本设备保持开机，直到其他设备都开过机，然后退出群组。</string>
@@ -440,10 +442,14 @@
     <string name="refused_locked">%1$s 已锁定，或没有人在使用。请解锁后重试。</string>
     <string name="refused_no_answer">%1$s 没有回应。它可能已经执行：重试前请先查看。</string>
     <string name="refused_no_command">%1$s 没有这个命令。</string>
+    <string name="refused_no_files">%1$s 不接收文件。</string>
+    <string name="refused_no_room">%1$s 没有空间存放更多文件：之前收到的文件尚未取走。</string>
     <string name="refused_no_target">%1$s 现在无法粘贴：没有人登录，或那里没有运行 CBB。</string>
     <string name="refused_not_a_hub">%1$s 不能成为中心节点。</string>
     <string name="refused_other">%1$s 拒绝了。</string>
     <string name="refused_paste_off">%1$s 上的远程粘贴已关闭。请在那台设备上打开：设置 > 高级 > 从其他设备粘贴。</string>
+    <string name="refused_sync_off">%1$s 上的同步已关闭。请在那里打开后重试。</string>
+    <string name="refused_too_large">这超过了 %1$s 一次可接收的大小。请减少发送量。</string>
     <string name="refused_too_many">同时发给 %1$s 的太多了。请稍等片刻后重试。</string>
     <string name="remove">移除</string>
     <string name="remove_body">它将不再与你的设备同步。要再次添加，请重新扫描它的二维码。</string>
@@ -486,8 +492,6 @@
     <string name="share_ask_switch">无需询问即可发送的应用</string>
     <string name="share_confirm_body">%1$s 交给 CBB 一段 %2$d 个字符的文本。它会发送到群组中的每台电脑。</string>
     <string name="share_confirm_title">将此文本发送到你的电脑？</string>
-    <string name="share_files_body">%1$s 交给 CBB %2$d 个项目。它们会发送到群组中的每台电脑。</string>
-    <string name="share_files_title">发送到你的电脑？</string>
     <string name="share_forget">重新询问每个应用</string>
     <string name="share_unknown_app">应用</string>
     <string name="shortcuts_hint">Ctrl+1 至 9 打开这些分区，Ctrl+N 添加设备，方向键选择设备，Esc 关闭其详情。</string>

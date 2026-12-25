@@ -533,6 +533,14 @@
         <translation>%1 no acepta Intro ni saltos de línea. Envía una sola línea o permite Intro allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</translation>
     </message>
     <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 no acepta archivos.</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>%1 no tiene sitio para más archivos: los que llegaron antes aún no se han recogido.</translation>
+    </message>
+    <message>
         <source>%1 has no such quick action.</source>
         <translation>%1 no tiene esa acción rápida.</translation>
     </message>
@@ -593,6 +601,14 @@
         <translation>Ningún dispositivo se unió a tiempo. Añade el dispositivo otra vez.</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
+        <translation>No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de tu propio hub.</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
+        <translation>No se envió: este texto es demasiado grande para el servidor gratuito. A través de tu propio hub caben textos mayores.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>En %1 nada puede pegar ahora: nadie ha iniciado sesión o CBB no se está ejecutando allí.</translation>
     </message>
@@ -639,6 +655,14 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>Algo salió mal. Vuelve a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>La sincronización está desactivada en %1. Actívala allí e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>Es más de lo que %1 acepta de una vez. Envía menos.</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -1489,8 +1513,12 @@
         <translation>Una imagen</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>Las imágenes y los archivos van a un solo dispositivo: abre el dispositivo en CBB y envíalos desde ahí.</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto, o abre un dispositivo en CBB para enviarle imágenes y archivos.</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>

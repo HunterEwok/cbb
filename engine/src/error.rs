@@ -89,10 +89,14 @@ pub fn no_group() -> api::Error {
 /// the catalogue's English, and the target's own reason as the details.
 /// A word the catalogue does not know is `command/refused`.
 #[cfg(feature = "json")]
+///
+/// A refusal without a word of the catalogue says its reason in the message
+/// itself: nobody else has one for the person.
 pub fn command_refused(word: &str, reason: &str) -> api::Error {
     match cbb_core::refusal::advice(word) {
         Some(text) => refused(&format!("command/{word}"), text).details(reason.to_string()),
-        None => refused("command/refused", "The device refused it.").details(reason.to_string()),
+        None if reason.is_empty() => refused("command/refused", "The device did not do it and gave no reason."),
+        None => refused("command/refused", &format!("The device did not do it: {reason}")).details(reason.to_string()),
     }
 }
 

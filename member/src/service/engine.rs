@@ -11,6 +11,7 @@
 //! (`cbb_engine::cpb::disk`), and `network` has the group's other devices.
 
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
@@ -32,6 +33,10 @@ use zeroize::Zeroizing;
 
 /// The order of the tiles, in the service's state folder.
 const ARRANGEMENT: &str = "arrangement.json";
+/// The code of a text that the only server takes no more of.
+const OVER_LIMIT: &str = "clip/over_limit";
+/// The files of other devices that nobody took yet, in the same folder.
+const RECEIVED: &str = "received";
 
 /// The service as the engine's place. The engine belongs to the service, so
 /// it holds it weakly.
@@ -162,6 +167,16 @@ impl Place for Around {
         self.0.upgrade().map(|s| s.carries()).unwrap_or_default()
     }
 
+    fn received(&self) -> Option<PathBuf> {
+        self.0.upgrade().map(|s| s.state_dir.join(RECEIVED))
+    }
+
+    fn most(&self) -> (u64, u64) {
+        let limits = self.0.upgrade().map(|s| *s.limits.lock().unwrap()).unwrap_or_default();
+        let bytes = |n: i64| u64::try_from(n).unwrap_or(0);
+        (bytes(limits.home), bytes(limits.away))
+    }
+
     fn serves(&self) -> bool {
         self.0.upgrade().is_some_and(|s| s.hub.serves())
     }
@@ -247,19 +262,21 @@ impl Service {
     /// An event of the engine: a copy of another device goes into this
     /// computer's clipboard, and every event to the API's subscribers. It
     /// may run on the group's thread, so it asks the engine nothing.
-    fn heard(&self, e: E) {
-        if let E::ClipArrived(c) = &e {
-            self.arrived(c);
+    fn heard(self: &Arc<Self>, e: E) {
+        match &e {
+            E::ClipArrived(c) => self.arrived(c),
+            E::ClipFilesArrived(f) => self.files_arrived(f),
+            _ => {}
         }
         self.api.emit(e);
     }
 
     fn arrived(&self, c: &api::Copy) {
         let from = c.origin.as_ref().map(|o| o.name.clone()).unwrap_or_default();
-        if matches!(c.kind(), api::CopyKind::Media | api::CopyKind::Files) {
+        if !c.media.is_empty() {
+            // The formatting of the text, which a watcher fetches.
             self.clipboard.media(&c.text);
-            let size: u64 = c.media.iter().map(|p| p.size).sum();
-            (self.log)(&cbb_core::said!("cbb: a copy of {} images or files, {size} bytes, from {from}", c.media.len()));
+            (self.log)(&cbb_core::said!("cbb: a formatted text of {} bytes, from {from}", c.text.len()));
             let kinds = c.media.iter().map(|p| (p.r#type.as_str(), !p.path.is_empty()));
             let (media, seq) = (Some(media::Forms::of(kinds)), self.next_write());
             self.deliver(WriteReq { text: c.text.clone(), kind: Kind::Media, media, via: Via::Copy, seq, ttl: None });
@@ -269,6 +286,7 @@ impl Service {
         if c.text.is_empty() || !self.clipboard.write(&c.text, kind) {
             return;
         }
+        self.clipboard.lives(c);
         (self.log)(&cbb_core::said!("cbb: wrote a {} of {} bytes from {from}", kind_name(kind), c.text.len()));
         self.deliver(WriteReq {
             text: c.text.clone(),
@@ -285,11 +303,20 @@ impl Service {
     pub(super) fn send(&self, text: String, kind: Kind, via: Via) -> Result<Option<api::Copy>, api::Error> {
         crate::clip::check_text(&text).map_err(|e| error::refused("clip/text", e.message()).details(e.details()))?;
         let sent = self.engine().call(Op::ClipSend(api::ClipSend { text: text.clone(), secret: kind == Kind::Secret }));
+        // A text that no server takes is this computer's copy all the same.
+        if let Err(e) = &sent
+            && e.code != OVER_LIMIT
+        {
+            return Err(e.clone());
+        }
+        if self.clipboard.write(&text, kind) {
+            self.deliver(WriteReq { text, kind, media: None, via, seq: self.next_write(), ttl: None });
+        }
         let cbb_api::v1::response::Result::ClipSend(sent) = sent? else {
             return Err(error::bug("engine/answer", "clip.send"));
         };
-        if self.clipboard.write(&text, kind) {
-            self.deliver(WriteReq { text, kind, media: None, via, seq: self.next_write(), ttl: None });
+        if let Some(c) = &sent.copy {
+            self.clipboard.lives(c);
         }
         Ok(sent.copy)
     }
@@ -301,7 +328,12 @@ impl Service {
             return Ok(());
         }
         let c = api::ClipSend { text: text.to_owned(), secret: kind == Kind::Secret };
-        self.engine().call(Op::ClipSend(c)).map(drop).map_err(group::error)
+        if let api::response::Result::ClipSend(api::ClipSendResult { copy: Some(c) }) =
+            self.engine().call(Op::ClipSend(c)).map_err(group::error)?
+        {
+            self.clipboard.lives(&c);
+        }
+        Ok(())
     }
 
     /// The refusals the user may lift are others now.
@@ -365,7 +397,7 @@ impl Service {
     }
 
     /// The others hear what this computer carries out now.
-    fn carries_changed(&self) {
+    pub(super) fn carries_changed(&self) {
         if let Some(e) = self.engine.get() {
             e.carries_changed();
         }

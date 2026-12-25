@@ -111,7 +111,7 @@ public class Copy(
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Copy, Nothing>(ADAPTER, unknownFields) {
   /**
-   * Images and files; absent for text.
+   * Images and files; for text its formatting, one part of type text/html.
    */
   @field:WireField(
     tag = 6,

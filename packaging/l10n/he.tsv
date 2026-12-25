@@ -179,7 +179,8 @@ making the %s group	יוצר את הקבוצה %s
 adding %s to the %s group	מוסיף את %s לקבוצה %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add הסתיים עם %s: %s
 creating the service	יוצר את השירות
-creating the service of the hub's server	יוצר את השירות של שרת הרכזת
+removing the server of the hub	הסרת השרת של הרכזת
+This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	המחשב הזה כבר אינו רכזת: רכזת פועלת ב-Linux, ב-macOS וב-FreeBSD.
 setting the service's path failed with %s	הגדרת הנתיב של השירות נכשלה עם %s
 setting the port	מגדיר את היציאה
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	100.64.0.0/10 נחשב לרשת המקומית במחשב הזה (-HomeCgnat on).

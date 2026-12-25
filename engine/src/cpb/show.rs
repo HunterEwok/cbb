@@ -15,6 +15,7 @@ use cbb_core::bus::message::{Carries, Mac};
 use cbb_core::bus::node::{Role as BusRole, StopReason};
 
 use super::Setup;
+use super::content::{html, shown};
 use super::disk::{KEY_LOST, Over};
 
 /// What the devices are called: another device by the name the group owner
@@ -60,21 +61,22 @@ pub fn role(m: &Member<'_>) -> Role {
 /// The copy `h` of the device `m`.
 pub fn copy(m: &Member<'_>, h: &Held, now: u64, names: &Names) -> api::Copy {
     let hidden = h.text.is_none();
-    let (copy_ms, secret_ms) = (m.settings().copy_ms, m.settings().secret_ms);
-    let (kind, life) = match (h.secret, &h.media) {
+    let (copy_ms, secret_ms) = (m.settings().copy_ms, m.settings().hidden_ms);
+    let (kind, life) = match (h.hidden, &h.media) {
         (true, _) if hidden => (api::CopyKind::SecretHidden, secret_ms),
         (true, _) => (api::CopyKind::Secret, secret_ms),
         (false, None) => (api::CopyKind::Text, copy_ms),
         (false, Some(m)) if m.files() => (api::CopyKind::Files, copy_ms),
         (false, Some(_)) => (api::CopyKind::Media, copy_ms),
     };
+    let formatting = h.html.as_ref().map(|t| shown(&html(t.len())));
     api::Copy {
         id: h.id.0.to_vec(),
         origin: Some(names.device(h.source)),
         age_ms: h.here(now),
         kind: kind as i32,
         text: h.text.as_ref().map(|t| t.as_str().to_owned()).unwrap_or_default(),
-        media: h.media.iter().flat_map(|m| &m.parts).map(super::content::shown).collect(),
+        media: h.media.iter().flat_map(|m| &m.parts).map(shown).chain(formatting).collect(),
         unread: hidden,
         // What the copy lived before it came here is over.
         ttl_ms: life.saturating_sub(h.age(now).saturating_sub(h.here(now))).max(1),
@@ -134,7 +136,7 @@ pub fn snapshot(m: &Member<'_>, names: &Names) -> api::GroupSnapshotResult {
         stop: if decides { Stop::Full } else { Stop::None } as i32,
         halted,
         copy_ttl_ms: m.settings().copy_ms,
-        secret_ttl_ms: m.settings().secret_ms,
+        secret_ttl_ms: m.settings().hidden_ms,
         ..Default::default()
     }
 }
@@ -184,6 +186,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         relay: m.away().says().is_some(),
         self_: true,
         actions: m.muted().iter().map(|_| "unmute".to_owned()).collect(),
+        standing: Some(standing(m, names)).filter(|s| s.sync_off || s.muted),
         ..Default::default()
     };
     // The bus has the person's changes of the group on its host alone. A
@@ -206,14 +209,16 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         let close = !d.near && near.contains(&id);
         let admin = m.settings().is_admin(d.peer.id);
         let relay = hubs.contains(&d.peer.id);
-        // Any device makes a computer a hub, or ends that.
+        // Any device makes a computer a hub, or ends that. The server does not
+        // run on Windows; one that was a hub there is told to end it.
         let form = DeviceKind::of(&about.form);
         let computer = form == DeviceKind::Computer;
         // What the main device noted at its admission stays, whatever the
         // device says of itself later.
         let noted = m.settings().says(d.peer.id);
         let is = if noted.kind == DeviceKind::Unknown { form } else { noted.kind };
-        let hub = computer.then_some(if relay { "stop_hub" } else { "make_hub" });
+        let serves = about.os != "windows";
+        let hub = computer.then_some(if relay { Some("stop_hub") } else { serves.then_some("make_hub") }).flatten();
         let muted = d.muted.filter(|o| !o.over(now));
         let standing = api::Standing {
             sync_off: d.off,

@@ -533,6 +533,14 @@
         <translation>%1 haipokei Enter wala mistari mipya. Tuma mstari mmoja, au ruhusu Enter huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</translation>
     </message>
     <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 haipokei faili.</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>%1 haina nafasi ya faili zaidi: zilizofika awali bado hazijachukuliwa.</translation>
+    </message>
+    <message>
         <source>%1 has no such quick action.</source>
         <translation>%1 haina kitendo cha haraka kama hicho.</translation>
     </message>
@@ -593,6 +601,14 @@
         <translation>Hakuna kifaa kilichojiunga kwa wakati. Ongeza kifaa tena.</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
+        <translation>Haikutumwa: picha na faili hazipiti kwenye seva ya bure. Hupitia ndani ya mtandao mmoja au kitovu chako mwenyewe.</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
+        <translation>Haikutumwa: maandishi haya ni makubwa mno kwa seva ya bure. Makubwa zaidi hupitia kitovu chako mwenyewe.</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>Hakuna kitu kwenye %1 kinachoweza kubandika sasa: hakuna aliyeingia, au CBB haifanyi kazi huko.</translation>
     </message>
@@ -639,6 +655,14 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>Hitilafu imetokea. Jaribu tena.</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>Usawazishaji umezimwa kwenye %1. Uwashe huko kisha ujaribu tena.</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>Hii ni zaidi ya kile %1 hupokea kwa mara moja. Tuma kidogo.</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -1489,8 +1513,12 @@
         <translation>Picha</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>Picha na faili hutumwa kwenye kifaa kimoja: fungua kifaa hicho katika CBB na uzitume kutoka hapo.</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi, au fungua kifaa katika CBB ili ukitumie picha na faili.</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>

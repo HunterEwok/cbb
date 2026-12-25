@@ -258,6 +258,8 @@ pub enum Failure {
     /// The device will not: its user fixes it there. The reason goes to
     /// the sender as it is.
     Refused(String),
+    /// Nobody whose session it would run in is signed in; the reason.
+    NoUser(String),
     Failed(Error),
 }
 

@@ -118,7 +118,7 @@
     <string name="error_admins_full">В группе 16 администраторов, больше быть не может.</string>
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>
     <string name="error_chip">Чип безопасности этого телефона не ответил. Попробуйте снова.</string>
-    <string name="error_clipboard_unreadable">В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».</string>
+    <string name="error_clipboard_unreadable">В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст, а картинки и файлы отправьте со страницы устройства в CBB.</string>
     <string name="error_command_refused">Компьютер отказался.</string>
     <string name="error_consent">Сначала разрешите синхронизацию через интернет.</string>
     <string name="error_copy_unread">Эта копия запечатана не для этого телефона, поэтому здесь её не прочитать. Скопируйте её ещё раз на том устройстве.</string>
@@ -134,8 +134,10 @@
     <string name="error_image_too_large">Картинка больше 100 МБ, поэтому она осталась на компьютере.</string>
     <string name="error_image_unavailable">Не удалось получить картинку с компьютеров. Скопируйте её там ещё раз и повторите.</string>
     <string name="error_in_group">Это устройство уже в группе.</string>
+    <string name="error_media_one_device">Картинки и файлы отправляются на одно устройство: откройте его в CBB и отправьте оттуда.</string>
     <string name="error_muted">Это устройство заглушено: его копии не доходят до группы.</string>
     <string name="error_nfc_off">NFC выключен. Включите его в настройках телефона и попробуйте снова.</string>
+    <string name="error_no_files">Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой хаб.</string>
     <string name="error_no_network">Подключите телефон к той же локальной сети, что и компьютеры, и попробуйте снова.</string>
     <string name="error_no_nfc">В этом телефоне нет ни NFC, ни порта USB, к которому можно подключить YubiKey.</string>
     <string name="error_no_screen">CBB не было на экране, поэтому оно не смогло попросить отпечаток пальца, лицо или блокировку экрана. Откройте CBB и попробуйте снова.</string>
@@ -148,6 +150,7 @@
     <string name="error_not_yet">CBB пока этого не умеет.</string>
     <string name="error_nothing_to_leave">Этот телефон не состоит в группе, выходить неоткуда.</string>
     <string name="error_old_key">Ключ группы на этом телефоне создан прежней версией приложения. Выйдите из группы на этом телефоне и настройте её заново.</string>
+    <string name="error_over_limit">Не отправлено: этот текст слишком велик для бесплатного сервера. Больше можно через свой хаб.</string>
     <string name="error_paste_refused">Устройство не вставило текст.</string>
     <string name="error_root_leaves">Это главное устройство группы: вместо выхода закройте группу.</string>
     <string name="error_saved_newer">Эту группу сохранила более новая версия CBB. Обновите CBB на этом устройстве.</string>
@@ -174,7 +177,6 @@
     <string name="event_taken_over">%1$s перенёс группу на себя: теперь это главное устройство группы.</string>
     <string name="fetched">Получено с компьютеров.</string>
     <string name="files_saved">Сохранено в «Загрузках», в папке CBB.</string>
-    <string name="files_sent">Отправлено на компьютеры, они сейчас заберут это с телефона.</string>
     <string name="filter_online">В сети</string>
     <string name="group">Группа</string>
     <string name="group_closed_done">Группа закрыта. Не выключайте это устройство, пока все остальные не побывают на связи, затем выйдите из группы.</string>
@@ -440,10 +442,14 @@
     <string name="refused_locked">%1$s заблокирован или за ним никого нет. Разблокируйте его и попробуйте снова.</string>
     <string name="refused_no_answer">Нет ответа от %1$s. Возможно, действие выполнено: проверьте, прежде чем повторять.</string>
     <string name="refused_no_command">У %1$s нет такой команды.</string>
+    <string name="refused_no_files">%1$s не принимает файлы.</string>
+    <string name="refused_no_room">На %1$s нет места для новых файлов: прежние ещё не забрали.</string>
     <string name="refused_no_target">На %1$s сейчас нечему вставить: никто не вошёл в систему или CBB там не запущен.</string>
     <string name="refused_not_a_hub">%1$s не может быть хабом.</string>
     <string name="refused_other">%1$s отказался это выполнить.</string>
     <string name="refused_paste_off">На %1$s выключена удалённая вставка. Включите её там: Настройки, Расширенные, Вставка с других устройств.</string>
+    <string name="refused_sync_off">На %1$s выключена синхронизация. Включите её там и повторите попытку.</string>
+    <string name="refused_too_large">Это больше, чем %1$s принимает за один раз. Отправьте меньше.</string>
     <string name="refused_too_many">Для %1$s слишком много сразу. Подождите немного и попробуйте снова.</string>
     <string name="remove">Удалить</string>
     <string name="remove_body">Он больше не будет синхронизироваться с вашими устройствами. Чтобы вернуть его, отсканируйте его QR-код снова.</string>
@@ -486,8 +492,6 @@
     <string name="share_ask_switch">Приложения, которые отправляют без вопроса</string>
     <string name="share_confirm_body">%1$s передаёт CBB текст (символов: %2$d). Он уйдёт на все компьютеры группы.</string>
     <string name="share_confirm_title">Отправить этот текст на компьютеры?</string>
-    <string name="share_files_body">%1$s передаёт CBB файлы (штук: %2$d). Они уйдут на все компьютеры группы.</string>
-    <string name="share_files_title">Отправить на компьютеры?</string>
     <string name="share_forget">Снова спрашивать все приложения</string>
     <string name="share_unknown_app">Приложение</string>
     <string name="shortcuts_hint">Ctrl+1…9 открывают эти разделы, Ctrl+N добавляет устройство, стрелки выбирают устройство, Esc закрывает его карточку.</string>

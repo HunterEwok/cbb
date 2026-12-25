@@ -33,7 +33,7 @@ mod at_a_socket {
             let folder = dir.join("own");
             std::thread::spawn(move || {
                 let how = || How {
-                    times: Times::PAGE,
+                    times: Some(Times::PAGE),
                     state_every: LONG,
                     debug: true,
                     clock: Arc::new(cbb_mailbox::clock::System),

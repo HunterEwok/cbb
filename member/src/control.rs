@@ -381,6 +381,10 @@ pub struct Away {
     pub address: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub connected: bool,
+    /// The longest text that goes over the hub's server, in bytes; 0 without a
+    /// limit.
+    #[serde(skip_serializing_if = "is_default")]
+    pub most_text: u64,
     /// The hosts of the group's hubs, this computer's own not among them.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub servers: Vec<String>,
@@ -825,7 +829,10 @@ pub fn is_admin(op: &str) -> bool {
             | "paste"
             | "copy_media"
             | "copied_media"
+            | "send_media"
             | "paste_media"
+            | "files"
+            | "files_took"
             | "part"
             | "data"
             | "config"

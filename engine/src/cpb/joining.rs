@@ -269,7 +269,8 @@ impl Inner {
         link: Option<Zeroizing<String>>,
     ) -> Result<(), api::Error> {
         let begins = disk.begins();
-        let start = self.place.start(disk)?;
+        let mut start = self.place.start(disk)?;
+        start.parts.mail = self.mail.carrier(start.door.waker());
         let lan = start.lan.clone().ok_or_else(|| error::bug("engine/lan", "no way over the local network"))?;
         *lock(&self.lan) = Some(lan.clone());
         self.place.runs(true);

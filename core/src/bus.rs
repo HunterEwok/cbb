@@ -18,7 +18,11 @@
 //! - [`recognition`] is how devices of a group recognize each other before one
 //!   says who it is, and [`local`] the secrets for it;
 //! - [`sealed`] is how a store seals the records;
-//! - [`message`] is CBB's messages, one per transfer;
+//! - [`message`] is CBB's application protocols, and [`limits`] how long
+//!   and how large things are in them;
+//! - [`mail`] is the way over a server, and [`card`] what a sender has to know
+//!   of a mailbox there;
+//! - [`group_time`] is the time that the devices of a group agree on;
 //! - [`clip`] is the rule of the current copy, without input or output;
 //! - [`settings`] is what the group owner set for the whole group, with a
 //!   [`mark`] for each device;
@@ -34,14 +38,18 @@
 //! ([`error`]).
 
 pub mod away;
+pub mod card;
 pub mod clip;
 pub mod command;
 pub mod content;
 pub mod error;
 pub mod group;
+pub mod group_time;
 pub mod joining;
+pub mod limits;
 pub mod link;
 pub mod local;
+pub mod mail;
 pub mod mark;
 pub mod member;
 pub mod memory;
@@ -55,6 +63,7 @@ pub mod sealed;
 pub mod settings;
 pub mod switch;
 pub mod transport;
+pub mod unit;
 
 use core::fmt;
 

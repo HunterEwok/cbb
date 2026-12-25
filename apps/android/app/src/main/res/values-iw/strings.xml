@@ -118,7 +118,7 @@
     <string name="error_admins_full">בקבוצה יש 16 מנהלים, ואי אפשר להוסיף עוד.</string>
     <string name="error_arrangement">האריחים נשארים כמו שהיו: השינוי הזה לא מתאים.</string>
     <string name="error_chip">שבב האבטחה של הטלפון הזה לא ענה. נסו שוב.</string>
-    <string name="error_clipboard_unreadable">בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט או תמונה, או שתפו קבצים עם CBB.</string>
+    <string name="error_clipboard_unreadable">בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט, או פתחו מכשיר ב-CBB כדי לשלוח אליו תמונות וקבצים.</string>
     <string name="error_command_refused">המחשב סירב.</string>
     <string name="error_consent">אשרו קודם סנכרון דרך האינטרנט.</string>
     <string name="error_copy_unread">ההעתקה הזו לא הוצפנה עבור הטלפון הזה, ולכן אי אפשר לקרוא אותה כאן. העתיקו אותה שוב במכשיר ההוא.</string>
@@ -134,8 +134,10 @@
     <string name="error_image_too_large">התמונה הזו גדולה מ-100 MB, ולכן היא נשארת במחשב.</string>
     <string name="error_image_unavailable">לא ניתן היה לקבל את התמונה מהמחשבים. העתיקו אותה שם שוב ונסו שוב.</string>
     <string name="error_in_group">המכשיר הזה כבר בקבוצה.</string>
+    <string name="error_media_one_device">תמונות וקבצים נשלחים למכשיר אחד: פתחו את המכשיר ב-CBB ושלחו אותם משם.</string>
     <string name="error_muted">המכשיר הזה מושתק: ההעתקות שלו לא מגיעות לקבוצה.</string>
     <string name="error_nfc_off">NFC כבוי. הפעילו אותו בהגדרות הטלפון ונסו שוב.</string>
+    <string name="error_no_files">לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך הרכזת שלכם.</string>
     <string name="error_no_network">חברו את הטלפון הזה לאותה רשת מקומית כמו המחשבים שלכם, ואז נסו שוב.</string>
     <string name="error_no_nfc">בטלפון הזה אין NFC וגם לא יציאת USB שמקבלת YubiKey.</string>
     <string name="error_no_screen">CBB לא היה על המסך, ולכן לא יכול היה לבקש טביעת אצבע, פנים או נעילת מסך. פתחו את CBB ונסו שוב.</string>
@@ -148,6 +150,7 @@
     <string name="error_not_yet">CBB עדיין לא יכול לעשות זאת.</string>
     <string name="error_nothing_to_leave">הטלפון הזה לא בשום קבוצה, ולכן אין ממה לצאת.</string>
     <string name="error_old_key">מפתח הקבוצה של הטלפון הזה נוצר בגרסה קודמת של האפליקציה. עזבו את הקבוצה בטלפון הזה והגדירו אותו מחדש.</string>
+    <string name="error_over_limit">לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך הרכזת שלכם.</string>
     <string name="error_paste_refused">המכשיר לא הדביק.</string>
     <string name="error_root_leaves">זה המכשיר הראשי של הקבוצה: במקום לעזוב את הקבוצה, סגרו אותה.</string>
     <string name="error_saved_newer">גרסה חדשה יותר של CBB שמרה את הקבוצה הזו. עדכנו את CBB במכשיר הזה.</string>
@@ -174,7 +177,6 @@
     <string name="event_taken_over">%1$s העביר את הקבוצה לעצמו: עכשיו הוא המכשיר הראשי של הקבוצה.</string>
     <string name="fetched">הובא מהמחשבים.</string>
     <string name="files_saved">נשמר בהורדות, בתיקייה CBB.</string>
-    <string name="files_sent">נשלח למחשבים, שמביאים אותו עכשיו מהטלפון הזה.</string>
     <string name="filter_online">מחובר</string>
     <string name="group">קבוצה</string>
     <string name="group_closed_done">הקבוצה סגורה. השאירו את המכשיר הזה דלוק עד שכל האחרים היו דלוקים, ואז עזבו את הקבוצה.</string>
@@ -440,10 +442,14 @@
     <string name="refused_locked">%1$s נעול, או שאף אחד לא נמצא לידו. בטלו את הנעילה ונסו שוב.</string>
     <string name="refused_no_answer">אין תשובה מ־%1$s. ייתכן שהפעולה בוצעה: בדקו לפני שתנסו שוב.</string>
     <string name="refused_no_command">ל־%1$s אין את הפקודה הזו.</string>
+    <string name="refused_no_files">%1$s לא מקבל קבצים.</string>
+    <string name="refused_no_room">אין ב־%1$s מקום לקבצים נוספים: אלה שהגיעו קודם עדיין לא נלקחו.</string>
     <string name="refused_no_target">שום דבר ב־%1$s לא יכול להדביק עכשיו: אף אחד לא מחובר, או ש־CBB לא פועל שם.</string>
     <string name="refused_not_a_hub">%1$s אינו יכול להיות רכזת.</string>
     <string name="refused_other">%1$s סירב.</string>
     <string name="refused_paste_off">ההדבקה מרחוק כבויה ב־%1$s. הפעילו אותה שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</string>
+    <string name="refused_sync_off">הסנכרון כבוי ב־%1$s. הפעילו אותו שם ונסו שוב.</string>
+    <string name="refused_too_large">זה יותר ממה ש־%1$s מקבל בבת אחת. שלחו פחות.</string>
     <string name="refused_too_many">יותר מדי בבת אחת עבור %1$s. חכו רגע ונסו שוב.</string>
     <string name="remove">הסרה</string>
     <string name="remove_body">הוא לא יסתנכרן עוד עם המכשירים שלכם. כדי להוסיף אותו שוב, סרקו שוב את קוד ה-QR שלו.</string>
@@ -486,8 +492,6 @@
     <string name="share_ask_switch">אפליקציות ששולחות בלי לשאול</string>
     <string name="share_confirm_body">%1$s העביר ל-CBB טקסט של %2$d תווים. הוא הולך לכל מחשב בקבוצה.</string>
     <string name="share_confirm_title">לשלוח את הטקסט הזה למחשבים שלכם?</string>
-    <string name="share_files_body">%1$s העביר ל-CBB %2$d פריטים. הם הולכים לכל מחשב בקבוצה.</string>
-    <string name="share_files_title">לשלוח למחשבים שלכם?</string>
     <string name="share_forget">לשאול שוב כל אפליקציה</string>
     <string name="share_unknown_app">אפליקציה</string>
     <string name="shortcuts_hint">Ctrl+1 עד 9 פותחים את המדורים האלה, Ctrl+N מוסיף מכשיר, החצים בוחרים מכשיר ו־Esc סוגר את פרטיו.</string>

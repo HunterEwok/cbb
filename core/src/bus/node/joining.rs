@@ -33,6 +33,8 @@ use crate::bytes::sha256;
 /// A new session for the sake of a new connection waits this long after the
 /// one before.
 const RENEW_MS: u64 = 2_000;
+/// Of so many guests the host remembers what they said of themselves.
+const SAID: usize = 16;
 
 /// A joining that goes on.
 pub(super) enum Joining {
@@ -61,7 +63,8 @@ pub(super) struct Host {
     shown: Option<([u8; 32], Vec<u8>)>,
     /// The guests it has seen.
     met: Vec<Address>,
-    /// What the guests said of themselves.
+    /// What the last guests said of themselves, also those that are gone: the
+    /// bus may still have to look at the request of one.
     said: Vec<(Address, Says)>,
     /// The device that has the code.
     asks: Option<Request>,
@@ -358,11 +361,13 @@ impl Node<'_> {
         self.pump(now)
     }
 
-    /// Refuses the device whose request has `number`, and says so to it.
+    /// Refuses the device whose request has `number`, and says so to it. One that
+    /// the group owner signed for already is let in all the same.
     fn refuse(&mut self, device: DeviceId, number: &[u8]) -> Result<(), Error> {
+        if !self.drop_request(number)? {
+            return Ok(());
+        }
         let _ = self.parts.transport.send(To::Device(device, None), &Word::Refused.encode());
-        let dropped = self.core.drop_admission_request(number);
-        self.check("refuse a new device", dropped)?;
         self.kept.remove(&device);
         self.parts.transport.end(device);
         Ok(())
@@ -371,13 +376,25 @@ impl Node<'_> {
     /// Refuses the devices that asked before this start: the person whom it
     /// was asked is gone, and so is the way to the device.
     pub(super) fn drop_requests(&mut self, now: u64) -> Result<(), Error> {
-        while let Ok(request) = self.core.admission_request(0) {
+        let mut at = 0;
+        while let Ok(request) = self.core.admission_request(at) {
             let number = request.code_number.to_vec();
-            let dropped = self.core.drop_admission_request(&number);
-            self.check("refuse a new device", dropped)?;
-            self.pump(now)?;
+            if self.drop_request(&number)? {
+                self.pump(now)?;
+            } else {
+                at = at.saturating_add(1);
+            }
         }
         Ok(())
+    }
+
+    /// False for the device of a change that the group owner signed and the bus
+    /// still finishes: the bus keeps its request until then.
+    fn drop_request(&mut self, number: &[u8]) -> Result<bool, Error> {
+        match self.core.drop_admission_request(number) {
+            Err(Status::WrongState) => Ok(false),
+            dropped => self.check("refuse a new device", dropped).map(|()| true),
+        }
     }
 
     /// The number of the request of `device`, for the draft that admits it.
@@ -441,6 +458,10 @@ impl Node<'_> {
         met.retain(there);
         let fresh: Vec<Guest> = guests.iter().filter(|g| !met.contains(&g.address)).copied().collect();
         met.extend(fresh.iter().map(|g| g.address));
+        if let Some(h) = self.lets_in() {
+            // Another one is where one that is gone was.
+            h.said.retain(|(a, _)| fresh.iter().all(|g| g.address != *a));
+        }
         let visited: Vec<Address> = fresh.iter().filter(|g| g.visited).map(|g| g.address).collect();
         if let Some(h) = self.lets_in() {
             if h.admitted.is_some_and(|(_, until)| until <= now) {
@@ -471,18 +492,16 @@ impl Node<'_> {
         self.renew_for_host(now)
     }
 
-    /// Forgets the guests that are gone, once all they said is taken: the last
-    /// word of one may be why it left.
+    /// A new device forgets the guests that are gone, once all they said is
+    /// taken: the last word of one may be why it left.
     pub(super) fn forget_guests(&mut self) {
-        if self.joining.is_none() {
+        if !self.is_new() {
             return;
         }
         let guests = self.parts.transport.guests();
         let there = |a: &Address| guests.iter().any(|g| g.address == *a);
-        match &mut self.joining {
-            Some(Joining::Host(h)) => h.said.retain(|(a, _)| there(a)),
-            Some(Joining::New(n)) => n.hears.retain(there),
-            None => {}
+        if let Some(n) = self.joins() {
+            n.hears.retain(there);
         }
     }
 
@@ -588,6 +607,9 @@ impl Node<'_> {
                 },
                 Word::Says(says) if guest => {
                     h.said.retain(|(a, _)| *a != from);
+                    if h.said.len() >= SAID {
+                        h.said.remove(0);
+                    }
                     h.said.push((from, says));
                 }
                 _ => {}
@@ -707,6 +729,8 @@ impl Node<'_> {
                     CodeCloseReason::TimePassed => self.over(Step::Over(Over::Late)),
                     CodeCloseReason::FailedChecks => self.over(Step::Over(Over::Tried)),
                     CodeCloseReason::Used | CodeCloseReason::Revoked => {}
+                    // The person moves the group: no device enters it now.
+                    CodeCloseReason::OwnerKeyUpdated => self.over(Step::Over(Over::Late)),
                 }
             }
             BusEvent::Bootstrapped { device, .. } => {

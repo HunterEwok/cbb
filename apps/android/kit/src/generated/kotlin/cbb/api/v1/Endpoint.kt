@@ -106,6 +106,18 @@ public class Endpoint(
     schemaIndex = 8,
   )
   public val project: Boolean = false,
+  /**
+   * The longest text that goes over it, in bytes; 0 where there is no such
+   * limit, or nobody knows yet.
+   */
+  @field:WireField(
+    tag = 10,
+    adapter = "com.squareup.wire.ProtoAdapter#UINT64",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "mostText",
+    schemaIndex = 9,
+  )
+  public val most_text: Long = 0L,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Endpoint, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -127,6 +139,7 @@ public class Endpoint(
     if (error != other.error) return false
     if (detail != other.detail) return false
     if (project != other.project) return false
+    if (most_text != other.most_text) return false
     return true
   }
 
@@ -143,6 +156,7 @@ public class Endpoint(
       result = result * 37 + error.hashCode()
       result = result * 37 + detail.hashCode()
       result = result * 37 + project.hashCode()
+      result = result * 37 + most_text.hashCode()
       super.hashCode = result
     }
     return result
@@ -159,6 +173,7 @@ public class Endpoint(
     result += """error=${sanitize(error)}"""
     result += """detail=${sanitize(detail)}"""
     result += """project=$project"""
+    result += """most_text=$most_text"""
     return result.joinToString(prefix = "Endpoint{", separator = ", ", postfix = "}")
   }
 
@@ -172,8 +187,9 @@ public class Endpoint(
     error: String = this.error,
     detail: String = this.detail,
     project: Boolean = this.project,
+    most_text: Long = this.most_text,
     unknownFields: ByteString = this.unknownFields,
-  ): Endpoint = Endpoint(endpoint, connected, online, registered, seen_ms, entries_stale, error, detail, project, unknownFields)
+  ): Endpoint = Endpoint(endpoint, connected, online, registered, seen_ms, entries_stale, error, detail, project, most_text, unknownFields)
 
   public companion object {
     @JvmField
@@ -214,6 +230,9 @@ public class Endpoint(
         if (value.project != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(9, value.project)
         }
+        if (value.most_text != 0L) {
+          size += ProtoAdapter.UINT64.encodedSizeWithTag(10, value.most_text)
+        }
         return size
       }
 
@@ -245,11 +264,17 @@ public class Endpoint(
         if (value.project != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 9, value.project)
         }
+        if (value.most_text != 0L) {
+          ProtoAdapter.UINT64.encodeWithTag(writer, 10, value.most_text)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Endpoint) {
         writer.writeBytes(value.unknownFields)
+        if (value.most_text != 0L) {
+          ProtoAdapter.UINT64.encodeWithTag(writer, 10, value.most_text)
+        }
         if (value.project != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 9, value.project)
         }
@@ -289,10 +314,11 @@ public class Endpoint(
         var error: String = ""
         var detail: String = ""
         var project: Boolean = false
+        var most_text: Long = 0L
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2, 3, 4, 5, 6, 9 -> {
+              2, 3, 4, 5, 6, 9, 10 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -308,6 +334,7 @@ public class Endpoint(
             7 -> error = ProtoAdapter.STRING.decode(reader)
             8 -> detail = ProtoAdapter.STRING.decode(reader)
             9 -> project = ProtoAdapter.BOOL.decode(reader)
+            10 -> most_text = ProtoAdapter.UINT64.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -321,6 +348,7 @@ public class Endpoint(
           error = error,
           detail = detail,
           project = project,
+          most_text = most_text,
           unknownFields = unknownFields
         )
       }

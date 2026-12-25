@@ -302,11 +302,6 @@ fn group_sid() -> Option<String> {
     sid_of_name(GROUP).filter(|(_, kind)| *kind == SidTypeAlias).map(|(sid, _)| sid)
 }
 
-/// The SID of an account, `NT SERVICE\\name` for that of a service.
-pub fn account_sid(name: &str) -> Option<String> {
-    sid_of_name(name).map(|(sid, _)| sid)
-}
-
 fn sid_of_name(name: &str) -> Option<(String, SID_NAME_USE)> {
     let name = wide(name);
     let mut sid = vec![0u8; 68];
