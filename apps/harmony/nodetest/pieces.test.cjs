@@ -244,7 +244,7 @@ describe('why it does not sync', () => {
     assert.strictEqual(whyTitle({ code: 'later_code' }), 'later_code', 'a code the app does not know shows as it is');
     assert.strictEqual(whyAction({ code: 'later_code' }), '');
     assert.strictEqual(whyTitle({ code: 'host_silent', device: 'Mac' }), 'why_host_silent_t|Mac');
-    assert.strictEqual(whyTitle({ code: 'host_silent' }), 'why_host_silent_t|');
+    assert.strictEqual(whyTitle({ code: 'host_silent' }), 'why_host_silent_unknown_t');
     assert.strictEqual(whyTitle({ code: 'behind' }), 'why_behind_t');
     assert.strictEqual(whyAction({ code: 'behind' }), 'why_behind_d');
     assert.strictEqual(whyTitle({ code: 'group_older' }), 'why_group_older_t');

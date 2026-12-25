@@ -14,7 +14,8 @@ use cbb_core::bus::group::{Came, Missing};
 use cbb_core::bus::mark::{DeviceKind, KeyPlace, Says};
 use cbb_core::bus::member::{About, Event, Member, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
-use cbb_core::bus::message::{Carries, MAX_TEXT};
+use cbb_core::bus::message::{Body, Carries, Id, MAX_TEXT, Message, protocol};
+use cbb_core::bus::node::Node;
 use cbb_core::bus::records::{MemoryRecords, RecordError, RecordName, Records};
 use cbb_core::bus::settings::Settings;
 use cbb_core::bus::switch::Off;
@@ -1358,6 +1359,34 @@ fn settings_that_the_owner_did_not_sign_are_refused() {
     g.start(HOST).unwrap();
     g.pass(120_000);
     assert_eq!(settings(&mut g, &[ONE]), signed[..1], "{}", g.log(ONE));
+}
+
+/// A program on the host that gives settings all the same is told that they are
+/// not those of the group, whatever number they have.
+#[test]
+fn a_device_takes_no_settings_that_the_owner_did_not_sign() {
+    let mut g = Group::managed(&[HOST, ONE]);
+    g.set_lifetimes(Some(60_000), None).unwrap();
+    g.settle();
+    let signed = settings(&mut g, &[ONE]);
+    g.stop(HOST);
+    let other = Settings { number: signed[0].number + 1, copy_ms: 3_600_000, ..signed[0].clone() };
+    let parts = g.parts(HOST);
+    g.net.set(g.ids[HOST], true);
+    let mut memory = parts.memory(Room::group(4)).unwrap();
+    let kept = g.records[HOST].load().unwrap();
+    let mut host = Node::start(g.now, &mut memory, parts, &kept, &[]).unwrap();
+    let message = Message { id: Id::random().unwrap(), re: None, body: Body::Settings(other) }.encode();
+    for round in 0..100 {
+        if round == 50 {
+            host.send(g.ids[ONE], protocol::CONTROL, message.clone());
+        }
+        host.drive(g.now).unwrap();
+        while host.happened().is_some() {}
+        g.pass(100);
+    }
+    assert_eq!(settings(&mut g, &[ONE]), signed);
+    assert!(g.log(ONE).contains("the settings that came are not of this group state"), "{}", g.log(ONE));
 }
 
 /// The settings that were on their way when the group changed again are not
