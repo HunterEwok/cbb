@@ -326,7 +326,7 @@ class GroupTest {
         } catch (e: ExecutionException) {
             throw AssertionError("${e.cause?.message}\n${appState()}\n$dev's log:\n${Bench.logs(dev)}")
         }
-        assertTrue("cbb pair on $dev did not join:\n$out\n${appState()}", out.contains("Joined the group"))
+        assertTrue("cbb pair on $dev did not join:\n$out\n${appState()}", out.contains("This device is in the group now"))
         until(30, "the phone says $dev joined: ${model.message}") { model.message?.text == R.string.event_added }
         // The emulator's network passes no mDNS: the phone is told where dev
         // listens, as the engine would find it on the local network.

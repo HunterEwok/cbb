@@ -1328,6 +1328,11 @@ async function pairing(id, may) {
   };
   $(id + "-digits-new").onclick = () => does("digits");
   $(id + "-again").onclick = () => does(p.state ? "typed" : "again");
+  // Another code has the address in that network too.
+  $("add-trust").onclick = async () => {
+    await call("HomeNetwork");
+    does("typed");
+  };
   dlg.querySelector("form").onsubmit = (e) => {
     if (e.submitter?.value !== "ok") return;
     e.preventDefault();
@@ -1403,6 +1408,7 @@ function showPairing(id, p) {
   at("ok").hidden = !(types && (adds || at("typed").value.trim())) && p.state !== "confirm";
   at("ok").textContent = p.state === "confirm" || adds ? t("Add") : t("Join");
   at("ok").disabled = types && !at("typed").value.trim();
+  if (adds) $("add-strange").hidden = !p.strange;
   if (adds) $("invite").hidden = p.state !== "show" || !state.devices.some((x) => x.self && x.admin);
 }
 

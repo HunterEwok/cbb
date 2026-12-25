@@ -197,6 +197,7 @@
     {"name": "join_lost", "value": "无法连接主设备。请重新添加此设备。"},
     {"name": "join_new_digits", "value": "显示新的数字"},
     {"name": "join_newer", "value": "此代码来自更新版本的 CBB。请在此设备上更新 CBB。"},
+    {"name": "join_no_answer", "value": "主设备没有响应。请在主设备上显示新代码，然后重试。"},
     {"name": "join_no_digits", "value": "这不是新设备的数字。请输入它显示的全部数字。"},
     {"name": "join_no_network", "value": "此设备未连接到其他设备可以访问它的本地网络。请将其连接到另一台设备所在的网络。"},
     {"name": "join_not_code", "value": "这不是 CBB 的代码。"},

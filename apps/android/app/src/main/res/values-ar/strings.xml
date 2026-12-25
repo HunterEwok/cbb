@@ -233,6 +233,7 @@
     <string name="join_lost">لا يمكن الوصول إلى الجهاز الرئيسي. أضف هذا الجهاز مرة أخرى.</string>
     <string name="join_new_digits">عرض أرقام جديدة</string>
     <string name="join_newer">هذا الرمز من إصدار أحدث من CBB. حدّث CBB على هذا الجهاز.</string>
+    <string name="join_no_answer">لم يستجب الجهاز الرئيسي. اعرض رمزًا جديدًا عليه، ثم أعد المحاولة.</string>
     <string name="join_no_digits">هذه ليست أرقام جهاز جديد. اكتب كل الأرقام التي يعرضها.</string>
     <string name="join_no_network">هذا الجهاز ليس على شبكة محلية يمكن للأجهزة الأخرى الوصول إليه فيها. صِله بشبكة الجهاز الآخر.</string>
     <string name="join_not_code">هذا ليس رمزًا من CBB.</string>

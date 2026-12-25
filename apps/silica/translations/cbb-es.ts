@@ -697,6 +697,10 @@
         <translation>Las imágenes o los archivos no llegaron a %1. Inténtalo de nuevo.</translation>
     </message>
     <message>
+        <source>The main device did not answer. Show a new code on it, then try again.</source>
+        <translation>El dispositivo principal no respondió. Muestra un código nuevo en él y vuelve a intentarlo.</translation>
+    </message>
+    <message>
         <source>The main device is out of reach. Add this device once more.</source>
         <translation>No se puede acceder al dispositivo principal. Añade este dispositivo otra vez.</translation>
     </message>

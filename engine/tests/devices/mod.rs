@@ -6,6 +6,7 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -73,11 +74,13 @@ impl Vault for Person {
 /// Finds the copies of a group for the seed of a recovery key.
 pub type Finds = Arc<dyn Fn(&[u8; 32]) -> Result<Vec<Found>, api::Error> + Send + Sync>;
 
-struct Places(Finds);
+/// What the device finds at the time it looks.
+struct Places(Arc<Mutex<Option<Finds>>>);
 
 impl Copies for Places {
     fn find(&self, key: &[u8; 32]) -> Result<Vec<Found>, api::Error> {
-        (self.0)(key)
+        let finds = self.0.lock().unwrap().clone();
+        finds.ok_or_else(|| error::unavailable("copies of the group"))?(key)
     }
 }
 
@@ -107,6 +110,11 @@ pub struct Ways {
     pub finds: Arc<Mutex<Option<Finds>>>,
     /// How often a group came to run, and whether it was new.
     pub runs: Arc<Mutex<Vec<bool>>>,
+    /// By how much its clock is ahead, in milliseconds.
+    pub ahead: Arc<AtomicU64>,
+    /// The interfaces on networks that are none of the group's, and whether it
+    /// is on no other.
+    pub strange: Arc<Mutex<(Vec<String>, bool)>>,
 }
 
 /// The program around the engine.
@@ -116,11 +124,12 @@ struct Around {
     ways: Ways,
 }
 
-fn start(disk: Disk, log: &Log, lan: &Mutex<Option<Lan>>) -> Result<Start, api::Error> {
+fn start(disk: Disk, log: &Log, ways: &Ways) -> Result<Start, api::Error> {
     let since = Instant::now();
-    let clock = Arc::new(move || since.elapsed().as_millis() as u64 + 1);
+    let ahead = ways.ahead.clone();
+    let clock = Arc::new(move || since.elapsed().as_millis() as u64 + 1 + ahead.load(Ordering::SeqCst));
     let start = Start::of(disk, Box::new(Gate { cgnat: false }), clock, log.clone())?;
-    *lan.lock().unwrap() = start.lan.clone();
+    *ways.lan.lock().unwrap() = start.lan.clone();
     Ok(start)
 }
 
@@ -168,7 +177,7 @@ impl Place for Around {
     }
 
     fn start(&self, disk: Disk) -> Result<Start, api::Error> {
-        start(disk, &self.log, &self.ways.lan)
+        start(disk, &self.log, &self.ways)
     }
 
     fn runs(&self, new: bool) {
@@ -192,11 +201,20 @@ impl Place for Around {
     }
 
     fn copies(&self) -> Result<Box<dyn Copies>, api::Error> {
-        let finds = self.ways.finds.lock().unwrap().clone();
-        Ok(Box::new(Places(finds.ok_or_else(|| error::unavailable("copies of the group"))?)))
+        if self.ways.finds.lock().unwrap().is_none() {
+            return Err(error::unavailable("copies of the group"));
+        }
+        Ok(Box::new(Places(self.ways.finds.clone())))
+    }
+
+    fn strange(&self) -> Vec<String> {
+        self.ways.strange.lock().unwrap().0.clone()
     }
 
     fn reached(&self, lan: &Lan) -> Vec<SocketAddr> {
+        if self.ways.strange.lock().unwrap().1 {
+            return Vec::new();
+        }
         vec![(Ipv4Addr::LOCALHOST, lan.open(0).unwrap()).into()]
     }
 }
@@ -254,7 +272,7 @@ impl Device {
     fn open(name: &str, dir: &Path, ways: &Ways) -> Arc<Cpb> {
         let (events, lines) = (ways.events.clone(), ways.lines.clone());
         let log: Log = Arc::new(move |l: &str| lines.lock().unwrap().push(l.to_owned()));
-        let kept = Disk::open(dir, &File).unwrap().map(|d| start(d, &log, &ways.lan));
+        let kept = Disk::open(dir, &File).unwrap().map(|d| start(d, &log, ways));
         let around = Around { dir: dir.to_owned(), log: log.clone(), ways: ways.clone() };
         let setup = Setup {
             place: "inapp",

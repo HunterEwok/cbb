@@ -770,6 +770,12 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     /// Clears the value of `digitsError`. Subsequent reads from it will return its default value.
     public mutating func clearDigitsError() {self._digitsError = nil}
 
+    /// Of add_device: the interfaces of this computer on networks that are
+    /// none of the group's. The code has no address there, so a new device
+    /// on them does not find this one until the person trusts the network
+    /// (network.home).
+    public var strange: [String] = []
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public nonisolated struct Announce: Sendable {
@@ -2278,7 +2284,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Starting: SwiftProtobuf.Message, S
 
 nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".ShowCode"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}qr\0\u{1}digits\0\u{1}invite\0\u{3}expires_ms\0\u{1}modules\0\u{1}announce\0\u{3}digits_error\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}qr\0\u{1}digits\0\u{1}invite\0\u{3}expires_ms\0\u{1}modules\0\u{1}announce\0\u{3}digits_error\0\u{1}strange\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2293,6 +2299,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, S
       case 5: try { try decoder.decodeRepeatedStringField(value: &self.modules) }()
       case 6: try { try decoder.decodeSingularMessageField(value: &self._announce) }()
       case 7: try { try decoder.decodeSingularMessageField(value: &self._digitsError) }()
+      case 8: try { try decoder.decodeRepeatedStringField(value: &self.strange) }()
       default: break
       }
     }
@@ -2324,6 +2331,9 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, S
     try { if let v = self._digitsError {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
     } }()
+    if !self.strange.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.strange, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2335,6 +2345,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.ShowCode: SwiftProtobuf.Message, S
     if lhs.modules != rhs.modules {return false}
     if lhs._announce != rhs._announce {return false}
     if lhs._digitsError != rhs._digitsError {return false}
+    if lhs.strange != rhs.strange {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

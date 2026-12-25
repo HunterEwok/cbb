@@ -126,7 +126,7 @@ allowed on this device, and each permission turns off in Settings.
 | JN7 | The eight digits were typed on the main device | As JN5 |
 | JN8 | Other digits were typed on the main device, or their time is over | One line with the reason in place of the digits, and "Show new digits", which alone shows other ones; the QR code stays |
 | JN9 | The join succeeded | HM; the device is a member, everything allowed |
-| JN10 | The main device said no, or is out of reach for two minutes | One line with the reason; "Try again" shows a new code |
+| JN10 | The main device said no, is out of reach for two minutes, or did not answer to its code for five | One line with the reason; "Try again" shows a new code |
 | JN11 | Back | ST, nothing written |
 
 ### JI. Join by invitation
@@ -194,6 +194,7 @@ go only this way, never from the group to the new device. The window lives 5 min
 | AD9 | Human confirmation refused | One line with the reason; the screen stays |
 | AD10 | Close | The window closes, HM |
 | AD11 | A code not from CBB, or of another group | One line with the reason; the camera stays |
+| AD12 | As AD5, on a computer that is on a network that is none of the group's | One line that new devices there cannot find it, and "Trust this network", after which another code shows. On no other network, no code shows |
 
 ### IN. Send an invitation
 

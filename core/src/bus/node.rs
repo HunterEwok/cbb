@@ -619,13 +619,22 @@ impl<'m> Node<'m> {
     /// The devices whose sessions this one holds. One that only asks to join is
     /// none of them.
     pub fn peers(&self) -> Vec<Peer> {
+        // The bus names a device once it checked the name in the session it has.
+        // On the host the group state says it before.
+        let named = |id: DeviceId| {
+            let h = self.hosted()?;
+            h.devices.iter().zip(&h.names).find(|(d, _)| **d == id).map(|(_, name)| name.clone())
+        };
         (0..self.core.peer_count())
             .filter_map(|i| {
                 let p = self.core.peer(i).ok().filter(|p| in_group(p.link))?;
                 let id = DeviceId::from_reference(p.device.as_bytes())?;
                 Some(Peer {
                     id,
-                    name: String::from_utf8_lossy(p.display_name).into_owned(),
+                    name: match p.display_name {
+                        [] => named(id).unwrap_or_default(),
+                        name => String::from_utf8_lossy(name).into_owned(),
+                    },
                     host: p.link.is_host,
                     heard: Some(p.last_received),
                     boots: p.boot_count,

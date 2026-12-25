@@ -97,7 +97,10 @@ All notable changes to cbb are documented in this file. The format follows
   digits, or shows a code of its own for a new device with a camera, and the person there confirms the
   device by its name. After wrong digits the new device shows other ones when its person asks for them. The two find each
   other on the local network. Only the main device adds devices. An Apple Watch joins through its iPhone, and does not
-  add a device to a group that its iPhone made yet.
+  add a device to a group that its iPhone made yet. A new device stops looking for a main device that does
+  not answer to its code for 5 minutes. A computer on a network that is none of the group's says that new
+  devices there cannot find it, and **Trust this network** or `cbb network` adds that network. A second
+  `cbb pair` ends the first one with the reason.
 - A simulation of a group ([docs/testing.md](docs/testing.md), "The simulation"): four devices on the
   real core and the real bus, whose network, clocks, disks and power fail in every way one number
   gives. The same number repeats the run.

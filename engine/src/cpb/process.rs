@@ -112,6 +112,9 @@ impl Process {
 #[derive(Default)]
 pub(super) struct Processes {
     open: Mutex<Option<Process>>,
+    /// How the last one ended that another took the place of: who followed it
+    /// asks once more. `open` is held while this changes.
+    replaced: Mutex<Option<api::ProcessState>>,
     news: Condvar,
     /// Held while a group is made, and while a device begins to join one or
     /// ends that.
@@ -144,6 +147,22 @@ impl Processes {
         let p = lock(&self.open).take_if(|p| takes(p));
         self.news.notify_all();
         p
+    }
+
+    /// Takes the process to make place for another, and says how it ended when
+    /// it still went on.
+    fn make_place(&self) -> (Option<Process>, Option<api::ProcessState>) {
+        let mut open = lock(&self.open);
+        let mut p = open.take();
+        let ended = p.as_mut().filter(|p| !p.ended()).map(|p| {
+            p.go(State::Closed(state::Closed { reason: "replaced".into() }));
+            p.shown()
+        });
+        if ended.is_some() {
+            lock(&self.replaced).clone_from(&ended);
+        }
+        self.news.notify_all();
+        (p, ended)
     }
 
     /// Does `f` with the process that `finds` finds, unless it ended. It may run
@@ -183,12 +202,13 @@ pub(super) fn unfit() -> api::Error {
 }
 
 impl Inner {
-    /// Ends the process there is, and what is only begun with it. Whoever calls
-    /// holds `making`, unless the engine closes.
+    /// Ends the process there is, and what is only begun with it, as another one
+    /// begins: who follows it hears so. Whoever calls holds `making`, unless the
+    /// engine closes.
     pub(super) fn end_process(self: &Arc<Self>) {
-        if let Some(p) = self.processes.take(|_| true) {
-            self.let_go(p);
-        }
+        let (before, ended) = self.processes.make_place();
+        before.into_iter().for_each(|p| self.let_go(p));
+        ended.into_iter().for_each(|s| self.emit(E::Process(s)));
     }
 
     /// Ends what `p` does; a group that is only begun goes.
@@ -334,7 +354,10 @@ impl Cpb {
         let until = Instant::now() + Duration::from_millis(n.timeout_ms.into());
         let mut open = lock(&s.processes.open);
         loop {
-            let p = open.as_ref().filter(|p| p.id == n.process).ok_or_else(unknown)?;
+            let Some(p) = open.as_ref().filter(|p| p.id == n.process) else {
+                let replaced = lock(&s.processes.replaced).clone().filter(|p| p.process == n.process);
+                return replaced.map(R::ProcessState).ok_or_else(unknown);
+            };
             let left = until.saturating_duration_since(Instant::now());
             if p.version > n.version || left.is_zero() {
                 return Ok(R::ProcessState(p.shown()));

@@ -20888,6 +20888,52 @@
         }
       }
     },
+    "The main device did not answer. Show a new code on it, then try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب الجهاز الرئيسي. اعرض رمزًا جديدًا عليه، ثم أعد المحاولة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo principal no respondió. Muestra un código nuevo en él y vuelve a intentarlo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר הראשי לא הגיב. הציגו בו קוד חדש ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य डिवाइस ने जवाब नहीं दिया। उस पर नया कोड दिखाएँ, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главное устройство не ответило. Покажите на нём новый код и попробуйте ещё раз."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu hakikujibu. Onyesha msimbo mpya kwenye kifaa hicho, kisha ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主设备没有响应。请在主设备上显示新代码，然后重试。"
+          }
+        }
+      }
+    },
     "The main device is out of reach. Add this device once more.": {
       "localizations": {
         "ar": {

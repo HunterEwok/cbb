@@ -198,6 +198,7 @@
     {"name": "join_lost", "value": "The main device is out of reach. Add this device once more."},
     {"name": "join_new_digits", "value": "Show new digits"},
     {"name": "join_newer", "value": "This code is of a newer version of CBB. Update CBB on this device."},
+    {"name": "join_no_answer", "value": "The main device did not answer. Show a new code on it, then try again."},
     {"name": "join_no_digits", "value": "These are not the digits of a new device. Type all that it shows."},
     {"name": "join_no_network", "value": "This device is on no local network where others reach it. Connect it to the network of the other device."},
     {"name": "join_not_code", "value": "This is not a code of CBB."},

@@ -7,6 +7,8 @@
 #[allow(dead_code, reason = "the tests of a move use the rest of it")]
 mod devices;
 
+use std::sync::atomic::Ordering;
+
 use cbb_api::v1::process_answer::Answer as A;
 use cbb_api::v1::process_open::{AddDevice, Join, Kind, join};
 use cbb_api::v1::process_state::State;
@@ -197,6 +199,91 @@ fn a_person_types_beside_the_code() {
     let (joins, _) = other.goes_on(&joins, by(&pair.qr)).unwrap();
     let_in((&host, &adds), (&other, &joins));
     assert!(other.hello().in_group);
+}
+
+/// Another program begins to add a device: the one before hears so, and not that
+/// there is nothing.
+#[test]
+fn who_another_takes_the_place_of_hears_it() {
+    let (host, new) = (Device::host("replaced"), Device::new("replaced", "Pixel"));
+    let adds = || Kind::AddDevice(AddDevice::default());
+    let replaced = |s: &State| if let State::Closed(c) = s { Some(c.reason.clone()) } else { None };
+    let (first, _) = host.open_process(adds()).unwrap();
+    std::thread::scope(|s| {
+        let waits = s.spawn(|| host.follow(&first, "end", replaced).1);
+        let (_, code) = new.shows();
+        let (second, _) = host.open_process(scanned(&code.qr)).unwrap();
+        assert_eq!(waits.join().unwrap(), "replaced");
+        host.asked(&second);
+        // The question goes with it, and who asks later hears the same.
+        host.open_process(adds()).unwrap();
+        assert_eq!(host.follow(&second, "end", replaced).1, "replaced");
+    });
+    let ends = |e: &E| matches!(e, E::Process(s) if s.state.as_ref().and_then(replaced).is_some());
+    assert_eq!(host.events.lock().unwrap().iter().filter(|e| ends(e)).count(), 2);
+    let (joins, _) = new.shows();
+    new.shows();
+    assert_eq!(new.follow(&joins, "end", replaced).1, "replaced");
+    // One that its own program closed is gone.
+    let (third, _) = host.open_process(adds()).unwrap();
+    host.close(&third);
+    let gone = host.engine.call(Op::ProcessNext(api::ProcessNext { process: third, ..Default::default() }));
+    assert_eq!(gone.unwrap_err().code, "process/unknown");
+}
+
+/// The line of a code that is over: the new device stops by itself, and keeps
+/// nothing.
+#[test]
+fn a_new_device_does_not_look_forever() {
+    let (host, new) = (Device::host("over"), Device::new("over", "Pixel"));
+    let (adds, State::ShowCode(pair)) = host.open_process(Kind::AddDevice(AddDevice::default())).unwrap() else {
+        panic!()
+    };
+    host.close(&adds);
+    let (joins, _) = new.open_process(by(&pair.qr)).unwrap();
+    new.ahead.store(u64::from(cbb_core::bus::joining::CODE_S) * 1000, Ordering::SeqCst);
+    assert_eq!(new.fails(&joins), "join/no_answer");
+    assert_eq!(new.files(), ["lock"]);
+    assert!(!new.hello().in_group);
+}
+
+/// The main device says where its code is of no use, and shows none that is of
+/// use nowhere.
+#[test]
+fn the_code_says_which_networks_it_leaves_out() {
+    let host = Device::host("strange");
+    let adds = || host.open_process(Kind::AddDevice(AddDevice::default()));
+    let strange = || {
+        let (_, State::ShowCode(c)) = adds().unwrap() else { panic!() };
+        c.strange
+    };
+    assert_eq!(strange(), Vec::<String>::new());
+    *host.strange.lock().unwrap() = (vec!["eth1".into()], false);
+    assert_eq!(strange(), ["eth1"]);
+    *host.strange.lock().unwrap() = (vec!["eth0".into(), "eth1".into()], true);
+    let e = adds().unwrap_err();
+    assert_eq!((e.code.as_str(), e.details.as_str()), ("join/strange_network", "eth0, eth1"));
+    *host.strange.lock().unwrap() = (Vec::new(), true);
+    assert_eq!(adds().unwrap_err().code, "join/no_network");
+}
+
+/// The device is gone when the person says yes: the group has it by the name
+/// it asked with.
+#[test]
+fn a_device_that_went_before_the_answer_has_its_name() {
+    let (host, new) = (Device::host("gone"), Device::new("gone", "Pixel"));
+    let (_, code) = new.shows();
+    let (adds, _) = host.open_process(scanned(&code.qr)).unwrap();
+    let (version, _) = host.asked(&adds);
+    new.engine.close();
+    host.answer(&adds, version, A::Confirm(true)).unwrap();
+    let names = || {
+        let Ok(R::DevicesList(l)) = host.engine.call(Op::DevicesList(api::DevicesList { offline: true })) else {
+            panic!()
+        };
+        l.devices.into_iter().map(|d| d.name).collect::<Vec<_>>()
+    };
+    assert_eq!(names(), ["Mac", "Pixel"]);
 }
 
 #[test]
