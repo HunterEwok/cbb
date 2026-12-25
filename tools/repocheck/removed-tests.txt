@@ -3,6 +3,8 @@
 # excuses a test only in the change that adds it, so the lines of a release go
 # once it is out.
 
+core/src/bus/joining/tests.rs only_messages_of_a_joining_pass: the bus gets every message of a guest and decides itself; no_message_of_the_bus_is_a_word keeps the rest
+core/tests/joining.rs a_guest_says_nothing_else_to_the_bus: the bus gets every message of a guest; the_bus_decides_about_every_message_of_a_guest
 internal/service/service_test.go TestAdminsShareTheIPhoneCA: no iPhone CA is shared now; TestAnAdminRemovesAnAdmin keeps its check on removing admins
 apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreTest.kt panicIsAnAnswer: its place is taken by ffi/src/guard.rs a_panic_is_an_answer
 apps/ios/CBBKit/Tests/CBBKitTests/CoreTests.swift testPanicIsAnAnswer: its place is taken by ffi/src/guard.rs a_panic_is_an_answer

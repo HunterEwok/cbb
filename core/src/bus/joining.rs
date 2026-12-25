@@ -282,36 +282,6 @@ fn is_one_of(message: &[u8], kinds: &[MessageKind]) -> bool {
     message.get(2).is_some_and(|k| kinds.iter().any(|a| a.value() == *k))
 }
 
-/// Whether `message` is one that a new device says to the host while it joins.
-/// Nothing else of a guest reaches the bus of the host. The content of a packet
-/// is sealed, and only one with the keys of a joining opens.
-pub(crate) fn is_of_new(message: &[u8]) -> bool {
-    is_one_of(
-        message,
-        &[
-            MessageKind::NewDeviceAnnouncement,
-            MessageKind::BootstrapDeviceAnnouncement,
-            MessageKind::ShortCodeAnnouncement,
-            MessageKind::ShortCodeDeviceAnnouncement,
-            MessageKind::ShortCodeDeviceConfirmation,
-            MessageKind::Packet,
-        ],
-    )
-}
-
-/// Whether `message` is one that the host says to a new device while it joins.
-pub(crate) fn is_of_host(message: &[u8]) -> bool {
-    is_one_of(
-        message,
-        &[
-            MessageKind::BootstrapHostAnnouncement,
-            MessageKind::ShortCodeHostAnnouncement,
-            MessageKind::ShortCodeConfirmation,
-            MessageKind::Packet,
-        ],
-    )
-}
-
 /// Whether `message` begins the joining of a new device: everybody at its door
 /// gets it.
 pub(crate) fn hails(message: &[u8]) -> bool {

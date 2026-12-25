@@ -19,12 +19,12 @@ use cpb::device::short_code_device::WindowCloseReason;
 use cpb::status::Status;
 use zeroize::Zeroizing;
 
-use super::{Happened, Node, add_entropy, announced_by};
+use super::{Happened, Node, add_entropy};
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::joining::{
     CODE_S, LOST_MS, Link, MAX_DIGITS, NO_DIGITS, Over, ROUNDS, SECRET, SECRET_AT, Step, Word, clean, hails, is_answer,
-    is_of_host, is_of_new, is_word, typed,
+    is_word, typed,
 };
 use crate::bus::mark::Says;
 use crate::bus::transport::{Address, Door, Guest, To};
@@ -601,30 +601,19 @@ impl Node<'_> {
         self.pump(now)
     }
 
-    /// Whether the message goes to the bus. Words of the door do not, and
-    /// neither does what a guest has no reason to say to the host.
+    /// Whether the message goes to the bus. Only the words of the door do not:
+    /// the door limits how much a guest says, and the bus decides what of it
+    /// counts.
     pub(super) fn passes(&mut self, now: u64, from: Address, message: &[u8]) -> Result<bool, Error> {
-        let guest = self.is_guest(&from);
-        if is_word(message) {
-            match Word::decode(message) {
-                Some(word) => self.word(now, from, guest, word)?,
-                None => self.say("an end at the door says a word that this version does not know"),
-            }
-            return Ok(false);
-        }
-        if !guest {
+        if !is_word(message) {
             return Ok(true);
         }
-        let said_by = announced_by(message);
-        Ok(match &self.joining {
-            Some(Joining::Host(h)) => {
-                let known =
-                    |d| h.asks.as_ref().is_some_and(|r| r.device == d) || h.admitted.is_some_and(|(a, _)| a == d);
-                is_of_new(message) || said_by.is_some_and(known)
-            }
-            Some(Joining::New(n)) => is_of_host(message) || said_by.is_some() && said_by == n.host,
-            None => false,
-        })
+        let guest = self.is_guest(&from);
+        match Word::decode(message) {
+            Some(word) => self.word(now, from, guest, word)?,
+            None => self.say("an end at the door says a word that this version does not know"),
+        }
+        Ok(false)
     }
 
     fn word(&mut self, now: u64, from: Address, guest: bool, word: Word) -> Result<(), Error> {

@@ -322,6 +322,8 @@ All notable changes to cbb are documented in this file. The format follows
   [Releases and their checks](docs/releases.md) how to check a release, and
   [Settings files](docs/reference/config.md) leaves out what only the project's own servers and stores
   read. `tools/repocheck` fails on a decision cited by its number.
+- While a code is open, the core hands on to the bus every message of a new device within the limits of the
+  door, and the bus alone decides what it takes ([docs/bus-joining.md](docs/bus-joining.md), "The door").
 - Joining a group asks nothing about becoming an admin, and no face or finger for it.
 - The texts about remote paste, the quick actions and the hub say that any device of the group may use
   them while they are on, as it is; they named the admins alone.

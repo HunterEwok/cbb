@@ -42,8 +42,10 @@ new device does not have. The two meet at the *door*: the same port under the AL
 
 - **It is open only while a person has a code open**: on the host the screen that adds a device, on the
   new device the screen that joins. With the door closed nobody gets past the TLS.
-- **Whoever is there is a guest.** The bus of the host gets from it only the messages of a joining. A guest
-  has 10 seconds, 16 messages and 32 KiB for each, and there are 16 guests at most, 4 from one address.
+- **Whoever is there is a guest.** The door limits how much a guest sends, not what: a guest has 10 seconds,
+  16 messages and 32 KiB for each, and there are 16 guests at most, 4 from one address. The bus gets every
+  message within these limits and discards what it has no use for; a device of the group it knows by what it
+  says, at the door too.
 - **When the bus names the device**, its connection is one like any other of the group.
 
 Beside the messages of the bus the two say these words. The first byte is 0, which no message of the bus
@@ -198,7 +200,7 @@ A device that asks is no device of the group: no list has it, and nothing is sai
 ## Tests
 
 - `core/tests/joining.rs`: each way on the real bus, with each message lost once, wrong digits, a refusal,
-  a restart, a full disk, and guests who say other things.
+  a restart, a full disk, and guests who say anything the bus knows and what it does not.
 - `core/tests/carried.rs`: the code over an admin, with each message lost once, late or twice.
 - `core/src/bus/link/tests/door.rs`: the connections of the door.
 - `engine/tests/joining.rs`: whole engines over real sockets.

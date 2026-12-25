@@ -735,22 +735,11 @@ fn only_a_person_opens_the_window() {
     }
 }
 
-/// Of a guest at the door only the messages of a joining reach the bus,
-/// whatever it says: on the host and on a new device.
+/// The door says how much a guest may send, and the bus decides about each
+/// message, whatever its kind: it says why it discards one or answers it, and a
+/// new device joins all the same.
 #[test]
-fn a_guest_says_nothing_else_to_the_bus() {
-    let of_joining = [
-        MessageKind::NewDeviceAnnouncement,
-        MessageKind::BootstrapHostAnnouncement,
-        MessageKind::BootstrapDeviceAnnouncement,
-        MessageKind::Packet,
-        MessageKind::ShortCodeAnnouncement,
-        MessageKind::ShortCodeHostAnnouncement,
-        MessageKind::ShortCodeDeviceAnnouncement,
-        MessageKind::ShortCodeConfirmation,
-        MessageKind::ShortCodeDeviceConfirmation,
-    ]
-    .map(MessageKind::value);
+fn the_bus_decides_about_every_message_of_a_guest() {
     // What a device of another group says to everybody at its start.
     let mut other = Home::new();
     let mut ear = other.net.join(DeviceId([9; 32]));
@@ -759,39 +748,72 @@ fn a_guest_says_nothing_else_to_the_bus() {
     other.run();
     let announced: Vec<Vec<u8>> = std::iter::from_fn(|| ear.receive()).map(|(_, m)| m).collect();
     assert!(!announced.is_empty());
+    let nonsense = (0..=255).flat_map(|k: u8| [0, 40, 5_000].map(|rest| [&[1, 0, k], &vec![k; rest][..]].concat()));
+    let said: Vec<Vec<u8>> = nonsense.chain(announced).collect();
     for at_host in [true, false] {
         let mut home = Home::new();
         let now = home.now;
-        let to = if at_host {
-            home.host().make_code(now, CODE_S, vec![([127, 0, 0, 1], 0).into()]).unwrap();
-            home.run();
-            0
-        } else {
-            home.new_device("Phone", None);
-            1
-        };
+        let (to, name) = if at_host { (0, "host: bus: ") } else { (1, "Phone: bus: ") };
+        let place = |p| std::net::SocketAddr::from(([127, 0, 0, 1], p));
+        let line = home.host().make_code(now, CODE_S, vec![place(0)]).unwrap();
+        home.run();
+        let new = (!at_host).then(|| home.new_device("Phone", None));
         let mut guest = home.net.join_new();
-        guest.door(Door::To(vec![([127, 0, 0, 1], to).into()]));
+        guest.door(Door::To(vec![place(to)]));
         let there = guest.guests()[0].address;
         home.run();
-        let said = home.said();
-        for kind in (0..=255).filter(|k| !of_joining.contains(k)) {
-            for rest in [0, 40, 5_000] {
-                guest.send(To::Reply(there), &[&[1, 0, kind], &vec![kind; rest][..]].concat()).unwrap();
-            }
-            home.run();
-        }
-        for m in &announced {
+        let lines = |home: &Home| home.log.lock().unwrap().iter().filter(|l| l.starts_with(name)).count();
+        for m in &said {
+            let before = lines(&home);
             guest.send(To::Reply(there), m).unwrap();
             home.run();
+            let answered = std::iter::from_fn(|| guest.receive()).any(|(_, m)| !m.starts_with(&[0]));
+            assert!(answered || lines(&home) > before, "the bus was not asked about {:?}\n{}", &m[..3], home.said());
         }
-        assert_eq!(home.said(), said, "the bus was given something");
-        // The bus looks at one of a joining, and says why it is none.
-        let message = [&[1, 0, MessageKind::Packet.value()], &[7; 60][..]].concat();
-        guest.send(To::Reply(there), &message).unwrap();
+        let new = match new {
+            Some((new, shown)) => {
+                home.take(Came::Link(&shown.link));
+                new
+            }
+            None => home.new_device("Phone", Some(&line)).0,
+        };
         home.run();
-        assert_ne!(home.said(), said);
+        let (id, _) = home.asks();
+        home.admit(id, "Phone");
+        home.is_in(new);
     }
+}
+
+/// A device of the group that comes by the door is a stranger there, and the
+/// bus knows it by what it says.
+#[test]
+fn the_bus_knows_a_device_of_the_group_at_the_door() {
+    let mut home = Home::new();
+    let (new, shown) = home.new_device("Phone", None);
+    home.take(Came::Link(&shown.link));
+    let (id, _) = home.asks();
+    home.admit(id, "Phone");
+    home.is_in(new);
+    // It starts anew, and what it says comes to the host by the door alone.
+    home.part(new, true);
+    let mut ear = home.net.join(DeviceId([9; 32]));
+    let records = home.devices[new].records.clone();
+    home.devices[new] = home.start(&records, "Phone");
+    home.run();
+    let announced: Vec<Vec<u8>> = std::iter::from_fn(|| ear.receive()).map(|(_, m)| m).collect();
+    assert!(!announced.is_empty());
+    let (now, place) = (home.now, std::net::SocketAddr::from(([127, 0, 0, 1], 0)));
+    home.host().make_code(now, CODE_S, vec![place]).unwrap();
+    let mut guest = home.net.join_new();
+    guest.door(Door::To(vec![place]));
+    let there = guest.guests()[0].address;
+    for m in &announced {
+        guest.send(To::Reply(there), m).unwrap();
+        home.run();
+    }
+    let answered = std::iter::from_fn(|| guest.receive())
+        .any(|(_, m)| m.get(2) == Some(&MessageKind::AddressedSessionAnnouncement.value()));
+    assert!(answered, "the host did not answer its device: {}", home.said());
 }
 
 /// The connection breaks at one message, each in turn, with every way to meet:
