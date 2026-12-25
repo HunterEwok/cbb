@@ -358,6 +358,22 @@ public nonisolated struct Cbb_Api_V1_Request: Sendable {
     set {op = .adminsTake(newValue)}
   }
 
+  public var adminsAlone: Cbb_Api_V1_AdminsAlone {
+    get {
+      if case .adminsAlone(let v)? = op {return v}
+      return Cbb_Api_V1_AdminsAlone()
+    }
+    set {op = .adminsAlone(newValue)}
+  }
+
+  public var adminsAskAgain: Cbb_Api_V1_AdminsAskAgain {
+    get {
+      if case .adminsAskAgain(let v)? = op {return v}
+      return Cbb_Api_V1_AdminsAskAgain()
+    }
+    set {op = .adminsAskAgain(newValue)}
+  }
+
   public var membersKeepCopy: Cbb_Api_V1_MembersKeepCopy {
     get {
       if case .membersKeepCopy(let v)? = op {return v}
@@ -863,6 +879,8 @@ public nonisolated struct Cbb_Api_V1_Request: Sendable {
     case membersCommands(Cbb_Api_V1_MembersCommands)
     case adminsMake(Cbb_Api_V1_AdminsMake)
     case adminsTake(Cbb_Api_V1_AdminsTake)
+    case adminsAlone(Cbb_Api_V1_AdminsAlone)
+    case adminsAskAgain(Cbb_Api_V1_AdminsAskAgain)
     case membersKeepCopy(Cbb_Api_V1_MembersKeepCopy)
     case commandSend(Cbb_Api_V1_CommandSend)
     case actionsList(Cbb_Api_V1_ActionsList)
@@ -1177,6 +1195,22 @@ public nonisolated struct Cbb_Api_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .adminsTake(newValue)}
   }
 
+  public var adminsAlone: Cbb_Api_V1_AdminsAloneResult {
+    get {
+      if case .adminsAlone(let v)? = _storage._result {return v}
+      return Cbb_Api_V1_AdminsAloneResult()
+    }
+    set {_uniqueStorage()._result = .adminsAlone(newValue)}
+  }
+
+  public var adminsAskAgain: Cbb_Api_V1_AdminsAskAgainResult {
+    get {
+      if case .adminsAskAgain(let v)? = _storage._result {return v}
+      return Cbb_Api_V1_AdminsAskAgainResult()
+    }
+    set {_uniqueStorage()._result = .adminsAskAgain(newValue)}
+  }
+
   public var membersKeepCopy: Cbb_Api_V1_MembersKeepCopyResult {
     get {
       if case .membersKeepCopy(let v)? = _storage._result {return v}
@@ -1472,6 +1506,8 @@ public nonisolated struct Cbb_Api_V1_Response: @unchecked Sendable {
     case membersRights(Cbb_Api_V1_MembersRightsResult)
     case adminsMake(Cbb_Api_V1_AdminsMakeResult)
     case adminsTake(Cbb_Api_V1_AdminsTakeResult)
+    case adminsAlone(Cbb_Api_V1_AdminsAloneResult)
+    case adminsAskAgain(Cbb_Api_V1_AdminsAskAgainResult)
     case membersKeepCopy(Cbb_Api_V1_MembersKeepCopyResult)
     case actionsList(Cbb_Api_V1_ActionsListResult)
     case away(Cbb_Api_V1_Away)
@@ -1746,7 +1782,7 @@ fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
 nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}api\0\u{1}id\0\u{3}engine_hello\0\u{3}engine_status\0\u{3}events_subscribe\0\u{3}settings_get\0\u{3}settings_set\0\u{3}engine_bug\0\u{3}engine_bug_answer\0\u{3}engine_bug_report\0\u{4}\u{a}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{3}clip_opened\0\u{3}clip_took\0\u{3}clip_sync\0\u{3}clip_standing\0\u{4}\u{c}devices_list\0\u{3}devices_view\0\u{3}devices_arrange\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{e}group_snapshot\0\u{3}group_notices\0\u{3}group_dismiss\0\u{3}group_root_change_seen\0\u{3}group_leave\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{3}group_hardware_for_helpers\0\u{3}recovery_erase\0\u{4}\u{2}members_remove\0\u{3}members_rights\0\u{3}members_secrets\0\u{3}members_commands\0\u{3}members_keep_copy\0\u{4}\u{6}admins_make\0\u{4}\u{4}admins_take\0\u{4}\u{6}command_send\0\u{3}actions_list\0\u{3}actions_set\0\u{3}actions_remove\0\u{4}\u{7}away_status\0\u{3}away_set\0\u{3}away_relays\0\u{3}away_hubs\0\u{3}away_serve\0\u{3}network_home\0\u{4}\u{5}process_open\0\u{3}process_answer\0\u{3}process_next\0\u{3}process_close\0\u{3}process_read_invite\0\u{4}\u{6}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{3}computer_hub_allow\0\u{4}\u{7}state_watch\0\u{3}state_get\0\u{3}intent_cancel\0\u{4}D\u{1}host_found\0\u{3}host_lost\0\u{3}host_listen\0\u{4}\u{2}host_pause\0\u{3}host_resume\0\u{3}host_wait\0\u{3}host_near\0\u{3}host_abilities\0\u{3}host_entered\0\u{3}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{7}host_attest_evidence\0\u{3}host_attest_status\0\u{3}host_attest_verify\0\u{4}\u{8}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{3}host_push_send\0\u{3}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{3}host_bug_sent\0\u{4}\u{9}host_release_check\0\u{3}host_release_named\0\u{3}host_release_offer\0\u{3}host_release_held\0\u{3}host_release_store\0\u{3}host_release_get\0\u{3}host_release_wanted\0\u{4}\u{4}host_admin_confirm\0\u{3}host_admin_register_key\0\u{2}'auth\0\u{b}admins_freeze\0\u{b}admins_thaw\0\u{b}admins_resolve\0\u{b}host_group_key\0\u{b}host_period\0\u{b}host_release_update_way\0\u{c}Q\u{1}\u{3}\u{c}V\u{3}\u{1}\u{c}_\u{3}\u{1}\u{c}A\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}api\0\u{1}id\0\u{3}engine_hello\0\u{3}engine_status\0\u{3}events_subscribe\0\u{3}settings_get\0\u{3}settings_set\0\u{3}engine_bug\0\u{3}engine_bug_answer\0\u{3}engine_bug_report\0\u{4}\u{a}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{3}clip_opened\0\u{3}clip_took\0\u{3}clip_sync\0\u{3}clip_standing\0\u{4}\u{c}devices_list\0\u{3}devices_view\0\u{3}devices_arrange\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{e}group_snapshot\0\u{3}group_notices\0\u{3}group_dismiss\0\u{3}group_root_change_seen\0\u{3}group_leave\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{3}group_hardware_for_helpers\0\u{3}recovery_erase\0\u{4}\u{2}members_remove\0\u{3}members_rights\0\u{3}members_secrets\0\u{3}members_commands\0\u{3}members_keep_copy\0\u{4}\u{6}admins_make\0\u{4}\u{4}admins_take\0\u{3}admins_alone\0\u{3}admins_ask_again\0\u{4}\u{4}command_send\0\u{3}actions_list\0\u{3}actions_set\0\u{3}actions_remove\0\u{4}\u{7}away_status\0\u{3}away_set\0\u{3}away_relays\0\u{3}away_hubs\0\u{3}away_serve\0\u{3}network_home\0\u{4}\u{5}process_open\0\u{3}process_answer\0\u{3}process_next\0\u{3}process_close\0\u{3}process_read_invite\0\u{4}\u{6}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{3}computer_hub_allow\0\u{4}\u{7}state_watch\0\u{3}state_get\0\u{3}intent_cancel\0\u{4}D\u{1}host_found\0\u{3}host_lost\0\u{3}host_listen\0\u{4}\u{2}host_pause\0\u{3}host_resume\0\u{3}host_wait\0\u{3}host_near\0\u{3}host_abilities\0\u{3}host_entered\0\u{3}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{7}host_attest_evidence\0\u{3}host_attest_status\0\u{3}host_attest_verify\0\u{4}\u{8}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{3}host_push_send\0\u{3}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{3}host_bug_sent\0\u{4}\u{9}host_release_check\0\u{3}host_release_named\0\u{3}host_release_offer\0\u{3}host_release_held\0\u{3}host_release_store\0\u{3}host_release_get\0\u{3}host_release_wanted\0\u{4}\u{4}host_admin_confirm\0\u{3}host_admin_register_key\0\u{2}'auth\0\u{b}admins_freeze\0\u{b}admins_thaw\0\u{b}admins_resolve\0\u{b}host_group_key\0\u{b}host_period\0\u{b}host_release_update_way\0\u{c}Q\u{1}\u{3}\u{c}V\u{3}\u{1}\u{c}_\u{3}\u{1}\u{c}A\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2261,6 +2297,32 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.op = .adminsTake(v)
+        }
+      }()
+      case 85: try {
+        var v: Cbb_Api_V1_AdminsAlone?
+        var hadOneofValue = false
+        if let current = self.op {
+          hadOneofValue = true
+          if case .adminsAlone(let m) = current {v = m; self.op = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.op = .adminsAlone(v)
+        }
+      }()
+      case 86: try {
+        var v: Cbb_Api_V1_AdminsAskAgain?
+        var hadOneofValue = false
+        if let current = self.op {
+          hadOneofValue = true
+          if case .adminsAskAgain(let m) = current {v = m; self.op = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.op = .adminsAskAgain(v)
         }
       }()
       case 90: try {
@@ -3178,6 +3240,14 @@ nonisolated extension Cbb_Api_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._
       guard case .adminsTake(let v)? = self.op else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 84)
     }()
+    case .adminsAlone?: try {
+      guard case .adminsAlone(let v)? = self.op else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 85)
+    }()
+    case .adminsAskAgain?: try {
+      guard case .adminsAskAgain(let v)? = self.op else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 86)
+    }()
     case .commandSend?: try {
       guard case .commandSend(let v)? = self.op else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 90)
@@ -3445,7 +3515,7 @@ nonisolated extension Cbb_Api_V1_Done: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}done\0\u{3}engine_hello\0\u{3}engine_status\0\u{1}settings\0\u{3}engine_bug\0\u{4}\u{d}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{1}standing\0\u{4}\u{f}devices_list\0\u{3}devices_view\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{f}group_snapshot\0\u{3}group_notices\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{3}group_hardware_for_helpers\0\u{3}group_leave\0\u{4}\u{3}recovery_erase\0\u{4}\u{2}members_remove\0\u{3}members_rights\0\u{4}\u{3}members_keep_copy\0\u{4}\u{6}admins_make\0\u{4}\u{3}admins_take\0\u{4}\u{8}actions_list\0\u{2}\u{9}away\0\u{3}away_relays\0\u{4}\u{9}process_open\0\u{3}process_state\0\u{3}process_read_invite\0\u{4}\u{8}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{3}computer_hub_allow\0\u{2}\u{7}state\0\u{4}F\u{1}host_listen\0\u{3}host_wait\0\u{4}\u{9}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{8}host_attest_status\0\u{3}host_attest_verify\0\u{4}\u{8}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{4}\u{2}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{4}\u{a}host_release_check\0\u{3}host_release_named\0\u{4}\u{2}host_release_held\0\u{4}\u{3}host_release_wanted\0\u{4}\u{4}host_admin_confirm\0\u{b}admins_freeze\0\u{b}admins_resolve\0\u{b}command_send\0\u{b}host_period\0\u{b}host_release_update_way\0\u{c}Q\u{1}\u{1}\u{c}R\u{1}\u{1}\u{c}Z\u{1}\u{1}\u{c}_\u{3}\u{1}\u{c}A\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}error\0\u{1}done\0\u{3}engine_hello\0\u{3}engine_status\0\u{1}settings\0\u{3}engine_bug\0\u{4}\u{d}clip_send\0\u{3}clip_send_media\0\u{3}clip_current\0\u{3}clip_media\0\u{3}clip_button\0\u{1}standing\0\u{4}\u{f}devices_list\0\u{3}devices_view\0\u{4}\u{2}devices_display_name\0\u{3}devices_why\0\u{3}devices_add_watch\0\u{4}\u{f}group_snapshot\0\u{3}group_notices\0\u{3}group_lifetimes\0\u{3}group_key_level\0\u{3}group_hardware_for_helpers\0\u{3}group_leave\0\u{4}\u{3}recovery_erase\0\u{4}\u{2}members_remove\0\u{3}members_rights\0\u{4}\u{3}members_keep_copy\0\u{4}\u{6}admins_make\0\u{4}\u{3}admins_take\0\u{4}\u{2}admins_alone\0\u{3}admins_ask_again\0\u{4}\u{5}actions_list\0\u{2}\u{9}away\0\u{3}away_relays\0\u{4}\u{9}process_open\0\u{3}process_state\0\u{3}process_read_invite\0\u{4}\u{8}computer_paste_receive\0\u{3}computer_keyboard\0\u{3}computer_tv\0\u{3}computer_hub_allow\0\u{2}\u{7}state\0\u{4}F\u{1}host_listen\0\u{3}host_wait\0\u{4}\u{9}host_new_device_key\0\u{3}host_sign_digest\0\u{3}host_qr_read\0\u{3}host_card\0\u{4}\u{8}host_attest_status\0\u{3}host_attest_verify\0\u{4}\u{8}host_push_face\0\u{3}host_push_key\0\u{3}host_push_limits\0\u{3}host_push_registration\0\u{4}\u{2}host_push_renewals\0\u{3}host_push_open\0\u{3}host_push_opening\0\u{4}\u{3}host_bug_outbox\0\u{4}\u{a}host_release_check\0\u{3}host_release_named\0\u{4}\u{2}host_release_held\0\u{4}\u{3}host_release_wanted\0\u{4}\u{4}host_admin_confirm\0\u{b}admins_freeze\0\u{b}admins_resolve\0\u{b}command_send\0\u{b}host_period\0\u{b}host_release_update_way\0\u{c}Q\u{1}\u{1}\u{c}R\u{1}\u{1}\u{c}Z\u{1}\u{1}\u{c}_\u{3}\u{1}\u{c}A\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: UInt64 = 0
@@ -3856,6 +3926,32 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
             _storage._result = .adminsTake(v)
+          }
+        }()
+        case 85: try {
+          var v: Cbb_Api_V1_AdminsAloneResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .adminsAlone(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .adminsAlone(v)
+          }
+        }()
+        case 86: try {
+          var v: Cbb_Api_V1_AdminsAskAgainResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .adminsAskAgain(let m) = current {v = m; _storage._result = nil}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .adminsAskAgain(v)
           }
         }()
         case 91: try {
@@ -4405,6 +4501,14 @@ nonisolated extension Cbb_Api_V1_Response: SwiftProtobuf.Message, SwiftProtobuf.
       case .adminsTake?: try {
         guard case .adminsTake(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 83)
+      }()
+      case .adminsAlone?: try {
+        guard case .adminsAlone(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 85)
+      }()
+      case .adminsAskAgain?: try {
+        guard case .adminsAskAgain(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 86)
       }()
       case .actionsList?: try {
         guard case .actionsList(let v)? = _storage._result else { preconditionFailure() }

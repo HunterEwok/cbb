@@ -26,6 +26,8 @@ pub const DEFAULT_COPY_MS: u64 = 300_000;
 pub const DEFAULT_SECRET_MS: u64 = 60_000;
 /// The version of the record.
 const VERSION: u64 = 3;
+/// The field of [`Settings::alone`].
+const ALONE: u16 = 10;
 
 /// How long the random bytes of the settings are.
 pub const SALT: usize = 16;
@@ -46,6 +48,9 @@ pub struct Settings {
     pub copy_ms: u64,
     /// How long a secret lives, in milliseconds.
     pub secret_ms: u64,
+    /// Whether the host takes in the devices that admins bring without asking its
+    /// person ([`crate::bus::locks`]). Not before the group owner says so.
+    pub alone: bool,
     /// What the host notes of the devices: each device once, by its ID, and
     /// none of which nothing is noted.
     pub marks: Vec<Mark>,
@@ -58,6 +63,7 @@ impl Default for Settings {
             salt: [0; SALT],
             copy_ms: DEFAULT_COPY_MS,
             secret_ms: DEFAULT_SECRET_MS,
+            alone: false,
             marks: Vec::new(),
         }
     }
@@ -71,37 +77,35 @@ impl Settings {
     /// The settings as bytes, the same ones for the same settings: the record,
     /// and what a message carries.
     pub fn keep(&self) -> Vec<u8> {
+        self.fields(Some(self.number))
+    }
+
+    fn fields(&self, number: Option<u64>) -> Vec<u8> {
         let mut marks = Vec::with_capacity(self.marks.len().saturating_mul(MARK));
         self.marks.iter().for_each(|m| m.write(&mut marks));
-        Value::Map(Vec::from([
-            (0, Value::Uint(VERSION)),
-            (4, Value::Uint(self.number)),
+        let mut fields = Vec::from([(0, Value::Uint(VERSION))]);
+        fields.extend(number.map(|n| (4, Value::Uint(n))));
+        fields.extend([
             (5, Value::Uint(self.copy_ms)),
             (6, Value::Uint(self.secret_ms)),
             (7, Value::Bytes(&marks)),
             (8, Value::Bytes(&self.salt)),
-        ]))
-        .encode()
+        ]);
+        // It is there only when it is on.
+        fields.extend(self.alone.then_some((ALONE, Value::Uint(1))));
+        Value::Map(fields).encode()
     }
 
     /// What of them the group owner signs, as bytes: all that the owner alone
     /// changes. The number is not among it.
     pub fn signed(&self) -> Vec<u8> {
-        let mut marks = Vec::with_capacity(self.marks.len().saturating_mul(MARK));
-        self.marks.iter().for_each(|m| m.write(&mut marks));
-        Value::Map(Vec::from([
-            (0, Value::Uint(VERSION)),
-            (5, Value::Uint(self.copy_ms)),
-            (6, Value::Uint(self.secret_ms)),
-            (7, Value::Bytes(&marks)),
-            (8, Value::Bytes(&self.salt)),
-        ]))
-        .encode()
+        self.fields(None)
     }
 
     /// Whether the group owner decides the same in both.
     pub fn same(&self, other: &Settings) -> bool {
-        (self.copy_ms, self.secret_ms, &self.marks) == (other.copy_ms, other.secret_ms, &other.marks)
+        let decides = |s: &Settings| (s.copy_ms, s.secret_ms, s.alone);
+        decides(self) == decides(other) && self.marks == other.marks
     }
 
     /// The hash that a group state has of them.
@@ -130,6 +134,7 @@ impl Settings {
             number: uint(4).ok_or(Error::Broken("settings/number"))?,
             copy_ms: uint(5).filter(|ms| copy_ok(*ms)).ok_or(Error::Broken("settings/copy"))?,
             secret_ms: uint(6).filter(|ms| secret_ok(*ms)).ok_or(Error::Broken("settings/secret"))?,
+            alone: v.get(ALONE).is_some(),
             marks: marks.filter(|_| rest.is_empty()).ok_or(Error::Broken("settings/marks"))?,
         };
         let in_order = s.marks.is_sorted_by(|a, b| a.device < b.device) && !s.marks.iter().any(Mark::is_empty);
@@ -145,7 +150,7 @@ impl Settings {
     /// The length of the longest settings of a group of `devices`, in bytes.
     pub const fn longest(devices: usize) -> usize {
         // The other fields, and the head of the marks.
-        const REST: usize = 29 + 2 + SALT;
+        const REST: usize = 29 + 2 + SALT + 2;
         devices.saturating_mul(MARK).saturating_add(REST)
     }
 
@@ -236,6 +241,12 @@ impl Settings {
         Ok(self.with(device, |m| m.admin = on))
     }
 
+    /// The settings after the person let the admins bring devices alone, or took
+    /// that back.
+    pub fn with_alone(&self, on: bool) -> Settings {
+        Settings { alone: on, ..self.clone() }
+    }
+
     /// Whether the person lets `device` keep a copy of the group. They do until
     /// they say otherwise.
     pub fn lets_keep(&self, device: DeviceId) -> bool {
@@ -292,7 +303,8 @@ mod tests {
     const PC: Says = Says { key: KeyPlace::File, kind: DeviceKind::Computer };
 
     fn marked() -> Settings {
-        let s = Settings { number: 7, salt: [9; SALT], copy_ms: 60_000, secret_ms: 5_000, marks: Vec::new() };
+        let s =
+            Settings { number: 7, salt: [9; SALT], copy_ms: 60_000, secret_ms: 5_000, alone: false, marks: Vec::new() };
         s.with_says(device(2), PHONE).with_admin(device(2), true).unwrap().with_says(device(1), PC)
     }
 
@@ -316,6 +328,14 @@ mod tests {
         bytes[0] = 0xa5;
         assert_eq!(marked().signed(), bytes);
         assert_eq!(marked().hash(), sha256(&bytes));
+        // The admins may bring devices alone: one more field, under the hash.
+        bytes[0] = 0xa6;
+        bytes.extend([10, 1]);
+        let alone = marked().with_alone(true);
+        assert_eq!(alone.signed(), bytes);
+        assert_ne!(alone.hash(), marked().hash());
+        assert_eq!(Settings::restore(&alone.keep()).unwrap(), alone);
+        assert!(!alone.same(&marked()) && alone.with_alone(false) == marked());
     }
 
     #[test]
@@ -341,6 +361,9 @@ mod tests {
         assert_eq!(one(7, Value::Bytes(&[1; 34])), Error::Broken("settings/marks"), "half a mark");
         assert_eq!(one(8, Value::Bytes(&[0; SALT - 1])), Error::Broken("settings/salt"));
         assert_eq!(one(9, Value::Uint(1)), Error::Broken("settings/form"), "a field nobody knows");
+        for off in [0, 2] {
+            assert_eq!(one(10, Value::Uint(off)), Error::Broken("settings/form"), "it is 1 or not there");
+        }
         let long = vec![0; Settings::longest(MAX_DEVICES) + 1];
         assert_eq!(Settings::restore(&long).unwrap_err(), Error::Broken("settings/length"));
     }

@@ -38,6 +38,9 @@ message GroupSnapshotResult {
   bool hardware_for_helpers = 13;
   // A root change is arriving.
   bool change_arriving = 14;
+  // The main device may take in what admins bring without asking its person
+  // (admins.alone).
+  bool admins_alone = 16;
 }
 
 // group.notices
@@ -196,6 +199,29 @@ message AdminsTake {
 }
 
 message AdminsTakeResult {
+  DeviceRef device = 1;
+}
+
+// admins.alone (the main device): whether it takes in the devices that admins
+// bring without asking its person (docs/bus-owner.md, "The locks of the
+// admins"). It is a setting of the group, which the group owner signs. The
+// person is asked once more for each admin, and again after a move of the
+// group.
+message AdminsAlone {
+  bool on = 1;
+}
+
+message AdminsAloneResult {
+  bool on = 1;
+}
+
+// admins.ask_again (the main device): its person decides again about the next
+// device that this admin brings.
+message AdminsAskAgain {
+  bytes device = 1;
+}
+
+message AdminsAskAgainResult {
   DeviceRef device = 1;
 }
 

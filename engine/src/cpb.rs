@@ -48,6 +48,7 @@ pub mod content;
 pub mod disk;
 mod joining;
 pub mod lan;
+mod locks;
 pub mod moving;
 mod orders;
 pub mod owner;
@@ -751,9 +752,7 @@ impl Inner {
     /// things meanwhile.
     fn opened(&self) -> Result<owner::Open, api::Error> {
         let vault = self.place.owner()?;
-        let safe = lock(&self.owner).clone();
-        let safe = safe.ok_or_else(|| disk::damaged("the keys of the group owner: there is no record of them"))?;
-        safe.open(&*vault)
+        self.safe()?.open(&*vault)
     }
 
     /// What the group tells the person, but what they closed.
@@ -884,6 +883,8 @@ impl Engine for Cpb {
             | Op::AdminsMake(_)
             | Op::MembersKeepCopy(_)
             | Op::RecoveryErase(_)
+            | Op::AdminsAlone(_)
+            | Op::AdminsAskAgain(_)
             | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::AwayStatus(_) => self.away(),
@@ -1340,6 +1341,20 @@ impl Cpb {
             }
             Op::AdminsMake(a) => R::AdminsMake(api::AdminsMakeResult { device: Some(self.admin(&a.device, true)?) }),
             Op::AdminsTake(a) => R::AdminsTake(api::AdminsTakeResult { device: Some(self.admin(&a.device, false)?) }),
+            Op::AdminsAlone(a) => {
+                let key = self.signs()?;
+                self.set(move |m, now, _| m.set_alone(now, key, a.on))?;
+                R::AdminsAlone(api::AdminsAloneResult { on: a.on })
+            }
+            Op::AdminsAskAgain(a) => {
+                let id = device_id(&a.device)?;
+                let device =
+                    self.set(move |m, _, names| m.erase_lock(id).map(|there| there.then(|| names.device(id))))?;
+                let device = device.ok_or_else(|| {
+                    error::refused("rights/asks", "This device asks you about each device it brings already.")
+                })?;
+                R::AdminsAskAgain(api::AdminsAskAgainResult { device: Some(device) })
+            }
             _ => return Err(route("the group")),
         })
     }

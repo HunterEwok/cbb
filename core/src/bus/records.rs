@@ -59,6 +59,12 @@ pub enum RecordName {
     /// On the host, the keys of the group owner, which the program around the
     /// core seals once more: they open for the person alone.
     Owner,
+    /// On the host, the locks of the admins on those keys
+    /// ([`crate::bus::locks`]). Secret.
+    Locks,
+    /// On an admin, the secret that opens its lock, which the program around the
+    /// core seals once more. Secret.
+    AdminSecret,
 }
 
 impl fmt::Display for RecordName {
@@ -76,6 +82,8 @@ impl fmt::Display for RecordName {
             RecordName::GroupCopy => f.write_str("copy of the group"),
             RecordName::KeptCopy => f.write_str("kept copy of the group"),
             RecordName::Owner => f.write_str("record of the group owner's keys"),
+            RecordName::Locks => f.write_str("record of the admins' locks"),
+            RecordName::AdminSecret => f.write_str("record of this admin's secret"),
         }
     }
 }

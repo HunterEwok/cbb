@@ -61,10 +61,15 @@ All notable changes to cbb are documented in this file. The format follows
   the group.
 - An admin computer adds a device with the main device out of hand: `cbb pair` there takes the digits or the code of
   the new one, and `cbb pair` on the main device says who forwarded it and asks whether to add it. Nothing is
-  accepted without the person there. The admin sees how it goes on: the main device is out of
+  accepted without the person there, unless they allowed it. The admin sees how it goes on: the main device is out of
   reach, looks for the new one, asks, and how it ended ([docs/bus-joining.md](docs/bus-joining.md), "An
   admin carries the code"). The new device and the main one have to be on one local network. The apps have no
   screens for it yet and offer **Add a device** on the main device alone.
+- The main device takes in the devices that admins add without a question there, once the group owner allows it with
+  `cbb admin -alone on` ([docs/bus-owner.md](docs/bus-owner.md), "The locks of the admins"). It is off by default. The
+  main device asks once for each admin, and again after a move of the group; `cbb admin -ask` has it ask about one
+  admin again. The key of the group opens for that only with what the admin sends, after its person confirmed it. An admin
+  with its keys in a file is always asked about. The apps have no screens for it yet.
 - A new device says what it is and where its key is. The main device shows both with the question whether
   to add it, then on the device's page and in `cbb devices`, as the device's own word
   ([docs/bus-group.md](docs/bus-group.md), "The marks of the devices").

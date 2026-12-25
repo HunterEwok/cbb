@@ -19,6 +19,7 @@ use crate::bus::command::{AGAIN_MS, Order, TICKET_MS, asks_after};
 use crate::bus::error::Error;
 use crate::bus::group::Came;
 use crate::bus::joining::{Link, Over, Step, typed};
+use crate::bus::locks::AdminSecret;
 use crate::bus::message::{Body, Id, Message, Refused, protocol};
 use crate::refusal::{BUSY, NO_COMMAND};
 use crate::secret::Redacted;
@@ -193,8 +194,8 @@ impl NotTaken {
 
 /// The code an admin carries.
 pub(crate) struct Carrying {
-    /// The code, until it went out.
-    code: Option<Code>,
+    /// The code, until it went out, and what opens the lock of this admin.
+    code: Option<(Code, Option<AdminSecret>)>,
     until: u64,
     /// Once it went out: to whom, its number and when.
     given: Option<(DeviceId, Id, u64)>,
@@ -212,9 +213,9 @@ pub(crate) struct Carrying {
 }
 
 impl Carrying {
-    pub fn new(now: u64, code: Code) -> Carrying {
+    pub fn new(now: u64, code: Code, secret: Option<AdminSecret>) -> Carrying {
         Carrying {
-            code: Some(code),
+            code: Some((code, secret)),
             until: now.saturating_add(LIVES_MS),
             given: None,
             taken: false,
@@ -239,7 +240,7 @@ impl Carrying {
     /// One that went out before, whether this admin gave it or not.
     pub fn of_number(now: u64, to: DeviceId, number: Id) -> Carrying {
         let code = Code(Zeroizing::default());
-        Carrying { code: None, given: Some((to, number, now)), stands: Carried::Goes, ..Carrying::new(now, code) }
+        Carrying { code: None, given: Some((to, number, now)), stands: Carried::Goes, ..Carrying::new(now, code, None) }
     }
 
     /// Whether the host may have it and it is not over: no other one goes out
@@ -359,10 +360,10 @@ impl Carrying {
             return Ok(None);
         }
         let number = Id::random()?;
-        let Some(code) = self.code.take() else { return Ok(None) };
+        let Some((code, secret)) = self.code.take() else { return Ok(None) };
         (self.given, self.asked) = (Some((from, number, now)), Vec::new());
         (self.step, self.next) = (1, now.saturating_add(asks_after(1)));
-        Ok(Some(Message { id: number, re: None, body: Body::Order(ticket, Order::Admit(code)) }))
+        Ok(Some(Message { id: number, re: None, body: Body::Order(ticket, Order::Admit(code, secret)) }))
     }
 
     /// The host answered: whether the state is another one now.
@@ -426,6 +427,9 @@ struct Bring {
     digits: bool,
     stands: Stands,
     until: u64,
+    /// What opens the lock of the admin, until the device that came is in or the
+    /// code is over.
+    secret: Option<AdminSecret>,
 }
 
 impl Bring {
@@ -459,10 +463,21 @@ impl Brought {
     }
 
     /// The host took a code.
-    pub fn takes(&mut self, now: u64, by: DeviceId, number: Id, code: &Code) {
+    pub fn takes(&mut self, now: u64, by: DeviceId, number: Id, code: &Code, secret: Option<AdminSecret>) {
         self.0.retain(|b| b.by != by);
         let until = now.saturating_add(LIVES_MS);
-        self.0.push(Bring { by, number, digits: !code.is_link(), stands: Stands::Open { wrong: false }, until });
+        let (digits, stands) = (!code.is_link(), Stands::Open { wrong: false });
+        self.0.push(Bring { by, number, digits, stands, until, secret });
+    }
+
+    /// Whether a secret came with the code of `by`, which is open.
+    pub fn has_secret(&self, by: DeviceId) -> bool {
+        self.0.iter().any(|b| b.by == by && b.is_open() && b.secret.is_some())
+    }
+
+    /// Gives away the secret that came with the code of `by`, which is open.
+    pub fn secret(&mut self, by: DeviceId) -> Option<AdminSecret> {
+        self.open().filter(|b| b.by == by).and_then(|b| b.secret.take())
     }
 
     /// How the code `number` stands, for the device that asks. None for one that
@@ -474,7 +489,7 @@ impl Brought {
     /// The open code ends as `stands` says.
     pub fn ends(&mut self, stands: Stands) {
         if let Some(b) = self.open() {
-            b.stands = stands;
+            (b.stands, b.secret) = (stands, None);
         }
     }
 
@@ -510,7 +525,7 @@ impl Brought {
     pub fn tick(&mut self, now: u64) -> bool {
         let Some(b) = self.open().filter(|b| b.until <= now) else { return false };
         let asked = matches!(b.stands, Stands::Asks { .. });
-        b.stands = Stands::Closed(Why::Late);
+        (b.stands, b.secret) = (Stands::Closed(Why::Late), None);
         asked
     }
 
@@ -532,7 +547,7 @@ mod tests {
     /// The host took this code of the admin at the time 0.
     fn brought(code: &str) -> Brought {
         let mut b = Brought::default();
-        b.takes(0, ADMIN, CODE, &Code(Zeroizing::new(code.to_string())));
+        b.takes(0, ADMIN, CODE, &Code(Zeroizing::new(code.to_string())), None);
         b
     }
 

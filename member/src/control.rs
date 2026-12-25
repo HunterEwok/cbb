@@ -289,6 +289,9 @@ pub struct Process {
     /// code; empty when the person has it from the device itself.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub by: String,
+    /// After a yes the next devices of that admin come in without a question.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub then_alone: bool,
     /// What a new device says it is, with the question whether to let it in:
     /// computer, phone, watch or board; empty when it does not say.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -523,6 +526,9 @@ pub struct Status {
     /// How long a secret lives in the group.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub secret_ttl_ms: i64,
+    /// The main device may take in what admins bring without asking its person.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub admins_alone: bool,
     /// Why this device does not sync, the reason that stops the most first
     /// (cbb_core::why; docs/apps.md, "Why it does not sync"); empty when
     /// everything syncs.
@@ -622,6 +628,10 @@ pub struct Device {
     /// copy of the group; absent for one that keeps none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group_copy: Option<bool>,
+    /// On the main device, the devices that this admin brings come in without a
+    /// question here.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub adds_alone: bool,
     /// What this device may do to it now (`roster::actions`), so that the
     /// apps show these actions and no others.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -827,6 +837,8 @@ pub mod op {
     pub const MAKE_ADMIN: &str = "make_admin";
     pub const TAKE_ADMIN: &str = "take_admin";
     pub const GROUP_COPY: &str = "group_copy";
+    pub const ADMINS_ALONE: &str = "admins_alone";
+    pub const ASK_AGAIN: &str = "ask_again";
     pub const RECOVERY_KEY: &str = "recovery_key";
     pub const RECOVERY_ERASE: &str = "recovery_erase";
     pub const PROCESS: &str = "process";

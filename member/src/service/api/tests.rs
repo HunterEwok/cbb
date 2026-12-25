@@ -521,6 +521,12 @@ fn group_and_computer_operations_run_as_their_requests() {
     assert_eq!((op.as_str(), h["device"].as_str()), ("make_admin", Some(hexdev.as_str())));
     let (op, h, _) = op_of(Op::AdminsTake(api::AdminsTake { device: dev.clone() }));
     assert_eq!((op.as_str(), h["device"].as_str()), ("take_admin", Some(hexdev.as_str())));
+    for on in [true, false] {
+        let (op, h, _) = op_of(Op::AdminsAlone(api::AdminsAlone { on }));
+        assert_eq!((op.as_str(), h["on"].as_bool()), ("admins_alone", Some(on)));
+    }
+    let (op, h, _) = op_of(Op::AdminsAskAgain(api::AdminsAskAgain { device: dev.clone() }));
+    assert_eq!((op.as_str(), h["device"].as_str()), ("ask_again", Some(hexdev.as_str())));
 
     // action_set takes one action: the preset by its ID, the person's own
     // by its name, with its command.

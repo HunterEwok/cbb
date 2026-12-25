@@ -283,6 +283,15 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert_eq!(app.code(Op::CommandSend(api::CommandSend { device: me.id.clone(), command: mute(0) })), "devices/self");
 
     assert_eq!(app.code(Op::AdminsTake(api::AdminsTake { device: office.id.clone() })), "rights/take_admin");
+
+    let mac_now = |app: &mut App| app.devices().into_iter().find(|d| d.id == mac.id).unwrap();
+    let asks = |app: &mut App| app.call(Op::AdminsAskAgain(api::AdminsAskAgain { device: mac.id.clone() }));
+    assert_eq!(asks(&mut app).unwrap_err().code, "rights/asks");
+    app.ok(Op::AdminsAlone(api::AdminsAlone { on: true }));
+    assert!(mac_now(&mut app).adds_alone && mac_now(&mut app).actions.contains(&"ask_again".to_owned()));
+    asks(&mut app).unwrap();
+    assert!(!mac_now(&mut app).adds_alone && !mac_now(&mut app).actions.contains(&"ask_again".to_owned()));
+
     app.ok(Op::AdminsTake(api::AdminsTake { device: mac.id.clone() }));
     assert!(!app.devices().iter().find(|d| d.id == mac.id).unwrap().admin);
 

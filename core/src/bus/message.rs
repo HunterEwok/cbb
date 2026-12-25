@@ -28,6 +28,7 @@ use crate::bus::error::Error;
 use crate::bus::group_copy::Edition;
 use crate::bus::joining::{MAX_LINK, clean};
 use crate::bus::local::Number;
+use crate::bus::locks::AdminSecret;
 use crate::bus::mark::KeyPlace;
 use crate::bus::recognition::Secret;
 use crate::bus::settings::Settings;
@@ -617,8 +618,9 @@ impl Message {
             Body::Order(t, Order::Action(name)) => {
                 m.extend([(4, Value::Bytes(&t.0)), (5, Value::Uint(ACTION)), (6, Value::Text(name))]);
             }
-            Body::Order(t, Order::Admit(code)) => {
+            Body::Order(t, Order::Admit(code, secret)) => {
                 m.extend([(4, Value::Bytes(&t.0)), (5, Value::Uint(ADMIT)), (6, Value::Text(&code.0))]);
+                m.extend(secret.as_ref().map(|s| (7, Value::Bytes(s.as_bytes()))));
             }
             Body::CodeState(number) => m.push((4, Value::Bytes(&number.0))),
             Body::Code(stands) => m.extend(code_fields(stands)),
@@ -746,7 +748,14 @@ fn read_order(m: &Value<'_>) -> Result<Option<Order>, Malformed> {
         ADMIT => {
             let ok = |c: &str| (1..=MAX_LINK).contains(&c.len());
             let code = m.get(6).and_then(Value::as_text).filter(|c| ok(c));
-            Some(Order::Admit(Code(Zeroizing::new(code.ok_or(Malformed::Field("order/code"))?.into()))))
+            let code = Code(Zeroizing::new(code.ok_or(Malformed::Field("order/code"))?.into()));
+            let secret = match m.get(7) {
+                None => None,
+                Some(s) => {
+                    Some(s.as_bytes().and_then(AdminSecret::from_bytes).ok_or(Malformed::Field("order/secret"))?)
+                }
+            };
+            Some(Order::Admit(code, secret))
         }
         _ => None,
     })
@@ -953,7 +962,7 @@ mod tests {
     }
 
     fn admit(code: &str) -> Order {
-        Order::Admit(Code(Zeroizing::new(code.into())))
+        Order::Admit(Code(Zeroizing::new(code.into())), None)
     }
 
     fn message(body: Body) -> Message {

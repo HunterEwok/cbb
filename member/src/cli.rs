@@ -223,34 +223,85 @@ pub(crate) fn hubs(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// cbb admin, on the main device.
+/// cbb admin, on the main device: makes a device an admin or takes that back,
+/// and says whether what admins add comes in without a question here.
 pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
+    use crate::control::op;
     fn use_text() -> &'static str {
-        tr!("cbb admin [-revoke] <name or device ID>; cbb status lists them")
+        tr!(
+            "cbb admin [-revoke | -ask] <name or device ID>, or cbb admin -alone on|off; without them it shows the admins"
+        )
     }
-    let mut revoke = false;
+    let (mut revoke, mut asks, mut alone) = (false, false, None);
     let mut names = Vec::new();
-    for a in args {
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
         match flag(a) {
             Some("revoke") => revoke = true,
+            Some("ask") => asks = true,
+            Some("alone") => match it.next().map(String::as_str) {
+                Some("on") => alone = Some(true),
+                Some("off") => alone = Some(false),
+                _ => return Err(usage(use_text())),
+            },
             Some(_) => return Err(usage(use_text())),
             _ => names.push(a.clone()),
         }
     }
-    let [name] = names.as_slice() else { return Err(usage(use_text())) };
-    if revoke {
-        let m = ask(g, Header { device: name.clone(), ..header("take_admin") })?;
-        println!("{}", tr!("{} is no admin any more: it stays in the group.", m.header.name));
-        return Ok(());
-    }
-    let m = ask(g, Header { device: name.clone(), ..header("make_admin") })?;
-    println!(
-        "{}",
+    let name = match names.as_slice() {
+        [] if !revoke && !asks => return admins(g, alone),
+        [name] if alone.is_none() && !(revoke && asks) => name,
+        _ => return Err(usage(use_text())),
+    };
+    let of = |op| Header { device: name.clone(), ..header(op) };
+    let says = if revoke {
+        let m = ask(g, of(op::TAKE_ADMIN))?;
+        tr!("{} is no admin any more: it stays in the group.", m.header.name)
+    } else if asks {
+        let m = ask(g, of(op::ASK_AGAIN))?;
+        tr!("This device asks you again about the next device that {} adds.", m.header.name)
+    } else {
+        let m = ask(g, of(op::MAKE_ADMIN))?;
         tr!(
             "{} is an admin now: it can start adding a device, and the person at the main device confirms it.",
             m.header.name
         )
-    );
+    };
+    println!("{says}");
+    Ok(())
+}
+
+/// Shows the admins, or says whether they add devices alone.
+fn admins(g: &Global, alone: Option<bool>) -> Result<()> {
+    match alone {
+        None => {
+            let m = ask(g, header("status"))?;
+            let (status, devices) = (crate::group_cli::status(g)?, m.header.devices);
+            if !devices.iter().any(|d| d.this && d.root) {
+                return Err(Error::msg(tr!("Only the main device of the group decides about its admins.")));
+            }
+            print!("{}", crate::status_text::admins(&devices, status.admins_alone));
+        }
+        Some(on) => {
+            ask(g, Header { on: Some(on), ..header(crate::control::op::ADMINS_ALONE) })?;
+            if on {
+                println!(
+                    "{}",
+                    tr!(
+                        "This device takes in the devices that admins add without asking you. It asks once more for each admin: after your yes to the first device that an admin adds, the next ones come in by themselves."
+                    )
+                );
+                println!(
+                    "{}",
+                    tr!(
+                        "The device of such an admin opens the key of the whole group, not only the door for new devices: keep it as safe as this one. When the group moves to another main device, that one asks once more for each admin."
+                    )
+                );
+            } else {
+                println!("{}", tr!("This device asks you about every new device again."));
+            }
+        }
+    }
     Ok(())
 }
 
@@ -1085,7 +1136,23 @@ mod tests {
         admin(&g, &a(&["-revoke", "pi"])).unwrap();
         let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device)).collect();
         assert_eq!(ops, [("make_admin".to_string(), "pi".to_string()), ("take_admin".into(), "pi".into())]);
-        for args in [&[][..], &["pi", "tv"], &["-allow-file-key", "pi"], &["-other", "pi"]] {
+        // What admins add comes in alone, or with a question again.
+        admin(&g, &a(&["-alone", "on"])).unwrap();
+        admin(&g, &a(&["-alone", "off"])).unwrap();
+        admin(&g, &a(&["-ask", "pi"])).unwrap();
+        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device, h.on)).collect();
+        let alone = |on| ("admins_alone".to_string(), String::new(), Some(on));
+        assert_eq!(ops, [alone(true), alone(false), ("ask_again".into(), "pi".into(), None)]);
+        for args in [
+            &["pi", "tv"][..],
+            &["-allow-file-key", "pi"],
+            &["-other", "pi"],
+            &["-alone"],
+            &["-alone", "yes"],
+            &["-alone", "on", "pi"],
+            &["-ask"],
+            &["-ask", "-revoke", "pi"],
+        ] {
             refused(admin(&g, &a(args)));
         }
 

@@ -55,10 +55,11 @@ impl LetsIn {
     }
 }
 
-/// Asks the person about a new device, whose code the admin `by` brought.
-pub(super) fn question(name: &str, says: Says, by: Option<api::DeviceRef>) -> State {
+/// Asks the person about a new device, whose code the admin `by` brought, which
+/// may add devices alone after a yes (`then_alone`).
+pub(super) fn question(name: &str, says: Says, by: Option<api::DeviceRef>, then_alone: bool) -> State {
     let (key, kind) = (show::key(says.key) as i32, show::kind(says.kind) as i32);
-    State::Confirm(state::Confirm { name: name.into(), key, kind, accepted_by: by, ..Default::default() })
+    State::Confirm(state::Confirm { name: name.into(), key, kind, accepted_by: by, then_alone, ..Default::default() })
 }
 
 pub(super) fn wrong_digits() -> api::Error {
@@ -256,10 +257,19 @@ impl Cpb {
             s.end(process, State::Closed(state::Closed { reason: "refused".into() }));
             return done();
         }
-        let owner = s.opened()?.key;
-        let (me, id) = (s.clone(), process.to_owned());
-        s.ask(move |m, now, _| {
-            m.admit(now, Box::new(owner), device, &name).map_err(|e| bus_error(&e))?;
+        let open = s.opened()?;
+        let (me, id, owner) = (s.clone(), process.to_owned(), open.key);
+        let locks = s.ask(move |m, now, _| {
+            // Whose code it is, with what may open the lock of that one.
+            let brought = lock(&me.request).as_mut().filter(|r| r.device == device).map(|r| (r.admin, r.secret.take()));
+            let brought = brought.and_then(|(admin, s)| Some((admin, s.or_else(|| m.take_secret(admin))?)));
+            if let Err(e) = m.admit(now, Box::new(owner), device, &name) {
+                // The person may try again.
+                if let (Some((_, s)), Some(r)) = (brought, &mut *lock(&me.request)) {
+                    r.secret = Some(s);
+                }
+                return Err(bus_error(&e));
+            }
             *lock(&me.request) = None;
             me.processes.with(
                 |p| p.id == id,
@@ -270,8 +280,12 @@ impl Cpb {
                     p.go(State::Connecting(state::Connecting { name }));
                 },
             );
-            done()
-        })?
+            Ok(brought)
+        })??;
+        if let Some((admin, secret)) = locks {
+            s.locks(&open.safe, admin, &secret);
+        }
+        done()
     }
 }
 
@@ -499,7 +513,7 @@ impl Inner {
 
     /// The joining of another device got to `step`. It runs on the group's
     /// thread.
-    pub(super) fn lets_in(&self, m: &Member<'_>, step: Step) {
+    pub(super) fn lets_in(self: &Arc<Self>, m: &Member<'_>, step: Step) {
         if let Step::Asks { device, name, says, by: Some(by) } = step {
             return self.brought(m, device, name, says, by);
         }
@@ -508,7 +522,7 @@ impl Inner {
         }
         let state = |l: &mut LetsIn, was: &State| match step {
             Step::Asks { device, name, says, by: _ } => {
-                let asks = question(&name, says, None);
+                let asks = question(&name, says, None, false);
                 l.asks = Some((device, name));
                 Some(asks)
             }

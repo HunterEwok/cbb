@@ -73,7 +73,7 @@ message Device {
   // What this device may do to it now, as the records and its state allow,
   // so that a screen shows exactly these actions and no others: "rename",
   // "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
-  // "take_admin", "keep_copy", "drop_copy", and "paste" and "actions" while its user lets others
+  // "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste" and "actions" while its user lets others
   // paste there and run a quick action; a name this version does not know
   // is left out by a screen.
   repeated string actions = 30;
@@ -91,6 +91,9 @@ message Device {
   // of the group"). Absent for one that keeps none, for a group without a
   // recovery key, and on any other device.
   optional bool group_copy = 33;
+  // On the main device, for an admin: the devices it brings come in without a
+  // question to the person here (admins.alone).
+  bool adds_alone = 34;
 }
 
 // A hub's steps shown as one each, without a return to "no hub" between.

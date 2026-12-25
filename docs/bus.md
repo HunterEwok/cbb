@@ -52,10 +52,11 @@ twice as many devices as it knows, 16 at least. The stack comes on top.
 | 65,535 | 2.7 GiB | 0.6 GiB |
 
 - **Records.** The bus gives a record to write, and sends nothing that depends on it before the
-  store confirms it. Six records are CBB's own: `Copies` has the numbers and the IDs of copies,
+  store confirms it. Eight records are CBB's own: `Copies` has the numbers and the IDs of copies,
   `Local` [the local secret](#the-local-secret), `Devices`, at the host, who has that secret,
   `Settings` and `Switch` [the settings and what is turned off](bus-group.md), and `Owner`, at the host,
-  [the keys of the group owner](bus-owner.md).
+  [the keys of the group owner](bus-owner.md), with `Locks` there and `AdminSecret` at an admin
+  [beside them](bus-owner.md#the-locks-of-the-admins).
   The service and the phones keep them [on a disk](#records-on-a-disk).
 - **The device's key** is in the records, or outside behind the trait `Signer`: in a secure element,
   where a signature may wait for a person.
@@ -72,7 +73,7 @@ the state folder of the service or the folder of the app.
 
 | File | Holds |
 |---|---|
-| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `next-settings.record`, `switch.record`, `away.record`, `owner.record`, `group-copy.record`, `kept-copy.record` | One record each. |
+| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `next-settings.record`, `switch.record`, `away.record`, `owner.record`, `locks.record`, `admin-secret.record`, `group-copy.record`, `kept-copy.record` | One record each. |
 | `index` | The names of the records there are, and the number of their set. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |

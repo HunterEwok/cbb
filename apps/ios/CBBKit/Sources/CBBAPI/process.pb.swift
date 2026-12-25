@@ -921,6 +921,10 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
 
     public var kind: Cbb_Api_V1_DeviceKind = .unspecified
 
+    /// With a yes the next devices of the admin accepted_by come in without
+    /// this question (admins.alone).
+    public var thenAlone: Bool = false
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
@@ -2687,7 +2691,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Connecting: SwiftProtobuf.Message,
 
 nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".Confirm"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}os\0\u{1}fingerprint\0\u{3}accepted_by\0\u{1}key\0\u{1}kind\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}os\0\u{1}fingerprint\0\u{3}accepted_by\0\u{1}key\0\u{1}kind\0\u{3}then_alone\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2701,6 +2705,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
       case 4: try { try decoder.decodeSingularMessageField(value: &self._acceptedBy) }()
       case 5: try { try decoder.decodeSingularEnumField(value: &self.key) }()
       case 6: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.thenAlone) }()
       default: break
       }
     }
@@ -2729,6 +2734,9 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
     if self.kind != .unspecified {
       try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 6)
     }
+    if self.thenAlone != false {
+      try visitor.visitSingularBoolField(value: self.thenAlone, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2739,6 +2747,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
     if lhs._acceptedBy != rhs._acceptedBy {return false}
     if lhs.key != rhs.key {return false}
     if lhs.kind != rhs.kind {return false}
+    if lhs.thenAlone != rhs.thenAlone {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

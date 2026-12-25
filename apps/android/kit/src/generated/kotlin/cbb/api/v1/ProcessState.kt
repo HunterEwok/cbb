@@ -1217,6 +1217,18 @@ public class ProcessState(
       schemaIndex = 5,
     )
     public val kind: DeviceKind = DeviceKind.DEVICE_KIND_UNSPECIFIED,
+    /**
+     * With a yes the next devices of the admin accepted_by come in without
+     * this question (admins.alone).
+     */
+    @field:WireField(
+      tag = 7,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "thenAlone",
+      schemaIndex = 6,
+    )
+    public val then_alone: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Confirm, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -1235,6 +1247,7 @@ public class ProcessState(
       if (accepted_by != other.accepted_by) return false
       if (key != other.key) return false
       if (kind != other.kind) return false
+      if (then_alone != other.then_alone) return false
       return true
     }
 
@@ -1248,6 +1261,7 @@ public class ProcessState(
         result = result * 37 + (accepted_by?.hashCode() ?: 0)
         result = result * 37 + key.hashCode()
         result = result * 37 + kind.hashCode()
+        result = result * 37 + then_alone.hashCode()
         super.hashCode = result
       }
       return result
@@ -1261,6 +1275,7 @@ public class ProcessState(
       if (accepted_by != null) result += """accepted_by=$accepted_by"""
       result += """key=$key"""
       result += """kind=$kind"""
+      result += """then_alone=$then_alone"""
       return result.joinToString(prefix = "Confirm{", separator = ", ", postfix = "}")
     }
 
@@ -1271,8 +1286,9 @@ public class ProcessState(
       accepted_by: DeviceRef? = this.accepted_by,
       key: KeyLevel = this.key,
       kind: DeviceKind = this.kind,
+      then_alone: Boolean = this.then_alone,
       unknownFields: ByteString = this.unknownFields,
-    ): Confirm = Confirm(name, os, fingerprint, accepted_by, key, kind, unknownFields)
+    ): Confirm = Confirm(name, os, fingerprint, accepted_by, key, kind, then_alone, unknownFields)
 
     public companion object {
       @JvmField
@@ -1304,6 +1320,9 @@ public class ProcessState(
           if (value.kind != cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED) {
             size += DeviceKind.ADAPTER.encodedSizeWithTag(6, value.kind)
           }
+          if (value.then_alone != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(7, value.then_alone)
+          }
           return size
         }
 
@@ -1326,11 +1345,17 @@ public class ProcessState(
           if (value.kind != cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED) {
             DeviceKind.ADAPTER.encodeWithTag(writer, 6, value.kind)
           }
+          if (value.then_alone != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 7, value.then_alone)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Confirm) {
           writer.writeBytes(value.unknownFields)
+          if (value.then_alone != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 7, value.then_alone)
+          }
           if (value.kind != cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED) {
             DeviceKind.ADAPTER.encodeWithTag(writer, 6, value.kind)
           }
@@ -1358,10 +1383,11 @@ public class ProcessState(
           var accepted_by: DeviceRef? = null
           var key: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED
           var kind: DeviceKind = DeviceKind.DEVICE_KIND_UNSPECIFIED
+          var then_alone: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                5, 6 -> {
+                5, 6, 7 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -1382,6 +1408,7 @@ public class ProcessState(
               } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
                 reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
               }
+              7 -> then_alone = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
@@ -1392,6 +1419,7 @@ public class ProcessState(
             accepted_by = accepted_by,
             key = key,
             kind = kind,
+            then_alone = then_alone,
             unknownFields = unknownFields
           )
         }

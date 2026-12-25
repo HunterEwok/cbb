@@ -137,6 +137,8 @@ Guide: https://cbb.tools/docs/
 fn help_advanced() -> &'static str {
     tr!("Admins and settings of the group (on its main device)
   admin <name or ID>      Make a phone or a computer an admin (on the main device).
+  admin -alone on|off     Let the devices that admins add come in without a question on
+                          the main device, or ask about each; it asks once for each admin.
   keys [proven|hardware]  Show or set which keys may be the main device or an admin (on the
                           main device; hardware by default).
   ttl [copy [secret]]     Show or set how long a copy lives in the group: an ordinary

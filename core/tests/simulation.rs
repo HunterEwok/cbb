@@ -177,7 +177,7 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
     let sum = |of: fn(&Joined) -> usize| done.iter().map(of).sum::<usize>();
     println!(
         "{} groups that others join: {} devices are in, {} questions, {} of them about devices \
-         whose code came over an admin ({} went out), {} times no, {} times wrong digits, \
+         whose code came over an admin ({} went out), {} devices of admins came in alone, {} times no, {} times wrong digits, \
          {} devices let in that never came, {} removed, {} times the host lost its power, \
          {} times devices that met in their next session, {} messages",
         numbers.len(),
@@ -185,6 +185,7 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
         sum(|j| j.asked),
         sum(|j| j.over_admins),
         sum(|j| j.carried),
+        sum(|j| j.alone),
         sum(|j| j.refused),
         sum(|j| j.wrong),
         sum(|j| j.lost),

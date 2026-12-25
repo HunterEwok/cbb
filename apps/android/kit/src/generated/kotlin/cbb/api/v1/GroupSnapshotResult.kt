@@ -149,6 +149,18 @@ public class GroupSnapshotResult(
     schemaIndex = 11,
   )
   public val change_arriving: Boolean = false,
+  /**
+   * The main device may take in what admins bring without asking its person
+   * (admins.alone).
+   */
+  @field:WireField(
+    tag = 16,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    jsonName = "adminsAlone",
+    schemaIndex = 12,
+  )
+  public val admins_alone: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<GroupSnapshotResult, Nothing>(ADAPTER, unknownFields) {
   @Deprecated(
@@ -173,6 +185,7 @@ public class GroupSnapshotResult(
     if (key_level != other.key_level) return false
     if (hardware_for_helpers != other.hardware_for_helpers) return false
     if (change_arriving != other.change_arriving) return false
+    if (admins_alone != other.admins_alone) return false
     return true
   }
 
@@ -192,6 +205,7 @@ public class GroupSnapshotResult(
       result = result * 37 + key_level.hashCode()
       result = result * 37 + hardware_for_helpers.hashCode()
       result = result * 37 + change_arriving.hashCode()
+      result = result * 37 + admins_alone.hashCode()
       super.hashCode = result
     }
     return result
@@ -211,6 +225,7 @@ public class GroupSnapshotResult(
     result += """key_level=$key_level"""
     result += """hardware_for_helpers=$hardware_for_helpers"""
     result += """change_arriving=$change_arriving"""
+    result += """admins_alone=$admins_alone"""
     return result.joinToString(prefix = "GroupSnapshotResult{", separator = ", ", postfix = "}")
   }
 
@@ -227,8 +242,9 @@ public class GroupSnapshotResult(
     key_level: KeyLevel = this.key_level,
     hardware_for_helpers: Boolean = this.hardware_for_helpers,
     change_arriving: Boolean = this.change_arriving,
+    admins_alone: Boolean = this.admins_alone,
     unknownFields: ByteString = this.unknownFields,
-  ): GroupSnapshotResult = GroupSnapshotResult(group, root, root_generation, role, rights, halted, update_needed, copy_ttl_ms, secret_ttl_ms, key_level, hardware_for_helpers, change_arriving, unknownFields)
+  ): GroupSnapshotResult = GroupSnapshotResult(group, root, root_generation, role, rights, halted, update_needed, copy_ttl_ms, secret_ttl_ms, key_level, hardware_for_helpers, change_arriving, admins_alone, unknownFields)
 
   public companion object {
     @JvmField
@@ -279,6 +295,9 @@ public class GroupSnapshotResult(
         if (value.change_arriving != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(14, value.change_arriving)
         }
+        if (value.admins_alone != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(16, value.admins_alone)
+        }
         return size
       }
 
@@ -319,11 +338,17 @@ public class GroupSnapshotResult(
         if (value.change_arriving != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.change_arriving)
         }
+        if (value.admins_alone != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 16, value.admins_alone)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: GroupSnapshotResult) {
         writer.writeBytes(value.unknownFields)
+        if (value.admins_alone != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 16, value.admins_alone)
+        }
         if (value.change_arriving != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.change_arriving)
         }
@@ -375,10 +400,11 @@ public class GroupSnapshotResult(
         var key_level: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED
         var hardware_for_helpers: Boolean = false
         var change_arriving: Boolean = false
+        var admins_alone: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              3, 4, 8, 9, 10, 11, 12, 13, 14 -> {
+              3, 4, 8, 9, 10, 11, 12, 13, 14, 16 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -405,6 +431,7 @@ public class GroupSnapshotResult(
             }
             13 -> hardware_for_helpers = ProtoAdapter.BOOL.decode(reader)
             14 -> change_arriving = ProtoAdapter.BOOL.decode(reader)
+            16 -> admins_alone = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -421,6 +448,7 @@ public class GroupSnapshotResult(
           key_level = key_level,
           hardware_for_helpers = hardware_for_helpers,
           change_arriving = change_arriving,
+          admins_alone = admins_alone,
           unknownFields = unknownFields
         )
       }

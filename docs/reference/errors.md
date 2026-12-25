@@ -85,6 +85,7 @@ say how that ended.
 
 | Code | Meaning | What to do |
 |---|---|---|
+| `rights/asks` | The main device asks about each device that this admin adds already. | Nothing to do. |
 | `rights/not_admin` | The main device does not have this one as an admin. | Make it an admin on the main device, or add the device there. |
 | `join/carrying` | This admin already sends a code. | Finish that one, or close it. |
 | `join/main_busy` | The main device is adding another device. | Finish that one there, then try again. |

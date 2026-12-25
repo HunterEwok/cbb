@@ -134,6 +134,7 @@ pub fn snapshot(m: &Member<'_>, names: &Names) -> api::GroupSnapshotResult {
         halted,
         copy_ttl_ms: m.settings().copy_ms,
         secret_ttl_ms: m.settings().secret_ms,
+        admins_alone: m.settings().alone,
         ..Default::default()
     }
 }
@@ -193,7 +194,8 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         let mark = if m.settings().is_admin(d) { "take_admin" } else { "make_admin" };
         let copy = if m.settings().lets_keep(d) { "drop_copy" } else { "keep_copy" };
         let copy = m.settings().says(d).kind.keeps_copy().then_some(copy);
-        let owner = ["remove", mark].into_iter().chain(copy).filter(|_| host);
+        let ask = m.adds_alone(d).then_some("ask_again");
+        let owner = ["remove", mark].into_iter().chain(copy).chain(ask).filter(|_| host);
         // Any device mutes another one that hears it now.
         let mute = near.then_some(if muted { "unmute" } else { "mute" });
         let does = [("paste", carries.paste), ("actions", carries.actions)];
@@ -241,6 +243,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
             relay,
             leaving: d.left,
             group_copy: d.copy,
+            adds_alone: m.adds_alone(d.peer.id),
             actions: actions(d.peer.id, d.near, muted.is_some(), hub, d.carries),
             standing: (d.off || muted.is_some()).then_some(standing),
             ..Default::default()

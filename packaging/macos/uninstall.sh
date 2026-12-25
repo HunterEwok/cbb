@@ -77,6 +77,7 @@ for right in tools.cbb.admin tools.cbb.admin.each \
 	tools.cbb.admin.each.new tools.cbb.admin.each.leave tools.cbb.admin.each.take_over \
 	tools.cbb.admin.each.recover tools.cbb.admin.each.hand_over tools.cbb.admin.each.key_level \
 	tools.cbb.admin.each.takeover_delay tools.cbb.admin.each.make_admin tools.cbb.admin.each.take_admin tools.cbb.admin.each.group_copy \
+	tools.cbb.admin.each.admins_alone \
 	tools.cbb.admin.each.recovery_erase \
 	tools.cbb.admin.each.pair \
 	tools.cbb.admin.each.join tools.cbb.admin.each.invite tools.cbb.admin.each.away \

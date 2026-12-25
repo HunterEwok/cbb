@@ -21,6 +21,7 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::carried::Code;
 use crate::bus::error::Error;
+use crate::bus::locks::AdminSecret;
 use crate::bus::message::{Body, Id, Message, Refused, protocol};
 use crate::refusal::{BUSY, NO_COMMAND};
 use crate::secret::Redacted;
@@ -149,7 +150,9 @@ pub enum Order {
     Action(String),
     /// To let the new device with this code in, once the person there says so.
     /// The host alone does that ([`crate::bus::carried`]).
-    Admit(Code),
+    /// With the secret of the admin the host may do it alone
+    /// ([`crate::bus::locks`]).
+    Admit(Code, Option<AdminSecret>),
 }
 
 /// How it ended.
@@ -245,7 +248,7 @@ impl Commands {
     pub fn send(&mut self, now: u64, to: DeviceId, order: Order, end: End) -> Result<(), Error> {
         let goes = match order {
             Order::Set(set) => Goes::Again(Box::new(Body::Set(set))),
-            Order::Paste(_) | Order::Action(_) | Order::Admit(_) => Goes::Once(order),
+            Order::Paste(_) | Order::Action(_) | Order::Admit(..) => Goes::Once(order),
         };
         self.put(now, to, goes, end)
     }

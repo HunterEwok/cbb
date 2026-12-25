@@ -305,6 +305,42 @@ pub fn group_copies(devices: &[Device]) -> String {
     w
 }
 
+/// On the main device, the admins, and about whose devices it asks its person.
+pub fn admins(devices: &[Device], alone: bool) -> String {
+    let of = |fits: &dyn Fn(&Device) -> bool| {
+        let names: Vec<&str> = devices.iter().filter(|d| d.admin && fits(d)).map(|d| d.name.as_str()).collect();
+        names.join(", ")
+    };
+    let all = of(&|_| true);
+    let mut w = String::new();
+    if all.is_empty() {
+        let _ = writeln!(w, "{}", tr!("The group has no admins: cbb admin <name or device ID> makes one."));
+    } else {
+        let _ = writeln!(w, "{}", tr!("Admins: {}.", all));
+    }
+    if !alone {
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!("This device asks you about each device that an admin adds (cbb admin -alone on changes that).")
+        );
+        return w;
+    }
+    let file = |d: &Device| d.store == "file";
+    let (alone, once) = (of(&|d| d.adds_alone), of(&|d| !d.adds_alone && !file(d)));
+    if !alone.is_empty() {
+        let _ = writeln!(w, "{}", tr!("Their devices come in without a question here: {}.", alone));
+    }
+    if !once.is_empty() {
+        let _ = writeln!(w, "{}", tr!("This device asks you once more about: {}.", once));
+    }
+    let files = of(&file);
+    if !files.is_empty() {
+        let _ = writeln!(w, "{}", tr!("It always asks you about these, whose keys are in a file: {}.", files));
+    }
+    w
+}
+
 /// Why nothing syncs any more, in a group that was closed.
 fn closed(st: &Status) -> Option<&cbb_core::why::Reason> {
     st.why.first().filter(|r| r.code == "group_closed")
@@ -537,6 +573,28 @@ mod tests {
         assert!(paper.contains("cbb recovery -destroy") && !paper.contains("YubiKey"), "{paper}");
         let card = of(serde_json::json!({ "yubikey": "11223344", "slot": "95" }));
         assert!(card.contains("It is on the YubiKey 11223344, in slot 95.") && !card.contains("has the new"), "{card}");
+    }
+
+    /// cbb admin says about whose devices the main device asks.
+    #[test]
+    fn the_admins_and_about_whom_it_asks() {
+        let admin = |name: &str, adds_alone, store: &str| Device {
+            name: name.into(),
+            admin: true,
+            adds_alone,
+            store: store.into(),
+            ..Default::default()
+        };
+        assert!(admins(&[], true).starts_with("The group has no admins"));
+        let all = [admin("Mac", true, ""), admin("Pixel", false, ""), admin("Office PC", false, "file")];
+        let w = admins(&all, false);
+        assert!(w.contains("Admins: Mac, Pixel, Office PC.") && w.contains("about each device"), "{w}");
+        assert!(!w.contains("without a question"), "{w}");
+        let w = admins(&all, true);
+        assert!(w.contains("come in without a question here: Mac."), "{w}");
+        assert!(w.contains("once more about: Pixel."), "{w}");
+        assert!(w.contains("whose keys are in a file: Office PC."), "{w}");
+        assert!(!admins(&all[..1], true).contains("once more"));
     }
 
     /// Status names each device whose key another one uses too.

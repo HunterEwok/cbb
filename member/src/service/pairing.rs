@@ -209,7 +209,7 @@ fn stands(process: String, state: Option<api::ProcessState>) -> Result<Message> 
             }
             .into();
             p.store = super::group::store(c.key).into();
-            p.name = c.name;
+            (p.name, p.then_alone) = (c.name, c.then_alone);
             p.by = c.accepted_by.map(|d| d.name).unwrap_or_default();
             "confirm"
         }

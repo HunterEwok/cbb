@@ -219,7 +219,14 @@ fn the_main_device_answers_the_request_of_an_admin_first() {
     let (g, asked) = service("pair-request", "asked", says());
     let (ends, out) = run(&g, true, "", &[]);
     assert!(ends.is_err() && out.contains("Forwarded by Office PC\nThe device says:"), "{out}");
-    assert!(out.ends_with("Add Pixel to the group? [y/N] "), "{out}");
+    assert!(out.ends_with("Add Pixel to the group? [y/N] ") && !out.contains("After your yes"), "{out}");
+    std::fs::remove_dir_all(&g.state).unwrap();
+
+    // The yes is good for the next devices of that admin too.
+    let alone = vec![Process { then_alone: true, ..asks.clone() }, state(2, "done")];
+    let (g, _) = service("pair-request-alone", "asked", alone);
+    let (_, out) = run(&g, true, "", &[]);
+    assert!(out.contains("After your yes, the devices that Office PC adds next come in without"), "{out}");
     std::fs::remove_dir_all(&g.state).unwrap();
 
     let file = |g: &Global| {

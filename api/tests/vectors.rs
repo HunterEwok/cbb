@@ -197,6 +197,8 @@ fn cases() -> Vec<(&'static str, Case)> {
                 }),
             ),
         ),
+        ("admins.alone", req(13, request::Op::AdminsAlone(api::AdminsAlone { on: true }))),
+        ("admins.ask_again", req(13, request::Op::AdminsAskAgain(api::AdminsAskAgain { device: vec![5; 16] }))),
         ("admins.make", req(13, request::Op::AdminsMake(api::AdminsMake { device: vec![5; 16] }))),
         (
             "command.send paste",
@@ -252,6 +254,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                     accepted_by: Some(dev(1, "Mac")),
                     key: api::KeyLevel::KeyFiles as i32,
                     kind: api::DeviceKind::Phone as i32,
+                    then_alone: true,
                 })),
             })),
         ),

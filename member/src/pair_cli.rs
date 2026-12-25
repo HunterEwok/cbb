@@ -176,6 +176,12 @@ impl<W: Write> Pairing<'_, W> {
                     if !p.by.is_empty() {
                         self.say(&tr!("Forwarded by {}", p.by));
                     }
+                    if p.then_alone {
+                        self.say(&tr!(
+                            "After your yes, the devices that {} adds next come in without a question here (cbb admin).",
+                            p.by
+                        ));
+                    }
                     self.say(&says(p));
                     self.ask(&tr!("Add {} to the group? [y/N] ", p.name));
                 }

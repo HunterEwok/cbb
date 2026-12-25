@@ -199,7 +199,7 @@ fn a_group_without_room_in_its_settings_takes_no_device() {
     home.host().set_settings_room(Settings::longest(2) - 1);
     full(home.host().make_code(now, CODE_S, Vec::new()).map(drop).unwrap_err());
     full(home.host().take_code(now, CODE_S, Came::Link(&shown.link)).unwrap_err());
-    assert!(home.said().contains("the settings of 1 and one more may have 117 bytes, at most 116"), "{}", home.said());
+    assert!(home.said().contains("the settings of 1 and one more may have 119 bytes, at most 118"), "{}", home.said());
 
     home.host().set_settings_room(Settings::longest(2));
     home.take(Came::Link(&shown.link));

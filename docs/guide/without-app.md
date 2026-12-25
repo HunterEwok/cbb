@@ -77,6 +77,17 @@ To add a device on it:
 2. On the admin run `sudo cbb pair` and type them.
 3. On the main device run `sudo cbb pair`. It says who forwarded the new device and asks about it. Confirm it.
 
+If you do not want to go to the main device each time, run there:
+
+```sh
+sudo cbb admin -alone on
+```
+
+It asks you once more for each admin. After your yes to the first device that an admin adds, the next ones come in by
+themselves. Such an admin opens the key of the whole group, so keep it as safe as the main device. `sudo cbb admin -ask NAME`
+has the main device ask about this admin again, and `sudo cbb admin -alone off` about every one. An admin whose keys live in files is
+always asked about.
+
 Only the main device removes and renames devices (`sudo cbb remove NAME`).
 
 If the main device is ever lost or broken, move the group to another computer in the group using

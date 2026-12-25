@@ -53,6 +53,8 @@ struct Dev {
     admin: bool,
     /// Its owner took it off the devices that keep a copy of the group.
     no_copy: bool,
+    /// What this admin brings comes in without a question.
+    adds_alone: bool,
     rights: api::Rights,
     display_name: String,
 }
@@ -68,6 +70,7 @@ impl Dev {
             root: false,
             admin: false,
             no_copy: false,
+            adds_alone: false,
             rights: api::Rights { read: true, publish: true, relay: false, secrets: true },
             display_name: String::new(),
         }
@@ -124,6 +127,7 @@ struct State {
     standing: api::Standing,
     copy_ttl_ms: u64,
     secret_ttl_ms: u64,
+    admins_alone: bool,
     root_generation: u64,
     away: bool,
     /// Whether the group's hub serves over VLESS.
@@ -254,6 +258,9 @@ impl State {
             if d.keeps_copy() {
                 out.push(if d.no_copy { "keep_copy" } else { "drop_copy" });
             }
+            if d.adds_alone {
+                out.push("ask_again");
+            }
         }
         out.into_iter().map(str::to_string).collect()
     }
@@ -269,6 +276,7 @@ impl State {
             halted: self.closed,
             copy_ttl_ms: self.copy_ttl_ms,
             secret_ttl_ms: self.secret_ttl_ms,
+            admins_alone: self.admins_alone,
             key_level: api::KeyLevel::KeyHardware as i32,
             ..Default::default()
         }
@@ -339,6 +347,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         standing: api::Standing::default(),
         copy_ttl_ms: COPY_TTL_MS,
         secret_ttl_ms: SECRET_TTL_MS,
+        admins_alone: false,
         root_generation: u64::from(in_group),
         away: false,
         vless: false,
@@ -667,6 +676,7 @@ fn confirm(name: &str, os: &str, by: Option<api::DeviceRef>) -> Ps {
         accepted_by: by,
         key: api::KeyLevel::KeyHardware as i32,
         kind: api::DeviceKind::Phone as i32,
+        then_alone: false,
     })
 }
 
@@ -1114,6 +1124,24 @@ impl Fake {
                 changed = true;
                 R::AdminsMake(api::AdminsMakeResult { device: Some(st.devices[i].r()) })
             }
+            // The fake's admins got their yes already.
+            Op::AdminsAlone(a) => {
+                st.root()?;
+                st.admins_alone = a.on;
+                st.devices.iter_mut().for_each(|d| d.adds_alone = a.on && d.admin);
+                changed = true;
+                R::AdminsAlone(api::AdminsAloneResult { on: a.on })
+            }
+            Op::AdminsAskAgain(a) => {
+                st.root()?;
+                let i = st.other(&a.device)?;
+                if !std::mem::take(&mut st.devices[i].adds_alone) {
+                    let m = "This device asks you about each device it brings already.";
+                    return Err(error::refused("rights/asks", m));
+                }
+                changed = true;
+                R::AdminsAskAgain(api::AdminsAskAgainResult { device: Some(st.devices[i].r()) })
+            }
             Op::AdminsTake(a) => {
                 st.root()?;
                 let i = st.other(&a.device)?;
@@ -1284,6 +1312,8 @@ impl Engine for Fake {
             | Op::MembersSecrets(_)
             | Op::AdminsMake(_)
             | Op::MembersKeepCopy(_)
+            | Op::AdminsAlone(_)
+            | Op::AdminsAskAgain(_)
             | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::ActionsList(_) => Ok(R::ActionsList(api::ActionsListResult::default())),

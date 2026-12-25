@@ -6,6 +6,8 @@
 
 #[allow(dead_code, reason = "the tests of a move use the rest of it")]
 mod devices;
+#[path = "joining/locks.rs"]
+mod locks;
 
 use std::sync::atomic::Ordering;
 use std::time::{SystemTime, UNIX_EPOCH};

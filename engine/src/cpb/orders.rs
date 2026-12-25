@@ -82,7 +82,7 @@ fn asked(order: Order) -> Option<Command> {
         Order::Set(Set { switch: Switch::Internet, on: false, .. }) => Command::AwayOff(c::Empty {}),
         Order::Set(Set { switch: Switch::Hub, on, .. }) => Command::Relay(c::Relay { on }),
         // The core turns the other two itself, and takes a code itself.
-        Order::Set(_) | Order::Admit(_) => return None,
+        Order::Set(_) | Order::Admit(..) => return None,
         Order::Action(id) => Command::Action(c::Action { id }),
         Order::Paste(p) => {
             let what = match p.what {

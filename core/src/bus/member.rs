@@ -34,6 +34,7 @@ use crate::bus::joining::{self, CODE_S, Link};
 use crate::bus::keeping::Keeping;
 use crate::bus::known::Known;
 use crate::bus::local::{DAY_MS, Local, Number, Present, Time};
+use crate::bus::locks::{AdminSecret, Locks};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bus::memory::Memory;
 use crate::bus::message::{
@@ -281,6 +282,7 @@ pub struct Member<'m> {
     carrying: Option<Carrying>,
     /// On the host, the codes that admins brought.
     pub(super) brought: Brought,
+    pub(super) locks: Locks,
     contents: Box<dyn Contents>,
     /// The ranges of content on their way to the others.
     given: Given,
@@ -346,7 +348,8 @@ impl<'m> Member<'m> {
         }
         member.known = of(RecordName::Known).map_or(Ok(Known::default()), Known::restore)?;
         member.keeping = Keeping::restore(&records)?;
-        member.hosting = [RecordName::GroupCopy, RecordName::NextSettings, RecordName::Owner].into();
+        member.locks = Locks::restore(&records)?;
+        member.hosting = [RecordName::GroupCopy, RecordName::NextSettings, RecordName::Locks, RecordName::Owner].into();
         member.hosting.retain(|name| of(*name).is_some() || member.node.standing().role == Role::Host);
         member.switches = of(RecordName::Switch).map_or(Ok(Switches::default()), switch::read)?;
         member.begin(time)?;
@@ -412,6 +415,7 @@ impl<'m> Member<'m> {
             commands: Commands::default(),
             carrying: None,
             brought: Brought::default(),
+            locks: Locks::default(),
             contents: Box::new(Nothing),
             given: Given::default(),
             fetches: Vec::new(),
@@ -532,6 +536,12 @@ impl<'m> Member<'m> {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
         self.set(now, owner, |s| s.with_copy(device, on))
+    }
+
+    /// The person let the admins bring devices alone, or took that back
+    /// ([`crate::bus::locks`]). Only the host may.
+    pub fn set_alone(&mut self, now: u64, owner: Box<dyn Signer>, on: bool) -> Result<(), Error> {
+        self.set(now, owner, |s| Ok(s.with_alone(on)))
     }
 
     /// Has the group owner sign the settings the person made here; every device
@@ -932,7 +942,9 @@ impl<'m> Member<'m> {
     /// they scanned or typed here and agreed to give. The host asks its own
     /// person about the device; how it goes says [`Event::Carried`]. One code at
     /// a time: another one goes only once the host has none of this device.
-    pub fn carry(&mut self, now: u64, code: &Came<'_>) -> Result<(), Error> {
+    /// `secret` goes with it when the host may take the device in without its
+    /// person.
+    pub fn carry(&mut self, now: u64, code: &Came<'_>, secret: Option<AdminSecret>) -> Result<(), Error> {
         let code = Code::of(code)?;
         let standing = self.node.standing();
         if standing.role != Role::Member || !standing.me.is_some_and(|me| self.settings.is_admin(me)) {
@@ -945,7 +957,7 @@ impl<'m> Member<'m> {
             let message = "The main device still has the code you sent before.";
             return Err(Error::Rule { code: "join/carrying", message });
         }
-        let carrying = Carrying::new(now, code);
+        let carrying = Carrying::new(now, code, secret.filter(|_| self.is_trusted()));
         self.events.push_back(Event::Carried(carrying.stands().clone()));
         self.carrying = Some(carrying);
         self.drive(now)?;
@@ -1007,12 +1019,12 @@ impl<'m> Member<'m> {
 
     /// Whether this device is the host and `from` an admin now, by its own
     /// settings.
-    fn may_bring(&self, from: DeviceId) -> bool {
+    pub(super) fn may_bring(&self, from: DeviceId) -> bool {
         self.node.standing().role == Role::Host && self.node.has(from) && self.settings.is_admin(from)
     }
 
     /// An admin brings the code of a new device, with a ticket that was good.
-    fn code_came(&mut self, now: u64, from: DeviceId, number: Id, code: &Code) -> Answer {
+    fn code_came(&mut self, now: u64, from: DeviceId, number: Id, code: &Code, secret: Option<AdminSecret>) -> Answer {
         if !self.may_bring(from) {
             self.node.log(&format!("{from:?} brings a code and is no admin"));
             return Answer::Refused(NOT_ALLOWED.into());
@@ -1023,7 +1035,8 @@ impl<'m> Member<'m> {
         let took = self.check_room().and_then(|()| self.let_in(now, CODE_S, code.came(), Some(from)));
         match took {
             Ok(()) => {
-                self.brought.takes(now, from, number, code);
+                let secret = secret.filter(|_| self.trusts(from));
+                self.brought.takes(now, from, number, code, secret);
                 self.node.log(&format!("{from:?} brings the code of a new device"));
                 Answer::Ok
             }
@@ -1203,6 +1216,7 @@ impl<'m> Member<'m> {
             moved |= self.fetch_due(now)?;
             moved |= self.fetch_copy(now)?;
             self.watch_brought(now)?;
+            self.tidy_locks(now);
             moved |= self.carry_due(now)?;
             let talks = self.talks();
             while let Some((to, on, m)) = self.commands.due(now, |d| talks.contains(&d)) {
@@ -1290,6 +1304,7 @@ impl<'m> Member<'m> {
             .chain(commands)
             .chain(carried)
             .chain(self.brought.deadline())
+            .chain(self.locks.due())
             .chain(local)
             .min()
     }
@@ -1633,8 +1648,8 @@ impl<'m> Member<'m> {
                 self.node.send(from, on, m.encode());
                 Answer::Again
             }
-            (Body::Order(ticket, Order::Admit(code)), None) if self.commands.punch(now, from, ticket) => {
-                self.code_came(now, from, m.id, &code)
+            (Body::Order(ticket, Order::Admit(code, secret)), None) if self.commands.punch(now, from, ticket) => {
+                self.code_came(now, from, m.id, &code, secret)
             }
             (Body::Order(ticket, order), None) if self.commands.punch(now, from, ticket) => {
                 self.order_came(from, m.id, on, order)

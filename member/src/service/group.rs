@@ -187,6 +187,7 @@ fn device(d: &api::Device) -> Device {
         this: d.self_,
         listed: !d.unlisted,
         group_copy: d.group_copy,
+        adds_alone: d.adds_alone,
         ..Default::default()
     }
 }
@@ -730,6 +731,8 @@ impl Service {
             | op::MAKE_ADMIN
             | op::TAKE_ADMIN
             | op::GROUP_COPY
+            | op::ADMINS_ALONE
+            | op::ASK_AGAIN
             | op::LEAVE => self.change(h),
             op::RECOVERY_ERASE => self.erase_key(h, &m.payload),
             op::NEW => {
@@ -820,6 +823,11 @@ impl Service {
             op::MAKE_ADMIN => Op::AdminsMake(api::AdminsMake { device: device()? }),
             op::TAKE_ADMIN => Op::AdminsTake(api::AdminsTake { device: device()? }),
             op::GROUP_COPY => Op::MembersKeepCopy(api::MembersKeepCopy { device: device()?, on: h.on.unwrap_or(true) }),
+            op::ADMINS_ALONE => {
+                let on = h.on.ok_or_else(|| Error::msg(cbb_core::en!("admins_alone needs on, true or false")))?;
+                Op::AdminsAlone(api::AdminsAlone { on })
+            }
+            op::ASK_AGAIN => Op::AdminsAskAgain(api::AdminsAskAgain { device: device()? }),
             op::LEAVE => Op::GroupLeave(api::GroupLeave { close: h.close, without_closing: h.without_closing }),
             n => return Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", n)))),
         })?;
@@ -832,6 +840,7 @@ impl Service {
             R::AdminsMake(r) => name(r.device),
             R::AdminsTake(r) => name(r.device),
             R::MembersKeepCopy(r) => name(r.device),
+            R::AdminsAskAgain(r) => name(r.device),
             _ => String::new(),
         })
     }
@@ -909,6 +918,7 @@ impl Service {
             keys_in: self.keys_in.lock().unwrap().clone(),
             ttl_ms: ms(g.copy_ttl_ms),
             secret_ttl_ms: ms(g.secret_ttl_ms),
+            admins_alone: g.admins_alone,
             update_command: if update.is_empty() { String::new() } else { crate::update::install_command() },
             release,
             update,

@@ -5,6 +5,8 @@
 //! (docs/bus-joining.md, "An admin carries the code").
 
 mod home;
+#[path = "carried/locks.rs"]
+mod locks;
 
 use std::sync::{Arc, Mutex};
 
@@ -76,7 +78,7 @@ impl Home {
 
     fn carry(&mut self, admin: usize, code: &Came<'_>) -> Result<(), Error> {
         let now = self.now;
-        let done = self.devices[admin].member.carry(now, code);
+        let done = self.devices[admin].member.carry(now, code, None);
         self.run();
         done
     }
@@ -190,12 +192,12 @@ fn only_an_admin_brings_a_code() {
     let (_, shown) = home.new_device("Phone", None);
     let e = home.carry(plain, &link(&shown)).unwrap_err();
     assert_eq!(e.code(), "rights/not_admin");
-    let code = Order::Admit(Code::of(&link(&shown)).unwrap());
+    let code = Order::Admit(Code::of(&link(&shown)).unwrap(), None);
     assert_eq!(home.order(plain, code), Outcome::refused("not_allowed"));
 
     // The question for a ticket, the ticket, and the rights are gone.
     let (now, owner, admin) = (home.now, home.owner(), home.devices[1].id());
-    home.devices[1].member.carry(now, &link(&shown)).unwrap();
+    home.devices[1].member.carry(now, &link(&shown), None).unwrap();
     home.devices[HOST].drive(now);
     home.host().set_admin(now, owner, admin, false).unwrap();
     home.run();
@@ -217,7 +219,7 @@ fn the_host_takes_one_code_at_a_time() {
     let e = home.carry(1, &link(&second)).unwrap_err();
     assert_eq!(e.code(), "join/carrying");
     // The host says it too, to an admin that gives it nevertheless.
-    let code = Order::Admit(Code::of(&link(&second)).unwrap());
+    let code = Order::Admit(Code::of(&link(&second)).unwrap(), None);
     assert_eq!(home.order(1, code), Outcome::refused("busy"));
 
     let (id, by) = home.asked();
@@ -540,7 +542,7 @@ fn a_question_before_the_code_ends_nothing() {
         let (_, shown) = home.new_device("Phone", None);
         home.run();
         let (host, admin, now) = (home.devices[HOST].id(), home.devices[1].id(), home.now);
-        home.devices[1].member.carry(now, &link(&shown)).unwrap();
+        home.devices[1].member.carry(now, &link(&shown), None).unwrap();
         home.devices[HOST].drive(now);
         home.net.hold();
         home.devices[1].drive(now);
@@ -634,7 +636,7 @@ fn a_code_is_written_nowhere() {
     let (_, shown) = home.new_device("Phone", None);
     home.net.hold();
     let now = home.now;
-    home.devices[1].member.carry(now, &link(&shown)).unwrap();
+    home.devices[1].member.carry(now, &link(&shown), None).unwrap();
     let text = shown.link.strip_prefix("cbb://joiner?").unwrap();
     let has = |bytes: &[u8]| bytes.windows(24).any(|w| w == &text.as_bytes()[8..32]);
     loop {
@@ -656,6 +658,6 @@ fn a_code_is_written_nowhere() {
         assert!(!kept.iter().any(|(_, r)| has(r)));
     }
     assert!(!home.said().contains(text));
-    let order = Order::Admit(Code::of(&link(&shown)).unwrap());
+    let order = Order::Admit(Code::of(&link(&shown)).unwrap(), None);
     assert!(!format!("{order:?} {:?}", Event::Carried(OPEN)).contains(&text[8..32]));
 }

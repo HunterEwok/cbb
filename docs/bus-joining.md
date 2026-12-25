@@ -115,8 +115,9 @@ the owner key signs there. So the two need a path to each other: one local netwo
 3. The admin asks with `code_state` how the code stands: at once, after 1, 2, 3, 5 and 10 seconds, then every
    10. The question says the number and changes nothing, so a lost one is asked again. After each change the
    pauses begin anew from 1 second.
-4. The host asks its person, with the name of the admin above the question: **Forwarded by ADMIN**. Nothing answers in
-   place of the person.
+4. The host asks its person, with the name of the admin above the question: **Forwarded by ADMIN**. When the
+   group owner allowed it, the secret that came with the code [opens the owner key](bus-owner.md#the-locks-of-the-admins)
+   instead, and nobody is asked. Nothing else answers in place of the person.
 
 The host answers `code` with one of these:
 
@@ -138,7 +139,8 @@ The host answers `code` with one of these:
   asks on. After an `ok` it means that the host started again: the person looks there.
 - **One code at a time** for an admin, and one open at the host. Ten minutes after an admin gave a code it is
   over, also when the admin did not ask how it stands.
-- **The code is in memory alone**: at the admin until it went out, at the host until the joining begins. No
+- **The code is in memory alone**, and what comes with it: at the admin until it went out, at the host until the joining
+  begins. No
   record, log or error has it.
 - **A host that is away** gets the code when it comes, within five minutes. Closing the screen on the admin does
   not call a code back that the host has: opening it shows how it stands.

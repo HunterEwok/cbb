@@ -14,6 +14,7 @@ use cbb_api::v1::{self as api, event::Event as E};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::carried::{Carried, NotTaken, Stands, Why};
 use cbb_core::bus::group::Came;
+use cbb_core::bus::locks::AdminSecret;
 use cbb_core::bus::mark::Says;
 use cbb_core::bus::member::Member;
 use zeroize::Zeroizing;
@@ -30,10 +31,16 @@ use crate::error;
 pub(super) struct Request {
     /// For [`AdmitRequest`]. It lets nobody in by itself.
     id: String,
-    device: DeviceId,
-    name: String,
+    pub(super) device: DeviceId,
+    pub(super) name: String,
     says: Says,
-    by: api::DeviceRef,
+    pub(super) by: api::DeviceRef,
+    pub(super) admin: DeviceId,
+    /// The person's yes gives the admin a lock.
+    then_alone: bool,
+    /// The secret of the admin, when its lock did not open by it: the person who
+    /// lets the device in gives the admin another lock.
+    pub(super) secret: Option<AdminSecret>,
 }
 
 impl Request {
@@ -132,16 +139,17 @@ impl Cpb {
             s.end_process();
         }
         let (link, digits) = (Zeroizing::new(a.joiner), Zeroizing::new(a.digits));
+        let fresh = link.is_empty() && digits.is_empty();
+        let secret = if fresh { None } else { s.own_secret()? };
         let (me, id) = (s.clone(), random_id()?);
         // Begun on the thread of the group, so before what happens next.
         s.ask(move |m, now, names| {
             let came = if link.is_empty() { Came::Digits(&digits) } else { Came::Link(&link) };
-            let fresh = link.is_empty() && digits.is_empty();
             let carried = if fresh {
                 // One that is over shows in the group, or on the new device.
                 m.watch_carried(now, true).map(|c| c.filter(|c| !c.is_over()))
             } else {
-                m.carry(now, &came).map(|()| Some(Carried::Waits)).inspect_err(|_| {
+                m.carry(now, &came, secret).map(|()| Some(Carried::Waits)).inspect_err(|_| {
                     // The one before goes on, and the person may see how.
                     let _ = m.watch_carried(now, true);
                 })
@@ -167,7 +175,7 @@ impl Cpb {
         let id = random_id()?;
         let request = lock(&s.request);
         let r = request.as_ref().filter(|r| r.id == a.request).ok_or_else(over)?;
-        let asks = question(&r.name, r.says, Some(r.by.clone()));
+        let asks = question(&r.name, r.says, Some(r.by.clone()), r.then_alone);
         let p = Process::new(id, asks, Doing::LetsIn(LetsIn::of_admin(r.device, r.name.clone())));
         let opened = p.opened();
         // While the request is held: its end finds the process.
@@ -205,10 +213,18 @@ impl Inner {
         }
     }
 
-    /// The new device whose code the admin `by` brought asks for the person of
-    /// this main device. It runs on the group's thread.
-    pub(super) fn brought(&self, m: &Member<'_>, device: DeviceId, name: String, says: Says, by: DeviceId) {
-        let by = self.names(m).device(by);
+    /// The new device whose code `admin` brought asks to come in: by the lock of
+    /// that admin, or else the person of this main device decides. It runs on the
+    /// group's thread.
+    pub(super) fn brought(
+        self: &Arc<Self>,
+        m: &Member<'_>,
+        device: DeviceId,
+        name: String,
+        says: Says,
+        admin: DeviceId,
+    ) {
+        let by = self.names(m).device(admin);
         let id = match random_id() {
             Ok(id) => id,
             Err(e) => {
@@ -216,7 +232,15 @@ impl Inner {
                 return self.emit(E::EngineBug(e));
             }
         };
-        let request = Request { id, device, name, says, by };
+        let request = Request { id, device, name, says, by, admin, then_alone: m.gives_lock(admin), secret: None };
+        match m.lock_of(admin) {
+            Some(lock) => self.unlocks(request, lock.clone()),
+            None => self.asks(request),
+        }
+    }
+
+    /// The person of this main device decides about `request`.
+    pub(super) fn asks(&self, request: Request) {
         self.emit(E::GroupNotice(request.notice()));
         *lock(&self.request) = Some(request);
     }

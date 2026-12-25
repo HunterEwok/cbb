@@ -155,7 +155,8 @@ some runs. No key of the owner and no closure is in a record of the bus or on th
 
 A third kind lets devices [join](bus-joining.md) that group: up to 11 of them, by each of the three ways. The person
 types wrong digits, says no, closes the screen or removes a device; a stranger is at the door;
-the power, the network and the disks fail. The group never has a device that nobody let in, the
+the power, the network and the disks fail. In every second run the group owner also lets what admins bring come in by
+[their locks](bus-owner.md#the-locks-of-the-admins), and takes that back. The group never has a device that neither the person nor a lock let in, the
 person is asked about one device at a time, and no secret of a code, no digits and no owner key is in
 a message. When it is quiet, every device that is in gets the next copy, and three new ones join,
 each by another way.

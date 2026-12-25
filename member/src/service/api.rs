@@ -302,6 +302,8 @@ fn is_engines(op: &Op) -> bool {
             | Op::AdminsMake(_)
             | Op::AdminsTake(_)
             | Op::MembersKeepCopy(_)
+            | Op::AdminsAlone(_)
+            | Op::AdminsAskAgain(_)
             | Op::CommandSend(_)
             | Op::AwaySet(_)
             | Op::AwayRelays(_)
@@ -359,6 +361,8 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         Op::DevicesDisplayName(d) => (header("rename", json!({ "device": dev(&d.device), "name": d.name }))?, none()),
         Op::AdminsMake(a) => (header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsTake(a) => (header(control::op::TAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
+        Op::AdminsAlone(a) => (header(control::op::ADMINS_ALONE, json!({ "on": a.on }))?, none()),
+        Op::AdminsAskAgain(a) => (header(control::op::ASK_AGAIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::MembersKeepCopy(k) => {
             (header(control::op::GROUP_COPY, json!({ "device": dev(&k.device), "on": k.on }))?, none())
         }

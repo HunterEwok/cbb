@@ -121,6 +121,38 @@ recovery key. Without one the phone can only
 | No passcode or screen lock any more | serves nobody until there is one again | gone, also when an administrator resets it | gone | nothing changes |
 | Seven wrong PINs of the app | | | | gone: its token is locked for good |
 
+## The locks of the admins
+
+A host can be in another room while an admin [adds a device](bus-joining.md#an-admin-carries-the-code). The group
+owner may let it take in what its admins bring without asking the person there (`admins.alone`, `cbb admin -alone on`).
+It is off until then, and it is a [setting of the group](bus-group.md#the-settings-of-the-group). The bus
+signs only what the group owner approves and leaves it to the application how the owner key asks for that
+(`api.md` of the bus, 5.4); here the person approves the device at the admin.
+
+The owner key stays one. The random key inside the record `Owner` gets one more *lock* for each admin
+(`engine/src/cpb/locks.rs`): it is sealed under a secret of the admin, and that once more under a key that the
+hardware of the host wraps and gives back without a person. It takes both to open it.
+
+- **The secret** is 32 random bytes. The admin makes it when it first brings a code with the setting on, keeps it in the record
+  `admin-secret` under the key of its system that asks for a face, a finger or the screen lock, and sends it with the
+  code. The host has it in memory for that one device and writes it nowhere.
+- **The first device of each admin** is a question at the host as before (`then_alone` in `confirm`). The person's yes
+  opens the owner key, and at that moment the host makes the lock from the secret that came with the code. From then
+  on the devices of this admin come in alone.
+- **One place says what the host signs for an admin**: `ForAdmin` in `locks.rs`. It takes in the device whose code
+  the admin brought, and nothing else. Every other change takes the person at the host.
+- **When a lock does not open**, because the admin has another secret or the hardware does not answer, the person at the host is asked,
+  and their yes makes the lock anew. The log says why.
+- **A lock goes without a key and without a question** (`core/src/bus/locks.rs`): with `admins.ask_again` (`cbb admin -ask`), when the
+  setting is turned off, and by itself when the device is no admin any more, is removed, or its key is
+  [copied](bus-group.md#a-key-that-is-copied). The admin erases its secret then too.
+- **An admin with its key in a file** gets no lock: each device it brings is a question at the host.
+- **The locks stay behind when the group moves.** They hold a key of the former host's record, and its hardware. The new
+  host asks once about each admin again.
+
+What a lock opens is the whole owner key, so the device of such an admin is to be kept as safe as the host. What follows
+from that is in the [threat model](threat-model.md).
+
 ## The copy of the group
 
 A new host needs what the group owner has signed. The bus gives that as the *copy of the group* at each change
@@ -312,6 +344,7 @@ changes. Once CBB does it, its line leaves this table.
   answers. `engine/tests/others_off.rs`: changes while the other devices are off.
 - `engine/tests/moving.rs`: the same of the move, with devices that talk over real connections;
   `moving/many.rs` moves a group again and again [in any trouble](testing.md#the-simulation).
+- `core/tests/carried/locks.rs` and `engine/tests/joining/locks.rs`: who has a lock, what opens it and when it goes.
 - `ffi/src/engine/phone/tests.rs`: a phone whose key seals, declines, fails or is lost.
 - Each app has tests of its own key and of the sheet that stays after an error.
 - `core/tests/simulation.rs`: groups made, moved and living [in any trouble](testing.md#the-simulation).

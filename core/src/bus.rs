@@ -49,6 +49,7 @@ pub mod keeping;
 pub mod known;
 pub mod link;
 pub mod local;
+pub mod locks;
 pub mod mark;
 pub mod member;
 pub mod memory;

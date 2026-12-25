@@ -288,7 +288,11 @@ and where its `key` is; a client shows both as the device's own word. The new on
   A code is on its way until it ends: closing the process does not call it back, and `add_device` without a code shows it again.
 - **A device an admin forwarded** is the notice `asks_to_join` on the main device. `admit_request` with its `request`
   opens a process in `confirm`, whose `accepted_by` names the admin; a client always shows it with the question. Closing the
-  process is no answer, and a no ends it as `closed` with the reason `refused`.
+  process is no answer, and a no ends it as `closed` with the reason `refused`. With
+  `then_alone` the yes is good for the next devices of that admin too, which a client says beside the question.
+- **Without a question** the main device takes in what admins bring once `admins.alone` says so and its person
+  [let in the first device of that admin](bus-owner.md#the-locks-of-the-admins). `admins_alone` in the group's snapshot, `adds_alone` and
+  the action `ask_again` of an admin in `devices.list` show it; `admins.ask_again` has the person asked again.
 - **A host that looks for devices itself** (`EngineConfig.no_mdns`) gives the engine the addresses for the
   QR code in `addresses`, and calls `host.listen` before.
 

@@ -307,6 +307,9 @@ message ProcessState {
     // its own word, and unspecified when it says none.
     KeyLevel key = 5;
     DeviceKind kind = 6;
+    // With a yes the next devices of the admin accepted_by come in without
+    // this question (admins.alone).
+    bool then_alone = 7;
   }
 
   // Of a join: the main device knows this one, and the person there decides

@@ -6,7 +6,7 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -40,14 +40,39 @@ impl Vault for File {
     }
 }
 
+/// A device keeps its keys in its chip.
+pub struct Chip;
+
+impl Chip {
+    fn turns(key: &[u8]) -> Vec<u8> {
+        key.iter().map(|b| b ^ 0x5a).collect()
+    }
+}
+
+impl Vault for Chip {
+    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
+        Ok(Some(Wrapped { by: "chip".into(), key: Chip::turns(key) }))
+    }
+
+    fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
+        Ok(Zeroizing::new(Chip::turns(&wrapped.key)))
+    }
+}
+
 /// Keeps the keys of the group owner, if the person confirms it.
 #[derive(Clone, Default)]
-pub struct Person(Arc<Mutex<(usize, Option<Unopened>)>>);
+pub struct Person(Arc<Mutex<(usize, Option<Unopened>)>>, Arc<AtomicBool>, pub Arc<Mutex<Vec<Vec<u8>>>>);
 
 impl Person {
     /// Says this from now on instead of a yes.
     pub fn says(&self, no: Option<Unopened>) {
         self.0.lock().unwrap().1 = no;
+    }
+
+    /// Says this the next time, and yes after that.
+    pub fn says_once(&self, no: Unopened) {
+        self.says(Some(no));
+        self.1.store(true, Ordering::SeqCst);
     }
 
     /// How often it was asked.
@@ -58,13 +83,15 @@ impl Person {
     fn ask(&self) -> Result<(), Unopened> {
         let mut p = self.0.lock().unwrap();
         p.0 += 1;
-        p.1.clone().map_or(Ok(()), Err)
+        let no = if self.1.swap(false, Ordering::SeqCst) { p.1.take() } else { p.1.clone() };
+        no.map_or(Ok(()), Err)
     }
 }
 
 impl Vault for Person {
     fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
         self.ask()?;
+        self.2.lock().unwrap().push(key.to_vec());
         Ok(Some(Wrapped { by: "person".into(), key: key.to_vec() }))
     }
 
@@ -132,6 +159,14 @@ pub struct Ways {
     pub strange: Arc<Mutex<(Vec<String>, bool)>>,
     /// Its form, where it is no laptop.
     pub form: Arc<Mutex<Option<&'static str>>>,
+    /// Whether it has a chip for its keys.
+    pub chip: bool,
+}
+
+impl Ways {
+    fn vault(&self) -> Box<dyn Vault> {
+        if self.chip { Box::new(Chip) } else { Box::new(File) }
+    }
 }
 
 /// The program around the engine.
@@ -186,7 +221,7 @@ impl Place for Around {
     }
 
     fn home(&self) -> Result<Home, api::Error> {
-        Ok(Home { dir: self.dir.clone(), vault: Box::new(File) })
+        Ok(Home { dir: self.dir.clone(), vault: self.ways.vault() })
     }
 
     fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
@@ -278,10 +313,18 @@ pub const LONG: Duration = Duration::from_secs(30);
 impl Device {
     /// A device that is in no group.
     pub fn new(tag: &str, name: &'static str) -> Device {
+        Device::with(tag, name, Ways::default())
+    }
+
+    /// The same, with a chip that keeps its keys.
+    pub fn with_chip(tag: &str, name: &'static str) -> Device {
+        Device::with(tag, name, Ways { chip: true, ..Ways::default() })
+    }
+
+    fn with(tag: &str, name: &'static str, ways: Ways) -> Device {
         let dir = std::env::temp_dir().join(format!("cbb-engine-{tag}-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let ways = Ways::default();
         let engine = Device::open(name, &dir, &ways);
         Device { engine, name, dir, ways }
     }
@@ -304,7 +347,7 @@ impl Device {
     fn open(name: &str, dir: &Path, ways: &Ways) -> Arc<Cpb> {
         let (events, lines) = (ways.events.clone(), ways.lines.clone());
         let log: Log = Arc::new(move |l: &str| lines.lock().unwrap().push(l.to_owned()));
-        let kept = Disk::open(dir, &File).unwrap().map(|d| start(d, &log, ways));
+        let kept = Disk::open(dir, &*ways.vault()).unwrap().map(|d| start(d, &log, ways));
         let around = Around { dir: dir.to_owned(), log: log.clone(), ways: ways.clone() };
         let form = ways.form.lock().unwrap().unwrap_or("laptop");
         let setup = Setup {

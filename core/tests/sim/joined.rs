@@ -18,6 +18,7 @@ use cbb_core::bus::group::{self, Came, Meet};
 use cbb_core::bus::group_copy::{Held, Opens, Recoveries};
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::local::Time;
+use cbb_core::bus::locks::{AdminSecret, SECRET};
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Memory, Plan, Room};
@@ -53,6 +54,8 @@ pub struct Joined {
     /// many of the questions were about such a device.
     pub carried: usize,
     pub over_admins: usize,
+    /// The devices that came in by the lock of an admin, with nobody asked.
+    pub alone: usize,
     /// How often a device or the host said that the digits are wrong.
     pub wrong: usize,
     /// The devices admitted that never came in.
@@ -139,6 +142,12 @@ struct House<'m> {
     full: bool,
     /// The device the person at the host is asked about.
     asked: Option<(DeviceId, String)>,
+    /// The admin that brought it, and whether its lock is tried before the
+    /// person is asked.
+    brought: Option<(DeviceId, bool)>,
+    /// What the group owner says of the locks, in every second run: the numbers
+    /// of the other ones go on as they would without.
+    locks: Option<Random>,
     /// The new devices whose code came to the host: from its own person, or
     /// from which device.
     came: BTreeSet<(Option<DeviceId>, DeviceId)>,
@@ -167,6 +176,16 @@ fn nobody(port: usize) -> DeviceId {
     DeviceId(id)
 }
 
+/// What opens the lock of the admin `d`, and the lock itself, which here is no
+/// more than whose it is.
+fn secret(d: usize) -> AdminSecret {
+    AdminSecret::from_bytes(&[0xb0 + u8::try_from(d).unwrap(); SECRET]).unwrap()
+}
+
+fn lock(of: &AdminSecret) -> Zeroizing<Vec<u8>> {
+    Zeroizing::new(vec![of.as_bytes()[0]])
+}
+
 fn nothing() -> Shown {
     Shown { link: Default::default(), digits: Default::default() }
 }
@@ -188,11 +207,13 @@ impl<'m> House<'m> {
         let owner = OwnerKey::random().unwrap();
         let net = Network::default();
         net.hold();
+        let mut watch = Watch::of(vec![owner.private().to_vec(), owner.seed().unwrap().to_vec()]);
+        (0..MANY).for_each(|d| watch.secret(secret(d).as_bytes().to_vec()));
         House {
             now: 1 + random.below(100 * MINUTE),
             random,
             net,
-            watch: Watch::of(vec![owner.private().to_vec(), owner.seed().unwrap().to_vec()]),
+            watch,
             owner,
             devices: Vec::new(),
             spare,
@@ -202,6 +223,8 @@ impl<'m> House<'m> {
             again: None,
             full: false,
             asked: None,
+            brought: None,
+            locks: number.is_multiple_of(2).then(|| Random(number.wrapping_mul(0xD1B5_4A32_D192_ED03) | 1)),
             came: BTreeSet::new(),
             admitted: BTreeSet::new(),
             secrets: Vec::new(),
@@ -286,6 +309,7 @@ impl<'m> House<'m> {
         }
         for _ in 0..15 + self.random.below(35) {
             self.step()?;
+            self.owner_decides()?;
             let ms = self.random.one(&[0, 100, SECOND, SECOND, 5 * SECOND, 30 * SECOND, 2 * MINUTE, 6 * MINUTE]);
             self.pass(ms)?;
         }
@@ -387,6 +411,53 @@ impl<'m> House<'m> {
         Ok(())
     }
 
+    /// In some runs the group owner lets the host take in what admins bring
+    /// without a question, takes that back, or has it ask about one again.
+    fn owner_decides(&mut self) -> Result<(), String> {
+        let Some(mut draws) = self.locks.take() else { return Ok(()) };
+        let what = draws.below(20);
+        let one = 1 + draws.below(MANY as u64) as usize;
+        self.locks = Some(draws);
+        let (now, owner) = (self.now, self.signs());
+        match what {
+            0..4 => {
+                self.tell(format!("the devices of admins come in alone: {}", what > 0));
+                self.host(|m| m.set_alone(now, owner, what > 0))?;
+            }
+            4 if one < self.devices.len() => {
+                let id = self.devices[one].id;
+                self.tell(format!("the host is to ask about {} again", self.devices[one].name));
+                self.host(|m| m.erase_lock(id))?;
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// The host tries the lock of the admin that brought the device that asks,
+    /// as the engine does beside its thread, and asks the person if it does not
+    /// open.
+    fn unlock(&mut self) -> Result<(), String> {
+        let Some((admin, true)) = self.brought else { return Ok(()) };
+        let (Some((id, name)), true) = (self.asked.clone(), self.on(HOST)) else { return Ok(()) };
+        self.brought = Some((admin, false));
+        let by = self.who(admin);
+        let (has, came) = self.host(|m| Ok((m.lock_of(admin).cloned(), m.take_secret(admin))))?.unwrap_or_default();
+        let (Some(has), Some(came)) = (has, came) else { return Ok(()) };
+        if came != secret(by) || has != lock(&came) {
+            return Err(format!("the host has another secret or lock of {}", self.devices[by].name));
+        }
+        if !self.devices[by].admin || self.devices[by].about.key != KeyPlace::Hardware {
+            return Err(format!("the host trusts {}", self.devices[by].name));
+        }
+        self.tell(format!("the lock of {} lets {name} in", self.devices[by].name));
+        self.asked = None;
+        self.admitted.insert(id);
+        let (now, owner) = (self.now, self.signs());
+        self.did.alone += usize::from(self.host(|m| m.admit(now, owner, id, &name))?.is_some());
+        Ok(())
+    }
+
     /// A new device begins to join; with `by_host` by a code that the host
     /// makes for it.
     fn newcomer(&mut self, by_host: bool) -> Result<Option<usize>, String> {
@@ -481,8 +552,9 @@ impl<'m> House<'m> {
         let Some((what, link, digits)) = self.code(d, way) else { return Ok(false) };
         self.tell(format!("{} takes {what} of {} to the host", self.devices[by].name, self.devices[d].name));
         let (now, id) = (self.now, self.devices[d].id);
-        let device = &mut self.devices[by];
-        let took = match device.member.as_mut().unwrap().carry(now, &came(&link, &digits)) {
+        let member = self.devices[by].member.as_mut().unwrap();
+        let opens = member.is_trusted().then(|| secret(by));
+        let took = match member.carry(now, &came(&link, &digits), opens) {
             Ok(()) => true,
             Err(e) if e.kind() == Kind::Refused => false,
             Err(e) => return Err(format!("{} does not take the code: {e:?}", self.devices[by].name)),
@@ -519,7 +591,13 @@ impl<'m> House<'m> {
         if yes {
             // It may be in the group although the host does not say so.
             self.admitted.insert(id);
-            self.host(|m| m.admit(now, owner, id, &name))?;
+            let brought = self.brought.take().map(|(admin, _)| admin);
+            // What came with the code gives the admin a lock, if it may have one.
+            self.host(|m| {
+                let secret = brought.and_then(|admin| Some((admin, m.take_secret(admin)?)));
+                m.admit(now, owner, id, &name)?;
+                secret.map_or(Ok(false), |(admin, s)| m.keep_lock(admin, lock(&s)))
+            })?;
         } else {
             self.did.refused += 1;
             let no = self.random.of(50);
@@ -801,6 +879,7 @@ impl<'m> House<'m> {
                 }
                 self.did.asked += 1;
                 self.asked = Some((device, name));
+                self.brought = by.map(|admin| (admin, self.locks.is_some()));
             }
             Step::In(id) if !self.admitted.contains(&id) => {
                 return Err("the host has a device that nobody let in".into());
@@ -892,6 +971,7 @@ impl<'m> House<'m> {
                     self.drive(d)?;
                 }
             }
+            self.unlock()?;
             self.nobody_else()?;
         }
         self.now = until;
@@ -989,17 +1069,19 @@ impl<'m> House<'m> {
             None => self.typed(d, way % 3)?,
         }
         self.pass(10 * SECOND)?;
-        if self.asked.as_ref().is_none_or(|(id, _)| *id != self.devices[d].id) {
+        // The lock of an admin let it in already, and nobody is asked.
+        let id = self.devices[d].id;
+        let alone = by.is_some() && self.admitted.contains(&id);
+        if !alone && self.asked.as_ref().is_none_or(|(id, _)| *id != self.devices[d].id) {
             return Err(format!("the host does not ask about {}, but {:?}", self.devices[d].name, self.asked));
         }
-        self.decide(true)?;
+        self.decide(!alone)?;
         // The power of a new device may still go, which is no trouble of
         // the others.
         self.pass(30 * SECOND)?;
         if self.devices[d].is == Is::New {
             return Err(format!("{} is not in", self.devices[d].name));
         }
-        let id = self.devices[d].id;
         if let Some(by) = by.map(|by| &self.devices[by])
             && !matches!(&by.carried, Some(Carried::Stands(Stands::In { device, .. })) if *device == id)
         {

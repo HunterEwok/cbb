@@ -1162,7 +1162,7 @@ pub struct Device {
     /// What this device may do to it now, as the records and its state allow,
     /// so that a screen shows exactly these actions and no others: "rename",
     /// "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
-    /// "take_admin", "keep_copy", "drop_copy", and "paste" and "actions" while its user lets others
+    /// "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste" and "actions" while its user lets others
     /// paste there and run a quick action; a name this version does not know
     /// is left out by a screen.
     #[prost(string, repeated, tag = "30")]
@@ -1184,6 +1184,10 @@ pub struct Device {
     /// recovery key, and on any other device.
     #[prost(bool, optional, tag = "33")]
     pub group_copy: ::core::option::Option<bool>,
+    /// On the main device, for an admin: the devices it brings come in without a
+    /// question to the person here (admins.alone).
+    #[prost(bool, tag = "34")]
+    pub adds_alone: bool,
 }
 /// What a device may do in the group.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1516,6 +1520,10 @@ pub struct GroupSnapshotResult {
     /// A root change is arriving.
     #[prost(bool, tag = "14")]
     pub change_arriving: bool,
+    /// The main device may take in what admins bring without asking its person
+    /// (admins.alone).
+    #[prost(bool, tag = "16")]
+    pub admins_alone: bool,
 }
 /// group.notices
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1706,6 +1714,33 @@ pub struct AdminsTake {
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdminsTakeResult {
+    #[prost(message, optional, tag = "1")]
+    pub device: ::core::option::Option<DeviceRef>,
+}
+/// admins.alone (the main device): whether it takes in the devices that admins
+/// bring without asking its person (docs/bus-owner.md, "The locks of the
+/// admins"). It is a setting of the group, which the group owner signs. The
+/// person is asked once more for each admin, and again after a move of the
+/// group.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AdminsAlone {
+    #[prost(bool, tag = "1")]
+    pub on: bool,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AdminsAloneResult {
+    #[prost(bool, tag = "1")]
+    pub on: bool,
+}
+/// admins.ask_again (the main device): its person decides again about the next
+/// device that this admin brings.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AdminsAskAgain {
+    #[prost(bytes = "vec", tag = "1")]
+    pub device: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AdminsAskAgainResult {
     #[prost(message, optional, tag = "1")]
     pub device: ::core::option::Option<DeviceRef>,
 }
@@ -2778,6 +2813,10 @@ pub mod process_state {
         pub key: i32,
         #[prost(enumeration = "super::DeviceKind", tag = "6")]
         pub kind: i32,
+        /// With a yes the next devices of the admin accepted_by come in without
+        /// this question (admins.alone).
+        #[prost(bool, tag = "7")]
+        pub then_alone: bool,
     }
     /// Of a join: the main device knows this one, and the person there decides
     /// about it.
@@ -3205,7 +3244,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 71, 72, 73, 80, 84, 74, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 71, 72, 73, 80, 84, 85, 86, 74, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3289,6 +3328,10 @@ pub mod request {
         AdminsMake(super::AdminsMake),
         #[prost(message, tag = "84")]
         AdminsTake(super::AdminsTake),
+        #[prost(message, tag = "85")]
+        AdminsAlone(super::AdminsAlone),
+        #[prost(message, tag = "86")]
+        AdminsAskAgain(super::AdminsAskAgain),
         #[prost(message, tag = "74")]
         MembersKeepCopy(super::MembersKeepCopy),
         #[prost(message, tag = "90")]
@@ -3416,7 +3459,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 68, 70, 71, 80, 83, 74, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 68, 70, 71, 80, 83, 85, 86, 74, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3480,6 +3523,10 @@ pub mod response {
         AdminsMake(super::AdminsMakeResult),
         #[prost(message, tag = "83")]
         AdminsTake(super::AdminsTakeResult),
+        #[prost(message, tag = "85")]
+        AdminsAlone(super::AdminsAloneResult),
+        #[prost(message, tag = "86")]
+        AdminsAskAgain(super::AdminsAskAgainResult),
         #[prost(message, tag = "74")]
         MembersKeepCopy(super::MembersKeepCopyResult),
         #[prost(message, tag = "91")]

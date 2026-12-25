@@ -18,6 +18,7 @@ whoever gives them.
 | 6 | How long a secret lives: 5 seconds to 1 minute, 1 minute by default. |
 | 7 | [The marks of the devices](#the-marks-of-the-devices), one after another. |
 | 8 | 16 random bytes, new with each change, so that who sees the hash in a group state cannot try out which settings give it. |
+| 10 | 1 when the host takes in what admins bring [without a question](bus-owner.md#the-locks-of-the-admins); absent otherwise. |
 
 - **Giving them out.** Each `hello` has the number of the settings its sender has. The host sends
   `settings` to a device with a lesser one, again until the answer comes, and to every connected
@@ -98,6 +99,7 @@ somebody turns it back. For what only the device's own user turns on, the answer
 | 5 | 1 a paste, 2 a quick action, 3 the code of a new device, which only the host takes and only from an [admin](bus-joining.md#an-admin-carries-the-code). |
 | 6 | The text of the paste, up to 1 MiB, the name of the action, up to 64 bytes, or the code. |
 | 7 | Instead of a text: the ID of the group's copy to paste. |
+| 7 of a code | [What opens the owner key](bus-owner.md#the-locks-of-the-admins) at the host: 32 bytes, when the group owner allowed it. |
 | 8, 9, 10 | The paste is a secret; it is typed key by key; Enter follows. Each 0 or 1. |
 
 - **What the other one lets others do** its `hello` says, and says anew when its user changes it. So an

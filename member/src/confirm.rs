@@ -73,14 +73,14 @@ pub const RIGHT_EACH: &str = "tools.cbb.admin.each";
 
 /// The operations confirmed each time: making a group, leaving it,
 /// recovering its root, making a device an admin
-/// or taking its admin rights back, which devices keep a copy of it, erasing
-/// a used recovery key,
+/// or taking its admin rights back, letting admins add devices alone, which
+/// devices keep a copy of it, erasing a used recovery key,
 /// the settings that decide who may hold the group, and what lets another
 /// device in for good or sends this device's copies elsewhere: admitting a
 /// device here or by an invitation, joining a group, a hub and sync away
 /// from home, taking remote pastes, and pairing a Bluetooth keyboard or a
 /// TV's remote, which type what the group sends.
-pub const EACH_TIME: [&str; 17] = [
+pub const EACH_TIME: [&str; 18] = [
     op::NEW,
     op::LEAVE,
     op::RECOVER,
@@ -88,6 +88,7 @@ pub const EACH_TIME: [&str; 17] = [
     op::MAKE_ADMIN,
     op::TAKE_ADMIN,
     op::GROUP_COPY,
+    op::ADMINS_ALONE,
     op::RECOVERY_ERASE,
     "pair",
     "join",
@@ -104,13 +105,14 @@ pub const EACH_TIME: [&str; 17] = [
 /// KEEP_SECS: none of them lets a device in or sends copies anywhere new.
 /// Every other operation, also one added later and not listed here, is
 /// confirmed each time.
-pub const KEPT: [&str; 14] = [
+pub const KEPT: [&str; 15] = [
     "sync",
     "mute",
     "unmute",
     "rename",
     "remove",
     "ttl",
+    op::ASK_AGAIN,
     "network",
     "paste_on",
     "action_set",
@@ -305,7 +307,7 @@ impl Pace {
 /// Marks the prompts for the catalogs, which take what tr! names
 /// (l10n.rs, catalogs_are_complete).
 #[cfg(test)]
-fn _catalog_marks() -> [&'static str; 19] {
+fn _catalog_marks() -> [&'static str; 20] {
     [
         tr!("Confirm a change to your CBB group."),
         tr!("Confirm an important change to your CBB group: it cannot be undone."),
@@ -316,6 +318,7 @@ fn _catalog_marks() -> [&'static str; 19] {
         tr!("CBB: make a device an admin of the group."),
         tr!("CBB: take a device's admin rights back."),
         tr!("CBB: change which devices keep a copy of the group."),
+        tr!("CBB: change whether admins add devices without a question here."),
         tr!("CBB: erase a used recovery key from a YubiKey. It cannot be undone."),
         tr!("CBB: admit a new device to the group."),
         tr!("CBB: join this computer to a group."),
@@ -354,6 +357,7 @@ pub fn op_prompt(op: &str) -> Option<&'static str> {
         op::MAKE_ADMIN => "CBB: make a device an admin of the group.",
         op::TAKE_ADMIN => "CBB: take a device's admin rights back.",
         op::GROUP_COPY => "CBB: change which devices keep a copy of the group.",
+        op::ADMINS_ALONE => "CBB: change whether admins add devices without a question here.",
         op::RECOVERY_ERASE => "CBB: erase a used recovery key from a YubiKey. It cannot be undone.",
         "pair" => "CBB: admit a new device to the group.",
         "join" => "CBB: join this computer to a group.",

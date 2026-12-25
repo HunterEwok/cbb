@@ -247,6 +247,8 @@ fn file_name(name: RecordName) -> String {
         RecordName::GroupCopy => "group-copy".into(),
         RecordName::KeptCopy => "kept-copy".into(),
         RecordName::Owner => "owner".into(),
+        RecordName::Locks => "locks".into(),
+        RecordName::AdminSecret => "admin-secret".into(),
     }
 }
 
@@ -281,6 +283,8 @@ fn record_name(name: &str) -> Option<RecordName> {
         "group-copy" => return Some(RecordName::GroupCopy),
         "kept-copy" => return Some(RecordName::KeptCopy),
         "owner" => return Some(RecordName::Owner),
+        "locks" => return Some(RecordName::Locks),
+        "admin-secret" => return Some(RecordName::AdminSecret),
         _ => {}
     }
     let (kind, index) = name.split_once('-')?;
