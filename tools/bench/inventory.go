@@ -27,8 +27,8 @@ type Device struct {
 	SSH       string   `toml:"ssh"`       // user@host; the user is the one signed in on the desktop
 	Clipboard string   `toml:"clipboard"` // wayland, x11, none, macos, windows
 	Roles     []string `toml:"roles"`     // member, hub, away
-	Address   string   `toml:"address"`   // host:port others dial to pair with it, when mDNS cannot find it
-	Peer      bool     `toml:"peer"`      // linux, in another subnet: its service gets -peer to the hub's address for the run, and it joins at the address cbb pair prints
+	Address   string   `toml:"address"`   // the hub: host:port that the devices with peer get for the run, as mDNS does not cross subnets
+	Peer      bool     `toml:"peer"`      // linux, in another subnet: its service gets -peer to the hub's address for the run, and it joins by the line of the hub's QR code
 	VM        *VM      `toml:"vm"`
 	Container string   `toml:"container"` // os docker: the container's name on the host ssh reaches
 	Firewall  string   `toml:"firewall"`  // linux and windows, for reset: "yes" lets the installer open the member port, "no" leaves the firewall alone

@@ -28,7 +28,7 @@ func actionRefused(ctx context.Context, from, target *Device, name, reason strin
 }
 
 // quickActions (Q1, Q2, Q4, Q5, Q6, Q7): the quick actions a device's user
-// turns on and the group's admins run on it, the restart of the service
+// turns on and the group's devices run on it, the restart of the service
 // among them; the others need a session or a real system (Q3) and run on
 // the real devices.
 func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
@@ -37,15 +37,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 	if g == nil || len(g.members) < 3 {
 		return
 	}
-	root, admin, t := g.members[0], g.members[1], g.members[2]
-	if r.Do(p+"admin", func() error {
-		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
-			return err
-		}
-		return listsAs(ctx, g.members, admin.Name, "admin", false, timeout)
-	}) != nil {
-		return
-	}
+	root, m, t := g.members[0], g.members[1], g.members[2]
 	r.Case("fleet/Q1-all-off", func() error {
 		out, err := Run(ctx, t, "cbb action", "")
 		if err != nil {
@@ -65,7 +57,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		return nil
 	})
 	r.Case(p+"off-says-how", func() error {
-		return actionRefused(ctx, root, t, "lock", "sudo cbb action enable lock")
+		return actionRefused(ctx, root, t, "lock", "sudo cbb action enable")
 	})
 	// Q2: enabling writes the polkit rule for what is on, disabling takes
 	// it back.
@@ -86,58 +78,52 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return nil
 	})
-	// Q4: reboot only for keys in hardware unless -any-key; -by limits the
-	// kinds of admins.
+	// Q4: reboot only for keys in hardware unless -any-key; -by limits whose.
 	r.Case("fleet/Q4-file-keys", func() error {
 		if err := succeeds(ctx, t, "cbb action enable reboot -yes", "", "keys in hardware only"); err != nil {
 			return err
 		}
 		defer func() { _, _ = Run(ctx, t, "cbb action disable reboot", "") }()
-		return actionRefused(ctx, root, t, "reboot", "-any-key")
+		return actionRefused(ctx, root, t, "reboot", "whose keys are in hardware")
 	})
 	r.Case("fleet/Q4-by", func() error {
 		if err := succeeds(ctx, t, "cbb action enable restart -yes -by root", "", "restart: on, for root"); err != nil {
 			return err
 		}
-		if err := actionRefused(ctx, admin, t, "restart", "root"); err != nil {
+		if err := actionRefused(ctx, m, t, "restart", "only for other devices"); err != nil {
 			return err
 		}
 		return succeeds(ctx, root, "cbb action -on "+t.Name+" restart", "", "ran restart")
 	})
-	// Q6: the restart runs, and the device is back in the group.
-	r.Case(p+"restart-runs", func() error {
-		if err := succeeds(ctx, t, "cbb action enable restart -yes", "", "restart: on, for every admin"); err != nil {
+	// restarts runs the action restart on the device on, which has it off
+	// before, and waits until both have each other again: the service restarts a
+	// moment after its answer went out.
+	restarts := func(by, on *Device) error {
+		if err := succeeds(ctx, on, "cbb action enable restart -yes", "", "restart: on, for every device of the group"); err != nil {
 			return err
 		}
-		pid := func() string {
-			out, _ := Run(ctx, t, "pgrep -f '^cbb service' || true", "")
-			return strings.TrimSpace(out)
-		}
-		before := pid()
-		if err := succeeds(ctx, admin, "cbb action -on "+t.Name+" restart", "", "ran restart"); err != nil {
+		before, err := servicePID(ctx, on)
+		if err != nil {
 			return err
 		}
-		// The service restarts a moment after its result went out: wait for
-		// the new one before the sync, so the restart does not land in the
-		// cases after.
+		if err := succeeds(ctx, by, "cbb action -on "+on.Name+" restart", "", "ran restart"); err != nil {
+			return err
+		}
 		if err := eventually(ctx, timeout, func() error {
-			if now := pid(); now == "" || now == before {
-				return fmt.Errorf("%s's service has not restarted", t.Name)
+			now, err := servicePID(ctx, on)
+			if err == nil && now == before {
+				err = fmt.Errorf("%s's service has not restarted", on.Name)
 			}
-			_, err := Run(ctx, t, "cbb status", "")
 			return err
 		}); err != nil {
 			return err
 		}
-		return eventually(ctx, timeout, func() error { return syncs(ctx, g, root, t, "after the restart", timeout) })
-	})
-	r.Case(p+"member-refused", func() error {
-		_, err := Run(ctx, t, "cbb action -on "+admin.Name+" restart", "")
-		if err == nil {
-			return errors.New("a member that is no admin ran an action")
-		}
-		return nil
-	})
+		return eventually(ctx, timeout, func() error { return syncs(ctx, g, by, on, "after a restart", timeout) })
+	}
+	// Q6: the restart runs, and the device is back in the group. No device is
+	// refused for what it is: only -by does that.
+	r.Case(p+"restart-runs", func() error { return restarts(m, t) })
+	r.Case(p+"any-device", func() error { return restarts(t, m) })
 	// Q5: an action of the user's own takes a full path and runs in the
 	// user's session, which a container has not.
 	fails(ctx, r, "fleet/Q5-relative-path", t, errorCase{cmd: "cbb action add mine -yes -- bin/true", want: []string{"full path"}})
@@ -146,12 +132,12 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 			return err
 		}
 		defer func() { _, _ = Run(ctx, t, "cbb action remove mine", "") }()
-		return actionRefused(ctx, root, t, "mine", "nobody is signed in")
+		return actionRefused(ctx, root, t, "mine", "no one is signed in")
 	})
 	// Q7: off from afar, on one device and on all; only the device's user
 	// turns them on again.
 	r.Case("fleet/Q7-off-one", func() error {
-		if _, err := Run(ctx, admin, "cbb action off -on "+t.Name, ""); err != nil {
+		if _, err := Run(ctx, m, "cbb action off -on "+t.Name, ""); err != nil {
 			return err
 		}
 		if err := eventually(ctx, timeout, func() error {
@@ -162,13 +148,13 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		return succeeds(ctx, t, "cbb action enable restart -yes", "", "restart: on")
 	})
 	r.Case("fleet/Q7-off-all", func() error {
-		if err := succeeds(ctx, admin, "cbb action enable restart -yes", "", "restart: on"); err != nil {
+		if err := succeeds(ctx, m, "cbb action enable restart -yes", "", "restart: on"); err != nil {
 			return err
 		}
 		if _, err := Run(ctx, root, "cbb action off -all", ""); err != nil {
 			return err
 		}
-		for _, d := range []*Device{t, admin} {
+		for _, d := range []*Device{t, m} {
 			if err := eventually(ctx, timeout, func() error {
 				return succeeds(ctx, d, "cbb action", "", "restart          off")
 			}); err != nil {
@@ -177,21 +163,44 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		}
 		return nil
 	})
-	// A frozen admin runs nothing.
-	r.Case(p+"frozen-refused", func() error {
+	r.Case(p+"stopped-target", func() error {
+		if err := f.stop(ctx, m); err != nil {
+			return err
+		}
+		if err := actionRefused(ctx, t, m, "restart", "not connected"); err != nil {
+			return err
+		}
+		return f.start(ctx, m)
+	})
+	// A removed device that does not know of it runs nothing.
+	r.Case(p+"removed-refused", func() error {
 		if err := succeeds(ctx, t, "cbb action enable restart -yes", "", "restart: on"); err != nil {
 			return err
 		}
-		if _, err := Run(ctx, root, "cbb freeze "+admin.Name, ""); err != nil {
+		if err := cut(ctx, root, m); err != nil {
 			return err
 		}
-		if err := listsAs(ctx, []*Device{t}, admin.Name, "frozen", false, timeout); err != nil {
+		defer func() { _ = heal(ctx, root, m) }()
+		if _, err := Run(ctx, root, "cbb remove "+m.Name, ""); err != nil {
 			return err
 		}
-		_, err := Run(ctx, admin, "cbb action -on "+t.Name+" restart", "")
-		if err == nil {
-			return errors.New("a frozen admin ran an action")
+		if err := listsAs(ctx, []*Device{t}, m.Name, "", true, timeout); err != nil {
+			return err
 		}
-		return nil
+		if err := isInGroup(ctx, m, g.tag); err != nil {
+			return fmt.Errorf("it heard of the removal, so this proves nothing: %w", err)
+		}
+		before, err := servicePID(ctx, t)
+		if err != nil {
+			return err
+		}
+		if _, err := Run(ctx, m, "cbb action -on "+t.Name+" restart", ""); err == nil {
+			return errors.New("a removed device ran an action")
+		}
+		now, err := servicePID(ctx, t)
+		if err == nil && now != before {
+			err = fmt.Errorf("a removed device restarted the service of %s", t.Name)
+		}
+		return err
 	})
 }

@@ -19,7 +19,6 @@ mod actions;
 mod admin;
 mod agent;
 mod awaynet;
-mod benchtime;
 #[cfg(feature = "web")]
 pub mod bugd;
 pub mod bugs;
@@ -343,7 +342,6 @@ impl Global {
 /// The program cbb: reads the arguments and runs the command.
 pub fn main() {
     error::from_env();
-    benchtime::start();
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let state = std::env::var_os("CBB_STATE").map(PathBuf::from).unwrap_or_else(|| {
         if rootless::is() {
@@ -430,11 +428,9 @@ pub fn main() {
                 "own-paste-consent" => own_paste_consent_cli(rest),
                 "version" | "-version" | "--version" => {
                     // A build for tests only is never to be mistaken for a
-                    // release: the time-scaled one's certificates last
-                    // minutes, and the test clock moves at a file's word.
-                    let scaled = if cbb_core::benchtime::ENABLED { " (time-scaled bench build)" } else { "" };
+                    // release: its clock moves at a file's word.
                     println!(
-                        "cbb {} ({}/{}){scaled}{}",
+                        "cbb {} ({}/{}){}",
                         service::VERSION,
                         std::env::consts::OS,
                         std::env::consts::ARCH,

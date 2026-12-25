@@ -19,8 +19,9 @@ echo '--- rules'; nft -s list ruleset 2>/dev/null; iptables-save 2>/dev/null | g
 echo '--- units'; systemctl list-unit-files --no-legend 'cbb*' 2>/dev/null; true`, "")
 }
 
-// footprintDiff says which lines a and b do not share, at most a few.
-func footprintDiff(a, b string) string {
+// footprintDiff says which lines a and b do not share, at most a few, without
+// the files under the folder but.
+func footprintDiff(a, b, but string) string {
 	in := map[string]int{}
 	for _, l := range strings.Split(a, "\n") {
 		in[l]++
@@ -31,7 +32,9 @@ func footprintDiff(a, b string) string {
 			in[l]--
 			continue
 		}
-		only = append(only, "+"+l)
+		if but == "" || !strings.HasPrefix(l, but) {
+			only = append(only, "+"+l)
+		}
 	}
 	for l, n := range in {
 		if n > 0 {
@@ -44,11 +47,11 @@ func footprintDiff(a, b string) string {
 	return strings.Join(only, "\n")
 }
 
-// stateFiles is the hash of the device's identity on d (its keys and
-// certificates), which an uninstall without --purge, an upgrade and a
+// stateFiles is the hash of the key of d's records, without which nothing of
+// its group opens and which an uninstall without --purge, an upgrade and a
 // downgrade keep.
 func stateFiles(ctx context.Context, d *Device) (string, error) {
-	return Run(ctx, d, "sha256sum /var/lib/cbb/identity.json", "")
+	return Run(ctx, d, "sha256sum /var/lib/cbb/bus/key.json", "")
 }
 
 // installers (I2, I4, I6, I7): install.sh's options on a computer with
@@ -108,10 +111,10 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return err
 		}
 		if before != after {
-			return fmt.Errorf("--no-firewall changed the rules:\n%s", footprintDiff(before, after))
+			return fmt.Errorf("--no-firewall changed the rules:\n%s", footprintDiff(before, after, ""))
 		}
 		// The member port opens once the device is in a group.
-		if _, err := Run(ctx, d, "cbb new -yes", ""); err != nil {
+		if _, err := Run(ctx, d, "cbb new -yes -keys-in-file", ""); err != nil {
 			return err
 		}
 		return listens("8764")
@@ -132,7 +135,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 			return err
 		}
 		if before != after {
-			return fmt.Errorf("install.sh %s changed bare nftables rules:\n%s", flags, footprintDiff(before, after))
+			return fmt.Errorf("install.sh %s changed bare nftables rules:\n%s", flags, footprintDiff(before, after, ""))
 		}
 		for _, want := range []string{"The firewall (nftables) is on and blocks CBB", "nft insert rule inet filter input ip saddr", "tcp dport " + port + " accept", "udp dport 5353 accept"} {
 			if !strings.Contains(out, want) {
@@ -182,14 +185,8 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 		if err != nil {
 			return err
 		}
-		var other []string
-		for _, l := range strings.Split(footprintDiff(clean, left), "\n") {
-			if l != "" && !strings.HasPrefix(l, "+/var/lib/cbb") {
-				other = append(other, l)
-			}
-		}
-		if len(other) > 0 {
-			return fmt.Errorf("uninstall left more than the state:\n%s", strings.Join(other, "\n"))
+		if other := footprintDiff(clean, left, "/var/lib/cbb"); other != "" {
+			return fmt.Errorf("uninstall left more than the state:\n%s", other)
 		}
 		if after, err := stateFiles(ctx, d); err != nil || after != keys {
 			return fmt.Errorf("uninstall without --purge changed the keys: %w", err)
@@ -207,7 +204,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 		if err != nil {
 			return err
 		}
-		if diff := footprintDiff(clean, left); diff != "" {
+		if diff := footprintDiff(clean, left, ""); diff != "" {
 			return fmt.Errorf("uninstall --purge left:\n%s", diff)
 		}
 		return nil
@@ -221,7 +218,7 @@ func installers(ctx context.Context, r *Report, f *Fleet, builds map[string]stri
 		if err := runsVersion(ctx, d, "0.6.1"); err != nil {
 			return err
 		}
-		if _, err := Run(ctx, d, "cbb new -yes", ""); err != nil {
+		if _, err := Run(ctx, d, "cbb new -yes -keys-in-file", ""); err != nil {
 			return err
 		}
 		if err := listens("8764"); err != nil {

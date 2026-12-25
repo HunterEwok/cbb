@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,10 +23,8 @@ import (
 const maxSkew = 2 * time.Second
 
 var (
-	groupRE  = regexp.MustCompile(`group\s+([0-9a-f]{8,})`)
+	groupRE  = regexp.MustCompile(`group\s+([0-9a-f]{4}(?: [0-9a-f]{4}){3})`)
 	deviceRE = regexp.MustCompile(`(?i)device\s+([0-9a-f]{8,})`)
-	codeRE   = regexp.MustCompile(`Pairing code:\s*(\d{3})\s*(\d{3})`)
-	addrRE   = regexp.MustCompile(`cbb pair -code (\S+:\d+)`)
 )
 
 // Check reaches every device: SSH, the clock, the installed version and its
@@ -90,18 +89,21 @@ func checkClock(ctx context.Context, d *Device) error {
 func groupOf(ctx context.Context, d *Device) (string, error) {
 	out, err := Run(ctx, d, cbbCmd(d)+" status", "")
 	if err != nil {
-		var re *RunError
-		// The Go service said "Not in a group.", the Rust one says "in no
-		// group"; both exit 1.
-		if errors.As(err, &re) && (strings.Contains(re.Output, "Not in a group") || strings.Contains(re.Output, "in no group")) {
-			return "", nil
-		}
 		return "", err
 	}
 	if m := groupRE.FindStringSubmatch(out); m != nil {
 		return m[1], nil
 	}
 	return "", nil
+}
+
+// isInGroup checks that d is in the group want.
+func isInGroup(ctx context.Context, d *Device, want string) error {
+	tag, err := groupOf(ctx, d)
+	if err == nil && tag != want {
+		err = fmt.Errorf("%s is in the group %q, not %q", d.Name, tag, want)
+	}
+	return err
 }
 
 // Smoke makes a group of the devices around the hub and sends one text from
@@ -194,7 +196,7 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 	}
 
 	if r.Do(suite+"/"+hub.Name+"/new", func() error {
-		out, err := Run(ctx, hub, adminCmd(hub)+" new", "")
+		out, err := Run(ctx, hub, adminCmd(hub)+" new -yes -keys-in-file", "")
 		if err == nil {
 			g.sheet = sheetOf(out)
 			err = shareClipboard(ctx, hub)
@@ -253,8 +255,7 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 }
 
 // atHome leaves out the devices that are only over the internet (the role away
-// without member or hub): they cannot pair by code, and join by invitation
-// in the away suite.
+// without member or hub): a device joins on the network of the main one.
 func atHome(devices []*Device) []*Device {
 	var out []*Device
 	for _, d := range devices {
@@ -378,80 +379,6 @@ func deviceOf(ctx context.Context, d *Device) (string, error) {
 	return "", fmt.Errorf("%s shows no device ID in its status: %q", d.Name, firstLine(out))
 }
 
-// pairOne admits a device into the hub's group: cbb pair on the hub, and
-// cbb pair -code with its code on the device (on Linux as the service's
-// user). It returns the code it used.
-func pairOne(ctx context.Context, hub, d *Device) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
-	type window struct{ code, addr string }
-	got := make(chan window, 1)
-	done := make(chan error, 1)
-	go func() {
-		var w window
-		done <- Stream(ctx, hub, adminCmd(hub)+" pair", func(line string) {
-			if m := addrRE.FindStringSubmatch(line); m != nil {
-				w.addr = m[1]
-			}
-			if m := codeRE.FindStringSubmatch(line); m != nil {
-				w.code = m[1] + m[2]
-			}
-			if strings.HasPrefix(line, "Waiting up to") && w.code != "" {
-				select {
-				case got <- w:
-				default:
-				}
-			}
-		})
-	}()
-	var w window
-	select {
-	case w = <-got:
-	case err := <-done:
-		if err == nil {
-			err = errors.New("cbb pair ended without a code")
-		}
-		return "", err
-	case <-ctx.Done():
-		return "", fmt.Errorf("cbb pair on %s showed no code", hub.Name)
-	}
-	addr := d.addrFor(hub, w.addr)
-	join := adminCmd(d) + " pair -code"
-	if d.OS == "linux" {
-		// It joins as its service's user, which alone may write its keys
-		// (member/README.md); the bench user has sudo.
-		join = "sudo -n -u cbb " + cbbCmd(d) + " pair -code"
-	}
-	if d.Peer || addr != "" {
-		if addr == "" {
-			cancel()
-			return w.code, fmt.Errorf("%s joins from another subnet at an address; set address for %s in the inventory", d.Name, hub.Name)
-		}
-		join += " " + addr
-	}
-	if _, err := Run(ctx, d, join, w.code+"\n"); err != nil {
-		cancel()
-		return w.code, noSudo(d, err)
-	}
-	if err := <-done; err != nil {
-		return w.code, fmt.Errorf("cbb pair on %s did not see %s join: %w", hub.Name, d.Name, err)
-	}
-	return w.code, nil
-}
-
-// addrFor returns the address d dials to pair with hub: the hub's address in
-// the inventory, the one cbb pair printed for a device in another subnet
-// (where mDNS does not reach), or "" to find it on the network.
-func (d *Device) addrFor(hub *Device, printed string) string {
-	if hub.Address != "" {
-		return hub.Address
-	}
-	if d.Peer {
-		return printed
-	}
-	return ""
-}
-
 func runID() string {
 	b := make([]byte, 4)
 	rand.Read(b)
@@ -502,24 +429,33 @@ func sheetOf(out string) string {
 	return strings.Join(lines, " ")
 }
 
-// recoverAs has d take the group's root with the group's recovery key
-// (cbb recovery), leaving out the devices named, and waits for its
-// service to come back with its new root key.
+// recoverAs has d take the group over with its recovery key (cbb recovery),
+// leaving out the devices named, and keeps the new recovery key, which takes the
+// place of the used one.
 func recoverAs(ctx context.Context, g *benchGroup, d *Device, leave ...string) error {
-	if g.sheet == "" {
+	return recoverWith(ctx, g, d, []string{g.sheet}, leave...)
+}
+
+// recoverWith is recoverAs with the recovery keys of the moves to devices that are
+// lost since, in the order of the moves: the first moved the group first.
+func recoverWith(ctx context.Context, g *benchGroup, d *Device, sheets []string, leave ...string) error {
+	if slices.Contains(sheets, "") {
 		return errors.New("cbb new showed no recovery key")
 	}
-	cmd := adminCmd(d) + " recovery"
+	cmd := adminCmd(d) + " recovery -yes -keys-in-file" + strings.Repeat(" -again", len(sheets)-1)
 	for _, name := range leave {
 		cmd += " -leave " + shellQuote(name)
 	}
-	if err := succeeds(ctx, d, cmd, g.sheet+"\n", "is the group's root now"); err != nil {
+	out, err := Run(ctx, d, cmd, strings.Join(sheets, "\n")+"\n")
+	if err != nil {
 		return err
 	}
-	return eventually(ctx, 30*time.Second, func() error {
-		_, err := Run(ctx, d, cbbCmd(d)+" status", "")
-		return err
-	})
+	now := sheetOf(out)
+	if !strings.Contains(out, "This computer is the group's main device now") || now == "" || slices.Contains(sheets, now) {
+		return fmt.Errorf("%s did not take the group over with a new recovery key: %q", d.Name, lastLines(out, 3))
+	}
+	g.sheet = now
+	return nil
 }
 
 func adminCmd(d *Device) string {
@@ -551,10 +487,10 @@ func noSudo(d *Device, err error) error {
 
 // All runs every suite of the harness in turn: check, then each of the
 // others after a quick reset (R1 without the install), the fleet on the
-// controller's containers, the time suite on its time-scaled build, and a
-// last quick reset, so the devices end in no group. One report holds them
-// all.
-func All(ctx context.Context, r *Report, inv *Inventory, devices []*Device, timeout time.Duration, cbb, cbbTime string, fleetSize int) {
+// controller's containers, the time suite on containers with clocks of their
+// own, and a last quick reset, so the devices end in no group. One report holds
+// them all.
+func All(ctx context.Context, r *Report, inv *Inventory, devices []*Device, timeout time.Duration, cbb string, fleetSize int) {
 	Check(ctx, r, devices)
 	if r.Failed() > 0 {
 		r.Skip("all", "check failed; the other suites need a healthy bench")
@@ -569,20 +505,15 @@ func All(ctx context.Context, r *Report, inv *Inventory, devices []*Device, time
 		if ctx.Err() != nil {
 			return
 		}
-		if s == "fleet" {
+		if s == "fleet" || s == "time" {
 			// The fleet is the controller's own containers: no reset.
-			if cbb == "" {
-				r.Skip("fleet", "give -cbb FILE, a static Linux cbb of the build for the controller, to run the fleet")
-			} else {
+			switch {
+			case cbb == "":
+				r.Skip(s, "give -cbb FILE, the Linux cbb of the build for the controller, to run the "+s+" suite")
+			case s == "fleet":
 				FleetSuite(ctx, r, cbb, fleetSize, timeout)
-			}
-			continue
-		}
-		if s == "time" {
-			if cbbTime == "" {
-				r.Skip("time", "give -cbb-time FILE, the same cbb built with the feature benchtime, to run the time suite")
-			} else {
-				TimeSuite(ctx, r, cbbTime, timeout)
+			default:
+				TimeSuite(ctx, r, cbb, timeout)
 			}
 			continue
 		}

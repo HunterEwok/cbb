@@ -1438,20 +1438,6 @@ what = "shellcheck SC1090"
 reason = "the counts are key=value lines this script wrote"
 review = 2027-06-01
 
-[[exception]]
-kind = "lint"
-file = "tools/soak/soak.sh"
-what = "shellcheck SC2086"
-reason = "the peers are words"
-review = 2027-06-01
-
-[[exception]]
-kind = "lint"
-file = "tools/soak/soak.sh"
-what = "shellcheck SC3045"
-reason = "dash and bash have -n; where a shell has not, it is left as it is"
-review = 2027-06-01
-
 
 # Comments that name a workaround
 

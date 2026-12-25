@@ -70,11 +70,9 @@ func mutedRow(ctx context.Context, members []*Device, name string, muted bool, t
 	return nil
 }
 
-// syncOffHere (M8): cbb sync off on a device: cbb status says so, it
-// lasts across a restart, cbb copy there still sends, cbb sync on ends it
-// and the group's copies come again, and with -for it ends by itself.
-// The fleet's members are headless, where cbb paste prints the group's
-// text with sync off too, so the cases read cbb status.
+// syncOffHere (M8): cbb sync off on a device: cbb status says so, it lasts across
+// a restart, cbb copy there says that the copy stays, which it does, and cbb
+// sync on ends it, as the time of -for does.
 func syncOffHere(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/M8-sync-off/"
 	g := fleetGroup(ctx, r, f, "fleet/M8-sync-off", 3)
@@ -92,8 +90,11 @@ func syncOffHere(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if err := succeeds(ctx, b, "cbb status", "", "Sync is off until cbb sync on"); err != nil {
 			return err
 		}
-		// cbb copy still sends.
-		return syncs(ctx, g, b, c, "cbb copy with sync off", timeout)
+		here := "cbb-bench " + g.run + " cbb copy with sync off"
+		if err := succeeds(ctx, b, "cbb copy 2>&1", here, staysHere); err != nil {
+			return err
+		}
+		return errors.Join(staysAway(ctx, a, here), staysAway(ctx, c, here), arrives(ctx, b, here, timeout))
 	}) != nil {
 		return
 	}
@@ -124,41 +125,30 @@ func syncOffHere(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	})
 }
 
-// muteByAdmin (M9): an admin mutes a device for the whole group: its copies
-// reach no one, every devices list says it is muted, its own user, no
-// admin, cannot end it, another admin can (the last command counts), a mute
-// for a time ends by itself, and a device that is no admin mutes no one; a
-// mute of a device that cannot be reached is refused with why; of two
-// admins' mutes the later stands, even a shorter one.
-func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/M9-admin-mute/"
-	g := fleetGroup(ctx, r, f, "fleet/M9-admin-mute", 3)
+// muteFromAfar (M9): any device mutes another one: its copies reach no one, every
+// devices list says it is muted, and any device ends it, its own as well: the last
+// command counts, also a shorter one. A mute for a time ends by itself, and a mute
+// of a device that cannot be reached is refused with why.
+func muteFromAfar(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	const p = "fleet/M9-mute/"
+	g := fleetGroup(ctx, r, f, "fleet/M9-mute", 3)
 	if g == nil || len(g.members) < 3 {
 		return
 	}
-	root, admin, b := g.members[0], g.members[1], g.members[2]
+	root, m, b := g.members[0], g.members[1], g.members[2]
 	quiet := 10 * time.Second
 	text := func(what string) string { return "cbb-bench " + g.run + " " + what }
-	var rootID, bID string
+	var bID string
 	if r.Do(p+"setup", func() error {
 		var err error
-		if rootID, err = deviceOf(ctx, root); err != nil {
-			return err
-		}
 		if bID, err = deviceOf(ctx, b); err != nil {
-			return err
-		}
-		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
-			return err
-		}
-		if err := listsAs(ctx, []*Device{admin}, admin.Name, "admin", false, timeout); err != nil {
 			return err
 		}
 		return syncs(ctx, g, b, root, "before the mute", timeout)
 	}) != nil {
 		return
 	}
-	// silent copies what on b and checks that neither admin gets it.
+	// silent copies what on b and checks that no other device gets it.
 	silent := func(what string) error {
 		if err := copyMaybe(ctx, b, text(what)); err != nil {
 			return err
@@ -166,13 +156,13 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if err := notArrives(ctx, root, text(what), quiet); err != nil {
 			return err
 		}
-		return notArrives(ctx, admin, text(what), 2*time.Second)
+		return notArrives(ctx, m, text(what), 2*time.Second)
 	}
-	if r.Do("fleet/M9-admin-mute", func() error {
+	if r.Do("fleet/M9-mute", func() error {
 		if err := succeeds(ctx, root, "cbb mute -on "+bID, "", "is muted until it is unmuted"); err != nil {
 			return err
 		}
-		if err := mutedRow(ctx, []*Device{root, admin, b}, b.Name, true, timeout); err != nil {
+		if err := mutedRow(ctx, []*Device{root, m, b}, b.Name, true, timeout); err != nil {
 			return err
 		}
 		if err := succeeds(ctx, b, "cbb status", "", "This device is muted"); err != nil {
@@ -182,25 +172,39 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	}) != nil {
 		return
 	}
-	r.Case("fleet/M9-own-user", func() error {
-		// cbb unmute on b ends only its own pause, not the admin's mute.
-		if _, err := Run(ctx, b, "cbb unmute", ""); err != nil {
-			var re *RunError
-			if !errors.As(err, &re) {
-				return err
-			}
+	r.Case("fleet/M9-another-ends-it", func() error {
+		if err := succeeds(ctx, m, "cbb unmute -on "+bID, "", "is no longer muted"); err != nil {
+			return err
 		}
-		return silent("after its own cbb unmute")
+		if err := mutedRow(ctx, []*Device{root, m, b}, b.Name, false, timeout); err != nil {
+			return err
+		}
+		return syncs(ctx, g, b, root, "after another device unmuted it", timeout)
 	})
-	fails(ctx, r, "fleet/M9-not-admin", b, errorCase{cmd: "cbb mute -on " + rootID, want: []string{"only an admin mutes a device"}})
-	r.Case("fleet/M9-other-admin", func() error {
-		if err := succeeds(ctx, admin, "cbb unmute -on "+bID, "", "is no longer muted"); err != nil {
+	r.Case("fleet/M9-main-device", func() error {
+		// The main device is a device like the others here.
+		if err := succeeds(ctx, b, "cbb mute -on "+root.Name, "", "is muted until it is unmuted"); err != nil {
 			return err
 		}
-		if err := mutedRow(ctx, []*Device{root, admin}, b.Name, false, timeout); err != nil {
+		if err := mutedRow(ctx, g.members, root.Name, true, timeout); err != nil {
 			return err
 		}
-		return syncs(ctx, g, b, root, "after the other admin unmuted it", timeout)
+		return succeeds(ctx, b, "cbb unmute -on "+root.Name, "", "is no longer muted")
+	})
+	r.Case("fleet/M9-own-user", func() error {
+		if err := succeeds(ctx, m, "cbb mute -on "+bID, "", "is muted until it is unmuted"); err != nil {
+			return err
+		}
+		if err := silent("before its own user ends it"); err != nil {
+			return err
+		}
+		if err := succeeds(ctx, b, "cbb unmute -on "+bID, "", "is no longer muted"); err != nil {
+			return err
+		}
+		if err := mutedRow(ctx, []*Device{root, m, b}, b.Name, false, timeout); err != nil {
+			return err
+		}
+		return syncs(ctx, g, b, root, "after its own user unmuted it", timeout)
 	})
 	r.Case("fleet/M9-for", func() error {
 		if err := succeeds(ctx, root, "cbb mute -on "+bID+" -for 15s", "", "is muted until"); err != nil {
@@ -218,12 +222,12 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 	r.Case("fleet/M9-offline", func() error {
 		// The mute is a command to the device: one that cannot be reached
 		// is refused with why, and stays as it was when it is back.
-		for _, d := range []*Device{root, admin} {
+		for _, d := range []*Device{root, m} {
 			if err := cut(ctx, b, d); err != nil {
 				return err
 			}
 		}
-		defer func() { _ = heal(ctx, root, admin, b) }()
+		defer func() { _ = heal(ctx, root, m, b) }()
 		if err := gone(ctx, root, b.Name, timeout); err != nil {
 			return err
 		}
@@ -232,50 +236,47 @@ func muteByAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		if !errors.As(err, &re) {
 			return fmt.Errorf("a mute of a device that cannot be reached was not refused: %q, %w", strings.TrimSpace(out), err)
 		}
-		if !strings.Contains(re.Output, "did not answer in time") {
-			return fmt.Errorf("refused with %q, not because the device did not answer", strings.TrimSpace(re.Output))
+		if !strings.Contains(re.Output, "not connected") {
+			return fmt.Errorf("refused with %q, not because the device is not connected", strings.TrimSpace(re.Output))
 		}
-		if err := heal(ctx, root, admin, b); err != nil {
+		if err := heal(ctx, root, m, b); err != nil {
 			return err
 		}
 		if err := listsAs(ctx, []*Device{root}, b.Name, "online", false, timeout); err != nil {
 			return err
 		}
-		return mutedRow(ctx, []*Device{root, admin, b}, b.Name, false, timeout)
+		return mutedRow(ctx, []*Device{root, m, b}, b.Name, false, timeout)
 	})
 	r.Case("fleet/M9-last-counts", func() error {
-		// Two admins one after the other, before either's record has
-		// reached the other: the later command stands everywhere, even when
-		// it shortens the mute.
-		if err := succeeds(ctx, admin, "cbb unmute -on "+bID, "", "is no longer muted"); err != nil {
+		// Two devices one after the other: the later command stands
+		// everywhere, also when it shortens the mute.
+		if err := succeeds(ctx, m, "cbb unmute -on "+bID, "", "is no longer muted"); err != nil {
 			return err
 		}
-		if err := mutedRow(ctx, []*Device{root, admin, b}, b.Name, false, timeout); err != nil {
+		if err := mutedRow(ctx, []*Device{root, m, b}, b.Name, false, timeout); err != nil {
 			return err
 		}
 		if err := succeeds(ctx, root, "cbb mute -on "+bID+" -for 1h", "", "is muted until"); err != nil {
 			return err
 		}
-		if err := succeeds(ctx, admin, "cbb mute -on "+bID+" -for 15s", "", "is muted until"); err != nil {
+		if err := succeeds(ctx, m, "cbb mute -on "+bID+" -for 15s", "", "is muted until"); err != nil {
 			return err
 		}
 		start := time.Now()
-		if err := silent("between the two admins' mutes"); err != nil {
+		if err := silent("between the two mutes"); err != nil {
 			return err
 		}
 		time.Sleep(time.Until(start.Add(18 * time.Second)))
-		if err := mutedRow(ctx, []*Device{root, admin, b}, b.Name, false, timeout); err != nil {
+		if err := mutedRow(ctx, []*Device{root, m, b}, b.Name, false, timeout); err != nil {
 			return err
 		}
 		return syncs(ctx, g, b, root, "after the later, shorter mute ran out", timeout)
 	})
 }
 
-// lifetimes (M10): the group's copies setting: the root sets how long a
-// copy and a secret live (cbb ttl), every member shows it, a value out of
-// bounds and a device that is no admin are refused; a device cut off for 10
-// seconds writes the secret made meanwhile while it lives 1m, and not once
-// it lives 5s.
+// lifetimes (M10): the group's copies setting: the main device sets how long a
+// copy and a hidden text live (cbb ttl), every member shows it, and a value out
+// of bounds and any other device are refused. What the times do is Y40.
 func lifetimes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/M10-ttl/"
 	g := fleetGroup(ctx, r, f, "fleet/M10-ttl", 2)
@@ -288,9 +289,9 @@ func lifetimes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			return succeeds(ctx, d, "cbb ttl", "", want)
 		})
 	}
-	r.Case(p+"default", func() error { return shows(b, "A copy lives 5m in the group and a secret 1m") })
+	r.Case(p+"default", func() error { return shows(b, "A copy lives 5m in the group and a hidden text 1m") })
 	r.Case("fleet/M10-ttl", func() error {
-		want := "A copy lives 2m in the group and a secret 5s"
+		want := "A copy lives 2m in the group and a hidden text 5s"
 		if err := succeeds(ctx, root, "cbb ttl 2m 5s", "", want); err != nil {
 			return err
 		}
@@ -299,47 +300,15 @@ func lifetimes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return syncs(ctx, g, root, b, "after the setting changed", timeout)
 	})
-	for _, c := range []struct{ v, want string }{{"30s", "a copy lives from 1m to 1h"}, {"2h", "a copy lives from 1m to 1h"}, {"- 4s", "a secret lives from 5s to 1m"}, {"- 2m", "a secret lives from 5s to 1m"}} {
+	for _, c := range []struct{ v, want string }{{"30s", "a copy lives from 1m to 1h"}, {"2h", "a copy lives from 1m to 1h"}, {"- 4s", "a hidden text lives from 5s to 2m"}, {"- 3m", "a hidden text lives from 5s to 2m"}} {
 		fails(ctx, r, p+"bounds-"+strings.ReplaceAll(c.v, " ", ""), root, errorCase{cmd: "cbb ttl " + c.v, want: []string{c.want}})
 	}
-	fails(ctx, r, p+"not-admin", b, errorCase{cmd: "cbb ttl 10m", want: []string{"only the group's root or an admin"}})
-	// late cuts b off, copies a secret on the root, waits 10 seconds and
-	// brings b back, which then writes the secret only while it lives.
-	late := func(what string, live bool) error {
-		if err := cut(ctx, root, b); err != nil {
+	fails(ctx, r, p+"main-device-only", b, errorCase{cmd: "cbb ttl 10m", want: []string{mainOnly}})
+	r.Case(p+"longest", func() error {
+		want := "A copy lives 1h in the group and a hidden text 2m"
+		if err := succeeds(ctx, root, "cbb ttl 1h 2m", "", want); err != nil {
 			return err
 		}
-		defer func() { _ = heal(ctx, root, b) }()
-		// Only once the connection is gone: a copy sent into one that
-		// stalls arrives with the age it had when it was sent.
-		if err := gone(ctx, b, root.Name, timeout); err != nil {
-			return err
-		}
-		text := "cbb-bench " + g.run + " " + what
-		if _, err := Run(ctx, root, cbbCmd(root)+" copy -secret", text); err != nil {
-			return err
-		}
-		time.Sleep(10 * time.Second)
-		if err := heal(ctx, root, b); err != nil {
-			return err
-		}
-		if live {
-			return arrives(ctx, b, text, timeout)
-		}
-		if err := notArrives(ctx, b, text, 20*time.Second); err != nil {
-			return fmt.Errorf("%w after the secret's 5s had passed", err)
-		}
-		return syncs(ctx, g, root, b, "after the late secret", timeout)
-	}
-	r.Case("fleet/M10-window", func() error { return late("past its lifetime", false) })
-	r.Case(p+"back", func() error {
-		want := "A copy lives 2m in the group and a secret 1m"
-		if err := succeeds(ctx, root, "cbb ttl - 1m", "", want); err != nil {
-			return err
-		}
-		if err := shows(b, want); err != nil {
-			return err
-		}
-		return late("within its lifetime", true)
+		return shows(b, want)
 	})
 }

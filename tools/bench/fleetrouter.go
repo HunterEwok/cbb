@@ -72,36 +72,36 @@ func routerMedia(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		return
 	}
 	src, rt, dst := ds[0], ds[1], ds[2]
-	var pid, sum string
-	r.Case(p+"passes-on", func() error {
+	var pid string
+	r.Case(p+"takes-and-sends", func() error {
 		var err error
 		if pid, err = Run(ctx, rt, "pgrep -o -f 'cbb service'", ""); err != nil {
 			return err
 		}
-		// dst reaches only the router.
-		if err := cut(ctx, dst, src); err != nil {
-			return err
-		}
-		defer func() { _ = heal(context.WithoutCancel(ctx), dst, src) }()
 		if _, err := RunFor(ctx, src, "mkdir -p /tmp/o14 && head -c 94371840 /dev/urandom >/tmp/o14/big", "", time.Minute); err != nil {
 			return err
 		}
-		if sum, err = Run(ctx, src, "sha256sum </tmp/o14/big", ""); err != nil {
+		sum, err := Run(ctx, src, "sha256sum </tmp/o14/big", "")
+		if err != nil {
 			return err
 		}
-		if _, err := RunFor(ctx, src, "cbb copy /tmp/o14/big", "", time.Minute); err != nil {
-			return err
-		}
-		return eventually(ctx, 5*time.Minute, func() error {
-			if err := pasteInto(ctx, dst, "/tmp/o14", 2*time.Minute); err != nil {
+		// From the computer to the router, and from there to the other one.
+		for _, hop := range [][2]*Device{{src, rt}, {rt, dst}} {
+			if _, err := send(ctx, hop[0], hop[1], "/tmp/o14/big", 5*time.Minute); err != nil {
 				return err
 			}
-			got, err := Run(ctx, dst, "sha256sum </tmp/o14/big", "")
-			if err == nil && got != sum {
-				err = fmt.Errorf("%s saved another file than %s copied", dst.Name, src.Name)
+			if err := pasteInto(ctx, hop[1], "/tmp/o14", 2*time.Minute); err != nil {
+				return err
 			}
-			return err
-		})
+			got, err := Run(ctx, hop[1], "sha256sum </tmp/o14/big", "")
+			if err == nil && got != sum {
+				err = fmt.Errorf("%s saved another file than %s sent", hop[1].Name, src.Name)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	r.Case(p+"memory", func() error {
 		kills, peak, err := cgroupOOM(ctx, rt)

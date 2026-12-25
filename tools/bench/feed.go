@@ -95,8 +95,10 @@ func (fd *feed) sign(ctx context.Context, args ...string) ([]byte, error) {
 }
 
 // build builds the Rust cbb at version for goarch, with cbb-helper of
-// the same version beside it (the service refuses a helper of another),
-// and packs them as the release does (packaging/archive.sh) into a new
+// the same version beside it (the service refuses a helper of another). It
+// reads the tests' hooks (testhooks), as no release does: only such a build
+// takes the feed's folder and its roots. build packs the two
+// as the release does (packaging/archive.sh) into a new
 // folder, which it returns, under the archive name of the CPU name. Only
 // this computer's CPU is built: for another, the program is this one's
 // marked for that CPU, which no kernel here runs, as another CPU's program
@@ -115,7 +117,7 @@ func (fd *feed) build(ctx context.Context, version, goarch, name string) (string
 	if b, err := c.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("building cbb-helper %s: %w: %s", version, err, b)
 	}
-	c = exec.CommandContext(ctx, "cargo", "build", "-q", "--locked", "--release", "--bin", "cbb", "--target-dir", "target/benchfeed")
+	c = exec.CommandContext(ctx, "cargo", "build", "-q", "--locked", "--release", "--bin", "cbb", "--features", "testhooks", "--target-dir", "target/benchfeed")
 	c.Env = append(os.Environ(), "CBB_VERSION="+version)
 	if b, err := c.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("building cbb %s: %w: %s", version, err, b)

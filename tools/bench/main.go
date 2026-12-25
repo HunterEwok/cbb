@@ -47,12 +47,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 	timeout := fs.Duration("timeout", 20*time.Second, "how long a text may take to arrive")
 	buildDir := fs.String("build", "", "reset: the directory with the release archives (and SHA256SUMS) to install")
 	quick := fs.Bool("quick", false, "reset: keep each device's install and only remove its state")
-	cbb := fs.String("cbb", "", "fleet, phone, all: the Linux cbb of the build under test for this computer's CPU (cargo build --release --bin cbb), which the fleet's containers run, computers and small devices alike")
-	cbbTime := fs.String("cbb-time", "", "time, all: the same cbb built with the feature benchtime, whose long times run 100000 times faster")
+	cbb := fs.String("cbb", "", "fleet, time, phone, all: the Linux cbb of the build under test for this computer's CPU (cargo build --release --bin cbb), which the fleet's containers run, computers and small devices alike")
 	fleetSize := fs.Int("fleet-size", 16, "fleet: the members of the many-members case (E3)")
 	scenarioList := fs.String("scenario", "", "fleet, time: comma-separated scenarios to run instead of all, such as T2-tmux or K6-clock")
 	docs := fs.String("docs", "tools/bench", "coverage, all: the directory with testbench-catalogue.md and testbench-functions.md")
 	fs.DurationVar(&fuzzFor, "fuzz-for", fuzzFor, "fleet: how long the fuzzing case (S20) sends each kind of frame; a release's full run takes 1h")
+	fs.IntVar(&fleetShares, "shares", 1024, "fleet, time, phone: each container's share of the processors when other programs want them too; with 2 it takes what the others leave")
 	fs.BoolVar(&disruptive, "disruptive", false, "desktop: also lock, put to sleep and restart the computers (Q3, I18, H7, H8); only on the owner's word")
 	fs.DurationVar(&soakFor, "soak-for", 0, "fleet: how long the soak (E10) runs, 24h for a release; 0 leaves it out")
 	android := fs.String("android", "apps/android", "phone: the Android project, whose instrumented tests run on the emulator adb sees")
@@ -64,7 +64,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if fs.NArg() != 1 {
-		_, _ = fmt.Fprintln(stderr, "usage: bench [flags] check|reset|smoke|full|faults|desktop|away|relay|fleet|time|phone|all|coverage")
+		_, _ = fmt.Fprintln(stderr, "usage: bench [flags] check|reset|smoke|full|faults|desktop|fleet|time|phone|all|coverage")
 		return 2
 	}
 	if *coverDir != "" {
@@ -82,7 +82,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if scenarios == nil {
 			scenarios = map[string]bool{}
 		}
-		scenarios[n] = true
+		scenarios[n] = false
 	}
 	if *repeat < 1 {
 		_, _ = fmt.Fprintln(stderr, "bench: -repeat must be 1 or more")
@@ -110,7 +110,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			case "phone":
 				Phone(ctx, r, *cbb, *android, *timeout)
 			case "time":
-				TimeSuite(ctx, r, *cbbTime, *timeout)
+				TimeSuite(ctx, r, *cbb, *timeout)
 			default:
 				FleetSuite(ctx, r, *cbb, *fleetSize, *timeout)
 			}
@@ -160,7 +160,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "desktop":
 		Desktop(ctx, r, devices, *timeout)
 	case "all":
-		All(ctx, r, inv, devices, *timeout, *cbb, *cbbTime, *fleetSize)
+		All(ctx, r, inv, devices, *timeout, *cbb, *fleetSize)
 	case "reset":
 		var b *Build
 		if *buildDir != "" {

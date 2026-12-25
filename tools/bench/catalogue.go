@@ -29,7 +29,7 @@ var automated = map[string][]string{
 	// Modes, installs, the command line.
 	"M1": {"full"}, "M5": {"full", "fleet"}, "I16": {"full"},
 	"U1": {"check", "smoke"}, "U3": {"full"}, "U4": {"full", "faults"},
-	"U5": {"faults"}, "U6": {"faults"}, "U7": {"faults"}, "U10": {"full"},
+	"U5": {"faults"}, "U6": {"faults"}, "U7": {"faults", "fleet"}, "U10": {"full"},
 	"H6": {"full"}, "K8": {"full"},
 	// Security.
 	"S10": {"full"}, "S11": {"full"}, "S15": {"full"}, "S16": {"full"},
@@ -38,25 +38,25 @@ var automated = map[string][]string{
 	"E7": {"faults"}, "E8": {"faults"}, "E11": {"faults"},
 	// The fleet of containers.
 	"G5": {"fleet"}, "G6": {"fleet"}, "G9": {"fleet"}, "G20": {"fleet"}, "G21": {"fleet"},
-	"G22": {"fleet"}, "G26": {"fleet"}, "G30": {"fleet"}, "G42": {"fleet"}, "G43": {"fleet"},
+	"G45": {"fleet"}, "G46": {"fleet"}, "G47": {"fleet"}, "G26": {"fleet"}, "G30": {"fleet"}, "G42": {"fleet"}, "G43": {"fleet"},
 	"Y12": {"fleet"}, "Y16": {"fleet"}, "M3": {"fleet"}, "M6": {"fleet"}, "D15": {"fleet"},
 	"D9": {"fleet"}, "O14": {"fleet"}, "E10": {"fleet"}, "E12": {"fleet"},
 	"E3": {"fleet"}, "E5": {"fleet"}, "E9": {"fleet"}, "S13": {"fleet"}, "S14": {"fleet"},
 	"T1": {"fleet"}, "T2": {"fleet"}, "T6": {"fleet"}, "T7": {"fleet"}, "T9": {"fleet"},
-	"T10": {"fleet"}, "T13": {"fleet"}, "T14": {"fleet"}, "G25": {"fleet"}, "G27": {"fleet"},
+	"T10": {"fleet"}, "T13": {"fleet"}, "T14": {"fleet"}, "G25": {"fleet"},
 	"G33": {"fleet"}, "S24": {"fleet"}, "M4": {"fleet"}, "G4": {"fleet"}, "G7": {"fleet"},
 	"D2": {"fleet"}, "D11": {"fleet"}, "D6": {"fleet"}, "D7": {"fleet"}, "D8": {"fleet"}, "D12": {"fleet"},
 	"I19": {"fleet"}, "U8": {"fleet"}, "U13": {"fleet"}, "Q1": {"fleet"}, "Q4": {"fleet"},
 	"Q6": {"fleet"}, "Q7": {"fleet"}, "Q2": {"fleet"}, "Q5": {"fleet"}, "U2": {"fleet"},
 	"O2": {"fleet"}, "O3": {"fleet"}, "O5": {"fleet"}, "Y20": {"fleet"}, "Y21": {"fleet"},
 	"Y22": {"fleet"}, "Y23": {"fleet"}, "G34": {"fleet"}, "K9": {"fleet"},
-	"Y33": {"fleet"}, "D16": {"fleet"}, "U11": {"fleet"}, "T17": {"fleet"}, "T19": {"fleet"}, "D17": {"fleet"}, "D3": {"fleet"}, "D14": {"fleet"}, "D13": {"fleet"}, "Y15": {"fleet"}, "G16": {"fleet"}, "G40": {"fleet"},
+	"D16": {"fleet"}, "U11": {"fleet"}, "T17": {"fleet"}, "T19": {"fleet"}, "D17": {"fleet"}, "D3": {"fleet"}, "D14": {"fleet"}, "D13": {"fleet"}, "Y15": {"fleet"}, "G16": {"fleet"}, "G40": {"fleet"},
 	"E1": {"fleet"}, "E2": {"fleet"}, "E4": {"fleet"}, "O7": {"fleet"}, "O8": {"fleet"},
 	"S17": {"fleet"}, "K11": {"fleet"}, "G41": {"fleet"}, "Y6": {"fleet"}, "I3": {"fleet"}, "I8": {"fleet"}, "I9": {"fleet"}, "I10": {"fleet"}, "I11": {"fleet"}, "I12": {"fleet"}, "I2": {"fleet"}, "I4": {"fleet"}, "I6": {"fleet"}, "I7": {"fleet"}, "O9": {"fleet"}, "U9": {"fleet"}, "O6": {"fleet"}, "S22": {"fleet"}, "I1": {"fleet"},
 	"I5": {"fleet"}, "I20": {"fleet"}, "S12": {"fleet"}, "H5": {"fleet"},
 	"M8": {"fleet"}, "M9": {"fleet"}, "M10": {"fleet"},
-	"Y36": {"fleet"},
-	"D1":  {"fleet"}, "Y34": {"fleet"}, "I25": {"fleet"}, "D10": {"fleet"},
+	"Y36": {"fleet"}, "Y37": {"fleet"}, "Y38": {"fleet"}, "Y39": {"fleet"}, "Y40": {"fleet"}, "Y41": {"fleet"}, "T22": {"fleet"},
+	"D1": {"fleet"}, "Y34": {"fleet"}, "I25": {"fleet"}, "D10": {"fleet"},
 	// The desktops' own clipboards.
 	"Y24": {"desktop"}, "Y25": {"desktop"}, "Y31": {"desktop"}, "Y32": {"desktop"},
 	"T3": {"desktop"}, "T5": {"desktop"}, "T11": {"desktop"}, "T12": {"desktop"},
@@ -80,9 +80,8 @@ var automated = map[string][]string{
 	"G36": {"phone"}, "K10": {"ci"},
 	// The published workflow's check of every release (release-check).
 	"I22": {"ci"},
-	// The time-scaled build.
-	"K1": {"time"}, "K4": {"time"}, "K6": {"time"}, "K7": {"time"}, "Y14": {"time"}, "T8": {"time"},
-	"Y13": {"time"}, "W39": {"time"},
+	// Containers with a clock of their own.
+	"G48": {"time"}, "K6": {"time"}, "Y13": {"time"}, "Y14": {"time"}, "T8": {"time"},
 }
 
 // suites lists every suite `testbench` runs, in the order `all` runs them.

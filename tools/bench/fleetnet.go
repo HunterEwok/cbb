@@ -7,14 +7,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
+	"math/rand/v2"
 	"os"
 	"strings"
 	"time"
 )
 
-// syncs copies a text on from and waits for it on to.
+// syncs copies a text on from and waits for it on to. A copy goes out once, to the
+// devices that are online, so first from lists to as one.
 func syncs(ctx context.Context, g *benchGroup, from, to *Device, what string, timeout time.Duration) error {
+	if err := listsAs(ctx, []*Device{from}, to.Name, " online ", false, timeout); err != nil {
+		return err
+	}
 	text := "cbb-bench " + g.run + " " + what
 	if err := Copy(ctx, from, text); err != nil {
 		return err
@@ -22,83 +26,46 @@ func syncs(ctx context.Context, g *benchGroup, from, to *Device, what string, ti
 	return arrives(ctx, to, text, timeout)
 }
 
-// joinPaths (G4, D7, D8): joining by address; a network of carrier-grade
-// NAT only with CBB_HOME_CGNAT=1; a public network never; only IPv6.
+// joinPaths (G4, D7, D8): where a joining works: a network of carrier-grade
+// NAT only with CBB_HOME_CGNAT=1; a public network never; only IPv6. The ways
+// of a joining are joinWays'.
 func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G4-paths/"
-	g := fleetGroup(ctx, r, f, "fleet/G4-address", 2)
-	if g != nil && len(g.members) == 2 {
-		r.Case(p+"by-address", func() error {
-			d, err := f.Add(ctx)
-			if err != nil {
-				return err
-			}
-			ip, err := fleetIP(ctx, g.hub)
-			if err != nil {
-				return err
-			}
-			hub := *g.hub
-			hub.Address = net.JoinHostPort(ip, "8764")
-			if _, err := pairOne(ctx, &hub, d); err != nil {
-				return err
-			}
-			if err := setMode(ctx, d, "shared"); err != nil {
-				return err
-			}
-			return syncs(ctx, g, d, g.members[1], "joined by address", timeout)
-		})
-	}
-
 	// refusedOn makes a group on a new network of the subnet and checks
 	// that a second member cannot join it.
-	refusedOn := func(name string, args ...string) {
-		var n string
-		if r.Do(p+name+"/network", func() error {
-			var err error
-			n, err = f.Network(ctx, args...)
-			return err
-		}) != nil {
-			return
-		}
-		r.Case(p+name+"/refused", func() error {
-			ds := make([]*Device, 2)
-			for i := range ds {
-				var err error
-				if ds[i], err = f.AddOn(ctx, n); err != nil {
+	refusedOn := func(name string, subnet func() string) {
+		r.Case(p+name, func() error {
+			n, err := f.NetworkIn(ctx, subnet)
+			if err != nil {
+				return err
+			}
+			hub, err := f.AddOn(ctx, n)
+			if err != nil {
+				return err
+			}
+			d, err := f.AddOn(ctx, n)
+			if err != nil {
+				return err
+			}
+			if _, err := Run(ctx, hub, "cbb new -yes -keys-in-file", ""); err != nil {
+				return err
+			}
+			// Neither end shows a code there.
+			for _, on := range []*Device{hub, d} {
+				if err := errorShown(ctx, on, errorCase{cmd: "cbb pair", want: []string{"on no local network"}}); err != nil {
 					return err
 				}
 			}
-			if _, err := Run(ctx, ds[0], "cbb new -yes", ""); err != nil {
-				return err
-			}
-			ip, err := fleetIP(ctx, ds[0])
-			if err != nil {
-				return err
-			}
-			hub := *ds[0]
-			hub.Address = net.JoinHostPort(ip, "8764")
-			_, err = pairOne(ctx, &hub, ds[1])
-			var re *RunError
-			switch {
-			case err == nil:
-				return errors.New("a member joined on a network that is not a local network")
-			case !errors.As(err, &re):
-				return err
-			case !strings.Contains(re.Output, "over the internet"):
-				return fmt.Errorf("refused with %q, not over the internet", strings.TrimSpace(re.Output))
-			}
-			if tag, _ := groupOf(ctx, ds[1]); tag != "" {
-				return fmt.Errorf("%s is in group %s", ds[1].Name, tag)
-			}
-			return nil
+			return notLetIn(ctx, hub, d)
 		})
 	}
 	// D7: public addresses (a documentation range stands for one).
-	refusedOn("D7-public", "--subnet", "203.0.113.0/24")
+	refusedOn("D7-public", func() string { return fmt.Sprintf("203.0.113.%d/28", 16*rand.IntN(16)) })
 	// G4: carrier-grade NAT is not home unless the setting says so.
-	refusedOn("cgnat-off", "--subnet", "100.64.77.0/24")
+	refusedOn("cgnat-off", cgnat)
+	r.Case(p+"unknown-network", func() error { return pairElsewhere(ctx, f) })
 	r.Case(p+"cgnat-on", func() error {
-		n, err := f.Network(ctx, "--subnet", "100.64.78.0/24")
+		n, err := f.NetworkIn(ctx, cgnat)
 		if err != nil {
 			return err
 		}
@@ -114,7 +81,7 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return
 	}
 	r.Case("fleet/D8-ipv6-only", func() error {
-		n, err := f.Network(ctx, "--ipv6", "--ipv4=false", "--subnet", "fd00:cbb:77::/64")
+		n, err := f.NetworkIn(ctx, func() string { return fmt.Sprintf("fd00:cbb:%x::/64", rand.IntN(1<<16)) }, "--ipv6", "--ipv4=false")
 		if err != nil {
 			return err
 		}
@@ -132,6 +99,67 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return err
 	})
 }
+
+// pairElsewhere: on a network that is not one of the group's the main device
+// opens no port, so a code from there leads nowhere. cbb pair says so and how
+// the person makes the network one of the group's; it does not do that itself.
+func pairElsewhere(ctx context.Context, f *Fleet) error {
+	hub, err := f.Add(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err := Run(ctx, hub, "cbb new -yes -keys-in-file", ""); err != nil {
+		return err
+	}
+	other, err := f.Network(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err := docker(ctx, "network", "connect", other, hub.Container); err != nil {
+		return err
+	}
+	ip, err := fleetIPOn(ctx, hub, other)
+	if err != nil {
+		return err
+	}
+	const words = "on a network that is none of the group's"
+	// On both networks: a code works on the one that the group knows, and the
+	// person hears of the other, once the service has seen it.
+	beside := eventually(ctx, 20*time.Second, func() error {
+		t, _, err := showPair(ctx, hub, byMainLink)
+		if err != nil {
+			return err
+		}
+		defer t.stop()
+		if out := t.shown(); !strings.Contains(out, words) || !strings.Contains(out, "cbb network") {
+			return t.failed(fmt.Errorf("it does not say that the network of %s is not one of the group's", ip))
+		}
+		return nil
+	})
+	// Only on the one that it does not know: there is no code to show.
+	if _, err := docker(ctx, "network", "disconnect", hub.Network, hub.Container); err != nil {
+		return err
+	}
+	hub.Network = other
+	alone := eventually(ctx, 20*time.Second, func() error {
+		out, err := Run(ctx, hub, "cbb status", "")
+		if err == nil && !strings.Contains(out, "cannot find this one on this network") {
+			err = fmt.Errorf("cbb status does not say that the others cannot find it: %q", out)
+		}
+		return err
+	})
+	if alone == nil {
+		alone = errorShown(ctx, hub, errorCase{cmd: "cbb pair", want: []string{words}})
+	}
+	open, err := ports(ctx, hub, "t")
+	if err == nil && len(open) > 0 {
+		err = fmt.Errorf("after cbb pair the main device has the ports %v open on a network that nobody trusted", open)
+	}
+	return errors.Join(beside, alone, err)
+}
+
+// cgnat is a subnet of carrier-grade NAT.
+func cgnat() string { return fmt.Sprintf("100.%d.%d.0/24", 64+rand.IntN(64), rand.IntN(256)) }
 
 // moveTo moves d from its network to net for good, as a computer taken
 // from home to another place.

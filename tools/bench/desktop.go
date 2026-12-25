@@ -15,7 +15,7 @@ import (
 // Windows PCs of the inventory, in a group with a Linux member: a written
 // text never sent back and a clipboard history's offer of it making no
 // event (Y24, Y25), password managers' marks kept from the group (Y31), a
-// received secret's marks and expiry (Y32), cbb copy with sync on and off
+// marks of a hidden text and expiry (Y32), cbb copy with sync on and off
 // (M2), the Linux member's agent and tmux (H2, H3), a fetch's progress
 // (O13), remote paste on
 // Windows (T3, T5, T11, T12), and the logs (I21).
@@ -59,7 +59,7 @@ func Desktop(ctx context.Context, r *Report, devices []*Device, timeout time.Dur
 		progress(ctx, r, l, d, g.run)
 	}
 	for _, d := range desks {
-		secretMarks(ctx, r, l, d, g.run, timeout)
+		hiddenMarks(ctx, r, l, d, g.run, timeout)
 	}
 	for _, d := range desks {
 		if d.Clipboard == "windows" {
@@ -215,8 +215,8 @@ func linuxAgent(ctx context.Context, r *Report, l, other *Device, run string, ti
 	})
 }
 
-// deliberate (M2): cbb copy on d sends with sync on and with sync off,
-// which keeps d's own copies from the group; d ends with sync on.
+// deliberate (M2): cbb copy on d sends with sync on; with sync off it says that
+// the copy stays there, and l does not get it. d ends with sync on.
 func deliberate(ctx context.Context, r *Report, l, d *Device, run string, timeout time.Duration) {
 	p := "desktop/M2-every-mode/" + d.Name + "/"
 	defer func() { _ = setMode(context.WithoutCancel(ctx), d, "shared") }()
@@ -229,10 +229,17 @@ func deliberate(ctx context.Context, r *Report, l, d *Device, run string, timeou
 				return err
 			}
 			text := fmt.Sprintf("cbb-bench %s M2 cbb copy on %s in mode %s", run, d.Name, mode)
-			if _, err := Run(ctx, d, cbbCmd(d)+" copy", text); err != nil {
+			out, err := Run(ctx, d, cbbCmd(d)+" copy", text)
+			if err != nil {
 				return err
 			}
-			return arrives(ctx, l, text, timeout)
+			if mode == "shared" {
+				return arrives(ctx, l, text, timeout)
+			}
+			if !strings.Contains(out, staysHere) {
+				return fmt.Errorf("cbb copy on %s with sync off does not say that the copy stays there: %q", d.Name, out)
+			}
+			return staysAway(ctx, l, text)
 		})
 	}
 }
@@ -281,15 +288,15 @@ func marked(ctx context.Context, r *Report, l, d *Device, run string, timeout ti
 	})
 }
 
-// secretMarks (Y32): a secret l sends reaches d's clipboard with the marks
+// hiddenMarks (Y32): a hidden text l sends reaches d's clipboard with the marks
 // that keep it out of clipboard histories and the cloud clipboard, stays
 // there for most of its minute, and is gone after it.
-func secretMarks(ctx context.Context, r *Report, l, d *Device, run string, timeout time.Duration) {
-	p := "desktop/Y32-secret/" + d.Name + "/"
-	s := fmt.Sprintf("cbb-bench %s Y32 secret for %s", run, d.Name)
+func hiddenMarks(ctx context.Context, r *Report, l, d *Device, run string, timeout time.Duration) {
+	p := "desktop/Y32-hidden/" + d.Name + "/"
+	s := fmt.Sprintf("cbb-bench %s Y32 hidden for %s", run, d.Name)
 	var sent time.Time
 	if r.Do(p+"arrives", func() error {
-		if _, err := Run(ctx, l, cbbCmd(l)+" copy -secret", s); err != nil {
+		if _, err := Run(ctx, l, cbbCmd(l)+" copy -hidden", s); err != nil {
 			return err
 		}
 		sent = time.Now()
@@ -311,7 +318,7 @@ func secretMarks(ctx context.Context, r *Report, l, d *Device, run string, timeo
 		}
 		for _, w := range want {
 			if !strings.Contains("\n"+types+"\n", "\n"+w+"\n") {
-				return fmt.Errorf("the secret on %s is not marked %s; its clipboard holds:\n%s", d.Name, w, types)
+				return fmt.Errorf("the hidden text on %s is not marked %s; its clipboard holds:\n%s", d.Name, w, types)
 			}
 		}
 		return nil
@@ -319,13 +326,13 @@ func secretMarks(ctx context.Context, r *Report, l, d *Device, run string, timeo
 	r.Case(p+"expires", func() error {
 		time.Sleep(time.Until(sent.Add(40 * time.Second)))
 		if got, err := Paste(ctx, d); err != nil || got != s {
-			return fmt.Errorf("40 s after the copy %s no longer holds the secret but %s (%w)", d.Name, describe(got), err)
+			return fmt.Errorf("40 s after the copy %s no longer holds the hidden text but %s (%w)", d.Name, describe(got), err)
 		}
 		time.Sleep(time.Until(sent.Add(60 * time.Second)))
 		return eventually(ctx, 20*time.Second, func() error {
 			got, err := Paste(ctx, d)
 			if err == nil && got == s {
-				err = fmt.Errorf("%s still holds the secret %v after the copy", d.Name, time.Since(sent).Round(time.Second))
+				err = fmt.Errorf("%s still holds the hidden text %v after the copy", d.Name, time.Since(sent).Round(time.Second))
 			}
 			return err
 		})
@@ -464,7 +471,7 @@ func inSession(ctx context.Context, d *Device, script string) (string, error) {
 // linuxTmux (H3): in tmux with cbb's configuration on the
 // Linux member, a selection copied in copy mode reaches the group, and the
 // paste key, pressed by a client attached on a terminal, pastes the first
-// line of the group's text and never a secret.
+// line of the group's text and never a hidden text.
 func linuxTmux(ctx context.Context, r *Report, l, other *Device, run string, timeout time.Duration) {
 	p := "desktop/H3-tmux/" + l.Name + "/"
 	const tm = "tmux -L cbbbench "
@@ -540,9 +547,9 @@ func linuxTmux(ctx context.Context, r *Report, l, other *Device, run string, tim
 			return err
 		})
 	})
-	r.Case(p+"no-secret", func() error {
-		secret := fmt.Sprintf("cbb-bench %s H3 secret", run)
-		if _, err := Run(ctx, other, cbbCmd(other)+" copy -secret", secret); err != nil {
+	r.Case(p+"no-hidden", func() error {
+		secret := fmt.Sprintf("cbb-bench %s H3 hidden", run)
+		if _, err := Run(ctx, other, cbbCmd(other)+" copy -hidden", secret); err != nil {
 			return err
 		}
 		if err := serviceHas(ctx, l, secret, timeout); err != nil {
@@ -554,15 +561,15 @@ func linuxTmux(ctx context.Context, r *Report, l, other *Device, run string, tim
 		time.Sleep(quiet)
 		out, err := Run(ctx, l, "cat /tmp/h3.out", "")
 		if err == nil && strings.Contains(out, secret) {
-			err = fmt.Errorf("the paste key pasted a secret")
+			err = fmt.Errorf("the paste key pasted a hidden text")
 		}
 		return err
 	})
 }
 
-// progress (O13): while d fetches a large copy of a file from l, whose
+// progress (O13): while d fetches a large file that l sends it, whose
 // sending is slowed to 50 Mbit/s, cbb status on d shows how far it got,
-// and stops once the copy is there.
+// and stops once the file is there.
 func progress(ctx context.Context, r *Report, l, d *Device, run string) {
 	p := "desktop/O13-progress/" + d.Name
 	r.Case(p, func() error {
@@ -588,7 +595,7 @@ func progress(ctx context.Context, r *Report, l, d *Device, run string) {
 		}
 		file := "/tmp/cbb-bench-" + run + "-O13.bin"
 		defer func() { _, _ = Run(context.WithoutCancel(ctx), l, "rm -f "+file, "") }()
-		if _, err := RunFor(ctx, l, "head -c 150000000 /dev/urandom >"+file+" && "+cbbCmd(l)+" copy "+file, "", 2*time.Minute); err != nil {
+		if _, err := RunFor(ctx, l, "head -c 150000000 /dev/urandom >"+file+" && "+cbbCmd(l)+" send -on "+d.Name+" "+file+" >/dev/null 2>&1 &", "", 2*time.Minute); err != nil {
 			return err
 		}
 		var shown []string
@@ -600,7 +607,7 @@ func progress(ctx context.Context, r *Report, l, d *Device, run string) {
 			}
 			line := ""
 			for _, s := range strings.Split(out, "\n") {
-				if strings.HasPrefix(s, "Fetching a copy of") {
+				if strings.HasPrefix(s, "Fetching ") {
 					line = strings.TrimSpace(s)
 				}
 			}
@@ -613,7 +620,7 @@ func progress(ctx context.Context, r *Report, l, d *Device, run string) {
 			time.Sleep(500 * time.Millisecond)
 		}
 		if len(shown) == 0 {
-			return fmt.Errorf("cbb status on %s never showed the fetch of a 150 MB copy", d.Name)
+			return fmt.Errorf("cbb status on %s never showed the fetch of a 150 MB file", d.Name)
 		}
 		return fmt.Errorf("cbb status on %s still shows the fetch after 2 minutes: %s", d.Name, strings.Join(shown, " | "))
 	})

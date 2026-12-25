@@ -8,108 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
-	"net"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 )
-
-// openWindow runs cbb pair on hub until stop, and returns the code it
-// shows.
-func openWindow(ctx context.Context, hub *Device) (code string, stop func(), err error) {
-	ctx, cancel := context.WithCancel(ctx)
-	got := make(chan string, 1)
-	done := make(chan error, 1)
-	go func() {
-		var c string
-		done <- Stream(ctx, hub, "cbb pair", func(line string) {
-			if m := codeRE.FindStringSubmatch(line); m != nil {
-				c = m[1] + m[2]
-			}
-			if strings.HasPrefix(line, "Waiting up to") && c != "" {
-				select {
-				case got <- c:
-				default:
-				}
-			}
-		})
-	}()
-	stop = func() {
-		cancel()
-		// docker exec leaves the command running when its client goes.
-		_, _ = Run(context.WithoutCancel(ctx), hub, "pkill -f 'cbb pair' || true", "")
-	}
-	select {
-	case code = <-got:
-		return code, stop, nil
-	case err = <-done:
-		stop()
-		if err == nil {
-			err = errors.New("cbb pair ended without a code")
-		}
-		return "", nil, err
-	case <-time.After(30 * time.Second):
-		stop()
-		return "", nil, errors.New("cbb pair showed no code in 30 s")
-	}
-}
-
-// twoWindows (G7): with two windows announced at once, the joiner asks for
-// the address that cbb pair showed, and joins with it.
-func twoWindows(ctx context.Context, r *Report, f *Fleet) {
-	const p = "fleet/G7-two-windows/"
-	var hubs [2]*Device
-	var joiner *Device
-	if r.Do(p+"groups", func() error {
-		for i := range hubs {
-			var err error
-			if hubs[i], err = f.Add(ctx); err != nil {
-				return err
-			}
-			if _, err := Run(ctx, hubs[i], "cbb new -yes", ""); err != nil {
-				return err
-			}
-		}
-		var err error
-		joiner, err = f.Add(ctx)
-		return err
-	}) != nil {
-		return
-	}
-	var codes [2]string
-	for i, h := range hubs {
-		code, stop, err := openWindow(ctx, h)
-		if r.Do(fmt.Sprintf("%swindow-%d", p, i+1), func() error { return err }) != nil {
-			return
-		}
-		defer stop()
-		codes[i] = code
-	}
-	r.Case(p+"asks-for-address", func() error {
-		// The user reads the code and types it: the windows have been
-		// announced for a moment, past the second an mDNS record waits
-		// before it is sent again.
-		time.Sleep(3 * time.Second)
-		return errorShown(ctx, joiner, errorCase{cmd: "cbb pair -code", stdin: codes[0] + "\n",
-			want: []string{"2 devices announce a pairing window"}})
-	})
-	r.Case(p+"joins-by-address", func() error {
-		ip, err := fleetIP(ctx, hubs[1])
-		if err != nil {
-			return err
-		}
-		if _, err := Run(ctx, joiner, "cbb pair -code "+net.JoinHostPort(ip, "8764"), codes[1]+"\n"); err != nil {
-			return err
-		}
-		want, err := groupOf(ctx, hubs[1])
-		if err != nil {
-			return err
-		}
-		if got, _ := groupOf(ctx, joiner); got != want {
-			return fmt.Errorf("the joiner is in group %q, not %q", got, want)
-		}
-		return nil
-	})
-}
 
 // memberConns are d's member connections with peer: those it dialled
 // and those it took.
@@ -137,138 +40,219 @@ func memberConns(ctx context.Context, d, peer *Device) (dialled, taken int, err 
 	return dialled, taken, nil
 }
 
-// whoDials (D2): of two full members the one with the lower device ID
-// dials; when that is blocked, the other dials after 30 s; one connection
-// joins them either way.
-func whoDials(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/D2-who-dials/"
-	g := fleetGroup(ctx, r, f, "fleet/D2-who-dials", 2)
-	if g == nil || len(g.members) < 2 {
-		return
-	}
-	lo, hi := g.members[0], g.members[1]
-	if r.Do(p+"ids", func() error {
-		a, err := deviceOf(ctx, lo)
+// oneLink waits until x and y have one connection. With by it is one that by
+// made.
+func oneLink(ctx context.Context, x, y, by *Device, within time.Duration) error {
+	return eventually(ctx, within, func() error {
+		dialled, taken, err := memberConns(ctx, x, y)
 		if err != nil {
 			return err
 		}
-		b, err := deviceOf(ctx, hi)
-		if err == nil && b < a {
-			lo, hi = hi, lo
+		if dialled+taken != 1 {
+			return fmt.Errorf("%s has %d connections with %s, not one", x.Name, dialled+taken, y.Name)
 		}
-		return err
-	}) != nil {
-		return
-	}
-	// one waits until the dialer holds the only connection between them.
-	one := func(dialer, other *Device, within time.Duration) error {
-		return eventually(ctx, within, func() error {
-			d, t, err := memberConns(ctx, dialer, other)
-			if err == nil && (d != 1 || t != 0) {
-				err = fmt.Errorf("%s dialled %d and took %d connections from %s, not dialled one", dialer.Name, d, t, other.Name)
-			}
-			return err
-		})
-	}
-	r.Case(p+"lower-dials", func() error { return one(lo, hi, timeout) })
-	r.Case(p+"other-after-30s", func() error {
-		ip, err := fleetIP(ctx, hi)
-		if err != nil {
-			return err
+		if by == x && dialled != 1 || by == y && taken != 1 {
+			return fmt.Errorf("the connection of %s and %s is not one that %s made", x.Name, y.Name, by.Name)
 		}
-		if _, err := Run(ctx, lo, "iptables -I OUTPUT -p tcp --syn -d "+ip+" --dport 8764 -j DROP && "+fleetKill, ""); err != nil {
-			return err
-		}
-		defer func() { _ = heal(ctx, lo) }()
-		start := time.Now()
-		if err := one(hi, lo, 30*time.Second+2*timeout); err != nil {
-			return err
-		}
-		if took := time.Since(start); took < 20*time.Second {
-			return fmt.Errorf("%s dialled after %v, before the 30 s it leaves the lower ID", hi.Name, took.Round(time.Second))
-		}
-		return syncs(ctx, g, lo, hi, "the higher ID dialled", timeout)
+		return nil
 	})
 }
 
-// knownNetworks (D6): on a network where it has not met its group a member
-// keeps quiet and says so; it learns the network from cbb network or from
-// a member connection there.
-func knownNetworks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/D6-networks/"
-	g := fleetGroup(ctx, r, f, "fleet/D6-networks", 3)
-	if g == nil || len(g.members) < 3 {
+// oneConnection (D2): two devices keep one connection, whichever of them made
+// it, and sync over it both ways also when only one of them can connect to the
+// other.
+func oneConnection(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	const p = "fleet/D2-one-connection/"
+	g := fleetGroup(ctx, r, f, "fleet/D2-one-connection", 2)
+	if g == nil || len(g.members) < 2 {
 		return
 	}
-	a, b, c := g.members[0], g.members[1], g.members[2]
-	var n string
-	if r.Do(p+"new-network", func() error {
-		var err error
-		if n, err = f.Network(ctx); err != nil {
-			return err
-		}
-		for _, d := range []*Device{a, b} {
-			if _, err := docker(ctx, "network", "connect", n, d.Container); err != nil {
+	a, b := g.members[0], g.members[1]
+	r.Case(p+"one-stays", func() error { return oneLink(ctx, a, b, nil, timeout) })
+	// How long two connections stood in each of the rounds, also when that is
+	// longer than it may be: one that stays for good is another fault.
+	var stood []time.Duration
+	if r.Do(p+"both-connect", func() error {
+		// Started at the same moment, both find and connect to each other, so
+		// for a moment there are two. Five times, as one of them may still be the
+		// first.
+		for range 5 {
+			var wg sync.WaitGroup
+			errs := make([]error, 2)
+			for i, d := range []*Device{a, b} {
+				wg.Go(func() { _, errs[i] = Run(ctx, d, fleetKill, "") })
+			}
+			wg.Wait()
+			if err := errors.Join(errs...); err != nil {
 				return err
 			}
+			for _, d := range []*Device{a, b} {
+				if err := eventually(ctx, timeout, func() error { return isInGroup(ctx, d, g.tag) }); err != nil {
+					return err
+				}
+			}
+			if err := syncs(ctx, g, a, b, "after both started at once", timeout); err != nil {
+				return err
+			}
+			if eventually(ctx, 5*time.Second, func() error {
+				dialled, taken, err := memberConns(ctx, a, b)
+				if err == nil && dialled+taken < 2 {
+					err = errors.New("one connection")
+				}
+				return err
+			}) != nil {
+				continue
+			}
+			start := time.Now()
+			if err := oneLink(ctx, a, b, nil, time.Minute); err != nil {
+				return fmt.Errorf("the second connection stays: %w", err)
+			}
+			stood = append(stood, time.Since(start))
+		}
+		if len(stood) == 0 {
+			return errors.New("they never had two connections, so this proves nothing")
 		}
 		return nil
+	}) == nil {
+		r.Case(p+"second-goes-soon", func() error {
+			// After 2 seconds (docs/bus.md).
+			if late := slices.Max(stood); late > 5*time.Second {
+				return fmt.Errorf("two connections stood for %s, not 2 s: %v", late.Round(time.Second), stood)
+			}
+			return nil
+		})
+	}
+	for _, c := range [][2]*Device{{a, b}, {b, a}} {
+		blocked, other := c[0], c[1]
+		r.Case(p+other.Name+"-connects", func() error {
+			ip, err := fleetIP(ctx, other)
+			if err != nil {
+				return err
+			}
+			if _, err := Run(ctx, blocked, "iptables -I OUTPUT -p tcp --syn -d "+ip+" --dport 8764 -j DROP && "+fleetKill, ""); err != nil {
+				return err
+			}
+			defer func() { _ = heal(ctx, blocked) }()
+			if err := oneLink(ctx, blocked, other, other, 2*timeout); err != nil {
+				return err
+			}
+			if err := syncs(ctx, g, blocked, other, other.Name+" connected, one way", timeout); err != nil {
+				return err
+			}
+			return syncs(ctx, g, other, blocked, other.Name+" connected, the other way", timeout)
+		})
+	}
+}
+
+// ports are the numbers of the TCP or UDP ports (proto t or u) that d has open
+// for others: not those of Docker's DNS in the container.
+func ports(ctx context.Context, d *Device, proto string) ([]string, error) {
+	out, err := Run(ctx, d, "ss -"+proto+"lnH", "")
+	if err != nil {
+		return nil, err
+	}
+	var ps []string
+	for l := range strings.Lines(out) {
+		fs := strings.Fields(l)
+		if len(fs) < 4 || strings.HasPrefix(fs[3], "127.0.0.11:") {
+			continue
+		}
+		ps = append(ps, fs[3][strings.LastIndex(fs[3], ":")+1:])
+	}
+	return ps, nil
+}
+
+// knownNetworks (D6): on a network that a computer does not know it opens no
+// port and announces nothing, so that two such computers do not meet, and both
+// say so; cbb network on one of them is enough for both to sync.
+func knownNetworks(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	const p = "fleet/D6-networks/"
+	const says = "cannot find this one on this network"
+	g := fleetGroup(ctx, r, f, "fleet/D6-networks", 2)
+	if g == nil || len(g.members) < 2 {
+		return
+	}
+	a, b := g.members[0], g.members[1]
+	var browser *Device
+	if r.Do(p+"another-network", func() error {
+		n, err := f.Network(ctx)
+		if err != nil {
+			return err
+		}
+		if browser, err = startBrowser(ctx, f, n); err != nil {
+			return err
+		}
+		return errors.Join(moveTo(ctx, a, n), moveTo(ctx, b, n))
 	}) != nil {
 		return
 	}
-	quiet := func(d *Device, want bool) error {
+	told := func(d *Device, want bool) error {
 		return eventually(ctx, timeout, func() error {
 			out, err := Run(ctx, d, "cbb status", "")
-			if err == nil && strings.Contains(out, "Quiet on ") != want {
-				err = fmt.Errorf("%s: quiet on a network %v, want %v: %q", d.Name, !want, want, out)
+			if err == nil && strings.Contains(out, says) != want {
+				err = fmt.Errorf("%s says that the others cannot find it: %v, want %v: %q", d.Name, !want, want, out)
 			}
 			return err
 		})
 	}
-	r.Case(p+"quiet-shown", func() error {
-		if err := quiet(a, true); err != nil {
+	r.Case(p+"says-so", func() error { return errors.Join(told(a, true), told(b, true)) })
+	r.Case(p+"no-port-no-place", func() error {
+		for _, d := range []*Device{a, b} {
+			open, err := ports(ctx, d, "t")
+			if err == nil && len(open) > 0 {
+				err = fmt.Errorf("%s has the ports %v open on a network it does not know", d.Name, open)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		if err := refusedSync(ctx, g, a, b, "on a network neither knows", 10*time.Second); err != nil {
 			return err
 		}
-		return quiet(b, true)
+		ps, err := places(ctx, browser)
+		if err == nil && len(ps) > 0 {
+			err = fmt.Errorf("on a network that no computer knows the browser finds %v", ps)
+		}
+		return err
 	})
-	// Apart on the old network and with c gone, a and b have only the new
-	// one, where both keep quiet.
-	if r.Do(p+"apart", func() error {
-		if err := cut(ctx, a, b); err != nil {
-			return err
-		}
-		if _, err := docker(ctx, "pause", c.Container); err != nil {
-			return err
-		}
-		text := "cbb-bench " + g.run + " on a quiet network"
-		if err := Copy(ctx, a, text); err != nil {
-			return err
-		}
-		return staysAway(ctx, b, text)
-	}) != nil {
-		_ = heal(ctx, a, b)
-		_, _ = docker(ctx, "unpause", c.Container)
-		return
-	}
 	r.Case(p+"cbb-network", func() error {
 		if err := succeeds(ctx, b, "cbb network", "", "publishes itself"); err != nil {
 			return err
 		}
-		if err := quiet(b, false); err != nil {
+		if _, err := placeOf(ctx, browser, b, timeout); err != nil {
 			return err
 		}
-		// a finds b there and connects, and so learns the network too.
-		if err := syncs(ctx, g, a, b, "over the network learnt", 2*timeout); err != nil {
+		if err := syncs(ctx, g, a, b, "over the network that one knows", 2*timeout); err != nil {
 			return err
 		}
-		return quiet(a, false)
+		if err := syncs(ctx, g, b, a, "to the one that does not know it", timeout); err != nil {
+			return err
+		}
+		return errors.Join(told(a, false), told(b, false))
 	})
-	_ = heal(ctx, a, b)
-	_, _ = docker(ctx, "unpause", c.Container)
 }
 
-// heartbeats (D12): a connection that goes silent is closed at 15 s, and
-// a large frame over a slow link gets its time.
+// online waits until each of the two devices lists the other one online, or
+// until neither does.
+func online(ctx context.Context, a, b *Device, want bool, within time.Duration) error {
+	return eventually(ctx, within, func() error {
+		for _, c := range [][2]*Device{{a, b}, {b, a}} {
+			row, err := statusRow(ctx, c[0], c[1].Name)
+			if err == nil && strings.Contains(row, " online ") != want {
+				err = fmt.Errorf("%s lists %s online: %v, want %v: %q", c[0].Name, c[1].Name, !want, want, row)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// heartbeats (D12): two devices that lose each other for a moment right after
+// the joining are online again without a word of the person; a connection that
+// goes silent ends after 15 seconds; and a large message over a slow link gets
+// its time.
 func heartbeats(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/D12-heartbeats/"
 	g := fleetGroup(ctx, r, f, "fleet/D12-heartbeats", 2)
@@ -276,8 +260,20 @@ func heartbeats(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		return
 	}
 	a, b := g.members[0], g.members[1]
-	r.Case(p+"silent-closed", func() error {
-		if err := listsAs(ctx, []*Device{a}, b.Name, "online", false, timeout); err != nil {
+	r.Case(p+"short-cut", func() error {
+		if err := cut(ctx, a, b); err != nil {
+			return err
+		}
+		if err := errors.Join(online(ctx, a, b, false, 30*time.Second), heal(ctx, a, b)); err != nil {
+			return err
+		}
+		return online(ctx, a, b, true, 2*timeout)
+	})
+	r.Case(p+"silent-ends", func() error {
+		if err := syncs(ctx, g, a, b, "before the silence", 2*timeout); err != nil {
+			return err
+		}
+		if err := errors.Join(oneLink(ctx, a, b, nil, timeout), online(ctx, a, b, true, timeout)); err != nil {
 			return err
 		}
 		if err := cut(ctx, a, b); err != nil {
@@ -285,29 +281,26 @@ func heartbeats(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		}
 		defer func() { _ = heal(ctx, a, b) }()
 		start := time.Now()
-		time.Sleep(4 * time.Second)
-		if row, err := statusRow(ctx, a, b.Name); err != nil || !strings.Contains(row, "online") {
-			return fmt.Errorf("closed within 4 s of silence: %q %w", row, err)
-		}
 		if err := eventually(ctx, 30*time.Second, func() error {
-			row, err := statusRow(ctx, a, b.Name)
-			if err == nil && strings.Contains(row, "online") {
-				err = fmt.Errorf("%s still lists %s online: %q", a.Name, b.Name, row)
+			dialled, taken, err := memberConns(ctx, a, b)
+			if err == nil && dialled+taken > 0 {
+				err = fmt.Errorf("%s holds a connection to %s that has been silent for %v", a.Name, b.Name, time.Since(start).Round(time.Second))
 			}
 			return err
 		}); err != nil {
 			return err
 		}
-		if took := time.Since(start); took < 12*time.Second {
-			return fmt.Errorf("a silent connection was closed after %v, before 15 s", took.Round(time.Second))
+		// The last sign of life came up to 5 seconds before the cut.
+		if took := time.Since(start); took < 9*time.Second || took > 18*time.Second {
+			return fmt.Errorf("a silent connection ended after %v, not after 15 s of silence", took.Round(time.Second))
 		}
-		return nil
+		return online(ctx, a, b, false, timeout)
 	})
-	r.Case(p+"slow-large-frame", func() error {
-		if err := listsAs(ctx, []*Device{a}, b.Name, "online", false, 2*timeout); err != nil {
+	r.Case(p+"slow-large-message", func() error {
+		if err := online(ctx, a, b, true, 2*timeout); err != nil {
 			return err
 		}
-		// 20 KB a second, a little above the 16 KiB a frame is given.
+		// 20 KB a second.
 		if _, err := Run(ctx, a, "tc qdisc add dev eth0 root tbf rate 160kbit burst 16kb latency 2s", ""); err != nil {
 			return err
 		}
@@ -379,18 +372,15 @@ func diskFull(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	fails(ctx, r, p+"error-shown", d, errorCase{cmd: "cbb sync on", want: []string{"no space left on device"}})
+	fails(ctx, r, p+"error-shown", d, errorCase{cmd: "cbb sync on", want: []string{"could not save its state"}, detail: true})
 	r.Case(p+"group-goes-on", func() error {
-		if _, err := Run(ctx, g.hub, "cbb rename "+d.Name+" u8-renamed", ""); err != nil {
-			return err
-		}
 		return syncs(ctx, g, g.hub, d, "to a full disk", timeout)
 	})
 	r.Case(p+"room-again", func() error {
 		if _, err := Run(ctx, d, "rm /var/lib/cbb/fill && "+fleetKill, ""); err != nil {
 			return err
 		}
-		if err := listsAs(ctx, []*Device{d}, "u8-renamed", "", false, timeout); err != nil {
+		if err := eventually(ctx, timeout, func() error { return isInGroup(ctx, d, g.tag) }); err != nil {
 			return err
 		}
 		if err := succeeds(ctx, d, "cbb sync on", "", "Sync is on"); err != nil {
@@ -398,6 +388,57 @@ func diskFull(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return syncs(ctx, g, d, g.hub, "after the disk had room", timeout)
 	})
+}
+
+// damagedRecords (U7): a member whose records are cut short says so and names
+// the file under Details, leaves the file as it is, and is in its group again
+// once the file is back.
+func damagedRecords(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	g := fleetGroup(ctx, r, f, "fleet/U7-damaged", 2)
+	if g == nil || len(g.members) < 2 {
+		return
+	}
+	d := g.members[1]
+	for _, name := range []string{"key.json", "index", "record"} {
+		r.Case("fleet/U7-damaged/"+name, func() error {
+			// A record is named by the bus, NUMBER-NUMBER.record: any one.
+			file, err := Run(ctx, d, "ls /var/lib/cbb/bus/*"+name+" | head -1", "")
+			if err != nil {
+				return err
+			}
+			file = strings.TrimSpace(file)
+			sum := func() (string, error) { return Run(ctx, d, "sha256sum "+file, "") }
+			if _, err := Run(ctx, d, "cp -p "+file+" /tmp/keep && truncate -s 40 "+file, ""); err != nil {
+				return err
+			}
+			short, err := sum()
+			if err != nil {
+				return err
+			}
+			if _, err := Run(ctx, d, fleetKill, ""); err != nil {
+				return err
+			}
+			var errs []error
+			for _, c := range []errorCase{{cmd: "cbb status"}, {cmd: "cbb copy", stdin: "a text"}} {
+				c.want, c.detail = damagedWords, true
+				errs = append(errs, eventually(ctx, 20*time.Second, func() error { return errorShown(ctx, d, c) }))
+			}
+			if out, _ := runOut(ctx, d, "CBB_DEBUG=1 cbb status", time.Minute); !strings.Contains(out, file) {
+				errs = append(errs, fmt.Errorf("the details do not name %s: %q", file, out))
+			}
+			now, err := sum()
+			if err == nil && now != short {
+				err = fmt.Errorf("the service wrote over %s, which it could not read", file)
+			}
+			errs = append(errs, err)
+			if _, err := Run(ctx, d, "cp -p /tmp/keep "+file+" && "+fleetKill, ""); err != nil {
+				return errors.Join(append(errs, err)...)
+			}
+			errs = append(errs, eventually(ctx, timeout, func() error { return isInGroup(ctx, d, g.tag) }),
+				syncs(ctx, g, g.hub, d, "after "+name+" was back", timeout))
+			return errors.Join(errs...)
+		})
+	}
 }
 
 // secondInstance (U13): a second full member on the same machine, with

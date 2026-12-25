@@ -558,7 +558,7 @@ pub(crate) mod tests {
     fn takes_the_helper_of_its_own_release() {
         assert!(same_release("dev", "cbb fake"));
         assert!(same_release("0.6.0", "cbb v0.6.0 linux/amd64"));
-        assert!(same_release("0.6.0", "cbb v0.6.0 linux/arm/v7 (time-scaled bench build)"));
+        assert!(same_release("0.6.0", "cbb v0.6.0 linux/arm/v7 (cbb-test-build-not-for-release: testhooks)"));
         assert!(!same_release("0.6.0", "cbb v0.5.1 linux/amd64"));
         assert!(!same_release("0.6.0", "cbb dev linux/amd64"));
         assert!(!same_release("0.6.0", ""));

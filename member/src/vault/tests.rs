@@ -197,5 +197,5 @@ fn only_a_debug_build_turns_the_hardware_off() {
     assert!(!off(Some("off"), false));
     let lines = lines.lock().unwrap();
     assert!(lines.len() == 1 && lines[0].starts_with("cbb: CBB_TPM=off is ignored\n"), "{lines:?}");
-    assert_eq!(OBEYS, cfg!(debug_assertions) || cfg!(any(feature = "testhooks", feature = "benchtime")));
+    assert_eq!(OBEYS, cfg!(debug_assertions) || cfg!(feature = "testhooks"));
 }

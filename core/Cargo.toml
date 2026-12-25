@@ -32,9 +32,6 @@ fuzzing = []
 # certificates of a test's CA (certs::testing) and, with std, randomness from a
 # number (random::testing) to tests; never in a release.
 testkit = []
-# benchtime is the bench's time-scaled build (src/benchtime.rs), never a
-# release's.
-benchtime = []
 
 [dependencies]
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "zeroize"], optional = true }

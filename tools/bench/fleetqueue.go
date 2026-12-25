@@ -5,7 +5,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -17,55 +19,87 @@ func signalService(ctx context.Context, d *Device, sig string) error {
 	return err
 }
 
-// slowPeer (D14): a member whose peer stops reading fills the peer's queue
-// of 256 messages and closes the connection, rather than holding every
-// copy it makes; the peer, back, catches up from its next hello with the
-// latest copy.
+// memoryOf is how much memory d's service holds, in MiB.
+func memoryOf(ctx context.Context, d *Device) (int, error) {
+	pid, err := servicePID(ctx, d)
+	if err != nil {
+		return 0, err
+	}
+	out, err := Run(ctx, d, "awk '/^VmRSS:/ {print int($2/1024)}' /proc/"+pid+"/status", "")
+	if err != nil {
+		return 0, err
+	}
+	return strconv.Atoi(strings.TrimSpace(out))
+}
+
+// slowPeer (D14): a device whose peer stops reading holds a few of the copies
+// it makes, not all of them, and ends the connection after 15 seconds of
+// silence; the peer, back, gets the latest copy.
 func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/D14-queue/"
+	// The copies are 60 KB each, 60 MB together; 4 MiB of them may wait.
+	const copies, holds = 1000, 24
 	g := fleetGroup(ctx, r, f, "fleet/D14-queue", 2)
 	if g == nil || len(g.members) < 2 {
 		return
 	}
 	a, b := g.members[0], g.members[1]
+	script := fmt.Sprintf(`for i in $(seq 1 %d); do head -c 45000 /dev/urandom | base64 -w0 | cbb copy || exit 1; done`, copies)
+	var before int
 	if r.Do(p+"connected", func() error {
-		return syncs(ctx, g, a, b, "before", timeout)
+		// The same copies with a peer that reads: what the service holds then
+		// has nothing to do with the peer.
+		if _, err := RunFor(ctx, a, script, "", 3*time.Minute); err != nil {
+			return err
+		}
+		if err := syncs(ctx, g, a, b, "before", timeout); err != nil {
+			return err
+		}
+		if err := oneLink(ctx, a, b, nil, timeout); err != nil {
+			return err
+		}
+		var err error
+		before, err = memoryOf(ctx, a)
+		return err
 	}) != nil {
 		return
 	}
-	r.Case("fleet/D14-slow-peer-closed", func() error {
+	text := "cbb-bench " + g.run + " while the peer read nothing"
+	r.Case("fleet/D14-frozen-peer", func() error {
+		ip, err := fleetIP(ctx, b)
+		if err != nil {
+			return err
+		}
+		start := time.Now()
 		if err := signalService(ctx, b, "STOP"); err != nil {
 			return err
 		}
 		defer func() { _ = signalService(context.WithoutCancel(ctx), b, "CONT") }()
-		// Copies of 60 KB each fill the socket's buffers first and then
-		// the queue; a frozen peer answers no heartbeat either, so the
-		// copies come faster than its timeout.
-		copies := `for i in $(seq 1 600); do head -c 45000 /dev/urandom | base64 -w0 | cbb copy || exit 1; done`
-		if _, err := RunFor(ctx, a, copies, "", 3*time.Minute); err != nil {
+		if _, err := RunFor(ctx, a, script, "", 3*time.Minute); err != nil {
 			return err
 		}
-		return eventually(ctx, 30*time.Second, func() error {
-			logs, err := docker(ctx, "logs", a.Container)
-			if err != nil {
-				return err
-			}
-			if !strings.Contains(logs, "is too slow; closing the connection") {
-				return fmt.Errorf("%s did not close the connection to %s, which stopped reading", a.Name, b.Name)
-			}
-			return nil
-		})
-	})
-	r.Case("fleet/D14-catches-up", func() error {
-		if err := signalService(ctx, b, "CONT"); err != nil {
+		after, err := memoryOf(ctx, a)
+		if err != nil {
 			return err
 		}
-		text := "cbb-bench " + g.run + " after the queue was full"
+		_, _ = fmt.Fprintf(r.out, "%s's service holds %d MiB after %d copies that %s did not read, %d MiB before\n", a.Name, after, copies, b.Name, before)
+		if after > before+holds {
+			return fmt.Errorf("%s holds the copies that %s does not read: %d MiB, %d MiB before", a.Name, b.Name, after, before)
+		}
 		if err := Copy(ctx, a, text); err != nil {
 			return err
 		}
-		return arrives(ctx, b, text, 2*timeout)
+		// The kernel of the frozen one goes on taking connections, so the
+		// socket does not tell; the log does.
+		return eventually(ctx, 30*time.Second, func() error {
+			logs, err := docker(ctx, "logs", "--since", start.UTC().Format(time.RFC3339Nano), a.Container)
+			if err == nil && !strings.Contains(logs, "the connection with "+ip+" is closed: it is silent") {
+				err = fmt.Errorf("%s did not end the connection to %s, which reads nothing", a.Name, b.Name)
+			}
+			return err
+		})
 	})
+	r.Case("fleet/D14-catches-up", func() error { return arrives(ctx, b, text, 2*timeout) })
 }
 
 // servicePID is the process ID of d's cbb service.
@@ -94,59 +128,93 @@ echo "closed $closed open $open"
 sleep %d`, n, host, port, hold)
 }
 
-// handshakeSlots (D13): at most 32 connections to the member port wait for
-// their handshake at once; the 33rd is closed, the members already
-// connected keep syncing, and once the idle ones time out a member
-// connects again. A service out of file descriptors pauses accepting and
-// recovers once some are free.
+// flood opens n idle connections from d to addr, holds those that stay for hold
+// seconds, and returns how many stayed.
+func flood(ctx context.Context, d *Device, addr string, n, hold int) (int, error) {
+	out, err := RunFor(ctx, d, "bash", floodScript(addr, n, hold), time.Minute)
+	if err != nil {
+		return 0, err
+	}
+	var closed, open int
+	if _, err := fmt.Sscanf(strings.TrimSpace(out), "closed %d open %d", &closed, &open); err != nil || closed+open != n {
+		return 0, fmt.Errorf("the flood printed %q", out)
+	}
+	return open, nil
+}
+
+// handshakeSlots (D13): of idle strangers at the port at most 4 of one address
+// stay, and 16 in all; the devices already connected keep syncing, and once the
+// strangers' 10 seconds are over a device connects again. A service out of file
+// descriptors takes no connection, says so in its log, and recovers once some
+// are free.
 func handshakeSlots(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/D13-handshakes/"
+	const ofOne, inAll = 4, 16
 	g := fleetGroup(ctx, r, f, "fleet/D13-handshakes", 2)
 	if g == nil || len(g.members) < 2 {
 		return
 	}
 	a, b := g.members[0], g.members[1]
 	var addr string
+	strangers := make([]*Device, 5)
 	if r.Do(p+"connected", func() error {
 		ip, err := fleetIP(ctx, a)
 		addr = ip + ":8764"
 		if err != nil {
 			return err
 		}
+		for i := range strangers {
+			if strangers[i], err = f.addServer(ctx, f.net, nil, "exec sleep infinity"); err != nil {
+				return err
+			}
+		}
 		return syncs(ctx, g, a, b, "before", timeout)
 	}) != nil {
 		return
 	}
-	r.Case("fleet/D13-33rd-closed", func() error {
-		out, err := RunFor(ctx, b, "bash", floodScript(addr, 40, 0), time.Minute)
-		if err != nil {
-			return err
-		}
-		var closed, open int
-		if _, err := fmt.Sscanf(strings.TrimSpace(out), "closed %d open %d", &closed, &open); err != nil {
-			return fmt.Errorf("the flood printed %q", out)
-		}
-		if open != 32 || closed != 8 {
-			return fmt.Errorf("of 40 idle connections %s kept %d and closed %d, not 32 and 8", a.Name, open, closed)
-		}
-		return nil
-	})
-	r.Case("fleet/D13-members-sync-during-flood", func() error {
-		done := make(chan error, 1)
-		go func() {
-			_, err := RunFor(ctx, b, "bash", floodScript(addr, 40, 8), time.Minute)
-			done <- err
-		}()
-		time.Sleep(2 * time.Second)
-		err := syncs(ctx, g, a, b, "while the member port is full", timeout)
-		if ferr := <-done; err == nil {
-			err = ferr
+	r.Case("fleet/D13-one-address", func() error {
+		open, err := flood(ctx, strangers[0], addr, 40, 0)
+		if err == nil && open != ofOne {
+			err = fmt.Errorf("of 40 idle connections of one address %s kept %d, not %d", a.Name, open, ofOne)
 		}
 		return err
 	})
-	r.Case("fleet/D13-member-connects-after", func() error {
-		// The idle connections time out after 10 seconds; a restarted
-		// member then connects again.
+	r.Case("fleet/D13-many-addresses", func() error {
+		// Synchronized by what they hold: each keeps its own for 8 seconds, and
+		// the sync comes while they do.
+		type kept struct {
+			open int
+			err  error
+		}
+		done := make(chan kept, len(strangers))
+		for _, s := range strangers {
+			go func() {
+				open, err := flood(ctx, s, addr, 8, 8)
+				done <- kept{open, err}
+			}()
+		}
+		err := eventually(ctx, 8*time.Second, func() error {
+			out, err := Run(ctx, a, "ss -tnH state established sport = :8764 | wc -l", "")
+			if n, _ := strconv.Atoi(strings.TrimSpace(out)); err == nil && n < inAll {
+				err = fmt.Errorf("%s holds %d connections, not %d", a.Name, n, inAll)
+			}
+			return err
+		})
+		if err == nil {
+			err = syncs(ctx, g, a, b, "while the port is full", 5*time.Second)
+		}
+		all := 0
+		for range strangers {
+			k := <-done
+			all += k.open
+			err = errors.Join(err, k.err)
+		}
+		if err == nil && all != inAll {
+			err = fmt.Errorf("of the idle connections of %d addresses %s kept %d, not %d", len(strangers), a.Name, all, inAll)
+		}
+		return err
+	})
+	r.Case("fleet/D13-connects-after", func() error {
 		if err := signalService(ctx, b, "KILL"); err != nil {
 			return err
 		}
@@ -178,7 +246,7 @@ func handshakeSlots(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 			_, _ = Run(context.WithoutCancel(ctx), a, fmt.Sprintf("prlimit --pid %s --nofile=%s:%s", pid, f[1], f[2]), "")
 		}
 		defer restore()
-		flood, err := RunFor(ctx, b, "bash", floodScript(addr, 20, 2), time.Minute)
+		open, err := flood(ctx, strangers[0], addr, 20, 2)
 		if err != nil {
 			return err
 		}
@@ -186,8 +254,8 @@ func handshakeSlots(ctx context.Context, r *Report, f *Fleet, timeout time.Durat
 		if err != nil {
 			return err
 		}
-		if !strings.Contains(logs, "too many open files") {
-			return fmt.Errorf("%s did not log running out of file descriptors (flood: %s)", a.Name, strings.TrimSpace(flood))
+		if !strings.Contains(logs, "the port takes no connection: ") {
+			return fmt.Errorf("%s did not log running out of file descriptors (%d of 20 connections stayed)", a.Name, open)
 		}
 		restore()
 		if err := signalService(ctx, b, "KILL"); err != nil {

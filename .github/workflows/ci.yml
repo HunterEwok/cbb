@@ -2935,7 +2935,6 @@ jobs:
           log="$RUNNER_TEMP/clippy.log"
           clippy() { cargo clippy --locked "$@" -- -D warnings 2>&1 | tee -a "$log"; }
           clippy --workspace --all-targets
-          clippy -p cbb-member --features benchtime --all-targets # the bench's time-scaled build
           clippy -p cbb-member --features testhooks --all-targets # the hooks of Go's service tests
           clippy -p cbb-member --no-default-features --all-targets # the MIPS builds
           clippy -p cbb-member --target x86_64-unknown-linux-musl --all-targets # the static Linux builds

@@ -91,11 +91,12 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 			})
 		}
 		if m.mode == "own" {
-			// In own, cbb paste prints the group's text: the other's copy.
+			// With sync off nothing of the group comes here: cbb paste
+			// prints the last copy that the device has, its own.
 			r.Case(prefix+"own/paste", func() error {
 				out, err := Run(ctx, hub, cbbCmd(hub)+" paste", "")
-				if err == nil && strings.TrimRight(out, "\r\n") != seen(text("own-in"), other, hub) {
-					err = fmt.Errorf("cbb paste on %s printed %s, not the group's text", hub.Name, describe(out))
+				if err == nil && strings.TrimRight(out, "\r\n") != text("own-out") {
+					err = fmt.Errorf("cbb paste on %s printed %s, not its own last copy", hub.Name, describe(out))
 				}
 				return err
 			})
@@ -211,13 +212,13 @@ func stateDir(ctx context.Context, d *Device) (string, error) {
 	return "", Skipped("the bench does not read this device's state directory yet")
 }
 
-// secretCopy (C6, S10): a secret copy arrives, never reaches a disk, and is
+// hiddenCopy (C6, S10): a hidden copy arrives, never reaches a disk, and is
 // gone 60 s after the copy; the Linux services cannot swap.
-func secretCopy(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration) {
-	const prefix = "full/S10-secret/"
-	marker := fmt.Sprintf("cbb-bench %s secret", g.run)
+func hiddenCopy(ctx context.Context, r *Report, g *benchGroup, timeout time.Duration) {
+	const prefix = "full/S10-hidden/"
+	marker := fmt.Sprintf("cbb-bench %s hidden", g.run)
 	if r.Do(prefix+"copy", func() error {
-		_, err := Run(ctx, g.hub, cbbCmd(g.hub)+" copy -secret", marker)
+		_, err := Run(ctx, g.hub, cbbCmd(g.hub)+" copy -hidden", marker)
 		return err
 	}) != nil {
 		return
@@ -251,7 +252,7 @@ func secretCopy(ctx context.Context, r *Report, g *benchGroup, timeout time.Dura
 				return nil
 			}
 			if err == nil && strings.Contains(got, marker) {
-				err = fmt.Errorf("%s still has the secret 65 s after the copy", d.Name)
+				err = fmt.Errorf("%s still has the hidden text 65 s after the copy", d.Name)
 			}
 			return err
 		})
@@ -328,7 +329,9 @@ func logsClean(ctx context.Context, r *Report, g *benchGroup, since time.Time) {
 	const prefix = "full/S15-logs/"
 	pattern := "-e " + shellQuote(g.run)
 	for _, code := range g.codes {
-		pattern += " -e " + shellQuote(code[:3]+" "+code[3:]) + " -e " + shellQuote(code)
+		for _, form := range codeForms(code) {
+			pattern += " -e " + shellQuote(form)
+		}
 	}
 	at := strconv.FormatInt(since.Unix(), 10)
 	for _, d := range g.members {

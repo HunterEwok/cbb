@@ -635,6 +635,29 @@ All notable changes to cbb are documented in this file. The format follows
 - CI and the release fetch the Android builds' Maven Central dependencies from Google's mirror of
   it (`.github/actions/maven-mirror`), so Maven Central's limit (status 429) no longer fails a
   build whose Gradle cache is empty. Builds outside CI, F-Droid's too, use Maven Central as before.
+- The test bench makes groups and lets devices in as people do now: the question about the recovery
+  key, the digits and the two lines, the yes on the main device, and every way in which a joining is
+  refused or breaks off. Runs beside each other on one computer leave each other's containers alone,
+  and a mistake in the bench fails its case and not the run.
+- The test bench checks how devices find each other and stay connected, how remote paste and quick
+  actions answer, and how a copy's content lies on the disk, as the group on the bus does it. Its time
+  suite runs an ordinary build in containers whose clocks are ahead, behind or changed under the
+  running service.
+- The test bench checks who may change a group as it is now: the main device alone; any device mutes
+  another one or turns its sync off; a removed device erases the group and says why; a device leaves,
+  and the main device closes the group. A stolen state, keys in files and a random walk follow the same rules.
+  The group moves with its recovery key to a member and to a device in no group, and back.
+  An admin takes the code of a new device to the main device.
+- The soak ([docs/testing.md](docs/testing.md#soak)) runs its members in containers, each with an address
+  of its own, for as long as `SOAK_FOR` says. It shows its progress every 10 minutes, and at the end of
+  every hour the whole group must have one copy. The bench's soak (E10) does the same.
+- The test bench's list of cases over the internet is that of the servers with mailboxes: the group's own
+  hub and the project's server.
+- The test bench checks the exchange between devices as it is now: text goes to the group and files to one
+  device; a copy goes out once; the hub's server helps a device that sleeps and two that do not see each
+  other; hidden texts and commands do not outlive their time.
+- `tools/bench/long.sh` starts the bench's long runs with one command each ([docs/testing.md](docs/testing.md#bench-scenarios)):
+  it builds the program, goes on without the terminal, shows the log and ends with the result.
 
 ### Removed
 - The words of `cbb status` for ten reasons that nothing gives any more, such as a hub that was not met.
@@ -643,6 +666,9 @@ All notable changes to cbb are documented in this file. The format follows
   switch and the filter **Needs attention**, and `admins.freeze`, `admins.thaw`, `admins.resolve`,
   `Device.frozen` and the conflicts of `group.snapshot` in the app API. The main device removes a
   stolen admin, or takes its rights back.
+- The bench's time-scaled build (`benchtime`) with `CBB_TEST_SCALE`, `CBB_TEST_CLOCK` and
+  `CBB_TEST_CLOCK_FILE`: the program has no time left that it scaled, and the bench sets the clocks of
+  its containers itself.
 - The engine inside a phone's app asks the app for no signature: `sign` of `cbb_host`, and
   `device_key` and `group_key` of `EngineConfig` ([docs/api.md](docs/api.md), "The engine inside the
   app"). The bus signs with the device's own key.

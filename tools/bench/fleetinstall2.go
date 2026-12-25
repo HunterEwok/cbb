@@ -23,7 +23,7 @@ var exposure = regexp.MustCompile(`Overall exposure level for cbb\.service: ([0-
 // sync on or off, the limits, the quick actions, remote paste and the keys.
 func settingsOf(ctx context.Context, d *Device) (string, error) {
 	var b strings.Builder
-	for _, c := range []string{"cbb sync", "cbb config", "cbb action", "cbb paste-receive", "sha256sum /var/lib/cbb/identity.json"} {
+	for _, c := range []string{"cbb sync", "cbb config", "cbb action", "cbb paste-receive", "sha256sum /var/lib/cbb/bus/key.json"} {
 		out, err := Run(ctx, d, c, "")
 		if err != nil {
 			return "", fmt.Errorf("%s: %w", c, err)
@@ -63,12 +63,21 @@ func installedCases(ctx context.Context, r *Report, d *Device, archive string) {
 			return err
 		}
 		if after != before {
-			return fmt.Errorf("install.sh again changed the settings:\n%s", footprintDiff(before, after))
+			return fmt.Errorf("install.sh again changed the settings:\n%s", footprintDiff(before, after, ""))
 		}
 		// Back to the defaults for the cases after.
 		for _, c := range []string{"cbb sync on", "cbb config max-copy 100MiB", "cbb action off", "cbb paste-receive off"} {
 			if _, err := Run(ctx, d, c, ""); err != nil {
 				return fmt.Errorf("%s: %w", c, err)
+			}
+		}
+		return nil
+	})
+	r.Case("fleet/I5-install-again/at-once", func() error {
+		// More often than five times in ten seconds, systemd's own limit.
+		for i := range 8 {
+			if _, err := RunFor(ctx, d, "sh /tmp/cbb/packaging/linux/install.sh --express --auto-update off /tmp/cbb/cbb", "", time.Minute); err != nil {
+				return fmt.Errorf("installed again %d times in a row: %w", i+1, err)
 			}
 		}
 		return nil

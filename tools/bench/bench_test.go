@@ -7,9 +7,12 @@ import (
 	"bytes"
 	"encoding/base64"
 	"errors"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -149,26 +152,97 @@ func TestShellQuote(t *testing.T) {
 	}
 }
 
-// The patterns read what cbb prints; keep them in step with member/src/admit_cli.rs and
-// member/src/status_text.rs.
+// The patterns read what cbb prints; keep them in step with
+// member/src/pair_cli.rs, member/src/cli.rs and member/src/status_text.rs.
 func TestPatterns(t *testing.T) {
-	if m := codeRE.FindStringSubmatch("Pairing code: 123 456"); m == nil || m[1]+m[2] != "123456" {
-		t.Fatalf("code: %v", m)
-	}
-	for _, s := range []string{
-		"If it cannot find this one: cbb pair -code 192.168.1.10:8764",
-		"If it cannot find this one: cbb pair -code 192.168.1.10:8764, and type this line instead of the code:",
+	for _, c := range []struct {
+		re        *regexp.Regexp
+		out, want string
+	}{
+		{digitsRE, "On the main device, run cbb pair -code, and type:\n\n    1234 5678\n\nor type this", "1234 5678"},
+		{digitsRE, "\r\n    1234 5678\r\n", "1234 5678"},
+		{newLinkRE, "\ncbb://joiner?a=1&b=2\n", "cbb://joiner?a=1&b=2"},
+		{mainLinkRE, "\ncbb://pair?a=1&b=2\r\n", "cbb://pair?a=1&b=2"},
+		{asksRE, "Add my old laptop to the group? [y/N] ", "my old laptop"},
+		{groupRE, "Device efe87ba1 (Linux, member), group efe8 7ba1 21f7 411a\n", "efe8 7ba1 21f7 411a"},
+		{createdRE, "Created the group efe8 7ba1 21f7 411a;", "efe8 7ba1 21f7 411a"},
+		{deviceRE, "Device 3f2a9c01d4 (Linux, member), group efe8 7ba1 21f7 411a\n", "3f2a9c01d4"},
 	} {
-		if m := addrRE.FindStringSubmatch(s); m == nil || m[1] != "192.168.1.10:8764" {
-			t.Fatalf("address in %q: %v", s, m)
+		if m := c.re.FindStringSubmatch(c.out); m == nil || strings.Join(m[1:], " ") != c.want {
+			t.Errorf("%s on %q = %q, want %q", c.re, c.out, m, c.want)
 		}
 	}
-	for _, s := range []string{
-		"Device desktop (Linux, full), group 0a1b2c3d4e5f6a7b",
+	// What was written only in part, or is a line of the other end.
+	for _, c := range []struct {
+		re  *regexp.Regexp
+		out string
+	}{
+		{digitsRE, "    1234 5678"},
+		{digitsRE, "    1234 567\n"},
+		{newLinkRE, "cbb://joiner?a=1"},
+		{newLinkRE, "cbb://pair?a=1\n"},
+		{mainLinkRE, "cbb://joiner?a=1\n"},
+		{groupRE, "group 0a1b2c3d4e5f6a7b\n"},
 	} {
-		if m := groupRE.FindStringSubmatch(s); m == nil || m[1] != "0a1b2c3d4e5f6a7b" {
-			t.Fatalf("group in %q: %v", s, m)
+		if m := c.re.FindStringSubmatch(c.out); m != nil {
+			t.Errorf("%s took %q", c.re, m)
 		}
+	}
+}
+
+// TestWholePanic checks that a panic in the bench's own code fails its case,
+// or its scenario, and the run goes on to the next one.
+func TestWholePanic(t *testing.T) {
+	var out strings.Builder
+	r := NewReport("test", &out, false)
+	r.Case("a/panics", func() error { panic("no such column") })
+	r.Whole("b", func() { panic("outside a case") })
+	r.Case("c/passes", func() error { return nil })
+	failed, passed := 0, 0
+	for _, c := range r.cases {
+		if c.Failure == "" {
+			passed++
+			continue
+		}
+		failed++
+		if !strings.Contains(c.Failure+c.Details, "bench_test.go") {
+			t.Errorf("%s does not say where it broke: %s\n%s", c.Name, c.Failure, c.Details)
+		}
+	}
+	if failed != 2 || passed != 1 {
+		t.Errorf("%d cases failed and %d passed, want 2 and 1:\n%s", failed, passed, out.String())
+	}
+}
+
+// TestLeftBehind checks which containers a run removes as it starts.
+func TestLeftBehind(t *testing.T) {
+	host, err := os.Hostname()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A process that ended, whose ID is not in use again yet.
+	c := exec.Command(os.Args[0], "-test.run=^$")
+	if err := c.Run(); err != nil {
+		t.Fatal(err)
+	}
+	list := strings.Join([]string{
+		"a " + host + "/" + strconv.Itoa(c.Process.Pid), // its run ended
+		"b " + host + "/" + strconv.Itoa(os.Getppid()),  // a run that goes on
+		"c elsewhere/" + strconv.Itoa(c.Process.Pid),    // another computer's
+		"d " + owner(), // this run's own number, from a run before it
+		"e ",           // nobody's
+	}, "\n")
+	if got := leftBehind(list, runEnded); strings.Join(got, " ") != "a d e" {
+		t.Errorf("leftBehind = %q, want a, d and e", got)
+	}
+}
+
+func TestCodeForms(t *testing.T) {
+	if got := strings.Join(codeForms("12345678"), "|"); got != "12345678|1234 5678" {
+		t.Errorf("codeForms of digits = %q", got)
+	}
+	if got := codeForms("cbb://pair?a=1"); len(got) != 1 || got[0] != "cbb://pair?a=1" {
+		t.Errorf("codeForms of a link = %q", got)
 	}
 }
 
@@ -463,20 +537,37 @@ func TestCaseMissing(t *testing.T) {
 // TestSheetOf reads the recovery key out of what cbb new prints, on one
 // line as cbb recovery takes it, and nothing from output without one.
 func TestSheetOf(t *testing.T) {
-	out := "Made group 0123abcd.\n\nThe group's recovery key, shown this once:\n\n" +
+	out := "The group's recovery key, shown this once:\n\n" +
 		"    1A2B 3C4D 5E6F 7G8H\n    9JKM NPQR STVW XYZ0\n    1111 2222 3333 4444\n    ABCD EFGH JKMN PQRS\n\n" +
-		"Add a device: cbb pair here opens a pairing window.\n"
+		"Did you keep the recovery key? [y/N] "
 	want := "1A2B 3C4D 5E6F 7G8H 9JKM NPQR STVW XYZ0 1111 2222 3333 4444 ABCD EFGH JKMN PQRS"
 	if got := sheetOf(out); got != want {
 		t.Errorf("sheetOf = %q, want %q", got, want)
 	}
 	for _, bad := range []string{
-		"Made group 0123abcd.\n",
+		"Created the group 0123 abcd 4567 ef89; this computer is its root.\n",
 		"    1A2B 3C4D 5E6F 7G8H\n    9JKM NPQR STVW XYZ0\n    1111 2222 3333 4444\n",                          // three lines
 		"    1A2B 3C4D 5E6F 7G8I\n    9JKM NPQR STVW XYZ0\n    1111 2222 3333 4444\n    ABCD EFGH JKMN PQRS\n", // I is not in the alphabet
 	} {
 		if got := sheetOf(bad); got != "" {
 			t.Errorf("sheetOf(%q) = %q, want none", bad, got)
 		}
+	}
+}
+
+// TestUnknownScenario: a name of -scenario that no suite has is a failed case.
+func TestUnknownScenario(t *testing.T) {
+	defer func() { scenarios = nil }()
+	r := NewReport("fleet", io.Discard, false)
+	if !scenario("G1-new") {
+		t.Error("without -scenario not every scenario runs")
+	}
+	scenarios = map[string]bool{"G1-new": false, "G1-old": false}
+	if !scenario("G1-new") || scenario("G3-ways") {
+		t.Error("-scenario does not run what it names, and that alone")
+	}
+	unknownScenarios(r)
+	if r.Failed() != 1 {
+		t.Errorf("%d failed cases for one unknown name", r.Failed())
 	}
 }

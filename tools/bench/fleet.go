@@ -7,9 +7,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -24,17 +26,23 @@ import (
 
 // fleetImage is the image every fleet member runs: a plain Debian with the
 // tools the cases use inside (tc and iptables for network faults, tmux as a
-// remote paste target), and the cbb under test mounted from the controller.
-const fleetImage = "cbbbench-fleet:2"
+// remote paste target, faketime for a wrong clock), and the cbb under test
+// mounted from the controller.
+const fleetImage = "cbbbench-fleet:3"
 
 const fleetDockerfile = `FROM debian:stable-slim
-RUN apt-get update && apt-get install -y --no-install-recommends iproute2 iptables procps tmux curl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends iproute2 iptables procps tmux curl ca-certificates faketime && rm -rf /var/lib/apt/lists/*
+RUN ln -s /usr/lib/*/faketime/libfaketimeMT.so.1 /usr/local/lib/faketime.so
 `
 
 // fleetCoverDir, when set (-coverdir), is where the programs built for
 // coverage write it from every container of the fleet: a cbb-helper built
 // with -cover, and a cbb built with instrument-coverage (cargo llvm-cov).
 var fleetCoverDir string
+
+// fleetShares is each container's share of the processors when others want them
+// too (-shares).
+var fleetShares int
 
 // Fleet is one run's containers and their network.
 type Fleet struct {
@@ -65,12 +73,32 @@ func NewFleet(ctx context.Context, cbb string) (*Fleet, error) {
 			return nil, fmt.Errorf("cannot build the fleet's image: %w: %s", err, out)
 		}
 	}
-	f := &Fleet{run: "cbbfleet-" + runID()[9:], cbb: abs}
+	f := &Fleet{run: fmt.Sprintf("cbbfleet-%s-%d", runID()[9:], os.Getpid()), cbb: abs}
 	f.net = f.run
-	if _, err := docker(ctx, "network", "create", "--label", "cbbbench=fleet", f.net); err != nil {
+	if err := makeNetwork(ctx, f.net, privateNet); err != nil {
 		return nil, err
 	}
 	return f, nil
+}
+
+// privateNet picks a private subnet. Docker's own choice is about thirty
+// networks for the whole computer, which runs beside each other use up.
+func privateNet() string {
+	return fmt.Sprintf("10.%d.%d.0/24", 192+rand.IntN(64), rand.IntN(256))
+}
+
+// makeNetwork makes the network name of this run in a subnet that subnet picks
+// at random, again when another network of this computer has it.
+func makeNetwork(ctx context.Context, name string, subnet func() string, args ...string) (err error) {
+	for range 8 {
+		all := []string{"network", "create", "--label", fleetMark, "--label", ownerLabel + "=" + owner(), "--subnet", subnet()}
+		_, err = docker(ctx, append(append(all, args...), name)...)
+		var re *RunError
+		if err == nil || !errors.As(err, &re) || !strings.Contains(re.Output, "overlaps") {
+			break
+		}
+	}
+	return err
 }
 
 // docker runs a docker command on the controller.
@@ -84,15 +112,19 @@ func docker(ctx context.Context, args ...string) (string, error) {
 	return string(out), nil
 }
 
-// Network makes another network of the run, such as one with addresses of
-// carrier-grade NAT or only IPv6; args go to docker network create.
+// Network makes another network of the run; args go to docker network create.
 func (f *Fleet) Network(ctx context.Context, args ...string) (string, error) {
+	return f.NetworkIn(ctx, privateNet, args...)
+}
+
+// NetworkIn is Network in a subnet that subnet picks, such as one of
+// carrier-grade NAT or of IPv6.
+func (f *Fleet) NetworkIn(ctx context.Context, subnet func() string, args ...string) (string, error) {
 	f.mu.Lock()
 	f.nets++
 	name := fmt.Sprintf("%s-net%d", f.run, f.nets)
 	f.mu.Unlock()
-	_, err := docker(ctx, append(append([]string{"network", "create", "--label", "cbbbench=fleet"}, args...), name)...)
-	if err != nil {
+	if err := makeNetwork(ctx, name, subnet, args...); err != nil {
 		return "", err
 	}
 	f.mu.Lock()
@@ -149,8 +181,8 @@ func (f *Fleet) containerOf(ctx context.Context, bin, net string, run, env []str
 	f.mu.Unlock()
 	name := fmt.Sprintf("%s-%02d", f.run, n)
 	args := []string{"run", "-d", "--name", name, "--hostname", fmt.Sprintf("m%02d", n),
-		"--network", net, "--label", "cbbbench=fleet",
-		"--cap-add", "NET_ADMIN",
+		"--network", net, "--label", fleetMark, "--label", ownerLabel + "=" + owner(),
+		"--cap-add", "NET_ADMIN", "--cpu-shares", strconv.Itoa(fleetShares),
 		"-v", bin + ":/usr/local/bin/cbb:ro"}
 	// cbb-helper, the Go helper the Rust cbb starts, beside it when built.
 	if path := filepath.Join(filepath.Dir(bin), "cbb-helper"); fileExists(path) {
@@ -217,17 +249,6 @@ func (f *Fleet) Close(ctx context.Context) {
 		_, _ = docker(ctx, args...)
 	}
 	_, _ = docker(ctx, append([]string{"network", "rm", f.net}, f.extra...)...)
-}
-
-// cleanFleet removes what an earlier run left behind, as when the
-// controller lost its power during a run.
-func cleanFleet(ctx context.Context) {
-	if out, err := docker(ctx, "ps", "-aq", "--filter", "label=cbbbench=fleet"); err == nil && strings.TrimSpace(out) != "" {
-		_, _ = docker(ctx, append([]string{"rm", "-f", "-v"}, strings.Fields(out)...)...)
-	}
-	if out, err := docker(ctx, "network", "ls", "-q", "--filter", "label=cbbbench=fleet"); err == nil && strings.TrimSpace(out) != "" {
-		_, _ = docker(ctx, append([]string{"network", "rm"}, strings.Fields(out)...)...)
-	}
 }
 
 // stop and start a member's container, as a power cut and its return;

@@ -5,169 +5,240 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"net"
+	"slices"
 	"strings"
 	"time"
 )
 
-// killedJoiner (G16): the joiner's service killed at moments through a
-// join, from before the welcome to after it stored its certificate, leaves
-// the joiner either in the group, with its identity and syncing, or in no
-// group with no identity: never half joined. After each attempt it joins
-// again.
-func killedJoiner(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/G16-killed-joiner/"
-	var hub, joiner *Device
-	var addr string
-	if r.Do(p+"start", func() error {
+// brokenJoining (G16): the service of one end killed at moments through a
+// joining, from the question of the main device to after both are done, and
+// the network cut between the two. Afterwards the new device is in the group
+// whole, listed and syncing, or in none, with nothing of one on its disk: never
+// half. A main device that signed the change and could not hand it over lists
+// the new one (docs/bus-joining.md, "When something fails"); the person removes
+// that one, and the device joins again.
+func brokenJoining(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	const p = "fleet/G16-broken-joining/"
+	g := fleetGroup(ctx, r, f, "fleet/G16-broken-joining", 1)
+	if g == nil {
+		return
+	}
+	hub := g.hub
+	var joiner *Device
+	// How long a joining takes from the yes on, so that the kills spread over it.
+	var took time.Duration
+	if r.Do(p+"timed", func() error {
 		var err error
-		if hub, err = f.Add(ctx); err != nil {
+		if joiner, err = f.Add(ctx); err != nil {
 			return err
 		}
-		if _, err := Run(ctx, hub, "cbb new -yes", ""); err != nil {
-			return err
-		}
-		if err := setMode(ctx, hub, "shared"); err != nil {
-			return err
-		}
-		ip, err := fleetIP(ctx, hub)
-		addr = net.JoinHostPort(ip, "8764")
+		pr, err := startPairing(ctx, hub, joiner, byDigits)
 		if err != nil {
 			return err
 		}
-		joiner, err = f.Add(ctx)
+		defer pr.stop()
+		start := time.Now()
+		if err := pr.admit(); err != nil {
+			return err
+		}
+		took = time.Since(start)
+		_, err = comesOut(ctx, g, joiner, timeout)
 		return err
 	}) != nil {
 		return
 	}
-	// reset takes the joiner out of the group, if it is in, and back to no
-	// state, as before the first attempt.
-	reset := func() error {
-		if id, err := deviceOf(ctx, joiner); err == nil && id != "" {
-			_, _ = Run(ctx, hub, "cbb remove "+id, "yes\n")
-		}
-		if _, err := Run(ctx, joiner, "rm -rf /var/lib/cbb/*", ""); err != nil {
+	r.Note(p+"timed", fmt.Sprintf("%d ms from the yes to the end", took.Milliseconds()))
+
+	var in, out int
+	// breaks has the end that who names die: at the question for at < 0, else
+	// at that many tenths of a joining after the yes.
+	breaks := func(who *Device, at int) error {
+		pr, err := startPairing(ctx, hub, joiner, byDigits)
+		if err != nil {
 			return err
 		}
-		if err := signalService(ctx, joiner, "KILL"); err != nil {
+		defer pr.stop()
+		if at >= 0 {
+			if err := pr.main.say("y"); err != nil {
+				return err
+			}
+			time.Sleep(took * time.Duration(at) / 10)
+		}
+		if err := signalService(ctx, who, "KILL"); err != nil {
 			return err
 		}
-		// Back when its service answers in no group.
-		return eventually(ctx, 20*time.Second, func() error {
-			tag, err := groupOf(ctx, joiner)
-			if err == nil && tag != "" {
-				err = fmt.Errorf("%s is still in group %s", joiner.Name, tag)
+		if at < 0 && who == joiner {
+			// The person says yes to a device that is gone.
+			if err := pr.main.say("y"); err != nil {
+				return err
+			}
+		}
+		// A new device that lives on may get in still.
+		_ = pr.new.wait(timeout)
+		pr.stop()
+		joined, err := comesOut(ctx, g, joiner, timeout)
+		if joined {
+			in++
+		} else {
+			out++
+		}
+		return err
+	}
+	for _, c := range []struct {
+		name string
+		who  *Device
+		at   []int
+	}{
+		{"new-device", joiner, []int{-1, 0, 1, 2, 3, 4, 5, 6, 8, 10, 13}},
+		{"main-device", hub, []int{-1, 0, 2, 5, 10}},
+	} {
+		for _, at := range c.at {
+			moment := "at-the-question"
+			if at >= 0 {
+				moment = fmt.Sprintf("at-%d0pc", at)
+			}
+			r.Case(p+c.name+"-killed-"+moment, func() error { return breaks(c.who, at) })
+		}
+	}
+	r.Case(p+"both-outcomes", func() error {
+		// The moments span the joining: some come before the new device has the
+		// group on its disk, some after.
+		if in == 0 || out == 0 {
+			return fmt.Errorf("%d attempts ended with the device in the group and %d without: the moments miss a side", in, out)
+		}
+		return nil
+	})
+	r.Case(p+"network-cut", func() error {
+		// Cut after the question, back after the yes, with the connection of
+		// before gone: the two look for each other again.
+		pr, err := startPairing(ctx, hub, joiner, byDigits)
+		if err != nil {
+			return err
+		}
+		defer pr.stop()
+		if _, err := pr.new.see(confirmRE, joinTime, pr.main); err != nil {
+			return err
+		}
+		if err := cut(ctx, hub, joiner); err != nil {
+			return err
+		}
+		defer func() { _ = heal(ctx, hub, joiner) }()
+		if err := errors.Join(hangUp(ctx, hub, joiner), hangUp(ctx, joiner, hub)); err != nil {
+			return err
+		}
+		if err := pr.main.say("y"); err != nil {
+			return err
+		}
+		// The change is signed once the main device lists the new one.
+		if err := eventually(ctx, timeout, func() error {
+			ids, err := others(ctx, hub)
+			if err == nil && len(ids) == 0 {
+				err = fmt.Errorf("%s does not list the new device", hub.Name)
 			}
 			return err
-		})
-	}
-	// state is the joiner's group and whether its identity file is there,
-	// once its service answers again.
-	state := func() (tag string, stored bool, err error) {
-		err = eventually(ctx, 20*time.Second, func() error {
+		}); err != nil {
+			return err
+		}
+		if pr.new.ended() {
+			return pr.new.failed(fmt.Errorf("it ended with the network cut"))
+		}
+		if err := heal(ctx, hub, joiner); err != nil {
+			return err
+		}
+		if err := pr.new.end(time.Minute); err != nil {
+			return err
+		}
+		if err := pr.main.end(time.Minute); err != nil {
+			return err
+		}
+		joined, err := comesOut(ctx, g, joiner, timeout)
+		if err == nil && !joined {
+			err = fmt.Errorf("%s is in no group after both said that it is in", joiner.Name)
+		}
+		return err
+	})
+}
+
+// comesOut checks how a joining ended: d is whole in g, or whole outside.
+// Then it takes d out of the group again, as before the joining, and tells
+// whether it was in.
+func comesOut(ctx context.Context, g *benchGroup, d *Device, timeout time.Duration) (joined bool, err error) {
+	var tag, want string
+	for of, to := range map[*Device]*string{d: &tag, g.hub: &want} {
+		if err := eventually(ctx, 20*time.Second, func() error {
 			var err error
-			tag, err = groupOf(ctx, joiner)
+			*to, err = groupOf(ctx, of)
 			return err
-		})
-		if err != nil {
-			return "", false, err
+		}); err != nil {
+			return false, err
 		}
-		out, err := Run(ctx, joiner, "test -e /var/lib/cbb/identity.json && echo yes || echo no", "")
-		return tag, strings.TrimSpace(out) == "yes", err
 	}
-	want, _ := groupOf(ctx, hub)
-	// How long a join takes here, so that the kills spread over it.
-	var took time.Duration
-	if r.Do(p+"timed-join", func() error {
-		code, stop, err := openWindow(ctx, hub)
-		if err != nil {
-			return err
-		}
-		defer stop()
-		start := time.Now()
-		if _, err := RunFor(ctx, joiner, "cbb pair -code "+addr, code+"\n", time.Minute); err != nil {
-			return err
-		}
-		took = time.Since(start)
-		return reset()
-	}) != nil {
-		return
+	listed, err := others(ctx, g.hub)
+	if err != nil {
+		return tag != "", err
 	}
-	var joined, refused int
-	for i := range 12 {
-		ms := int(took.Milliseconds()) * i / 10
-		r.Case(fmt.Sprintf("fleet/G16-killed-at-%d0pc", i), func() error {
-			code, stop, err := openWindow(ctx, hub)
-			if err != nil {
-				return err
-			}
-			defer stop()
-			done := make(chan string, 1)
-			go func() {
-				out, err := RunFor(ctx, joiner, "cbb pair -code "+addr, code+"\n", time.Minute)
-				if err != nil {
-					out += err.Error()
-				}
-				done <- out
-			}()
-			time.Sleep(time.Duration(ms) * time.Millisecond)
-			if err := signalService(ctx, joiner, "KILL"); err != nil {
-				return err
-			}
-			select {
-			case <-done:
-			case <-time.After(time.Minute):
-				return fmt.Errorf("cbb pair did not end after its service was killed")
-			}
-			stop()
-			tag, stored, err := state()
-			if err != nil {
-				return err
-			}
-			switch {
-			case tag == "" && stored:
-				return fmt.Errorf("%s keeps an identity file but is in no group", joiner.Name)
-			case tag != "" && !stored:
-				return fmt.Errorf("%s says it is in group %s without an identity file", joiner.Name, tag)
-			case tag != "" && tag != want:
-				return fmt.Errorf("%s is in group %s, not %s", joiner.Name, tag, want)
-			case tag != "":
-				joined++
-				if err := setMode(ctx, joiner, "shared"); err != nil {
-					return err
-				}
-				text := fmt.Sprintf("cbb-bench G16 %dms", ms)
-				if err := Copy(ctx, hub, text); err != nil {
-					return err
-				}
-				if err := arrives(ctx, joiner, text, timeout); err != nil {
-					return fmt.Errorf("joined but does not sync: %w", err)
-				}
-			default:
-				refused++
-			}
-			return reset()
-		})
+	if err := wholeOr(ctx, g, d, tag, want, listed, timeout); err != nil {
+		return tag != "", err
 	}
-	r.Case("fleet/G16-both-outcomes", func() error {
-		// The moments span the join: some kills come before it is stored,
-		// some after.
-		if joined == 0 || refused == 0 {
-			return fmt.Errorf("of the attempts %d ended joined and %d not; the moments miss a side of the join", joined, refused)
+	for _, id := range listed {
+		if _, err := Run(ctx, g.hub, "cbb remove "+id, ""); err != nil {
+			return tag != "", err
 		}
-		return nil
-	})
-	r.Case("fleet/G16-joins-after", func() error {
-		if _, _, err := state(); err != nil {
-			return err
+	}
+	// One that was in the group learns it from the main device.
+	return tag != "", inNoGroup(ctx, d)
+}
+
+func wholeOr(ctx context.Context, g *benchGroup, d *Device, tag, want string, listed []string, timeout time.Duration) error {
+	if tag == "" {
+		return eventually(ctx, time.Minute, func() error { return keepsNothing(ctx, d) })
+	}
+	if tag != want {
+		return fmt.Errorf("%s is in group %s, not %s", d.Name, tag, want)
+	}
+	id, err := deviceOf(ctx, d)
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(listed, id) {
+		return fmt.Errorf("%s says that it is in the group, and %s does not list it", d.Name, g.hub.Name)
+	}
+	if err := setMode(ctx, d, "shared"); err != nil {
+		return err
+	}
+	if err := syncs(ctx, g, g.hub, d, "to the device that joined", timeout); err != nil {
+		return err
+	}
+	return syncs(ctx, g, d, g.hub, "from the device that joined", timeout)
+}
+
+// keepsNothing checks that d, in no group, has nothing of one on its disk. Its
+// key.json may stay, without a key: it says why the group before ended.
+func keepsNothing(ctx context.Context, d *Device) error {
+	out, err := Run(ctx, d, `cd /var/lib/cbb/bus 2>/dev/null && ls && { [ ! -e key.json ] || cat key.json; } || true`, "")
+	if err != nil {
+		return err
+	}
+	for _, f := range strings.Fields(out) {
+		if f != "lock" && f != "key.json" && !strings.Contains(f, `"key":{"erased":`) {
+			return fmt.Errorf("%s is in no group and keeps records of one: %q", d.Name, f)
 		}
-		if _, err := pairOne(ctx, hub, joiner); err != nil {
-			return err
-		}
-		if tag, stored, err := state(); err != nil || tag != want || !stored {
-			return fmt.Errorf("after the attempts %s did not join (group %q, identity %v, %w); %d of them ended joined, %d not", joiner.Name, tag, stored, err, joined, refused)
-		}
-		return nil
-	})
+	}
+	return nil
+}
+
+// hangUp ends d's connections with peer on d, as a network that went does
+// after a while.
+func hangUp(ctx context.Context, d, peer *Device) error {
+	ip, err := fleetIP(ctx, peer)
+	if err != nil {
+		return err
+	}
+	out, err := Run(ctx, d, "ss -tHK dst "+ip+"; ss -tnH state established dst "+ip, "")
+	if err == nil && strings.Count(out, ip) > 1 {
+		err = fmt.Errorf("%s keeps connections with %s: %s", d.Name, peer.Name, out)
+	}
+	return err
 }

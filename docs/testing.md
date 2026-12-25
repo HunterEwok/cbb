@@ -273,6 +273,9 @@ wall-clock waits:
   `uptime::wall_ms()` and running time through `uptime::now()`. `tools/repocheck` rejects direct
   `SystemTime::now()` calls elsewhere in `member/src` outside allowed non-rule files. A test build moves both
   clocks by the file `CBB_TEST_AHEAD_FILE` names. `cbb-helper` reads no clock.
+- **Test bench (`go run ./tools/bench -cbb FILE time`)**: An ordinary build runs in containers whose
+  date and time the bench sets with libfaketime, each its own: ahead, behind, in 1970, and changed
+  under the running service.
 
 ## Power loss
 
@@ -291,10 +294,12 @@ member must never act on state it has not finished saving:
 
 ## Soak
 
-`tools/soak/soak.sh` runs a local loopback (`127.0.0.1`) group of `cbb` and `cbb-helper` processes
-for days, verifies that copies arrive on every member, kills random members with `SIGKILL` (leaving
-member 1 alive for the full run so slow leaks surface), and checks that restarted members recover
-intact. Multiple stands can run concurrently by setting `SOAK_NAME`, `SOAK_DIR`, and `SOAK_PORT`.
+`tools/soak/soak.sh` runs a small group for days on one Linux machine with Docker. Each member is a
+container with an address of its own, joins as people let devices in, and finds the others by mDNS.
+The stand checks that copies arrive on every member, kills the service of random members with
+`SIGKILL` (never that of member 1, so that slow leaks surface), and checks that a restarted member
+recovers intact. At the end of every hour two members copy at the same moment, and the whole group
+must settle on one of the two. Several stands run at once, each with its own `SOAK_NAME`.
 
 Two profiles are supported (`SOAK_PROFILE`):
 
@@ -302,11 +307,20 @@ Two profiles are supported (`SOAK_PROFILE`):
   10 to 60 minutes.
 - **load**: 8 members; the calm schedule plus a 60-second burst of one copy per second every 10
   minutes (one in ten near the 1 MiB text limit, last copy verified on all members) and a random
-  file up to 64 MiB every 30 minutes (verified by SHA-256 on all members), with kills timed inside
+  file up to 64 MiB every 30 minutes to one of them (verified there by SHA-256), with kills timed inside
   bursts. Runs under `nice 10` and pinned to one CPU core (`taskset`) so a calm stand beside it is
   not perturbed.
 
-Commands: `sh tools/soak/soak.sh start BINDIR`, `status`, `verdict`, and `stop`.
+```sh
+SOAK_FOR=3600 sh tools/soak/soak.sh run BINDIR   # one hour, with the log on the screen
+SOAK_FOR=604800 sh tools/soak/soak.sh start BINDIR   # a week, in the background
+sh tools/soak/soak.sh follow    # the log as it grows; status and verdict show what there is so far
+sh tools/soak/soak.sh stop      # stops the stand and prints the log and the verdict
+```
+
+`BINDIR` holds `cbb` and `cbb-helper` as a release has them (musl: with glibc the memory seems to
+grow). Every 10 minutes the log gets a line with the time run, copies, losses, restarts, and memory.
+`stop` keeps the log beside the stand's folder, and after a `FAIL` the folder with the members' logs.
 
 Every 24 hours, a summary line is written to `soak.log` with copies sent, checked, arrived, and
 missed; kills and whole vs. broken restarts; checked-copy delivery percentiles (`p50`, `p95`, `max`
@@ -318,10 +332,11 @@ after a 1-hour warm-up following start or restart), while single-sample metrics 
 
 `verdict` (and `stop`) reports `PASS` only when all fixed bounds hold:
 
-- Zero missed copies (a checked text copy must reach all members within 60 s; a file within 240 s),
-  including copies sent immediately after a kill. These bounds cover the time a
-  member takes to connect again.
+- Zero missed copies: a checked text copy must reach all members within 60 s. A copy goes once, to the
+  devices that are online, so after a kill the stand first waits until the member is connected to all.
+  A file counts as missed unless `cbb send` says that it was delivered and the member saves it whole.
 - Zero broken restarts.
+- One copy in the whole group at the end of every hour.
 - Delivery `p95` at most 10 s (`10000 ms`).
 - No member's RSS floor grows by more than 1 MiB (`calm`) or 4 MiB (`load`) over its first window's
   floor, and no member's RSS floor rises for three consecutive windows (a rise being at least 64 KiB
@@ -342,6 +357,17 @@ Wi-Fi. The test bench (`tools/bench`) verifies physical devices across every pla
 [catalogue of cases](../tools/bench/testbench-catalogue.md) and a
 [list of the product's functions](../tools/bench/testbench-functions.md) that the cases cover. Security cases block a release; cases
 that cannot run remain on the list with a recorded skip reason.
+
+`tools/bench/long.sh` starts the runs that take long on a Linux computer with Docker, each with one
+command: it builds the program as a release has it, goes on without the terminal, and shows the log.
+The last line is the result.
+
+```sh
+sh tools/bench/long.sh fleet                       # every scenario in containers
+sh tools/bench/long.sh repeat G7-two-at-once 22    # one scenario 22 times
+sh tools/bench/long.sh soak 24                     # the soak for a day; load and group beside it
+sh tools/bench/long.sh follow fleet                # the log again; stop ends a run with its report
+```
 
 ## App languages, accessibility, and screenshots
 

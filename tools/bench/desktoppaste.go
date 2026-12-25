@@ -46,7 +46,7 @@ $timer.Start()
 // winPaste (T3, T5, T11, T12): the group's root pastes and types into a
 // window that has the focus on a Windows PC. Each text arrives exactly:
 // Unicode, tabs and line breaks, 1 MiB pasted and 4 KiB typed; the
-// clipboard holds its own text again after a paste, also after a secret,
+// clipboard holds its own text again after a paste, also after a hidden one,
 // which the service's log never holds. The device's log of pastes lists
 // each one with its sender, length, method and result, never the text.
 func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout time.Duration) {
@@ -131,14 +131,14 @@ func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout 
 	exact := fmt.Sprintf("cbb-bench %s T5 \u041f\u0440\u0438\u0432\u0435\u0442 \U0001F44B\U0001F3FD e\u0301 \u05e9\u05dc\u05d5\u05dd \u65e5\u672c\u8a9e\n\ttabbed\nlast line", g.run)
 	type sent struct {
 		name, flags, text string
-		secret            bool
+		hidden            bool
 	}
 	cases := []sent{
 		{"paste", "", exact, false},
 		{"type", " -type", exact, false},
 		{"paste-1MiB", "", fill("cbb-bench "+g.run+" T5 1 MiB pasted ", 1<<20-16), false},
 		{"type-4KiB", " -type", fill("cbb-bench "+g.run+" T5 4 KiB typed ", 4<<10), false},
-		{"T11-secret", " -secret", fmt.Sprintf("cbb-bench %s T11 secret pasted", g.run), true},
+		{"T11-hidden", " -hidden", fmt.Sprintf("cbb-bench %s T11 hidden pasted", g.run), true},
 	}
 	var done []sent
 	for _, c := range cases {
@@ -157,14 +157,14 @@ func winPaste(ctx context.Context, r *Report, g *benchGroup, d *Device, timeout 
 			done = append(done, c)
 		}
 	}
-	r.Case("desktop/T11-secret-not-logged/"+d.Name, func() error {
-		secret := cases[len(cases)-1].text
+	r.Case("desktop/T11-hidden-not-logged/"+d.Name, func() error {
+		hidden := cases[len(cases)-1].text
 		out, err := Run(ctx, d, `Get-Content -Raw -ErrorAction SilentlyContinue "$env:ProgramData\cbb\logs\service.log"; Get-Content -Raw -ErrorAction SilentlyContinue "$env:LOCALAPPDATA\cbb\agent.log"`, "")
 		if err != nil {
 			return err
 		}
-		if strings.Contains(out, secret) {
-			return errors.New("a log holds the secret that was pasted")
+		if strings.Contains(out, hidden) {
+			return errors.New("a log holds the hidden text that was pasted")
 		}
 		return nil
 	})

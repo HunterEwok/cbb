@@ -78,7 +78,6 @@ catalogue.
 | I.57 | Authenticode on Windows | I24 |
 | I.58 | `CBB_ERROR_DETAILS` and the installers' errors | I25 |
 | I.59 | Incompatible prior-format group left on first start, settings kept, reported in status | I26 |
-| I.60 | Cross-version group interoperability between compatible releases | I27 |
 
 ## G. Groups, pairing and roles
 
@@ -88,93 +87,73 @@ catalogue.
 | G.2 | Containers make no group; `CBB_KEYS_IN_FILE=yes` | G1, H6 |
 | G.3 | cbb without its helper makes a group with keys in files | G1 |
 | G.4 | A phone makes the group, root key in hardware | G2, A1, A2 |
-| G.5 | `cbb pair` on an admitter (the code, the wait) | G3 |
-| G.6 | `cbb pair -code` found by mDNS | G3, G4 |
-| G.7 | `cbb pair -code ADDRESS` | G4 |
-| G.8 | `cbb pair -code` without the helper | G3 |
-| G.9 | Joining through an SSH forward or one's own VPN | G4 |
+| G.5 | `cbb pair` on a new device: digits, a QR code and its line | G3 |
+| G.6 | `cbb pair -code` on the main device: digits, found by mDNS, or the line | G3, G4 |
+| G.7 | `cbb pair` on the main device: a QR code and its line, typed on the new one with `cbb pair -code` | G3, G4 |
+| G.8 | Joining without the helper | G3 |
+| G.9 | Joining across subnets or through one's own VPN | G4 |
 | G.10 | The CGNAT range refused, or taken with `CBB_HOME_CGNAT` | G4 |
-| G.11 | The pairing window's 5 minutes | G5 |
-| G.12 | Three wrong codes close the window | G5 |
-| G.13 | A used code refused | G5, G6 |
-| G.14 | The window counts sleep | G5 |
-| G.15 | `busy` | G6 |
-| G.16 | `taken` | G6 |
-| G.17 | Five attempts per address before the count | G6 |
-| G.18 | 30 s per attempt | G6 |
-| G.19 | Two windows at once | G7 |
-| G.20 | CPace: one guess per attempt | G8 |
-| G.21 | Channel binding against a relay | G8 |
-| G.22 | `cbb pair` on a member that is no admin | G9 |
+| G.11 | A code is good for 5 minutes | G5 |
+| G.12 | A wrong try ends the digits; **Enter** shows others | G5 |
+| G.13 | A code lets one device in | G5 |
+| G.14 | The time of a code counts sleep | G5 |
+| G.15 | The main device asks before it lets a device in; a no | G3, G5 |
+| G.16 | Another code ends the joining before it | G6 |
+| G.17 | 20 wrong tries end the digits of a window | G8 |
+| G.18 | Limits on guests at the door | G8 |
+| G.19 | Two groups let devices in at once | G7 |
+| G.20 | One guess for each digits | G5, G8 |
+| G.21 | The door is shut while no code is shown | G8, S20 |
+| G.22 | `cbb pair` on a member that is neither the main device nor an admin | G9 |
 | G.23 | A device in a group keeps it | G9 |
-| G.24 | The Welcome (certificate, records, `issuer`) | G3, K14 |
+| G.24 | What the main device gives the new one | G3 |
 | G.25 | A computer joins a phone's group by QR code | G10 |
 | G.26 | cbb without its helper joins by QR code (`cbb pair`, `-addr`) | G10 |
 | G.27 | The Nano joins by the phone | G10, H11 |
 | G.28 | A QR code of another session refused | G10 |
 | G.30 | A second phone joins and becomes an admin | G11 |
 | G.31 | The iPad joins as a phone | G11, H15 |
-| G.32 | `cbb invite`, `-for`, `-o` | G12, G13 |
-| G.33 | `cbb pair -invite` and the guest tunnel | G12 |
-| G.34 | Fingerprints on both sides, `yes` | G12 |
-| G.35 | Invitations refused (no, reuse, expiry, hub off, failures, cancelled, other group) | G13 |
-| G.36 | Nothing left on the hub after an invitation | G13 |
-| G.37 | Invitations from a phone through a computer hub | G14 |
 | G.38 | The hub's addresses allowed for a join and taken back | G15 |
-| G.39 | The identity replaced in one step | G16 |
-| G.40 | `cbb admin`, never of a key in a file | G20 |
-| G.41 | An admin computer admits, renews, removes ordinary devices | G21 |
-| G.42 | An admin computer cannot make admins or remove admins | G21 |
-| G.43 | `cbb freeze` | G22 |
-| G.44 | `cbb unfreeze` | G22 |
-| G.45 | A mutual freeze | G22, G33 |
-| G.46 | Phones' "Unfreeze" | G22, A1 |
+| G.39 | A joining broken off leaves a device whole in the group or outside it | G16 |
+| G.40 | `cbb admin` and `cbb admin -revoke` | G20 |
+| G.41 | The main device alone changes the group | G21 |
+| G.42 | Refused changes name the reason | G21 |
 | G.47 | `cbb remove` by name and by device ID | G23 |
-| G.48 | Removing an admin keeps the devices it admitted | G23 |
+| G.48 | Removing an admin | G23 |
 | G.49 | Removing a phone (both keys) | G23 |
 | G.50 | Connections of a removed device closed at once | G23 |
-| G.52 | A removal reaching a device that was off | G25 |
-| G.53 | Moving the group with the recovery key (`cbb recovery`; `cbb takeover` refused) | G26 |
-| G.54 | Retired takeover refusal and conflicting history resolution (`cbb resolve`) | G27 |
-| G.55 | A phone moves the group to itself (`root` records) | G28 |
-| G.56 | Legacy version-1 group records refused | G29 |
+| G.52 | A removal reaching a device that was off, and a removed one that was off | G25 |
+| G.53 | Moving the group with the recovery key (`cbb recovery`) | G26, G48 |
+| G.55 | A phone moves the group to itself | G28 |
 | G.57 | `cbb rename` and the phones' rename | G30, A1 |
 | G.58 | Name lengths and Unicode names | G30 |
-| G.59 | Records converge in any order | G31 |
-| G.60 | Record limits (4096, 1024 per signer) | G32 |
-| G.61 | Admins acting at once | G33 |
-| G.62 | The key store decides who may be an admin | G34, K9, K11 |
-| G.63 | A new record when a device's system changes | G35 |
+| G.61 | Two people acting at once | G33 |
+| G.62 | Keys in a file and in hardware: marks, admins | G34, K9, K11 |
 | G.64 | A computer of a phone's group made an admin | G36 |
 | G.65 | The `watch` role and its key | G37 |
 | G.66 | A watch is certified only with a passcode and wrist detection | G37 |
 | G.67 | A watch's limits | G38, T7 |
 | G.68 | Delivery between the watch and the phone | G39 |
-| G.69 | Every sequence of joins, removals, freezes, and root changes | G40 |
-| G.70 | Every pair of joiner, admitter and path | G41 |
-| G.71 | Leaving and joining again | G42 |
+| G.69 | Every sequence of joins, removals, leaves and changes of admins | G40 |
+| G.70 | Every pair of new device, main device and way | G41 |
+| G.71 | Joining again after a removal | G42 |
 | G.72 | Groups side by side on one network | G43, S13 |
-| G.73 | A new computer types a pairing window's six digits (mDNS finds the window, `cbb pair -code`) | G44 |
 | G.74 | Moving the group to a phone through `cbb_core` (iPhone, Android, Aurora OS) | G26, A1, A19 |
+| G.75 | A device leaves the group (`cbb leave`) | G45 |
+| G.76 | The main device closes the group (`cbb leave -close`) and leaves it then | G46 |
+| G.77 | A removed device erases the group and says why | G23, G46 |
+| G.78 | An admin takes the code of a new device to the main device (`cbb pair`) | G47 |
 
-## K. Certificates and keys
+## K. Clocks and keys
 
 | ID | Function | Cases |
 |---|---|---|
-| K.1 | Member certificates renewed under 240 days | K1 |
-| K.2 | The `cert` message and its `issuer` | K1, K3 |
-| K.3 | A renewal from an admin phone | K1 |
-| K.5 | Checks on a renewal | K3 |
-| K.6 | Expiry when no admin renews | K4 |
-| K.7 | Certificates that end with their CA; the CA's end | K5 |
-| K.8 | A clock behind or ahead | K6 |
-| K.9 | The skew shown in `cbb status` | K6, U1 |
-| K.10 | The 12 h renewal timer | K7 |
+| K.8 | Clocks that differ | K6 |
+| K.9 | The wrong date or time named in `cbb status` | K6 |
 | K.11 | TPM keys on Linux | K8, K13 |
 | K.12 | TPM keys on Windows | K8, K13 |
 | K.13 | The Mac's signing key through the agent | K8 |
 | K.14 | Phones' keys in hardware | K8, G2 |
-| K.15 | The sealed WireGuard key | K8 |
 | K.16 | The identity file's permissions | K8, S16 |
 | K.17 | Attestation required, or not | K9 |
 | K.18 | The key store shown (`file`, `hardware`, `proven`) | K9, U1 |
@@ -182,9 +161,8 @@ catalogue.
 | K.20 | App Attest | K10 |
 | K.21 | TPM EK chains, offline and fetched | K10, K13 |
 | K.22 | The revocation list of attestations | K10 |
-| K.23 | Warnings for old groups with file keys | K11 |
+| K.23 | Keys in files only with the consent of the person, and with a warning | K11 |
 | K.26 | The TPM evidence flow and its status | K13 |
-| K.27 | Chains through an admin CA | K14 |
 
 ## D. Discovery and connections
 
@@ -193,27 +171,26 @@ catalogue.
 | D.1 | Publishing on mDNS | D1, D17 |
 | D.2 | Browsing mDNS | D1, D17 |
 | D.3 | Living beside avahi, resolved, mDNSResponder, Windows' DNS client | D1 |
-| D.4 | Another group's records ignored | D1, G43 |
-| D.5 | The lower ID dials | D2 |
-| D.6 | The 30 s fallback dial | D2 |
+| D.4 | Another group's places left alone | D3, G43 |
+| D.5 | Two that connect to each other | D2 |
+| D.6 | Connecting where the other cannot | D2 |
 | D.7 | One connection per pair | D2 |
-| D.8 | Who dials: a member without `dials` (`r=listen`) is dialed; of two that dial, the lower device ID first, the other after 30 s | D3, D17 |
-| D.9 | Phones dial; no member dials a phone | D3 |
+| D.8 | Marks: whose place it is | D3, D17 |
+| D.9 | Phones connect; found only while the app is open | D3 |
 | D.13 | Known networks and quiet interfaces | D6 |
 | D.14 | `cbb network` | D6 |
 | D.15 | Only private addresses published and accepted | D7 |
 | D.16 | IPv6, link-local last | D8 |
 | D.17 | `-peer` across subnets | D9, H5 |
 | D.18 | The member port refuses WAN | D10 |
-| D.19 | The dial-back warning | D11 |
-| D.20 | Heartbeats and the 15 s timeout | D12 |
-| D.21 | 32 handshakes at once; out of descriptors | D13 |
-| D.22 | The queue of 256 messages | D14 |
+| D.19 | A blocked member port | D11 |
+| D.20 | Signs of life and the 15 s of silence | D12 |
+| D.21 | Limits on strangers at the port; out of descriptors | D13 |
+| D.22 | A member that reads nothing | D14 |
 | D.23 | The 7 MiB frame limit and bad frames | D15 |
 | D.24 | ALPN and client certificates required | D15 |
 | D.25 | A new address; roaming | D16 |
-| D.26 | TXT fields, announcements and goodbyes | D17 |
-| D.27 | Capabilities: `admin`, `dials`, `hub` in the hello, records and pairing | D18, D3 |
+| D.26 | TXT records, announcements and goodbyes | D17 |
 
 ## Y. Sync of text
 
@@ -227,31 +204,32 @@ catalogue.
 | Y.6 | The 1 MiB limit | Y5 |
 | Y.7 | Every path | Y6 |
 | Y.8 | The last copy wins | Y10, Y11 |
-| Y.9 | Convergence after a partition | Y12 |
-| Y.10 | The hybrid clock | Y13 |
-| Y.11 | Events too far ahead refused | Y13 |
-| Y.12 | The clock mark across restarts | Y14 |
-| Y.13 | Duplicates written once (4096 IDs) | Y15 |
+| Y.9 | Two halves of a group that copy apart | Y12 |
+| Y.10 | Copies of devices whose clocks differ | Y13 |
+| Y.12 | A clock set back over a restart | Y14 |
+| Y.13 | Duplicates written once | Y15 |
 | Y.14 | Universal Clipboard reported once | Y15 |
-| Y.15 | Forwarding between members | Y16 |
+| Y.15 | A copy goes to those that its device reaches, and nobody passes it on | Y16 |
 | Y.16 | Only live events written | Y20 |
-| Y.17 | The 30 s after being away | Y21, Y22 |
+| Y.17 | What was copied while a device was away | Y21, Y22, Y37, Y39 |
 | Y.18 | A member that lost its peers keeps its clipboard | Y23 |
 | Y.19 | No echo | Y24 |
 | Y.20 | Clipboard managers make no event | Y24, Y25 |
 | Y.21 | The primary selection | Y26 |
 | Y.22 | Auto-paste of a phone's event | Y27 |
-| Y.23 | `cbb copy -secret` and its 60 s | Y30 |
-| Y.24 | Secrets never on disk | Y30, S10 |
+| Y.23 | `cbb copy -hidden` and its 60 s | Y30 |
+| Y.24 | Hidden texts never on disk | Y30, S10 |
 | Y.25 | Password managers' marks respected | Y31 |
-| Y.26 | Received secrets carry the marks | Y32 |
-| Y.27 | Secrets in hellos are marks | Y33 |
-| Y.28 | The memory of skipped secrets | Y34 |
-| Y.29 | Secrets from the phones | Y35 |
+| Y.26 | Received hidden texts carry the marks | Y32 |
+| Y.28 | The memory of hidden texts | Y34 |
+| Y.29 | Hidden texts from the phones | Y35 |
 | Y.30 | `cbb copy` reads standard input | Y1 |
 | Y.31 | `cbb paste` prints the clipboard | Y1, M3 |
-| Y.32 | `cbb paste -terminal`, `-lines`, `-secret` | Y35, H3 |
+| Y.32 | `cbb paste -terminal`, `-lines`, `-hidden` | Y35, H3 |
 | Y.33 | A device that joins reads copies from the next one on | Y36 |
+| Y.34 | The mailbox of a device that is not there | Y37, Y41 |
+| Y.35 | Devices that see only the hub | Y38 |
+| Y.36 | How long a copy waits | Y40 |
 
 ## M. Sync on and off
 
@@ -267,7 +245,7 @@ catalogue.
 | M.10 | The phones' automatic paths follow sync | M7 |
 | M.11 | `cbb sync` without the helper | M1 |
 | M.12 | `cbb sync off [-for]` and `cbb sync on` on the device itself | M8 |
-| M.13 | An admin mutes a device for the group (`cbb mute -on`, the `mute` and `unmute` commands) | M9 |
+| M.13 | Any device mutes another one (`cbb mute -on`, `cbb unmute -on`) | M9 |
 | M.14 | The group's copies setting (`cbb ttl`) | M10 |
 
 ## O. Images, files and formatted text
@@ -282,30 +260,29 @@ catalogue.
 | O.6 | Links and special files left out | O2 |
 | O.7 | Names made safe | O2 |
 | O.8 | Nothing executable; quarantine; Mark of the Web | O2 |
-| O.9 | `cbb copy FILE...` and `-text` | O3 |
-| O.10 | `cbb copy -type` | O3 |
+| O.9 | `cbb send -on DEVICE FILE...` | O3 |
+| O.10 | `cbb copy` refuses files and names `cbb send` | O3 |
 | O.11 | `cbb paste -o DIR` | O3 |
 | O.12 | HTML | O4 |
 | O.13 | HTML size limits | O4 |
 | O.14 | `cbb config max-copy` | O5 |
-| O.15 | `cbb config max-copy-away` | O5, O10 |
-| O.16 | A copy over the limit reported | O5 |
-| O.17 | Text-only devices take the text | O6 |
-| O.18 | Resuming a fetch | O7 |
-| O.19 | A newer copy stops a fetch | O7 |
+| O.15 | `cbb config max-copy-away` | O5 |
+| O.16 | A file over the limit refused with why | O5 |
+| O.17 | Text-only devices keep their text | O6 |
+| O.18 | A transfer goes on after a cut | O7 |
+| O.19 | A transfer whose sender or receiver restarts | O7 |
 | O.20 | Chunk hashes | O7 |
 | O.21 | The 15 s stall cancel | O7 |
 | O.22 | Texts before media | O8 |
-| O.23 | The media cache and its cleaning | O9 |
+| O.23 | The content of images and files on the disk | O9 |
 | O.24 | The agent's received folder | O9 |
-| O.25 | Media over the internet through the hub | O10 |
-| O.26 | `missing` and retry | O10 |
+| O.25 | Files through a server | O10 |
 | O.27 | The phones' share sheets | O11, A13 |
 | O.28 | The phones save received files | O11 |
 | O.29 | The phones serve their own copies | O11 |
-| O.30 | Flatpak's document portal and FileTransfer | O12 |
+| O.30 | Flatpak's FileTransfer | O12 |
 | O.31 | Progress shown | O13 |
-| O.32 | A copy passed on by a router's small memory | O14 |
+| O.32 | A large file on a router with little memory | O14 |
 | O.33 | Fetch limits and padding | O15 |
 | O.34 | GIF images, animated too | O16 |
 | O.35 | Received images and videos in the phones' gallery | O17 |
@@ -333,12 +310,12 @@ catalogue.
 | T.17 | A locked session refused | T6 |
 | T.18 | Elevated windows, Secure Input, missing permissions refused | T6 |
 | T.19 | Who may send | T7 |
-| T.20 | Command expiry, clock and replay checks | T8 |
+| T.20 | Clocks that differ do not matter | T8 |
 | T.21 | Rate limits | T9 |
 | T.22 | Cleaning the text | T10 |
-| T.23 | Secret pastes | T11 |
+| T.23 | Hidden pastes | T11 |
 | T.24 | The target's notification and log | T12 |
-| T.25 | Passing a paste on through a member and the hub | T13 |
+| T.25 | A target that the sender does not reach | T13 |
 | T.26 | Turning it off from afar | T14 |
 | T.27 | Sending from the phones | T16 |
 | T.28 | Android TV and TV Remote v2, `cbb remote add` | T17 |
@@ -346,6 +323,7 @@ catalogue.
 | T.30 | Apple TV, Samsung, LG, Roku | T19 |
 | T.31 | Keyboard layouts and the Nano's console | T20 |
 | T.32 | Remote paste of images and files | T21 |
+| T.33 | A remote command too old when it arrives | T22 |
 
 ## Q. Quick actions
 
@@ -371,57 +349,33 @@ catalogue.
 
 | ID | Function | Cases |
 |---|---|---|
-| W.1 | `cbb global on` | W1 |
-| W.2 | `cbb global off`, `-yes` | W1 |
+| W.1 | `cbb global on`, `-yes` | W1 |
+| W.2 | `cbb global off` | W1 |
 | W.3 | The systemd drop-in | W2 |
 | W.4 | The Windows rule `cbb-home-only` | W2 |
-| W.5 | The program's own limit on macOS | W2 |
-| W.6 | `cbb global allow` | W2 |
-| W.7 | Fail closed | W3, S9 |
-| W.8 | `cbb global hub` with addresses and `-port` | W4 |
-| W.9 | `-firewall ask/yes/no` and closing the port | W4 |
-| W.10 | Plain WireGuard by default, `-obfuscate`, `-no-obfuscate` | W4, W35 |
-| W.11 | `-forwarder`, `-forwarder-key` | W4, W10 |
-| W.12 | VLESS by default at a forwarder, `-no-vless` | W4, W34 |
-| W.13 | The router as the hub | W4 |
-| W.14 | `cbb global` status | W5 |
-| W.15 | The hub's offer | W5, W10 |
-| W.16 | The order of a hub's addresses | W10 |
-| W.17 | The hub's addresses change | W11 |
-| W.18 | The hub's key and its next key | W12 |
-| W.19 | The hub down or hung | W13 |
-| W.20 | Several hubs, failover and back | W14 |
-| W.21 | `cbb global move` | W15 |
-| W.22 | No phone is a hub | W16 |
-| W.24 | cbb without its helper as a client | W17 |
-| W.25 | A client behind on obfuscation | W18 |
-| W.26 | Client isolation | W19, S3 |
-| W.27 | One port on the hub | W19, S4 |
-| W.28 | Unknown WireGuard keys get nothing | W20, S5 |
-| W.29 | A removed device over the internet dropped | W21, S6 |
-| W.30 | `cbb forward` and its registration | W30 |
-| W.31 | `-records` and what the forwarder keeps | W30, W40 |
-| W.32 | `-show-key`, `-key` | W31 |
-| W.33 | The forwarder restarted or down | W31 |
-| W.34 | The forwarder's limits | W32 |
-| W.35 | Groups apart on one forwarder | W33 |
-| W.36 | `-vless-xhttp`, `-vless-listen` | W34, W46 |
-| W.37 | `cbb relay -group`, `-open` | W36 |
-| W.38 | `cbb global relay` and its consent | W36 |
-| W.39 | Relay credentials and pseudonyms | W37 |
-| W.40 | The relay's limits | W38 |
-| W.41 | Server credential periods | W39 |
-| W.42 | Padded lists | W39 |
-| W.43 | The servers keep nothing | W40, S18 |
-| W.44 | The push sender | W41 |
-| W.45 | Phones over the internet: the Rust tunnel and the loopback port | W42 |
-| W.46 | Over the internet on Android in the background | W42 |
-| W.47 | A hub that only passes the copies on (`-forward-only`), and `cbb global hub off` | W43 |
-| W.48 | The ways out carry only cbb | W44 |
-| W.49 | A hub registers inside VLESS | W45, W46 |
-| W.50 | VLESS over XHTTP behind a web server | W46 |
-| W.51 | Updates through the forwarder's mirror over VLESS | W47 |
-| W.52 | The project's relay follows its key and address from the signed lists | W48 |
+| W.5 | `cbb global allow` | W2 |
+| W.6 | Fail closed | W3, S9 |
+| W.7 | `cbb global hub`, with an address and without | W4 |
+| W.8 | `-firewall ask/yes/no` and closing the port | W4 |
+| W.9 | The router as a hub | W4 |
+| W.10 | `cbb global` status | W5 |
+| W.11 | The order of a hub's addresses | W10 |
+| W.12 | The hub's addresses change | W11 |
+| W.13 | The hub down or hung | W13, Y41 |
+| W.14 | Several hubs | W14 |
+| W.15 | `cbb global move` | W15 |
+| W.16 | No phone is a hub | W16 |
+| W.17 | `cbb global hub off`, `-on DEVICE`, `-yes` | W22 |
+| W.18 | One port on the hub, and a server apart from the service | S3, S4 |
+| W.19 | The entry to a hub, and who has none | S5, W21 |
+| W.20 | The key and the certificate of a server | W30 |
+| W.21 | The free limit of the project's server | W31 |
+| W.22 | The settings file of the server | W32 |
+| W.23 | Groups apart at one server | W33 |
+| W.24 | VLESS over XHTTP in front of the server | W34 |
+| W.25 | What the server writes down | W40, S8, S18 |
+| W.26 | The push sender | W41 |
+| W.27 | Phones over the internet | W42 |
 
 ## U. The command line, the control socket and errors
 
@@ -503,7 +457,7 @@ catalogue.
 | A.21 | First launch and the Start screen | A14 |
 | A.22 | Themes and layouts | A15, U15, U18 |
 | A.23 | Plain-language paths | A16 |
-| A.24 | Add a device: camera and six digits | A1, G3 |
+| A.24 | Add a device: camera and digits | A1, G3 |
 | A.25 | The Aurora OS app: join by QR, sync in front, leave | A17 |
 | A.26 | Two buttons: sync and over the internet on every app | A18 |
 | A.27 | The Aurora OS app's move-group flow, collections, Bluetooth keyboard, remote paste, and gallery | A19 |
@@ -514,8 +468,8 @@ catalogue.
 |---|---|---|
 | S.1 | Nothing readable on the internet path | S1 |
 | S.2 | Nothing readable on the LAN | S2, S21 |
-| S.3 | The invitation file | S7 |
-| S.4 | What the relay and forwarder learn | S8 |
+| S.3 | A removed device over the internet | S6 |
+| S.4 | What the server learns | S8 |
 | S.5 | The installers' rules | S12 |
 | S.6 | A stranger on the local network | S14, S21 |
 | S.7 | Files at rest | S16 |
@@ -523,8 +477,6 @@ catalogue.
 | S.9 | Robustness against fuzzed frames | S20 |
 | S.10 | Signed releases checked on the devices | S22 |
 | S.11 | A stolen admin computer | S24 |
-| S.12 | Copies sealed end to end: no device in between reads them | S25 |
-| S.13 | Commands sealed for their receiver | S26 |
 
 ## E. Load, concurrency and faults
 

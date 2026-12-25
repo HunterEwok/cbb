@@ -6,20 +6,29 @@ package main
 import (
 	"context"
 	"fmt"
+	"math/rand/v2"
 	"strings"
 	"time"
 )
 
-// wanSide (D10, the fleet's part): a member limited to its LAN interface
-// (CBB_INTERFACES, as the OpenWrt package sets it to the router's LAN
-// zones) with a second, internet-side network and no firewall at all
-// takes member TLS from the local network only: a device on the other
-// network that reaches the member port gets no handshake, even once the
-// member takes that network as one where it met its group (cbb network),
-// so that the interface limit alone keeps it out.
+// wanSide (D10, D7) checks what keeps strangers from the member port of a
+// device that is on two networks, both of which its group counts as its own
+// (cbb network): the limit to its LAN interface (CBB_INTERFACES, as the
+// OpenWrt package sets it to the router's LAN zones), and without that limit
+// the rule that a public address is nobody's local network. No firewall
+// helps in either.
 func wanSide(ctx context.Context, r *Report, f *Fleet) {
-	const p = "fleet/D10-wan/"
-	g := fleetGroup(ctx, r, f, "fleet/D10-wan", 1, "CBB_INTERFACES=eth0")
+	refusesSide(ctx, r, f, "fleet/D10-wan", nil, "CBB_INTERFACES=eth0")
+	// A documentation range stands for public addresses.
+	refusesSide(ctx, r, f, "fleet/D7-public-source", func() string { return fmt.Sprintf("203.0.113.%d/28", 16*rand.IntN(16)) })
+}
+
+// refusesSide makes a group of one device, whose service runs with env, on the
+// fleet's network and on another one, of subnet when there is one, and checks
+// that the device answers members from the first and nobody from the second.
+func refusesSide(ctx context.Context, r *Report, f *Fleet, name string, subnet func() string, env ...string) {
+	p := name + "/"
+	g := fleetGroup(ctx, r, f, name, 1, env...)
 	if g == nil || len(g.members) < 1 {
 		return
 	}
@@ -28,15 +37,20 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 	var inside, outside *Device
 	if r.Do(p+"setup", func() error {
 		var err error
-		if wan, err = f.Network(ctx); err != nil {
+		if subnet != nil {
+			wan, err = f.NetworkIn(ctx, subnet)
+		} else {
+			wan, err = f.Network(ctx)
+		}
+		if err != nil {
 			return err
 		}
 		if _, err := docker(ctx, "network", "connect", wan, rt.Container); err != nil {
 			return err
 		}
 		// The group counts the other network as one it met on, as when a
-		// router's WAN is another local network, so that only the interface
-		// limit stands between it and the member port.
+		// router's WAN is another local network, so that only what the case is
+		// about stands between it and the member port.
 		if _, err := Run(ctx, rt, "cbb network", ""); err != nil {
 			return err
 		}
@@ -48,12 +62,15 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 	}) != nil {
 		return
 	}
-	id, _, _ := statusIDs(ctx, rt)
-	// handshake tries member TLS from d to addr and tells whether the
-	// member answered with TLS 1.3.
-	handshake := func(d *Device, ip string) (bool, string) {
-		out, _ := runOut(ctx, d, "openssl s_client -tls1_3 -connect "+ip+":8764 -servername cb-"+id+".local -alpn cbb/4 </dev/null 2>&1", time.Minute)
-		return strings.Contains(out, "New, TLSv1.3,"), out
+	// handshake connects from d as a device of the group does and tells whether
+	// the router answers with its TLS.
+	handshake := func(d *Device, ip string) (bool, string, error) {
+		forge, err := forgeOn(ctx, d)
+		if err != nil {
+			return false, "", err
+		}
+		out, err := Run(ctx, d, forge+" tls-peek:"+ip+":8764", "")
+		return strings.Contains(out, "speaks cbb/5"), out, err
 	}
 	r.Case(p+"home-answers", func() error {
 		ip, err := fleetIPOn(ctx, rt, f.net)
@@ -61,13 +78,14 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 			return err
 		}
 		return eventually(ctx, 30*time.Second, func() error {
-			if ok, out := handshake(inside, ip); !ok {
-				return fmt.Errorf("the member does not answer member TLS from the local network: %q", lastLines(out, 4))
+			ok, out, err := handshake(inside, ip)
+			if err == nil && !ok {
+				err = fmt.Errorf("the router does not answer from the local network: %q", lastLines(out, 4))
 			}
-			return nil
+			return err
 		})
 	})
-	r.Case(p+"wan-refused", func() error {
+	r.Case(p+"other-side-refused", func() error {
 		ip, err := fleetIPOn(ctx, rt, wan)
 		if err != nil {
 			return err
@@ -76,9 +94,10 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 		if _, err := Run(ctx, outside, "bash -c 'exec 3<>/dev/tcp/"+ip+"/8764'", ""); err != nil {
 			return fmt.Errorf("the member port is not even reachable from the other network, so this proves nothing: %w", err)
 		}
-		if ok, out := handshake(outside, ip); ok {
-			return fmt.Errorf("the member answered member TLS from the internet side: %q", lastLines(out, 4))
+		ok, out, err := handshake(outside, ip)
+		if err == nil && ok {
+			err = fmt.Errorf("the router answered from the other network: %q", lastLines(out, 4))
 		}
-		return nil
+		return err
 	})
 }

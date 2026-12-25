@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -43,7 +44,7 @@ func (f *Fleet) AddSystemd(ctx context.Context, net string) (*Device, error) {
 	f.mu.Unlock()
 	name := fmt.Sprintf("%s-%02d", f.run, n)
 	args := []string{"run", "-d", "--name", name, "--hostname", fmt.Sprintf("m%02d", n),
-		"--network", net, "--label", "cbbbench=fleet",
+		"--network", net, "--label", fleetMark, "--label", ownerLabel + "=" + owner(), "--cpu-shares", strconv.Itoa(fleetShares),
 		// systemd as PID 1 needs the cgroups and a /run of its own.
 		"--privileged", "--cgroupns=host", "-v", "/sys/fs/cgroup:/sys/fs/cgroup:rw",
 		"--tmpfs", "/run", "--tmpfs", "/run/lock"}
@@ -70,12 +71,14 @@ func (f *Fleet) AddSystemd(ctx context.Context, net string) (*Device, error) {
 }
 
 // installArchive copies the release archive in dir to d and runs its
-// install.sh with flags, and returns what it printed.
+// install.sh with flags, and returns what it printed, and the end of the
+// service's log when it failed. The bench installs more often than systemd
+// lets a socket restart (I5-install-again/at-once), so it lifts that limit.
 func installArchive(ctx context.Context, d *Device, dir, flags string) (string, error) {
 	if _, err := docker(ctx, "cp", dir+"/cbb-linux-"+goarchOf()+".tar.gz", d.Container+":/tmp/cbb.tar.gz"); err != nil {
 		return "", err
 	}
-	return RunFor(ctx, d, "cd /tmp && rm -rf cbb && tar xzf cbb.tar.gz && sh cbb/packaging/linux/install.sh "+flags+" cbb/cbb", "", 3*time.Minute)
+	return RunFor(ctx, d, "systemctl reset-failed cbb-hub.socket 2>/dev/null; cd /tmp && rm -rf cbb && tar xzf cbb.tar.gz && sh cbb/packaging/linux/install.sh "+flags+" cbb/cbb || { journalctl -u cbb -n 12 --no-pager -o cat; exit 1; }", "", 3*time.Minute)
 }
 
 // runsVersion waits until the service on d answers with version.

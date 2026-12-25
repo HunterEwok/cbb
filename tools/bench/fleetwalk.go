@@ -28,16 +28,15 @@ var deviceIDRE = regexp.MustCompile(`^[0-9a-f]{8,}$`)
 type walker struct {
 	d        *Device
 	id, name string
-	mark     string // the ADMIN column: "root", "admin", "frozen" or ""
+	mark     string // the ADMIN column: "root", "admin" or ""
 	text     string // the last text copied since it joined
-	frozenBy *walker
 }
 
-// randomWalk (G40): steps chosen at random among join, remove, rename, make
-// admin, freeze, unfreeze, recovery, restart, sleep, network cut and copy;
-// after each step every member that syncs lists the same devices, with the
-// names and admin marks the steps gave them, and holds the last text copied
-// since it joined. The seed is printed, and CBB_BENCH_SEED repeats a walk.
+// randomWalk (G40): steps chosen at random among join, leave, remove, make admin,
+// take the rights back, restart, sleep, network cut and copy; after each step every
+// member lists the same devices with the admin marks the steps gave them, is
+// connected to each other one, and holds the last text copied since it joined. The
+// seed is printed, and CBB_BENCH_SEED repeats a walk.
 func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G40-random-walk/"
 	g := fleetGroup(ctx, r, f, "fleet/G40-random-walk", 4)
@@ -76,18 +75,11 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 	}) != nil {
 		return
 	}
-	// syncing are the members that must agree: a frozen admin's
-	// connections are refused.
-	syncing := func() []*walker {
-		return slices.DeleteFunc(slices.Clone(live), func(w *walker) bool { return w.mark == "frozen" })
-	}
 	with := func(mark string) []*walker {
 		return slices.DeleteFunc(slices.Clone(live), func(w *walker) bool { return w.mark != mark })
 	}
 	pick := func(ws []*walker) *walker { return ws[rng.IntN(len(ws))] }
 	root := func() *walker { return with("root")[0] }
-	// actors sign for the group: the root and the admins not frozen.
-	actors := func() []*walker { return append(with("root"), with("admin")...) }
 	copyFrom := func(step int, w *walker) error {
 		// A device that joins later keeps its own clipboard: the group's
 		// text is too old for it (Y20).
@@ -97,44 +89,22 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		}
 		return Copy(ctx, w.d, text)
 	}
-	// wipe takes a container out of the group for good: no state, its
-	// service started again in no group, as a spare.
-	wipe := func(d *Device) error {
-		if _, err := Run(ctx, d, fleetKill+"; rm -rf /var/lib/cbb/*", ""); err != nil {
-			return err
-		}
-		return eventually(ctx, 20*time.Second, func() error {
-			tag, err := groupOf(ctx, d)
-			if err == nil && tag != "" {
-				err = fmt.Errorf("%s is still in group %s", d.Name, tag)
-			}
-			return err
-		})
-	}
 	drop := func(w *walker) {
-		live = slices.DeleteFunc(live, func(x *walker) bool { return x == w })
+		live = slices.DeleteFunc(slices.Clone(live), func(x *walker) bool { return x == w })
 		spares = append(spares, w.d)
-		// Removing the admin that froze one ends its freezes
-		// (docs/protocol.md, section 10); a lost root's stay
-		// after a recovery, until the new root unfreezes.
-		for _, x := range live {
-			if x.frozenBy == w && w.mark != "root" {
-				x.mark, x.frozenBy = "admin", nil
-			}
-		}
 	}
 	isolate := func(d *Device) error {
 		_, err := Run(ctx, d, "iptables -I INPUT -i eth0 -j DROP && iptables -I OUTPUT -o eth0 -j DROP", "")
 		return err
 	}
-	// settle waits until every syncing member lists the devices as the
-	// walk expects and holds the last text copied since it joined.
+	// settle waits until every member lists the devices as the walk expects and
+	// holds the last text copied since it joined.
 	settle := func() error {
 		want := map[string]string{}
 		for _, w := range live {
 			want[w.id] = w.name + " | " + w.mark
 		}
-		for _, w := range syncing() {
+		for _, w := range live {
 			if err := eventually(ctx, 3*timeout, func() error {
 				got, online, err := devicesView(ctx, w.d)
 				if err != nil {
@@ -143,9 +113,8 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 				if !maps.Equal(got, want) {
 					return fmt.Errorf("%s (%s) lists %v, not %v", w.name, w.d.Name, got, want)
 				}
-				// Connected to every other member that syncs, as the next
-				// step may need: an admin's CA goes over its connection.
-				for _, x := range syncing() {
+				// Connected to every other member, as the next step may need.
+				for _, x := range live {
 					if x != w && !online[x.id] {
 						return fmt.Errorf("%s (%s) is not connected to %s", w.name, w.d.Name, x.name)
 					}
@@ -169,14 +138,14 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		can    func() bool
 		do     func(step int) (string, error)
 	}
-	plain := func() []*walker { return with("") }
+	others := func() []*walker { return append(with(""), with("admin")...) }
 	acts := []action{
 		{"copy", 6, func() bool { return true }, func(step int) (string, error) {
-			w := pick(syncing())
+			w := pick(live)
 			return w.name, copyFrom(step, w)
 		}},
 		{"join", 3, func() bool { return len(spares) > 0 }, func(int) (string, error) {
-			d, by := spares[0], pick(actors())
+			d, by := spares[0], root()
 			if _, err := pairOne(ctx, by.d, d); err != nil {
 				return "", err
 			}
@@ -192,90 +161,51 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 			return d.Name + " by " + by.name, nil
 		}},
 		{"remove", 3, func() bool { return len(live) > 3 }, func(int) (string, error) {
-			w := pick(slices.DeleteFunc(slices.Clone(live), func(x *walker) bool { return x.mark == "root" }))
-			// The root removes admins; any admin removes the others.
-			by := root()
-			if w.mark == "" {
-				by = pick(actors())
-			}
-			if _, err := Run(ctx, by.d, "cbb remove "+w.id, ""); err != nil {
+			w := pick(others())
+			if _, err := Run(ctx, root().d, "cbb remove "+w.id, ""); err != nil {
 				return "", err
 			}
 			drop(w)
-			return w.name + " by " + by.name, wipe(w.d)
+			return w.name, overFor(ctx, w.d, wasRemoved, 3*timeout)
 		}},
-		{"rename", 3, func() bool { return true }, func(step int) (string, error) {
-			w := pick(live)
-			by := root()
-			if w.mark == "" {
-				by = pick(actors())
-			}
-			name := fmt.Sprintf("w%03d", step)
-			if _, err := Run(ctx, by.d, "cbb rename "+w.id+" "+name, ""); err != nil {
+		{"leave", 2, func() bool { return len(live) > 3 }, func(int) (string, error) {
+			// The main device lists it until it is removed there.
+			w := pick(others())
+			if err := succeeds(ctx, w.d, "cbb leave -yes", "", "Left the group"); err != nil {
 				return "", err
 			}
-			old := w.name
-			w.name = name
-			return old + " to " + name + " by " + by.name, nil
+			if _, err := Run(ctx, root().d, "cbb remove "+w.id, ""); err != nil {
+				return "", err
+			}
+			drop(w)
+			return w.name, errors.Join(inNoGroup(ctx, w.d), keepsNothing(ctx, w.d))
 		}},
-		{"admin", 2, func() bool { return len(plain()) > 0 && len(with("admin"))+len(with("frozen")) < 3 }, func(int) (string, error) {
-			w := pick(plain())
+		{"admin", 2, func() bool { return len(with("")) > 0 }, func(int) (string, error) {
+			w := pick(with(""))
 			if err := succeeds(ctx, root().d, "cbb admin "+w.id, "", "is an admin now"); err != nil {
 				return "", err
 			}
 			w.mark = "admin"
 			return w.name, nil
 		}},
-		{"freeze", 3, func() bool { return len(with("admin")) > 1 }, func(int) (string, error) {
+		{"revoke", 2, func() bool { return len(with("admin")) > 0 }, func(int) (string, error) {
 			w := pick(with("admin"))
-			by := pick(slices.DeleteFunc(actors(), func(x *walker) bool { return x == w }))
-			if _, err := Run(ctx, by.d, "cbb freeze "+w.id, ""); err != nil {
+			if err := succeeds(ctx, root().d, "cbb admin -revoke "+w.id, "", "is no admin any more"); err != nil {
 				return "", err
 			}
-			w.mark, w.frozenBy = "frozen", by
-			return w.name + " by " + by.name, nil
-		}},
-		{"unfreeze", 2, func() bool { return len(with("frozen")) > 0 }, func(int) (string, error) {
-			w := pick(with("frozen"))
-			if _, err := Run(ctx, root().d, "cbb unfreeze "+w.id, ""); err != nil {
-				return "", err
-			}
-			w.mark, w.frozenBy = "admin", nil
+			w.mark = ""
 			return w.name, nil
-		}},
-		{"recovery", 1, func() bool { return len(with("admin")) > 0 }, func(int) (string, error) {
-			// The root is lost: cut off, then gone for good once an admin
-			// took the group's root with its recovery key, leaving it out.
-			old, w := root(), pick(with("admin"))
-			if err := isolate(old.d); err != nil {
-				return "", err
-			}
-			if err := recoverAs(ctx, g, w.d, old.id); err != nil {
-				_ = heal(ctx, old.d)
-				return "", err
-			}
-			w.mark = "root"
-			drop(old)
-			if err := wipe(old.d); err != nil {
-				return "", err
-			}
-			return old.name + " by " + w.name, heal(ctx, old.d)
 		}},
 		{"restart", 3, func() bool { return true }, func(int) (string, error) {
 			w := pick(live)
-			// Without a desktop clipboard the text lives in the service
-			// alone: a member with no one to sync with comes back empty.
-			if w.d.Clipboard == "none" && !slices.ContainsFunc(syncing(), func(x *walker) bool { return x != w }) {
-				w.text = ""
-			}
 			return w.name, signalService(ctx, w.d, "KILL")
 		}},
-		{"sleep", 2, func() bool { return len(syncing()) > 1 }, func(step int) (string, error) {
+		{"sleep", 2, func() bool { return len(live) > 1 }, func(step int) (string, error) {
 			w := pick(live)
 			if _, err := docker(ctx, "pause", w.d.Container); err != nil {
 				return "", err
 			}
-			from := pick(slices.DeleteFunc(syncing(), func(x *walker) bool { return x == w }))
+			from := pick(slices.DeleteFunc(slices.Clone(live), func(x *walker) bool { return x == w }))
 			err := copyFrom(step, from)
 			time.Sleep(time.Duration(rng.IntN(20)) * time.Second)
 			if _, uerr := docker(ctx, "unpause", w.d.Container); uerr != nil {
@@ -283,12 +213,12 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 			}
 			return w.name + ", copied on " + from.name, err
 		}},
-		{"cut", 2, func() bool { return len(syncing()) > 1 }, func(step int) (string, error) {
+		{"cut", 2, func() bool { return len(live) > 1 }, func(step int) (string, error) {
 			w := pick(live)
 			if err := isolate(w.d); err != nil {
 				return "", err
 			}
-			from := pick(slices.DeleteFunc(syncing(), func(x *walker) bool { return x == w }))
+			from := pick(slices.DeleteFunc(slices.Clone(live), func(x *walker) bool { return x == w }))
 			err := copyFrom(step, from)
 			time.Sleep(time.Duration(rng.IntN(40)) * time.Second)
 			return w.name + ", copied on " + from.name, errors.Join(err, heal(ctx, w.d))
@@ -350,19 +280,27 @@ func devicesView(ctx context.Context, d *Device) (map[string]string, map[string]
 		return nil, nil, fmt.Errorf("%s shows no devices list", d.Name)
 	}
 	h := lines[head]
-	sys, adm, keys := strings.Index(h, "SYSTEM"), strings.Index(h, "ADMIN"), strings.Index(h, "KEYS")
-	seen, clock := strings.Index(h, "SEEN"), strings.Index(h, "CLOCK")
+	// col is a row's cell under the column name, up to the column after it.
+	col := func(l, name string) string {
+		from := strings.Index(h, name)
+		to := from + len(name)
+		to += len(h[to:]) - len(strings.TrimLeft(h[to:], " "))
+		return strings.TrimSpace(l[from:min(to, len(l))])
+	}
+	for _, name := range []string{"ADMIN", "SEEN", "ID"} {
+		if !strings.Contains(h, name) {
+			return nil, nil, fmt.Errorf("the devices list of %s has no column %s: %q", d.Name, name, h)
+		}
+	}
 	view, online := map[string]string{}, map[string]bool{}
 	for _, l := range lines[head+1:] {
 		fs := strings.Fields(l)
-		if len(l) < clock || len(fs) == 0 || !deviceIDRE.MatchString(fs[len(fs)-1]) {
+		if len(fs) == 0 || !deviceIDRE.MatchString(fs[len(fs)-1]) || len(l) < len(h) {
 			break
 		}
 		id := fs[len(fs)-1]
-		name := strings.TrimSpace(l[:sys])
-		name = strings.Replace(name, " (this device)", "", 1)
-		view[id] = name + " | " + strings.TrimSpace(l[adm:keys])
-		online[id] = strings.TrimSpace(l[seen:clock]) == "online"
+		view[id] = strings.Replace(col(l, "NAME"), " (this device)", "", 1) + " | " + col(l, "ADMIN")
+		online[id] = col(l, "SEEN") == "online"
 	}
 	return view, online, nil
 }

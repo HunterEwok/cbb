@@ -5,83 +5,63 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
-// joinMatrix (G41, Y6 in part): each kind of admitter the fleet has (the
-// root, an admin computer) admits a full member by each path of the LAN
-// (the code alone, found by mDNS; the code with the admitter's address,
-// across subnets with -peer), and a member on another subnet syncs through
-// -peer; each new member syncs both ways, is removed by its admitter, and
-// is then refused. The invitation's path is the away cases' (W4, G13); the
-// phones, small devices and the other systems are the real devices..
+// joinMatrix (G41, Y6 in part): by each way of a joining a device joins, syncs
+// both ways, is removed by the main device, and is then in no group; a device
+// on another subnet, which joins by the line of the main device's QR code,
+// syncs with the main device there. The phones, small devices and the other systems are
+// the real devices'.
 func joinMatrix(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G41-matrix/"
-	g := fleetGroup(ctx, r, f, "fleet/G41-matrix", 3)
-	if g == nil || len(g.members) < 3 {
+	g := fleetGroup(ctx, r, f, "fleet/G41-matrix", 2)
+	if g == nil || len(g.members) < 2 {
 		return
 	}
-	root, admin, witness := g.members[0], g.members[1], g.members[2]
-	if r.Do(p+"admin", func() error {
-		return succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now")
-	}) != nil {
-		return
-	}
-	for _, by := range []*Device{root, admin} {
-		for _, path := range []string{"mdns", "address"} {
-			name := fmt.Sprintf("%sby-%s-%s/", p, map[bool]string{true: "root", false: "admin"}[by == root], path)
-			var d *Device
-			if r.Do(name+"join", func() error {
-				var err error
-				if d, err = f.Add(ctx); err != nil {
-					return err
-				}
-				if path == "address" {
-					ip, err := fleetIP(ctx, by)
-					if err != nil {
-						return err
-					}
-					// addrFor takes the admitter's address from here.
-					by.Address = ip + ":8764"
-					defer func() { by.Address = "" }()
-				}
-				// A window a failed join left open would take the next.
-				defer func() { _, _ = Run(context.WithoutCancel(ctx), by, "pkill -f 'cbb pair' || true", "") }()
-				if _, err := pairOne(ctx, by, d); err != nil {
-					return err
-				}
-				return eventually(ctx, 10*time.Second, func() error { return shareClipboard(ctx, d) })
-			}) != nil {
-				continue
+	root, witness := g.members[0], g.members[1]
+	for _, w := range ways {
+		name := p + string(w) + "/"
+		var d *Device
+		if r.Do(name+"join", func() error {
+			var err error
+			if d, err = f.Add(ctx); err != nil {
+				return err
 			}
-			r.Case(name+"syncs", func() error {
-				if err := eventually(ctx, time.Minute, func() error { return syncs(ctx, g, d, witness, "from "+d.Name, timeout) }); err != nil {
-					return err
-				}
-				return syncs(ctx, g, witness, d, "to "+d.Name, timeout)
-			})
-			r.Case(name+"removed", func() error {
-				if _, err := Run(ctx, by, "cbb remove "+d.Name, ""); err != nil {
-					return err
-				}
-				return listsAs(ctx, []*Device{root, admin, witness}, d.Name, "", true, timeout)
-			})
-			r.Case(name+"refused", func() error {
-				text := "cbb-bench " + g.run + " from the removed " + d.Name
-				if err := Copy(ctx, d, text); err != nil {
-					return err
-				}
-				for _, m := range []*Device{root, admin, witness} {
-					if err := staysAway(ctx, m, text); err != nil {
-						return err
-					}
-				}
-				return nil
-			})
+			if _, err := pairBy(ctx, root, d, w); err != nil {
+				return err
+			}
+			return shareClipboard(ctx, d)
+		}) != nil {
+			continue
 		}
+		r.Case(name+"syncs", func() error {
+			if err := eventually(ctx, time.Minute, func() error { return syncs(ctx, g, d, witness, "from "+d.Name, timeout) }); err != nil {
+				return err
+			}
+			return syncs(ctx, g, witness, d, "to "+d.Name, timeout)
+		})
+		r.Case(name+"removed", func() error {
+			if _, err := Run(ctx, root, "cbb remove "+d.Name, ""); err != nil {
+				return err
+			}
+			if err := listsAs(ctx, []*Device{root, witness}, d.Name, "", true, timeout); err != nil {
+				return err
+			}
+			return inNoGroup(ctx, d)
+		})
+		r.Case(name+"refused", func() error {
+			// Alone it copies nothing, and the group's copies pass it by.
+			fails := errorShown(ctx, d, errorCase{cmd: "cbb copy", stdin: "from a removed device", want: []string{"in no group", "not in a group"}})
+			return errors.Join(fails, syncs(ctx, g, root, witness, "after "+d.Name+" was removed", timeout), hasNot(ctx, d, "after "+d.Name+" was removed"))
+		})
 	}
-	// Y6: across subnets, a member on another network syncs through -peer.
+	// Y6: a device on another network, on which the main device is too, joins and
+	// syncs there. No device passes a copy on, so the two that do not reach each
+	// other get none of each other's.
 	r.Case("fleet/Y6-subnets", func() error {
 		other, err := f.Network(ctx)
 		if err != nil {
@@ -94,22 +74,28 @@ func joinMatrix(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		if _, err := docker(ctx, "network", "connect", other, root.Container); err != nil {
 			return err
 		}
-		ip, err := fleetIPOn(ctx, root, other)
-		if err != nil {
+		// The person says that the group is on this network too.
+		if _, err := Run(ctx, root, "cbb network", ""); err != nil {
 			return err
 		}
-		root.Address = ip + ":8764"
-		defer func() { root.Address = "" }()
-		defer func() { _, _ = Run(context.WithoutCancel(ctx), root, "pkill -f 'cbb pair' || true", "") }()
-		if _, err := pairOne(ctx, root, d); err != nil {
+		if _, err := pairBy(ctx, root, d, byMainLink); err != nil {
 			return err
 		}
-		if err := eventually(ctx, 10*time.Second, func() error { return shareClipboard(ctx, d) }); err != nil {
+		if err := shareClipboard(ctx, d); err != nil {
 			return err
 		}
-		if err := eventually(ctx, time.Minute, func() error { return syncs(ctx, g, d, witness, "across subnets", timeout) }); err != nil {
+		if err := eventually(ctx, time.Minute, func() error { return syncs(ctx, g, d, root, "across subnets", timeout) }); err != nil {
 			return err
 		}
-		return syncs(ctx, g, witness, d, "back across subnets", timeout)
+		return syncs(ctx, g, root, d, "back across subnets", timeout)
 	})
+}
+
+// hasNot checks that cbb paste on d prints nothing with text in it.
+func hasNot(ctx context.Context, d *Device, text string) error {
+	out, _ := Run(ctx, d, "cbb paste 2>&1; true", "")
+	if strings.Contains(out, text) {
+		return fmt.Errorf("%s has %q", d.Name, text)
+	}
+	return nil
 }

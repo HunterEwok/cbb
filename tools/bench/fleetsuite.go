@@ -7,7 +7,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -30,40 +32,51 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 	}
 	defer f.Close(ctx)
 
-	for _, s := range []struct {
-		name string
-		run  func()
-	}{
+	var runs []suiteRun
+	for _, s := range []suiteRun{
+		{"G1-new", func() { makeGroup(ctx, r, f) }},
+		{"G3-ways", func() { joinWays(ctx, r, f, timeout) }},
 		{"G5-window", func() { pairingWindow(ctx, r, f) }},
+		{"G5-late", func() { lateCodes(ctx, r, f) }},
 		{"G20-roles", func() { roles(ctx, r, f, timeout) }},
+		{"G23-removal", func() { removal(ctx, r, f, timeout) }},
+		{"G47-carried", func() { carried(ctx, r, f, timeout) }},
+		{"G45-leaving", func() { leaving(ctx, r, f, timeout) }},
+		{"G46-closing", func() { closing(ctx, r, f, timeout) }},
 		{"G26-recovery", func() { recovery(ctx, r, f, timeout) }},
+		{"G26-back", func() { movesBack(ctx, r, f, timeout) }},
+		{"G26-again", func() { movesAgain(ctx, r, f, timeout) }},
+		{"G26-slept", func() { sleptThrough(ctx, r, f, timeout) }},
+		{"G26-behind", func() { behindCopy(ctx, r, f, timeout) }},
+		{"G26-stranger", func() { strangerTakesOver(ctx, r, f, timeout) }},
 		{"G42-rejoin", func() { rejoin(ctx, r, f, timeout) }},
 		{"G43-two-groups", func() { sideBySide(ctx, r, f, timeout) }},
 		{"Y12-partition", func() { partition(ctx, r, f, timeout) }},
 		{"Y16-line", func() { line(ctx, r, f, timeout) }},
-		{"M6-own", func() { modes(ctx, r, f, timeout) }},
+		{"M6-new-device", func() { modes(ctx, r, f, timeout) }},
 		{"D15-junk", func() { junk(ctx, r, f, timeout) }},
 		{"E5-local-clients", func() { localClients(ctx, r, f) }},
 		{"E9-restarts", func() { restarts(ctx, r, f, timeout) }},
 		{"T2-tmux", func() { tmuxPaste(ctx, r, f, timeout) }},
 		{"G25-offline", func() { offline(ctx, r, f, timeout) }},
-		{"G27-takeover-refused", func() { takeoverRefused(ctx, r, f, timeout) }},
-		{"G33-admins-at-once", func() { concurrentAdmins(ctx, r, f, timeout) }},
-		{"S24-stolen-admin", func() { stolenAdmin(ctx, r, f, timeout) }},
+		{"G33-at-once", func() { atOnce(ctx, r, f, timeout) }},
+		{"S24-stolen-state", func() { stolenState(ctx, r, f, timeout) }},
 		{"M4-mode-kept", func() { modeKept(ctx, r, f, timeout) }},
 		{"M8-sync-off", func() { syncOffHere(ctx, r, f, timeout) }},
-		{"M9-admin-mute", func() { muteByAdmin(ctx, r, f, timeout) }},
+		{"M9-mute", func() { muteFromAfar(ctx, r, f, timeout) }},
 		{"M10-ttl", func() { lifetimes(ctx, r, f, timeout) }},
 		{"G4-paths", func() { joinPaths(ctx, r, f, timeout) }},
-		{"G7-two-windows", func() { twoWindows(ctx, r, f) }},
-		{"D2-who-dials", func() { whoDials(ctx, r, f, timeout) }},
+		{"G7-two-at-once", func() { twoAtOnce(ctx, r, f) }},
+		{"D2-one-connection", func() { oneConnection(ctx, r, f, timeout) }},
 		{"D6-networks", func() { knownNetworks(ctx, r, f, timeout) }},
 		{"D12-heartbeats", func() { heartbeats(ctx, r, f, timeout) }},
 		{"I19-no-network", func() { noNetworkAtStart(ctx, r, f, timeout) }},
 		{"U8-disk-full", func() { diskFull(ctx, r, f, timeout) }},
+		{"U7-damaged", func() { damagedRecords(ctx, r, f, timeout) }},
 		{"U13-second-instance", func() { secondInstance(ctx, r, f, timeout) }},
 		{"Q6-actions", func() { quickActions(ctx, r, f, timeout) }},
-		{"Y34-secret-memory", func() { secretMemory(ctx, r, f, timeout) }},
+		{"Y37-mailbox", func() { mailboxes(ctx, r, f, timeout) }},
+		{"Y34-hidden-memory", func() { hiddenMemory(ctx, r, f, timeout) }},
 		{"D10-wan", func() { wanSide(ctx, r, f) }},
 		{"Y36-joined-later", func() { joinedLater(ctx, r, f, timeout) }},
 		{"E1-latency", func() { latency(ctx, r, f, timeout) }},
@@ -78,7 +91,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"D14-queue", func() { slowPeer(ctx, r, f, timeout) }},
 		{"D13-handshakes", func() { handshakeSlots(ctx, r, f, timeout) }},
 		{"Y15-duplicates", func() { duplicates(ctx, r, f, timeout) }},
-		{"G16-killed-joiner", func() { killedJoiner(ctx, r, f, timeout) }},
+		{"G16-broken-joining", func() { brokenJoining(ctx, r, f, timeout) }},
 		{"G40-random-walk", func() { randomWalk(ctx, r, f, timeout) }},
 		{"D11-dial-back", func() { dialBack(ctx, r, f, timeout) }},
 		{"S21-stranger", func() { stranger(ctx, r, f, timeout) }},
@@ -94,18 +107,51 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"E3-many", func() { manyMembers(ctx, r, f, size, timeout) }},
 		{"E10-soak", func() { soak(ctx, r, f, timeout) }},
 	} {
-		if ctx.Err() == nil && scenario(s.name) {
-			s.run()
+		if scenario(s.name) {
+			runs = append(runs, s)
 		}
+	}
+	unknownScenarios(r)
+	for i, s := range runs {
+		if ctx.Err() != nil {
+			return
+		}
+		r.Progress(i+1, len(runs), s.name)
+		r.Whole("fleet/"+s.name, s.run)
 	}
 }
 
+// suiteRun is one scenario of the fleet.
+type suiteRun struct {
+	name string
+	run  func()
+}
+
 // scenarios limits the fleet and time suites to the scenarios that
-// -scenario names; none given runs them all.
+// -scenario names, each true once a suite has it; none given runs them all.
 var scenarios map[string]bool
 
 // scenario reports whether the scenario name runs.
-func scenario(name string) bool { return len(scenarios) == 0 || scenarios[name] }
+func scenario(name string) bool {
+	if len(scenarios) == 0 {
+		return true
+	}
+	if _, named := scenarios[name]; !named {
+		return false
+	}
+	scenarios[name] = true
+	return true
+}
+
+// unknownScenarios fails for each name of -scenario that no suite has, so that a
+// mistyped one does not pass by running nothing.
+func unknownScenarios(r *Report) {
+	for _, name := range slices.Sorted(maps.Keys(scenarios)) {
+		if !scenarios[name] {
+			r.Case("scenario/"+name, func() error { return errors.New("no scenario has this name") })
+		}
+	}
+}
 
 // fleetGroup starts n new members and forms a group of them, the first as
 // its root, every one in the sync mode shared (R2).
@@ -152,18 +198,22 @@ func succeeds(ctx context.Context, d *Device, cmd, stdin, want string) error {
 	return nil
 }
 
-// statusRow is the line of a device in cbb status on d.
+// errNotListed: cbb status answered, and has no line of the device.
+var errNotListed = errors.New("not listed")
+
+// statusRow is the line of a device in the devices list of cbb status on d, which
+// ends with its ID; other lines may begin with its name as well.
 func statusRow(ctx context.Context, d *Device, name string) (string, error) {
 	out, err := Run(ctx, d, "cbb status", "")
 	if err != nil {
 		return "", err
 	}
 	for _, l := range strings.Split(out, "\n") {
-		if strings.HasPrefix(l, name+" ") {
+		if fs := strings.Fields(l); strings.HasPrefix(l, name+" ") && deviceIDRE.MatchString(fs[len(fs)-1]) {
 			return l, nil
 		}
 	}
-	return "", fmt.Errorf("%s does not list %s", d.Name, name)
+	return "", fmt.Errorf("%s: %s: %w", d.Name, name, errNotListed)
 }
 
 // listsAs waits until every member lists the device name with the mark (an
@@ -176,7 +226,10 @@ func listsAs(ctx context.Context, members []*Device, name, mark string, gone boo
 				if err == nil {
 					return fmt.Errorf("%s still lists %s: %s", m.Name, name, row)
 				}
-				return nil
+				if errors.Is(err, errNotListed) {
+					return nil
+				}
+				return err
 			}
 			if err == nil && !strings.Contains(row, mark) {
 				err = fmt.Errorf("%s lists %s as %q, without %q", m.Name, name, row, mark)
@@ -189,271 +242,28 @@ func listsAs(ctx context.Context, members []*Device, name, mark string, gone boo
 	return nil
 }
 
-// pairingWindow (G5, G6, G9): wrong codes close the window after three; a
-// code is good for one device; a member that is no admin names who admits.
-func pairingWindow(ctx context.Context, r *Report, f *Fleet) {
-	const p = "fleet/G5-window/"
-	g := fleetGroup(ctx, r, f, "fleet/G5-window", 2)
-	if g == nil {
-		return
-	}
-	var joiner *Device
-	if r.Do(p+"joiner", func() error {
-		var err error
-		joiner, err = f.Add(ctx)
-		return err
-	}) != nil {
-		return
-	}
-	r.Case(p+"three-wrong", func() error {
-		done := make(chan error, 1)
-		out := make(chan string, 1)
-		go func() {
-			var all strings.Builder
-			done <- Stream(ctx, g.hub, "cbb pair", func(l string) { all.WriteString(l + "\n") })
-			out <- all.String()
-		}()
-		if err := eventually(ctx, 10*time.Second, func() error {
-			_, err := Run(ctx, g.hub, "cbb status | grep -qi 'pairing'", "")
-			return err
-		}); err != nil {
-			time.Sleep(2 * time.Second)
-		}
-		// errorShown tries twice, once in each mode: the first two
-		// attempts; the third is a plain one.
-		if err := errorShown(ctx, joiner, errorCase{cmd: "cbb pair -code", stdin: "000000\n", want: []string{"wrong code"}}); err != nil {
-			return fmt.Errorf("wrong codes 1 and 2: %w", err)
-		}
-		if out, err := Run(ctx, joiner, "cbb pair -code", "000000\n"); err == nil {
-			return fmt.Errorf("a wrong code was taken: %s", out)
-		}
-		if err := <-done; err == nil {
-			return errors.New("cbb pair went on after three wrong codes")
-		}
-		if s := <-out; !strings.Contains(s, "three failed attempts") {
-			return fmt.Errorf("cbb pair did not say why it closed: %q", s)
-		}
-		return errorShown(ctx, joiner, errorCase{cmd: "cbb pair -code", stdin: "000000\n", want: []string{"no member with an open pairing window"}})
-	})
-	r.Case(p+"code-once", func() error {
-		code, err := pairOne(ctx, g.hub, joiner)
-		if err != nil {
-			return err
-		}
-		other, err := f.Add(ctx)
-		if err != nil {
-			return err
-		}
-		return errorShown(ctx, other, errorCase{cmd: "cbb pair -code", stdin: code + "\n", want: []string{"no member with an open pairing window", "wrong code"}})
-	})
-	r.Case(p+"G9-not-admin", func() error {
-		return errorShown(ctx, g.members[1], errorCase{cmd: "cbb pair", want: []string{"only the group's root or an admin", g.hub.Name}})
-	})
-}
-
-// roles (G20 to G23, G30, M5): admins of a computer's group, what each may
-// do, freezing, removal and names.
-func roles(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/G20-roles/"
-	g := fleetGroup(ctx, r, f, "fleet/G20-roles", 5)
-	if g == nil || len(g.members) < 5 {
-		return
-	}
-	root, admin, m1, m2, m3 := g.members[0], g.members[1], g.members[2], g.members[3], g.members[4]
-	// The containers keep their keys in files, which only the test hook
-	// lets be an admin's (fleet.go); fleet/K11 checks the refusal.
-	r.Case(p+"admin", func() error {
-		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
-			return err
-		}
-		return listsAs(ctx, g.members, admin.Name, "admin", false, timeout)
-	})
-	r.Case("fleet/K9-keys-shown", func() error {
-		// The containers have no TPM: every key is in a file, and every
-		// devices list says so.
-		for _, d := range []*Device{root, admin, m1} {
-			if err := listsAs(ctx, []*Device{m2}, d.Name, "in a file", false, timeout); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	fails(ctx, r, p+"G21-admin-makes-no-admin", admin, errorCase{cmd: "cbb admin " + m1.Name, want: []string{"only the group's root"}})
-	fails(ctx, r, p+"G21-admin-keeps-root", admin, errorCase{cmd: "cbb remove " + root.Name, want: []string{"holds the group's root", "cbb recovery"}})
-	fails(ctx, r, p+"G21-member-removes-none", m1, errorCase{cmd: "cbb remove " + m2.Name, want: []string{"admin"}})
-	fails(ctx, r, p+"M5-member-sets-no-mode", m1, errorCase{cmd: "cbb sync -on " + m2.Name + " off", want: []string{"only an admin"}})
-	r.Case(p+"M5-mode-on", func() error {
-		if err := succeeds(ctx, root, "cbb sync -on "+m2.Name+" off", "", "Sync is off"); err != nil {
-			return err
-		}
-		return succeeds(ctx, m2, "cbb sync", "", "Sync is off")
-	})
-	r.Case(p+"G21-admin-admits", func() error {
-		d, err := f.Add(ctx)
-		if err != nil {
-			return err
-		}
-		if _, err := pairOne(ctx, admin, d); err != nil {
-			return err
-		}
-		g.members = append(g.members, d)
-		return listsAs(ctx, []*Device{root, m1}, d.Name, "", false, timeout)
-	})
-	r.Case(p+"G23-admin-removes-by-id", func() error {
-		id, err := deviceOf(ctx, m3)
-		if err != nil {
-			return err
-		}
-		if _, err := Run(ctx, admin, "cbb remove "+id, ""); err != nil {
-			return err
-		}
-		return listsAs(ctx, []*Device{root, m1, m2}, m3.Name, "", true, timeout)
-	})
-	r.Case(p+"G23-removed-gets-nothing", func() error {
-		text := "cbb-bench " + g.run + " after the removal"
-		if err := Copy(ctx, root, text); err != nil {
-			return err
-		}
-		if err := arrives(ctx, m1, text, timeout); err != nil {
-			return err
-		}
-		time.Sleep(3 * time.Second)
-		if got, _ := Paste(ctx, m3); strings.Contains(got, text) {
-			return fmt.Errorf("%s got a copy after its removal", m3.Name)
-		}
-		return nil
-	})
-	r.Case(p+"G22-freeze", func() error {
-		if err := succeeds(ctx, root, "cbb freeze "+admin.Name, "", "Froze"); err != nil {
-			return err
-		}
-		return listsAs(ctx, []*Device{root, m1}, admin.Name, "frozen", false, timeout)
-	})
-	fails(ctx, r, p+"G22-frozen-admits-none", admin, errorCase{cmd: "cbb remove " + m1.Name, want: []string{"admin", "frozen"}})
-	r.Case(p+"G22-unfreeze", func() error {
-		if err := succeeds(ctx, root, "cbb unfreeze "+admin.Name, "", "Unfroze"); err != nil {
-			return err
-		}
-		if err := listsAs(ctx, []*Device{root, m1}, admin.Name, "admin", false, timeout); err != nil {
-			return err
-		}
-		// Back in the group: the root reaches it again within the
-		// fallback dial.
-		return eventually(ctx, 45*time.Second, func() error {
-			_, err := Run(ctx, root, "cbb sync -on "+admin.Name+" on", "")
-			return err
-		})
-	})
-	r.Case(p+"G30-rename", func() error {
-		for _, name := range []string{"\u041a\u0443\u0445\u043d\u044f \U0001F373", strings.Repeat("n", 64)} {
-			if _, err := Run(ctx, root, "cbb rename "+m2.Name+" "+shellQuote(name), ""); err != nil {
-				return err
-			}
-			if err := listsAs(ctx, []*Device{root, m1, m2}, name, "", false, timeout); err != nil {
-				return err
-			}
-			if _, err := Run(ctx, root, "cbb rename "+shellQuote(name)+" "+m2.Name, ""); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	for _, bad := range []string{"", strings.Repeat("n", 65), "a\tb"} {
-		fails(ctx, r, fmt.Sprintf("%sG30-rename-refused/%d", p, len(bad)), root, errorCase{cmd: "cbb rename " + m2.Name + " " + shellQuote(bad), want: []string{"1 to 64 characters"}})
-	}
-}
-
-// recovery (G26): the root is lost; an admin takes the group's root with
-// its recovery key, leaving the old root out, admits with it and makes an
-// admin, and the old root, back, is refused. cbb takeover only points to
-// cbb recovery.
-func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/G26-recovery/"
-	g := fleetGroup(ctx, r, f, "fleet/G26-recovery", 3)
-	if g == nil || len(g.members) < 3 {
-		return
-	}
-	root, admin, m := g.members[0], g.members[1], g.members[2]
-	if r.Do(p+"admin", func() error {
-		return succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now")
-	}) != nil {
-		return
-	}
-	if r.Do(p+"root-lost", func() error { return f.stop(ctx, root) }) != nil {
-		return
-	}
-	fails(ctx, r, p+"takeover-refused", admin, errorCase{cmd: "cbb takeover " + root.Name, want: []string{"cbb recovery"}})
-	if r.Do(p+"recovery", func() error {
-		if err := recoverAs(ctx, g, admin, root.Name); err != nil {
-			return err
-		}
-		return listsAs(ctx, []*Device{admin, m}, admin.Name, "root", false, timeout)
-	}) != nil {
-		return
-	}
-	r.Case(p+"new-root-admits", func() error {
-		d, err := f.Add(ctx)
-		if err == nil {
-			_, err = pairOne(ctx, admin, d)
-		}
-		return err
-	})
-	r.Case(p+"new-root-makes-admin", func() error {
-		if err := succeeds(ctx, admin, "cbb admin "+m.Name, "", "is an admin now"); err != nil {
-			return err
-		}
-		return listsAs(ctx, []*Device{admin, m}, m.Name, "admin", false, timeout)
-	})
-	r.Case(p+"old-root-refused", func() error {
-		if err := f.start(ctx, root); err != nil {
-			return err
-		}
-		text := "cbb-bench " + g.run + " from the old root"
-		if err := Copy(ctx, root, text); err != nil {
-			return err
-		}
-		time.Sleep(5 * time.Second)
-		if got, _ := Paste(ctx, m); strings.Contains(got, text) {
-			return errors.New("a member took a copy from the removed root")
-		}
-		return listsAs(ctx, []*Device{admin, m}, root.Name, "", true, timeout)
-	})
-}
-
-// rejoin (G42): a removed device, reset, joins again under its name with a
-// new device ID; the old ID stays removed.
+// rejoin (G42): a removed device joins again under its name, as it is and with
+// its state deleted, each time with a new device ID; the old ID stays out.
 func rejoin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G42-rejoin/"
 	g := fleetGroup(ctx, r, f, "fleet/G42-rejoin", 3)
 	if g == nil || len(g.members) < 3 {
 		return
 	}
-	root, d := g.members[0], g.members[2]
-	var old string
-	r.Case(p+"remove", func() error {
-		var err error
-		if old, err = deviceOf(ctx, d); err != nil {
+	root, m, d := g.members[0], g.members[1], g.members[2]
+	old := map[string]bool{}
+	removes := func() error {
+		id, err := deviceOf(ctx, d)
+		if err != nil {
 			return err
 		}
-		_, err = Run(ctx, root, "cbb remove "+old, "")
-		return err
-	})
-	r.Case(p+"reset", func() error {
-		if _, err := Run(ctx, d, "rm -rf /var/lib/cbb/*", ""); err != nil {
+		old[id] = true
+		if _, err := Run(ctx, root, "cbb remove "+id, ""); err != nil {
 			return err
 		}
-		if _, err := docker(ctx, "restart", "-t", "1", d.Container); err != nil {
-			return err
-		}
-		return eventually(ctx, 20*time.Second, func() error {
-			tag, err := groupOf(ctx, d)
-			if err == nil && tag != "" {
-				err = fmt.Errorf("still in group %s", tag)
-			}
-			return err
-		})
-	})
-	r.Case(p+"join-again", func() error {
+		return overFor(ctx, d, wasRemoved, timeout)
+	}
+	joins := func(what string) error {
 		if _, err := pairOne(ctx, root, d); err != nil {
 			return err
 		}
@@ -461,17 +271,36 @@ func rejoin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err != nil {
 			return err
 		}
-		if id == old {
+		if old[id] {
 			return fmt.Errorf("%s joined again with its old device ID", d.Name)
 		}
 		if err := setMode(ctx, d, "shared"); err != nil {
 			return err
 		}
-		text := "cbb-bench " + g.run + " after joining again"
-		if err := Copy(ctx, d, text); err != nil {
+		for _, x := range []*Device{root, m} {
+			out, err := Run(ctx, x, "cbb status", "")
+			if err != nil {
+				return err
+			}
+			for gone := range old {
+				if strings.Contains(out, gone) {
+					return fmt.Errorf("%s lists the old device ID of %s", x.Name, d.Name)
+				}
+			}
+		}
+		return syncs(ctx, g, d, m, "after joining again "+what, timeout)
+	}
+	r.Case(p+"removed", removes)
+	r.Case(p+"joins-again", func() error { return joins("as it is") })
+	r.Case(p+"removed-again", removes)
+	r.Case(p+"state-deleted", func() error {
+		if _, err := Run(ctx, d, "rm -rf /var/lib/cbb/*", ""); err != nil {
 			return err
 		}
-		return arrives(ctx, g.members[1], text, timeout)
+		if _, err := docker(ctx, "restart", "-t", "1", d.Container); err != nil {
+			return err
+		}
+		return errors.Join(inNoGroup(ctx, d), joins("with its state deleted"))
 	})
 }
 
@@ -505,16 +334,18 @@ func sideBySide(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 	})
 }
 
-// partition (Y12): the group split in two halves that each copy, then
-// joined again: every member ends on one text.
+// partition (Y12): the group split in two halves that each copy. Without a
+// server each half keeps its text when they are together again, for a copy goes
+// out once, and the next one is everywhere. With a hub that both halves reach,
+// the split is none for the texts: the later one wins at once.
 func partition(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/Y12-partition/"
-	g := fleetGroup(ctx, r, f, "fleet/Y12-partition", 4)
-	if g == nil || len(g.members) < 4 {
+	g := fleetGroup(ctx, r, f, "fleet/Y12-partition", 5)
+	if g == nil || len(g.members) < 5 {
 		return
 	}
-	left, right := g.members[:2], g.members[2:]
-	if r.Do(p+"split", func() error {
+	hub, left, right := g.members[0], g.members[1:3], g.members[3:]
+	split := func(left, right []*Device) error {
 		for _, a := range left {
 			for _, b := range right {
 				if err := cut(ctx, a, b); err != nil {
@@ -522,49 +353,72 @@ func partition(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 				}
 			}
 		}
+		// Silent for 15 s, a connection ends.
+		time.Sleep(20 * time.Second)
 		return nil
-	}) != nil {
-		_ = heal(ctx, g.members...)
-		return
 	}
-	r.Case(p+"each-half", func() error {
-		if err := Copy(ctx, left[0], "cbb-bench "+g.run+" left"); err != nil {
-			return err
+	copies := func(what string) (l, r string, err error) {
+		l, r = "cbb-bench "+g.run+" left "+what, "cbb-bench "+g.run+" right "+what
+		if err := Copy(ctx, left[0], l); err != nil {
+			return l, r, err
 		}
 		time.Sleep(time.Second)
-		if err := Copy(ctx, right[0], "cbb-bench "+g.run+" right"); err != nil {
+		return l, r, Copy(ctx, right[0], r)
+	}
+	with := append([]*Device{hub}, left...)
+	r.Case(p+"each-half", func() error {
+		if err := split(with, right); err != nil {
+			return errors.Join(err, heal(ctx, g.members...))
+		}
+		tl, tr, err := copies("without a server")
+		err = errors.Join(err, arrives(ctx, left[1], tl, timeout), arrives(ctx, right[1], tr, timeout))
+		// A copy waits 7 s for a device that is away, and goes no more then.
+		time.Sleep(10 * time.Second)
+		if err := errors.Join(err, heal(ctx, g.members...)); err != nil {
 			return err
 		}
-		if err := arrives(ctx, left[1], "cbb-bench "+g.run+" left", timeout); err != nil {
+		if err := online(ctx, left[0], right[0], true, time.Minute); err != nil {
 			return err
 		}
-		return arrives(ctx, right[1], "cbb-bench "+g.run+" right", timeout)
+		return errors.Join(notArrives(ctx, left[1], tr, 5*time.Second), notArrives(ctx, right[1], tl, 5*time.Second))
 	})
-	r.Case(p+"heal", func() error { return heal(ctx, g.members...) })
-	r.Case(p+"converge", func() error { return sameText(ctx, g.members, 60*time.Second) })
-}
-
-// sameText waits until every member holds one text.
-func sameText(ctx context.Context, members []*Device, timeout time.Duration) error {
-	return eventually(ctx, timeout, func() error {
-		var first string
-		for i, m := range members {
-			got, err := Paste(ctx, m)
-			if err != nil {
+	r.Case(p+"next-everywhere", func() error {
+		for _, m := range g.members[1:] {
+			if err := online(ctx, hub, m, true, time.Minute); err != nil {
 				return err
 			}
-			if i == 0 {
-				first = got
-			} else if got != first {
-				return fmt.Errorf("%s has %s, %s has %s", members[0].Name, describe(first), m.Name, describe(got))
-			}
 		}
-		return nil
+		text := "cbb-bench " + g.run + " after the split"
+		if err := Copy(ctx, hub, text); err != nil {
+			return err
+		}
+		return sameTextIs(ctx, g.members, text, timeout)
+	})
+	if r.Do(p+"server", func() error { return serverOn(ctx, g, hub) }) != nil {
+		return
+	}
+	r.Case(p+"over-the-hub", func() error {
+		if err := split(left, right); err != nil {
+			return errors.Join(err, heal(ctx, g.members...))
+		}
+		_, last, err := copies("over the hub")
+		return errors.Join(err, sameTextIs(ctx, g.members, last, time.Minute), heal(ctx, g.members...))
 	})
 }
 
-// line (Y16): five members where each reaches only its neighbours; a copy at
-// one end reaches the other by forwarding.
+// sameTextIs waits until every member holds text.
+func sameTextIs(ctx context.Context, members []*Device, text string, timeout time.Duration) error {
+	for _, m := range members {
+		if err := arrives(ctx, m, text, timeout); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// line (Y16): five members in a line, where each reaches only its neighbours, and
+// no server: a copy goes to those that its device reaches, and nobody passes it
+// on; once all see each other again, the next one is everywhere.
 func line(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/Y16-line/"
 	g := fleetGroup(ctx, r, f, "fleet/Y16-line", 5)
@@ -581,29 +435,57 @@ func line(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 				}
 			}
 		}
-		return nil
+		for _, m := range ms[2:] {
+			if err := online(ctx, ms[0], m, false, time.Minute); err != nil {
+				return err
+			}
+		}
+		return online(ctx, ms[0], ms[1], true, time.Minute)
 	}) != nil {
 		return
 	}
-	text := "cbb-bench " + g.run + " along the line"
-	r.Case(p+"end-to-end", func() error {
+	r.Case(p+"neighbours", func() error {
+		text := "cbb-bench " + g.run + " along the line"
 		if err := Copy(ctx, ms[0], text); err != nil {
 			return err
 		}
-		return arrives(ctx, ms[len(ms)-1], text, 2*timeout)
+		if err := arrives(ctx, ms[1], text, timeout); err != nil {
+			return err
+		}
+		for _, m := range ms[2:] {
+			if err := staysAway(ctx, m, text); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	r.Case(p+"all-again", func() error {
+		if err := heal(ctx, ms...); err != nil {
+			return err
+		}
+		for _, m := range ms[1:] {
+			if err := online(ctx, ms[0], m, true, time.Minute); err != nil {
+				return err
+			}
+		}
+		text := "cbb-bench " + g.run + " to all of the line"
+		if err := Copy(ctx, ms[0], text); err != nil {
+			return err
+		}
+		return sameTextIs(ctx, ms, text, timeout)
 	})
 }
 
-// modes (M3, M6): a new member keeps its clipboard (own), and cbb paste there
-// prints the group's text.
+// modes (M3, M6): the clipboard of a new device goes with the group's from the
+// start; with sync off cbb paste there prints the text that came before.
 func modes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/M6-own/"
-	g := fleetGroup(ctx, r, f, "fleet/M6-own", 2)
+	const p = "fleet/M6-new-device/"
+	g := fleetGroup(ctx, r, f, "fleet/M6-new-device", 2)
 	if g == nil || len(g.members) < 2 {
 		return
 	}
 	var d *Device
-	r.Case(p+"new-is-own", func() error {
+	r.Case(p+"syncs", func() error {
 		var err error
 		if d, err = f.Add(ctx); err != nil {
 			return err
@@ -611,14 +493,27 @@ func modes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if _, err := pairOne(ctx, g.hub, d); err != nil {
 			return err
 		}
-		return succeeds(ctx, d, "cbb sync", "", "Sync is off")
+		return succeeds(ctx, d, "cbb sync", "", "Sync is on")
 	})
 	if d == nil {
 		return
 	}
-	r.Case(p+"M3-paste-prints-group", func() error {
-		text := "cbb-bench " + g.run + " to an own member"
+	r.Case(p+"M3-paste-prints-last", func() error {
+		text := "cbb-bench " + g.run + " before sync is off"
 		if err := Copy(ctx, g.hub, text); err != nil {
+			return err
+		}
+		if err := arrives(ctx, d, text, timeout); err != nil {
+			return err
+		}
+		if err := succeeds(ctx, d, "cbb sync off", "", "Sync is off"); err != nil {
+			return err
+		}
+		later := "cbb-bench " + g.run + " to a device with sync off"
+		if err := Copy(ctx, g.hub, later); err != nil {
+			return err
+		}
+		if err := notArrives(ctx, d, later, 10*time.Second); err != nil {
 			return err
 		}
 		return arrives(ctx, d, text, timeout)

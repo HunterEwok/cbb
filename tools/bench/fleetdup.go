@@ -10,10 +10,10 @@ import (
 	"time"
 )
 
-// duplicates (Y15): an event that reaches a member by several paths, from
-// its sender and from each member that passes it on, is written once. The
-// forge watches the members' clipboards as a desktop connector does and
-// counts the writes.
+// duplicates (Y15): a copy that reaches a member twice, straight from its sender
+// and, because the answer took more than two seconds, out of its mailbox too, is
+// written once. The forge watches the members' clipboards as a desktop connector
+// does and counts the writes.
 func duplicates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/Y15-duplicates/"
 	g := fleetGroup(ctx, r, f, "fleet/Y15-duplicates", 4)
@@ -63,8 +63,8 @@ func duplicates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		}
 		return n, err
 	}
-	r.Case("fleet/Y15-three-paths-written-once", func() error {
-		text := "cbb-bench-" + g.run + "-paths"
+	r.Case("fleet/Y15-one-path-written-once", func() error {
+		text := "cbb-bench-" + g.run + "-path"
 		n, err := writes(watchers, 12, text, func() error { return Copy(ctx, a, text) })
 		if err != nil {
 			return err
@@ -72,6 +72,28 @@ func duplicates(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		for _, m := range watchers {
 			if n[m] != 1 {
 				return fmt.Errorf("%s wrote the text %d times, not once", m.Name, n[m])
+			}
+		}
+		return nil
+	})
+	r.Case("fleet/Y15-two-paths-written-once", func() error {
+		if err := serverOn(ctx, g, d); err != nil {
+			return err
+		}
+		// b answers a after three seconds, and by then the copy is in its
+		// mailbox as well.
+		if _, err := Run(ctx, a, "tc qdisc replace dev eth0 root netem delay 3s", ""); err != nil {
+			return err
+		}
+		defer func() { _, _ = Run(context.WithoutCancel(ctx), a, "tc qdisc del dev eth0 root || true", "") }()
+		text := "cbb-bench-" + g.run + "-two-paths"
+		n, err := writes([]*Device{b, c}, 20, text, func() error { return Copy(ctx, a, text) })
+		if err != nil {
+			return err
+		}
+		for m, times := range n {
+			if times != 1 {
+				return fmt.Errorf("%s wrote the text %d times, not once", m.Name, times)
 			}
 		}
 		return nil

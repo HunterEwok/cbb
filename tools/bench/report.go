@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -54,7 +55,7 @@ func (r *Report) Do(name string, f func() error) error { return r.run(name, f) }
 
 func (r *Report) run(name string, f func() error) error {
 	start := time.Now()
-	err := f()
+	err := caught(f)
 	c := Case{Name: name, Duration: time.Since(start)}
 	var skip skipError
 	if errors.As(err, &skip) {
@@ -68,6 +69,33 @@ func (r *Report) run(name string, f func() error) error {
 	}
 	r.add(c)
 	return err
+}
+
+// caught runs f and returns a panic in it as its error: a mistake of the
+// bench fails the case, and the run goes on and cleans up after itself.
+func caught(f func() error) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = &panicError{said: p, stack: string(debug.Stack())}
+		}
+	}()
+	return f()
+}
+
+type panicError struct {
+	said  any
+	stack string
+}
+
+func (e *panicError) Error() string   { return fmt.Sprintf("the bench itself broke: %v", e.said) }
+func (e *panicError) Details() string { return e.stack }
+
+// Whole runs a scenario of many cases. Only when it breaks between them does
+// it add a case of its own.
+func (r *Report) Whole(name string, run func()) {
+	if err := caught(func() error { run(); return nil }); err != nil {
+		r.Case(name+"/whole", func() error { return err })
+	}
 }
 
 // Skipped is an error for Do: the case could not run, for the reason why,
@@ -86,6 +114,16 @@ func (r *Report) Note(name, text string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	_, _ = fmt.Fprintf(r.out, "NOTE %s%s: %s\n", r.prefix, name, text)
+}
+
+// Progress prints that scenario i of n begins, how long the run took so far and
+// how many cases failed, for whoever waits for the end of a long one.
+func (r *Report) Progress(i, n int, name string) {
+	failed := r.Failed()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	_, _ = fmt.Fprintf(r.out, "---- %s%d of %d: %s, after %s, %d of %d cases failed\n",
+		r.prefix, i, n, name, time.Since(r.start).Round(time.Second), failed, len(r.cases))
 }
 
 // within puts prefix before the names of the cases recorded until the next
