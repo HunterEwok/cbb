@@ -854,7 +854,7 @@ function renderDetail() {
     if (d.muted) row.push(["unmute", t("Unmute")]);
     else if (d.online || d.self) row.push(["mute", t("Mute")]);
   }
-  // The menu: rename, make it an admin, remove (this computer leaves in
+  // The menu: rename, make it an admin or take that back, remove (this computer leaves in
   // Settings);
   // what the service says this computer may do to it (Device.actions), as
   // every app shows.
@@ -862,6 +862,7 @@ function renderDetail() {
   const actions = [];
   if (may("rename")) actions.push(["rename", t("Rename")]);
   if (may("make_admin")) actions.push(["admin", t("Make it an admin")]);
+  if (may("take_admin")) actions.push(["take-admin", t("Remove admin rights"), true]);
   if (may("remove")) actions.push(["remove", t("Remove"), true]);
   pane.innerHTML = `<div class="detail-head">${glyph(d, 56)}<div><div class="name">${esc(d.name)} ${dot(d.online || d.self)}</div>` +
     `<div class="badges">${badges.map((b) => `<span class="badge">${esc(b)}</span>`).join("")}</div>` +
@@ -1019,6 +1020,9 @@ async function deviceAction(action) {
       if (await ask(t("Make %s an admin?", d.name), text, t("Make it an admin"))) await waitAct(d, "MakeAdmin", d.id);
       break;
     }
+    case "take-admin":
+      if (await ask(t("Remove admin rights from %s?", d.name), t("It stays in the group and syncs as before, but no longer adds or removes devices."), t("Remove admin rights"))) await waitAct(d, "TakeAdmin", d.id);
+      break;
     case "hub": {
       // This computer turns sync over the internet on with its hub, by its
       // user's word here; another one must have it on already.

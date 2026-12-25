@@ -396,8 +396,16 @@
         <translation>إزالة</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>إزالة صلاحيات المشرف</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>جارٍ إزالة %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>جارٍ إزالة صلاحيات المشرف من %1</translation>
     </message>
     <message>
         <source>Rename</source>

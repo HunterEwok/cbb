@@ -396,8 +396,16 @@
         <translation>Ondoa</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>Ondoa haki za msimamizi</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>Inaondoa %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>Inaondoa haki za msimamizi za %1</translation>
     </message>
     <message>
         <source>Rename</source>

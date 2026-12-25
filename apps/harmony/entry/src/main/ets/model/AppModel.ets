@@ -340,7 +340,7 @@ export class AppModel {
     }
   }
 
-  // An admin's change to a device (remove, rename, make_admin) or command
+  // An admin's change to a device (remove, rename, make_admin, take_admin) or command
   // for it (mute, unmute, sync_on, sync_off; hub: an admin computer a hub
   // over the internet), signed with the group's key; forMinutes: how long a
   // mute or a sync off lasts, 0 for until undone. True once the change is in the records or the device took
@@ -358,6 +358,9 @@ export class AppModel {
         break;
       case 'make_admin':
         request = { adminsMake: { device: id } };
+        break;
+      case 'take_admin':
+        request = { adminsTake: { device: id } };
         break;
       case 'hub':
         request = { awayServe: { device: id, on: true } };
@@ -382,7 +385,7 @@ export class AppModel {
         this.show(Errors.shown(new Failure(t('error_broken'), `manage: no action ${action}`)));
         return false;
     }
-    const waits = ['rename', 'make_admin', 'hub', 'hub_off'].includes(action);
+    const waits = ['rename', 'make_admin', 'take_admin', 'hub', 'hub_off'].includes(action);
     if (waits) {
       this.waitingFor = device;
     }

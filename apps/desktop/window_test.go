@@ -585,6 +585,19 @@ func (w *window) admin(t *testing.T) {
 		t.Errorf("make it an admin ran %q", r)
 	}
 
+	// Taking an admin's rights back, once the person said yes.
+	w.eval(`$click('.tile[data-id="win"]')`, nil)
+	w.wait(`$q('[data-action="take-admin"]') && !$q('[data-action="admin"]')`)
+	w.eval(`$click('[data-action="take-admin"]')`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("stays in the group")`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(`$q("#message").textContent === "It is no admin any more: it stays in the group."`)
+	if r := ran(); !reflect.DeepEqual(r, [][]string{{"admin", "-revoke", "win"}}) {
+		t.Errorf("remove admin rights ran %q", r)
+	}
+	w.eval(`$click('.tile[data-id="srv"]')`, nil)
+	w.wait(`$q('[data-action="admin"]')`)
+
 	// An admin computer may be made a hub; one that may not offers no such
 	// action.
 	var offers bool
@@ -1100,7 +1113,7 @@ func (w *window) anAdmin(t *testing.T) {
 	w.eval(`$click('.tile[data-id="tv"]')`, nil)
 	w.wait(`!$q("#detail").hidden && $q('[data-action="mute"]')`)
 	var offered int
-	w.eval(`document.querySelectorAll('[data-action="rename"], [data-action="remove"], [data-action="admin"]').length`, &offered)
+	w.eval(`document.querySelectorAll('[data-action="rename"], [data-action="remove"], [data-action="admin"], [data-action="take-admin"]').length`, &offered)
 	if offered != 0 {
 		t.Errorf("%d changes of the group are offered to an admin", offered)
 	}

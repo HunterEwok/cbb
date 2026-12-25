@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings as SystemSettings
 import android.util.Log
 import cbb.api.v1.AdminsMake
+import cbb.api.v1.AdminsTake
 import cbb.api.v1.Away
 import cbb.api.v1.AwayServe
 import cbb.api.v1.AwaySet
@@ -1152,7 +1153,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * nor a rootless install (Rootless).
      */
     suspend fun makeAdmin(id: String) {
-        if (!isRoot) throw Failure(Failure.Kind.NOT_ADMIN)
+        if (!isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
         val d = withContext(Dispatchers.IO) { runCatching { call(Request(devices_list = DevicesList(offline = true))).devices_list?.devices }.getOrNull() }
             ?.firstOrNull { it.id.hex() == id }
         val phone = d?.kind == DeviceKind.PHONE
@@ -1160,6 +1161,18 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         if (d?.key == KeyLevel.KEY_FILES) throw FileKey()
         admin(R.string.reason_make_admin) {
             call(Request(admins_make = AdminsMake(device = id.decodeHex())))
+        }
+        refresh()
+    }
+
+    /**
+     * Takes an admin's rights back on the main phone, confirmed by its
+     * person: the device stays in the group as a member (cbb admin -revoke).
+     */
+    suspend fun takeAdmin(id: String) {
+        if (!isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
+        admin(R.string.reason_take_admin) {
+            call(Request(admins_take = AdminsTake(device = id.decodeHex())))
         }
         refresh()
     }

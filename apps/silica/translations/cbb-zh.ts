@@ -396,8 +396,16 @@
         <translation>移除</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>移除管理员权限</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>正在移除 %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>正在移除 %1 的管理员权限</translation>
     </message>
     <message>
         <source>Rename</source>

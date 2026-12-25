@@ -397,6 +397,7 @@
     <string name="reason_rename">Renombrar un dispositivo</string>
     <string name="reason_set_mode">Cambiar el modo de sincronización de un ordenador</string>
     <string name="reason_stop_hub">Hacer que un ordenador deje de ser un hub</string>
+    <string name="reason_take_admin">Quitar los derechos de administrador a un dispositivo</string>
     <string name="reason_ttl">Cambiar cuánto duran las copias y los secretos</string>
     <string name="reason_unmute">Quitar el silencio a un dispositivo</string>
     <string name="recovery_06">Se creó con el grupo y su hoja se mostró una sola vez. Sin la hoja no se puede cambiar el dispositivo principal del grupo: si pierdes la hoja, crea un grupo nuevo.</string>
@@ -505,6 +506,10 @@
     <string name="sync_turned_off">La sincronización está desactivada: no sale ni entra nada.</string>
     <string name="sync_turned_on">La sincronización está activada.</string>
     <string name="tagline">Un solo portapapeles para este teléfono y tus ordenadores.</string>
+    <string name="take_admin">Quitar derechos de administrador</string>
+    <string name="take_admin_body">Sigue en el grupo y se sincroniza como antes, pero ya no añade ni quita dispositivos.</string>
+    <string name="take_admin_title">¿Quitar los derechos de administrador a %1$s?</string>
+    <string name="taken_admin">Ya no es administrador: sigue en el grupo.</string>
     <string name="theme_blueprint">Plano</string>
     <string name="theme_board">Pizarra</string>
     <string name="theme_dark">Oscuro</string>

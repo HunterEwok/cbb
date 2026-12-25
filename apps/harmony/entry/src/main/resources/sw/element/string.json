@@ -104,6 +104,8 @@
     {"name": "device_status_online", "value": "Mtandaoni"},
     {"name": "device_status_self", "value": "Simu hii"},
     {"name": "device_system_other", "value": "kifaa"},
+    {"name": "device_take_admin", "value": "Ondoa haki za msimamizi"},
+    {"name": "device_take_admin_confirm", "value": "Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi wala kuondoa vifaa tena."},
     {"name": "device_type", "value": "Aina"},
     {"name": "device_unmute", "value": "Ondoa unyamazishaji"},
     {"name": "done", "value": "Imekamilika"},

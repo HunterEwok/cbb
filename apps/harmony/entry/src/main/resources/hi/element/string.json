@@ -104,6 +104,8 @@
     {"name": "device_status_online", "value": "ऑनलाइन"},
     {"name": "device_status_self", "value": "यह फ़ोन"},
     {"name": "device_system_other", "value": "डिवाइस"},
+    {"name": "device_take_admin", "value": "एडमिन अधिकार हटाएँ"},
+    {"name": "device_take_admin_confirm", "value": "यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता या हटाता।"},
     {"name": "device_type", "value": "प्रकार"},
     {"name": "device_unmute", "value": "अनम्यूट करें"},
     {"name": "done", "value": "हो गया"},

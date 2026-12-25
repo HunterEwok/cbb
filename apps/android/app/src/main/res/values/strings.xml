@@ -400,6 +400,7 @@
     <string name="reason_rename">Rename a device</string>
     <string name="reason_set_mode">Change a computer\'s sync mode</string>
     <string name="reason_stop_hub">Stop a computer being a hub</string>
+    <string name="reason_take_admin">Remove a device\'s admin rights</string>
     <string name="reason_ttl">Change how long copies and secrets last</string>
     <string name="reason_unmute">Unmute a device</string>
     <string name="recovery_06">Made with the group, and its sheet was shown once. Without the sheet the group\'s main device cannot change: if the sheet is lost, make a new group.</string>
@@ -508,6 +509,10 @@
     <string name="sync_turned_off">Sync is off: nothing goes out or comes in.</string>
     <string name="sync_turned_on">Sync is on.</string>
     <string name="tagline">One clipboard for this phone and your computers.</string>
+    <string name="take_admin">Remove admin rights</string>
+    <string name="take_admin_body">It stays in the group and syncs as before, but no longer adds or removes devices.</string>
+    <string name="take_admin_title">Remove admin rights from %1$s?</string>
+    <string name="taken_admin">It is no admin any more: it stays in the group.</string>
     <string name="theme_blueprint">Blueprint</string>
     <string name="theme_board">Chalkboard</string>
     <string name="theme_dark">Dark</string>

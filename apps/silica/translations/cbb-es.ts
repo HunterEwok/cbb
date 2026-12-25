@@ -396,8 +396,16 @@
         <translation>Quitar</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>Quitar derechos de administrador</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>Quitando %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>Quitando los derechos de administrador a %1</translation>
     </message>
     <message>
         <source>Rename</source>

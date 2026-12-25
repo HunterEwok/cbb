@@ -179,6 +179,13 @@ export struct DeviceDetail {
                   });
                 })
               }
+              if (((this.device() as DeviceInfo).may ?? []).includes('take_admin')) {
+                this.action(t('device_take_admin'), true, () => {
+                  this.confirm(t('device_take_admin_confirm'), t('device_take_admin'), () => {
+                    app.manage('take_admin', this.deviceId);
+                  });
+                })
+              }
               // A hub is a computer, a router or a board, never a phone:
               // what the engine says this phone may do
               // (Device.actions); the root also names a computer with the

@@ -1133,6 +1133,19 @@ class AppModel(private val app: Context) {
         update()
     }
 
+    /** Takes an admin's rights back; the device stays in the group. */
+    suspend fun takeAdmin(id: String) = waitingOn(id) {
+        message = try {
+            group.takeAdmin(id)
+            Note(R.string.taken_admin)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            describe(e)
+        }
+        update()
+    }
+
     /** A tile below this phone's: a device, or a collection with its devices as the group lists them. */
     sealed interface Arranged {
         val key: String

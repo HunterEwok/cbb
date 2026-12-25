@@ -397,6 +397,7 @@
     <string name="reason_rename">重命名设备</string>
     <string name="reason_set_mode">更改电脑的同步模式</string>
     <string name="reason_stop_hub">让一台电脑不再作为中心节点</string>
+    <string name="reason_take_admin">移除设备的管理员权限</string>
     <string name="reason_ttl">更改副本和机密的保留时长</string>
     <string name="reason_unmute">取消设备静音</string>
     <string name="recovery_06">随群组一起生成，它的那张纸只显示过一次。没有这张纸就无法更换群组的主设备：如果纸丢了，请新建一个群组。</string>
@@ -505,6 +506,10 @@
     <string name="sync_turned_off">同步已关闭：不发送也不接收任何内容。</string>
     <string name="sync_turned_on">同步已开启。</string>
     <string name="tagline">这部手机和你的电脑共用一个剪贴板。</string>
+    <string name="take_admin">移除管理员权限</string>
+    <string name="take_admin_body">它仍留在群组中并照常同步，但不再添加或移除设备。</string>
+    <string name="take_admin_title">移除 %1$s 的管理员权限？</string>
+    <string name="taken_admin">它不再是管理员：仍留在群组中。</string>
     <string name="theme_blueprint">蓝图</string>
     <string name="theme_board">黑板</string>
     <string name="theme_dark">深色</string>

@@ -397,6 +397,7 @@
     <string name="reason_rename">Переименовать устройство</string>
     <string name="reason_set_mode">Изменить режим синхронизации компьютера</string>
     <string name="reason_stop_hub">Компьютер перестанет быть хабом</string>
+    <string name="reason_take_admin">Снять права администратора с устройства</string>
     <string name="reason_ttl">Изменить, сколько живут копии и секреты</string>
     <string name="reason_unmute">Снять заглушение с устройства</string>
     <string name="recovery_06">Сделан вместе с группой, его лист был показан один раз. Без листа главное устройство группы не сменить: если лист потерян, создайте новую группу.</string>
@@ -505,6 +506,10 @@
     <string name="sync_turned_off">Синхронизация выключена: ничего не уходит и не приходит.</string>
     <string name="sync_turned_on">Синхронизация включена.</string>
     <string name="tagline">Один буфер обмена для этого телефона и ваших компьютеров.</string>
+    <string name="take_admin">Снять права администратора</string>
+    <string name="take_admin_body">Оно остаётся в группе и синхронизируется как прежде, но больше не добавляет и не удаляет устройства.</string>
+    <string name="take_admin_title">Снять права администратора с %1$s?</string>
+    <string name="taken_admin">Больше не администратор: остаётся в группе.</string>
     <string name="theme_blueprint">Чертёж</string>
     <string name="theme_board">Доска</string>
     <string name="theme_dark">Тёмная</string>

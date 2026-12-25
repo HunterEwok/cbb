@@ -270,12 +270,15 @@ func (d *Desk) requestHeader(h control.Header, payload []byte) (*control.Message
 	return m, m.Payload, nil
 }
 
-// Rename, Remove, MakeAdmin, MakeHub, StopHub, SetAway and SetSync change the group:
+// Rename, Remove, MakeAdmin, TakeAdmin, MakeHub, StopHub, SetAway and SetSync change the group:
 // cbb does them as the administrator (admin_*.go), after the system asks.
 func (d *Desk) Rename(id, name string) { d.admin([]string{"rename", id, name}, false, "Renamed.") }
 func (d *Desk) Remove(id string)       { d.admin([]string{"remove", id}, false, "Removed from the group.") }
 func (d *Desk) MakeAdmin(id string) {
 	d.admin([]string{"admin", id}, false, "It is an admin now.")
+}
+func (d *Desk) TakeAdmin(id string) {
+	d.admin([]string{"admin", "-revoke", id}, false, "It is no admin any more: it stays in the group.")
 }
 
 // Leave takes this computer out of its group (cbb leave): its keys and the

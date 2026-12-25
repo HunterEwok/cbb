@@ -397,6 +397,7 @@
     <string name="reason_rename">Badilisha jina la kifaa</string>
     <string name="reason_set_mode">Badilisha hali ya usawazishaji ya kompyuta</string>
     <string name="reason_stop_hub">Kompyuta iache kuwa kitovu</string>
+    <string name="reason_take_admin">Ondoa haki za msimamizi za kifaa</string>
     <string name="reason_ttl">Badilisha muda wa nakala na siri</string>
     <string name="reason_unmute">Ondoa unyamazishaji wa kifaa</string>
     <string name="recovery_06">Ulitengenezwa pamoja na kikundi, na karatasi yake ilionyeshwa mara moja tu. Bila karatasi hiyo kifaa kikuu cha kikundi hakiwezi kubadilishwa: karatasi ikipotea, unda kikundi kipya.</string>
@@ -505,6 +506,10 @@
     <string name="sync_turned_off">Usawazishaji umezimwa: hakuna kinachotoka wala kuingia.</string>
     <string name="sync_turned_on">Usawazishaji umewashwa.</string>
     <string name="tagline">Ubao mmoja wa kunakili kwa simu hii na kompyuta zako.</string>
+    <string name="take_admin">Ondoa haki za msimamizi</string>
+    <string name="take_admin_body">Kinabaki kwenye kikundi na kusawazisha kama awali, lakini hakiongezi wala kuondoa vifaa tena.</string>
+    <string name="take_admin_title">Uondoe haki za msimamizi za %1$s?</string>
+    <string name="taken_admin">Si msimamizi tena: kinabaki kwenye kikundi.</string>
     <string name="theme_blueprint">Ramani</string>
     <string name="theme_board">Ubao</string>
     <string name="theme_dark">Giza</string>

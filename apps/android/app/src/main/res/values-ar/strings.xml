@@ -397,6 +397,7 @@
     <string name="reason_rename">إعادة تسمية جهاز</string>
     <string name="reason_set_mode">تغيير وضع مزامنة حاسوب</string>
     <string name="reason_stop_hub">إيقاف حاسوب عن كونه محورًا</string>
+    <string name="reason_take_admin">إزالة صلاحيات المشرف من جهاز</string>
     <string name="reason_ttl">تغيير مدة بقاء النسخ والأسرار</string>
     <string name="reason_unmute">إلغاء كتم جهاز</string>
     <string name="recovery_06">أُنشئ مع المجموعة، وعُرضت ورقته مرة واحدة فقط. بدون الورقة لا يمكن تغيير الجهاز الرئيسي للمجموعة: إذا فُقدت الورقة، أنشئ مجموعة جديدة.</string>
@@ -505,6 +506,10 @@
     <string name="sync_turned_off">المزامنة متوقفة: لا يخرج شيء ولا يدخل.</string>
     <string name="sync_turned_on">المزامنة تعمل.</string>
     <string name="tagline">حافظة واحدة لهذا الهاتف وحواسيبك.</string>
+    <string name="take_admin">إزالة صلاحيات المشرف</string>
+    <string name="take_admin_body">يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة أو يزيلها.</string>
+    <string name="take_admin_title">إزالة صلاحيات المشرف من %1$s؟</string>
+    <string name="taken_admin">لم يعد مشرفًا: يبقى في المجموعة.</string>
     <string name="theme_blueprint">مخطط</string>
     <string name="theme_board">سبورة</string>
     <string name="theme_dark">داكن</string>

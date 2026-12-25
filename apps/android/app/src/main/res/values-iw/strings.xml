@@ -397,6 +397,7 @@
     <string name="reason_rename">שינוי שם של מכשיר</string>
     <string name="reason_set_mode">שינוי מצב הסנכרון של מחשב</string>
     <string name="reason_stop_hub">מחשב יפסיק להיות רכזת</string>
+    <string name="reason_take_admin">הסרת הרשאות מנהל ממכשיר</string>
     <string name="reason_ttl">שינוי משך השמירה של העתקות וסודות</string>
     <string name="reason_unmute">ביטול השתקה של מכשיר</string>
     <string name="recovery_06">נוצר יחד עם הקבוצה, והדף שלו הוצג פעם אחת בלבד. בלי הדף אי אפשר להחליף את המכשיר הראשי של הקבוצה: אם הדף אבד, צרו קבוצה חדשה.</string>
@@ -505,6 +506,10 @@
     <string name="sync_turned_off">הסנכרון כבוי: שום דבר לא יוצא ולא נכנס.</string>
     <string name="sync_turned_on">הסנכרון פועל.</string>
     <string name="tagline">לוח אחד לטלפון הזה ולמחשבים שלכם.</string>
+    <string name="take_admin">הסרת הרשאות מנהל</string>
+    <string name="take_admin_body">הוא נשאר בקבוצה ומסתנכרן כמו קודם, אבל כבר לא מוסיף או מסיר מכשירים.</string>
+    <string name="take_admin_title">להסיר את הרשאות המנהל מ-%1$s?</string>
+    <string name="taken_admin">הוא כבר לא מנהל: הוא נשאר בקבוצה.</string>
     <string name="theme_blueprint">שרטוט</string>
     <string name="theme_board">לוח גיר</string>
     <string name="theme_dark">כהה</string>

@@ -266,6 +266,7 @@ func TestDeskActions(t *testing.T) {
 		{func() { d.SetTTL(0, 15000) }, "ttl - 15s", "", "Saved. Every device of the group follows it."},
 		{func() { d.SetKeyLevel("proven") }, "keys proven", "", "Saved. Every device of the group follows it."},
 		{d.Update, "update", "", "CBB is updated."},
+		{func() { d.TakeAdmin("pi") }, "admin -revoke pi", "", "It is no admin any more: it stays in the group."},
 		{func() { d.Unmute("mac") }, "unmute -on mac", "", "It is no longer muted."},
 	} {
 		runs = nil

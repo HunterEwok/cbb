@@ -104,6 +104,8 @@
     {"name": "device_status_online", "value": "В сети"},
     {"name": "device_status_self", "value": "Этот телефон"},
     {"name": "device_system_other", "value": "устройство"},
+    {"name": "device_take_admin", "value": "Снять права администратора"},
+    {"name": "device_take_admin_confirm", "value": "Оно остаётся в группе и синхронизируется как прежде, но больше не добавляет и не удаляет устройства."},
     {"name": "device_type", "value": "Тип"},
     {"name": "device_unmute", "value": "Снять заглушение"},
     {"name": "done", "value": "Готово"},
