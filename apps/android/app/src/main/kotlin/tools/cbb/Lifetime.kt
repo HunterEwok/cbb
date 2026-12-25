@@ -18,7 +18,7 @@ private val COPY_CHOICES = listOf(60_000L, 300_000L, 900_000L, 1_800_000L, 3_600
 private val SECRET_CHOICES = listOf(5_000L, 15_000L, 30_000L, 60_000L)
 
 /**
- * Settings' copy lifetime and secret lifetime, on an admin phone (docs/design.md, "Sync
+ * Settings' copy lifetime and secret lifetime, on the main phone (docs/design.md, "Sync
  * model"): how long a copy and a secret live, settings of the whole group. A copy's
  * lifetime ends the last received line and the push hint; a secret also leaves the
  * clipboard when its time is up.

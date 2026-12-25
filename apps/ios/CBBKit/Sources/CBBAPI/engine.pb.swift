@@ -211,7 +211,7 @@ public nonisolated struct Cbb_Api_V1_EngineStatusResult: @unchecked Sendable {
   }
 
   /// A computer's remote paste (computer.paste_receive) and whether the
-  /// group's admins may make it a hub (computer.hub_allow), which its
+  /// group's devices may make it a hub (computer.hub_allow), which its
   /// Advanced settings show; unset and false in the phones.
   public var paste: Cbb_Api_V1_ComputerPasteReceive {
     get {_storage._paste ?? Cbb_Api_V1_ComputerPasteReceive()}

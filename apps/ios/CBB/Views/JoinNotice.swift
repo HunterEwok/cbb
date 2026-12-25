@@ -17,7 +17,7 @@ struct JoinNotice: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
-                    Text("All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.")
+                    Text("All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.")
                         .foregroundStyle(palette.text)
                         .fixedSize(horizontal: false, vertical: true)
                     Toggle("Don't show again", isOn: $hide)

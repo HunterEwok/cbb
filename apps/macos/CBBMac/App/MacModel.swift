@@ -1100,6 +1100,7 @@ final class MacModel: ObservableObject {
         if f.code == "host/authorize" { return String(localized: "macOS did not confirm it.") }
         if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
         if let text = joiningText(f.code) { return text }
+        if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.") }
         if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
         if f.code == "group/refused" { return String(localized: "The group does not allow this now.") }
         // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").

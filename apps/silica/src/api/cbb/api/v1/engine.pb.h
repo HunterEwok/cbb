@@ -88,7 +88,7 @@ typedef struct _cbb_api_v1_EngineStatusResult {
  of a button; empty when cbb update installs it, and in the phones. */
     char *update_command;
     /* A computer's remote paste (computer.paste_receive) and whether the
- group's admins may make it a hub (computer.hub_allow), which its
+ group's devices may make it a hub (computer.hub_allow), which its
  Advanced settings show; unset and false in the phones. */
     bool has_paste;
     cbb_api_v1_ComputerPasteReceive paste;

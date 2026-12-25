@@ -109,7 +109,7 @@ struct DeviceDetailView: View {
             } label: { Text("Turn all off") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("No admin can run them there until its user turns them on again on the device itself.")
+            Text("No device can run them there until its user turns them on again on the device itself.")
         }
         .alert(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {
             Button(role: .destructive) {
@@ -433,7 +433,7 @@ struct DeviceDetailView: View {
                 if d.actions.isEmpty {
                     Text("\(d.name) has no quick action turned on. Its user turns them on there, with sudo cbb action enable.")
                 } else {
-                    Text("The computer defines what each action does, and runs it only for the admins its user allowed.")
+                    Text("The computer defines what each action does, and runs it only for the devices its user allowed.")
                 }
             }
             Button(role: .destructive) { turningOff = true } label: { Text("Turn all off") }

@@ -16,7 +16,7 @@
     <string name="action_shutdown">Выключить</string>
     <string name="action_sleep">Сон</string>
     <string name="actions_off">Выключить все</string>
-    <string name="actions_off_body">Ни один администратор не сможет их там запустить, пока пользователь снова не включит их на самом устройстве.</string>
+    <string name="actions_off_body">Ни одно устройство не сможет их там запустить, пока пользователь снова не включит их на самом устройстве.</string>
     <string name="actions_off_done">Быстрые действия там выключены.</string>
     <string name="actions_off_title">Выключить быстрые действия на %1$s?</string>
     <string name="add">Добавить</string>
@@ -142,6 +142,7 @@
     <string name="error_not_authenticated">Отпечаток, лицо или блокировка экрана не подтверждены, поэтому ничего не изменилось.</string>
     <string name="error_not_confirmed">Компьютер вступил в группу, но не подтвердил это. Проверьте cbb status на нём.</string>
     <string name="error_not_finished">Это действие не завершилось. Начните его снова.</string>
+    <string name="error_not_root">Это может только главное устройство группы.</string>
     <string name="error_not_yet">CBB пока этого не умеет.</string>
     <string name="error_nothing_to_leave">Этот телефон не состоит в группе, выходить неоткуда.</string>
     <string name="error_old_key">Ключ группы на этом телефоне создан прежней версией приложения. Выйдите из группы на этом телефоне и настройте её заново.</string>
@@ -202,7 +203,7 @@
     <string name="invite_body">На новом телефоне откройте CBB, нажмите «Вступить по приглашению» и отсканируйте код. На компьютере выполните cbb pair -invite с файлом. Приглашение работает один раз, в течение часа, пока приложение открыто; группе нужен хаб.</string>
     <string name="invite_cancel">Отменить приглашение</string>
     <string name="invite_decline">Не это</string>
-    <string name="invite_on_hub">Приглашение делает только администратор: телефон-администратор здесь или cbb invite на компьютере-администраторе.</string>
+    <string name="invite_on_hub">Отправьте приглашение с главного устройства группы.</string>
     <string name="invite_open">Создать приглашение</string>
     <string name="invite_open_until">Приглашение действует до %1$s. Показывайте или отправляйте его QR-код только тому, кто вступает; файл — запасной вариант.</string>
     <string name="invite_qr_label">QR-код приглашения</string>
@@ -229,7 +230,7 @@
     <string name="join_no_network">Это устройство не подключено к локальной сети, где его видят другие. Подключите его к сети другого устройства.</string>
     <string name="join_not_code">Это не код CBB.</string>
     <string name="join_not_saved">Это устройство не смогло сохранить запрос нового. Проверьте его диск и добавьте устройство ещё раз.</string>
-    <string name="join_notice">Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: синхронизация через интернет включена, а администраторы могут им управлять. Любое из этого можно выключить в настройках.</string>
+    <string name="join_notice">Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: синхронизация через интернет включена, а другие ваши устройства могут им управлять. Любое из этого можно выключить в настройках.</string>
     <string name="join_notice_go">Продолжить</string>
     <string name="join_notice_title">Перед вступлением</string>
     <string name="join_on_main">Добавьте устройство на главном устройстве группы.</string>
@@ -304,7 +305,7 @@
     <string name="leave_question">Выйти из группы?</string>
     <string name="leave_text">Ключи этого телефона и данные группы на нём удаляются, настройки остаются. Потом он может снова вступить в эту группу или в другую. Группа показывает его в списке, пока администратор его не удалит.</string>
     <string name="leaving_now">Выходим из группы…</string>
-    <string name="lost_phone_note">Сделайте второй телефон администратором: на нём нажмите «Вступить в группу», отсканируйте его код здесь через + и сделайте его администратором.</string>
+    <string name="lost_phone_note">Храните ключ восстановления отдельно от этого устройства: если оно потеряется, только этот ключ перенесёт группу на другое.</string>
     <string name="lost_phone_title">Потеряли телефон?</string>
     <string name="mac_address">MAC-адрес</string>
     <string name="made_admin">Теперь это администратор: он добавляет и удаляет устройства командами cbb pair и cbb remove.</string>
@@ -381,7 +382,7 @@
     <string name="push_switch">Уведомлять, когда приложение закрыто</string>
     <string name="quick_actions">Быстрые действия…</string>
     <string name="quick_actions_none">На %1$s не включено ни одного быстрого действия. Его пользователь включает их там командой sudo cbb action enable.</string>
-    <string name="quick_actions_note">Что делает каждое действие, задаёт сам компьютер, и выполняет он его только для тех администраторов, кому разрешил его пользователь.</string>
+    <string name="quick_actions_note">Что делает каждое действие, задаёт сам компьютер, и выполняет он его только для тех устройств, которым разрешил его пользователь.</string>
     <string name="quick_actions_title">Быстрые действия на %1$s</string>
     <string name="reason_action">Запустить быстрое действие</string>
     <string name="reason_add">Добавить компьютер в вашу группу</string>

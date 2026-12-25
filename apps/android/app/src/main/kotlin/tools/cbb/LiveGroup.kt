@@ -843,7 +843,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * name, or why the invitation ended without one.
      */
     fun invite(lifetimeS: Int, ask: suspend (Asking) -> Boolean, ended: (Result<String>) -> Unit): Invitation {
-        if (!hasGroup || !isAdmin) throw Failure(Failure.Kind.NOT_ADMIN)
+        if (!hasGroup || !isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
         val opened = call(Request(process_open = ProcessOpen(invite = ProcessOpen.Invite(expires_s = lifetimeS)))).process_open
             ?: throw Failure(Failure.Kind.UNREACHABLE)
         val p = opened.process

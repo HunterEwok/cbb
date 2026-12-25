@@ -589,12 +589,12 @@
         <translation>Solo un administrador puede hacerlo.</translation>
     </message>
     <message>
-        <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
-        <translation>Solo un administrador crea invitaciones: un teléfono administrador aquí, o cbb invite en un ordenador administrador.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Solo un administrador del grupo cambia sus dispositivos.</translation>
+    </message>
+    <message>
+        <source>Only the group's main device can do this.</source>
+        <translation>Solo el dispositivo principal del grupo puede hacer esto.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -607,6 +607,10 @@
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
         <translation>El pegado remoto está desactivado en %1. Actívalo allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</translation>
+    </message>
+    <message>
+        <source>Send the invitation from the group's main device.</source>
+        <translation>Envía la invitación desde el dispositivo principal del grupo.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -1016,8 +1020,8 @@
 <context>
     <name>JoinNoticeDialog</name>
     <message>
-        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
-        <translation>Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y los administradores pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes.</translation>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</source>
+        <translation>Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y tus otros dispositivos pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes.</translation>
     </message>
     <message>
         <source>Before you join</source>
@@ -1314,6 +1318,10 @@
         <translation>Unirse con una invitación</translation>
     </message>
     <message>
+        <source>Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.</source>
+        <translation>Guarda la clave de recuperación lejos de este dispositivo: si se pierde, solo esa clave lleva el grupo a otro. Toca para cerrar.</translation>
+    </message>
+    <message>
         <source>Last received from %1</source>
         <translation>Lo último recibido, de %1</translation>
     </message>
@@ -1324,10 +1332,6 @@
     <message>
         <source>Lost phone?</source>
         <translation>¿Perdiste el teléfono?</translation>
-    </message>
-    <message>
-        <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
-        <translation>Haz administrador a un segundo teléfono: añádelo al grupo, ábrelo aquí y toca Hacer administrador. Toca para cerrar.</translation>
     </message>
     <message>
         <source>New collection…</source>

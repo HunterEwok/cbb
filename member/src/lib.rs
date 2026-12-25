@@ -962,17 +962,17 @@ fn cmd_paste_receive(g: &Global, args: &[String]) -> Result<()> {
 /// it.
 fn paste_line(p: &control::Paste) -> String {
     if !p.on {
-        return tr!("Remote paste is off: the group's admins cannot paste here.").into();
+        return tr!("Remote paste is off: the group's devices cannot paste here.").into();
     }
     let line = match (p.enter, p.console) {
         (true, true) => {
-            tr!("Remote paste is on: the group's admins may paste here, press Enter, and reach text consoles.")
+            tr!("Remote paste is on: the group's devices may paste here, press Enter, and reach text consoles.")
         }
-        (true, false) => tr!("Remote paste is on: the group's admins may paste here and press Enter."),
+        (true, false) => tr!("Remote paste is on: the group's devices may paste here and press Enter."),
         (false, true) => {
-            tr!("Remote paste is on: the group's admins may paste here and reach text consoles, without Enter.")
+            tr!("Remote paste is on: the group's devices may paste here and reach text consoles, without Enter.")
         }
-        (false, false) => tr!("Remote paste is on: the group's admins may paste here, without Enter."),
+        (false, false) => tr!("Remote paste is on: the group's devices may paste here, without Enter."),
     };
     let line = if p.no_lock_check {
         tr!("{} It pastes also where nothing tells whether the session is locked.", line)
@@ -996,7 +996,7 @@ fn action_usage() -> &'static str {
 
 /// cbb action: shows this device's quick actions and sets them, as on a
 /// full member (docs/design.md, "Quick actions"). Enabling says what it lets
-/// the group's admins do and asks first; for reboot, as root, it writes the
+/// the group's devices do and asks first; for reboot, as root, it writes the
 /// polkit rule that lets the service ask logind, and disabling takes it
 /// back.
 fn cmd_action(g: &Global, args: &[String]) -> Result<()> {
@@ -1248,14 +1248,14 @@ fn action_line(a: &control::Action) -> String {
     if !a.on {
         return format!("off{run}");
     }
-    let mut who = if a.by.is_empty() { tr!("every admin").to_string() } else { a.by.join(", ") };
+    let mut who = if a.by.is_empty() { tr!("every device of the group").to_string() } else { a.by.join(", ") };
     if actions::hardware_by_default(&a.name) && !a.any_key {
         who += tr!(", keys in hardware only");
     }
     tr!("on, for {}{}", who, run)
 }
 
-/// What turning a on lets the group's admins do, and the rights it grants
+/// What turning a on lets the group's devices do, and the rights it grants
 /// here.
 fn action_warning(a: &control::Action) -> String {
     let what = match a.name.as_str() {
@@ -1274,9 +1274,9 @@ fn action_warning(a: &control::Action) -> String {
         tr!("run {} here as the user signed in", a.command.join(" "))
     };
     let mut who = if a.by.is_empty() {
-        tr!("the group's admins").to_string()
+        tr!("the group's devices").to_string()
     } else {
-        tr!("the group's admins of the kinds {}", a.by.join(", "))
+        tr!("the group's devices of the kinds {}", a.by.join(", "))
     };
     if actions::hardware_by_default(&a.name) && !a.any_key {
         who += tr!(" whose keys are in hardware (phones, computers with the key in a TPM)");
@@ -1292,7 +1292,7 @@ fn action_warning(a: &control::Action) -> String {
             s += tr!("Writing the rule needs root: run this with sudo.\n");
         }
     }
-    s + tr!("Any admin can turn it off from afar, and only you turn it on again.\n\n")
+    s + tr!("Any device of the group can turn it off from afar, and only you turn it on again.\n\n")
 }
 
 fn cmd_watch(g: &Global, args: &[String]) -> Result<()> {
@@ -2183,23 +2183,26 @@ mod tests {
         };
         assert_eq!(super::action_line(&act("lock", false, &[], false, &[])), "off");
         assert_eq!(super::action_line(&act("backup", false, &[], false, &["/bin/b", "-x"])), "off: /bin/b -x");
-        assert_eq!(super::action_line(&act("lock", true, &[], false, &[])), "on, for every admin");
+        assert_eq!(super::action_line(&act("lock", true, &[], false, &[])), "on, for every device of the group");
         assert_eq!(super::action_line(&act("lock", true, &["phone", "watch"], false, &[])), "on, for phone, watch");
         assert_eq!(
             super::action_line(&act("reboot", true, &[], false, &[])),
-            "on, for every admin, keys in hardware only"
+            "on, for every device of the group, keys in hardware only"
         );
-        assert_eq!(super::action_line(&act("reboot", true, &[], true, &[])), "on, for every admin");
+        assert_eq!(super::action_line(&act("reboot", true, &[], true, &[])), "on, for every device of the group");
         assert_eq!(super::action_line(&act("backup", true, &["root"], false, &["/bin/b"])), "on, for root: /bin/b");
 
         let w = super::action_warning(&act("lock", true, &[], false, &[]));
-        assert!(w.starts_with("Turning lock on lets the group's admins lock this device's screen"), "{w}");
-        assert!(w.ends_with("Any admin can turn it off from afar, and only you turn it on again.\n\n"), "{w}");
+        assert!(w.starts_with("Turning lock on lets the group's devices lock this device's screen"), "{w}");
+        assert!(
+            w.ends_with("Any device of the group can turn it off from afar, and only you turn it on again.\n\n"),
+            "{w}"
+        );
         assert!(w.contains("  org.freedesktop.login1.lock-sessions\n"), "{w}");
         let w = super::action_warning(&act("restart", true, &[], false, &[]));
         assert!(!w.contains("polkit"), "restart needs no right: {w}");
         let w = super::action_warning(&act("reboot", true, &["computer"], false, &[]));
-        assert!(w.contains("the group's admins of the kinds computer whose keys are in hardware"), "{w}");
+        assert!(w.contains("the group's devices of the kinds computer whose keys are in hardware"), "{w}");
         assert!(w.contains("reboot this device, a minute after they ask"), "{w}");
         assert!(w.contains("polkit rule"), "{w}");
         for r in crate::actions::rights(&["reboot".to_string()]) {

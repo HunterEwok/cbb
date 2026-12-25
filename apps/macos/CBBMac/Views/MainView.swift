@@ -564,18 +564,21 @@ struct ConnectionButton: View {
     }
 }
 
-/// The one admin of the group is told, once, how not to lose the group
-/// with one device, with the guide (NT7): a card it closes for good.
+/// The person at the main device is told, once, how not to lose the group
+/// with this Mac, with the guide (NT7): a card they close for good.
 struct LostPhoneCard: View {
     @EnvironmentObject private var model: MacModel
     @Environment(\.palette) private var palette
     @AppStorage("LostPhoneCardClosed") private var closed = false
 
     var body: some View {
-        if model.isAdmin, !closed, model.devices.filter({ $0.admin || $0.root }).count == 1 {
+        if model.isRoot, !closed {
             HStack(alignment: .top, spacing: Tokens.spacingSmall) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Lost a phone?").font(.headline)
+                    Text("Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one.")
+                        .foregroundStyle(palette.textDim)
+                        .fixedSize(horizontal: false, vertical: true)
                     Link(destination: Self.guide) { Text("If a device is lost or stolen") }
                 }
                 Spacer()

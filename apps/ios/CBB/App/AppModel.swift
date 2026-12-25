@@ -2036,6 +2036,7 @@ final class AppModel: ObservableObject {
         }
         if let f = error as? Engine.Failure {
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
+            if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
             if f.code == "group/refused" {
                 // An admin action the group's rules do not allow now: said

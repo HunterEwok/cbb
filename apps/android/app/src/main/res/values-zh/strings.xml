@@ -16,7 +16,7 @@
     <string name="action_shutdown">关机</string>
     <string name="action_sleep">睡眠</string>
     <string name="actions_off">全部关闭</string>
-    <string name="actions_off_body">在其用户于设备本身重新开启之前，任何管理员都无法在那里运行它们。</string>
+    <string name="actions_off_body">在其用户于设备本身重新开启之前，任何设备都无法在那里运行它们。</string>
     <string name="actions_off_done">那里的快捷操作已关闭。</string>
     <string name="actions_off_title">关闭 %1$s 上的快捷操作？</string>
     <string name="add">添加</string>
@@ -142,6 +142,7 @@
     <string name="error_not_authenticated">指纹、面容或屏幕锁定未确认，因此没有任何更改。</string>
     <string name="error_not_confirmed">电脑已加入但未确认。请在它上面查看 cbb status。</string>
     <string name="error_not_finished">操作未完成。请重新开始。</string>
+    <string name="error_not_root">只有群组的主设备可以执行此操作。</string>
     <string name="error_not_yet">CBB 目前还无法执行此操作。</string>
     <string name="error_nothing_to_leave">这部手机不在任何群组中，因此无需离开。</string>
     <string name="error_old_key">这部手机的群组密钥由旧版应用生成。请在这部手机上退出群组并重新设置。</string>
@@ -202,7 +203,7 @@
     <string name="invite_body">在新手机上打开 CBB，点按“通过邀请加入”并扫描二维码。在电脑上用该文件运行 cbb pair -invite。只能使用一次，有效期一小时，且需此应用保持打开；群组需要一个中心节点。</string>
     <string name="invite_cancel">取消邀请</string>
     <string name="invite_decline">不是这个</string>
-    <string name="invite_on_hub">只有管理员可以创建邀请：这里的管理员手机，或管理员电脑上的 cbb invite。</string>
+    <string name="invite_on_hub">请从群组的主设备发送邀请。</string>
     <string name="invite_open">创建邀请</string>
     <string name="invite_open_until">邀请在 %1$s 之前有效。只向要加入的人出示或发送它的二维码；文件作为备用。</string>
     <string name="invite_qr_label">邀请的二维码</string>
@@ -229,7 +230,7 @@
     <string name="join_no_network">此设备未连接到其他设备可以访问它的本地网络。请将其连接到另一台设备所在的网络。</string>
     <string name="join_not_code">这不是 CBB 的代码。</string>
     <string name="join_not_saved">此设备无法保存新设备的请求。请检查其磁盘，然后重新添加设备。</string>
-    <string name="join_notice">群组中的所有设备都是你的，因此此设备从一开始就允许一切：通过互联网同步已开启，管理员可以管理它。你可以在设置中关闭其中任何一项。</string>
+    <string name="join_notice">群组中的所有设备都是你的，因此此设备从一开始就允许一切：通过互联网同步已开启，你的其他设备可以管理它。你可以在设置中关闭其中任何一项。</string>
     <string name="join_notice_go">继续</string>
     <string name="join_notice_title">加入之前</string>
     <string name="join_on_main">请在群组的主设备上添加设备。</string>
@@ -304,7 +305,7 @@
     <string name="leave_question">退出群组？</string>
     <string name="leave_text">这部手机的密钥和这里的群组数据会被删除；设置保留。之后它可以重新加入此群组或其他群组。在管理员将它移除之前，群组仍会列出它。</string>
     <string name="leaving_now">正在退出群组…</string>
-    <string name="lost_phone_note">让第二部手机成为管理员：在那部手机上点按“加入群组”，然后在这里用 + 扫描它的二维码并设为管理员。</string>
+    <string name="lost_phone_note">请将恢复密钥与此设备分开保管：如果设备丢失，只有该密钥能将群组转移到另一台设备。</string>
     <string name="lost_phone_title">手机丢失？</string>
     <string name="mac_address">MAC 地址</string>
     <string name="made_admin">它现在是管理员：可用 cbb pair 和 cbb remove 添加和移除设备。</string>
@@ -381,7 +382,7 @@
     <string name="push_switch">应用关闭时通知我</string>
     <string name="quick_actions">快捷操作…</string>
     <string name="quick_actions_none">%1$s 没有开启任何快捷操作。由它的用户在那里用 sudo cbb action enable 开启。</string>
-    <string name="quick_actions_note">电脑定义每个操作的内容，并且只为其用户允许的管理员运行。</string>
+    <string name="quick_actions_note">电脑定义每个操作的内容，并且只为其用户允许的设备运行。</string>
     <string name="quick_actions_title">%1$s 上的快捷操作</string>
     <string name="reason_action">运行快捷操作</string>
     <string name="reason_add">把电脑添加到你的群组</string>

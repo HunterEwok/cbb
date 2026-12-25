@@ -589,12 +589,12 @@
         <translation>Ni msimamizi pekee anayeweza kufanya hivi.</translation>
     </message>
     <message>
-        <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
-        <translation>Ni msimamizi pekee anayeunda mwaliko: simu ya msimamizi hapa, au cbb invite kwenye kompyuta ya msimamizi.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Ni msimamizi wa kikundi pekee anayebadilisha vifaa vyake.</translation>
+    </message>
+    <message>
+        <source>Only the group's main device can do this.</source>
+        <translation>Kifaa kikuu cha kikundi pekee kinaweza kufanya hivi.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -607,6 +607,10 @@
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
         <translation>Kubandika kwa mbali kumezimwa kwenye %1. Kuwashe huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</translation>
+    </message>
+    <message>
+        <source>Send the invitation from the group's main device.</source>
+        <translation>Tuma mwaliko kutoka kifaa kikuu cha kikundi.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -1016,8 +1020,8 @@
 <context>
     <name>JoinNoticeDialog</name>
     <message>
-        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
-        <translation>Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na wasimamizi wanaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio.</translation>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</source>
+        <translation>Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na vifaa vyako vingine vinaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio.</translation>
     </message>
     <message>
         <source>Before you join</source>
@@ -1314,6 +1318,10 @@
         <translation>Jiunge kwa mwaliko</translation>
     </message>
     <message>
+        <source>Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.</source>
+        <translation>Weka ufunguo wa urejeshaji mbali na kifaa hiki: kifaa kikipotea, ni ufunguo huo pekee unaohamisha kikundi kwenda kifaa kingine. Gusa ili kufunga.</translation>
+    </message>
+    <message>
         <source>Last received from %1</source>
         <translation>Kilichopokelewa mwisho, kutoka %1</translation>
     </message>
@@ -1324,10 +1332,6 @@
     <message>
         <source>Lost phone?</source>
         <translation>Umepoteza simu?</translation>
-    </message>
-    <message>
-        <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
-        <translation>Fanya simu ya pili kuwa msimamizi: iongeze kwenye kikundi, kisha ifungue hapa na uguse Fanya msimamizi. Gusa ili kufunga.</translation>
     </message>
     <message>
         <source>New collection…</source>

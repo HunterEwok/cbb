@@ -829,48 +829,48 @@
         }
       }
     },
-    "%@ tried to make this computer a hub, and admins may not do that here yet.": {
+    "%@ tried to make this computer a hub, and other devices may not do that here yet.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "حاول %@ جعل هذا الحاسوب محورًا، ولا يُسمح للمشرفين بذلك هنا بعد."
+            "value": "حاول %@ جعل هذا الحاسوب محورًا، ولا يُسمح للأجهزة الأخرى بذلك هنا بعد."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ intentó convertir este ordenador en hub, y los administradores aún no pueden hacerlo aquí."
+            "value": "%@ intentó convertir este ordenador en hub, y los demás dispositivos aún no pueden hacerlo aquí."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ניסה להפוך את המחשב הזה לרכזת, ומנהלים עדיין לא רשאים לעשות זאת כאן."
+            "value": "%@ ניסה להפוך את המחשב הזה לרכזת, ומכשירים אחרים עדיין לא רשאים לעשות זאת כאן."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ने इस कंप्यूटर को हब बनाने की कोशिश की, और यहाँ एडमिन को अभी इसकी अनुमति नहीं है।"
+            "value": "%@ ने इस कंप्यूटर को हब बनाने की कोशिश की, और यहाँ दूसरे डिवाइसों को अभी इसकी अनुमति नहीं है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ пытался сделать этот компьютер хабом, а администраторам здесь это пока не разрешено."
+            "value": "%@ пытался сделать этот компьютер хабом, а другим устройствам здесь это пока не разрешено."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ ilijaribu kufanya kompyuta hii kuwa kitovu, na wasimamizi bado hawaruhusiwi kufanya hivyo hapa."
+            "value": "%@ ilijaribu kufanya kompyuta hii kuwa kitovu, na vifaa vingine bado haviruhusiwi kufanya hivyo hapa."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 尝试把这台电脑设为中心节点，但这里还不允许管理员这样做。"
+            "value": "%@ 尝试把这台电脑设为中心节点，但这里还不允许其他设备这样做。"
           }
         }
       }
@@ -1377,6 +1377,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此群组由较新版本的 CBB 保存。请更新此设备上的 CBB。"
+          }
+        }
+      }
+    },
+    "A paste from another device goes where this computer's keyboard focus is, while this app is open.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يذهب اللصق من جهاز آخر إلى حيث تركيز لوحة مفاتيح هذا الحاسوب، والتطبيق مفتوح."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El pegado de otro dispositivo va donde esté el foco del teclado de este ordenador, mientras esta app está abierta."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הדבקה ממכשיר אחר מגיעה למקום שבו נמצא מיקוד המקלדת של המחשב הזה, כשהאפליקציה פתוחה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऐप खुला रहने पर दूसरे डिवाइस का पेस्ट वहाँ जाता है जहाँ इस कंप्यूटर के कीबोर्ड का फ़ोकस है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставка с другого устройства попадает туда, где фокус клавиатуры этого компьютера, пока приложение открыто."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubandikaji kutoka kifaa kingine huenda mahali lengo la kibodi ya kompyuta hii lilipo, programu hii ikiwa imefunguliwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用打开时，其他设备的粘贴会进入这台电脑当前的键盘焦点处。"
           }
         }
       }
@@ -1933,48 +1979,48 @@
         }
       }
     },
-    "All devices in your group are yours, so this one allows everything from the start: admins can paste here and press Enter, run quick actions such as restart and shut down, and make it a hub. Sync over the internet is on too. You can turn any of this off in Settings.": {
+    "All devices in your group are yours, so this one allows everything from the start: your other devices can paste here and press Enter, run quick actions such as restart and shut down, and make it a hub. Sync over the internet is on too. You can turn any of this off in Settings.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: يمكن للمسؤولين اللصق هنا والضغط على Enter، وتشغيل إجراءات سريعة مثل إعادة التشغيل وإيقاف التشغيل، وجعله محورًا. المزامنة عبر الإنترنت مُفعّلة أيضًا. يمكنك إيقاف أي من ذلك في الإعدادات."
+            "value": "كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: يمكن لأجهزتك الأخرى اللصق هنا والضغط على Enter، وتشغيل إجراءات سريعة مثل إعادة التشغيل وإيقاف التشغيل، وجعله محورًا. المزامنة عبر الإنترنت مُفعّلة أيضًا. يمكنك إيقاف أي من ذلك في الإعدادات."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: los administradores pueden pegar aquí y pulsar Intro, ejecutar acciones rápidas como reiniciar y apagar, y convertirlo en un hub. La sincronización por internet también está activada. Puedes desactivar cualquiera de estas opciones en Ajustes."
+            "value": "Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: tus otros dispositivos pueden pegar aquí y pulsar Intro, ejecutar acciones rápidas como reiniciar y apagar, y convertirlo en un hub. La sincronización por internet también está activada. Puedes desactivar cualquiera de estas opciones en Ajustes."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: מנהלים יכולים להדביק כאן וללחוץ על Enter, להפעיל פעולות מהירות כמו הפעלה מחדש וכיבוי, ולהפוך אותו לרכזת. גם הסנכרון דרך האינטרנט פועל. אפשר לכבות כל אחד מאלה בהגדרות."
+            "value": "כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: המכשירים האחרים שלך יכולים להדביק כאן וללחוץ על Enter, להפעיל פעולות מהירות כמו הפעלה מחדש וכיבוי, ולהפוך אותו לרכזת. גם הסנכרון דרך האינטרנט פועל. אפשר לכבות כל אחד מאלה בהגדרות."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: व्यवस्थापक यहाँ पेस्ट कर सकते हैं और Enter दबा सकते हैं, पुनः आरंभ और बंद करने जैसी त्वरित क्रियाएँ चला सकते हैं, और इसे हब बना सकते हैं। इंटरनेट पर सिंक भी चालू है। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।"
+            "value": "आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: आपके दूसरे डिवाइस यहाँ पेस्ट कर सकते हैं और Enter दबा सकते हैं, पुनः आरंभ और बंद करने जैसी त्वरित क्रियाएँ चला सकते हैं, और इसे हब बना सकते हैं। इंटरनेट पर सिंक भी चालू है। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: администраторы могут вставлять сюда текст и нажимать Enter, выполнять быстрые действия, например перезагрузку и выключение, и делать его хабом. Синхронизация через интернет тоже включена. Любое из этого можно выключить в настройках."
+            "value": "Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: другие ваши устройства могут вставлять сюда текст и нажимать Enter, выполнять быстрые действия, например перезагрузку и выключение, и делать его хабом. Синхронизация через интернет тоже включена. Любое из этого можно выключить в настройках."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: wasimamizi wanaweza kubandika hapa na kubonyeza Enter, kuendesha vitendo vya haraka kama kuwasha upya na kuzima, na kukifanya kitovu. Usawazishaji kupitia intaneti pia umewashwa. Unaweza kuzima chochote kati ya hivi katika Mipangilio."
+            "value": "Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: vifaa vyako vingine vinaweza kubandika hapa na kubonyeza Enter, kuendesha vitendo vya haraka kama kuwasha upya na kuzima, na kukifanya kitovu. Usawazishaji kupitia intaneti pia umewashwa. Unaweza kuzima chochote kati ya hivi katika Mipangilio."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "群组中的所有设备都是你的，因此此设备从一开始就允许一切：管理员可以在这里粘贴并按回车键、运行重启和关机等快捷操作，并将其设为中心节点。通过互联网同步也已开启。你可以在设置中关闭其中任何一项。"
+            "value": "群组中的所有设备都是你的，因此此设备从一开始就允许一切：你的其他设备可以在这里粘贴并按回车键、运行重启和关机等快捷操作，并将其设为中心节点。通过互联网同步也已开启。你可以在设置中关闭其中任何一项。"
           }
         }
       }
@@ -2297,52 +2343,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "由群组的管理员结束。"
-          }
-        }
-      }
-    },
-    "An admin's paste goes where this computer's keyboard focus is, while this app is open.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يذهب لصق المشرف إلى حيث تركيز لوحة مفاتيح هذا الحاسوب، والتطبيق مفتوح."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El pegado de un administrador va donde esté el foco del teclado de este ordenador, mientras esta app está abierta."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ההדבקה של מנהל מגיעה למקום שבו נמצא מיקוד המקלדת של המחשב הזה, כשהאפליקציה פתוחה."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ऐप खुला रहने पर एडमिन का पेस्ट वहाँ जाता है जहाँ इस कंप्यूटर के कीबोर्ड का फ़ोकस है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вставка от администратора попадает туда, где фокус клавиатуры этого компьютера, пока приложение открыто."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ubandikaji wa msimamizi huenda mahali lengo la kibodi ya kompyuta hii lilipo, programu hii ikiwa imefunguliwa."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "应用打开时，管理员的粘贴会进入这台电脑当前的键盘焦点处。"
           }
         }
       }
@@ -3221,48 +3221,48 @@
         }
       }
     },
-    "CBB types an admin's paste with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility.": {
+    "CBB types a paste from another device with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يكتب CBB لصق المشرف بلوحة المفاتيح، وهو ما يسمح به macOS في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام."
+            "value": "يكتب CBB ما يُلصق من جهاز آخر بلوحة المفاتيح، وهو ما يسمح به macOS في إعدادات النظام، الخصوصية والأمن، تسهيلات الاستخدام."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB escribe el pegado de un administrador con el teclado, algo que macOS permite en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad."
+            "value": "CBB escribe el pegado de otro dispositivo con el teclado, algo que macOS permite en Ajustes del Sistema, Privacidad y seguridad, Accesibilidad."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB מקליד את ההדבקה של מנהל במקלדת, ו־macOS מתיר זאת בהגדרות המערכת, פרטיות ואבטחה, נגישות."
+            "value": "CBB מקליד הדבקה ממכשיר אחר במקלדת, ו־macOS מתיר זאת בהגדרות המערכת, פרטיות ואבטחה, נגישות."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB एडमिन का पेस्ट कीबोर्ड से टाइप करता है, जिसकी अनुमति macOS सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में देता है।"
+            "value": "CBB दूसरे डिवाइस का पेस्ट कीबोर्ड से टाइप करता है, जिसकी अनुमति macOS सिस्टम सेटिंग्स, गोपनीयता और सुरक्षा, एक्सेसिबिलिटी में देता है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB печатает вставку администратора с клавиатуры; macOS разрешает это в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ»."
+            "value": "CBB печатает вставку с другого устройства с клавиатуры; macOS разрешает это в Системных настройках, раздел «Конфиденциальность и безопасность», «Универсальный доступ»."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB huandika ubandikaji wa msimamizi kwa kibodi, jambo ambalo macOS huruhusu katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu."
+            "value": "CBB huandika ubandikaji kutoka kifaa kingine kwa kibodi, jambo ambalo macOS huruhusu katika Mipangilio ya Mfumo, Faragha na Usalama, Ufikivu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "CBB 用键盘输入管理员的粘贴，这需要在 macOS 的“系统设置”>“隐私与安全性”>“辅助功能”中允许。"
+            "value": "CBB 用键盘输入其他设备的粘贴，这需要在 macOS 的“系统设置”>“隐私与安全性”>“辅助功能”中允许。"
           }
         }
       }
@@ -6533,6 +6533,52 @@
         }
       }
     },
+    "Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احتفظ بمفتاح الاسترداد بعيدًا عن هذا الجهاز: إذا فُقد الجهاز، فهذا المفتاح وحده ينقل المجموعة إلى جهاز آخر."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda la clave de recuperación lejos de este dispositivo: si se pierde, solo esa clave lleva el grupo a otro."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמרו את מפתח השחזור בנפרד מהמכשיר הזה: אם המכשיר יאבד, רק המפתח הזה יעביר את הקבוצה למכשיר אחר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रिकवरी कुंजी को इस डिवाइस से अलग रखें: डिवाइस खो जाए, तो केवल वही कुंजी समूह को दूसरे डिवाइस पर ले जाती है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Храните ключ восстановления отдельно от этого устройства: если оно потеряется, только этот ключ перенесёт группу на другое."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weka ufunguo wa urejeshaji mbali na kifaa hiki: kifaa kikipotea, ni ufunguo huo pekee unaohamisha kikundi kwenda kifaa kingine."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请将恢复密钥与此设备分开保管：如果设备丢失，只有该密钥能将群组转移到另一台设备。"
+          }
+        }
+      }
+    },
     "Key fingerprint": {
       "localizations": {
         "ar": {
@@ -9749,6 +9795,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "只有管理员才能执行此操作。"
+          }
+        }
+      }
+    },
+    "Only the group's main device can do this.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن القيام بذلك إلا من الجهاز الرئيسي للمجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el dispositivo principal del grupo puede hacer esto."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "רק המכשיר הראשי של הקבוצה יכול לעשות זאת."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह केवल समूह का मुख्य डिवाइस कर सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это может только главное устройство группы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kikuu cha kikundi pekee kinaweza kufanya hivi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有群组的主设备可以执行此操作。"
           }
         }
       }

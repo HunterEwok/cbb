@@ -87,8 +87,8 @@ change.
 ## 3. Turn off remote features if needed
 
 Removing the lost device stops it from acting in your group. If you cannot remove it right away,
-or want to lock down your remaining devices immediately, any admin can turn these features off
-from another device:
+or want to lock down your remaining devices immediately, turn these features off
+from another device of the group:
 
 | Feature | Command on an admin computer | In an admin phone app |
 |---|---|---|

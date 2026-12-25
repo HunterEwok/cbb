@@ -356,13 +356,13 @@ void App::stopJoin()
 
 void App::startInvite(int seconds)
 {
-    if (!m_node.admin()) {
-        m_invite.fail({QCoreApplication::translate("Errors", "Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer."),
-                       QStringLiteral("invite: not an admin")});
+    if (!m_node.isRoot()) {
+        m_invite.fail({QCoreApplication::translate("Errors", "Send the invitation from the group's main device."),
+                       QStringLiteral("invite: not the main device")});
         return;
     }
     m_inviteSeconds = seconds;
-    if (m_node.isRoot() && askPin([this, seconds]() { startInvite(seconds); }))
+    if (askPin([this, seconds]() { startInvite(seconds); }))
         return;
     m_invite.open(seconds);
 }

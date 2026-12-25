@@ -212,7 +212,7 @@ Page {
                 onClicked: app.deviceList = !app.deviceList
             }
             MenuItem {
-                visible: app.admin && app.member.running
+                visible: app.root && app.member.running
                 text: qsTr("Send an invitation")
                 onClicked: pageStack.push(Qt.resolvedUrl("InvitePage.qml"))
             }
@@ -412,13 +412,12 @@ Page {
 
             GroupNotices {}
 
-            // "Lost phone?" on the group's only admin: how a second phone
-            // becomes one. Closed once, it stays closed.
+            // "Lost phone?" on the main device: only the recovery key moves
+            // the group to another one. Closed once, it stays closed.
             BackgroundItem {
                 id: lost
                 property bool closed: app.tipClosed("lostPhone")
-                visible: !closed && app.admin && app.member.running
-                         && app.member.devices.filter(function(d) { return d.admin }).length === 1
+                visible: !closed && app.root && app.member.running
                 height: visible ? lostWords.height + 2 * Theme.paddingMedium : 0
                 onClicked: {
                     app.closeTip("lostPhone")
@@ -438,7 +437,7 @@ Page {
                     Label {
                         textFormat: Text.PlainText
                         width: parent.width
-                        text: qsTr("Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.")
+                        text: qsTr("Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.")
                         font.pixelSize: Theme.fontSizeExtraSmall
                         color: Theme.secondaryColor
                         wrapMode: Text.Wrap

@@ -16,7 +16,7 @@
     <string name="action_shutdown">Apagar</string>
     <string name="action_sleep">Suspender</string>
     <string name="actions_off">Desactivar todo</string>
-    <string name="actions_off_body">Ningún administrador puede ejecutarlas allí hasta que su usuario las vuelva a activar en el propio dispositivo.</string>
+    <string name="actions_off_body">Ningún dispositivo puede ejecutarlas allí hasta que su usuario las vuelva a activar en el propio dispositivo.</string>
     <string name="actions_off_done">Las acciones rápidas están desactivadas allí.</string>
     <string name="actions_off_title">¿Desactivar las acciones rápidas en %1$s?</string>
     <string name="add">Añadir</string>
@@ -142,6 +142,7 @@
     <string name="error_not_authenticated">No se confirmó la huella, la cara ni el bloqueo de pantalla, así que nada cambió.</string>
     <string name="error_not_confirmed">El ordenador se unió pero no lo confirmó. Revisa cbb status en él.</string>
     <string name="error_not_finished">Esto no se terminó. Empieza de nuevo.</string>
+    <string name="error_not_root">Solo el dispositivo principal del grupo puede hacer esto.</string>
     <string name="error_not_yet">CBB todavía no puede hacer esto.</string>
     <string name="error_nothing_to_leave">Este teléfono no está en ningún grupo, así que no hay nada que abandonar.</string>
     <string name="error_old_key">La clave de grupo de este teléfono la creó una versión anterior de la app. Abandona el grupo en este teléfono y vuelve a configurarlo.</string>
@@ -202,7 +203,7 @@
     <string name="invite_body">En un teléfono nuevo, abre CBB, toca Unirse con una invitación y escanea el código. En un ordenador, ejecuta cbb pair -invite con el archivo. Sirve una vez, durante una hora, mientras esta app está abierta; el grupo necesita un hub.</string>
     <string name="invite_cancel">Cancelar la invitación</string>
     <string name="invite_decline">Este no</string>
-    <string name="invite_on_hub">Solo un administrador crea invitaciones: un teléfono administrador aquí, o cbb invite en un ordenador administrador.</string>
+    <string name="invite_on_hub">Envía la invitación desde el dispositivo principal del grupo.</string>
     <string name="invite_open">Crear una invitación</string>
     <string name="invite_open_until">La invitación está abierta hasta las %1$s. Muestra o envía su código QR solo a quien se une; su archivo es la alternativa.</string>
     <string name="invite_qr_label">El código QR de la invitación</string>
@@ -229,7 +230,7 @@
     <string name="join_no_network">Este dispositivo no está en ninguna red local donde otros puedan acceder a él. Conéctalo a la red del otro dispositivo.</string>
     <string name="join_not_code">Esto no es un código de CBB.</string>
     <string name="join_not_saved">Este dispositivo no pudo guardar la solicitud del nuevo. Comprueba su disco y añade el dispositivo otra vez.</string>
-    <string name="join_notice">Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y los administradores pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes.</string>
+    <string name="join_notice">Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y tus otros dispositivos pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes.</string>
     <string name="join_notice_go">Continuar</string>
     <string name="join_notice_title">Antes de unirte</string>
     <string name="join_on_main">Añade el dispositivo desde el dispositivo principal del grupo.</string>
@@ -304,7 +305,7 @@
     <string name="leave_question">¿Abandonar el grupo?</string>
     <string name="leave_text">Se borran las claves de este teléfono y los datos del grupo que hay aquí; los ajustes se mantienen. Después puede volver a unirse a este grupo o a otro. El grupo lo sigue mostrando hasta que un administrador lo quite.</string>
     <string name="leaving_now">Saliendo del grupo…</string>
-    <string name="lost_phone_note">Haz administrador a un segundo teléfono: en él, toca Unirse a un grupo, escanea aquí su código con + y hazlo administrador.</string>
+    <string name="lost_phone_note">Guarda la clave de recuperación lejos de este dispositivo: si se pierde, solo esa clave lleva el grupo a otro.</string>
     <string name="lost_phone_title">¿Teléfono perdido?</string>
     <string name="mac_address">Dirección MAC</string>
     <string name="made_admin">Ahora es administrador: añade y quita dispositivos con cbb pair y cbb remove.</string>
@@ -381,7 +382,7 @@
     <string name="push_switch">Avisarme cuando la app esté cerrada</string>
     <string name="quick_actions">Acciones rápidas…</string>
     <string name="quick_actions_none">%1$s no tiene ninguna acción rápida activada. Su usuario las activa allí con sudo cbb action enable.</string>
-    <string name="quick_actions_note">El ordenador define qué hace cada acción, y solo la ejecuta para los administradores que su usuario permitió.</string>
+    <string name="quick_actions_note">El ordenador define qué hace cada acción, y solo la ejecuta para los dispositivos que su usuario permitió.</string>
     <string name="quick_actions_title">Acciones rápidas en %1$s</string>
     <string name="reason_action">Ejecutar una acción rápida</string>
     <string name="reason_add">Añadir un ordenador a tu grupo</string>

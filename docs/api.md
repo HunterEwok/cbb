@@ -209,7 +209,7 @@ installing it stays `cbb update`, which the system's installer runs after the ad
 password. When a package manager installed the computer's copy (Homebrew, winget, Docker, a
 distribution package), `update_command` names that manager's command, which the app shows to
 copy instead of its button.
-Its `paste` and `hub_allow` are the computer's remote paste and whether the group's admins may
+Its `paste` and `hub_allow` are the computer's remote paste and whether the group's devices may
 make it a hub (`computer.paste_receive`, `computer.hub_allow`), which the app's Advanced settings
 show; `computer.hub_allow` without `on` reads it, and with it changes it after the user confirms.
 

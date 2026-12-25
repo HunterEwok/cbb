@@ -147,6 +147,9 @@ private fun Badge(text: String) {
     )
 }
 
+/** The actions of [DeviceMenu], as the engine names them. */
+private val MENU = setOf("rename", "make_admin", "make_hub", "stop_hub", "remove")
+
 /** ⋯: rename, make it an admin, make a computer a hub, remove; each asks first where it should. */
 @Composable
 private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
@@ -166,6 +169,9 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
         }
         return
     }
+    // What the engine says this phone may do with it (Device.actions):
+    // nothing to offer, no button.
+    if (MENU.none { it in d.may }) return
     Box {
         IconText("⋯", stringResource(R.string.more)) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -178,7 +184,7 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
                     },
                 )
             }
-            item(R.string.rename) { renaming = true }()
+            if ("rename" in d.may) item(R.string.rename) { renaming = true }()
             if (d.canMakeAdmin) item(R.string.make_admin) { promoting = true }()
             // A hub is a computer, a router or a board, never a phone; an
             // admin phone makes an admin computer one, as cbb global hub -on
@@ -189,9 +195,7 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
             } else if ("make_hub" in d.may) {
                 item(R.string.make_hub) { hubbing = true }()
             }
-            // The main device is never removed: it changes only with the
-            // recovery key.
-            if (!d.isSelf && !d.isRoot) item(R.string.remove, danger = true) { removing = true }()
+            if ("remove" in d.may) item(R.string.remove, danger = true) { removing = true }()
         }
     }
     if (removing) {

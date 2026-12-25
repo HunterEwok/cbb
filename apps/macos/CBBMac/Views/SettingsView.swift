@@ -80,17 +80,13 @@ struct SettingsView: View {
             Picker(selection: Binding(get: { secret }, set: { new in Task { await model.setTTL(copyMS: nil, secretMS: new) } })) {
                 ForEach(Self.choices(Self.secretTTLChoices, secret), id: \.self) { ms in Text(verbatim: Self.lifetime(ms)).tag(ms) }
             } label: { Text("Secret lifetime") }
-            if model.isRoot {
-                // An admin's key is always in hardware; the root may
-                // require its maker's proof of it too.
-                Toggle(isOn: Binding(get: { model.status?.keyLevel == .keyProven }, set: { on in
-                    Task { await model.setKeyLevel(on ? .keyProven : .keyHardware) }
-                })) { Text("Require attestation") }
-            }
+            // The main device may require the makers' proof that its own and
+            // the admins' keys are in hardware.
+            Toggle(isOn: Binding(get: { model.status?.keyLevel == .keyProven }, set: { on in
+                Task { await model.setKeyLevel(on ? .keyProven : .keyHardware) }
+            })) { Text("Require attestation") }
         } header: { Text("Group") } footer: {
-            if model.isRoot {
-                Text("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
-            }
+            Text("Only a device whose maker proves that its key is in hardware may be the main device or an admin. Admins already in the group stay.")
         }
         .disabled(model.busy)
     }
@@ -183,7 +179,7 @@ struct SettingsView: View {
                     if model.inGroup, let paste = model.status?.paste {
                         Toggle(isOn: Binding(get: { paste.on }, set: { on in Task { await model.setPaste(on) } })) {
                             Text("Paste from other devices")
-                            Text("An admin's paste goes where this computer's keyboard focus is, while this app is open.")
+                            Text("A paste from another device goes where this computer's keyboard focus is, while this app is open.")
                         }
                         .disabled(model.busy)
                         if paste.on {
@@ -202,7 +198,7 @@ struct SettingsView: View {
                     } label: {
                         Text("Accessibility")
                     }
-                    .help(Text("CBB types an admin's paste with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility."))
+                    .help(Text("CBB types a paste from another device with the keyboard, which macOS allows in System Settings, Privacy & Security, Accessibility."))
                     if model.inGroup, model.status?.paste != nil {
                         Toggle(isOn: Binding(get: { model.status?.hubAllow ?? false }, set: { on in Task { await model.setHubAllow(on) } })) {
                             Text("Hub")
@@ -211,7 +207,7 @@ struct SettingsView: View {
                         .disabled(model.busy)
                     }
                 } header: { Text("Advanced") }
-                if model.inGroup, model.isAdmin {
+                if model.inGroup, model.isRoot {
                     groupSection
                 }
                 // Among the advanced ones, as on the iPhone (AV12): the group

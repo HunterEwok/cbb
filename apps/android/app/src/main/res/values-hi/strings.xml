@@ -16,7 +16,7 @@
     <string name="action_shutdown">शटडाउन करें</string>
     <string name="action_sleep">स्लीप</string>
     <string name="actions_off">सब बंद करें</string>
-    <string name="actions_off_body">जब तक उसका उपयोगकर्ता डिवाइस पर ही इन्हें फिर से चालू न करे, कोई एडमिन इन्हें वहाँ नहीं चला सकता।</string>
+    <string name="actions_off_body">जब तक उसका उपयोगकर्ता डिवाइस पर ही इन्हें फिर से चालू न करे, कोई डिवाइस इन्हें वहाँ नहीं चला सकता।</string>
     <string name="actions_off_done">वहाँ त्वरित क्रियाएँ बंद हैं।</string>
     <string name="actions_off_title">%1$s पर त्वरित क्रियाएँ बंद करें?</string>
     <string name="add">जोड़ें</string>
@@ -142,6 +142,7 @@
     <string name="error_not_authenticated">फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक की पुष्टि नहीं हुई, इसलिए कुछ नहीं बदला।</string>
     <string name="error_not_confirmed">कंप्यूटर जुड़ गया पर उसने पुष्टि नहीं की। उस पर cbb status देखें।</string>
     <string name="error_not_finished">यह काम पूरा नहीं हुआ। इसे फिर से शुरू करें।</string>
+    <string name="error_not_root">यह केवल समूह का मुख्य डिवाइस कर सकता है।</string>
     <string name="error_not_yet">CBB यह अभी नहीं कर सकता।</string>
     <string name="error_nothing_to_leave">यह फ़ोन किसी समूह में नहीं है, इसलिए छोड़ने को कुछ नहीं है।</string>
     <string name="error_old_key">इस फ़ोन की समूह कुंजी ऐप के पुराने संस्करण ने बनाई थी। इस फ़ोन पर समूह छोड़ें और इसे फिर से सेट करें।</string>
@@ -202,7 +203,7 @@
     <string name="invite_body">नए फ़ोन पर CBB खोलें, निमंत्रण से जुड़ें पर टैप करें और कोड स्कैन करें। कंप्यूटर पर फ़ाइल के साथ cbb pair -invite चलाएँ। यह एक बार, एक घंटे के लिए, ऐप खुला रहने तक काम करता है; समूह को एक हब चाहिए।</string>
     <string name="invite_cancel">निमंत्रण रद्द करें</string>
     <string name="invite_decline">यह नहीं</string>
-    <string name="invite_on_hub">निमंत्रण केवल एडमिन बनाता है: यहाँ एक एडमिन फ़ोन, या एडमिन कंप्यूटर पर cbb invite।</string>
+    <string name="invite_on_hub">निमंत्रण समूह के मुख्य डिवाइस से भेजें।</string>
     <string name="invite_open">निमंत्रण बनाएँ</string>
     <string name="invite_open_until">निमंत्रण %1$s तक खुला है। इसका QR कोड केवल जुड़ने वाले व्यक्ति को दिखाएँ या भेजें; इसकी फ़ाइल विकल्प है।</string>
     <string name="invite_qr_label">निमंत्रण का QR कोड</string>
@@ -229,7 +230,7 @@
     <string name="join_no_network">यह डिवाइस ऐसे किसी स्थानीय नेटवर्क पर नहीं है जहाँ दूसरे डिवाइस इस तक पहुँच सकें। इसे दूसरे डिवाइस के नेटवर्क से कनेक्ट करें।</string>
     <string name="join_not_code">यह CBB का कोड नहीं है।</string>
     <string name="join_not_saved">यह डिवाइस नए डिवाइस का अनुरोध सहेज नहीं सका। इसकी डिस्क जाँचें, फिर डिवाइस को दोबारा जोड़ें।</string>
-    <string name="join_notice">आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: इंटरनेट पर सिंक चालू है, और व्यवस्थापक इसे प्रबंधित कर सकते हैं। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।</string>
+    <string name="join_notice">आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: इंटरनेट पर सिंक चालू है, और आपके दूसरे डिवाइस इसे प्रबंधित कर सकते हैं। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।</string>
     <string name="join_notice_go">जारी रखें</string>
     <string name="join_notice_title">शामिल होने से पहले</string>
     <string name="join_on_main">डिवाइस को समूह के मुख्य डिवाइस पर जोड़ें।</string>
@@ -304,7 +305,7 @@
     <string name="leave_question">समूह छोड़ें?</string>
     <string name="leave_text">इस फ़ोन की कुंजियाँ और यहाँ का समूह डेटा मिटा दिया जाता है; सेटिंग्स बनी रहती हैं। फिर यह इस समूह या किसी दूसरे से फिर से जुड़ सकता है। जब तक कोई एडमिन इसे न हटाए, समूह इसे सूची में दिखाता रहता है।</string>
     <string name="leaving_now">समूह छोड़ा जा रहा है…</string>
-    <string name="lost_phone_note">दूसरे फ़ोन को एडमिन बनाएँ: उस पर, समूह से जुड़ें टैप करें, फिर यहाँ + से उसका कोड स्कैन करें और उसे एडमिन बनाएँ।</string>
+    <string name="lost_phone_note">रिकवरी कुंजी को इस डिवाइस से अलग रखें: डिवाइस खो जाए, तो केवल वही कुंजी समूह को दूसरे डिवाइस पर ले जाती है।</string>
     <string name="lost_phone_title">फ़ोन खो गया?</string>
     <string name="mac_address">MAC पता</string>
     <string name="made_admin">अब यह एडमिन है: यह cbb pair और cbb remove से डिवाइस जोड़ता और हटाता है।</string>
@@ -381,7 +382,7 @@
     <string name="push_switch">ऐप बंद होने पर मुझे सूचित करें</string>
     <string name="quick_actions">त्वरित क्रियाएँ…</string>
     <string name="quick_actions_none">%1$s पर कोई त्वरित क्रिया चालू नहीं है। उसका उपयोगकर्ता वहाँ sudo cbb action enable से इन्हें चालू करता है।</string>
-    <string name="quick_actions_note">कंप्यूटर तय करता है कि हर क्रिया क्या करती है, और उसे केवल उन्हीं एडमिन के लिए चलाता है जिन्हें उसके उपयोगकर्ता ने अनुमति दी है।</string>
+    <string name="quick_actions_note">कंप्यूटर तय करता है कि हर क्रिया क्या करती है, और उसे केवल उन्हीं डिवाइसों के लिए चलाता है जिन्हें उसके उपयोगकर्ता ने अनुमति दी है।</string>
     <string name="quick_actions_title">%1$s पर त्वरित क्रियाएँ</string>
     <string name="reason_action">कोई त्वरित क्रिया चलाएँ</string>
     <string name="reason_add">अपने समूह में कंप्यूटर जोड़ें</string>

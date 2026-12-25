@@ -16,7 +16,7 @@
     <string name="action_shutdown">إيقاف التشغيل</string>
     <string name="action_sleep">سكون</string>
     <string name="actions_off">إيقاف الكل</string>
-    <string name="actions_off_body">لا يستطيع أي مشرف تشغيلها هناك حتى يعيد مستخدمه تشغيلها على الجهاز نفسه.</string>
+    <string name="actions_off_body">لا يستطيع أي جهاز تشغيلها هناك حتى يعيد مستخدمه تشغيلها على الجهاز نفسه.</string>
     <string name="actions_off_done">الإجراءات السريعة متوقفة هناك.</string>
     <string name="actions_off_title">إيقاف الإجراءات السريعة على %1$s؟</string>
     <string name="add">إضافة</string>
@@ -142,6 +142,7 @@
     <string name="error_not_authenticated">لم تُؤكَّد البصمة أو الوجه أو قفل الشاشة، لذا لم يتغير شيء.</string>
     <string name="error_not_confirmed">انضم الحاسوب لكنه لم يؤكد ذلك. تحقق من cbb status عليه.</string>
     <string name="error_not_finished">لم يكتمل هذا الإجراء. ابدأه من جديد.</string>
+    <string name="error_not_root">لا يمكن القيام بذلك إلا من الجهاز الرئيسي للمجموعة.</string>
     <string name="error_not_yet">لا يستطيع CBB فعل ذلك بعد.</string>
     <string name="error_nothing_to_leave">هذا الهاتف ليس في أي مجموعة، لذا لا يوجد ما يُغادَر.</string>
     <string name="error_old_key">أنشأ إصدار أقدم من التطبيق مفتاح المجموعة لهذا الهاتف. غادر المجموعة على هذا الهاتف وأعد إعداده.</string>
@@ -202,7 +203,7 @@
     <string name="invite_body">على هاتف جديد، افتح CBB واضغط «الانضمام بدعوة» وامسح الرمز. على حاسوب، شغّل cbb pair -invite مع الملف. تعمل مرة واحدة، لمدة ساعة، ما دام هذا التطبيق مفتوحًا؛ وتحتاج المجموعة إلى محور.</string>
     <string name="invite_cancel">إلغاء الدعوة</string>
     <string name="invite_decline">ليس هذا</string>
-    <string name="invite_on_hub">لا ينشئ الدعوة إلا مشرف: هاتف مشرف هنا، أو cbb invite على حاسوب مشرف.</string>
+    <string name="invite_on_hub">أرسل الدعوة من الجهاز الرئيسي للمجموعة.</string>
     <string name="invite_open">إنشاء دعوة</string>
     <string name="invite_open_until">الدعوة مفتوحة حتى %1$s. اعرض رمز QR أو أرسله فقط لمن سينضم؛ والملف بديل احتياطي.</string>
     <string name="invite_qr_label">رمز QR الخاص بالدعوة</string>
@@ -229,7 +230,7 @@
     <string name="join_no_network">هذا الجهاز ليس على شبكة محلية يمكن للأجهزة الأخرى الوصول إليه فيها. صِله بشبكة الجهاز الآخر.</string>
     <string name="join_not_code">هذا ليس رمزًا من CBB.</string>
     <string name="join_not_saved">تعذّر على هذا الجهاز حفظ طلب الجهاز الجديد. تحقّق من قرصه، ثم أضف الجهاز مرة أخرى.</string>
-    <string name="join_notice">كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: المزامنة عبر الإنترنت مُفعّلة، ويمكن للمسؤولين إدارته. يمكنك إيقاف أي من ذلك في الإعدادات.</string>
+    <string name="join_notice">كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: المزامنة عبر الإنترنت مُفعّلة، ويمكن لأجهزتك الأخرى إدارته. يمكنك إيقاف أي من ذلك في الإعدادات.</string>
     <string name="join_notice_go">متابعة</string>
     <string name="join_notice_title">قبل الانضمام</string>
     <string name="join_on_main">أضف الجهاز من الجهاز الرئيسي للمجموعة.</string>
@@ -304,7 +305,7 @@
     <string name="leave_question">مغادرة المجموعة؟</string>
     <string name="leave_text">تُحذف مفاتيح هذا الهاتف وبيانات المجموعة هنا؛ وتبقى الإعدادات. يمكنه بعد ذلك الانضمام إلى هذه المجموعة مرة أخرى أو إلى أخرى. تواصل المجموعة إدراجه حتى يزيله مشرف.</string>
     <string name="leaving_now">جارٍ مغادرة المجموعة…</string>
-    <string name="lost_phone_note">اجعل هاتفًا ثانيًا مشرفًا: عليه، اضغط الانضمام إلى مجموعة، ثم امسح رمزه هنا باستخدام + واجعله مشرفًا.</string>
+    <string name="lost_phone_note">احتفظ بمفتاح الاسترداد بعيدًا عن هذا الجهاز: إذا فُقد الجهاز، فهذا المفتاح وحده ينقل المجموعة إلى جهاز آخر.</string>
     <string name="lost_phone_title">هاتف مفقود؟</string>
     <string name="mac_address">عنوان MAC</string>
     <string name="made_admin">أصبح الآن مشرفًا: يضيف الأجهزة ويزيلها باستخدام cbb pair وcbb remove.</string>
@@ -381,7 +382,7 @@
     <string name="push_switch">نبّهني عندما يكون التطبيق مغلقًا</string>
     <string name="quick_actions">إجراءات سريعة…</string>
     <string name="quick_actions_none">ليس لدى %1$s أي إجراء سريع مفعّل. يشغّلها مستخدمه هناك باستخدام sudo cbb action enable.</string>
-    <string name="quick_actions_note">يحدد الحاسوب ما يفعله كل إجراء، ولا يشغّله إلا للمشرفين الذين سمح لهم مستخدمه.</string>
+    <string name="quick_actions_note">يحدد الحاسوب ما يفعله كل إجراء، ولا يشغّله إلا للأجهزة التي سمح لها مستخدمه.</string>
     <string name="quick_actions_title">إجراءات سريعة على %1$s</string>
     <string name="reason_action">تشغيل إجراء سريع</string>
     <string name="reason_add">إضافة حاسوب إلى مجموعتك</string>

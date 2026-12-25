@@ -126,9 +126,9 @@ In the user interface, the device that holds the group's root key is called the 
        press or when not in a group.
      - **Aurora OS and HarmonyOS:** See [Notifications](#notifications) and
        [HarmonyOS](#harmonyos).
-   - **Adding devices and single-admin hint:** On the main device, **+** opens
-     **Add a device** and its menu offers **Send an invitation**. When a group
-     has only one admin, Home shows a dismissible **Lost a phone?** reminder card once.
+   - **Adding devices and the recovery key hint:** On the main device, **+** opens
+     **Add a device** and its menu offers **Send an invitation**. Home there shows a dismissible
+     **Lost a phone?** card once: only the recovery key moves the group to another device.
    - **Group stops:** Conditions that halt sync (the group
      stopped, unreadable newer records) appear in [Why it does not sync](#why-it-does-not-sync).
    - **Muting a device** ([design.md](design.md), "Muting a device"): On an admin phone, a device's
@@ -239,13 +239,13 @@ In the user interface, the device that holds the group's root key is called the 
      Mac **Move the group to this device**, also among the advanced ones). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on Aurora OS outside
-     **Advanced settings**; admins: **Copy lifetime** and **Secret lifetime**; main device:
+     **Advanced settings**; on the main device alone: **Copy lifetime**, **Secret lifetime** and
      **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
    - **Over the internet:** The globe on Home is the one switch; turning it on asks for consent,
      and Home says where it stands. The way there is not written yet
      ([On the bus](bus.md#not-built)), so the apps say that CBB cannot do this yet.
-   - **Remote invitations:** On an admin phone, **+ > Send an invitation** (or the pull-down menu on
+   - **Remote invitations:** On the main phone, **+ > Send an invitation** (or the pull-down menu on
      Aurora OS) creates a 1-hour single-use invitation through a connected hub
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`
      (or copies the invitation text on Aurora OS and HarmonyOS) for `cbb pair -invite` on a
@@ -304,7 +304,7 @@ one is also sent `dismiss`.
 joins (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray): one notice that the device
 allows everything from the moment it joins, and that each part is turned off in Settings.
 On a computer it names remote paste with Enter, the quick actions such as restart and shut down,
-and being a hub; on a phone, that admins can manage it. Both say that sync over the internet
+and being a hub; on a phone, that the other devices can manage it. Both say that sync over the internet
 is on. It is a notice, not a list of consents: **Continue** goes on to the code, the digits or the
 invitation, **Cancel** stays on Start, and **Don't show again** keeps it away on that device
 (`JoinNoticeHidden` in the Apple apps, the `tips` preferences on Android, HarmonyOS and Aurora OS,
@@ -841,15 +841,16 @@ polls status and devices every 4 seconds.
 - **Pairing and invitations (`AddDeviceSheet.swift`, `InviteSheet.swift`):** On an admin Mac, **+**
   runs `cbb pair -app FILE` and displays the QR code and 6
   digits read from the JSON file (`code`, `qr`, `address`, `expires`, `refused`, `done`, `name`);
-  closing removes the file and closes the window. **Device far away? Send an invitation** runs
+  closing removes the file and closes the window. On the main device, **Device far away? Send an
+  invitation** runs
   `cbb invite -for 1h -app FILE -answers FILE`, displays the QR code and text, prompts with the
   joiner's fingerprint, and writes the decision to the answers file.
 - **Settings (`SettingsView.swift`):** Sheet (opened from menu bar or `Command-,`), laid out as the
   iPhone's, with appearance icons, **12 themes** (shared `Theme.swift` and `Tokens.swift`), language
   (`AppleLanguages`, applied on reopen), **Open at sign-in**, **Move the group to this device** via
   `cbb recovery -leave … -yubikey` when it is not the main device, **Advanced settings** (remote
-  paste permission status, and for admins **Copy lifetime**, **Secret lifetime** [`cbb ttl`], and
-  on the main device **Require attestation** [`cbb keys`]), and
+  paste permission status, and on the main device **Copy lifetime**, **Secret lifetime**
+  [`cbb ttl`] and **Require attestation** [`cbb keys`]), and
   **About** (7 clicks reveal **Show error details**, also controlled by `ShowErrorDetails` default
   and passed as `CBB_DEBUG=1`).
 - **Privilege confirmation (`Admin.swift`):** Runs `cbb` as the regular user first for group
@@ -905,8 +906,8 @@ clipboard agent keep syncing independently.
   (`frontend/tokens.js`), **Open at sign-in** (`cbb-tray.desktop` with `Hidden=true` in the user's
   autostart directory on Linux; `StartupApproved\Run` `"cbb tray"` on Windows), **Advanced
   settings** (Why it does not sync, **Move the
-  group to this computer** via `cbb recovery -leave … -yubikey`, and for admins **Copy lifetime**,
-  **Secret lifetime** [`cbb ttl`], and on the main device **Require attestation** [`cbb keys`]),
+  group to this computer** via `cbb recovery -leave … -yubikey`, and on the main device **Copy lifetime**,
+  **Secret lifetime** [`cbb ttl`] and **Require attestation** [`cbb keys`]),
   and **About** (7 clicks reveal **Show error details**, matching `CBB_DEBUG=1`/`0` or non-release builds).
 - **Privilege confirmation (`admin.go`, `admin_linux.go`, `admin_windows.go`):** Runs `cbb` as the
   regular user first (`userConfirms = true`) so the service confirms through polkit (Linux) or

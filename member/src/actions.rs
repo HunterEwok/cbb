@@ -138,7 +138,7 @@ pub fn parse_kinds(s: &str) -> Result<Vec<String>> {
     for k in s.split(',').map(str::trim).filter(|k| !k.is_empty()) {
         if !KINDS.contains(&k) {
             return Err(Error::msg(cbb_core::en!(
-                "{} is not a kind of admin: root, phone, computer or watch",
+                "{} is not a kind of device: root, phone, computer or watch",
                 format!("{:?}", k)
             )));
         }
@@ -244,7 +244,7 @@ pub fn check(a: &Action, s: &Signer) -> Option<(&'static str, String)> {
         return Some((
             refusal::ACTION_KEY_IN_FILE,
             format!(
-                "this device runs {n} only for admins whose keys are in hardware, and it does not know that of the sender's key; its user allows that with {}cbb action enable {n} -any-key",
+                "this device runs {n} only for devices whose keys are in hardware, and it does not know that of the sender's key; its user allows that with {}cbb action enable {n} -any-key",
                 crate::rootless::sudo()
             ),
         ));

@@ -95,6 +95,7 @@ func TestWindow(t *testing.T) {
 	t.Run("new group", w.newGroup)
 	t.Run("join", w.joinGroup)
 	t.Run("notices", w.notices)
+	t.Run("an admin", w.anAdmin)
 	t.Run("why", w.why)
 	t.Run("invite", w.invite)
 	t.Run("dangerous screens", w.dangerous)
@@ -645,7 +646,7 @@ func (w *window) admin(t *testing.T) {
 		return fmt.Sprintf(`(() => { const s = $q("#%s"); s.value = %q; s.dispatchEvent(new Event("change")); return true; })()`, id, value)
 	}
 	w.eval(`$click("#settings"); true`, nil)
-	w.wait(`$q("#settings-dialog").open && !$q("#group-box").hidden && !$q("#key-level-row").hidden && $q("#ttl").value === "300000" && !$q("#require-attestation").checked`)
+	w.wait(`$q("#settings-dialog").open && !$q("#group-box").hidden && $q("#ttl").value === "300000" && !$q("#require-attestation").checked`)
 	var labels string
 	w.eval(`[...$q("#ttl").options].map((o) => o.textContent).join(",") + "|" + [...$q("#secret-ttl").options].map((o) => o.textContent).join(",")`, &labels)
 	if labels != "1 min,5 min,15 min,30 min,60 min|5 s,15 s,30 s,1 min" {
@@ -1075,6 +1076,36 @@ func (w *window) notices(t *testing.T) {
 	if len(asked) != 1 || asked[0].Value != "left/mac/1" {
 		t.Errorf("Hide asked %+v", asked)
 	}
+}
+
+// anAdmin: a computer that is an admin and not the main device is offered
+// what the service lists and nothing that only the main device does.
+func (w *window) anAdmin(t *testing.T) {
+	w.t = t
+	w.svc.mu.Lock()
+	devices := w.svc.devices
+	w.svc.devices = slices.Clone(devices)
+	for i := range w.svc.devices {
+		w.svc.devices[i].Root = w.svc.devices[i].ID == "iphone"
+		w.svc.devices[i].Actions = []string{"mute"}
+	}
+	w.svc.mu.Unlock()
+	defer func() {
+		w.svc.mu.Lock()
+		w.svc.devices = devices
+		w.svc.mu.Unlock()
+	}()
+	w.open("en")
+	w.wait(`$all("#devices .tile").length === 14`)
+	w.eval(`$click('.tile[data-id="tv"]')`, nil)
+	w.wait(`!$q("#detail").hidden && $q('[data-action="mute"]')`)
+	var offered int
+	w.eval(`document.querySelectorAll('[data-action="rename"], [data-action="remove"], [data-action="admin"]').length`, &offered)
+	if offered != 0 {
+		t.Errorf("%d changes of the group are offered to an admin", offered)
+	}
+	w.eval(`$click("#settings"); true`, nil)
+	w.wait(`$q("#settings-dialog").open && $q("#group-box").hidden`)
 }
 
 // switches: the house turns sync off and on with no administrator, and

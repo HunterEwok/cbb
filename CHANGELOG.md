@@ -286,6 +286,14 @@ All notable changes to cbb are documented in this file. The format follows
   [Settings files](docs/reference/config.md) leaves out what only the project's own servers and stores
   read. `tools/repocheck` fails on a decision cited by its number.
 - Joining a group asks nothing about becoming an admin, and no face or finger for it.
+- The texts about remote paste, the quick actions and the hub say that any device of the group may use
+  them while they are on, as it is; they named the admins alone.
+- A device's page offers what its computer or phone may do with it: **Remove** and **Rename** no longer
+  stand on an admin that is not the main device, where they always failed, and **Rename** stands nowhere
+  until it is built. The lifetimes of copies and secrets, and **Send an invitation**, are on the main
+  device alone, and a refusal says that only the main device can do it.
+- The card **Lost a phone?** stands on the main device and says that only the recovery key moves the
+  group to another device; it advised a second admin, which cannot do that.
 - On Aurora OS 5 the admin PIN is asked on the main device only. Seven wrong PINs lock it for good: the
   phone cannot change the group any more, and can be a main device again only after CBB is reinstalled.
 - On a Mac set up with the `.pkg`, `cbb update` updates the app together with the service, by hand

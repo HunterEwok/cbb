@@ -167,6 +167,39 @@ class ScreensTest {
         compose.onNodeWithText(others, substring = true).assertDoesNotExist()
     }
 
+    /**
+     * A device's ⋯ offers what the engine says this phone may do with it,
+     * and is not there when that is nothing: an admin that is not the main
+     * device removes and renames nobody.
+     */
+    @Test
+    fun aDevicesMenuOffersWhatTheEngineAllows() {
+        model = AppModel(context)
+        val me = LiveGroup.Device("me", "phone", online = true, role = "phone", os = "android", isSelf = true, admin = true)
+        val nas = LiveGroup.Device("nas", "nas", online = false, role = "computer", os = "linux", may = listOf("remove"))
+        model.showcase(listOf(me, nas))
+        compose.setContent { AppTheme("terminal", Appearance.DARK) { DeviceDetail(model, "nas") {} } }
+        compose.onNodeWithContentDescription(str(R.string.more)).performClick()
+        compose.onNodeWithText(str(R.string.remove)).assertExists()
+        for (gone in listOf(R.string.rename, R.string.make_admin, R.string.make_hub)) compose.onNodeWithText(str(gone)).assertDoesNotExist()
+        model.showcase(listOf(me, nas.copy(may = emptyList())), root = false, admin = true)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription(str(R.string.more)).assertDoesNotExist()
+    }
+
+    /** The card about a lost phone names the recovery key, on the main device alone. */
+    @Test
+    fun theMainDeviceIsToldOfTheRecoveryKey() {
+        model = AppModel(context)
+        val me = LiveGroup.Device("me", "phone", online = true, role = "phone", os = "android", isSelf = true, admin = true)
+        model.showcase(listOf(me), root = false, admin = true)
+        compose.setContent { AppTheme("terminal", Appearance.DARK) { LostPhoneCard(model) } }
+        compose.onNodeWithText(str(R.string.lost_phone_note)).assertDoesNotExist()
+        model.showcase(listOf(me.copy(isRoot = true)))
+        compose.waitForIdle()
+        compose.onNodeWithText(str(R.string.lost_phone_note)).assertExists()
+    }
+
     /** Join a group says first what the phone allows once it joins; Cancel goes back to the start. */
     @Test
     fun joinNotice() {

@@ -71,7 +71,7 @@ message EngineStatusResult {
   // of a button; empty when cbb update installs it, and in the phones.
   string update_command = 9;
   // A computer's remote paste (computer.paste_receive) and whether the
-  // group's admins may make it a hub (computer.hub_allow), which its
+  // group's devices may make it a hub (computer.hub_allow), which its
   // Advanced settings show; unset and false in the phones.
   ComputerPasteReceive paste = 10;
   bool hub_allow = 11;

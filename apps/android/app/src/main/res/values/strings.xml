@@ -16,7 +16,7 @@
     <string name="action_shutdown">Shut down</string>
     <string name="action_sleep">Sleep</string>
     <string name="actions_off">Turn all off</string>
-    <string name="actions_off_body">No admin can run them there until its user turns them on again on the device itself.</string>
+    <string name="actions_off_body">No device can run them there until its user turns them on again on the device itself.</string>
     <string name="actions_off_done">The quick actions are off there.</string>
     <string name="actions_off_title">Turn off the quick actions on %1$s?</string>
     <string name="add">Add</string>
@@ -144,6 +144,7 @@
     <string name="error_not_authenticated">The fingerprint, face or screen lock was not confirmed, so nothing changed.</string>
     <string name="error_not_confirmed">The computer joined but did not confirm it. Check cbb status on it.</string>
     <string name="error_not_finished">This was not finished. Start it again.</string>
+    <string name="error_not_root">Only the group\'s main device can do this.</string>
     <string name="error_not_yet">CBB cannot do this yet.</string>
     <string name="error_nothing_to_leave">This phone is in no group, so there is nothing to leave.</string>
     <string name="error_old_key">This phone\'s group key was made by an earlier version of the app. Leave the group on this phone and set it up again.</string>
@@ -205,7 +206,7 @@
     <string name="invite_body">On a new phone, open CBB, tap Join with an invitation and scan the code. On a computer, run cbb pair -invite with the file. It works once, for an hour, while this app is open; the group needs a hub.</string>
     <string name="invite_cancel">Cancel the invitation</string>
     <string name="invite_decline">Not this one</string>
-    <string name="invite_on_hub">Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</string>
+    <string name="invite_on_hub">Send the invitation from the group\'s main device.</string>
     <string name="invite_open">Make an invitation</string>
     <string name="invite_open_until">The invitation is open until %1$s. Show or send its QR code only to the person who joins; its file is the fallback.</string>
     <string name="invite_qr_label">The invitation\'s QR code</string>
@@ -232,7 +233,7 @@
     <string name="join_no_network">This device is on no local network where others reach it. Connect it to the network of the other device.</string>
     <string name="join_not_code">This is not a code of CBB.</string>
     <string name="join_not_saved">This device could not save the request of the new one. Check its disk, then add the device again.</string>
-    <string name="join_notice">All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</string>
+    <string name="join_notice">All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</string>
     <string name="join_notice_go">Continue</string>
     <string name="join_notice_title">Before you join</string>
     <string name="join_on_main">Add the device on the group\'s main device.</string>
@@ -307,7 +308,7 @@
     <string name="leave_question">Leave the group?</string>
     <string name="leave_text">This phone\'s keys and the group\'s data here are deleted; the settings stay. It can then join this group again or another one. The group keeps listing it until an admin removes it.</string>
     <string name="leaving_now">Leaving the group…</string>
-    <string name="lost_phone_note">Make a second phone an admin: on it, tap Join a group, then scan its code here with + and make it an admin.</string>
+    <string name="lost_phone_note">Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one.</string>
     <string name="lost_phone_title">Lost phone?</string>
     <string name="mac_address">MAC address</string>
     <string name="made_admin">It is an admin now: it adds and removes devices with cbb pair and cbb remove.</string>
@@ -384,7 +385,7 @@
     <string name="push_switch">Notify me when the app is closed</string>
     <string name="quick_actions">Quick actions…</string>
     <string name="quick_actions_none">%1$s has no quick action turned on. Its user turns them on there, with sudo cbb action enable.</string>
-    <string name="quick_actions_note">The computer defines what each action does, and runs it only for the admins its user allowed.</string>
+    <string name="quick_actions_note">The computer defines what each action does, and runs it only for the devices its user allowed.</string>
     <string name="quick_actions_title">Quick actions on %1$s</string>
     <string name="reason_action">Run a quick action</string>
     <string name="reason_add">Add a computer to your group</string>

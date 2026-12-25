@@ -16,7 +16,7 @@
     <string name="action_shutdown">כיבוי</string>
     <string name="action_sleep">שינה</string>
     <string name="actions_off">כיבוי הכול</string>
-    <string name="actions_off_body">אף מנהל לא יכול להפעיל אותן שם עד שהמשתמש שלו יפעיל אותן שוב במכשיר עצמו.</string>
+    <string name="actions_off_body">אף מכשיר לא יכול להפעיל אותן שם עד שהמשתמש שלו יפעיל אותן שוב במכשיר עצמו.</string>
     <string name="actions_off_done">הפעולות המהירות כבויות שם.</string>
     <string name="actions_off_title">לכבות את הפעולות המהירות ב-%1$s?</string>
     <string name="add">הוספה</string>
@@ -142,6 +142,7 @@
     <string name="error_not_authenticated">טביעת האצבע, הפנים או נעילת המסך לא אושרו, ולכן שום דבר לא השתנה.</string>
     <string name="error_not_confirmed">המחשב הצטרף אבל לא אישר זאת. בדקו את cbb status בו.</string>
     <string name="error_not_finished">הפעולה לא הושלמה. התחילו אותה מחדש.</string>
+    <string name="error_not_root">רק המכשיר הראשי של הקבוצה יכול לעשות זאת.</string>
     <string name="error_not_yet">CBB עדיין לא יכול לעשות זאת.</string>
     <string name="error_nothing_to_leave">הטלפון הזה לא בשום קבוצה, ולכן אין ממה לצאת.</string>
     <string name="error_old_key">מפתח הקבוצה של הטלפון הזה נוצר בגרסה קודמת של האפליקציה. עזבו את הקבוצה בטלפון הזה והגדירו אותו מחדש.</string>
@@ -202,7 +203,7 @@
     <string name="invite_body">בטלפון חדש, פתחו את CBB, הקישו על הצטרפות בהזמנה וסרקו את הקוד. במחשב, הריצו cbb pair -invite עם הקובץ. היא פועלת פעם אחת, למשך שעה, כל עוד האפליקציה פתוחה; הקבוצה צריכה רכזת.</string>
     <string name="invite_cancel">ביטול ההזמנה</string>
     <string name="invite_decline">לא זה</string>
-    <string name="invite_on_hub">רק מנהל יוצר הזמנה: טלפון מנהל כאן, או cbb invite במחשב מנהל.</string>
+    <string name="invite_on_hub">שלחו את ההזמנה מהמכשיר הראשי של הקבוצה.</string>
     <string name="invite_open">יצירת הזמנה</string>
     <string name="invite_open_until">ההזמנה פתוחה עד %1$s. הציגו או שלחו את קוד ה-QR שלה רק למי שמצטרף; הקובץ הוא הגיבוי.</string>
     <string name="invite_qr_label">קוד ה-QR של ההזמנה</string>
@@ -229,7 +230,7 @@
     <string name="join_no_network">המכשיר הזה לא מחובר לרשת מקומית שבה מכשירים אחרים יכולים להגיע אליו. חברו אותו לרשת של המכשיר השני.</string>
     <string name="join_not_code">זה לא קוד של CBB.</string>
     <string name="join_not_saved">המכשיר הזה לא הצליח לשמור את הבקשה של המכשיר החדש. בדקו את הדיסק שלו, ואז הוסיפו את המכשיר שוב.</string>
-    <string name="join_notice">כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: הסנכרון דרך האינטרנט פועל, ומנהלים יכולים לנהל אותו. אפשר לכבות כל אחד מאלה בהגדרות.</string>
+    <string name="join_notice">כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: הסנכרון דרך האינטרנט פועל, והמכשירים האחרים שלך יכולים לנהל אותו. אפשר לכבות כל אחד מאלה בהגדרות.</string>
     <string name="join_notice_go">המשך</string>
     <string name="join_notice_title">לפני ההצטרפות</string>
     <string name="join_on_main">הוסיפו את המכשיר במכשיר הראשי של הקבוצה.</string>
@@ -304,7 +305,7 @@
     <string name="leave_question">לעזוב את הקבוצה?</string>
     <string name="leave_text">המפתחות של הטלפון הזה ונתוני הקבוצה כאן נמחקים; ההגדרות נשארות. אז הוא יכול להצטרף שוב לקבוצה הזו או לאחרת. הקבוצה ממשיכה להציג אותו עד שמנהל יסיר אותו.</string>
     <string name="leaving_now">עוזבים את הקבוצה…</string>
-    <string name="lost_phone_note">הפכו טלפון שני למנהל: בו, הקישו על ״הצטרפות לקבוצה״, ואז סרקו כאן את הקוד שלו עם + והפכו אותו למנהל.</string>
+    <string name="lost_phone_note">שמרו את מפתח השחזור בנפרד מהמכשיר הזה: אם המכשיר יאבד, רק המפתח הזה יעביר את הקבוצה למכשיר אחר.</string>
     <string name="lost_phone_title">טלפון אבד?</string>
     <string name="mac_address">כתובת MAC</string>
     <string name="made_admin">עכשיו הוא מנהל: הוא מוסיף ומסיר מכשירים עם cbb pair ו-cbb remove.</string>
@@ -381,7 +382,7 @@
     <string name="push_switch">להודיע לי כשהאפליקציה סגורה</string>
     <string name="quick_actions">פעולות מהירות…</string>
     <string name="quick_actions_none">ב-%1$s אין פעולה מהירה מופעלת. המשתמש שלו מפעיל אותן שם, עם sudo cbb action enable.</string>
-    <string name="quick_actions_note">המחשב מגדיר מה כל פעולה עושה, ומריץ אותה רק עבור המנהלים שהמשתמש שלו אישר.</string>
+    <string name="quick_actions_note">המחשב מגדיר מה כל פעולה עושה, ומריץ אותה רק עבור המכשירים שהמשתמש שלו אישר.</string>
     <string name="quick_actions_title">פעולות מהירות ב-%1$s</string>
     <string name="reason_action">הפעלת פעולה מהירה</string>
     <string name="reason_add">הוספת מחשב לקבוצה שלכם</string>
