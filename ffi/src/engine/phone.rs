@@ -165,6 +165,12 @@ fn bug_error(e: cbb_member::error::Error) -> api::Error {
     error::failed("bug/files", "The bug report could not be kept.").details(e.for_log())
 }
 
+/// What the YubiKey did not do for a process, under the code every client has
+/// for it.
+fn of_card(e: api::Error) -> api::Error {
+    if e.code == "core/failed" { api::Error { code: "recovery/card".into(), ..e } } else { e }
+}
+
 impl Place for App {
     fn call(&self, op: Op, names: &dyn Fn() -> Vec<String>) -> Answer {
         let done = || Ok(R::Done(api::Done {}));
@@ -276,7 +282,15 @@ impl Place for App {
             "op": "seal", "pin": card.pin, "recovery": { "secret": b64::encode(&*recovery.seed) },
             "management": (!card.management.is_empty()).then(|| b64::encode(&card.management)),
         });
-        self.on_card(&mut req, &recovery.tag(), &card.transport).map(drop)
+        self.on_card(&mut req, &recovery.tag(), &card.transport).map(drop).map_err(of_card)
+    }
+
+    fn unseal(&self, card: &process_answer::Card, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>, api::Error> {
+        let mut req = json!({ "op": "open", "pin": card.pin });
+        let opened = self.on_card(&mut req, tag.unwrap_or_default(), &card.transport).map_err(of_card)?;
+        let secret = Zeroizing::new(b64_field(opened.at("secret")));
+        let seed = <[u8; 32]>::try_from(secret.as_slice());
+        seed.map(Zeroizing::new).map_err(|_| error::bug("recovery/card", "the secret is not 32 bytes"))
     }
 
     fn over(&self) -> Option<Over> {

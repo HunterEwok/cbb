@@ -94,7 +94,8 @@ struct Args {
     #[serde(default)]
     recovery: Value,
     /// With seal and open: the group's ID in hex, or its first 16 hex
-    /// digits, which name its slot on the card.
+    /// digits, which name its slot on the card. To open, a phone that is in no
+    /// group names none: the card has to hold one recovery key then.
     #[serde(default)]
     group: String,
     /// With seal: the card's management key, when it is not the
@@ -181,24 +182,31 @@ fn step(card: &mut dyn Card, a: &Args) -> Result<Value> {
                 }
                 Some(Zeroizing::new(typed.to_vec()))
             };
-            let s = recovery::seal(card, &a.pin, &read.secret, tag(a)?, &mut ask)?;
+            let tag = tag(a)?.ok_or_else(|| Error::msg(NO_GROUP))?;
+            let s = recovery::seal(card, &a.pin, &read.secret, tag, &mut ask)?;
             Ok(json!({ "slot": s.slot, "default_key": s.default_key }))
         }
         "open" => {
-            let secret = recovery::open(card, &a.pin, Some(tag(a)?))?;
+            let secret = recovery::open(card, &a.pin, tag(a)?)?;
             Ok(json!({ "secret": b64(secret.as_ref()) }))
         }
         other => Err(Error::msg(format!("there is no YubiKey step {other:?}"))),
     }
 }
 
-/// The group's tag from Args' `group`: its first 16 hex digits.
-fn tag(a: &Args) -> Result<&str> {
+const NO_GROUP: &str = "the YubiKey request names no group";
+
+/// The group's tag from Args' `group`: its first 16 hex digits. None without
+/// a group.
+fn tag(a: &Args) -> Result<Option<&str>> {
+    if a.group.is_empty() {
+        return Ok(None);
+    }
     let t = a.group.get(..cbb_core::sheet::yubikey::TAG_LEN).unwrap_or("");
     if !cbb_core::sheet::yubikey::is_tag(t) || !a.group.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err(Error::msg("the YubiKey request names no group"));
+        return Err(Error::msg(NO_GROUP));
     }
-    Ok(t)
+    Ok(Some(t))
 }
 
 /// A step on the card pcscd reaches (the transport `pcsc`, for a phone whose
@@ -207,7 +215,7 @@ fn tag(a: &Args) -> Result<&str> {
 /// `seal` the one card that answers SELECT PIV.
 fn pcsc(a: &Args) -> Result<Value> {
     if a.op == "open" {
-        let secret = recovery::open_one_of(&a.pin, Some(tag(a)?))?;
+        let secret = recovery::open_one_of(&a.pin, tag(a)?)?;
         return Ok(json!({ "secret": b64(secret.as_ref()) }));
     }
     let mut card = cbb_member::piv::one_piv_card()?;

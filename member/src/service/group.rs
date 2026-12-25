@@ -224,6 +224,36 @@ fn for_ms(ms: i64) -> Result<u64> {
     u64::try_from(ms).map_err(|_| Error::msg(cbb_core::en!("a time is not negative")))
 }
 
+/// The one of `all` that `target` names, by its name or the start of its ID.
+fn fitting<'a, T>(all: &'a [T], target: &str, of: impl Fn(&T) -> (&str, &str)) -> Result<Option<&'a T>> {
+    let mut fits: Vec<&T> = all.iter().filter(|d| of(d).0 == target).collect();
+    if fits.is_empty() {
+        fits = all.iter().filter(|d| of(d).0.eq_ignore_ascii_case(target)).collect();
+    }
+    if fits.is_empty() && target.len() >= MIN_PREFIX {
+        let t = target.to_ascii_lowercase();
+        fits = all.iter().filter(|d| of(d).1.starts_with(&t)).collect();
+    }
+    if let [_, _, ..] = fits.as_slice() {
+        return Err(Error::msg(cbb_core::en!(
+            "several devices fit {}; name one by its ID: {}",
+            format!("{:?}", target),
+            fits.iter().map(|d| of(d).1).collect::<Vec<_>>().join(", ")
+        )));
+    }
+    Ok(fits.pop())
+}
+
+/// The list of devices with which this computer can take the group.
+fn moving(version: u64, p: api::process_state::Preview) -> control::Moving {
+    let device = |r: api::process_state::preview::Row| {
+        let d = r.device.unwrap_or_default();
+        control::MovingDevice { id: hex(&d.id), name: d.name, out: r.outcome == "out" }
+    };
+    let devices = p.rows.into_iter().map(device).collect();
+    control::Moving { version, devices, made_ms: p.made_ms, from: p.from, older: p.older }
+}
+
 impl Service {
     pub(super) fn ask(&self, op: Op) -> Result<R> {
         self.engine().call(op).map_err(error)
@@ -261,25 +291,10 @@ impl Service {
     fn find(&self, target: &str) -> Result<Device> {
         let t = target.trim();
         let all = self.devices()?;
-        let mut fits: Vec<&Device> = all.iter().filter(|d| d.name == t).collect();
-        if fits.is_empty() {
-            fits = all.iter().filter(|d| d.name.eq_ignore_ascii_case(t)).collect();
-        }
-        if fits.is_empty() && t.len() >= MIN_PREFIX {
-            let t = t.to_ascii_lowercase();
-            fits = all.iter().filter(|d| d.id.starts_with(&t)).collect();
-        }
-        match fits.as_slice() {
-            [d] => Ok((*d).clone()),
-            [] => {
-                Err(Error::msg(cbb_core::en!("no device {} in the group; cbb status lists them", format!("{:?}", t))))
-            }
-            _ => Err(Error::msg(cbb_core::en!(
-                "several devices fit {}; name one by its ID: {}",
-                format!("{:?}", t),
-                fits.iter().map(|d| d.id.as_str()).collect::<Vec<_>>().join(", ")
-            ))),
-        }
+        let fits = fitting(&all, t, |d| (&d.name, &d.id))?;
+        fits.cloned().ok_or_else(|| {
+            Error::msg(cbb_core::en!("no device {} in the group; cbb status lists them", format!("{:?}", t)))
+        })
     }
 
     fn id_of(&self, target: &str) -> Result<Vec<u8>> {
@@ -345,36 +360,73 @@ impl Service {
     /// cbb new: the group is made, and stays once `recovery_key` says that its
     /// recovery key is kept. The answer has the recovery key.
     fn new_group(&self) -> Result<Message> {
-        let kind = process_open::Kind::CreateGroup(process_open::CreateGroup::default());
+        self.keys(process_open::Kind::CreateGroup(process_open::CreateGroup::default()))
+    }
+
+    /// cbb recovery: this computer takes the group over once the person gave
+    /// the recovery key, looked at the devices and kept the new recovery key.
+    /// They say each of it with `recovery_key`.
+    fn recover(&self) -> Result<Message> {
+        self.keys(process_open::Kind::ChangeRoot(process_open::ChangeRoot::default()))
+    }
+
+    /// Opens a process about the recovery key. Nobody has to follow it: the
+    /// person writes the key down, or types it.
+    fn keys(&self, kind: process_open::Kind) -> Result<Message> {
         match self.ask(Op::ProcessOpen(api::ProcessOpen { kind: Some(kind), ..Default::default() }))? {
-            R::ProcessOpen(p) => self.sheet(p.process, p.state),
+            R::ProcessOpen(p) => self.asks(p.process, p.state),
             _ => Err(other_answer("process.open")),
         }
     }
 
-    /// The recovery key of the group that `process` makes.
-    fn sheet(&self, process: String, state: Option<api::ProcessState>) -> Result<Message> {
+    /// What `process` asks the person for: `name` in the answer says it.
+    fn asks(&self, process: String, state: Option<api::ProcessState>) -> Result<Message> {
         use api::process_state::State;
-        let Some(State::ShowRecovery(r)) = state.and_then(|s| s.state) else {
+        let state = state.unwrap_or_default();
+        let h = Header { code: process.clone(), ..Default::default() };
+        match state.state {
+            Some(State::NeedKey(_)) => Ok(control::reply(Header { name: "key".into(), ..h }, Vec::new())),
+            Some(State::Preview(p)) => {
+                let list = moving(state.version, p);
+                let list = serde_json::to_vec(&list).context(cbb_core::en!("the state does not encode"))?;
+                Ok(control::reply(Header { name: "list".into(), ..h }, list))
+            }
+            Some(State::Done(_)) => {
+                self.ask(Op::ProcessClose(api::ProcessClose { process }))?;
+                Ok(control::reply(Header { status: Some(self.status()?), ..Default::default() }, Vec::new()))
+            }
+            state => self.sheet(process, state),
+        }
+    }
+
+    /// The recovery key of the group that `process` makes or takes over.
+    fn sheet(&self, process: String, state: Option<api::process_state::State>) -> Result<Message> {
+        let Some(api::process_state::State::ShowRecovery(r)) = state else {
             return Err(Error::msg(cbb_core::en!("the group is made already, and its recovery key shows no more")));
         };
         let sheet = json!({ "sheet": r.text.join("\n"), "qr": r.qr });
         let sheet = serde_json::to_vec(&sheet).context(cbb_core::en!("the recovery key does not encode"))?;
-        Ok(control::reply(Header { code: process, ..Default::default() }, sheet))
+        Ok(control::reply(Header { code: process, name: "sheet".into(), ..Default::default() }, sheet))
     }
 
-    /// What the person did with the recovery key of the group that the
-    /// process `code` makes: `name` says it. `show` answers the key again.
+    /// What the person did about the recovery key of the group that the
+    /// process `code` makes or takes over: `name` says it. The answer is what it
+    /// asks for next, or this computer's status once the group is here. `show`
+    /// answers the same again.
     fn recovery_key(&self, h: &Header, payload: &[u8]) -> Result<Message> {
-        use api::process_answer::{Answer, Card};
+        use api::process_answer::{Answer, Card, LeaveOut, Sheet, sheet};
         let process = h.code.clone();
+        let now =
+            || match self.ask(Op::ProcessNext(api::ProcessNext { process: process.clone(), ..Default::default() })) {
+                Ok(R::ProcessState(s)) => Ok(s),
+                Ok(_) => Err(other_answer("process.next")),
+                Err(e) => Err(e),
+            };
+        let typed = || String::from_utf8_lossy(payload).into_owned();
         let answer = match h.name.as_str() {
             "show" => {
-                let now = api::ProcessNext { process: process.clone(), ..Default::default() };
-                let R::ProcessState(s) = self.ask(Op::ProcessNext(now))? else {
-                    return Err(other_answer("process.next"));
-                };
-                return self.sheet(process, Some(s));
+                let s = now()?;
+                return self.asks(process, Some(s));
             }
             "close" => {
                 self.ask(Op::ProcessClose(api::ProcessClose { process }))?;
@@ -382,19 +434,32 @@ impl Service {
             }
             "saved" => Answer::Saved(true),
             "skip" => Answer::Skip(true),
-            "yubikey" => {
-                let pin = String::from_utf8_lossy(payload).into_owned();
-                Answer::Card(Card { pin, ..Default::default() })
+            "yubikey" => Answer::Card(Card { pin: typed(), ..Default::default() }),
+            "key" => Answer::Sheet(Sheet { sheet: Some(sheet::Sheet::Text(typed())) }),
+            "leave" => {
+                let list = match now()?.state {
+                    Some(api::process_state::State::Preview(p)) => moving(0, p).devices,
+                    _ => Vec::new(),
+                };
+                let id = |t: &String| match fitting(&list, t.trim(), |d| (&d.name, &d.id))? {
+                    Some(d) => Ok(crate::releases::unhex(&d.id).unwrap_or_default()),
+                    None => {
+                        Err(Error::msg(cbb_core::en!("no device {} in this copy of the group", format!("{:?}", t))))
+                    }
+                };
+                Answer::LeaveOut(LeaveOut { devices: h.leave.iter().map(id).collect::<Result<_>>()? })
             }
+            // To the list that the person saw, which `seq` says.
+            "yes" => Answer::Confirm(true),
             n => return Err(Error::msg(cbb_core::en!("no such answer about a recovery key: {}", format!("{n:?}")))),
         };
         self.ask(Op::ProcessAnswer(api::ProcessAnswer {
             process: process.clone(),
             answer: Some(answer),
-            ..Default::default()
+            version: h.seq,
         }))?;
-        self.ask(Op::ProcessClose(api::ProcessClose { process }))?;
-        Ok(control::reply(Header { status: Some(self.status()?), ..Default::default() }, Vec::new()))
+        let s = now()?;
+        self.asks(process, Some(s))
     }
 
     /// cbb paste -on.
@@ -588,7 +653,7 @@ impl Service {
                 may.and_then(|()| self.new_group())
             }
             op::RECOVERY_KEY => self.recovery_key(h, &m.payload),
-            op::RECOVER => self.begin(process_open::Kind::ChangeRoot(process_open::ChangeRoot::default())),
+            op::RECOVER => self.recover(),
             "pair" => self.pair(&m.payload),
             "join" => self.join(h, &m.payload),
             op::PROCESS => self.process(h, &m.payload),

@@ -859,9 +859,23 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "engine/tests/joining.rs"
+what = "dead_code"
+reason = "the devices of engine/tests/devices are shared; each test file uses a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "engine/tests/lan.rs"
 what = "dead_code"
 reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "engine/tests/moving.rs"
+what = "dead_code"
+reason = "the devices of engine/tests/devices are shared; each test file uses a part of them"
 review = 2027-06-01
 
 [[exception]]

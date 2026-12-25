@@ -12,7 +12,7 @@ use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{Recovery, create};
 use cbb_core::bus::local;
 use cbb_core::bus::member::Waiting;
-use cbb_core::bus::moving::{Copy, Means, Moved, Offer, Refused, look};
+use cbb_core::bus::moving::{Copy, Means, Moved, Offer, Refused, look, tag};
 use cbb_core::bus::node::{Diagnostics, Parts, Role, Signer as _};
 use cbb_core::bus::owner::{OwnerKey, SEED};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _, Stored};
@@ -293,6 +293,23 @@ fn the_person_sees_the_devices_that_are_signed() {
     assert_eq!(names(&mut g), signed);
 }
 
+/// Every device knows by its records which recovery key on a YubiKey is the
+/// one of its group.
+#[test]
+fn the_records_name_the_recovery_key() {
+    let (mut g, key) = group(&ALL);
+    let named = |g: &Group<'_>| ALL.map(|d| tag(&kept(&g.records[d])));
+    let first = named(&g);
+    assert_eq!(first[0].as_ref().unwrap().len(), 16);
+    assert!(first.iter().all(|t| *t == first[0]), "{first:?}");
+    let new = take(&mut g, HOST, ONE, &key, &[]);
+    g.pass(60_000);
+    together(&mut g, ONE, &ALL);
+    assert_ne!(Some(new.recovery.tag()), first[0]);
+    assert_eq!(named(&g), ALL.map(|_| Some(new.recovery.tag())));
+    assert_eq!(tag(&[]), None);
+}
+
 /// Until the last step nobody and nothing knows of the move: not the network,
 /// the disk or the log, and the device goes on as it was.
 #[test]
@@ -408,6 +425,9 @@ fn a_used_recovery_key_opens_nothing() {
     refused(offer(&g, TWO, Copy::of(&old).unwrap(), &key), Refused::Other);
     refused(offer(&g, ONE, copy(), &new.recovery.seed), Refused::Host);
     assert!(offer(&g, TWO, copy(), &new.recovery.seed).is_ok());
+    // A device in no group knows it only from the two copies.
+    let (now, old) = (copy().owners(), Copy::of(&old).unwrap().owners());
+    assert!(now.come_after(&old) && !old.come_after(&now) && !now.come_after(&now));
 }
 
 /// A device that was removed cannot take the group back with the last copy,

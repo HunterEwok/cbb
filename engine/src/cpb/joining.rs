@@ -265,7 +265,7 @@ impl Inner {
         let start = self.place.start(disk)?;
         let lan = start.lan.clone().ok_or_else(|| error::bug("engine/lan", "no way over the local network"))?;
         *lock(&self.lan) = Some(lan.clone());
-        self.place.runs();
+        self.place.runs(true);
         self.exchanges(true);
         let addrs = if link.is_none() { self.place.reached(&lan) } else { Vec::new() };
         if link.is_none() && addrs.is_empty() {

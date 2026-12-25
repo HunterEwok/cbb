@@ -107,7 +107,7 @@ impl Place for Around {
         start(disk, &self.log)
     }
 
-    fn runs(&self) {
+    fn runs(&self, _: bool) {
         self.runs.fetch_add(1, Ordering::Relaxed);
     }
 

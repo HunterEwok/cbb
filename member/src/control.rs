@@ -123,7 +123,7 @@ pub struct Header {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub new_name: String,
     /// In remote code: the code a TV shows. In recovery_key, and in the answer
-    /// to new: which group is being made. In process, and in the answers to
+    /// to new and to recover: which group is being made or taken over. In process, and in the answers to
     /// pair and join: which process it is.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub code: String,
@@ -155,8 +155,8 @@ pub struct Header {
     /// In hubs: the table of main hubs, names or device IDs in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hubs: Vec<String>,
-    /// In recover: the devices that do not stay in the group, names or
-    /// device IDs.
+    /// In recovery_key leave: the devices that do not stay in the group, names
+    /// or device IDs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub leave: Vec<String>,
     /// In an inject to a desktop session, the grant its desktop connector
@@ -285,6 +285,38 @@ pub struct Process {
     /// The code of that error, by which a window says it in its own words.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub reason: String,
+}
+
+/// The devices of a group that this computer can take over: the payload of the
+/// answers to recovery_key while the person looks at them.
+#[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
+#[serde(default)]
+pub struct Moving {
+    /// Which list it is: the person's yes names it.
+    pub version: u64,
+    pub devices: Vec<MovingDevice>,
+    /// When the main device made this copy of the group, in ms since 1970; 0
+    /// when nobody knows.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub made_ms: u64,
+    /// Who had the copy.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub from: String,
+    /// This computer knows of a later state of the group than the copy has.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub older: bool,
+}
+
+/// A device in [`Moving`].
+#[derive(Serialize, Deserialize, Default, Debug, Clone, PartialEq, Eq)]
+#[serde(default)]
+pub struct MovingDevice {
+    /// Its ID in hex; empty for this computer when it comes in new.
+    pub id: String,
+    pub name: String,
+    /// It does not stay.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub out: bool,
 }
 
 /// A part of a copy of images or files on the socket, as Go's
