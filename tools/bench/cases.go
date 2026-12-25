@@ -328,7 +328,9 @@ func logsClean(ctx context.Context, r *Report, g *benchGroup, since time.Time) {
 	const prefix = "full/S15-logs/"
 	pattern := "-e " + shellQuote(g.run)
 	for _, code := range g.codes {
-		pattern += " -e " + shellQuote(code[:3]+" "+code[3:]) + " -e " + shellQuote(code)
+		for _, form := range codeForms(code) {
+			pattern += " -e " + shellQuote(form)
+		}
 	}
 	at := strconv.FormatInt(since.Unix(), 10)
 	for _, d := range g.members {

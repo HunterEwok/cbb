@@ -65,9 +65,9 @@ func NewFleet(ctx context.Context, cbb string) (*Fleet, error) {
 			return nil, fmt.Errorf("cannot build the fleet's image: %w: %s", err, out)
 		}
 	}
-	f := &Fleet{run: "cbbfleet-" + runID()[9:], cbb: abs}
+	f := &Fleet{run: fmt.Sprintf("cbbfleet-%s-%d", runID()[9:], os.Getpid()), cbb: abs}
 	f.net = f.run
-	if _, err := docker(ctx, "network", "create", "--label", "cbbbench=fleet", f.net); err != nil {
+	if _, err := docker(ctx, "network", "create", "--label", fleetMark, "--label", ownerLabel+"="+owner(), f.net); err != nil {
 		return nil, err
 	}
 	return f, nil
@@ -91,7 +91,7 @@ func (f *Fleet) Network(ctx context.Context, args ...string) (string, error) {
 	f.nets++
 	name := fmt.Sprintf("%s-net%d", f.run, f.nets)
 	f.mu.Unlock()
-	_, err := docker(ctx, append(append([]string{"network", "create", "--label", "cbbbench=fleet"}, args...), name)...)
+	_, err := docker(ctx, append(append([]string{"network", "create", "--label", fleetMark, "--label", ownerLabel + "=" + owner()}, args...), name)...)
 	if err != nil {
 		return "", err
 	}
@@ -99,6 +99,19 @@ func (f *Fleet) Network(ctx context.Context, args ...string) (string, error) {
 	f.extra = append(f.extra, name)
 	f.mu.Unlock()
 	return name, nil
+}
+
+// NetworkIn is Network in a subnet of its own: subnet picks one at random,
+// again when another run on this controller has it.
+func (f *Fleet) NetworkIn(ctx context.Context, subnet func() string, args ...string) (name string, err error) {
+	for range 8 {
+		name, err = f.Network(ctx, append([]string{"--subnet", subnet()}, args...)...)
+		var re *RunError
+		if err == nil || !errors.As(err, &re) || !strings.Contains(re.Output, "overlaps") {
+			break
+		}
+	}
+	return name, err
 }
 
 // Add starts a new member in no group. env adds variables to the service's
@@ -149,7 +162,7 @@ func (f *Fleet) containerOf(ctx context.Context, bin, net string, run, env []str
 	f.mu.Unlock()
 	name := fmt.Sprintf("%s-%02d", f.run, n)
 	args := []string{"run", "-d", "--name", name, "--hostname", fmt.Sprintf("m%02d", n),
-		"--network", net, "--label", "cbbbench=fleet",
+		"--network", net, "--label", fleetMark, "--label", ownerLabel + "=" + owner(),
 		"--cap-add", "NET_ADMIN",
 		"-v", bin + ":/usr/local/bin/cbb:ro"}
 	// cbb-helper, the Go helper the Rust cbb starts, beside it when built.
@@ -217,17 +230,6 @@ func (f *Fleet) Close(ctx context.Context) {
 		_, _ = docker(ctx, args...)
 	}
 	_, _ = docker(ctx, append([]string{"network", "rm", f.net}, f.extra...)...)
-}
-
-// cleanFleet removes what an earlier run left behind, as when the
-// controller lost its power during a run.
-func cleanFleet(ctx context.Context) {
-	if out, err := docker(ctx, "ps", "-aq", "--filter", "label=cbbbench=fleet"); err == nil && strings.TrimSpace(out) != "" {
-		_, _ = docker(ctx, append([]string{"rm", "-f", "-v"}, strings.Fields(out)...)...)
-	}
-	if out, err := docker(ctx, "network", "ls", "-q", "--filter", "label=cbbbench=fleet"); err == nil && strings.TrimSpace(out) != "" {
-		_, _ = docker(ctx, append([]string{"network", "rm"}, strings.Fields(out)...)...)
-	}
 }
 
 // stop and start a member's container, as a power cut and its return;

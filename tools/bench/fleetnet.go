@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
+	"math/rand/v2"
 	"os"
 	"strings"
 	"time"
@@ -22,83 +22,45 @@ func syncs(ctx context.Context, g *benchGroup, from, to *Device, what string, ti
 	return arrives(ctx, to, text, timeout)
 }
 
-// joinPaths (G4, D7, D8): joining by address; a network of carrier-grade
-// NAT only with CBB_HOME_CGNAT=1; a public network never; only IPv6.
+// joinPaths (G4, D7, D8): where a joining works: a network of carrier-grade
+// NAT only with CBB_HOME_CGNAT=1; a public network never; only IPv6. The ways
+// of a joining are joinWays'.
 func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G4-paths/"
-	g := fleetGroup(ctx, r, f, "fleet/G4-address", 2)
-	if g != nil && len(g.members) == 2 {
-		r.Case(p+"by-address", func() error {
-			d, err := f.Add(ctx)
-			if err != nil {
-				return err
-			}
-			ip, err := fleetIP(ctx, g.hub)
-			if err != nil {
-				return err
-			}
-			hub := *g.hub
-			hub.Address = net.JoinHostPort(ip, "8764")
-			if _, err := pairOne(ctx, &hub, d); err != nil {
-				return err
-			}
-			if err := setMode(ctx, d, "shared"); err != nil {
-				return err
-			}
-			return syncs(ctx, g, d, g.members[1], "joined by address", timeout)
-		})
-	}
-
 	// refusedOn makes a group on a new network of the subnet and checks
 	// that a second member cannot join it.
-	refusedOn := func(name string, args ...string) {
-		var n string
-		if r.Do(p+name+"/network", func() error {
-			var err error
-			n, err = f.Network(ctx, args...)
-			return err
-		}) != nil {
-			return
-		}
-		r.Case(p+name+"/refused", func() error {
-			ds := make([]*Device, 2)
-			for i := range ds {
-				var err error
-				if ds[i], err = f.AddOn(ctx, n); err != nil {
+	refusedOn := func(name string, subnet func() string) {
+		r.Case(p+name, func() error {
+			n, err := f.NetworkIn(ctx, subnet)
+			if err != nil {
+				return err
+			}
+			hub, err := f.AddOn(ctx, n)
+			if err != nil {
+				return err
+			}
+			d, err := f.AddOn(ctx, n)
+			if err != nil {
+				return err
+			}
+			if _, err := Run(ctx, hub, "cbb new -yes", ""); err != nil {
+				return err
+			}
+			// Neither end shows a code there.
+			for _, on := range []*Device{hub, d} {
+				if err := errorShown(ctx, on, errorCase{cmd: "cbb pair", want: []string{"on no local network"}}); err != nil {
 					return err
 				}
 			}
-			if _, err := Run(ctx, ds[0], "cbb new -yes", ""); err != nil {
-				return err
-			}
-			ip, err := fleetIP(ctx, ds[0])
-			if err != nil {
-				return err
-			}
-			hub := *ds[0]
-			hub.Address = net.JoinHostPort(ip, "8764")
-			_, err = pairOne(ctx, &hub, ds[1])
-			var re *RunError
-			switch {
-			case err == nil:
-				return errors.New("a member joined on a network that is not a local network")
-			case !errors.As(err, &re):
-				return err
-			case !strings.Contains(re.Output, "over the internet"):
-				return fmt.Errorf("refused with %q, not over the internet", strings.TrimSpace(re.Output))
-			}
-			if tag, _ := groupOf(ctx, ds[1]); tag != "" {
-				return fmt.Errorf("%s is in group %s", ds[1].Name, tag)
-			}
-			return nil
+			return notLetIn(ctx, hub, d)
 		})
 	}
 	// D7: public addresses (a documentation range stands for one).
-	refusedOn("D7-public", "--subnet", "203.0.113.0/24")
+	refusedOn("D7-public", func() string { return fmt.Sprintf("203.0.113.%d/28", 16*rand.IntN(16)) })
 	// G4: carrier-grade NAT is not home unless the setting says so.
-	refusedOn("cgnat-off", "--subnet", "100.64.77.0/24")
+	refusedOn("cgnat-off", cgnat)
 	r.Case(p+"cgnat-on", func() error {
-		n, err := f.Network(ctx, "--subnet", "100.64.78.0/24")
+		n, err := f.NetworkIn(ctx, cgnat)
 		if err != nil {
 			return err
 		}
@@ -114,7 +76,7 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return
 	}
 	r.Case("fleet/D8-ipv6-only", func() error {
-		n, err := f.Network(ctx, "--ipv6", "--ipv4=false", "--subnet", "fd00:cbb:77::/64")
+		n, err := f.NetworkIn(ctx, func() string { return fmt.Sprintf("fd00:cbb:%x::/64", rand.IntN(1<<16)) }, "--ipv6", "--ipv4=false")
 		if err != nil {
 			return err
 		}
@@ -132,6 +94,9 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		return err
 	})
 }
+
+// cgnat is a subnet of carrier-grade NAT.
+func cgnat() string { return fmt.Sprintf("100.%d.%d.0/24", 64+rand.IntN(64), rand.IntN(256)) }
 
 // moveTo moves d from its network to net for good, as a computer taken
 // from home to another place.

@@ -22,10 +22,8 @@ import (
 const maxSkew = 2 * time.Second
 
 var (
-	groupRE  = regexp.MustCompile(`group\s+([0-9a-f]{8,})`)
+	groupRE  = regexp.MustCompile(`group\s+([0-9a-f]{4}(?: [0-9a-f]{4}){3})`)
 	deviceRE = regexp.MustCompile(`(?i)device\s+([0-9a-f]{8,})`)
-	codeRE   = regexp.MustCompile(`Pairing code:\s*(\d{3})\s*(\d{3})`)
-	addrRE   = regexp.MustCompile(`cbb pair -code (\S+:\d+)`)
 )
 
 // Check reaches every device: SSH, the clock, the installed version and its
@@ -90,18 +88,21 @@ func checkClock(ctx context.Context, d *Device) error {
 func groupOf(ctx context.Context, d *Device) (string, error) {
 	out, err := Run(ctx, d, cbbCmd(d)+" status", "")
 	if err != nil {
-		var re *RunError
-		// The Go service said "Not in a group.", the Rust one says "in no
-		// group"; both exit 1.
-		if errors.As(err, &re) && (strings.Contains(re.Output, "Not in a group") || strings.Contains(re.Output, "in no group")) {
-			return "", nil
-		}
 		return "", err
 	}
 	if m := groupRE.FindStringSubmatch(out); m != nil {
 		return m[1], nil
 	}
 	return "", nil
+}
+
+// isInGroup checks that d is in the group want.
+func isInGroup(ctx context.Context, d *Device, want string) error {
+	tag, err := groupOf(ctx, d)
+	if err == nil && tag != want {
+		err = fmt.Errorf("%s is in the group %q, not %q", d.Name, tag, want)
+	}
+	return err
 }
 
 // Smoke makes a group of the devices around the hub and sends one text from
@@ -194,7 +195,7 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 	}
 
 	if r.Do(suite+"/"+hub.Name+"/new", func() error {
-		out, err := Run(ctx, hub, adminCmd(hub)+" new", "")
+		out, err := Run(ctx, hub, adminCmd(hub)+" new -yes", "")
 		if err == nil {
 			g.sheet = sheetOf(out)
 			err = shareClipboard(ctx, hub)
@@ -376,80 +377,6 @@ func deviceOf(ctx context.Context, d *Device) (string, error) {
 		return m[1], nil
 	}
 	return "", fmt.Errorf("%s shows no device ID in its status: %q", d.Name, firstLine(out))
-}
-
-// pairOne admits a device into the hub's group: cbb pair on the hub, and
-// cbb pair -code with its code on the device (on Linux as the service's
-// user). It returns the code it used.
-func pairOne(ctx context.Context, hub, d *Device) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
-	type window struct{ code, addr string }
-	got := make(chan window, 1)
-	done := make(chan error, 1)
-	go func() {
-		var w window
-		done <- Stream(ctx, hub, adminCmd(hub)+" pair", func(line string) {
-			if m := addrRE.FindStringSubmatch(line); m != nil {
-				w.addr = m[1]
-			}
-			if m := codeRE.FindStringSubmatch(line); m != nil {
-				w.code = m[1] + m[2]
-			}
-			if strings.HasPrefix(line, "Waiting up to") && w.code != "" {
-				select {
-				case got <- w:
-				default:
-				}
-			}
-		})
-	}()
-	var w window
-	select {
-	case w = <-got:
-	case err := <-done:
-		if err == nil {
-			err = errors.New("cbb pair ended without a code")
-		}
-		return "", err
-	case <-ctx.Done():
-		return "", fmt.Errorf("cbb pair on %s showed no code", hub.Name)
-	}
-	addr := d.addrFor(hub, w.addr)
-	join := adminCmd(d) + " pair -code"
-	if d.OS == "linux" {
-		// It joins as its service's user, which alone may write its keys
-		// (member/README.md); the bench user has sudo.
-		join = "sudo -n -u cbb " + cbbCmd(d) + " pair -code"
-	}
-	if d.Peer || addr != "" {
-		if addr == "" {
-			cancel()
-			return w.code, fmt.Errorf("%s joins from another subnet at an address; set address for %s in the inventory", d.Name, hub.Name)
-		}
-		join += " " + addr
-	}
-	if _, err := Run(ctx, d, join, w.code+"\n"); err != nil {
-		cancel()
-		return w.code, noSudo(d, err)
-	}
-	if err := <-done; err != nil {
-		return w.code, fmt.Errorf("cbb pair on %s did not see %s join: %w", hub.Name, d.Name, err)
-	}
-	return w.code, nil
-}
-
-// addrFor returns the address d dials to pair with hub: the hub's address in
-// the inventory, the one cbb pair printed for a device in another subnet
-// (where mDNS does not reach), or "" to find it on the network.
-func (d *Device) addrFor(hub *Device, printed string) string {
-	if hub.Address != "" {
-		return hub.Address
-	}
-	if d.Peer {
-		return printed
-	}
-	return ""
 }
 
 func runID() string {

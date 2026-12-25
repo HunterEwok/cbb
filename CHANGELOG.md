@@ -570,6 +570,10 @@ All notable changes to cbb are documented in this file. The format follows
 - CI and the release fetch the Android builds' Maven Central dependencies from Google's mirror of
   it (`.github/actions/maven-mirror`), so Maven Central's limit (status 429) no longer fails a
   build whose Gradle cache is empty. Builds outside CI, F-Droid's too, use Maven Central as before.
+- The test bench makes groups and lets devices in as people do now: the question about the recovery
+  key, the digits and the two lines, the yes on the main device, and every way in which a joining is
+  refused or breaks off. Runs beside each other on one computer leave each other's containers alone,
+  and a mistake in the bench fails its case and not the run.
 
 ### Removed
 - The engine inside a phone's app asks the app for no signature: `sign` of `cbb_host`, and

@@ -11,12 +11,10 @@ import (
 	"time"
 )
 
-// smallOptions (H5): the small device's options (cbb pair -name, which
-// names the device in the group, every join runs): cbb service -port moves the
-// member port, -no-listen opens none,
-// -no-mdns publishes nothing on UDP 5353 and -peer dials a computer at its
-// address, so that the small device syncs with mDNS off; cbb pair -addr puts
-// the address given in the phone's QR code.
+// smallOptions (H5): the small device's options: cbb service -port moves the
+// member port, -no-listen opens none, -no-mdns publishes nothing on UDP 5353
+// and -peer dials a computer at its address, so that the small device syncs
+// with mDNS off; -name is what the main device asks about.
 func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, small *Device, timeout time.Duration) {
 	const p = "fleet/H5-small-options/"
 	// with restarts the small device's service with opts and waits until
@@ -64,16 +62,28 @@ func smallOptions(ctx context.Context, r *Report, f *Fleet, g *benchGroup, hub, 
 		}
 		return syncs(ctx, g, hub, small, "with -no-mdns and -peer", timeout)
 	})
-	r.Case(p+"join-addr", func() error {
+	r.Case(p+"join-no-mdns", func() error {
+		// Without mDNS nobody finds it by its digits; the line of its QR code
+		// has its address. The main device asks by the name of -name.
 		fresh, err := f.AddSmall(ctx)
 		if err != nil {
 			return err
 		}
-		out, _ := RunFor(ctx, fresh, "timeout 5 cbb pair -name fresh -addr 198.51.100.9:8800; true", "", 30*time.Second)
-		if !strings.Contains(out, "198.51.100.9") {
-			return fmt.Errorf("cbb pair -addr did not put the address in what it shows: %q", lastLines(out, 3))
+		if err := smallRestart(ctx, fresh, "-name h5-fresh -no-mdns"); err != nil {
+			return err
 		}
-		return nil
+		pr, err := startPairing(ctx, hub, fresh, byNewLink)
+		if err != nil {
+			return err
+		}
+		defer pr.stop()
+		if pr.name != "h5-fresh" {
+			return pr.main.failed(fmt.Errorf("it asks about %q, not %q", pr.name, "h5-fresh"))
+		}
+		if err := pr.admit(); err != nil {
+			return err
+		}
+		return listsAs(ctx, []*Device{hub}, "h5-fresh", "", false, timeout)
 	})
 }
 

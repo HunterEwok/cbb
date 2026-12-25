@@ -87,6 +87,7 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 	pick := func(ws []*walker) *walker { return ws[rng.IntN(len(ws))] }
 	root := func() *walker { return with("root")[0] }
 	// actors sign for the group: the root and the admins not frozen.
+	// A device joins at the root alone.
 	actors := func() []*walker { return append(with("root"), with("admin")...) }
 	copyFrom := func(step int, w *walker) error {
 		// A device that joins later keeps its own clipboard: the group's
@@ -176,7 +177,7 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 			return w.name, copyFrom(step, w)
 		}},
 		{"join", 3, func() bool { return len(spares) > 0 }, func(int) (string, error) {
-			d, by := spares[0], pick(actors())
+			d, by := spares[0], root()
 			if _, err := pairOne(ctx, by.d, d); err != nil {
 				return "", err
 			}
@@ -350,19 +351,27 @@ func devicesView(ctx context.Context, d *Device) (map[string]string, map[string]
 		return nil, nil, fmt.Errorf("%s shows no devices list", d.Name)
 	}
 	h := lines[head]
-	sys, adm, keys := strings.Index(h, "SYSTEM"), strings.Index(h, "ADMIN"), strings.Index(h, "KEYS")
-	seen, clock := strings.Index(h, "SEEN"), strings.Index(h, "CLOCK")
+	// col is a row's cell under the column name, up to the column after it.
+	col := func(l, name string) string {
+		from := strings.Index(h, name)
+		to := from + len(name)
+		to += len(h[to:]) - len(strings.TrimLeft(h[to:], " "))
+		return strings.TrimSpace(l[from:min(to, len(l))])
+	}
+	for _, name := range []string{"ADMIN", "SEEN", "ID"} {
+		if !strings.Contains(h, name) {
+			return nil, nil, fmt.Errorf("the devices list of %s has no column %s: %q", d.Name, name, h)
+		}
+	}
 	view, online := map[string]string{}, map[string]bool{}
 	for _, l := range lines[head+1:] {
 		fs := strings.Fields(l)
-		if len(l) < clock || len(fs) == 0 || !deviceIDRE.MatchString(fs[len(fs)-1]) {
+		if len(fs) == 0 || !deviceIDRE.MatchString(fs[len(fs)-1]) || len(l) < len(h) {
 			break
 		}
 		id := fs[len(fs)-1]
-		name := strings.TrimSpace(l[:sys])
-		name = strings.Replace(name, " (this device)", "", 1)
-		view[id] = name + " | " + strings.TrimSpace(l[adm:keys])
-		online[id] = strings.TrimSpace(l[seen:clock]) == "online"
+		view[id] = strings.Replace(col(l, "NAME"), " (this device)", "", 1) + " | " + col(l, "ADMIN")
+		online[id] = col(l, "SEEN") == "online"
 	}
 	return view, online, nil
 }

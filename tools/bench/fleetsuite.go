@@ -34,7 +34,10 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		name string
 		run  func()
 	}{
+		{"G1-new", func() { makeGroup(ctx, r, f) }},
+		{"G3-ways", func() { joinWays(ctx, r, f, timeout) }},
 		{"G5-window", func() { pairingWindow(ctx, r, f) }},
+		{"G5-late", func() { lateCodes(ctx, r, f) }},
 		{"G20-roles", func() { roles(ctx, r, f, timeout) }},
 		{"G26-recovery", func() { recovery(ctx, r, f, timeout) }},
 		{"G42-rejoin", func() { rejoin(ctx, r, f, timeout) }},
@@ -55,7 +58,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"M9-admin-mute", func() { muteByAdmin(ctx, r, f, timeout) }},
 		{"M10-ttl", func() { lifetimes(ctx, r, f, timeout) }},
 		{"G4-paths", func() { joinPaths(ctx, r, f, timeout) }},
-		{"G7-two-windows", func() { twoWindows(ctx, r, f) }},
+		{"G7-two-at-once", func() { twoAtOnce(ctx, r, f) }},
 		{"D2-who-dials", func() { whoDials(ctx, r, f, timeout) }},
 		{"D6-networks", func() { knownNetworks(ctx, r, f, timeout) }},
 		{"D12-heartbeats", func() { heartbeats(ctx, r, f, timeout) }},
@@ -78,7 +81,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"D14-queue", func() { slowPeer(ctx, r, f, timeout) }},
 		{"D13-handshakes", func() { handshakeSlots(ctx, r, f, timeout) }},
 		{"Y15-duplicates", func() { duplicates(ctx, r, f, timeout) }},
-		{"G16-killed-joiner", func() { killedJoiner(ctx, r, f, timeout) }},
+		{"G16-broken-joining", func() { brokenJoining(ctx, r, f, timeout) }},
 		{"G40-random-walk", func() { randomWalk(ctx, r, f, timeout) }},
 		{"D11-dial-back", func() { dialBack(ctx, r, f, timeout) }},
 		{"S21-stranger", func() { stranger(ctx, r, f, timeout) }},
@@ -95,7 +98,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"E10-soak", func() { soak(ctx, r, f, timeout) }},
 	} {
 		if ctx.Err() == nil && scenario(s.name) {
-			s.run()
+			r.Whole("fleet/"+s.name, s.run)
 		}
 	}
 }
@@ -187,68 +190,6 @@ func listsAs(ctx context.Context, members []*Device, name, mark string, gone boo
 		}
 	}
 	return nil
-}
-
-// pairingWindow (G5, G6, G9): wrong codes close the window after three; a
-// code is good for one device; a member that is no admin names who admits.
-func pairingWindow(ctx context.Context, r *Report, f *Fleet) {
-	const p = "fleet/G5-window/"
-	g := fleetGroup(ctx, r, f, "fleet/G5-window", 2)
-	if g == nil {
-		return
-	}
-	var joiner *Device
-	if r.Do(p+"joiner", func() error {
-		var err error
-		joiner, err = f.Add(ctx)
-		return err
-	}) != nil {
-		return
-	}
-	r.Case(p+"three-wrong", func() error {
-		done := make(chan error, 1)
-		out := make(chan string, 1)
-		go func() {
-			var all strings.Builder
-			done <- Stream(ctx, g.hub, "cbb pair", func(l string) { all.WriteString(l + "\n") })
-			out <- all.String()
-		}()
-		if err := eventually(ctx, 10*time.Second, func() error {
-			_, err := Run(ctx, g.hub, "cbb status | grep -qi 'pairing'", "")
-			return err
-		}); err != nil {
-			time.Sleep(2 * time.Second)
-		}
-		// errorShown tries twice, once in each mode: the first two
-		// attempts; the third is a plain one.
-		if err := errorShown(ctx, joiner, errorCase{cmd: "cbb pair -code", stdin: "000000\n", want: []string{"wrong code"}}); err != nil {
-			return fmt.Errorf("wrong codes 1 and 2: %w", err)
-		}
-		if out, err := Run(ctx, joiner, "cbb pair -code", "000000\n"); err == nil {
-			return fmt.Errorf("a wrong code was taken: %s", out)
-		}
-		if err := <-done; err == nil {
-			return errors.New("cbb pair went on after three wrong codes")
-		}
-		if s := <-out; !strings.Contains(s, "three failed attempts") {
-			return fmt.Errorf("cbb pair did not say why it closed: %q", s)
-		}
-		return errorShown(ctx, joiner, errorCase{cmd: "cbb pair -code", stdin: "000000\n", want: []string{"no member with an open pairing window"}})
-	})
-	r.Case(p+"code-once", func() error {
-		code, err := pairOne(ctx, g.hub, joiner)
-		if err != nil {
-			return err
-		}
-		other, err := f.Add(ctx)
-		if err != nil {
-			return err
-		}
-		return errorShown(ctx, other, errorCase{cmd: "cbb pair -code", stdin: code + "\n", want: []string{"no member with an open pairing window", "wrong code"}})
-	})
-	r.Case(p+"G9-not-admin", func() error {
-		return errorShown(ctx, g.members[1], errorCase{cmd: "cbb pair", want: []string{"only the group's root or an admin", g.hub.Name}})
-	})
 }
 
 // roles (G20 to G23, G30, M5): admins of a computer's group, what each may

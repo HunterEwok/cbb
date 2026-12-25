@@ -5,111 +5,11 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math/rand/v2"
-	"net"
 	"strings"
 	"time"
 )
-
-// openWindow runs cbb pair on hub until stop, and returns the code it
-// shows.
-func openWindow(ctx context.Context, hub *Device) (code string, stop func(), err error) {
-	ctx, cancel := context.WithCancel(ctx)
-	got := make(chan string, 1)
-	done := make(chan error, 1)
-	go func() {
-		var c string
-		done <- Stream(ctx, hub, "cbb pair", func(line string) {
-			if m := codeRE.FindStringSubmatch(line); m != nil {
-				c = m[1] + m[2]
-			}
-			if strings.HasPrefix(line, "Waiting up to") && c != "" {
-				select {
-				case got <- c:
-				default:
-				}
-			}
-		})
-	}()
-	stop = func() {
-		cancel()
-		// docker exec leaves the command running when its client goes.
-		_, _ = Run(context.WithoutCancel(ctx), hub, "pkill -f 'cbb pair' || true", "")
-	}
-	select {
-	case code = <-got:
-		return code, stop, nil
-	case err = <-done:
-		stop()
-		if err == nil {
-			err = errors.New("cbb pair ended without a code")
-		}
-		return "", nil, err
-	case <-time.After(30 * time.Second):
-		stop()
-		return "", nil, errors.New("cbb pair showed no code in 30 s")
-	}
-}
-
-// twoWindows (G7): with two windows announced at once, the joiner asks for
-// the address that cbb pair showed, and joins with it.
-func twoWindows(ctx context.Context, r *Report, f *Fleet) {
-	const p = "fleet/G7-two-windows/"
-	var hubs [2]*Device
-	var joiner *Device
-	if r.Do(p+"groups", func() error {
-		for i := range hubs {
-			var err error
-			if hubs[i], err = f.Add(ctx); err != nil {
-				return err
-			}
-			if _, err := Run(ctx, hubs[i], "cbb new -yes", ""); err != nil {
-				return err
-			}
-		}
-		var err error
-		joiner, err = f.Add(ctx)
-		return err
-	}) != nil {
-		return
-	}
-	var codes [2]string
-	for i, h := range hubs {
-		code, stop, err := openWindow(ctx, h)
-		if r.Do(fmt.Sprintf("%swindow-%d", p, i+1), func() error { return err }) != nil {
-			return
-		}
-		defer stop()
-		codes[i] = code
-	}
-	r.Case(p+"asks-for-address", func() error {
-		// The user reads the code and types it: the windows have been
-		// announced for a moment, past the second an mDNS record waits
-		// before it is sent again.
-		time.Sleep(3 * time.Second)
-		return errorShown(ctx, joiner, errorCase{cmd: "cbb pair -code", stdin: codes[0] + "\n",
-			want: []string{"2 devices announce a pairing window"}})
-	})
-	r.Case(p+"joins-by-address", func() error {
-		ip, err := fleetIP(ctx, hubs[1])
-		if err != nil {
-			return err
-		}
-		if _, err := Run(ctx, joiner, "cbb pair -code "+net.JoinHostPort(ip, "8764"), codes[1]+"\n"); err != nil {
-			return err
-		}
-		want, err := groupOf(ctx, hubs[1])
-		if err != nil {
-			return err
-		}
-		if got, _ := groupOf(ctx, joiner); got != want {
-			return fmt.Errorf("the joiner is in group %q, not %q", got, want)
-		}
-		return nil
-	})
-}
 
 // memberConns are d's member connections with peer: those it dialled
 // and those it took.

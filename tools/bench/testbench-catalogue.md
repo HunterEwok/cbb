@@ -98,22 +98,22 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| G1 | `cbb new` on Linux, Windows, macOS, the router, FreeBSD; a container refuses it, and a container with `CBB_KEYS_IN_FILE=yes` may; cbb without its helper makes one with its keys in files [P35] | real, fleet | |
+| G1 | `cbb new` on Linux, Windows, macOS, the router, FreeBSD: the recovery key is shown and asked about; a no to both questions, nobody to answer, the command or the service ended at the question make no group, and the next `cbb new` makes one; a yes to either makes it, and it outlives a kill; a device in a group is refused; a container refuses it, and a container with `CBB_KEYS_IN_FILE=yes` may; cbb without its helper makes one with its keys in files [P35] | real, fleet | |
 | G2 | A phone app makes the group: the root key in the Secure Enclave or the Keystore, made with an attestation challenge; the first-launch card | ui | iPhone, Android phone |
-| G3 | Each kind of device joins by code to each kind of admitter (root computer, admin computer, root phone, admin phone) [L1] | real, fleet, ui | |
-| G4 | Join paths: found by mDNS; by address; across subnets; through an SSH forward to 127.0.0.1; through the user's own VPN with private addresses; a 100.64/10 address refused unless `CBB_HOME_CGNAT=1` | fleet, real | |
-| G5 | The pairing window: three wrong codes close it; a code after 5 min is refused; an attempt started shortly before the end may finish; a used code is refused for a second device; the window counts time the machine slept [L2] | real, fleet, time | |
-| G6 | Pairing limits: a second joiner while one pairs hears `busy`; a code already used hears `taken`; five attempts per address before the count; 30 s per attempt; 32 handshakes at once | fleet | |
-| G7 | Two windows announced at once: the joiner asks for an address | fleet | |
-| G8 | A joiner that only pretends to pair gets one guess; a relay between two TLS sessions fails (CPace's channel binding) | fleet, helper | |
-| G9 | `cbb pair` on a member that is no admin names the devices that admit; on a device in a group it keeps its group | real | |
+| G3 | Each kind of device joins each kind of main device (computer, phone) each of three ways: the eight digits that the new one shows, typed on the main one; the new one's QR code or its line, on the main one; the main one's QR code or its line, on the new one. The main device asks by the new one's name, which is in no group before the yes; then both say that it is in, and it syncs both ways [L1] | real, fleet, ui | |
+| G4 | Where joining works: with mDNS blocked by the two lines, which carry addresses; across subnets; through the user's own VPN with private addresses; IPv6 alone; on a public network or in 100.64/10 no code is shown and the reason said, the second unless `CBB_HOME_CGNAT=1` | fleet, real | |
+| G5 | What lets no device in: digits of no device (`cbb pair` asks again), digits that another device shows no more, the right ones after one wrong try until the person asks for new ones, a code 5 min old, one used already, a no; both devices say so, and the next joining works; the time of a code counts what the machine slept [L2] | real, fleet, time | |
+| G6 | One device at a time: another `cbb pair` on the main device ends the joining before it, which says so and lets nobody in | fleet | |
+| G7 | Two main devices each let a device in at the same moment on one network: each new device lands in the group where its digits were typed | fleet | |
+| G8 | Strangers at the open door: the digits are over after 20 wrong tries of one window, one for each digits; a guest that joins nothing has 10 s, 16 messages and 32 KiB each, 16 guests at once, 4 of one address; the door is shut while no code is shown | fleet, helper | |
+| G9 | `cbb pair` and `cbb pair -code` on a member that is not the main device are refused and name the main device, on an admin too until it can carry a code there; the member keeps its group | real, fleet | |
 | G10 | A computer joins a phone's group by QR code (the phone dials it; fingerprint and code checked); cbb without its helper and the Nano the same; a QR code of another session is refused | ui, fleet | |
 | G11 | A second phone joins from its Start screen and becomes an admin; an iPad joins as a phone | ui | iPhone, iPad |
 | G12 | Remote invitation: `cbb invite` on the hub, `cbb pair -invite` over the internet; both show the same fingerprint; `yes` admits; the guest tunnel reaches only the pairing [P11] | real | |
 | G13 | Invitation refused: answered `no`; used twice; after its time (1 h by default, `-for 24h`, more than 24 h refused); the hub off; three failed attempts; cancelled; a file of another group; nothing left on the hub after each [P21, S7] | real, time | |
 | G14 | An admin phone's invitation goes through a computer hub of the group; a phone with no hub to invite through says so, and its own device is no hub to name | fleet | |
 | G15 | Joining with the hub's addresses only: the service may reach them for the join and a failed join takes them back | real | |
-| G16 | The joiner's identity is replaced in one step: the joiner killed at each step (before the welcome, after the certificate, before it confirms) leaves no half-joined device, and the window says whether it was stored | fleet | |
+| G16 | A joining broken off: the service of the new or of the main device killed at the question and through the joining, the network cut after the question and back; the new device is whole in the group or keeps nothing of it, the main device lists every device that is in, and after a removal of what it lists the same device joins again | fleet | |
 
 ### 2.2 Admins, the root and removal
 
@@ -149,10 +149,9 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | ID | Case | How | Needs |
 |---|---|---|---|
 | G40 | Random walk: 200 steps chosen at random among join, remove, freeze, unfreeze, make admin, rename, root change, restart, sleep, network cut, and copy; after each step every live member agrees on the device list and latest text, and every refusal matches the protocol rules | fleet | |
-| G41 | Every pair of joiner kind, admitter kind and path joins, syncs both ways, is removed and is then refused | fleet, real | |
+| G41 | Every pair of new device and main device and every way of G3 joins, syncs both ways, is removed, is then in no group and gets no copy | fleet, real | |
 | G42 | Leave and come back: a device removed, reset and joined again under the same name gets a new device ID, and the old one stays removed | real, fleet | |
 | G43 | Groups side by side: two and ten groups on one network; no text, record or device crosses; neither pairs into the other without a code [S13] | fleet | |
-| G44 | A new device types a pairing window's six digits: `cbb pair` on the root or an admin opens the window and announces it by mDNS; `cbb pair -code` on a new computer, cbb without its helper included, and the Aurora phone find it and join; a wrong code is refused, and the window takes at most three wrong guesses | fleet, ui | |
 
 ## 3. Certificates and keys (K)
 
@@ -402,7 +401,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 | H2 | The Linux agent: one per session, started again after an update in every session, reconnects when the display goes, ends with the session | real | |
 | H3 | tmux: copy mode goes to the group; the paste key pastes `-terminal` text [P8] | real | |
 | H4 | The text console: the login snippet starts tmux; the console helper [P8] | real | |
-| H5 | The service's options on a small device: `-peer`, `-no-mdns`, `-no-listen`, `-addr`, `-name`, `-port` [P5] | real | |
+| H5 | The service's options on a small device: `-peer`, `-no-mdns` (it joins by the line of its QR code then), `-no-listen`, `-addr`, `-name` (the main device asks by it), `-port` [P5] | real | |
 | H6 | A container: locked down, restarted, recreated, an admin only by choice [P35] | real, fleet | |
 | H7 | Windows: before sign-in, fast user switching, lock, sign-out, RDP, ARM and x64, another port [P9, P16] | real, helper | |
 | H8 | macOS: Local Network refused and granted, the application firewall on and "block all", Universal Clipboard, the pasteboard privacy alert, Homebrew [P4, P7, P15, P23, P26] | real, helper, person | |

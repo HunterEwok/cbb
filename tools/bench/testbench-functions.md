@@ -88,24 +88,24 @@ catalogue.
 | G.2 | Containers make no group; `CBB_KEYS_IN_FILE=yes` | G1, H6 |
 | G.3 | cbb without its helper makes a group with keys in files | G1 |
 | G.4 | A phone makes the group, root key in hardware | G2, A1, A2 |
-| G.5 | `cbb pair` on an admitter (the code, the wait) | G3 |
-| G.6 | `cbb pair -code` found by mDNS | G3, G4 |
-| G.7 | `cbb pair -code ADDRESS` | G4 |
-| G.8 | `cbb pair -code` without the helper | G3 |
-| G.9 | Joining through an SSH forward or one's own VPN | G4 |
+| G.5 | `cbb pair` on a new device: digits, a QR code and its line | G3 |
+| G.6 | `cbb pair -code` on the main device: digits, found by mDNS, or the line | G3, G4 |
+| G.7 | `cbb pair` on the main device: a QR code and its line, typed on the new one with `cbb pair -code` | G3, G4 |
+| G.8 | Joining without the helper | G3 |
+| G.9 | Joining across subnets or through one's own VPN | G4 |
 | G.10 | The CGNAT range refused, or taken with `CBB_HOME_CGNAT` | G4 |
-| G.11 | The pairing window's 5 minutes | G5 |
-| G.12 | Three wrong codes close the window | G5 |
-| G.13 | A used code refused | G5, G6 |
-| G.14 | The window counts sleep | G5 |
-| G.15 | `busy` | G6 |
-| G.16 | `taken` | G6 |
-| G.17 | Five attempts per address before the count | G6 |
-| G.18 | 30 s per attempt | G6 |
-| G.19 | Two windows at once | G7 |
-| G.20 | CPace: one guess per attempt | G8 |
-| G.21 | Channel binding against a relay | G8 |
-| G.22 | `cbb pair` on a member that is no admin | G9 |
+| G.11 | A code is good for 5 minutes | G5 |
+| G.12 | A wrong try ends the digits; **Enter** shows others | G5 |
+| G.13 | A code lets one device in | G5 |
+| G.14 | The time of a code counts sleep | G5 |
+| G.15 | The main device asks before it lets a device in; a no | G3, G5 |
+| G.16 | Another code ends the joining before it | G6 |
+| G.17 | 20 wrong tries end the digits of a window | G8 |
+| G.18 | Limits on guests at the door | G8 |
+| G.19 | Two groups let devices in at once | G7 |
+| G.20 | One guess for each digits | G5, G8 |
+| G.21 | The door is shut while no code is shown | G8, S20 |
+| G.22 | `cbb pair` on a member that is not the main device | G9 |
 | G.23 | A device in a group keeps it | G9 |
 | G.24 | The Welcome (certificate, records, `issuer`) | G3, K14 |
 | G.25 | A computer joins a phone's group by QR code | G10 |
@@ -121,7 +121,7 @@ catalogue.
 | G.36 | Nothing left on the hub after an invitation | G13 |
 | G.37 | Invitations from a phone through a computer hub | G14 |
 | G.38 | The hub's addresses allowed for a join and taken back | G15 |
-| G.39 | The identity replaced in one step | G16 |
+| G.39 | A joining broken off leaves a device whole in the group or outside it | G16 |
 | G.40 | `cbb admin`, never of a key in a file | G20 |
 | G.41 | An admin computer admits, renews, removes ordinary devices | G21 |
 | G.42 | An admin computer cannot make admins or remove admins | G21 |
@@ -151,10 +151,9 @@ catalogue.
 | G.67 | A watch's limits | G38, T7 |
 | G.68 | Delivery between the watch and the phone | G39 |
 | G.69 | Every sequence of joins, removals, freezes, and root changes | G40 |
-| G.70 | Every pair of joiner, admitter and path | G41 |
+| G.70 | Every pair of new device, main device and way | G41 |
 | G.71 | Leaving and joining again | G42 |
 | G.72 | Groups side by side on one network | G43, S13 |
-| G.73 | A new computer types a pairing window's six digits (mDNS finds the window, `cbb pair -code`) | G44 |
 | G.74 | Moving the group to a phone through `cbb_core` (iPhone, Android, Aurora OS) | G26, A1, A19 |
 
 ## K. Certificates and keys
@@ -503,7 +502,7 @@ catalogue.
 | A.21 | First launch and the Start screen | A14 |
 | A.22 | Themes and layouts | A15, U15, U18 |
 | A.23 | Plain-language paths | A16 |
-| A.24 | Add a device: camera and six digits | A1, G3 |
+| A.24 | Add a device: camera and digits | A1, G3 |
 | A.25 | The Aurora OS app: join by QR, sync in front, leave | A17 |
 | A.26 | Two buttons: sync and over the internet on every app | A18 |
 | A.27 | The Aurora OS app's move-group flow, collections, Bluetooth keyboard, remote paste, and gallery | A19 |

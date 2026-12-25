@@ -48,10 +48,10 @@ func TimeSuite(ctx context.Context, r *Report, cbb string, timeout time.Duration
 	defer f.Close(ctx)
 
 	if scenario("K1-renewal") {
-		certificates(ctx, r, f, timeout)
+		r.Whole("time/K1-renewal", func() { certificates(ctx, r, f, timeout) })
 	}
 	if ctx.Err() == nil && scenario("K6-clock") {
-		clocks(ctx, r, f, timeout)
+		r.Whole("time/K6-clock", func() { clocks(ctx, r, f, timeout) })
 	}
 }
 
