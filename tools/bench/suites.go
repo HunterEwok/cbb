@@ -195,7 +195,7 @@ func formGroup(ctx context.Context, r *Report, suite string, devices []*Device) 
 	}
 
 	if r.Do(suite+"/"+hub.Name+"/new", func() error {
-		out, err := Run(ctx, hub, adminCmd(hub)+" new -yes", "")
+		out, err := Run(ctx, hub, adminCmd(hub)+" new -yes -keys-in-file", "")
 		if err == nil {
 			g.sheet = sheetOf(out)
 			err = shareClipboard(ctx, hub)

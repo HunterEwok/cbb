@@ -284,7 +284,7 @@ start() {
 		wait_ready "$m" || fail "member $m did not start; see $dir/m$m/service.log"
 		m=$((m + 1))
 	done
-	cli 1 new -yes >"$dir/pair.out" 2>&1 || fail "member 1 made no group"
+	cli 1 new -yes -keys-in-file >"$dir/pair.out" 2>&1 || fail "member 1 made no group"
 	k=2
 	while [ "$k" -le "$members" ]; do
 		join "$k" || fail "member $k did not join"

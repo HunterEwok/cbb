@@ -227,9 +227,9 @@ func files(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 
 // usageCommands are the commands of cbb's usage, each of which prints its
 // usage for -h without doing anything.
-var usageCommands = []string{"copy", "paste", "paste-receive", "action", "status", "remove", "rename", "admin",
-	"takeover", "recovery", "freeze", "unfreeze", "global", "forward", "relay", "new", "sync", "config", "pair",
-	"invite", "update", "version", "network", "service", "agent", "paste-helper", "install"}
+var usageCommands = []string{"copy", "paste", "paste-receive", "action", "status", "remove", "rename", "admin", "keys",
+	"ttl", "recovery", "global", "new", "leave", "sync", "mute", "unmute", "config", "pair", "invite", "keyboard",
+	"remote", "watch", "update", "version", "network", "service", "agent", "paste-helper", "install"}
 
 // commandLine (U2): cbb version and help, each command's -h, and unknown
 // commands and flags, on a member whose service runs.
@@ -264,7 +264,7 @@ func commandLine(ctx context.Context, r *Report, f *Fleet) {
 	fails(ctx, r, p+"unknown-command", d, errorCase{cmd: "cbb frobnicate", want: []string{`unknown command "frobnicate"`}})
 	fails(ctx, r, p+"unknown-flag", d, errorCase{cmd: "cbb copy -frobnicate", want: []string{"usage: cbb copy"}})
 	r.Case(p+"nothing-done", func() error {
-		// The -h runs above removed, froze and took nothing over.
+		// The -h runs above left, removed, muted and took nothing over.
 		return listsAs(ctx, g.members, d.Name, "", false, 10*time.Second)
 	})
 }

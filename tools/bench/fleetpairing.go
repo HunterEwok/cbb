@@ -67,6 +67,10 @@ func joinWays(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			if pr.name != d.Name {
 				return pr.main.failed(fmt.Errorf("it asks about %q, not %q", pr.name, d.Name))
 			}
+			// The container's key is in a file, and it says so at the door.
+			if !strings.Contains(pr.main.shown(), saysOfItself) {
+				return pr.main.failed(fmt.Errorf("the question does not come with %q", saysOfItself))
+			}
 			if err := inNoGroup(ctx, d); err != nil {
 				return fmt.Errorf("before the main device said yes: %w", err)
 			}
@@ -298,7 +302,7 @@ func lateCodes(ctx context.Context, r *Report, f *Fleet) {
 			return err
 		}
 		hub, d, late = ds[0], ds[1], ds[2]
-		if _, err := Run(ctx, hub, "cbb new -yes", ""); err != nil {
+		if _, err := Run(ctx, hub, "cbb new -yes -keys-in-file", ""); err != nil {
 			return err
 		}
 		shown = time.Now()
@@ -408,7 +412,7 @@ func twoAtOnce(ctx context.Context, r *Report, f *Fleet) {
 		}
 		hubs, news = [2]*Device(ds[:2]), [2]*Device(ds[2:])
 		for _, h := range hubs {
-			if _, err := Run(ctx, h, "cbb new -yes", ""); err != nil {
+			if _, err := Run(ctx, h, "cbb new -yes -keys-in-file", ""); err != nil {
 				return err
 			}
 		}

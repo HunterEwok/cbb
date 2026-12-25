@@ -39,6 +39,9 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"G5-window", func() { pairingWindow(ctx, r, f) }},
 		{"G5-late", func() { lateCodes(ctx, r, f) }},
 		{"G20-roles", func() { roles(ctx, r, f, timeout) }},
+		{"G23-removal", func() { removal(ctx, r, f, timeout) }},
+		{"G45-leaving", func() { leaving(ctx, r, f, timeout) }},
+		{"G46-closing", func() { closing(ctx, r, f, timeout) }},
 		{"G26-recovery", func() { recovery(ctx, r, f, timeout) }},
 		{"G42-rejoin", func() { rejoin(ctx, r, f, timeout) }},
 		{"G43-two-groups", func() { sideBySide(ctx, r, f, timeout) }},
@@ -50,12 +53,11 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"E9-restarts", func() { restarts(ctx, r, f, timeout) }},
 		{"T2-tmux", func() { tmuxPaste(ctx, r, f, timeout) }},
 		{"G25-offline", func() { offline(ctx, r, f, timeout) }},
-		{"G27-takeover-refused", func() { takeoverRefused(ctx, r, f, timeout) }},
-		{"G33-admins-at-once", func() { concurrentAdmins(ctx, r, f, timeout) }},
-		{"S24-stolen-admin", func() { stolenAdmin(ctx, r, f, timeout) }},
+		{"G33-at-once", func() { atOnce(ctx, r, f, timeout) }},
+		{"S24-stolen-state", func() { stolenState(ctx, r, f, timeout) }},
 		{"M4-mode-kept", func() { modeKept(ctx, r, f, timeout) }},
 		{"M8-sync-off", func() { syncOffHere(ctx, r, f, timeout) }},
-		{"M9-admin-mute", func() { muteByAdmin(ctx, r, f, timeout) }},
+		{"M9-mute", func() { muteFromAfar(ctx, r, f, timeout) }},
 		{"M10-ttl", func() { lifetimes(ctx, r, f, timeout) }},
 		{"G4-paths", func() { joinPaths(ctx, r, f, timeout) }},
 		{"G7-two-at-once", func() { twoAtOnce(ctx, r, f) }},
@@ -193,118 +195,6 @@ func listsAs(ctx context.Context, members []*Device, name, mark string, gone boo
 	return nil
 }
 
-// roles (G20 to G23, G30, M5): admins of a computer's group, what each may
-// do, freezing, removal and names.
-func roles(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/G20-roles/"
-	g := fleetGroup(ctx, r, f, "fleet/G20-roles", 5)
-	if g == nil || len(g.members) < 5 {
-		return
-	}
-	root, admin, m1, m2, m3 := g.members[0], g.members[1], g.members[2], g.members[3], g.members[4]
-	// The containers keep their keys in files, which only the test hook
-	// lets be an admin's (fleet.go); fleet/K11 checks the refusal.
-	r.Case(p+"admin", func() error {
-		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
-			return err
-		}
-		return listsAs(ctx, g.members, admin.Name, "admin", false, timeout)
-	})
-	r.Case("fleet/K9-keys-shown", func() error {
-		// The containers have no TPM: every key is in a file, and every
-		// devices list says so.
-		for _, d := range []*Device{root, admin, m1} {
-			if err := listsAs(ctx, []*Device{m2}, d.Name, "in a file", false, timeout); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	fails(ctx, r, p+"G21-admin-makes-no-admin", admin, errorCase{cmd: "cbb admin " + m1.Name, want: []string{"only the group's root"}})
-	fails(ctx, r, p+"G21-admin-keeps-root", admin, errorCase{cmd: "cbb remove " + root.Name, want: []string{"holds the group's root", "cbb recovery"}})
-	fails(ctx, r, p+"G21-member-removes-none", m1, errorCase{cmd: "cbb remove " + m2.Name, want: []string{"admin"}})
-	fails(ctx, r, p+"M5-member-sets-no-mode", m1, errorCase{cmd: "cbb sync -on " + m2.Name + " off", want: []string{"only an admin"}})
-	r.Case(p+"M5-mode-on", func() error {
-		if err := succeeds(ctx, root, "cbb sync -on "+m2.Name+" off", "", "Sync is off"); err != nil {
-			return err
-		}
-		return succeeds(ctx, m2, "cbb sync", "", "Sync is off")
-	})
-	r.Case(p+"G21-admin-admits", func() error {
-		d, err := f.Add(ctx)
-		if err != nil {
-			return err
-		}
-		if _, err := pairOne(ctx, admin, d); err != nil {
-			return err
-		}
-		g.members = append(g.members, d)
-		return listsAs(ctx, []*Device{root, m1}, d.Name, "", false, timeout)
-	})
-	r.Case(p+"G23-admin-removes-by-id", func() error {
-		id, err := deviceOf(ctx, m3)
-		if err != nil {
-			return err
-		}
-		if _, err := Run(ctx, admin, "cbb remove "+id, ""); err != nil {
-			return err
-		}
-		return listsAs(ctx, []*Device{root, m1, m2}, m3.Name, "", true, timeout)
-	})
-	r.Case(p+"G23-removed-gets-nothing", func() error {
-		text := "cbb-bench " + g.run + " after the removal"
-		if err := Copy(ctx, root, text); err != nil {
-			return err
-		}
-		if err := arrives(ctx, m1, text, timeout); err != nil {
-			return err
-		}
-		time.Sleep(3 * time.Second)
-		if got, _ := Paste(ctx, m3); strings.Contains(got, text) {
-			return fmt.Errorf("%s got a copy after its removal", m3.Name)
-		}
-		return nil
-	})
-	r.Case(p+"G22-freeze", func() error {
-		if err := succeeds(ctx, root, "cbb freeze "+admin.Name, "", "Froze"); err != nil {
-			return err
-		}
-		return listsAs(ctx, []*Device{root, m1}, admin.Name, "frozen", false, timeout)
-	})
-	fails(ctx, r, p+"G22-frozen-admits-none", admin, errorCase{cmd: "cbb remove " + m1.Name, want: []string{"admin", "frozen"}})
-	r.Case(p+"G22-unfreeze", func() error {
-		if err := succeeds(ctx, root, "cbb unfreeze "+admin.Name, "", "Unfroze"); err != nil {
-			return err
-		}
-		if err := listsAs(ctx, []*Device{root, m1}, admin.Name, "admin", false, timeout); err != nil {
-			return err
-		}
-		// Back in the group: the root reaches it again within the
-		// fallback dial.
-		return eventually(ctx, 45*time.Second, func() error {
-			_, err := Run(ctx, root, "cbb sync -on "+admin.Name+" on", "")
-			return err
-		})
-	})
-	r.Case(p+"G30-rename", func() error {
-		for _, name := range []string{"\u041a\u0443\u0445\u043d\u044f \U0001F373", strings.Repeat("n", 64)} {
-			if _, err := Run(ctx, root, "cbb rename "+m2.Name+" "+shellQuote(name), ""); err != nil {
-				return err
-			}
-			if err := listsAs(ctx, []*Device{root, m1, m2}, name, "", false, timeout); err != nil {
-				return err
-			}
-			if _, err := Run(ctx, root, "cbb rename "+shellQuote(name)+" "+m2.Name, ""); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	for _, bad := range []string{"", strings.Repeat("n", 65), "a\tb"} {
-		fails(ctx, r, fmt.Sprintf("%sG30-rename-refused/%d", p, len(bad)), root, errorCase{cmd: "cbb rename " + m2.Name + " " + shellQuote(bad), want: []string{"1 to 64 characters"}})
-	}
-}
-
 // recovery (G26): the root is lost; an admin takes the group's root with
 // its recovery key, leaving the old root out, admits with it and makes an
 // admin, and the old root, back, is refused. cbb takeover only points to
@@ -362,40 +252,28 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 }
 
-// rejoin (G42): a removed device, reset, joins again under its name with a
-// new device ID; the old ID stays removed.
+// rejoin (G42): a removed device joins again under its name, as it is and with
+// its state deleted, each time with a new device ID; the old ID stays out.
 func rejoin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G42-rejoin/"
 	g := fleetGroup(ctx, r, f, "fleet/G42-rejoin", 3)
 	if g == nil || len(g.members) < 3 {
 		return
 	}
-	root, d := g.members[0], g.members[2]
-	var old string
-	r.Case(p+"remove", func() error {
-		var err error
-		if old, err = deviceOf(ctx, d); err != nil {
+	root, m, d := g.members[0], g.members[1], g.members[2]
+	old := map[string]bool{}
+	removes := func() error {
+		id, err := deviceOf(ctx, d)
+		if err != nil {
 			return err
 		}
-		_, err = Run(ctx, root, "cbb remove "+old, "")
-		return err
-	})
-	r.Case(p+"reset", func() error {
-		if _, err := Run(ctx, d, "rm -rf /var/lib/cbb/*", ""); err != nil {
+		old[id] = true
+		if _, err := Run(ctx, root, "cbb remove "+id, ""); err != nil {
 			return err
 		}
-		if _, err := docker(ctx, "restart", "-t", "1", d.Container); err != nil {
-			return err
-		}
-		return eventually(ctx, 20*time.Second, func() error {
-			tag, err := groupOf(ctx, d)
-			if err == nil && tag != "" {
-				err = fmt.Errorf("still in group %s", tag)
-			}
-			return err
-		})
-	})
-	r.Case(p+"join-again", func() error {
+		return overFor(ctx, d, wasRemoved, timeout)
+	}
+	joins := func(what string) error {
 		if _, err := pairOne(ctx, root, d); err != nil {
 			return err
 		}
@@ -403,17 +281,36 @@ func rejoin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err != nil {
 			return err
 		}
-		if id == old {
+		if old[id] {
 			return fmt.Errorf("%s joined again with its old device ID", d.Name)
 		}
 		if err := setMode(ctx, d, "shared"); err != nil {
 			return err
 		}
-		text := "cbb-bench " + g.run + " after joining again"
-		if err := Copy(ctx, d, text); err != nil {
+		for _, x := range []*Device{root, m} {
+			out, err := Run(ctx, x, "cbb status", "")
+			if err != nil {
+				return err
+			}
+			for gone := range old {
+				if strings.Contains(out, gone) {
+					return fmt.Errorf("%s lists the old device ID of %s", x.Name, d.Name)
+				}
+			}
+		}
+		return syncs(ctx, g, d, m, "after joining again "+what, timeout)
+	}
+	r.Case(p+"removed", removes)
+	r.Case(p+"joins-again", func() error { return joins("as it is") })
+	r.Case(p+"removed-again", removes)
+	r.Case(p+"state-deleted", func() error {
+		if _, err := Run(ctx, d, "rm -rf /var/lib/cbb/*", ""); err != nil {
 			return err
 		}
-		return arrives(ctx, g.members[1], text, timeout)
+		if _, err := docker(ctx, "restart", "-t", "1", d.Container); err != nil {
+			return err
+		}
+		return errors.Join(inNoGroup(ctx, d), joins("with its state deleted"))
 	})
 }
 

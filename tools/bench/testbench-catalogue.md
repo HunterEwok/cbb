@@ -50,7 +50,7 @@ cross-subnet `-peer`, direct hub tunnel, forwarder, AmneziaWG, VLESS over XHTTP,
 
 Where a case specifies **every role**, it covers the main device (*root*, computer or phone), an
 admin (computer with file keys, computer with TPM keys, phone, watch), an ordinary member, a
-member without `cbb-helper`, a frozen admin, and a removed device.
+member without `cbb-helper`, an admin, and a removed device.
 
 ### 0.4 The columns
 
@@ -100,7 +100,7 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 |---|---|---|---|
 | G1 | `cbb new` on Linux, Windows, macOS, the router, FreeBSD: the recovery key is shown and asked about; a no to both questions, nobody to answer, the command or the service ended at the question make no group, and the next `cbb new` makes one; a yes to either makes it, and it outlives a kill; a device in a group is refused; a container refuses it, and a container with `CBB_KEYS_IN_FILE=yes` may; cbb without its helper makes one with its keys in files [P35] | real, fleet | |
 | G2 | A phone app makes the group: the root key in the Secure Enclave or the Keystore, made with an attestation challenge; the first-launch card | ui | iPhone, Android phone |
-| G3 | Each kind of device joins each kind of main device (computer, phone) each of three ways: the eight digits that the new one shows, typed on the main one; the new one's QR code or its line, on the main one; the main one's QR code or its line, on the new one. The main device asks by the new one's name, which is in no group before the yes; then both say that it is in, and it syncs both ways [L1] | real, fleet, ui | |
+| G3 | Each kind of device joins each kind of main device (computer, phone) each of three ways: the eight digits that the new one shows, typed on the main one; the new one's QR code or its line, on the main one; the main one's QR code or its line, on the new one. The main device asks by the new one's name, with what it says of itself (what it is, where its key is), and it is in no group before the yes; then both say that it is in, and it syncs both ways [L1] | real, fleet, ui | |
 | G4 | Where joining works: with mDNS blocked by the two lines, which carry addresses; across subnets; through the user's own VPN with private addresses; IPv6 alone; on a public network or in 100.64/10 no code is shown and the reason said, the second unless `CBB_HOME_CGNAT=1`; on a network that is not one of the group's `cbb pair` says so and names `cbb network`, which it does not do itself | fleet, real | |
 | G5 | What lets no device in: digits of no device (`cbb pair` asks again), digits that another device shows no more, the right ones after one wrong try until the person asks for new ones, a code 5 min old, one used already, a no; both devices say so, and the next joining works; a new device with an old or used code of the main device stops looking once no code can work any more, says that the main device did not answer, and is in no group; the time of a code counts what the machine slept [L2] | real, fleet, time | |
 | G6 | One device at a time: another `cbb pair` on the main device ends the joining before it, which says so and lets nobody in | fleet | |
@@ -119,38 +119,37 @@ member without `cbb-helper`, a frozen admin, and a removed device.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| G20 | `cbb admin NAME` on the root: refused for a file key, allowed for a TPM key; the target must be connected; refused for a container and for cbb without its helper (keys in files) [L5] | real, fleet | |
-| G21 | An admin computer admits, renews, removes ordinary devices; it cannot make admins or remove the root or another admin [L5] | real, fleet | |
-| G22 | `cbb freeze` from any admin; a frozen admin's records, commands, pastes and connections refused everywhere; `cbb unfreeze` on the root; a mutual freeze keeps both frozen; a frozen admin cannot take over; the root and admin phones cannot be frozen | fleet | |
-| G23 | Remove by name and by device ID: a member, an admin (the devices it admitted stay), a phone (both keys), a watch; the removed device's connections close at once and every member, with and without its helper, and the hub refuse it [L3, L7] | real, fleet | |
-| G25 | A device that was off during a removal gets the record from the first member it meets; a removed device that was off reaches nobody | fleet | |
+| G20 | `cbb admin NAME` on the main device (*root*), also for a device with its keys in a file: every list shows the mark, also after a restart; `-revoke` takes it back and the device stays; the main device itself, a device that is no admin and an unknown name are refused; a group has 16 admins at most [L5] | real, fleet | |
+| G21 | The main device alone changes the group: an admin and any other device are refused, each with the reason, when they make or unmake an admin, remove a device or the main one, set the lifetimes, rename, require proven keys or close the group; nothing changes [L5] | real, fleet | |
+| G23 | Remove by name and by the start of a device ID: a member, an admin, a phone, a watch; the removed device erases the group, `cbb status` there says why, its connections close and every member, with and without its helper, and the hub refuse it; one that cannot hear of it goes on by itself, and nobody who knows takes a copy or a command from it, until it meets the main device [L3, L7] | real, fleet | |
+| G25 | Only the main device tells of a removal: a device that was off meanwhile lists the removed one until it meets the main device; a removed device that was off reaches nobody who knows, and erases the group once it meets the main device | fleet | |
 | G26 | Move the group with `cbb recovery` when the main device (*root*) is lost (`cbb takeover` returns an error pointing to `cbb recovery`): the new main device admits devices and promotes admins, and the removed old main device is refused if it returns [L6] | real, fleet | |
-| G27 | Retired takeover commands and conflicting histories: `cbb takeover`, `cbb takeover -delay` and `cbb handover` are refused with a pointer to `cbb recovery` and the main device stays; conflicting histories signed by a returning key appear in `cbb status` and are voided by the main device (`cbb resolve`, in the Go test `TestRestoredAdminSignsAgain`) | fleet | |
 | G28 | Phone group root change: another phone moves the group to itself using the recovery key (`root` records); no device re-pairs and offline members follow on reconnect | ui, fleet | |
-| G29 | Legacy version-1 group records are refused in Go and in `cbb_core`; unsupported legacy groups require creating a new group [L9] | fleet | |
-| G30 | `cbb rename` on an admin for any device, the root and itself; every device and app shows the new name; 1 and 64 characters taken, 0 and 65 refused, Unicode names | real, fleet | |
-| G31 | Records converge in any order: 200 records delivered to 10 members in random orders give one devices list | fleet | |
-| G32 | Record limits: 4096 records, 1024 per signer; an admin that floods records cannot push out the root's removal | fleet | |
-| G33 | Admins at once: two remove one device; two rename one device; one admits while another removes; two freeze each other; every member ends with the same list | fleet | |
-| G34 | Admins by key store: a computer whose key is in a file is refused as an admin and stays a possible hub; with attestation required, only proven keys | fleet | |
-| G35 | A device whose hello names another system than its record gets a new record from an admin | fleet | |
-| G36 | A computer of a phone's group becomes an admin: the root phone's "Make it an admin" certifies the key its hello offers, after the warning; the computer then admits and removes with `cbb pair` and `cbb remove` | ui, fleet | |
+| G30 | `cbb rename` on the main device for any device and itself; every device and app shows the new name; 1 and 64 characters taken, 0 and 65 refused, Unicode names. Until the bus has names, `cbb rename` says that CBB cannot do this yet, and the fleet checks that | real, fleet | |
+| G33 | Two at once: two devices tell a third one the opposite (`cbb mute` and `cbb unmute`), and every list shows what that one did last; two changes on the main device both happen; a device joins while another one is removed; every member ends with the same list | fleet | |
+| G34 | The key store and admins: a computer whose key is in a file may be an admin and a hub; with attestation required (`cbb keys proven`, not written yet), only proven keys | fleet | |
+| G36 | A computer of a phone's group becomes an admin with **Make it an admin** and is none after **Remove admin rights**; every device shows it | ui, fleet | |
+| G45 | `cbb leave` asks first, a no changes nothing; a yes erases the group, remote paste and the quick actions, and keeps the device's other settings; the devices that are on no longer list it, the main device lists it until it removes it, and one that was off until then; the device joins again; the main device of a group with others is refused, also with `-without-closing` while it can close the group; alone in its group it leaves | real, fleet | |
+| G46 | The main device closes the group (`cbb leave` after a question that names the others, `-close`): those that are on erase it, one that was off once it meets the main device; `cbb status` says why; the main device stays in the closed group, also after a kill, changes nothing more and lets nobody in, and leaves after a second question; a device that comes later keeps the group until it leaves | real, fleet | |
+
+There is no G22, G27, G29, G31, G32 or G35: the main device alone signs the state of a group on the bus, so no
+admin is frozen, no two histories meet, and no records of several signers converge or run into a limit.
 
 ### 2.3 Watches
 
 | ID | Case | How | Needs |
 |---|---|---|---|
 | G37 | A watch joins through its phone and gets the `watch` role and key (Secure Enclave on the Apple Watch, a TEE key on Wear OS); a watch without a passcode, or with wrist detection off, is not certified | ui | Apple Watch, Wear OS watch |
-| G38 | A watch's limits: it freezes admin computers, removes ordinary devices, turns remote paste and sync over the internet off, and nothing else; every member and kit refuses the rest (shared vectors) | fleet, ui | |
+| G38 | A watch's limits: it turns sync, remote paste, the quick actions and sync over the internet of the others off, as any device may, and changes nothing in the group | fleet, ui | |
 | G39 | Delivery from the watch: a reply through the phone, the fallback when the phone sleeps, the Android foreground service; a record sent twice counts once; the phone out of reach | ui | Apple Watch, Wear OS watch |
 
 ### 2.4 Every combination of joining and leaving
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| G40 | Random walk: 200 steps chosen at random among join, remove, freeze, unfreeze, make admin, rename, root change, restart, sleep, network cut, and copy; after each step every live member agrees on the device list and latest text, and every refusal matches the protocol rules | fleet | |
+| G40 | Random walk: 200 steps chosen at random among join, leave, remove, make admin, take the rights back, restart, sleep, network cut, and copy; after each step every member agrees on the device list, is connected to the others and holds the latest text | fleet | |
 | G41 | Every pair of new device and main device and every way of G3 joins, syncs both ways, is removed, is then in no group and gets no copy | fleet, real | |
-| G42 | Leave and come back: a device removed, reset and joined again under the same name gets a new device ID, and the old one stays removed | real, fleet | |
+| G42 | Come back: a device removed joins again under the same name, as it is and with its state deleted, each time with a new device ID; the old ones stay out | real, fleet | |
 | G43 | Groups side by side: two and ten groups on one network; no text, record or device crosses; neither pairs into the other without a code [S13] | fleet | |
 
 ## 3. Clocks and keys (K)
@@ -162,9 +161,9 @@ there is nothing to renew, and the main device alone signs who is in the group.
 |---|---|---|---|
 | K6 | Clocks: devices up to 10 min apart find each other and sync; more than that apart, or in 1970, they do not, and both say that the date or time is wrong on one of them; a device named with `-peer` is reached whatever the clocks say; a clock that is set right under the running service brings the two together [F8] | time | |
 | K8 | Keys at rest: TPM keys on Linux (member, admin, the sealed WireGuard key) and Windows; the Mac's signing key through the agent; phones' keys in hardware; the identity file readable only by the service [S16] | real, helper | |
-| K9 | `cbb status` and the devices lists show `file`, `hardware` or `proven (kind)`; who may be root, admin and hub with and without attestation required | fleet, real | |
+| K9 | `cbb status` and the devices lists show `in a file`, `hardware` or `proven hardware`, as each device said at the door; who may be the main device, admin and hub with and without attestation required | fleet, real | |
 | K10 | Evidence: a phone's attestation (Android TEE and StrongBox, App Attest), TPM EK chains checked offline, the Intel and AMD fetch only at level 1; a bad chain refused; the revocation list marks a revoked chain `hardware` with the reason | fleet, ui | |
-| K11 | A root with a file key is warned at `cbb new`; a computer with a file key is never made an admin; old groups are offered a move to a proven root | fleet | |
+| K11 | Keys in files: `cbb new` where a computer has no hardware for them asks whether they may lie in a file; a no makes no group; with `-yes` nobody is asked, and it ends with exit code `79` and says how to agree; with `-keys-in-file` it makes the group and warns; every list marks such keys, and such a device may be an admin | fleet | |
 | K13 | The TPM evidence flow: AK made under the EK, credential activation, the result shown by `cbb status`; Windows through the platform crypto provider | real, helper | |
 
 ## 4. Discovery and connections (D)
@@ -246,12 +245,12 @@ there is nothing to renew, and the main device alone signs who is in the group.
 | M2 | Deliberate actions (`cbb copy`, a phone's button, remote paste) work with sync on and off | real, ui | |
 | M3 | `cbb paste` with sync off prints the group's text | real | |
 | M4 | Sync off survives a restart, reboot and update; the hello reports it; every devices list shows it | real, fleet | |
-| M5 | `cbb sync -on DEVICE` from the root computer, an admin computer, an admin phone: taken; from a member or a frozen admin: refused; to a stopped target: an error within 10 s and nothing changes; to a target not connected to the sender: passed on by a member [P34] | real, fleet | |
+| M5 | `cbb sync -on DEVICE` from any device of the group, with the result there and in every list; to a stopped target an error that says that it is not connected, or within 30 s that no answer came, and nothing changes; `-on` with the device's own name is refused with the command for itself [P34] | real, fleet | |
 | M6 | A new device starts with sync on; a device without `sync.json` syncs | fleet | |
 | M7 | The phones' automatic paths follow sync: Android's service writes and its accessibility service sends only while sync is on; the iPhone writes a live copy only while sync is on | ui | |
 | M8 | `cbb sync off` on a device: `cbb status` says so; it lasts across a restart; `cbb copy` still sends; `cbb sync on` ends it; `-for` ends it by itself | fleet | |
-| M9 | An admin's `cbb mute -on DEVICE`: the device's copies reach no one, every devices list says it is muted, its own user (no admin) cannot end it, another admin can (the last command counts, even a shorter mute after a longer one), `-for` ends it by itself; a mute of a device that cannot be reached is refused with why; a device that is no admin mutes no one | fleet | |
-| M10 | `cbb ttl`: the root or an admin sets how long a copy and a secret live in the group, every member shows it; a copy out of 1m to 1h, a secret out of 5s to 1m, or a setting from a device that is no admin, refused; a device cut off for 10 seconds writes the secret made meanwhile while secrets live 1m, not while they live 5s | fleet | |
+| M9 | `cbb mute -on DEVICE` from any device, the main device muted too: the device's copies reach no one, every devices list says it is muted; any device ends it with `cbb unmute -on DEVICE`, its own user too, and the last command counts, even a shorter mute after a longer one; `-for` ends it by itself; a mute of a device that is not connected is refused with why | fleet | |
+| M10 | `cbb ttl`: the main device sets how long a copy and a secret live in the group, every member shows it; a copy out of 1m to 1h, a secret out of 5s to 1m, or a setting from another device, refused; a device cut off for 10 seconds writes the secret made meanwhile while secrets live 1m, not while they live 5s | fleet | |
 
 ## 7. Images, files and formatted text (O)
 
@@ -310,8 +309,8 @@ there is nothing to renew, and the main device alone signs who is in the group.
 | Q3 | Each preset on each system: lock, sleep, reboot (after a minute), shutdown, cancel-shutdown, restart the service; macOS and Windows through the agent, which needs someone signed in; the reboot and restart of cbb without its helper | real, helper | |
 | Q4 | `-by root,phone,computer`: a device of another kind is refused with the reason; reboot and shutdown are refused to a device whose keys are in files unless `-any-key` allows it | fleet | |
 | Q5 | Own actions: `add NAME -- /full/path args` runs exactly that as the signed-in user, its exit status comes back, it is killed after 15 s; a relative path is refused; `remove` | real | |
-| Q6 | `-on DEVICE NAME` from any device of the group, with the result back; a target where it is off says how to turn it on; a removed device is refused | real, fleet | |
-| Q7 | `off -on DEVICE` and `off -all` from any admin; only the device's user turns them on again | fleet | |
+| Q6 | `-on DEVICE NAME` from any device of the group, with the result back; a target where it is off says how to turn it on; one that is stopped is not connected; a removed device is refused, also one that does not know it | real, fleet | |
+| Q7 | `off -on DEVICE` and `off -all` from any device; only the device's user turns them on again | fleet | |
 | Q8 | The phones', watches' and desktop apps' buttons run the same actions; phones ask again before reboot and shutdown; "Turn all off" | ui | |
 
 ## 10. Over the internet (W)
@@ -371,7 +370,7 @@ there is nothing to renew, and the main device alone signs who is in the group.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| U1 | `cbb status` matches actual state on every system: devices, OS, roles, main device (*root*), admin and frozen marks, key storage, last seen, clock skew, sync state, quiet networks, dial-back warning, internet-sync state, and transfers [P13] | real, fleet | |
+| U1 | `cbb status` matches actual state on every system: devices, OS, roles, main device (*root*) and admin marks, key storage, last seen, clock skew, sync state, quiet networks, dial-back warning, internet-sync state, and transfers [P13] | real, fleet | |
 | U2 | `cbb version`, `help`, each command's `-h`; unknown flags and commands print the usage; `cbb version` reads the same with and without the helper, and a command that needs the helper says so where it is missing | real | |
 | U3 | Local access: a user outside the `cbb` group is refused with the group named; a member of it cannot use the admin socket; the Windows socket's access list [S11] | real | |
 | U4 | Errors as 0.2 says for every refusal of this catalogue, in both modes; a development build shows details by default | real, fleet | |
@@ -415,7 +414,7 @@ there is nothing to renew, and the main device alone signs who is in the group.
 
 | ID | Case | How | Needs |
 |---|---|---|---|
-| A1 | The iPhone app: create a group, add devices (camera and six-digit code), Devices list, rename, remove, make admin, freeze and unfreeze, move the group, Internet switch, send and fetch, and Settings [P27] | ui | |
+| A1 | The iPhone app: create a group, add devices (camera and six-digit code), Devices list, rename, remove, make admin and take the rights back, move the group, Internet switch, send and fetch, and Settings [P27] | ui | |
 | A2 | The Android app: the same, plus the foreground service, sending through accessibility, one tap, the share sheet | ui | |
 | A3 | The watches: devices, events, the Internet switch, the emergency actions, the quick-action buttons, the phone out of reach [P29, P33] | ui, person | Apple Watch, Wear OS watch |
 | A4 | The Mac app: window and menu bar, send and fetch, admin actions behind the password, a cancelled prompt changes nothing, a stopped service explained with details on and off, the remote paste target, Accessibility lost after an update shown [P31] | ui | |
@@ -461,7 +460,7 @@ there is nothing to renew, and the main device alone signs who is in the group.
 | S21 | A stranger on the network learns no name, no device ID and no group: neither from mDNS nor from the port, which answers nothing and ends the connection in 10 s | fleet | |
 | S22 | Signed releases: the envelope checks against the shared vectors on the devices themselves (Go, cbb, both kits) | fleet, ui | |
 | S23 | Commands passed on by a member cannot be changed or forged by it | fleet | |
-| S24 | A stolen admin computer (its state copied to a fresh container): it acts until frozen; after the freeze nothing it signs counts | fleet | |
+| S24 | A stolen admin computer (its state, with keys in a file, copied to a fresh container): it copies and commands as that computer and changes nothing in the group; once the main device removed the computer, the copy erases the group, and the same state put back copies and commands nothing | fleet | |
 | S25 | Copies sealed end to end: through a hub that only passes them on, text and a 20 MB file arrive whole both ways, and neither the hub's memory nor its disk ever holds them in the clear, while a member that reads them does; that hub takes no paste | fleet | |
 | S26 | A paste command to a device behind a hub passes through it sealed: the receiver's answer comes back, and the hub never holds the text | fleet | |
 

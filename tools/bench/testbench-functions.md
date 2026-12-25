@@ -122,39 +122,33 @@ catalogue.
 | G.37 | Invitations from a phone through a computer hub | G14 |
 | G.38 | The hub's addresses allowed for a join and taken back | G15 |
 | G.39 | A joining broken off leaves a device whole in the group or outside it | G16 |
-| G.40 | `cbb admin`, never of a key in a file | G20 |
-| G.41 | An admin computer admits, renews, removes ordinary devices | G21 |
-| G.42 | An admin computer cannot make admins or remove admins | G21 |
-| G.43 | `cbb freeze` | G22 |
-| G.44 | `cbb unfreeze` | G22 |
-| G.45 | A mutual freeze | G22, G33 |
-| G.46 | Phones' "Unfreeze" | G22, A1 |
+| G.40 | `cbb admin` and `cbb admin -revoke` | G20 |
+| G.41 | The main device alone changes the group | G21 |
+| G.42 | Refused changes name the reason | G21 |
 | G.47 | `cbb remove` by name and by device ID | G23 |
-| G.48 | Removing an admin keeps the devices it admitted | G23 |
+| G.48 | Removing an admin | G23 |
 | G.49 | Removing a phone (both keys) | G23 |
 | G.50 | Connections of a removed device closed at once | G23 |
-| G.52 | A removal reaching a device that was off | G25 |
+| G.52 | A removal reaching a device that was off, and a removed one that was off | G25 |
 | G.53 | Moving the group with the recovery key (`cbb recovery`; `cbb takeover` refused) | G26 |
-| G.54 | Retired takeover refusal and conflicting history resolution (`cbb resolve`) | G27 |
 | G.55 | A phone moves the group to itself (`root` records) | G28 |
-| G.56 | Legacy version-1 group records refused | G29 |
 | G.57 | `cbb rename` and the phones' rename | G30, A1 |
 | G.58 | Name lengths and Unicode names | G30 |
-| G.59 | Records converge in any order | G31 |
-| G.60 | Record limits (4096, 1024 per signer) | G32 |
-| G.61 | Admins acting at once | G33 |
-| G.62 | The key store decides who may be an admin | G34, K9, K11 |
-| G.63 | A new record when a device's system changes | G35 |
+| G.61 | Two people acting at once | G33 |
+| G.62 | Keys in a file and in hardware: marks, admins | G34, K9, K11 |
 | G.64 | A computer of a phone's group made an admin | G36 |
 | G.65 | The `watch` role and its key | G37 |
 | G.66 | A watch is certified only with a passcode and wrist detection | G37 |
 | G.67 | A watch's limits | G38, T7 |
 | G.68 | Delivery between the watch and the phone | G39 |
-| G.69 | Every sequence of joins, removals, freezes, and root changes | G40 |
+| G.69 | Every sequence of joins, removals, leaves and changes of admins | G40 |
 | G.70 | Every pair of new device, main device and way | G41 |
-| G.71 | Leaving and joining again | G42 |
+| G.71 | Joining again after a removal | G42 |
 | G.72 | Groups side by side on one network | G43, S13 |
 | G.74 | Moving the group to a phone through `cbb_core` (iPhone, Android, Aurora OS) | G26, A1, A19 |
+| G.75 | A device leaves the group (`cbb leave`) | G45 |
+| G.76 | The main device closes the group (`cbb leave -close`) and leaves it then | G46 |
+| G.77 | A removed device erases the group and says why | G23, G46 |
 
 ## K. Clocks and keys
 
@@ -174,7 +168,7 @@ catalogue.
 | K.20 | App Attest | K10 |
 | K.21 | TPM EK chains, offline and fetched | K10, K13 |
 | K.22 | The revocation list of attestations | K10 |
-| K.23 | Warnings for old groups with file keys | K11 |
+| K.23 | Keys in files only with the consent of the person, and with a warning | K11 |
 | K.26 | The TPM evidence flow and its status | K13 |
 
 ## D. Discovery and connections
@@ -257,7 +251,7 @@ catalogue.
 | M.10 | The phones' automatic paths follow sync | M7 |
 | M.11 | `cbb sync` without the helper | M1 |
 | M.12 | `cbb sync off [-for]` and `cbb sync on` on the device itself | M8 |
-| M.13 | An admin mutes a device for the group (`cbb mute -on`, the `mute` and `unmute` commands) | M9 |
+| M.13 | Any device mutes another one (`cbb mute -on`, `cbb unmute -on`) | M9 |
 | M.14 | The group's copies setting (`cbb ttl`) | M10 |
 
 ## O. Images, files and formatted text

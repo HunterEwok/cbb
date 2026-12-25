@@ -13,8 +13,10 @@ import (
 	"time"
 )
 
-// offline (G25): a device that was off during a removal hears of it from
-// the first member it meets; a removed device that was off reaches nobody.
+// offline (G25): only the main device tells of a removal. A device that was off
+// meanwhile lists the removed one until it meets the main device; a removed one
+// that was off reaches nobody who knows, and erases the group once it meets the
+// main device.
 func offline(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G25-offline/"
 	g := fleetGroup(ctx, r, f, "fleet/G25-offline", 4)
@@ -22,263 +24,198 @@ func offline(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	root, m, gone, late := g.members[0], g.members[1], g.members[2], g.members[3]
-	if r.Do(p+"off", func() error {
-		if err := f.stop(ctx, late); err != nil {
-			return err
-		}
-		return f.stop(ctx, gone)
-	}) != nil {
+	if r.Do(p+"off", func() error { return errors.Join(f.stop(ctx, late), f.stop(ctx, gone)) }) != nil {
 		return
 	}
-	r.Case(p+"remove", func() error {
+	if r.Do(p+"remove", func() error {
 		if _, err := Run(ctx, root, "cbb remove "+gone.Name, ""); err != nil {
 			return err
 		}
 		return listsAs(ctx, []*Device{root, m}, gone.Name, "", true, timeout)
-	})
-	// The root goes away, so the late device can hear of the removal only
-	// from the member.
-	r.Case(p+"from-a-member", func() error {
-		if err := f.stop(ctx, root); err != nil {
-			return err
-		}
-		if err := f.start(ctx, late); err != nil {
-			return err
-		}
-		return listsAs(ctx, []*Device{late}, gone.Name, "", true, 2*timeout)
-	})
+	}) != nil {
+		return
+	}
 	r.Case(p+"removed-reaches-nobody", func() error {
-		if err := f.start(ctx, root); err != nil {
+		// Without the main device nobody tells it, and it goes on as a member.
+		if err := f.stop(ctx, root); err != nil {
 			return err
 		}
 		if err := f.start(ctx, gone); err != nil {
 			return err
 		}
-		text := "cbb-bench " + g.run + " from a removed device"
-		if err := Copy(ctx, gone, text); err != nil {
+		if err := isInGroup(ctx, gone, g.tag); err != nil {
 			return err
 		}
-		for _, d := range []*Device{root, m, late} {
-			if err := staysAway(ctx, d, text); err != nil {
-				return err
-			}
+		from, to := "cbb-bench "+g.run+" from a removed device", "cbb-bench "+g.run+" past a removed device"
+		if err := Copy(ctx, gone, from); err != nil {
+			return err
 		}
-		return nil
+		if err := staysAway(ctx, m, from); err != nil {
+			return err
+		}
+		if err := Copy(ctx, m, to); err != nil {
+			return err
+		}
+		if err := staysAway(ctx, gone, to); err != nil {
+			return err
+		}
+		return f.stop(ctx, gone)
+	})
+	r.Case(p+"late-hears-from-the-main-device", func() error {
+		if err := f.start(ctx, late); err != nil {
+			return err
+		}
+		if err := listsAs(ctx, []*Device{late}, gone.Name, "", false, timeout); err != nil {
+			return err
+		}
+		if err := f.start(ctx, root); err != nil {
+			return err
+		}
+		if err := listsAs(ctx, []*Device{late}, gone.Name, "", true, time.Minute); err != nil {
+			return err
+		}
+		return errors.Join(syncs(ctx, g, late, m, "from the device that was off", timeout), syncs(ctx, g, m, late, "to the device that was off", timeout))
+	})
+	r.Case(p+"removed-hears-of-it", func() error {
+		if err := f.start(ctx, gone); err != nil {
+			return err
+		}
+		return overFor(ctx, gone, wasRemoved, time.Minute)
 	})
 }
 
-// takeoverRefused (G27): the root changes only with the group's recovery
-// key: cbb takeover, cbb takeover -delay and cbb handover are
-// refused on an admin and on the root with a pointer to cbb recovery, and
-// the root stays the root. Conflicting histories and cbb resolve are
-// TestRestoredAdminSignsAgain's (internal/service/resign_test.go).
-func takeoverRefused(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/G27-takeover-refused/"
-	g := fleetGroup(ctx, r, f, "fleet/G27-takeover-refused", 3)
-	if g == nil || len(g.members) < 3 {
-		return
+// together runs the commands at once, one on each device, and returns what
+// failed.
+func together(ctx context.Context, cmds map[*Device]string) error {
+	var wg sync.WaitGroup
+	errs := make(chan error, len(cmds))
+	for d, cmd := range cmds {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := Run(ctx, d, cmd, "")
+			errs <- err
+		}()
 	}
-	root, admin := g.members[0], g.members[1]
-	if r.Do(p+"admin", func() error {
-		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
-			return err
-		}
-		return listsAs(ctx, g.members, admin.Name, "admin", false, timeout)
-	}) != nil {
-		return
+	wg.Wait()
+	close(errs)
+	var all error
+	for err := range errs {
+		all = errors.Join(all, err)
 	}
-	want := []string{"cbb recovery"}
-	fails(ctx, r, p+"takeover", admin, errorCase{cmd: "cbb takeover " + root.Name, want: want})
-	fails(ctx, r, p+"takeover-delay", root, errorCase{cmd: "cbb takeover -delay 72h", want: want})
-	fails(ctx, r, p+"handover", root, errorCase{cmd: "cbb handover " + admin.Name, want: want})
-	r.Case(p+"root-stays", func() error {
-		return listsAs(ctx, g.members, root.Name, "root", false, timeout)
-	})
+	return all
 }
 
-// concurrentAdmins (G33): admins acting at once on the same devices; every
-// member ends with the same devices list.
-func concurrentAdmins(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/G33-admins-at-once/"
-	g := fleetGroup(ctx, r, f, "fleet/G33-admins-at-once", 6)
+// atOnce (G33): two people act at the same moment. Two devices that tell a third
+// one the opposite leave one state, the same in every list; two changes on the
+// main device both happen; a device that joins while another one is removed is
+// in, and the other out.
+func atOnce(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	const p = "fleet/G33-at-once/"
+	g := fleetGroup(ctx, r, f, "fleet/G33-at-once", 6)
 	if g == nil || len(g.members) < 6 {
 		return
 	}
-	root, a1, a2, x, y, z := g.members[0], g.members[1], g.members[2], g.members[3], g.members[4], g.members[5]
-	if r.Do(p+"admins", func() error {
-		for _, a := range []*Device{a1, a2} {
-			if err := succeeds(ctx, root, "cbb admin "+a.Name, "", "is an admin now"); err != nil {
+	root, a, b, x, y, z := g.members[0], g.members[1], g.members[2], g.members[3], g.members[4], g.members[5]
+	r.Case(p+"opposite-commands", func() error {
+		for range 5 {
+			if err := together(ctx, map[*Device]string{a: "cbb mute -on " + x.Name, b: "cbb unmute -on " + x.Name}); err != nil {
+				return err
+			}
+			out, err := Run(ctx, x, "cbb status", "")
+			if err != nil {
+				return err
+			}
+			if err := mutedRow(ctx, []*Device{root, a, b, y, z}, x.Name, strings.Contains(out, "This device is muted"), timeout); err != nil {
 				return err
 			}
 		}
-		return listsAs(ctx, g.members, a2.Name, "admin", false, timeout)
-	}) != nil {
-		return
-	}
-	// at runs the commands at once, one on each device, and returns the
-	// first error of a command that must not fail.
-	at := func(cmds map[*Device]string) error {
-		var wg sync.WaitGroup
-		var mu sync.Mutex
-		var errs []error
-		for d, cmd := range cmds {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				if _, err := Run(ctx, d, cmd, ""); err != nil {
-					mu.Lock()
-					errs = append(errs, err)
-					mu.Unlock()
-				}
-			}()
-		}
-		wg.Wait()
-		return errors.Join(errs...)
-	}
-	r.Case(p+"two-remove-one", func() error {
-		// One of the two may find the device gone already.
-		_ = at(map[*Device]string{a1: "cbb remove " + x.Name, a2: "cbb remove " + x.Name})
-		return listsAs(ctx, []*Device{root, a1, a2, y, z}, x.Name, "", true, timeout)
+		return succeeds(ctx, a, "cbb unmute -on "+x.Name, "", "is no longer muted")
 	})
-	r.Case(p+"two-rename-one", func() error {
-		id, err := deviceOf(ctx, y)
-		if err != nil {
+	r.Case(p+"two-changes", func() error {
+		// Both on the main device, which signs one after the other.
+		if err := makeAdmin(ctx, root, y, g.members, timeout); err != nil {
 			return err
 		}
-		if err := at(map[*Device]string{a1: "cbb rename " + id + " y-by-a1", a2: "cbb rename " + id + " y-by-a2"}); err != nil {
+		if _, err := Run(ctx, root, "cbb admin "+a.Name+" & p=$!; cbb admin -revoke "+y.Name+"; e=$?; wait $p && exit $e", ""); err != nil {
 			return err
 		}
-		live := []*Device{root, a1, a2, y, z}
-		return eventually(ctx, 2*timeout, func() error {
-			var first string
-			for _, d := range live {
-				out, err := Run(ctx, d, "cbb status", "")
+		if err := listsAs(ctx, g.members, a.Name, "admin", false, timeout); err != nil {
+			return err
+		}
+		return eventually(ctx, timeout, func() error {
+			for _, d := range g.members {
+				row, err := statusRow(ctx, d, y.Name)
 				if err != nil {
 					return err
 				}
-				name := ""
-				switch {
-				case strings.Contains(out, "y-by-a1"):
-					name = "y-by-a1"
-				case strings.Contains(out, "y-by-a2"):
-					name = "y-by-a2"
-				}
-				if name == "" {
-					return fmt.Errorf("%s lists neither new name", d.Name)
-				}
-				if first == "" {
-					first = name
-				} else if name != first {
-					return fmt.Errorf("the members disagree on the name: %s and %s", first, name)
+				if strings.Contains(row, " admin ") {
+					return fmt.Errorf("%s still lists %s as an admin", d.Name, y.Name)
 				}
 			}
 			return nil
 		})
 	})
-	r.Case(p+"admit-while-removing", func() error {
+	r.Case(p+"joins-while-removing", func() error {
 		d, err := f.Add(ctx)
 		if err != nil {
 			return err
 		}
-		errc := make(chan error, 1)
-		go func() {
-			_, err := pairOne(ctx, a1, d)
-			errc <- err
-		}()
-		if _, err := Run(ctx, a2, "cbb remove "+z.Name, ""); err != nil {
+		pr, err := startPairing(ctx, root, d, byDigits)
+		if err != nil {
 			return err
 		}
-		if err := <-errc; err != nil {
+		defer pr.stop()
+		// The removal is told to the others while the new one gets the group.
+		if err := pr.main.say("y"); err != nil {
 			return err
 		}
-		live := []*Device{root, a1, a2, d}
+		if err := succeeds(ctx, root, "cbb remove "+z.Name, "", "Removed "); err != nil {
+			return err
+		}
+		if _, err := pr.main.see(inGroupRE, joinTime, pr.new); err != nil {
+			return err
+		}
+		if err := errors.Join(pr.main.end(joinTime), pr.new.end(joinTime)); err != nil {
+			return err
+		}
+		live := []*Device{root, a, b, x, y, d}
 		if err := listsAs(ctx, live, d.Name, "", false, timeout); err != nil {
 			return err
 		}
-		return listsAs(ctx, live, z.Name, "", true, timeout)
-	})
-	r.Case(p+"freeze-each-other", func() error {
-		// Whichever freeze a device hears of first, the other admin then
-		// refuses to sign (it is frozen) or is refused by the members: at
-		// least one ends frozen, and every member agrees on which.
-		_ = at(map[*Device]string{a1: "cbb freeze " + a2.Name, a2: "cbb freeze " + a1.Name})
-		live := []*Device{root, y}
-		var frozen []*Device
-		if err := eventually(ctx, 2*timeout, func() error {
-			frozen = nil
-			for _, a := range []*Device{a1, a2} {
-				marks := map[bool]bool{}
-				for _, d := range live {
-					row, err := statusRow(ctx, d, a.Name)
-					if err != nil {
-						return err
-					}
-					marks[strings.Contains(row, "frozen")] = true
-				}
-				if len(marks) > 1 {
-					return fmt.Errorf("the members disagree whether %s is frozen", a.Name)
-				}
-				if marks[true] {
-					frozen = append(frozen, a)
-				}
-			}
-			if len(frozen) == 0 {
-				return errors.New("neither admin is frozen")
-			}
-			return nil
-		}); err != nil {
+		if err := listsAs(ctx, live, z.Name, "", true, timeout); err != nil {
 			return err
 		}
-		// The root decides.
-		for _, a := range frozen {
-			if _, err := Run(ctx, root, "cbb unfreeze "+a.Name, ""); err != nil {
-				return err
-			}
-			if err := listsAs(ctx, live, a.Name, "admin", false, timeout); err != nil {
-				return err
-			}
+		if err := overFor(ctx, z, wasRemoved, timeout); err != nil {
+			return err
 		}
-		return nil
+		return syncs(ctx, g, d, b, "from the device that joined meanwhile", timeout)
 	})
 }
 
-// stolenAdmin (S24): an admin computer's state copied to another machine
-// acts as that admin until any admin freezes it; after that nothing it
-// signs counts.
-func stolenAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/S24-stolen-admin/"
-	g := fleetGroup(ctx, r, f, "fleet/S24-stolen-admin", 4)
+// stolenState (S24): the state of a computer, an admin's with its keys in a file,
+// copied to another machine acts as that computer: it copies and commands. It
+// changes nothing in the group, and once the person removed the computer it does
+// nothing more.
+func stolenState(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	const p = "fleet/S24-stolen-state/"
+	g := fleetGroup(ctx, r, f, "fleet/S24-stolen-state", 4)
 	if g == nil || len(g.members) < 4 {
 		return
 	}
 	root, admin, m1, m2 := g.members[0], g.members[1], g.members[2], g.members[3]
-	if r.Do(p+"admin", func() error {
-		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
-			return err
-		}
-		return listsAs(ctx, g.members, admin.Name, "admin", false, timeout)
-	}) != nil {
+	if r.Do(p+"admin", func() error { return makeAdmin(ctx, root, admin, g.members, timeout) }) != nil {
 		return
 	}
+	dir, err := os.MkdirTemp("", "cbbfleet-stolen")
+	if err != nil {
+		r.Case(p+"folder", func() error { return err })
+		return
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
 	var thief *Device
-	if r.Do(p+"copied", func() error {
-		var err error
-		if thief, err = f.Add(ctx); err != nil {
-			return err
-		}
-		// The admin's state, as a thief would copy it from the disk, on
-		// a machine of its own; the owner's computer goes off.
-		dir, err := os.MkdirTemp("", "cbbfleet-stolen")
-		if err != nil {
-			return err
-		}
-		defer func() { _ = os.RemoveAll(dir) }()
-		if _, err := docker(ctx, "cp", admin.Container+":/var/lib/cbb/.", dir); err != nil {
-			return err
-		}
-		if err := f.stop(ctx, admin); err != nil {
-			return err
-		}
+	// put starts the thief's machine with the stolen state.
+	put := func() error {
 		if err := f.stop(ctx, thief); err != nil {
 			return err
 		}
@@ -286,6 +223,21 @@ func stolenAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			return err
 		}
 		return f.start(ctx, thief)
+	}
+	if r.Do(p+"copied", func() error {
+		var err error
+		if thief, err = f.Add(ctx); err != nil {
+			return err
+		}
+		// The admin's state, as a thief would copy it from the disk, on
+		// a machine of its own; the owner's computer goes off.
+		if _, err := docker(ctx, "cp", admin.Container+":/var/lib/cbb/.", dir); err != nil {
+			return err
+		}
+		if err := f.stop(ctx, admin); err != nil {
+			return err
+		}
+		return put()
 	}) != nil {
 		return
 	}
@@ -297,21 +249,51 @@ func stolenAdmin(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 			return succeeds(ctx, m1, "cbb sync", "", "Sync is off")
 		})
 	})
-	r.Case(p+"frozen", func() error {
-		if _, err := Run(ctx, root, "cbb freeze "+admin.Name, ""); err != nil {
+	for name, cmd := range map[string]string{
+		"removes-nobody":  "cbb remove " + m2.Name,
+		"makes-no-admin":  "cbb admin " + m2.Name,
+		"sets-no-times":   "cbb ttl 10m",
+		"closes-no-group": "cbb leave -close -yes",
+	} {
+		fails(ctx, r, p+name, thief, errorCase{cmd: cmd, want: []string{mainOnly}})
+	}
+	if r.Do(p+"removed", func() error {
+		if err := succeeds(ctx, root, "cbb remove "+admin.Name, "", "Removed "); err != nil {
 			return err
 		}
-		return listsAs(ctx, []*Device{root, m1, m2}, admin.Name, "frozen", false, timeout)
-	})
+		if err := listsAs(ctx, []*Device{root, m1, m2}, admin.Name, "", true, timeout); err != nil {
+			return err
+		}
+		return overFor(ctx, thief, wasRemoved, timeout)
+	}) != nil {
+		return
+	}
 	r.Case(p+"counts-for-nothing", func() error {
-		// What it signs now is refused: a removal and a mode.
-		_, _ = Run(ctx, thief, "cbb remove "+m2.Name, "")
-		_, _ = Run(ctx, thief, "cbb sync -on "+m1.Name+" on", "")
-		time.Sleep(quiet)
-		if err := listsAs(ctx, []*Device{root, m1}, m2.Name, "", false, timeout); err != nil {
+		// The same state again, put back by the thief: it is a removed device.
+		if err := put(); err != nil {
+			return err
+		}
+		text := "cbb-bench " + g.run + " after the theft"
+		if _, err := Run(ctx, thief, "cbb sync -on "+m1.Name+" on", ""); err == nil {
+			return errors.New("the stolen state still commands a device")
+		}
+		if err := Copy(ctx, root, text); err != nil {
+			return err
+		}
+		if err := arrives(ctx, m2, text, timeout); err != nil {
+			return err
+		}
+		if err := hasNot(ctx, thief, text); err != nil {
 			return err
 		}
 		return succeeds(ctx, m1, "cbb sync", "", "Sync is off")
+	})
+	// The owner's own computer, back on, learns the same.
+	r.Case(p+"own-computer", func() error {
+		if err := f.start(ctx, admin); err != nil {
+			return err
+		}
+		return overFor(ctx, admin, wasRemoved, time.Minute)
 	})
 }
 

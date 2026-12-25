@@ -13,11 +13,16 @@ import (
 
 // What cbb new asks and says; keep these in step with member/src/cli.rs.
 var (
+	inFileRE  = regexp.MustCompile(`Make the group here, with its keys in a file\? \[y/N\] `)
 	keptRE    = regexp.MustCompile(`Did you keep the recovery key\? \[y/N\] `)
 	withoutRE = regexp.MustCompile(`Make the group without a kept recovery key\? \[y/N\] `)
 	createdRE = regexp.MustCompile(`Created the group ([0-9a-f]{4}(?: [0-9a-f]{4}){3});`)
 	noneRE    = regexp.MustCompile(`No group was made\.`)
 )
+
+// needsFile is the exit code of cbb new with nobody to ask and no consent to keys
+// in a file (member/src/confirm.rs).
+const needsFile = "79"
 
 // inNoGroup waits until d's service answers and is in no group.
 func inNoGroup(ctx context.Context, d *Device) error {
@@ -43,13 +48,20 @@ func makeGroup(ctx context.Context, r *Report, f *Fleet) {
 	}) != nil {
 		return
 	}
-	// asks runs cbb new up to its question about the recovery key.
+	// asks runs cbb new up to its question about the recovery key; the person
+	// agrees to keys in a file before that.
 	asks := func() (*talk, error) {
 		t, err := startTalk(ctx, d, "cbb new")
 		if err != nil {
 			return nil, err
 		}
-		if _, err := t.see(keptRE, joinTime); err != nil {
+		if _, err = t.see(inFileRE, joinTime); err == nil {
+			err = t.say("y")
+		}
+		if err == nil {
+			_, err = t.see(keptRE, joinTime)
+		}
+		if err != nil {
 			t.stop()
 			return nil, err
 		}
@@ -92,7 +104,7 @@ func makeGroup(ctx context.Context, r *Report, f *Fleet) {
 		return inNoGroup(ctx, d)
 	})
 	r.Case(p+"nobody-answers", func() error {
-		out, err := Run(ctx, d, "cbb new </dev/null", "")
+		out, err := Run(ctx, d, "cbb new -keys-in-file </dev/null", "")
 		var re *RunError
 		if !errors.As(err, &re) || !noneRE.MatchString(re.Output) {
 			return fmt.Errorf("with nobody to answer cbb new did not say that no group was made: %q", lastLines(out, 2))
@@ -137,7 +149,7 @@ func makeGroup(ctx context.Context, r *Report, f *Fleet) {
 			if err := isInGroup(ctx, d, said[1]); err != nil {
 				return err
 			}
-			if err := errorShown(ctx, d, errorCase{cmd: "cbb new -yes", want: []string{"in a group already"}}); err != nil {
+			if err := errorShown(ctx, d, errorCase{cmd: "cbb new -yes -keys-in-file", want: []string{"in a group already"}}); err != nil {
 				return err
 			}
 			// Killed now, it still has the group.

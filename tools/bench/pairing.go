@@ -41,6 +41,10 @@ var (
 	inGroupRE  = regexp.MustCompile(`is in the group\.`)
 )
 
+// saysOfItself is what a member of the fleet says of itself at the door, shown
+// on the main device with the question whether to add it.
+const saysOfItself = "The device says: Computer · Keys in a file"
+
 // joinTime is how long one step of a joining may take: finding the other
 // device, or the messages between the two.
 const joinTime = 30 * time.Second

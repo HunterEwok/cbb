@@ -43,7 +43,7 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			if err != nil {
 				return err
 			}
-			if _, err := Run(ctx, hub, "cbb new -yes", ""); err != nil {
+			if _, err := Run(ctx, hub, "cbb new -yes -keys-in-file", ""); err != nil {
 				return err
 			}
 			// Neither end shows a code there.
@@ -104,7 +104,7 @@ func pairElsewhere(ctx context.Context, f *Fleet) error {
 	if err != nil {
 		return err
 	}
-	if _, err := Run(ctx, hub, "cbb new -yes", ""); err != nil {
+	if _, err := Run(ctx, hub, "cbb new -yes -keys-in-file", ""); err != nil {
 		return err
 	}
 	other, err := f.Network(ctx)
