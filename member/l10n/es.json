@@ -63,8 +63,8 @@
  "Set the date and time to automatic on both.": "Activa el ajuste automático de fecha y hora en ambos.",
  "{} is not a device of this group.": "{} no es un dispositivo de este grupo.",
  "Check the address.": "Comprueba la dirección.",
- "Days since this device last met its group: {}.": "Días desde la última vez que este dispositivo encontró a su grupo: {}.",
- "Turn on another device of the group. If this device was removed, leave the group on it.": "Enciende otro dispositivo del grupo. Si este dispositivo se eliminó, sal del grupo en él.",
+ "Days since this device last met the main device of its group: {}.": "Días desde la última vez que este dispositivo encontró al dispositivo principal de su grupo: {}.",
+ "Turn the main device on. If the group moved to another device without this one, or this device was removed, leave the group on it and add it again.": "Enciende el dispositivo principal. Si el grupo se movió a otro dispositivo sin este, o si este dispositivo se eliminó, sal del grupo en él y vuelve a añadirlo.",
  "If you trust this network, run sudo cbb network.": "Si confías en esta red, ejecuta sudo cbb network.",
  "Internet is on, but the group has no hub.": "Internet está activado, pero el grupo no tiene hub.",
  "Make a computer on the local network the hub, in its advanced settings.": "Haz que un ordenador de la red local sea el hub, en su configuración avanzada.",
@@ -1055,5 +1055,7 @@
  "{} keeps a copy of the group: with it and the recovery key another device can become the main one.": "{} guarda una copia del grupo: con ella y la clave de recuperación, otro dispositivo puede ser el principal.",
  "cbb group-copy [-off] <name or device ID>; without a name it shows where the copies are": "cbb group-copy [-off] <nombre o ID de dispositivo>; sin nombre muestra dónde están las copias",
  "Only the main device of the group knows where its copies are.": "Solo el dispositivo principal del grupo sabe dónde están sus copias.",
- "CBB: change which devices keep a copy of the group.": "CBB: cambiar qué dispositivos guardan una copia del grupo."
+ "CBB: change which devices keep a copy of the group.": "CBB: cambiar qué dispositivos guardan una copia del grupo.",
+ "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.": "Se copió la clave de {}: otro dispositivo también la usa. CBB no le envía nada hasta que se quite del grupo en el dispositivo principal (cbb remove) y se añada de nuevo.",
+ "If you use it again before then, the devices that already know this main device have to be added again.": "Si la usas otra vez antes de eso, habrá que volver a añadir los dispositivos que ya conocen este dispositivo principal."
 }

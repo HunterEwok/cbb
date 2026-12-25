@@ -454,7 +454,7 @@ impl<'m> Member<'m> {
             let met: BTreeSet<DeviceId> = peers.iter().map(|p| p.id).collect();
             for (id, name) in hosted.devices.iter().zip(&hosted.names) {
                 if Some(*id) != me && !met.contains(id) {
-                    peers.push(Peer { id: *id, name: name.clone(), host: false, heard: None, boots: 0 });
+                    peers.push(Peer { id: *id, name: name.clone(), host: false, heard: None, boots: 0, copied: false });
                 }
             }
         }
@@ -662,7 +662,7 @@ impl<'m> Member<'m> {
         self.local.number()
     }
 
-    /// The time of day when this device met another one of its group last,
+    /// The time of day when this device met the host of its group last,
     /// to the day, and how many days ago that was.
     pub fn met(&self, now: u64) -> Option<(u64, u64)> {
         let (wall, met) = self.wall_at(now).zip(self.local.met())?;
@@ -1191,7 +1191,10 @@ impl<'m> Member<'m> {
             self.local.serves(self.node.records())?;
         }
         changed |= self.local.tick(t, self.node.records())?;
-        let meets = self.others.values().any(|o| o.near && o.proven);
+        // Only the host brings a device along: two that a move left behind meet
+        // each other every day.
+        let host = self.node.peers().into_iter().find(|p| p.host).and_then(|p| self.others.get(&p.id));
+        let meets = host.is_some_and(|o| o.near && o.proven);
         self.local.meets(t, meets, self.node.records())?;
         if self.note_at.is_some_and(|at| at <= t.now) {
             self.note_at = None;
@@ -1326,6 +1329,10 @@ impl<'m> Member<'m> {
             Happened::Joining(step) => self.events.push_back(Event::Joining(step)),
             Happened::Name(d, _) => {
                 self.know(now, d);
+                self.events.push_back(Event::Devices);
+            }
+            Happened::Copied(d, copied) => {
+                self.know_copied(now, d, copied);
                 self.events.push_back(Event::Devices);
             }
             Happened::Stopped(reason) => {

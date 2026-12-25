@@ -620,11 +620,33 @@ fn a_device_that_met_nobody_for_weeks_says_so() {
         assert_eq!(waits(&one), [("not_met".to_owned(), "20".to_owned())]);
     }
     assert!(why(&one)[0].detail.contains(&then.wall.unwrap().to_string()));
-    assert_eq!(one.said("has not met its group for 20 days"), 1);
+    assert_eq!(one.said("has not met the host of its group for 20 days"), 1);
     let host = Device::new("weeks", HOST);
     one.found("host", host.listen());
     meet(&[&host, &one]);
     assert!(waits(&one).is_empty());
+}
+
+/// Two devices that a move left behind meet each other every day. After three
+/// days without the host each says so, not that the host is silent.
+#[test]
+fn two_devices_without_their_host_say_so_after_three_days() {
+    for (days, want) in [(2, ("host_silent", "")), (3, ("not_met", "3"))] {
+        let (mut one, two) = (Device::new("left-behind", ONE), Device::new("left-behind", TWO));
+        one.off();
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+        let mut disk = Disk::open(&one.dir, &File).unwrap().unwrap();
+        let mut local = Local::restore(Some(&Group::new().recognizes(ONE)), None).unwrap();
+        local.meets(Time { now: 0, wall: Some(now - days * DAY_MS - 1) }, true, &mut disk).unwrap();
+        drop(disk);
+        one.on();
+        one.found("two", two.listen());
+        until("they are connected", &[&one, &two], || one.said("connected to") > 0 && two.said("connected to") > 0);
+        for _ in 0..3 {
+            let why = why(&one);
+            assert_eq!(why.iter().map(|w| (&*w.code, &*w.value)).collect::<Vec<_>>(), [want], "{days} days");
+        }
+    }
 }
 
 /// The host removes two devices that are connected to it, one right after the

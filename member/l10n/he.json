@@ -63,8 +63,8 @@
  "Set the date and time to automatic on both.": "הפעילו הגדרה אוטומטית של תאריך ושעה בשניהם.",
  "{} is not a device of this group.": "{} הוא לא מכשיר של הקבוצה הזו.",
  "Check the address.": "בדקו את הכתובת.",
- "Days since this device last met its group: {}.": "ימים מאז שהמכשיר הזה פגש לאחרונה את הקבוצה שלו: {}.",
- "Turn on another device of the group. If this device was removed, leave the group on it.": "הפעילו מכשיר אחר של הקבוצה. אם המכשיר הזה הוסר, עזבו בו את הקבוצה.",
+ "Days since this device last met the main device of its group: {}.": "ימים מאז שהמכשיר הזה פגש לאחרונה את המכשיר הראשי של הקבוצה שלו: {}.",
+ "Turn the main device on. If the group moved to another device without this one, or this device was removed, leave the group on it and add it again.": "הפעילו את המכשיר הראשי. אם הקבוצה הועברה למכשיר אחר בלי המכשיר הזה, או אם המכשיר הזה הוסר, עזבו בו את הקבוצה והוסיפו אותו מחדש.",
  "If you trust this network, run sudo cbb network.": "אם אתם סומכים על הרשת הזו, הריצו sudo cbb network.",
  "Internet is on, but the group has no hub.": "״אינטרנט״ מופעל, אבל לקבוצה אין רכזת.",
  "Make a computer on the local network the hub, in its advanced settings.": "הפכו מחשב ברשת המקומית לרכזת, בהגדרות המתקדמות שלו.",
@@ -1055,5 +1055,7 @@
  "{} keeps a copy of the group: with it and the recovery key another device can become the main one.": "{} שומר עותק של הקבוצה: איתו ועם מפתח השחזור מכשיר אחר יכול להפוך למכשיר הראשי.",
  "cbb group-copy [-off] <name or device ID>; without a name it shows where the copies are": "cbb group-copy [-off] <שם או מזהה של מכשיר>; בלי שם מוצג היכן נמצאים העותקים",
  "Only the main device of the group knows where its copies are.": "רק המכשיר הראשי של הקבוצה יודע היכן העותקים שלה.",
- "CBB: change which devices keep a copy of the group.": "CBB: לשנות אילו מכשירים שומרים עותק של הקבוצה."
+ "CBB: change which devices keep a copy of the group.": "CBB: לשנות אילו מכשירים שומרים עותק של הקבוצה.",
+ "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.": "המפתח של {} הועתק: גם מכשיר אחר משתמש בו. CBB לא שולח אליו דבר עד שיוסר מהקבוצה במכשיר הראשי (cbb remove) ויתווסף שוב.",
+ "If you use it again before then, the devices that already know this main device have to be added again.": "אם תשתמשו בו שוב לפני כן, יהיה צורך להוסיף מחדש את המכשירים שכבר מכירים את המכשיר הראשי הזה."
 }

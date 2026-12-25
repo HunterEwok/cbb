@@ -32,6 +32,8 @@ All notable changes to cbb are documented in this file. The format follows
   "Images and files"). A copy brings the list, and a device gets the content when it pastes, from the
   device it was copied on or another one that has it, up to its own limit (`cbb config max-copy`).
   Their content is there while the copy lives, sealed on the disk under a key that is only in memory.
+- When a device's key was copied, the other devices of its group say so, and `cbb status` says what to
+  do ([docs/bus-group.md](docs/bus-group.md#a-key-that-is-copied)).
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of
   the network card ([docs/bus.md](docs/bus.md), "Messages"), and the apps show them with each
   device.

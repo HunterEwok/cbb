@@ -63,8 +63,8 @@
  "Set the date and time to automatic on both.": "Weka tarehe na saa zijiweke kiotomatiki kwenye vyote viwili.",
  "{} is not a device of this group.": "{} si kifaa cha kikundi hiki.",
  "Check the address.": "Kagua anwani.",
- "Days since this device last met its group: {}.": "Siku tangu kifaa hiki kikutane na kikundi chake mara ya mwisho: {}.",
- "Turn on another device of the group. If this device was removed, leave the group on it.": "Washa kifaa kingine cha kikundi. Ikiwa kifaa hiki kiliondolewa, ondoka kwenye kikundi juu yake.",
+ "Days since this device last met the main device of its group: {}.": "Siku tangu kifaa hiki kikutane na kifaa kikuu cha kikundi chake mara ya mwisho: {}.",
+ "Turn the main device on. If the group moved to another device without this one, or this device was removed, leave the group on it and add it again.": "Washa kifaa kikuu. Ikiwa kikundi kilihamishiwa kifaa kingine bila kifaa hiki, au kifaa hiki kiliondolewa, ondoka kwenye kikundi juu yake, kisha ukiongeze tena.",
  "If you trust this network, run sudo cbb network.": "Ikiwa unauamini mtandao huu, endesha sudo cbb network.",
  "Internet is on, but the group has no hub.": "Intaneti imewashwa, lakini kikundi hakina kitovu.",
  "Make a computer on the local network the hub, in its advanced settings.": "Fanya kompyuta iliyo kwenye mtandao wa karibu kuwa kitovu, kwenye mipangilio yake ya kina.",
@@ -1055,5 +1055,7 @@
  "{} keeps a copy of the group: with it and the recovery key another device can become the main one.": "{} kinahifadhi nakala ya kikundi: kwa nakala hiyo na ufunguo wa urejeshaji, kifaa kingine kinaweza kuwa kikuu.",
  "cbb group-copy [-off] <name or device ID>; without a name it shows where the copies are": "cbb group-copy [-off] <jina au ID ya kifaa>; bila jina huonyesha nakala zilipo",
  "Only the main device of the group knows where its copies are.": "Ni kifaa kikuu cha kikundi pekee kinachojua nakala zake zilipo.",
- "CBB: change which devices keep a copy of the group.": "CBB: kubadilisha ni vifaa vipi vinavyohifadhi nakala ya kikundi."
+ "CBB: change which devices keep a copy of the group.": "CBB: kubadilisha ni vifaa vipi vinavyohifadhi nakala ya kikundi.",
+ "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.": "Ufunguo wa {} umenakiliwa: kifaa kingine pia kinautumia. CBB haikitumii chochote hadi kiondolewe kwenye kikundi kwenye kifaa kikuu (cbb remove) na kiongezwe tena.",
+ "If you use it again before then, the devices that already know this main device have to be added again.": "Ukiutumia tena kabla ya hapo, vifaa ambavyo tayari vinakijua kifaa hiki kikuu vitahitaji kuongezwa tena."
 }

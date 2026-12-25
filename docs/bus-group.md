@@ -195,6 +195,17 @@ change takes out one device or several; on a computer the prompt names up to 8.
   one: the removal is refused with `bus/record`, the device stays in the group, and the person asks again.
   The same holds for a device that is [let in](bus-joining.md#from-the-code-to-the-group).
 
+## A key that is copied
+
+The bus proves it when two devices use one key, and stops dealing with that key for good. The bus says so
+once; `core/src/bus/known.rs` keeps it over a restart.
+
+- **The others** show the notice `device_key_copied` until the device is out of the group. `cbb status`
+  has the words for it, and the log of the service has the moment.
+- **The device itself** shows the reason `key_copied` when the bus told it, and else that the main device
+  does not answer.
+- **The person** removes the device on the main device and adds it again: it gets a new key.
+
 ## Leaving
 
 A device leaves by itself (`Cpb::leave` in the engine).

@@ -63,8 +63,8 @@
  "Set the date and time to automatic on both.": "Включите автоматическую установку даты и времени на обоих.",
  "{} is not a device of this group.": "{} — не устройство этой группы.",
  "Check the address.": "Проверьте адрес.",
- "Days since this device last met its group: {}.": "Дней с тех пор, как это устройство встречалось со своей группой: {}.",
- "Turn on another device of the group. If this device was removed, leave the group on it.": "Включите другое устройство группы. Если это устройство удалили, выйдите на нём из группы.",
+ "Days since this device last met the main device of its group: {}.": "Дней с тех пор, как это устройство встречалось с главным устройством своей группы: {}.",
+ "Turn the main device on. If the group moved to another device without this one, or this device was removed, leave the group on it and add it again.": "Включите главное устройство. Если группу перенесли на другое устройство без этого или это устройство удалили, выйдите на нём из группы и добавьте его снова.",
  "If you trust this network, run sudo cbb network.": "Если вы доверяете этой сети, выполните sudo cbb network.",
  "Internet is on, but the group has no hub.": "«Интернет» включён, но в группе нет хаба.",
  "Make a computer on the local network the hub, in its advanced settings.": "Сделайте хабом компьютер в локальной сети в его расширенных настройках.",
@@ -1055,5 +1055,7 @@
  "{} keeps a copy of the group: with it and the recovery key another device can become the main one.": "{} хранит копию группы: с ней и с ключом восстановления главным может стать другое устройство.",
  "cbb group-copy [-off] <name or device ID>; without a name it shows where the copies are": "cbb group-copy [-off] <имя или ID устройства>; без имени показывает, где есть копии",
  "Only the main device of the group knows where its copies are.": "Где лежат копии группы, знает только её главное устройство.",
- "CBB: change which devices keep a copy of the group.": "CBB: изменить, какие устройства хранят копию группы."
+ "CBB: change which devices keep a copy of the group.": "CBB: изменить, какие устройства хранят копию группы.",
+ "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.": "Ключ устройства {} скопировали: им пользуется ещё одно устройство. CBB ничего ему не отправляет, пока его не удалят из группы на главном устройстве (cbb remove) и не добавят снова.",
+ "If you use it again before then, the devices that already know this main device have to be added again.": "Если воспользоваться им раньше ещё раз, устройства, которые уже знают это главное устройство, придётся добавить заново."
 }

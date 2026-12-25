@@ -696,17 +696,18 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
 
 /// What becomes of the recovery key that moved the group: it is needed until
 /// another device has a copy that the new one opens, which takes a moment.
-fn last_key(g: &Global) -> &'static str {
+fn last_key(g: &Global) -> String {
     let until = std::time::Instant::now() + LAST_KEY_WAIT;
     loop {
         let needed = status_in_group(g).is_ok_and(|s| s.notices.iter().any(|n| n["kind"] == "last_recovery_key"));
         if !needed {
-            return tr!("The recovery key you used opens nothing any more: destroy it.");
+            return tr!("The recovery key you used opens nothing any more: destroy it.").into();
         }
         if std::time::Instant::now() >= until {
-            return tr!(
+            let keep = tr!(
                 "Keep the recovery key you used as well: no other phone or computer of the group has the new copy of the group yet. When cbb status no longer says so, destroy it."
             );
+            return format!("{keep} {}", crate::status_text::used_key_again());
         }
         std::thread::sleep(std::time::Duration::from_millis(200));
     }

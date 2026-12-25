@@ -25,6 +25,7 @@ use cpb::codec::{
 };
 use cpb::device::Core;
 use cpb::device::events::Event as BusEvent;
+use cpb::device::log::KeyReference;
 use cpb::device::names::{DiagnosticsMode, KeyLocation, LogLevel, RecordKind, Rule, StoreOperation};
 pub use cpb::device::names::{Role, StopReason};
 use cpb::device::peers::PeerLink;
@@ -149,6 +150,9 @@ pub enum Happened {
     Later(DeviceId),
     /// The group owner's name of `device` came.
     Name(DeviceId, String),
+    /// The key of this device is copied, or a new host does not hold it for
+    /// one any more.
+    Copied(DeviceId, bool),
     /// The group changed: who is in it, what they may do, its host, or its
     /// epoch; or it ended, and this host only tells the others.
     Group,
@@ -268,6 +272,9 @@ pub struct Peer {
     pub heard: Option<u64>,
     /// The number of its session, which grows with each; 0 before one came.
     pub boots: u32,
+    /// Another device uses its key too: the bus lets nothing through to it or
+    /// from it.
+    pub copied: bool,
 }
 
 /// The messages of the bus itself that a device may not have.
@@ -647,6 +654,8 @@ impl<'m> Node<'m> {
             host: p.link.is_host,
             heard: Some(p.last_received),
             boots: p.boot_count,
+            // The host revokes a key only when it is copied.
+            copied: p.marks.key_copied || p.marks.key_revoked,
         })
     }
 
@@ -1167,7 +1176,7 @@ impl<'m> Node<'m> {
     }
 
     fn event(&mut self, now: u64, event: BusEvent) -> Result<(), Error> {
-        let id = |r: &cpb::device::log::KeyReference| DeviceId::from_reference(r.as_bytes());
+        let id = |r: &KeyReference| DeviceId::from_reference(r.as_bytes());
         match event {
             BusEvent::Ready => self.happened.push_back(Happened::Ready),
             BusEvent::SessionStarted => {
@@ -1263,14 +1272,22 @@ impl<'m> Node<'m> {
             | BusEvent::ShortCodeWindowClosed { .. } => return self.joining_event(event),
             // The window it was in says how it ended.
             BusEvent::ShortCodeAttemptFailed { .. } => {}
-            // The feed after the events sees the room itself; the rest is in
-            // the standing and the log.
-            BusEvent::TransferWritable { .. }
-            | BusEvent::KeyRevocationChanged { .. }
-            | BusEvent::CopiedKeyEvidence { .. }
-            | BusEvent::KeyDropped { .. } => {}
+            BusEvent::KeyRevocationChanged { device, revoked } => self.key_copied(&device, revoked),
+            BusEvent::CopiedKeyEvidence { device } => self.key_copied(&device, true),
+            // The feed after the events sees the room itself; the log of the
+            // bus says which key it dropped, and the devices make another.
+            BusEvent::TransferWritable { .. } | BusEvent::KeyDropped { .. } => {}
         }
         Ok(())
+    }
+
+    fn key_copied(&mut self, device: &KeyReference, copied: bool) {
+        let Some(device) = DeviceId::from_reference(device.as_bytes()) else { return };
+        self.say(&match copied {
+            true => format!("bus: another device uses the key of {device:?} too: nothing goes to it or comes from it"),
+            false => format!("bus: the host no longer says that the key of {device:?} is copied"),
+        });
+        self.happened.push_back(Happened::Copied(device, copied));
     }
 
     fn sign(&mut self) -> Result<bool, Error> {

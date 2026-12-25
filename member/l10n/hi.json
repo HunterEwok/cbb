@@ -63,8 +63,8 @@
  "Set the date and time to automatic on both.": "दोनों पर तारीख और समय को अपने-आप सेट होने पर रखें।",
  "{} is not a device of this group.": "{} इस समूह का डिवाइस नहीं है।",
  "Check the address.": "पता जाँचें।",
- "Days since this device last met its group: {}.": "इस डिवाइस को अपने समूह से मिले इतने दिन हुए: {}।",
- "Turn on another device of the group. If this device was removed, leave the group on it.": "समूह का कोई दूसरा डिवाइस चालू करें। अगर इस डिवाइस को हटा दिया गया था, तो इस पर समूह छोड़ें।",
+ "Days since this device last met the main device of its group: {}.": "इस डिवाइस को अपने समूह के मुख्य डिवाइस से मिले इतने दिन हुए: {}।",
+ "Turn the main device on. If the group moved to another device without this one, or this device was removed, leave the group on it and add it again.": "मुख्य डिवाइस चालू करें। अगर समूह इस डिवाइस के बिना किसी दूसरे डिवाइस पर चला गया, या इस डिवाइस को हटा दिया गया, तो इस पर समूह छोड़ें और इसे फिर से जोड़ें।",
  "If you trust this network, run sudo cbb network.": "अगर आप इस नेटवर्क पर भरोसा करते हैं, तो sudo cbb network चलाएँ।",
  "Internet is on, but the group has no hub.": "इंटरनेट चालू है, पर समूह में कोई हब नहीं है।",
  "Make a computer on the local network the hub, in its advanced settings.": "लोकल नेटवर्क पर किसी कंप्यूटर को उसकी उन्नत सेटिंग्स में हब बनाएँ।",
@@ -1055,5 +1055,7 @@
  "{} keeps a copy of the group: with it and the recovery key another device can become the main one.": "{} समूह की कॉपी रखता है: इसके और रिकवरी कुंजी के साथ दूसरा डिवाइस मुख्य डिवाइस बन सकता है।",
  "cbb group-copy [-off] <name or device ID>; without a name it shows where the copies are": "cbb group-copy [-off] <नाम या डिवाइस ID>; नाम के बिना यह दिखाता है कि कॉपियाँ कहाँ हैं",
  "Only the main device of the group knows where its copies are.": "समूह की कॉपियाँ कहाँ हैं, यह केवल समूह का मुख्य डिवाइस जानता है।",
- "CBB: change which devices keep a copy of the group.": "CBB: बदलें कि कौन से डिवाइस समूह की कॉपी रखते हैं।"
+ "CBB: change which devices keep a copy of the group.": "CBB: बदलें कि कौन से डिवाइस समूह की कॉपी रखते हैं।",
+ "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.": "{} की कुंजी कॉपी हो गई है: कोई दूसरा डिवाइस भी इसका इस्तेमाल कर रहा है। जब तक उसे मुख्य डिवाइस पर समूह से हटाकर (cbb remove) फिर से जोड़ा नहीं जाता, CBB उसे कुछ नहीं भेजता।",
+ "If you use it again before then, the devices that already know this main device have to be added again.": "अगर उससे पहले इसे दोबारा इस्तेमाल किया, तो जो डिवाइस इस मुख्य डिवाइस को पहले से जानते हैं, उन्हें फिर से जोड़ना होगा।"
 }

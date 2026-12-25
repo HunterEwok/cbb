@@ -63,8 +63,8 @@
  "Set the date and time to automatic on both.": "فعّل ضبط التاريخ والوقت تلقائيًا على كليهما.",
  "{} is not a device of this group.": "{} ليس جهازًا من هذه المجموعة.",
  "Check the address.": "تحقّق من العنوان.",
- "Days since this device last met its group: {}.": "عدد الأيام منذ آخر لقاء لهذا الجهاز بمجموعته: {}.",
- "Turn on another device of the group. If this device was removed, leave the group on it.": "شغّل جهازًا آخر من المجموعة. وإن كان هذا الجهاز قد أُزيل، فغادر المجموعة عليه.",
+ "Days since this device last met the main device of its group: {}.": "عدد الأيام منذ آخر لقاء لهذا الجهاز بالجهاز الرئيسي لمجموعته: {}.",
+ "Turn the main device on. If the group moved to another device without this one, or this device was removed, leave the group on it and add it again.": "شغّل الجهاز الرئيسي. وإن نُقلت المجموعة إلى جهاز آخر دون هذا الجهاز، أو أُزيل هذا الجهاز، فغادر المجموعة عليه ثم أضفه من جديد.",
  "If you trust this network, run sudo cbb network.": "إن كنت تثق بهذه الشبكة، فشغّل sudo cbb network.",
  "Internet is on, but the group has no hub.": "«الإنترنت» مفعّل، لكن ليس للمجموعة محور.",
  "Make a computer on the local network the hub, in its advanced settings.": "اجعل حاسوبًا في الشبكة المحلية محورًا من إعداداته المتقدمة.",
@@ -1055,5 +1055,7 @@
  "{} keeps a copy of the group: with it and the recovery key another device can become the main one.": "يحتفظ {} بنسخة من المجموعة: بها وبمفتاح الاسترداد يمكن لجهاز آخر أن يصبح الجهاز الرئيسي.",
  "cbb group-copy [-off] <name or device ID>; without a name it shows where the copies are": "cbb group-copy [-off] <name or device ID>؛ بدون اسم يعرض أماكن النسخ",
  "Only the main device of the group knows where its copies are.": "الجهاز الرئيسي للمجموعة وحده يعرف أماكن نسخها.",
- "CBB: change which devices keep a copy of the group.": "CBB: تغيير الأجهزة التي تحتفظ بنسخة من المجموعة."
+ "CBB: change which devices keep a copy of the group.": "CBB: تغيير الأجهزة التي تحتفظ بنسخة من المجموعة.",
+ "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.": "نُسخ مفتاح {}: يستخدمه جهاز آخر أيضًا. لا يرسل CBB إليه شيئًا حتى تتم إزالته من المجموعة على الجهاز الرئيسي (cbb remove) ثم إضافته مرة أخرى.",
+ "If you use it again before then, the devices that already know this main device have to be added again.": "إذا استخدمته مرة أخرى قبل ذلك، فستلزم إعادة إضافة الأجهزة التي تعرف هذا الجهاز الرئيسي بالفعل."
 }

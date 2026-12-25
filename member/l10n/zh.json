@@ -63,8 +63,8 @@
  "Set the date and time to automatic on both.": "请在两台设备上都开启自动设置日期和时间。",
  "{} is not a device of this group.": "{} 不是此群组的设备。",
  "Check the address.": "请检查地址。",
- "Days since this device last met its group: {}.": "此设备已有 {} 天没有遇到它的群组。",
- "Turn on another device of the group. If this device was removed, leave the group on it.": "打开群组中的另一台设备。如果这台设备已被移除，请在它上面退出群组。",
+ "Days since this device last met the main device of its group: {}.": "此设备已有 {} 天没有遇到其群组的主设备。",
+ "Turn the main device on. If the group moved to another device without this one, or this device was removed, leave the group on it and add it again.": "请打开主设备。如果群组已移到另一台设备而未包含此设备，或此设备已被移除，请在它上面退出群组，然后重新添加它。",
  "If you trust this network, run sudo cbb network.": "如果你信任此网络，请运行 sudo cbb network。",
  "Internet is on, but the group has no hub.": "“互联网”已打开，但群组没有中心节点。",
  "Make a computer on the local network the hub, in its advanced settings.": "在本地网络中某台电脑的高级设置中，将它设为中心节点。",
@@ -1055,5 +1055,7 @@
  "{} keeps a copy of the group: with it and the recovery key another device can become the main one.": "{} 保存群组副本：有了它和恢复密钥，另一台设备就能成为主设备。",
  "cbb group-copy [-off] <name or device ID>; without a name it shows where the copies are": "cbb group-copy [-off] <名称或设备 ID>；不带名称时显示副本保存在哪里",
  "Only the main device of the group knows where its copies are.": "只有群组的主设备知道副本保存在哪里。",
- "CBB: change which devices keep a copy of the group.": "CBB：更改哪些设备保存群组副本。"
+ "CBB: change which devices keep a copy of the group.": "CBB：更改哪些设备保存群组副本。",
+ "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.": "{} 的密钥已被复制：另一台设备也在使用它。在主设备上将其从群组中移除（cbb remove）并重新添加之前，CBB 不会向它发送任何内容。",
+ "If you use it again before then, the devices that already know this main device have to be added again.": "如果在此之前再次使用它，已经认识这台主设备的设备就必须重新添加。"
 }

@@ -122,7 +122,7 @@ pub struct Local {
     own: Option<Secret>,
     /// The return secret of this host.
     returns: Option<Secret>,
-    /// The time of day when this device met another one of its group last, to
+    /// The time of day when this device met the host of its group last, to
     /// the day; before the first time, when it began to look.
     met: Option<u64>,
     host: Option<Host>,
@@ -281,8 +281,8 @@ impl Local {
         write(records, RecordName::Local, &bytes)
     }
 
-    /// Notes, once a day, that this device meets another one of its group;
-    /// `meets` is false while none is there.
+    /// Notes, once a day, that this device meets the host of its group;
+    /// `meets` is false while it is not there.
     pub fn meets(&mut self, t: Time, meets: bool, records: &mut dyn Records) -> Result<(), Error> {
         let Some(wall) = t.wall else { return Ok(()) };
         // One in the future was noted by a clock that was wrong.
@@ -294,7 +294,7 @@ impl Local {
         self.keep(records).inspect_err(|_| self.met = before)
     }
 
-    /// The time of day of the last meeting with another device of the group.
+    /// The time of day of the last meeting with the host of the group.
     pub fn met(&self) -> Option<u64> {
         self.met
     }

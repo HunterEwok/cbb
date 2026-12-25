@@ -288,6 +288,7 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `action_no_answer` | `device`, `action` | yes | From the app's state: the device did not answer an action in 30 seconds (NT8). |
 | `cancel_refused` | `device`, `action`, `code` | yes | From the app's state: the reverse of a cancelled action was refused (DC21). |
 | `root_changed` | `name`, `from` | yes | From the app's state: the main device is now `name`, before it was `from` (NT1). |
+| `device_key_copied` | `device`, `name` | no | Another device uses the key of this one too, as the bus proved ([A key that is copied](bus-group.md#a-key-that-is-copied)): nothing goes to it or comes from it until the main device removes it and adds it again. |
 | `last_recovery_key` | none | no | On the main device, after a move: the used recovery key is still needed, until another phone or computer has the new copy ([Moving the group](bus-owner.md#moving-the-group)). |
 | `recovery_not_saved` | none | yes | On the main device: its group was made and the recovery key not kept (CR5). |
 
@@ -481,7 +482,7 @@ that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet*
 | `new_network` | `stop` | `devices` | Nobody is near, and on these interfaces the computer is on a network where it never met its group: its port is closed there, and the others cannot find it (mark it trusted via app button or `sudo cbb network`). |
 | `clock_off` | `stop` | `detail` | Nobody is near, and a device of the group announces itself with a clock more than 10 minutes off: this clock or the other one is wrong. |
 | `no_proof` | `stop` or `info` | `value` | The address `value` that somebody named is of no device of the group (`stop` when nobody is near). |
-| `not_met` | `stop` | `value`, `detail` | This device met no other one of its group for `value` days, at least 14; perhaps it was removed. The host never says so. |
+| `not_met` | `stop` | `value`, `detail` | This device did not meet the main device of its group for `value` days, at least 3. Perhaps it was removed, or the group moved to another device that it cannot follow. The host never says so. |
 | `no_hub` | `stop` | `detail` | **Internet** is on, but the group has no hub. |
 | `host_silent` | `stop` | `device` | The bus's host did not answer in this session yet, so nothing is exchanged. |
 | `behind` | `stop` | `detail` | This device was away while the owner key changed more often than the host can make up for. It has to leave the group here and be added again. |

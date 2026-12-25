@@ -214,6 +214,8 @@ key opens nothing after that.
 Until another phone or computer of the group has that copy, only the old recovery key and the old copies could
 replace a new host that is lost at once. So long the notice `last_recovery_key` asks the person to keep the old key.
 In a group without another phone or computer it does not appear.
+A second move with the old key names another owner key, so it makes a second group: the devices that heard of the
+first move do not follow, say `not_met` after 3 days, and are added again.
 
 **After the move the person looks at the list of devices again**, whatever the copy said of its age: a device
 that was removed while nobody here heard of it is in the group again, and is removed again.

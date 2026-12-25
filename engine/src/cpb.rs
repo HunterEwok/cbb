@@ -775,7 +775,11 @@ impl Inner {
         if let Some(w) = why.iter().find(|w| w.code == "not_met")
             && let Ok(lan) = self.lan()
         {
-            lan.log_once(&cbb_core::said!("this device has not met its group for {} days: {}", w.value, w.detail));
+            lan.log_once(&cbb_core::said!(
+                "this device has not met the host of its group for {} days: {}",
+                w.value,
+                w.detail
+            ));
         }
         Ok(why)
     }

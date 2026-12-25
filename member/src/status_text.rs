@@ -9,6 +9,11 @@ use std::fmt::Write;
 
 use crate::control::{Device, Media, Status};
 
+/// What comes of a recovery key that moves the group a second time.
+pub(crate) fn used_key_again() -> &'static str {
+    tr!("If you use it again before then, the devices that already know this main device have to be added again.")
+}
+
 /// The whole status, as Go's writeStatus; now_ms is the wall clock.
 pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> String {
     let mut w = String::new();
@@ -43,9 +48,22 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     if st.notices.iter().any(|n| n["kind"] == "last_recovery_key") {
         let _ = writeln!(
             w,
-            "{}",
+            "{} {}",
             tr!(
                 "Keep the recovery key that moved the group here: no other phone or computer of the group has the new copy of the group yet."
+            ),
+            used_key_again()
+        );
+    }
+    for n in st.notices.iter().filter(|n| n["kind"] == "device_key_copied") {
+        let of = |key: &str| n["args"][key].as_str().filter(|s| !s.is_empty());
+        let name = of("name").or_else(|| of("device")).unwrap_or_default();
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!(
+                "The key of {} was copied: another device uses it too. CBB sends it nothing until it is removed from the group on the main device (cbb remove) and added again.",
+                name
             )
         );
     }
@@ -164,8 +182,10 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         }
         "not_met" => format!(
             "{} {}",
-            tr!("Days since this device last met its group: {}.", r.value),
-            tr!("Turn on another device of the group. If this device was removed, leave the group on it.")
+            tr!("Days since this device last met the main device of its group: {}.", r.value),
+            tr!(
+                "Turn the main device on. If the group moved to another device without this one, or this device was removed, leave the group on it and add it again."
+            )
         ),
         "no_hub" => format!(
             "{} {}",
@@ -521,7 +541,21 @@ mod tests {
         };
         let last = of("last_recovery_key");
         assert!(last.contains("Keep the recovery key that moved the group here"), "{last}");
+        assert!(last.contains("have to be added again."), "{last}");
         assert!(!of("another").contains("recovery key"));
+    }
+
+    /// Status names each device whose key another one uses too.
+    #[test]
+    fn a_device_whose_key_is_copied() {
+        let of = |args: serde_json::Value| {
+            let notices = vec![serde_json::json!({ "kind": "device_key_copied", "args": args })];
+            write_status(&Status { group: "g".into(), notices, ..Default::default() }, &[], 1, "")
+        };
+        let w = of(serde_json::json!({ "device": "ab12", "name": "laptop" }));
+        assert!(w.contains("The key of laptop was copied") && w.contains("(cbb remove) and added again"), "{w}");
+        let w = of(serde_json::json!({ "device": "ab12", "name": "" }));
+        assert!(w.contains("The key of ab12 was copied"), "a device without a name is there by its ID: {w}");
     }
 
     /// Every reason docs/apps.md lists has its own words here, with what

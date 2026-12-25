@@ -161,3 +161,40 @@ fn the_person_says_who_keeps_a_copy() {
     let own = Op::MembersKeepCopy(api::MembersKeepCopy { device: mac, on: false });
     assert_eq!(host.engine.call(own).unwrap_err().code, "devices/unknown");
 }
+
+/// A laptop is put back to a day before, records and all: its key is in use
+/// twice, as far as the group sees. The host says which device it is, also
+/// after it ran anew, until the person takes it out.
+#[test]
+fn the_host_names_a_device_whose_key_is_copied() {
+    let (mut host, mut others) = group("copied", &["MacBook"]);
+    let mut laptop = others.remove(0);
+    let device = all(&host).iter().find(|d| d.name == "MacBook").map(|d| cbb_core::bytes::hex(&d.id)).unwrap();
+    laptop.engine.close();
+    let records = laptop.dir.join("bus");
+    let files = || -> Vec<_> {
+        let all = std::fs::read_dir(&records).unwrap().map(|f| f.unwrap().path()).filter(|f| f.is_file());
+        all.map(|f| (f.clone(), std::fs::read(f).unwrap())).collect()
+    };
+    let before = files();
+    comes_back(&host, &mut laptop);
+    until("the laptop is back", &[&host, &laptop], || all(&host).iter().any(|d| d.name == "MacBook" && d.online));
+    assert_eq!(notices(&host).iter().filter(|n| n.kind == "device_key_copied").count(), 0);
+
+    laptop.engine.close();
+    for (f, _) in files() {
+        std::fs::remove_file(f).unwrap();
+    }
+    for (f, bytes) in &before {
+        std::fs::write(f, bytes).unwrap();
+    }
+    comes_back(&host, &mut laptop);
+    let says = |d: &Device| notices(d).into_iter().find(|n| n.kind == "device_key_copied");
+    until("the host names it", &[&host, &laptop], || says(&host).is_some());
+    let n = says(&host).unwrap();
+    assert_eq!((n.args["device"].as_str(), n.args["name"].as_str(), n.dismissable), (&*device, "MacBook", false));
+    host.restart();
+    until("the host names it after it ran anew", &[&host], || says(&host).is_some());
+    remove(&host, &["MacBook"]).unwrap();
+    assert!(says(&host).is_none());
+}

@@ -460,6 +460,44 @@ fn a_used_recovery_key_opens_nothing() {
     assert_eq!((knows(&copy(), &key), knows(&copy(), &new.recovery.seed)), (USED, PRESENT));
 }
 
+/// The new main device is lost before another device has its copy of the group,
+/// and the used recovery key moves the group once more with an old copy, on a
+/// device that did not hear of the first move. Nothing can stop it. Who heard
+/// of the first move does not follow, also when the lost one is found; who did
+/// not is in the group again.
+#[test]
+fn a_second_move_with_a_used_key_leaves_out_who_heard_of_the_first() {
+    let (mut g, key) = group(&ALL);
+    let old = held(&g, HOST);
+    g.stop(HOST);
+    g.stop(OUTSIDE);
+    take(&mut g, HOST, ONE, &key, &[]);
+    g.pass(60_000);
+    together(&mut g, ONE, &[ONE, TWO]);
+    g.stop(ONE);
+
+    take_copy(&mut g, old, OUTSIDE, &key, &[]);
+    g.start(OUTSIDE).unwrap();
+    g.start(HOST).unwrap();
+    g.pass(60_000);
+    together(&mut g, OUTSIDE, &[HOST, OUTSIDE]);
+    // The one left behind has the old host still, and says for how long it did
+    // not meet it.
+    g.pass(4 * DAY);
+    let now = g.now;
+    let two = g.member(TWO);
+    let host = two.devices().into_iter().find(|d| d.peer.host).map(|d| (d.peer.id, d.near));
+    assert_eq!(two.waiting(), Some(Waiting::Host));
+    assert!(two.met(now).unwrap().1 >= 3, "{:?}", two.met(now));
+    assert_eq!(host, Some((g.ids[ONE], false)));
+
+    // The lost one comes back, and there are two groups.
+    g.start(ONE).unwrap();
+    g.pass(60_000);
+    together(&mut g, ONE, &[ONE, TWO]);
+    together(&mut g, OUTSIDE, &[HOST, OUTSIDE]);
+}
+
 /// The host is lost: a member takes the group with the copy that another
 /// member keeps, and the old copies on all devices give way to a new one.
 #[test]

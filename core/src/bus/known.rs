@@ -2,8 +2,8 @@
 // Copyright (C) 2026 HunterEwok
 
 //! What a device remembers of the others over a restart: what they are called,
-//! which one is the host, and which copy of the group each keeps. The bus says
-//! none of it before the device meets them again, and the host may be off for
+//! which one is the host, which copy of the group each keeps, and whose key is
+//! copied. The bus says none of it before the device meets them again, and the host may be off for
 //! days.
 //!
 //! Who is in the group say the settings, which have a mark of each device. A
@@ -37,6 +37,8 @@ struct Kept {
     host: bool,
     /// The copy of the group that it keeps; None when it said none.
     copy: Option<Edition>,
+    /// Another device uses its key too, as the bus said.
+    copied: bool,
 }
 
 /// The devices of the group as this one met them.
@@ -59,12 +61,14 @@ impl Known {
             if let Some(e) = k.copy {
                 fields.extend([(2, Value::Uint(e.epoch.into())), (3, Value::Uint(e.state.into()))]);
             }
+            fields.extend(k.copied.then_some((6, Value::Uint(1))));
             (id.0, k.name.clone(), fields)
         };
         let all: Vec<_> = self.devices.iter().map(one).collect();
         let devices = all.iter().map(|(id, name, fields)| {
             let mut fields = fields.clone();
             fields.extend([(4, Value::Bytes(id)), (5, Value::Text(name))]);
+            fields.sort_by_key(|(key, _)| *key);
             Value::Map(fields)
         });
         let mut m = Vec::from([
@@ -93,7 +97,12 @@ impl Known {
                 Some(epoch) => Some(Edition { epoch: epoch.try_into().ok()?, state: uint(v, 3)?.try_into().ok()? }),
                 None => None,
             };
-            Some((id, Kept { name: v.get(5)?.as_text()?.to_string(), host: uint(v, 1)? == 1, copy }))
+            let copied = match uint(v, 6) {
+                None => false,
+                Some(1) => true,
+                Some(_) => return None,
+            };
+            Some((id, Kept { name: v.get(5)?.as_text()?.to_string(), host: uint(v, 1)? == 1, copy, copied }))
         };
         let mut devices = BTreeMap::new();
         for v in v.get(2)?.as_array()? {
@@ -134,10 +143,30 @@ impl Member<'_> {
         }
         let before = known.devices.get(&device);
         let name = if peer.name.is_empty() { before.map(|k| k.name.clone()).unwrap_or_default() } else { peer.name };
-        let is = Kept { name, host: peer.host, copy: copy.or(before.and_then(|k| k.copy)) };
+        let copied = peer.copied || before.is_some_and(|k| k.copied);
+        let is = Kept { name, host: peer.host, copy: copy.or(before.and_then(|k| k.copy)), copied };
         if before != Some(&is) {
             known.devices.insert(device, is);
             known.due.get_or_insert(now.saturating_add(NOTE_MS));
+        }
+    }
+
+    /// The bus said that the key of `device` is copied, or that a new host does
+    /// not say so any more. It says it once, and after a restart it shows no
+    /// session of such a device.
+    pub(super) fn know_copied(&mut self, now: u64, device: DeviceId, copied: bool) {
+        if self.about().says().kind == DeviceKind::Small {
+            return;
+        }
+        let was = self.known.devices.get(&device).is_some_and(|k| k.copied);
+        self.know(now, device);
+        // What this device checked itself stays, whatever the host says.
+        let copied = copied || self.node.peer(device).is_some_and(|p| p.copied);
+        // The host also hears it of a device that it did not meet.
+        self.known.devices.entry(device).or_default().copied = copied;
+        if was != copied {
+            // At once: the bus does not say it again.
+            self.known.due = Some(now);
         }
     }
 
@@ -160,11 +189,14 @@ impl Member<'_> {
     }
 
     /// `peers` with what this device remembers: the name of one the bus did not
-    /// name yet, and on a device other than the host those it did not meet
-    /// since the start.
+    /// name yet, whose key is copied, and on a device other than the host those
+    /// it did not meet since the start.
     pub(super) fn with_known(&self, mut peers: Vec<Peer>) -> Vec<Peer> {
         for p in peers.iter_mut().filter(|p| p.name.is_empty()) {
             p.name = self.known.devices.get(&p.id).map(|k| k.name.clone()).unwrap_or_default();
+        }
+        for p in &mut peers {
+            p.copied |= self.known.devices.get(&p.id).is_some_and(|k| k.copied);
         }
         let standing = self.node.standing();
         if standing.role == Role::Member {
@@ -179,6 +211,7 @@ impl Member<'_> {
                 host: k.host && host,
                 heard: None,
                 boots: 0,
+                copied: k.copied,
             }));
         }
         peers
@@ -227,7 +260,7 @@ mod tests {
 
     #[test]
     fn a_record_reads_back() {
-        let kept = |name: &str, host, copy| Kept { name: name.into(), host, copy };
+        let kept = |name: &str, host, copy| Kept { name: name.into(), host, copy, copied: !host };
         let copy = Edition { epoch: 3, state: 9 };
         let mut known = Known { epoch: 3, placed: Some(2), ..Known::default() };
         known.devices.insert(DeviceId([7; 32]), kept("\u{414}\u{43e}\u{43c}", true, None));

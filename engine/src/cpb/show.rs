@@ -250,8 +250,8 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     [me].into_iter().chain(others).collect()
 }
 
-/// What the group tells the person: which devices left it by themselves, and
-/// after a move that the recovery key of before is needed until another device
+/// What the group tells the person: which devices left it by themselves, whose
+/// key another device uses too, and after a move that the recovery key of before is needed until another device
 /// has the new copy of the group.
 pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
     let left = m.devices().into_iter().filter(|d| d.left).map(|d| {
@@ -269,7 +269,16 @@ pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
         api::Notice { id: format!("{kind}/{device}"), kind: kind.into(), args: Default::default(), dismissable: false }
     };
     let last = m.needs_last_key().then(|| here("last_recovery_key"));
-    last.into_iter().chain(left).collect()
+    let copied = m.devices().into_iter().filter(|d| d.peer.copied && !d.left).map(|d| {
+        let (kind, device) = ("device_key_copied", cbb_core::bytes::hex(&d.peer.id.0));
+        api::Notice {
+            id: format!("{kind}/{device}"),
+            kind: kind.into(),
+            args: [("device".to_owned(), device), ("name".to_owned(), d.peer.name)].into(),
+            dismissable: false,
+        }
+    });
+    last.into_iter().chain(copied).chain(left).collect()
 }
 
 /// The person made the group and kept no recovery key: only this device can
@@ -322,9 +331,17 @@ pub struct Network {
     pub unproven: Vec<String>,
 }
 
-/// After so many days without its group a device says so: it may have been
-/// removed while it was off, and nobody tells it.
-const UNMET_DAYS: u64 = 14;
+/// After so many days without the host a device says so: a weekend may pass
+/// without it. The device may have been removed while it was off, or the group
+/// went on with another host that it cannot follow, and nobody tells it.
+const UNMET_DAYS: u64 = 3;
+
+/// Whether this device did not meet its host for days.
+fn unmet(m: &Member<'_>, now: u64) -> Option<api::Why> {
+    let (met, days) = m.met(now).filter(|(_, days)| *days >= UNMET_DAYS && role(m) != Role::Root)?;
+    let detail = format!("last met at {met} ms since 1970");
+    Some(api::Why { value: days.to_string(), detail, ..reason("not_met", Level::Stop) })
+}
 
 /// Why nobody of the group is here, what the person can change first.
 fn nobody(m: &Member<'_>, now: u64, net: &Network) -> Vec<api::Why> {
@@ -337,9 +354,7 @@ fn nobody(m: &Member<'_>, now: u64, net: &Network) -> Vec<api::Why> {
     if !net.quiet.is_empty() {
         all.push(api::Why { devices: net.quiet.iter().map(named).collect(), ..reason("new_network", Level::Stop) });
     }
-    if let Some((met, days)) = m.met(now).filter(|(_, days)| *days >= UNMET_DAYS && role(m) != Role::Root) {
-        all.push(api::Why { value: days.to_string(), ..stop("not_met", format!("last met at {met} ms since 1970")) });
-    }
+    all.extend(unmet(m, now));
     all
 }
 
@@ -374,6 +389,9 @@ pub fn why(m: &Member<'_>, now: u64, names: &Names, net: &Network) -> Vec<api::W
         _ if !here.is_empty() => return here,
         // The host answers each session of a device before it exchanges.
         Some(Waiting::Host) => {
+            if let Some(w) = unmet(m, now) {
+                return vec![w];
+            }
             return vec![api::Why { device: host(m, names), ..reason("host_silent", Level::Stop) }];
         }
         None => {}

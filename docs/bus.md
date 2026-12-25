@@ -100,8 +100,8 @@ the state folder of the service or the folder of the app.
 - **No copy is kept.** The clipboard stays in memory. A copy that did not reach another device
   before this one stopped is lost. Images and files are too large for memory: their content lies in a
   file that nobody can open after the program ends ([Images and files](#images-and-files)).
-- **Backups.** A device that starts from older records looks to its group like a copied key, and
-  stops. So the folder stays out of the iPhone's, the watch's and Android's backups and out of Time
+- **Backups.** A device that starts from older records looks to its group like
+  [a copied key](bus-group.md#a-key-that-is-copied), and nobody exchanges with it. So the folder stays out of the iPhone's, the watch's and Android's backups and out of Time
   Machine. The other systems have no mark that all backup programs read: exclude the folder there
   ([upgrades and backups](admin/upgrade-and-backup.md#decide-what-to-back-up)).
 
@@ -186,7 +186,7 @@ the group gets no copy, no name and no key.
 - **Another host** makes both secrets anew and takes the former local secret until every device of the group has
   come, at most 35 days (`Times::moved`). It has that secret from its own records, or from the device that gave
   it [the copy of the group](bus-owner.md#for-a-device-outside-the-group). A device that slept through two changes
-  of the secret knows neither one: it finds the new host no more, says `not_met` after 14 days, and is added again.
+  of the secret knows neither one: it finds the new host no more, says `not_met` after 3 days, and is added again.
 
 ### The proof
 
@@ -225,8 +225,8 @@ derives it from the secret rustls hands to a key log. A test compares it with ru
 For 24 hours after the last removal it can still see that a device of the group is near, by its old
 secret or, at the host, by its return key, and hears from the bus that it was removed: at once when it is
 connected ([bus-group.md](bus-group.md#removing-a-device)). After that nobody on the local network
-answers it. A device that met no other one of its group for 14 days says so with the reason `not_met`;
-the person turns on another device, or leaves the group on this one. The host does not say it of itself.
+answers it. A device that did not meet the host for 3 days says so with the reason `not_met`;
+the person turns on the host, or leaves the group on this device. The host does not say it of itself.
 
 A device that heard it, or that its group is closed, erases the group by itself
 ([bus-group.md](bus-group.md#when-the-group-is-over)).

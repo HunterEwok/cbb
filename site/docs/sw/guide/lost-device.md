@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 108d1d69d067 -->
+<!-- source: 50d256fabf51 -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unagandisha kompyuta ya msimamizi iliyoibwa, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -32,7 +32,7 @@ Uondoaji hufanya kazi mara moja, hata kama hakuna kifaa kingine kilichowashwa.
 
 Uhamisho hukipa kikundi ufunguo mpya wa urejeshaji: uuhifadhi mahali salama. Haribu uliotumika CBB inaposema kwamba hauhitajiki tena.
 
-Baada ya uhamisho, angalia orodha ya vifaa. Ikiwa ina kifaa ulichokiondoa awali, kiondoe tena. Kifaa kilichokuwa kimezimwa wakati vifaa vya kikundi vikibadilika zaidi ya mara moja huenda kisipate kifaa kikuu kipya. Baada ya wiki mbili husema kwamba hakijakutana na kikundi chake: ondoka kwenye kikundi kwenye kifaa hicho, kisha ukiongeze tena.
+Baada ya uhamisho, angalia orodha ya vifaa. Ikiwa ina kifaa ulichokiondoa awali, kiondoe tena. Kifaa kilichokuwa kimezimwa wakati vifaa vya kikundi vikibadilika zaidi ya mara moja huenda kisipate kifaa kikuu kipya. Baada ya siku tatu husema kwamba hakijakutana na kikundi chake: ondoka kwenye kikundi kwenye kifaa hicho, kisha ukiongeze tena.
 
 Ili kuona ni simu na kompyuta zipi zina nakala mpya zaidi ya kikundi, inayohitajika kwa uhamisho, endesha `cbb group-copy` kwenye kifaa kikuu ikiwa ni kompyuta.
 

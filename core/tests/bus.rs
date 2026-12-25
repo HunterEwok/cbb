@@ -15,7 +15,7 @@ use cbb_core::bus::mark::{DeviceKind, KeyPlace, Says};
 use cbb_core::bus::member::{About, Event, Member, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::message::{Carries, MAX_TEXT};
-use cbb_core::bus::records::{RecordError, RecordName, Records};
+use cbb_core::bus::records::{MemoryRecords, RecordError, RecordName, Records};
 use cbb_core::bus::settings::Settings;
 use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::{Address as Place, Path, SendError, To, Transport};
@@ -455,6 +455,54 @@ fn without_the_host_nothing_goes_and_the_reason_shows() {
     g.copy(TWO, "without the host");
     g.settle();
     assert_eq!(g.shown(ONE).as_deref(), Some("without the host"));
+}
+
+/// Whose key is copied, as `device` knows it.
+fn copied(g: &mut Group, device: usize) -> Vec<DeviceId> {
+    g.member(device).devices().into_iter().filter(|d| d.peer.copied).map(|d| d.peer.id).collect()
+}
+
+/// A device that starts from older records uses a key as another device would
+/// that has a copy of it. The others hear so, also after a restart, exchange
+/// nothing with it, and go on among themselves.
+#[test]
+fn the_others_know_whose_key_is_copied() {
+    let mut g = Group::managed(&[HOST, ONE, TWO]);
+    // The settings have a mark of it, as of every device that was admitted.
+    g.set_admin(ONE, true).unwrap();
+    g.settle();
+    g.stop(ONE);
+    let before = g.records[ONE].load().unwrap();
+    g.start(ONE).unwrap();
+    g.settle();
+    assert!([HOST, ONE, TWO].iter().all(|d| copied(&mut g, *d).is_empty()));
+    g.stop(ONE);
+    g.records[ONE] = MemoryRecords::default();
+    for (name, bytes) in &before {
+        g.records[ONE].write(*name, false, bytes).unwrap();
+    }
+    while g.member(TWO).event().is_some() {}
+    g.start(ONE).unwrap();
+    g.pass(60_000);
+
+    let one = vec![g.ids[ONE]];
+    assert_eq!((copied(&mut g, HOST), copied(&mut g, TWO)), (one.clone(), one.clone()), "{}", g.log(HOST));
+    assert!(had(&mut g, TWO, &Event::Devices));
+    assert!(g.log(TWO).contains("another device uses the key of"), "{}", g.log(TWO));
+    assert!(g.member(ONE).waiting().is_some(), "it exchanges with nobody");
+    for d in [HOST, TWO] {
+        g.start(d).unwrap();
+    }
+    g.pass(60_000);
+    assert_eq!((copied(&mut g, HOST), copied(&mut g, TWO)), (one.clone(), one), "after a restart");
+    g.copy(HOST, "one");
+    g.settle();
+    assert_eq!((g.shown(TWO).as_deref(), g.shown(ONE)), (Some("one"), None));
+
+    // Out of the group, the device is nobody's any more.
+    g.remove(ONE).unwrap();
+    g.pass(60_000);
+    assert!([HOST, TWO].iter().all(|d| copied(&mut g, *d).is_empty()));
 }
 
 /// The group owner closes the group while a device is off: every device
