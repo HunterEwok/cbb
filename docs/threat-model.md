@@ -128,6 +128,10 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   since a removal are still recognized by the removed device, and name themselves to it.
 - **A lost host** in a stranger's hands holds the return keys. It recognizes each device that did not
   meet the new host yet, and that device names itself to it.
+- **A used recovery key** opens nothing in the group any more, but it still opens a copy of the group from
+  before. Whoever has both makes a main device of the group as it was then. The devices that know the
+  later group refuse it; one that was off since before the move follows the main device it meets first.
+  So destroy a recovery key once it was used ([Moving the group](bus-owner.md#moving-the-group)).
 - **A clock set by a stranger** makes an old mark fit again, or keeps two devices from finding each
   other; the app then says that a clock is wrong. The proof uses no time.
 - **The devices of a group see what the others are**: Every device tells each other one of its group,

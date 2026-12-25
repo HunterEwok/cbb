@@ -459,6 +459,29 @@ fn a_used_recovery_key_opens_no_old_copy_beside_a_later_one() {
     assert_eq!(list(&tab, &process).1.from, "now");
 }
 
+/// The used recovery key and a copy from before make a main device of the group
+/// as it was, since nothing there says that the key was used. The devices of
+/// the later group do not take it for one of theirs.
+#[test]
+fn the_group_does_not_follow_a_used_recovery_key() {
+    let (host, one, key) = two("fork");
+    let old = records(&host);
+    moves(&one, &key);
+    found(&host, &one);
+    until("the former main device hears of it", &[&host, &one], || host.hello().role() == Role::Member);
+
+    let tab = Device::new("fork", "iPad");
+    finds(&tab, &[(&old, 9, "old")]);
+    moves(&tab, &key);
+    let line = "it did not prove to be a device of the group";
+    let says = |d: &Device| d.lines.lock().unwrap().iter().filter(|l| l.contains(line)).count();
+    let before = says(&one) + says(&tab);
+    found(&one, &tab);
+    until("they are strangers", &[&one, &tab], || says(&one) + says(&tab) > before);
+    assert_eq!((one.hello().role(), group(&one)), (Role::Root, vec!["Mac".to_owned(), "Pixel".to_owned()]));
+    exchange_two(&one, &host);
+}
+
 /// The person said yes to a list that is not the group any more: they see it
 /// again, and keep the new recovery key they have.
 #[test]
