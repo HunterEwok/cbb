@@ -188,6 +188,12 @@ impl Member<'_> {
         }
     }
 
+    /// Whether the key of `device` is copied: as the bus says, which has a device
+    /// only once it met it since the start, or as this device remembers.
+    pub(super) fn is_copied(&self, device: DeviceId) -> bool {
+        self.node.peer(device).is_some_and(|p| p.copied) || self.known.devices.get(&device).is_some_and(|k| k.copied)
+    }
+
     /// `peers` with what this device remembers: the name of one the bus did not
     /// name yet, whose key is copied, and on a device other than the host those
     /// it did not meet since the start.

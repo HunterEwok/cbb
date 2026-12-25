@@ -1076,6 +1076,8 @@ All notable changes to cbb are documented in this file. The format follows
 - When a record fails while a device is removed or admitted and the person asks for it again, the answer is
   that it is done once it is. It was an error although the device was out. A group also closes while an
   earlier change waits for its records: that one is finished first.
+- The main device keeps the locks of the administrators over a restart. It erased them when it started before
+  they were there, and asked its person again about each device they add.
 
 ## [0.6.3] - 2026-12-01
 

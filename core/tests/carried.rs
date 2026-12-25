@@ -183,6 +183,7 @@ fn only_an_admin_brings_a_code() {
     let e = home.carry(plain, &link(&shown)).unwrap_err();
     assert_eq!(e.code(), "rights/not_admin");
     assert_eq!(home.gives(plain, &shown.link), Carried::NotTaken(NotTaken::NotAllowed));
+    assert!(home.said().contains("brings a code and is no admin"), "{}", home.said());
 
     // The code goes, and the rights are gone.
     let (now, owner, admin) = (home.now, home.owner(), home.devices[1].id());
@@ -194,8 +195,9 @@ fn only_an_admin_brings_a_code() {
     home.host().set_admin(now, owner, admin, false).unwrap();
     code.iter().for_each(|m| home.net.deliver(m));
     home.net.release(true);
-    home.run();
-    assert!(home.said().contains("brings a code and is no admin"), "{}", home.said());
+    // The change of the group may end the code on its way, which goes once: then the
+    // question how it stands gets the same answer.
+    home.wait(10_000);
     assert_eq!(home.heard(1).last(), Some(&Carried::NotTaken(NotTaken::NotAllowed)));
     assert_eq!(home.devices[HOST].steps(), []);
 }
@@ -539,12 +541,12 @@ fn a_question_before_the_code_ends_nothing() {
         home.devices[1].member.carry(now, &link(&shown), None).unwrap();
         home.devices[1].drive(now);
         let code = home.on_the_way(1, HOST);
-        let [code] = &code[..] else { panic!("the code goes once: {}", code.len()) };
+        assert_eq!(code.len(), 2, "the code goes once: the packet that begins a transfer, and the code");
         home.net.release(true);
         home.wait(COMMAND_MS - 5_000);
         assert_eq!(home.devices[1].carried().last(), Some(&Carried::Goes), "{}", home.said());
         if comes {
-            home.net.deliver(code);
+            code.iter().for_each(|m| home.net.deliver(m));
             home.wait(11_000);
             home.asked();
             assert_eq!(home.devices[1].carried().last(), Some(&asks("Phone")));
@@ -552,7 +554,7 @@ fn a_question_before_the_code_ends_nothing() {
             home.wait(25_000);
             assert_eq!(home.devices[1].carried(), [Carried::NotTaken(NotTaken::Lost)]);
             // What comes now is too late.
-            home.net.deliver(code);
+            code.iter().for_each(|m| home.net.deliver(m));
             home.wait(11_000);
             assert_eq!(home.devices[HOST].steps(), []);
         }

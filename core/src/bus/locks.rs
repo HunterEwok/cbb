@@ -112,10 +112,8 @@ impl Member<'_> {
     /// group owner allowed that, `admin` is an admin now, its key is in hardware,
     /// and no other device uses it too.
     pub fn trusts(&self, admin: DeviceId) -> bool {
-        let known = self.with_known(self.node.peer(admin).into_iter().collect());
-        let one = known.first().is_some_and(|p| !p.copied);
         let hardware = self.says_now(admin).key == KeyPlace::Hardware;
-        self.settings().alone && self.may_bring(admin) && one && hardware
+        self.settings().alone && self.may_bring(admin) && !self.is_copied(admin) && hardware
     }
 
     /// What opens the lock of `admin`, from the one that brought the code of the
