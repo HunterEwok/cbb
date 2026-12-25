@@ -8,19 +8,19 @@ Ondoa kifaa kilichopotea mara tu unapogundua hakipo. Vifaa vyako vilivyobaki huk
 
 ## 1. Ondoa kifaa kilichopotea
 
-Kuondoa kifaa husambaza rekodi ya uondoaji iliyotiwa sahihi ili kila kifaa kingine kikatae miunganisho kutoka kwake na kiache kufunga nakala kwa ajili yake. **Kifaa kikuu** (kinachoitwa *root* kwenye zana za mstari wa amri) au msimamizi yeyote anaweza kuondoa kifaa kingine chochote, hata msimamizi; hakuna anayeweza kuondoa kifaa kikuu. Haki za msimamizi zilizotolewa kabla ya toleo 0.7 haziondoi wala haziyeyushi wasimamizi: fanya hivyo kwenye kifaa kikuu.
+**Kifaa kikuu** cha kikundi pekee ndicho huondoa kifaa, hata msimamizi. Vifaa vingine kisha hukataa miunganisho yake na havikipi nakala zaidi. Hakuna anayeweza kuondoa kifaa kikuu: ikiwa hicho ndicho ulichopoteza, nenda kwenye [sehemu ya 2](#2-if-it-was-the-main-device-move-the-group).
 
-- **Kwenye simu (kifaa kikuu au msimamizi):**
+- **Kifaa kikuu kikiwa simu:**
   1. Fungua **CBB** na uguse kifaa kilichopotea kwenye **Mwanzo**.
   2. Gusa **Ondoa** na uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye kifaa kikuu chenye Aurora OS 5) PIN yako ya msimamizi.
-- **Kwenye kompyuta (kifaa kikuu au msimamizi, terminal):**
+- **Kikiwa kompyuta (terminali):**
 
   ```sh
   sudo cbb remove NAME
   ```
 
   Badilisha `NAME` kwa jina la kifaa au kitambulisho cha kifaa kutoka `cbb status` (acha `sudo` kwenye terminal ya msimamizi wa mfumo kwenye Windows). Vifaa kadhaa vikipotea, vitaje vyote katika amri hii moja.
-- **Kwenye programu ya Mac au programu ya trei (kifaa kikuu au msimamizi):** Fungua paneli ya maelezo ya kifaa kilichopotea, bofya **Ondoa**, na uthibitishe.
+- **Kikiwa kompyuta (programu ya Mac au programu ya trei):** Fungua paneli ya maelezo ya kifaa kilichopotea, bofya **Ondoa**, na uthibitishe.
 
 Uondoaji hufanya kazi mara moja, hata kama hakuna kifaa kingine kilichowashwa.
 

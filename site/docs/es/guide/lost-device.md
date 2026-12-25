@@ -8,19 +8,19 @@ Quita un dispositivo desaparecido en cuanto notes que falta. Tus demás disposit
 
 ## 1. Quita el dispositivo perdido
 
-Quitar un dispositivo difunde un registro de eliminación firmado para que todos los demás dispositivos rechacen sus conexiones y dejen de sellar copias para él. El **dispositivo principal** (llamado *root* en las herramientas de línea de comandos) o cualquier administrador puede quitar cualquier otro dispositivo, incluido un administrador; nadie puede quitar el dispositivo principal. Los derechos de administrador concedidos antes de la versión 0.7 no quitan ni descongelan administradores: hazlo en el dispositivo principal.
+Solo el **dispositivo principal** del grupo quita dispositivos, incluido un administrador. Los demás rechazan entonces sus conexiones y no le dan más copias. Nadie puede quitar el dispositivo principal: si es el que has perdido, pasa a la [sección 2](#2-if-it-was-the-main-device-move-the-group).
 
-- **En un teléfono (dispositivo principal o administrador):**
+- **Si el dispositivo principal es un teléfono:**
   1. Abre **CBB** y toca el dispositivo perdido en **Inicio**.
   2. Toca **Quitar** y confirma con tu cara, huella, código o (en un dispositivo principal con Aurora OS 5) tu PIN de administrador.
-- **En un ordenador (dispositivo principal o administrador, terminal):**
+- **Si es un ordenador (terminal):**
 
   ```sh
   sudo cbb remove NAME
   ```
 
   Sustituye `NAME` por el nombre del dispositivo o el ID del dispositivo que muestra `cbb status` (omite `sudo` en una terminal de administrador en Windows). Si has perdido varios dispositivos, nómbralos todos en este mismo comando.
-- **En la app para Mac o la app de la bandeja (dispositivo principal o administrador):** Abre el panel de detalles del dispositivo perdido, haz clic en **Quitar** y confirma.
+- **Si es un ordenador (app para Mac o app de la bandeja):** Abre el panel de detalles del dispositivo perdido, haz clic en **Quitar** y confirma.
 
 La eliminación cuenta de inmediato, aunque no haya ningún otro dispositivo encendido.
 

@@ -39,7 +39,7 @@ Cada dispositivo tiene una función en el grupo:
 | Función | Qué dispositivos | Qué hace |
 |---|---|---|
 | **Dispositivo principal** (llamado *root* en las herramientas de línea de comandos) | El teléfono que crea el grupo, o un ordenador cuando funcionas [sin la app](without-app.md) | Guarda la clave principal del grupo, añade y quita dispositivos, elige administradores y fija las reglas del grupo |
-| **Administrador** | Otro teléfono o un ordenador elegido por el dispositivo principal | Añade y quita dispositivos normales, congela un ordenador administrador robado y envía acciones de administración como el [pegado remoto](remote-paste.md); un teléfono administrador también puede quitar a otro administrador |
+| **Administrador** | Otro teléfono o un ordenador elegido por el dispositivo principal | Un ordenador empieza a añadir un dispositivo con `cbb pair`: recibe el código del nuevo y tú [lo confirmas en el dispositivo principal](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). Envía acciones como el [pegado remoto](remote-paste.md). No quita, renombra ni invita a nadie |
 | **Miembro** | Cada ordenador, teléfono y dispositivo pequeño (como un router o una Raspberry Pi; consulta [dispositivos pequeños](../../member/README.md)) | Sincroniza el portapapeles |
 | **Miembro sin root** | Un ordenador Linux instalado sin permisos de administrador (`sudo`) | Sincroniza como cualquier miembro, pero no puede ser el dispositivo principal, un administrador ni un hub ([miembros sin root](#rootless-members)) |
 | **Hub** | Un ordenador, un router o una placa pequeña en la red local | Conecta tus dispositivos cuando no están en la red local; un hub que solo reenvía las copias no lee ninguna |
