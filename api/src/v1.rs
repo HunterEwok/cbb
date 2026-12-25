@@ -1703,7 +1703,7 @@ pub struct MembersKeepCopyResult {
     pub device: ::core::option::Option<DeviceRef>,
 }
 /// admins.make (the main device): make a device an admin, a mark in the
-/// group's settings that needs no key (docs/bus-group.md).
+/// group's settings, which the group owner signs (docs/bus-group.md).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdminsMake {
     /// Never a device whose keys are in a file.

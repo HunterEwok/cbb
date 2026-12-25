@@ -29,8 +29,7 @@ admin can remove any other device, an admin included; nobody can remove the main
 - **In the Mac app or tray app (main device or admin):** Open the lost device's details pane,
   click **Remove**, and confirm.
 
-The removal takes effect once another phone or computer of the group has saved it. If none is on, CBB says so:
-turn one on, and it finishes by itself.
+The removal counts at once, also when no other device is on.
 
 **Result:** Every connected device refuses the removed device immediately, and offline devices
 refuse it as soon as they reconnect. A removed device can rejoin only by pairing again as a new
@@ -40,13 +39,18 @@ device.
 
 The **main device** holds the group's main key. If the main device is lost or broken, move the
 group to another device using your group's **recovery key**—the printed recovery sheet or the YubiKey
-you saved when you created the group. A device that is in no group can take the group over too: for that, a
-phone or computer of the group has to be on in the same home network.
+you saved when you created the group. A device that is in no group can take the group over too, such as a new
+phone: for that, a phone or computer of the group has to be on in the same local network.
 
 The move gives the group a new recovery key: keep it in a safe place. Destroy the used one when
 CBB says that it is no longer needed.
 
-After the move look at the list of devices. If it has a device that you removed earlier, remove it again.
+After the move look at the list of devices. If it has a device that you removed earlier, remove it again. A device
+that was off through more than one change of the group's devices may not find the new main device. After two weeks it
+says that it has not met its group: leave the group on it, and add it again.
+
+To see which phones and computers have the newest copy of the group, which a move needs, run `cbb group-copy` on a main
+device that is a computer.
 
 Nobody can move the group without the recovery key, not even an admin. If you do not have the
 recovery key, you cannot move the group: leave the old group on each remaining device (`sudo cbb

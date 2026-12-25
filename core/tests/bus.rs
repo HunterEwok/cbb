@@ -1264,12 +1264,10 @@ fn settings(g: &mut Group, devices: &[usize]) -> Vec<Settings> {
 /// later too, and after a start.
 #[test]
 fn the_settings_of_the_host_hold_everywhere() {
-    let mut g = Group::with(&[HOST, ONE]);
-    let first = settings(&mut g, &[HOST, ONE]);
-    assert_eq!((first[0].number, &first[0]), (u64::from(EPOCH) << 32 | 1, &first[1]), "the host gives its first ones");
-    let (now, one) = (g.now, g.ids[ONE]);
-    g.member(HOST).set_lifetimes(now, Some(60_000), Some(5_000)).unwrap();
-    g.member(HOST).set_admin(now, one, true).unwrap();
+    let mut g = Group::managed(&[HOST, ONE]);
+    let one = g.ids[ONE];
+    g.set_lifetimes(Some(60_000), Some(5_000)).unwrap();
+    g.set_admin(ONE, true).unwrap();
     // A lost message goes again.
     g.net.lose(2);
     g.start(TWO).unwrap();
@@ -1277,6 +1275,7 @@ fn the_settings_of_the_host_hold_everywhere() {
     let held = settings(&mut g, &[HOST, ONE, TWO]);
     assert!(held.iter().all(|s| *s == held[0]) && held[0].is_admin(one), "{held:?}");
     assert_eq!((held[0].copy_ms, held[0].secret_ms), (60_000, 5_000));
+    assert_eq!(held[0].number, u64::from(EPOCH + 1) << 32 | 2, "the second ones of the epoch");
     assert!(g.events[ONE].contains(&Event::Settings));
     g.copy(ONE, "short");
     g.pass(59_000);
@@ -1289,20 +1288,61 @@ fn the_settings_of_the_host_hold_everywhere() {
     // The same again is no change, and at rest nobody says anything.
     g.start(HOST).unwrap();
     g.settle();
-    let sent = g.net.sent();
-    let now = g.now;
-    g.member(HOST).set_admin(now, one, true).unwrap();
+    let (sent, state) = (g.net.sent(), g.member(HOST).standing().group);
+    g.set_admin(ONE, true).unwrap();
     g.pass(60_000);
     assert_eq!((settings(&mut g, &[HOST]), g.net.sent()), (held[..1].to_vec(), sent));
+    assert_eq!(g.member(HOST).standing().group, state, "the owner signs nothing for it");
+}
+
+/// Every device has the hash of the settings from the group owner. Others that
+/// a host gives are taken by nobody, and hold nowhere.
+#[test]
+fn settings_that_the_owner_did_not_sign_are_refused() {
+    let mut g = Group::managed(&[HOST, ONE]);
+    g.set_lifetimes(Some(60_000), None).unwrap();
+    g.settle();
+    let signed = settings(&mut g, &[HOST, ONE]);
+    g.stop(HOST);
+    // Somebody has the disk of the host, and not the group owner's key.
+    let other = Settings { number: signed[0].number + 1, copy_ms: 3_600_000, ..signed[0].clone() };
+    g.records[HOST].write(RecordName::Settings, false, &other.keep()).unwrap();
+    g.start(HOST).unwrap();
+    g.pass(120_000);
+    assert_eq!(settings(&mut g, &[ONE]), signed[..1], "{}", g.log(ONE));
+}
+
+/// The settings that were on their way when the group changed again are not
+/// those of the group any more: the device gets the ones of now.
+#[test]
+fn a_device_ends_with_the_settings_of_the_last_change() {
+    let mut g = Group::managed(&[HOST, ONE, TWO]);
+    for n in 0..20u64 {
+        g.set_lifetimes(Some(60_000 + n * 1_000), None).unwrap();
+        let now = g.now;
+        if n % 3 == 0 {
+            g.member(HOST).drive(now).unwrap();
+        }
+        if n % 5 == 0 {
+            g.member(ONE).drive(now).unwrap();
+        }
+        if n % 7 == 0 {
+            g.set_admin(TWO, n % 2 == 0).unwrap();
+        }
+    }
+    g.pass(60_000);
+    let held = settings(&mut g, &[HOST, ONE, TWO]);
+    assert!(held.iter().all(|s| *s == held[0] && s.copy_ms == 79_000), "{held:?}\n{}", g.log(ONE));
 }
 
 /// The host takes the word of a device that its key is in a file, and no word
-/// that it is in the hardware: nothing proves it.
+/// that it is in the hardware: nothing proves it. It shows so itself at once, and
+/// the others hear of it with the next change that the owner signs.
 #[test]
 fn a_device_says_for_the_worse_where_its_key_is() {
-    let mut g = Group::with(&[HOST, TWO]);
+    let mut g = Group::managed(&[HOST, TWO]);
     let one = g.ids[ONE];
-    let says = |g: &mut Group| [HOST, TWO].map(|d| g.member(d).settings().says(one));
+    let says = |g: &mut Group| [HOST, TWO].map(|d| g.member(d).says_now(one));
     let lines = |g: &Group, what: &str| {
         let log = g.logs[HOST].lock().unwrap();
         log.iter().filter(|l| l.contains(what) && l.contains(&format!("{one:?}"))).count()
@@ -1317,7 +1357,12 @@ fn a_device_says_for_the_worse_where_its_key_is() {
     g.start(ONE).unwrap();
     g.settle();
     let file = Says { key: KeyPlace::File, kind: DeviceKind::Unknown };
-    assert_eq!(says(&mut g), [file; 2], "{:?}", g.logs[HOST].lock().unwrap());
+    assert_eq!(says(&mut g), [file, Says::default()], "{}", g.log(HOST));
+    // A change of something else brings it to everybody.
+    g.set_lifetimes(Some(60_000), None).unwrap();
+    g.settle();
+    assert_eq!(says(&mut g), [file; 2]);
+    assert_eq!(g.member(HOST).settings().says(one), file);
     assert_eq!(lines(&g, "is in a file from now on"), 1);
 
     g.about.key = KeyPlace::Hardware;
@@ -1328,26 +1373,11 @@ fn a_device_says_for_the_worse_where_its_key_is() {
         g.settle();
         g.pass(120_000);
     }
+    g.set_lifetimes(Some(61_000), None).unwrap();
+    g.settle();
     assert_eq!(says(&mut g), [file; 2]);
     assert_eq!(lines(&g, "of itself"), said, "the log has it once");
     assert_eq!(lines(&g, "is in a file from now on"), 1);
-}
-
-/// A word about the key that the host could not write is taken at the next
-/// meeting.
-#[test]
-fn a_key_in_a_file_is_noted_once_the_disk_takes_it() {
-    let mut g = Group::with(&[HOST]);
-    let one = g.ids[ONE];
-    g.about.key = KeyPlace::File;
-    g.records[HOST].fail(Some(28));
-    g.start(ONE).unwrap();
-    g.settle();
-    assert_eq!(g.member(HOST).settings().mark(one), None);
-    g.records[HOST].fail(None);
-    g.start(ONE).unwrap();
-    g.settle();
-    assert_eq!(g.member(HOST).settings().says(one).key, KeyPlace::File);
 }
 
 /// A device whose settings are those of an earlier version does not start, and
@@ -1366,69 +1396,143 @@ fn settings_of_an_earlier_version_are_named() {
 /// A lifetime made shorter ends a copy that is older.
 #[test]
 fn a_shorter_lifetime_holds_for_the_copy_there_is() {
-    let mut g = Group::with(&[HOST, ONE]);
+    let mut g = Group::managed(&[HOST, ONE]);
     g.copy(ONE, "two minutes old");
     g.pass(120_000);
-    let now = g.now;
-    g.member(HOST).set_lifetimes(now, Some(60_000), None).unwrap();
+    g.set_lifetimes(Some(60_000), None).unwrap();
     g.settle();
     assert_eq!((g.shown(HOST), g.shown(ONE)), (None, None));
 }
 
 #[test]
 fn only_the_host_changes_the_settings_and_within_the_rules() {
-    let mut g = Group::with(&[HOST, ONE]);
-    let (now, ids) = (g.now, g.ids);
-    let before = settings(&mut g, &[HOST, ONE]);
+    let mut g = Group::managed(&[HOST, ONE]);
+    let ids = g.ids;
+    let (before, state) = (settings(&mut g, &[HOST, ONE]), g.member(HOST).standing().group);
     let mut codes = Vec::new();
-    let one = g.member(ONE);
-    codes.push(one.set_lifetimes(now, Some(60_000), None).unwrap_err().code());
-    codes.push(one.set_admin(now, ids[TWO], true).unwrap_err().code());
-    let host = g.member(HOST);
-    codes.push(host.set_lifetimes(now, Some(1), None).unwrap_err().code());
-    codes.push(host.set_admin(now, ids[HOST], true).unwrap_err().code());
-    codes.push(host.set_admin(now, DeviceId([9; 32]), true).unwrap_err().code());
-    codes.push(host.set_admin(now, ids[ONE], false).unwrap_err().code());
+    let (owner, now) = (g.hand(false), g.now);
+    codes.push(g.member(ONE).set_lifetimes(now, Box::new(owner), Some(60_000), None).unwrap_err().code());
+    for (device, on) in [(ids[HOST], true), (DeviceId([9; 32]), true), (ids[ONE], false)] {
+        let owner = Box::new(g.hand(false));
+        codes.push(g.member(HOST).set_admin(now, owner, device, on).unwrap_err().code());
+    }
+    codes.push(g.set_lifetimes(Some(1), None).unwrap_err().code());
     let unknown = "devices/unknown";
-    assert_eq!(codes, ["rights/not_root", unknown, "group/lifetime", unknown, unknown, "rights/take_admin"]);
+    assert_eq!(codes, ["rights/not_root", unknown, unknown, "rights/take_admin", "group/lifetime"]);
+    // The person says no when the key is to sign.
+    let owner = Box::new(g.hand(true));
+    let e = g.member(HOST).set_lifetimes(now, owner, Some(60_000), None).unwrap_err();
+    assert_eq!(e, Error::Unsigned);
     g.settle();
-    assert_eq!(settings(&mut g, &[HOST, ONE]), before);
+    assert_eq!((settings(&mut g, &[HOST, ONE]), g.member(HOST).standing().group), (before, state));
+    assert!(!g.records[HOST].load().unwrap().iter().any(|(n, _)| *n == RecordName::NextSettings));
 }
 
 /// Settings that did not get to the disk are not in force, on the host or on
 /// another device, which gets them again.
 #[test]
 fn settings_that_cannot_be_written_do_not_hold() {
-    let mut g = Group::with(&[HOST, ONE]);
+    let mut g = Group::managed(&[HOST, ONE]);
     let before = settings(&mut g, &[HOST, ONE]);
-    let now = g.now;
     g.records[HOST].fail(Some(28));
-    let e = g.member(HOST).set_lifetimes(now, Some(60_000), None).unwrap_err();
-    assert!(matches!(e, Error::Record { name: RecordName::Settings, .. }), "{e:?}");
+    let e = g.set_lifetimes(Some(60_000), None).unwrap_err();
+    assert!(matches!(e, Error::Record { name: RecordName::NextSettings, .. }), "{e:?}");
     assert_eq!(settings(&mut g, &[HOST]), before[..1]);
     g.records[HOST].fail(None);
     g.records[ONE].fail(Some(28));
-    g.member(HOST).set_lifetimes(now, Some(60_000), None).unwrap();
+    g.set_lifetimes(Some(60_000), None).unwrap();
     g.settle();
     assert_eq!(settings(&mut g, &[ONE]), before[1..]);
-    let told = |e: &Event| matches!(e, Event::Problem(Error::Record { name: RecordName::Settings, .. }));
-    assert!(g.events[ONE].iter().any(told), "{:?}", g.events[ONE]);
     g.records[ONE].fail(None);
-    g.pass(60_000);
+    g.pass(120_000);
     let held = settings(&mut g, &[HOST, ONE]);
-    assert_eq!((held[0].copy_ms, &held[0]), (60_000, &held[1]));
+    assert_eq!((held[0].copy_ms, &held[0]), (60_000, &held[1]), "{}", g.log(ONE));
 }
 
-/// The record of a member that says it is the newest does not outlast what
-/// its host says; settings of a member go nowhere.
+/// The settings on the disk of a device, and its next ones.
+fn on_the_disk(g: &Group, device: usize) -> [Option<Settings>; 2] {
+    let kept = g.records[device].clone().load().unwrap();
+    let of = |name| kept.iter().find(|(n, _)| *n == name).map(|(_, b)| Settings::restore(b).unwrap());
+    [of(RecordName::Settings), of(RecordName::NextSettings)]
+}
+
+/// The disk of the host fails at each write of a change of the settings in
+/// turn: the settings are always those of the group state, and in the end the new
+/// ones hold everywhere.
+#[test]
+fn settings_survive_any_record_that_fails_once() {
+    let mut said = Vec::new();
+    for after in 0.. {
+        let mut g = Group::managed(&[HOST, ONE]);
+        g.set_admin(ONE, true).unwrap();
+        g.settle();
+        g.records[HOST].slip(after, 28);
+        let answer = g.set_lifetimes(Some(60_000), None).map_err(|e| e.code());
+        g.pass(120_000);
+        if g.records[HOST].slips() {
+            break;
+        }
+        if g.member(HOST).settings().copy_ms != 60_000 {
+            assert!(answer.is_err(), "{after}: {}", g.log(HOST));
+            g.set_lifetimes(Some(60_000), None).unwrap();
+            g.pass(120_000);
+        }
+        let held = settings(&mut g, &[HOST, ONE]);
+        assert!(held[0] == held[1] && held[0].copy_ms == 60_000, "{after}: {}", g.log(HOST));
+        assert!(held[0].is_admin(g.ids[ONE]), "{after}: the settings of before are lost");
+        assert_eq!(on_the_disk(&g, HOST), [Some(held[0].clone()), None], "{after}: {}", g.log(HOST));
+        said.push(answer);
+    }
+    assert!(said.contains(&Ok(())) && said.iter().any(Result::is_err), "{said:?}");
+}
+
+/// The power of the host goes at each write of a change in turn, also between
+/// the signature and the record of the settings: they are those of the group
+/// state after the next start.
+#[test]
+fn settings_are_whole_or_not_at_all_after_the_power_went() {
+    let mut ends = [0; 2];
+    for (after, kept) in (0..).flat_map(|n| [(n, false), (n, true)]) {
+        let mut g = Group::managed(&[HOST, ONE]);
+        g.set_admin(ONE, true).unwrap();
+        g.settle();
+        g.records[HOST].cut(after, kept, || {});
+        let _ = g.set_lifetimes(Some(60_000), None);
+        for _ in 0..50 {
+            let now = g.now;
+            // The host without power says what it wants.
+            for d in [HOST, ONE] {
+                let _ = g.member(d).drive(now);
+            }
+        }
+        if !g.records[HOST].dark() {
+            break;
+        }
+        g.records[HOST].light();
+        g.start(HOST).unwrap();
+        g.pass(120_000);
+        let held = settings(&mut g, &[HOST, ONE]);
+        assert!(held[0] == held[1] && held[0].is_admin(g.ids[ONE]), "{after}, {kept}: {}", g.log(HOST));
+        ends[usize::from(held[0].copy_ms == 60_000)] += 1;
+        // Whatever was left of it is no trouble for the next change.
+        g.set_lifetimes(Some(70_000), None).unwrap();
+        g.settle();
+        assert_eq!(g.member(ONE).settings().copy_ms, 70_000, "{after}, {kept}");
+    }
+    assert!(ends.iter().all(|n| *n > 0), "{ends:?}");
+}
+
+/// The record of a member that says it is the newest does not outlast what the
+/// group owner signed; settings of a member go nowhere.
 #[test]
 fn settings_come_from_the_host_alone() {
-    let mut g = Group::with(&[HOST, TWO]);
-    let mine = Settings { number: 5, copy_ms: 3_600_000, ..Settings::default() };
+    let mut g = Group::managed(&[HOST, TWO]);
+    g.set_lifetimes(Some(60_000), None).unwrap();
+    let mine = Settings { number: 1 << 40, copy_ms: 3_600_000, ..Settings::default() };
     g.records[ONE].write(RecordName::Settings, false, &mine.keep()).unwrap();
     g.start(ONE).unwrap();
     assert_eq!(settings(&mut g, &[ONE]), [mine]);
     g.settle();
     let held = settings(&mut g, &[HOST, ONE, TWO]);
-    assert!(held.iter().all(|s| *s == held[0] && s.copy_ms == 300_000), "{held:?}");
+    assert!(held.iter().all(|s| *s == held[0] && s.copy_ms == 60_000), "{held:?}");
 }

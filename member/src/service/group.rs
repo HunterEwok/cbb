@@ -87,7 +87,7 @@ pub(super) fn error(e: api::Error) -> Error {
         "move/damaged" => cbb_core::en!("the copy of the group is damaged").into(),
         "move/changed" => cbb_core::en!("the group has changed; look at its devices again").into(),
         "move/no_copy" => cbb_core::en!(
-            "no copy of the group was found for this recovery key; turn on a phone or a computer of the group in this home network, then try again"
+            "no copy of the group was found for this recovery key; turn on a phone or a computer of the group in this local network, then try again"
         )
         .into(),
         "move/used" => {

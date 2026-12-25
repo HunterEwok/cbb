@@ -195,24 +195,23 @@ impl Who {
         let mut r = Recognition::default();
         r.know(current.as_ref(), before.as_ref(), own.as_ref());
         let returns = match self {
-            Who::Host | Who::HostLater => vec![HOST_RETURNS],
-            Who::Moved => vec![MOVED_RETURNS, HOST_RETURNS],
+            Who::Host | Who::HostLater => HOST_RETURNS,
+            Who::Moved => MOVED_RETURNS,
             _ => return r,
         };
-        let keys = |d| returns.iter().map(|s| return_key(&secret(*s), d)).collect();
-        r.wait_for(self.waits().into_iter().map(|d| (d, keys(d))));
+        r.wait_for(self.waits().into_iter().map(|d| (d, return_key(&secret(returns), d))));
         r
     }
 }
 
-/// The device and its key whose third mark the host finds at a place.
-fn found(r: &Recognition, marks: &Marks, step: u64) -> Option<(DeviceId, usize)> {
-    r.away.iter().find_map(|(d, keys)| keys.iter().position(|k| k.calls(&PLACE, marks, step)).map(|at| (*d, at)))
+/// The device whose third mark the host finds at a place.
+fn found(r: &Recognition, marks: &Marks, step: u64) -> Option<DeviceId> {
+    r.away.iter().find(|(_, k)| k.calls(&PLACE, marks, step)).map(|(d, _)| *d)
 }
 
 /// Runs the start of a connection both ways: who goes first at each end, or
 /// None where that end closes.
-fn meet(caller: &Recognition, callee: &Recognition, returns: Option<(DeviceId, usize)>) -> [Option<First>; 2] {
+fn meet(caller: &Recognition, callee: &Recognition, returns: Option<DeviceId>) -> [Option<First>; 2] {
     let e = exported(0x77);
     let dial = caller.dial(&e, returns);
     let answered = callee.answer(&dial, &e).or_else(|| {
@@ -240,7 +239,8 @@ fn nobody_says_who_it_is_before_the_other_end_proved_it_may_know() {
         let (first, other) = if here == First::This { (a, b) } else { (b, a) };
         let [present, _, own] = first.secrets();
         let knows = other.secrets();
-        let waited = |d: &DeviceId| own.as_ref() == Some(&return_key(&secret(HOST_RETURNS), *d));
+        let returns = if other == Who::Moved { MOVED_RETURNS } else { HOST_RETURNS };
+        let waited = |d: &DeviceId| own.as_ref() == Some(&return_key(&secret(returns), *d));
         let waits = other.waits().iter().any(waited);
         let may = waits || present.is_some_and(|p| knows.contains(&Some(p)));
         assert!(may, "{a:?} calls {b:?}: {first:?} names itself to {other:?}");
@@ -261,13 +261,15 @@ fn the_group_meets_and_the_others_do_not() {
         sees
     };
     for d in [UpToDate, New, Behind, LongBehind, Away] {
-        for host in [Host, HostLater, Moved] {
+        for host in [Host, HostLater] {
             assert!(meets(host, d), "{host:?} calls {d:?}");
         }
+        assert_eq!(meets(Moved, d), d != Away, "{d:?}");
     }
-    // A host that slept through the move is met by the new one alone.
-    for a in ALL.into_iter().filter(|a| !a.is_first()) {
-        assert_eq!(meets(a, LostHost), a == Moved, "{a:?} calls the lost host");
+    // The host since a move has no return secret of the one before: whoever
+    // slept through the secret from before the move too is new to it.
+    for d in [Away, LostHost] {
+        assert!(!meets(Moved, d) && !meets(d, Moved), "{d:?}");
     }
     for (a, b) in [(UpToDate, New), (UpToDate, Behind), (UpToDate, LongBehind), (UpToDate, Host)] {
         assert!(meets(a, b) && meets(b, a), "{a:?} and {b:?}");
@@ -282,8 +284,7 @@ fn the_group_meets_and_the_others_do_not() {
     }
     // Who slept and has the address of the host reaches it.
     assert_eq!(meet(&Away.state(), &HostLater.state(), None), [Some(First::This), Some(First::Other)]);
-    assert_eq!(meet(&Away.state(), &Moved.state(), None), [Some(First::This), Some(First::Other)]);
-    assert_eq!(meet(&LostHost.state(), &Moved.state(), None), [Some(First::This), Some(First::Other)]);
+    assert_eq!(meet(&Behind.state(), &Moved.state(), None), [Some(First::This), Some(First::Other)]);
     assert_eq!(meet(&Removed.state(), &HostLater.state(), None), [None, None]);
 }
 
@@ -342,7 +343,7 @@ fn a_proof_is_of_one_connection() {
 fn a_device_that_came_back_is_waited_for_no_more() {
     let mut host = Who::Host.state();
     let other = SLEPT[1];
-    let key = |d| (d, vec![return_key(&secret(HOST_RETURNS), d)]);
+    let key = |d| (d, return_key(&secret(HOST_RETURNS), d));
     host.wait_for([key(DEVICE), key(other)].into_iter());
     assert_eq!(host.away(), 2);
     // The search goes around.

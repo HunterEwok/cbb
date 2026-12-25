@@ -14,7 +14,7 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self, Came, Meet};
-use cbb_core::bus::group_copy::{Fits, Opens, Seals};
+use cbb_core::bus::group_copy::{Held, Opens, Recoveries};
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::local::Time;
 use cbb_core::bus::mark::KeyPlace;
@@ -219,12 +219,20 @@ impl<'m> House<'m> {
 
     fn play(&mut self) -> Result<(), String> {
         let records = MemoryRecords::default();
-        let made = group::create(self.now, self.parts(&records, Box::new(Nowhere), "host"), self.signs(), "Mac");
+        let made = group::create(
+            self.now,
+            self.parts(&records, Box::new(Nowhere), "host"),
+            self.signs(),
+            "Mac",
+            about(0).says(),
+        );
         let recovery = made.map_err(|e| format!("no group: {e:?}"))?.recovery.seed;
         self.watch.secret(recovery.to_vec());
         self.opens = Some(Opens::of(&recovery));
         // What a host of CBB has too.
-        records.clone().write(RecordName::Seals, true, &Seals::new(Some(&recovery), Vec::new()).keep()).unwrap();
+        let copy = Held::of_host(&records.clone().load().unwrap(), 0, &Recoveries::new(Some(&recovery)));
+        let copy = copy.map_err(|e| format!("no copy: {e:?}"))?.ok_or("the bus made no copy")?;
+        records.clone().write(RecordName::KeptCopy, false, copy.record()).unwrap();
         let id = {
             let memory = self.spare.pop().unwrap();
             let p = self.parts(&records, Box::new(Nowhere), "host");
@@ -853,14 +861,15 @@ impl<'m> House<'m> {
             }
         }
         // Whoever came in has the copy of the group with everybody in it.
-        let whole = self.devices[HOST].member.as_ref().unwrap().sealed_copy().ok_or("the host has no copy")?;
+        let whole = self.devices[HOST].member.as_ref().unwrap().group_copy().ok_or("the host has no copy")?;
         let opens = self.opens.as_ref().unwrap();
-        if (whole.edition.epoch, whole.edition.state) != group || !matches!(whole.is(opens), Fits::Opens(_)) {
+        if (whole.edition.epoch, whole.edition.state) != group || !whole.knows(&opens.name()) {
             return Err(format!("the copy of the host is {whole:?}, the group is in {group:?}"));
         }
         for d in &inside {
-            let has = self.devices[*d].member.as_ref().unwrap().sealed_copy();
-            if has != Some(whole) {
+            let has = self.devices[*d].member.as_ref().unwrap().group_copy();
+            let keeps = self.devices[*d].about.says().kind.keeps_copy();
+            if has != Some(whole).filter(|_| keeps) {
                 return Err(format!("{} keeps {has:?}, and the host {whole:?}", self.devices[*d].name));
             }
         }

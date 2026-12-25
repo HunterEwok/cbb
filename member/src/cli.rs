@@ -705,7 +705,7 @@ fn last_key(g: &Global) -> &'static str {
         }
         if std::time::Instant::now() >= until {
             return tr!(
-                "Keep the recovery key you used as well for now: no other phone or computer of the group has the new copy of the group yet. When cbb status no longer says so, destroy it."
+                "Keep the recovery key you used as well: no other phone or computer of the group has the new copy of the group yet. When cbb status no longer says so, destroy it."
             );
         }
         std::thread::sleep(std::time::Duration::from_millis(200));

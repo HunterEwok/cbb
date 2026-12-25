@@ -1864,3 +1864,9 @@ engine/tests/fake.rs a_device_shows_its_own_code_and_a_phone_that_scans_it_opens
 engine/tests/fake.rs a_new_device_joins_and_sees_the_fingerprint_to_compare: no person compares fingerprints on the local network; a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare
 tools/repocheck/decisions_test.go TestCheckDecisions: the repository holds no register of decisions, so nothing checks one
 tools/repocheck/decisions_test.go TestCheckReplacedCites: no file cites a decision by its number any more; TestCheckInternal checks that
+core/src/bus/local/tests.rs a_former_host_is_found_after_two_moves: the copy of the group holds no return secrets of former hosts, so a device that slept through two changes is added anew; the_secret_from_before_a_move_waits_for_every_device
+core/src/bus/local/tests.rs a_host_after_a_move_knows_the_devices_by_the_earlier_one: the new host knows them by the local secret from before the move; the_secret_from_before_a_move_waits_for_every_device
+core/src/bus/settings.rs a_host_begins_each_epoch_and_forgets_who_left: the group owner signs the settings with each change of the group; the_next_settings_are_of_the_devices_that_stay
+core/tests/moving.rs the_newer_settings_go_along: those that the group owner signed with the copy count, not the newer ones; the_settings_that_were_signed_with_the_copy_go_along
+core/tests/moving.rs the_return_secrets_go_along: the copy of the group holds none; the_new_host_takes_the_secret_from_before_the_move_for_35_days
+member/tests/cli_commands.rs stop_lines: no group stops until somebody decides, and cbb status has no such line

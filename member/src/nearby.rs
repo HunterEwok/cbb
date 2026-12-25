@@ -188,8 +188,12 @@ fn first(addrs: &[SocketAddr], opens: &Opens, log: &dyn Fn(&str)) -> Came {
     for at in addrs {
         match copies::ask(*at, opens) {
             Ok(None) => return None,
-            Ok(Some(Answered::Copy { from, state, copy })) => return Some(Found { from, state, copy: Some(copy) }),
-            Ok(Some(Answered::Used)) => return Some(Found { from: at.to_string(), state: (0, 0), copy: None }),
+            Ok(Some(Answered::Copy { from, state, local, copy })) => {
+                return Some(Found { from, state, local, copy: Some(copy) });
+            }
+            Ok(Some(Answered::Used)) => {
+                return Some(Found { from: at.to_string(), state: (0, 0), local: None, copy: None });
+            }
             Err(e) => log(&cbb_core::said!("no copy of the group from {}: {}", at, e.for_log())),
         }
     }
@@ -239,14 +243,12 @@ mod tests {
     use std::sync::atomic::AtomicUsize;
     use std::time::Instant;
 
-    use cbb_core::bus::group_copy::{Edition, Seals};
-    use cbb_core::bus::moving::Copy;
+    use cbb_core::bus::group_copy::{Beside, Edition, Held, Recoveries};
     use cbb_core::bus::recognition::{Secret, Shared};
-    use cbb_core::bus::records::RecordName;
+    use cbb_core::bus::settings::Settings;
     use cbb_core::bus::transport::{Door, Transport};
     use cbb_engine::cpb::lan::copies::Gives;
     use cbb_engine::cpb::lan::{Gate, Home};
-    use zeroize::Zeroizing;
 
     use super::*;
 
@@ -322,11 +324,13 @@ mod tests {
 
     /// A device of the group with this recovery key, or of one that used it.
     fn gives(name: &str, key: &[u8; SEED], used: bool) -> Lan {
-        let seals = if used { Seals::new(None, vec![*Opens::of(key).tag()]) } else { Seals::new(Some(key), vec![]) };
-        let copy = Copy::of(&[(RecordName::GroupCopy, Zeroizing::new(b"the group".to_vec()))]).unwrap();
-        let held = seals.seal(Edition { epoch: 2, state: 3, settings: 4 }, &copy, 5).unwrap();
+        let recoveries = Recoveries::new(Some(key));
+        let recoveries = if used { recoveries.moved(key, None) } else { recoveries };
+        let edition = Edition { epoch: 2, state: 3 };
+        let copy = Arc::new(Held::new(edition, 5, &Settings::default(), &recoveries, b"the group").unwrap());
         let lan = lan();
-        lan.gives(Some(Gives { copy: Arc::new(held), name: name.into(), state: (2, 3) }));
+        let beside = Beside { name: name.into(), state: (2, 3), settings: Settings::default(), local: None };
+        lan.gives(Some(Gives { copy, beside }));
         lan
     }
 
@@ -344,13 +348,16 @@ mod tests {
         let port = |l: &Lan| (std::net::Ipv4Addr::LOCALHOST, l.open(0).unwrap()).into();
         let mut peers: Vec<SocketAddr> = there.iter().map(port).collect();
         peers.push(closed);
-        let own = Found { from: "own".into(), state: (2, 2), sealed: None };
+        let own = Found { from: "own".into(), state: (2, 2), local: None, copy: None };
         let since = Instant::now();
         let mut found = around(Vec::new(), peers, false).find(&KEY, Some(own)).unwrap();
         assert!(since.elapsed() < LONG);
         found.sort_by(|a, b| a.from.cmp(&b.from));
-        let got: Vec<_> = found.iter().map(|f| (f.from.as_str(), f.state, f.sealed.is_some())).collect();
-        assert_eq!(got, [("one", (2, 3), true), ("own", (2, 2), false), ("two", (2, 3), false)]);
+        // One that says only that the key was used gives no name.
+        let used = there[1].open(0).unwrap();
+        let got: Vec<_> = found.iter().map(|f| (f.from.clone(), f.state, f.copy.is_some())).collect();
+        let used = (format!("127.0.0.1:{used}"), (0, 0), false);
+        assert_eq!(got, [used, ("one".into(), (2, 3), true), ("own".into(), (2, 2), false)]);
         assert!(around(Vec::new(), Vec::new(), false).find(&KEY, None).unwrap().is_empty());
         there.iter().for_each(Lan::close);
     }

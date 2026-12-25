@@ -108,9 +108,13 @@ const SILENT_BESIDE_MS: u64 = 7_000;
 /// so that both ends soon know which of them is alive.
 const PING_BESIDE_MS: u64 = 1_000;
 /// What is on its way over the worse of two connections has this long to
-/// come. So long lives a second one that nobody proves as well, beside a proven
+/// come. So long lives the worse one that nobody proves as well, beside a proven
 /// one that is alive: that one said something in the last half of it.
 const LEAVE_MS: u64 = 2_000;
+/// The better of the two that nobody proves lives this long beside a proven one:
+/// its proof may be on its way over a slow network, and the other end has begun
+/// to end the proven one by then.
+const DOUBLE_MS: u64 = 10_000;
 /// A place that did not answer is dialed again after this long, then after
 /// twice the time, up to the second. A connection that held for the third
 /// begins anew.
@@ -183,8 +187,8 @@ impl Why {
 enum Fit {
     /// The marks of the local secret, or a person named the place.
     Group,
-    /// The third mark: of this device, by this one of its return keys.
-    Return(DeviceId, usize),
+    /// The third mark: of this device, by its return key.
+    Return(DeviceId),
 }
 
 /// The marks of a place, and when they were looked at.
@@ -235,7 +239,7 @@ enum Stage {
     /// The TLS is not up.
     Closed,
     /// This end dialed and waits for the answer.
-    Dialed(Exported, Option<(DeviceId, usize)>),
+    Dialed(Exported, Option<DeviceId>),
     /// The other end dialed, and its proof has to come.
     Called(Exported),
     /// It proved nothing, and hears nothing until its time is over.
@@ -500,7 +504,7 @@ impl Links {
         let Some(m) = &mut f.marked else { return };
         let by = self.by.lock();
         let calls = |fit: &Fit| match (*fit, step) {
-            (Fit::Return(d, at), Some(s)) => by.key(d, at).is_some_and(|k| k.calls(&m.place, &m.marks, s)),
+            (Fit::Return(d), Some(s)) => by.key(d).is_some_and(|k| k.calls(&m.place, &m.marks, s)),
             _ => false,
         };
         let fits = step.is_some_and(|s| by.fits(&m.place, &m.marks, s));
@@ -549,12 +553,12 @@ impl Links {
             (self.searched, self.left) = (Some(device), self.left.saturating_sub(1));
             unknown.retain_mut(|f| {
                 let Some(m) = &f.marked else { return false };
-                let at = keys.iter().position(|k| k.calls(&m.place, &m.marks, step));
-                if let Some(at) = at {
-                    f.fit = Some(Fit::Return(device, at));
+                let calls = keys.calls(&m.place, &m.marks, step);
+                if calls {
+                    f.fit = Some(Fit::Return(device));
                     (f.next, f.wait) = (now, AGAIN_MS);
                 }
-                at.is_none()
+                !calls
             });
             if !goes_on() {
                 return self.left > 0 && !unknown.is_empty();
@@ -685,7 +689,7 @@ impl Links {
             return true;
         };
         let returns = match self.found.get(name).and_then(|f| f.fit) {
-            Some(Fit::Return(d, at)) => Some((d, at)),
+            Some(Fit::Return(d)) => Some(d),
             _ => None,
         };
         let dial = self.by.lock().dial(&exported, returns);
@@ -1093,10 +1097,14 @@ impl Links {
         }
         // What came right behind the new one may have been on its way when the
         // proven one broke off, so only what came later says that it is alive.
-        let given_up = since.saturating_add(LEAVE_MS);
-        let alive = |o: &Link| o.proven && o.heard > since.saturating_add(LEAVE_MS / 2);
-        if !l.proven && beside.any(alive) {
-            return [silent, (given_up, Why::Double)].into_iter().min_by_key(|e| e.0);
+        let given_up = |o: &Link| {
+            let lives = if o.tag < l.tag { LEAVE_MS } else { DOUBLE_MS };
+            (o.proven && o.heard > since.saturating_add(lives / 2)).then(|| since.saturating_add(lives))
+        };
+        if !l.proven
+            && let Some(at) = beside.filter_map(given_up).min()
+        {
+            return [silent, (at, Why::Double)].into_iter().min_by_key(|e| e.0);
         }
         Some(silent)
     }

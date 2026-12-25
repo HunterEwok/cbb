@@ -5,8 +5,9 @@
 //! (docs/bus-owner.md, "The copy of the group").
 //!
 //! The bus makes a new one at each change of the group owner. Each device says in
-//! its `hello` which one it keeps; the host tells it of a newer one, and the device fetches it by its hash, as it does images. Once it is
-//! on the disk the device says so. Until then the host tells it again.
+//! its `hello` which one it keeps; the host tells it of a newer one, and the
+//! device fetches it by its hash, as it does images. Once it is on the disk the
+//! device says so. Until then the host tells it again.
 //!
 //! A change of the group waits for none of that: it is in force once the host
 //! has the bus's copy with it on its own disk. The person sees which devices
@@ -111,13 +112,15 @@ impl Member<'_> {
         }
         let Some((epoch, state)) = self.node.hosted().map(|h| h.state) else { return };
         let (held, signed) = (self.keeping.held().cloned(), self.settings().hash());
-        let is = |h: &Arc<Held>| h.edition == Edition { epoch, state } && h.settings.hash() == signed;
+        let made = self.wall_at(now).unwrap_or(0);
+        // A move makes its copy without the time.
+        let dated = |h: &Held| h.made_ms > 0 || made == 0;
+        let is = |h: &Arc<Held>| h.edition == Edition { epoch, state } && h.settings.hash() == signed && dated(h);
         // The settings of the last change come a moment after it.
         if held.as_ref().is_some_and(is) || self.next().is_some_and(|next| next.hash() == self.node.settings_hash()) {
             return;
         }
         self.keeping.again = None;
-        let made = self.wall_at(now).unwrap_or(0);
         let recoveries = held.map(|h| h.recoveries.clone()).unwrap_or_default();
         let kept = self.kept().and_then(|records| Held::of_host(&records, made, &recoveries));
         let done = kept.and_then(|held| held.map_or(Ok(()), |held| self.keep_copy(held)));
@@ -206,9 +209,10 @@ impl Member<'_> {
     pub(super) fn give_copy(&mut self, now: u64, to: DeviceId) -> Result<bool, Error> {
         let host = self.node.standing().role == Role::Host;
         let held = self.keeping.held().filter(|_| host).cloned();
-        // One that was let only now said that it keeps none.
+        // One that was let only now said that it keeps none. Before it said
+        // anything in this meeting it may not have the group state yet.
         let has = self.copy_of(to).unwrap_or_default();
-        let keeps = self.should_keep(to);
+        let keeps = self.should_keep(to) && self.has_met(to);
         let Some(held) = held.filter(|h| keeps && has < h.edition) else {
             self.gives_no_copy(to);
             return Ok(false);

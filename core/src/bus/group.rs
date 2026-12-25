@@ -29,7 +29,7 @@ use crate::bus::mark::Says;
 use crate::bus::member::Member;
 use crate::bus::memory::{Room, SUITE};
 use crate::bus::node::{Node, Parts, Signer};
-use crate::bus::owner::{OwnerKey, SEED};
+use crate::bus::owner::{OwnerKey, Seed};
 use crate::bus::records::RecordName;
 use crate::bus::settings::Settings;
 use crate::bytes::hex;
@@ -60,7 +60,7 @@ impl Missing {
 /// another host. A device holds it only while it is made or used.
 pub struct Recovery {
     /// The seed.
-    pub seed: Zeroizing<[u8; SEED]>,
+    pub seed: Seed,
     /// The start of the hash by which the group names this key, so that each
     /// device of the group knows a key that is its own.
     pub mark: [u8; 16],
@@ -414,13 +414,15 @@ mod tests {
 
     use super::*;
     use crate::bus::node::{DeviceKey, Diagnostics, Role};
+    use crate::bus::owner::SEED;
     use crate::bus::records::{MemoryRecords, Records as _};
     use crate::bus::transport::Nowhere;
+    use crate::sheet::secret;
 
     /// Phones and computers of every version look for this name on a YubiKey.
     #[test]
     fn a_yubikey_names_the_group_by_the_first_half_of_the_mark() {
-        let recovery = Recovery { seed: [7; SEED].into(), mark: core::array::from_fn(|i| 0xa0 + i as u8) };
+        let recovery = Recovery { seed: secret(&[7; SEED]), mark: core::array::from_fn(|i| 0xa0 + i as u8) };
         assert_eq!(recovery.tag(), "a0a1a2a3a4a5a6a7");
         assert!(crate::sheet::yubikey::is_tag(&recovery.tag()));
     }
@@ -438,7 +440,7 @@ mod tests {
             log: Box::new(|_| {}),
             diagnostics: Diagnostics::Release,
         };
-        let made = create(1, parts(&records), Box::new(OwnerKey::random().unwrap()), "Mac").unwrap();
+        let made = create(1, parts(&records), Box::new(OwnerKey::random().unwrap()), "Mac", Says::default()).unwrap();
         let kept = records.clone().load().unwrap();
         let (_, copy) = kept.iter().find(|(n, _)| *n == RecordName::GroupCopy).unwrap();
         let length = u64::try_from(copy.len()).unwrap();

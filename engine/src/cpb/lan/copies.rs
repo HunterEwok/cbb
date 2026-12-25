@@ -15,8 +15,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cbb_core::bus::clip::Times;
-use cbb_core::bus::group_copy::{Answered, EXPORTER, Held, MAX_COPY, NAME, Opens};
-use cbb_core::bus::settings::Settings;
+use cbb_core::bus::group_copy::{Answered, Beside, EXPORTER, Held, MAX_COPY, NAME, Opens};
 use cbb_core::error::{Context, Error, Result};
 use cbb_core::tls::{self, Session};
 
@@ -42,12 +41,8 @@ const PIECE: usize = 64 << 10;
 #[derive(Clone)]
 pub struct Gives {
     pub copy: Arc<Held>,
-    /// The name of this device in the group.
-    pub name: String,
-    /// The state of the group that it knows.
-    pub state: (u16, u32),
-    /// The settings that this device has.
-    pub settings: Settings,
+    /// What it says beside it.
+    pub beside: Beside,
 }
 
 /// When this device answered lately, and whether it does now.
@@ -161,7 +156,7 @@ impl Lan {
         exported: &[u8; 32],
         at: IpAddr,
     ) -> Result<()> {
-        let answer = gives.copy.answer(name, exported, &gives.name, gives.state, &gives.settings)?.unwrap_or_default();
+        let answer = gives.copy.answer(name, exported, &gives.beside)?.unwrap_or_default();
         self.log(&cbb_core::said!(
             "{} asked for the copy of the group: {} bytes, which the recovery key opens",
             at,

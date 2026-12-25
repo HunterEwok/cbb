@@ -199,7 +199,7 @@ impl Settings {
         let mut s = self.with(me, |m| (m.admin, m.no_copy, m.says) = (false, false, says));
         s.marks.retain(|m| devices.contains(&m.device));
         s.number = self.number.saturating_add(1).max(first(epoch));
-        getrandom::fill(&mut s.salt).map_err(|e| Error::Random(alloc::format!("{e}")))?;
+        crate::random::fill(&mut s.salt).map_err(|e| Error::Random(alloc::format!("{e}")))?;
         Ok(s)
     }
 
@@ -292,7 +292,7 @@ mod tests {
     const PC: Says = Says { key: KeyPlace::File, kind: DeviceKind::Computer };
 
     fn marked() -> Settings {
-        let s = Settings { number: 7, copy_ms: 60_000, secret_ms: 5_000, ..Settings::default() };
+        let s = Settings { number: 7, salt: [9; SALT], copy_ms: 60_000, secret_ms: 5_000, marks: Vec::new() };
         s.with_says(device(2), PHONE).with_admin(device(2), true).unwrap().with_says(device(1), PC)
     }
 
@@ -308,9 +308,14 @@ mod tests {
     /// The bytes themselves, which every version of the record has to write.
     #[test]
     fn the_bytes_stay() {
-        let mut bytes = vec![0xa5, 0, 2, 4, 7, 5, 0x19, 0xea, 0x60, 6, 0x19, 0x13, 0x88, 7, 0x58, 70];
-        bytes.extend([&[1; 32][..], &[0, 1, 1], &[2; 32], &[1, 2, 2]].concat());
+        let mut bytes = vec![0xa6, 0, 3, 4, 7, 5, 0x19, 0xea, 0x60, 6, 0x19, 0x13, 0x88, 7, 0x58, 70];
+        bytes.extend([&[1; 32][..], &[0, 1, 1], &[2; 32], &[1, 2, 2], &[8, 0x50], &[9; SALT]].concat());
         assert_eq!(marked().keep(), bytes);
+        // The group owner signs all of it but the number.
+        bytes.drain(3..5);
+        bytes[0] = 0xa5;
+        assert_eq!(marked().signed(), bytes);
+        assert_eq!(marked().hash(), sha256(&bytes));
     }
 
     #[test]
@@ -325,16 +330,17 @@ mod tests {
         let one = |key, value| {
             let of = [(0, Value::Uint(VERSION)), (4, Value::Uint(1)), (5, Value::Uint(60_000))];
             let mut m = Vec::from(of);
-            m.extend([(6, Value::Uint(5_000)), (7, Value::Bytes(&[]))]);
+            m.extend([(6, Value::Uint(5_000)), (7, Value::Bytes(&[])), (8, Value::Bytes(&[0; SALT]))]);
             m.retain(|(k, _)| *k != key);
             m.push((key, value));
             Settings::restore(&Value::Map(m).encode()).unwrap_err()
         };
-        assert_eq!(one(0, Value::Uint(3)), Error::Broken("settings/version"));
-        assert_eq!(one(0, Value::Uint(1)), Error::Older);
+        assert_eq!(one(0, Value::Uint(4)), Error::Broken("settings/version"));
+        assert_eq!(one(0, Value::Uint(2)), Error::Older);
         assert_eq!(one(4, Value::Text("1")), Error::Broken("settings/number"));
         assert_eq!(one(7, Value::Bytes(&[1; 34])), Error::Broken("settings/marks"), "half a mark");
-        assert_eq!(one(8, Value::Uint(1)), Error::Broken("settings/form"), "a field nobody knows");
+        assert_eq!(one(8, Value::Bytes(&[0; SALT - 1])), Error::Broken("settings/salt"));
+        assert_eq!(one(9, Value::Uint(1)), Error::Broken("settings/form"), "a field nobody knows");
         let long = vec![0; Settings::longest(MAX_DEVICES) + 1];
         assert_eq!(Settings::restore(&long).unwrap_err(), Error::Broken("settings/length"));
     }
@@ -343,7 +349,7 @@ mod tests {
     /// refused.
     #[test]
     fn marks_have_one_form() {
-        let mark = |n, admin, says| Mark { device: device(n), admin, says };
+        let mark = |n, admin, says| Mark { admin, says, ..Mark::new(device(n)) };
         let (a, b) = (mark(1, false, PC), mark(2, true, PHONE));
         let read = |marks: &[Mark]| Settings::restore(&Settings { marks: marks.into(), ..marked() }.keep());
         assert_eq!(read(&[a, b]).unwrap(), marked());
@@ -355,9 +361,9 @@ mod tests {
         let admins: Vec<Mark> = (0..17).map(|n| mark(n, true, PC)).collect();
         assert_eq!(read(&admins), refused, "too many admins");
         assert!(read(&admins[..16]).is_ok());
-        for (at, wrong) in [(32, 2), (33, 3), (34, 5)] {
+        for (at, wrong) in [(32, 4), (33, 3), (34, 5)] {
             let mut bytes = marked().keep();
-            let first = bytes.len() - 2 * MARK;
+            let first = bytes.len() - 2 * MARK - 2 - SALT;
             bytes[first + at] = wrong;
             assert_eq!(Settings::restore(&bytes), refused, "byte {at}");
         }
@@ -371,7 +377,7 @@ mod tests {
         for n in 0..u32::try_from(MAX_DEVICES).unwrap() {
             let mut id = [0; 32];
             id[..4].copy_from_slice(&n.to_be_bytes());
-            s.marks.push(Mark { device: DeviceId(id), admin: n < 16, says: PHONE });
+            s.marks.push(Mark { admin: n < 16, says: PHONE, ..Mark::new(DeviceId(id)) });
         }
         assert_eq!(s.keep().len(), Settings::longest(MAX_DEVICES));
         assert_eq!(Settings::restore(&s.keep()).unwrap(), s, "a full group reads");
@@ -385,21 +391,49 @@ mod tests {
         }
     }
 
+    /// Every change makes the next ones, of the devices that are in the group
+    /// with it.
     #[test]
-    fn a_host_begins_each_epoch_and_forgets_who_left() {
+    fn the_next_settings_are_of_the_devices_that_stay() {
         let (me, all) = (device(9), [device(1), device(2), device(9)]);
         let mut s = Settings { number: 9, ..Settings::default() };
         for d in all {
-            s = s.with_admin(d, true).unwrap();
+            s = s.with_says(d, PHONE).with_copy(d, false).unwrap().with_admin(d, true).unwrap();
         }
-        let began = s.hosted(2, &all, me, PC).unwrap();
+        let began = s.next(2, &all, me, PC).unwrap();
         assert_eq!((began.number, began.admins().count()), (2 << 32 | 1, 2), "the host is no admin");
-        assert_eq!(began.says(me), PC);
-        let more = [&all[..], &[device(3)]].concat();
-        assert_eq!(began.hosted(2, &more, me, PC), None);
-        let left = began.hosted(2, &all[1..], me, PC).unwrap();
+        assert_eq!((began.says(me), began.lets_keep(me), began.lets_keep(device(1))), (PC, true, false));
+        let left = began.next(2, &all[1..], me, PC).unwrap();
         assert_eq!((left.number, left.admins().collect()), (2 << 32 | 2, vec![device(2)]));
-        assert_eq!(left.hosted(2, &all[1..], me, PHONE).unwrap().says(me), PHONE);
+        // The same ones again have another hash: it says nothing about them.
+        let again = left.next(2, &all[1..], me, PC).unwrap();
+        assert!(again.same(&left) && again.salt != left.salt && again.hash() != left.hash());
+        assert!(!left.same(&began));
+    }
+
+    /// Whatever the group owner decides is in the hash, and the number is not.
+    #[test]
+    fn the_hash_is_of_all_that_the_owner_signs() {
+        let s = marked();
+        let of = |f: fn(&mut Settings)| {
+            let mut other = s.clone();
+            f(&mut other);
+            other.hash() == s.hash()
+        };
+        assert!(of(|s| s.number = 8));
+        assert!(!of(|s| s.copy_ms += 1) && !of(|s| s.secret_ms += 1) && !of(|s| s.salt[0] ^= 1));
+        assert!(!of(|s| s.marks[0].admin = true) && !of(|s| s.marks[0].no_copy = true));
+        assert!(!of(|s| s.marks[0].says = PHONE) && !of(|s| s.marks.truncate(1)));
+    }
+
+    #[test]
+    fn a_copy_is_only_for_who_can_keep_one() {
+        let watch = Says { kind: DeviceKind::Watch, ..PHONE };
+        let s = Settings::default().with_says(device(1), PC).with_says(device(2), watch);
+        assert_eq!((s.lets_keep(device(1)), s.says(device(2)).kind.keeps_copy()), (true, false));
+        let off = s.with_copy(device(1), false).unwrap();
+        assert!(!off.lets_keep(device(1)) && off.with_copy(device(1), true).unwrap() == s);
+        assert_eq!(s.with_copy(device(2), true).unwrap_err().code(), "copies/kind");
     }
 
     #[test]

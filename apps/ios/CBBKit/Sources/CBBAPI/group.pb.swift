@@ -483,7 +483,7 @@ public nonisolated struct Cbb_Api_V1_MembersKeepCopyResult: Sendable {
 }
 
 /// admins.make (the main device): make a device an admin, a mark in the
-/// group's settings that needs no key (docs/bus-group.md).
+/// group's settings, which the group owner signs (docs/bus-group.md).
 public nonisolated struct Cbb_Api_V1_AdminsMake: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 437fa293b644 -->
+<!-- source: 108d1d69d067 -->
 # Si se pierde o roban un dispositivo
 
 Para cualquiera cuyo teléfono, ordenador u otro dispositivo del grupo se haya perdido o haya sido robado. En esta página quitas el dispositivo perdido, congelas un ordenador administrador robado, mueves el grupo a un nuevo dispositivo principal si has perdido el dispositivo principal y desactivas funciones remotas en tus demás dispositivos.
@@ -19,14 +19,22 @@ Quitar un dispositivo difunde un registro de eliminación firmado para que todos
   sudo cbb remove NAME
   ```
 
-  Sustituye `NAME` por el nombre del dispositivo o el ID del dispositivo que muestra `cbb status` (omite `sudo` en una terminal de administrador en Windows).
+  Sustituye `NAME` por el nombre del dispositivo o el ID del dispositivo que muestra `cbb status` (omite `sudo` en una terminal de administrador en Windows). Si has perdido varios dispositivos, nómbralos todos en este mismo comando.
 - **En la app para Mac o la app de la bandeja (dispositivo principal o administrador):** Abre el panel de detalles del dispositivo perdido, haz clic en **Quitar** y confirma.
+
+La eliminación cuenta de inmediato, aunque no haya ningún otro dispositivo encendido.
 
 **Resultado:** Todos los dispositivos conectados rechazan el dispositivo quitado de inmediato, y los dispositivos desconectados lo rechazan en cuanto vuelven a conectarse. Un dispositivo quitado solo puede volver a unirse emparejándose de nuevo como un dispositivo nuevo.
 
 ## 2. Si era el dispositivo principal: mueve el grupo
 
-El **dispositivo principal** guarda la clave principal del grupo. Si el dispositivo principal se pierde o se estropea, mueve el grupo a otro dispositivo que ya esté en el grupo usando la **clave de recuperación** de tu grupo: la hoja de recuperación impresa o la YubiKey que guardaste cuando creaste el grupo.
+El **dispositivo principal** guarda la clave principal del grupo. Si el dispositivo principal se pierde o se estropea, mueve el grupo a otro dispositivo usando la **clave de recuperación** de tu grupo: la hoja de recuperación impresa o la YubiKey que guardaste cuando creaste el grupo. También puede hacerse cargo del grupo un dispositivo que no esté en ningún grupo, como un teléfono nuevo: para eso, un teléfono o un ordenador del grupo tiene que estar encendido en la misma red local.
+
+El traslado da al grupo una clave de recuperación nueva: guárdala en un lugar seguro. Destruye la usada cuando CBB diga que ya no hace falta.
+
+Después del traslado, mira la lista de dispositivos. Si aparece un dispositivo que quitaste antes, quítalo otra vez. Un dispositivo que estuvo apagado mientras los dispositivos del grupo cambiaban más de una vez puede no encontrar el nuevo dispositivo principal. Al cabo de dos semanas dice que no se ha encontrado con su grupo: abandona el grupo en él y vuelve a añadirlo.
+
+Para ver qué teléfonos y ordenadores tienen la copia más reciente del grupo, necesaria para el traslado, ejecuta `cbb group-copy` en el dispositivo principal si es un ordenador.
 
 Nadie puede mover el grupo sin la clave de recuperación, ni siquiera un administrador. Si no tienes la clave de recuperación, no puedes mover el grupo: abandona el grupo antiguo en cada dispositivo que te quede (`sudo cbb leave` o **Abandonar el grupo** en la app), crea un grupo nuevo y vuelve a emparejar tus dispositivos.
 
@@ -41,9 +49,9 @@ Nadie puede mover el grupo sin la clave de recuperación, ni siquiera un adminis
 
 **Resultado:** Este teléfono pasa a ser de inmediato el dispositivo principal del grupo con una clave principal nueva. Cada dispositivo marcado sigue en el grupo y sigue al nuevo dispositivo principal en cuanto se conecta; cada dispositivo sin marcar queda excluido y el grupo lo rechaza.
 
-### Mover el grupo a un ordenador del grupo
+### Mover el grupo a un ordenador
 
-1. En otro ordenador de tu grupo, abre una terminal (como administrador en Windows) y ejecuta:
+1. En otro ordenador, de tu grupo o de ninguno, abre una terminal (como administrador en Windows) y ejecuta:
    - **Con la hoja de recuperación:**
 
      ```sh
@@ -56,10 +64,13 @@ Nadie puede mover el grupo sin la clave de recuperación, ni siquiera un adminis
      sudo cbb recovery -yubikey -leave LOST-DEVICE
      ```
 
-   Repite `-leave NAME` por cada dispositivo que quieras excluir. También puedes iniciar este proceso en la app para Mac o en la app de la bandeja con **Mover el grupo a este dispositivo** / **Mover el grupo a este ordenador**.
-2. Revisa quién se queda y quién sale, confirma y luego escribe la clave de recuperación de la hoja por la entrada estándar (o introduce el PIN de la YubiKey y tócala cuando parpadee).
+   Repite `-leave NAME` por cada dispositivo que quieras excluir.
+2. Si el ordenador no tiene chip de seguridad, `cbb` pregunta si la clave principal del grupo puede guardarse en un archivo. Quien copie ese archivo puede actuar como tu dispositivo principal, así que acepta solo en un ordenador en el que confíes.
+3. Escribe la clave de recuperación de la hoja, o introduce el PIN de la YubiKey y tócala cuando parpadee.
+4. Revisa quién se queda y quién sale, y confirma. La lista marca el antiguo dispositivo principal.
+5. Imprime o anota la nueva clave de recuperación y confirma que la guardaste. Con `-yubikey`, la clave nueva va a la YubiKey en lugar de a la hoja.
 
-**Resultado:** El servicio del ordenador se reinicia como el nuevo dispositivo principal del grupo, conserva todos los dispositivos incluidos y rechaza todos los dispositivos excluidos. El ordenador descarta la clave de recuperación después del cambio.
+**Resultado:** El ordenador es el nuevo dispositivo principal del grupo. Cada dispositivo de la lista se queda y lo sigue en cuanto se conecta, y cada dispositivo excluido es rechazado. Hasta el último paso no cambia nada, así que puedes parar en cualquier momento.
 
 ## 3. Desactiva funciones remotas si hace falta
 

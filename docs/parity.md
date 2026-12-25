@@ -24,7 +24,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Capability | Linux | macOS | Windows | Notes |
 |---|---|---|---|---|
 | Service, desktop agent, autostart | yes | yes | yes | systemd and desktop autostart; LaunchDaemon and LaunchAgent; Windows Service and sign-in entry |
-| Core `cbb` commands (`pair`, `remove`, `admin`, `recovery`, `invite`, `global`, `copy`, `paste`) | yes | yes | yes | Single `cbb` binary across all three platforms |
+| Core `cbb` commands (`pair`, `remove`, `admin`, `recovery`, `group-copy`, `invite`, `global`, `copy`, `paste`) | yes | yes | yes | Single `cbb` binary across all three platforms |
 | Skip password-manager secrets | yes | yes | yes | X11/Wayland hint, `ConcealedType`, Windows clipboard formats |
 | Battery detection | yes | yes | yes | |
 | Installer and uninstaller (`--purge` / `-Purge`) | yes | yes | yes | |
@@ -64,7 +64,8 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Join another group as a member | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); every phone joins as a member; main device promotes admins afterward |
 | Manage devices (make admin, remove, make hub) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
 | Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
-| Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the screens of the last steps are not written yet, `cbb recovery` does the whole move; USB-C card paths not yet tested on physical cards |
+| Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the screens of the last steps are not written yet, `cbb recovery` does the whole move, on a computer outside the group too; USB-C card paths not yet tested on physical cards |
+| Keep [the copy of the group](bus-owner.md#the-copy-of-the-group) and give it to a new device | yes | yes | yes | yes | The core does it. No screen shows it yet; on a main device that is a computer `cbb group-copy` chooses the devices |
 | Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs | While app runs or continuous task | Not written yet ([On the bus](bus.md), "Not built"); iOS suspends background network connections |
 | Receive copies automatically | yes (foreground service) | **OS** (while app is open) | yes | While app is in foreground | iOS restricts clipboard reads and writes to the foreground |
 | Send copies without a tap | yes (accessibility service) | **OS** | **OS** | **OS** | iOS uses Back Tap / Action button shortcut; Aurora OS and HarmonyOS send when brought to the foreground |

@@ -19,6 +19,7 @@ use cbb_core::bus::group::Recovery;
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::About;
 use cbb_core::bytes::b64;
+use cbb_core::sheet::{Secret, secret};
 use cbb_engine::cpb::disk::{Disk, KeyStore, Over, Vault};
 use cbb_engine::cpb::lan::{Home as Local, Lan, PORT};
 use cbb_engine::cpb::moving::Copies;
@@ -300,18 +301,18 @@ impl Place for App {
 
     fn seal(&self, card: &process_answer::Card, recovery: &Recovery) -> Result<(), api::Error> {
         let mut req = json!({
-            "op": "seal", "pin": card.pin, "recovery": { "secret": b64::encode(&*recovery.seed) },
+            "op": "seal", "pin": card.pin, "recovery": { "secret": b64::encode(recovery.seed.as_slice()) },
             "management": (!card.management.is_empty()).then(|| b64::encode(&card.management)),
         });
         self.on_card(&mut req, &recovery.tag(), &card.transport).map(drop).map_err(of_card)
     }
 
-    fn unseal(&self, card: &process_answer::Card, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>, api::Error> {
+    fn unseal(&self, card: &process_answer::Card, tag: Option<&str>) -> Result<Secret, api::Error> {
         let mut req = json!({ "op": "open", "pin": card.pin });
         let opened = self.on_card(&mut req, tag.unwrap_or_default(), &card.transport).map_err(of_card)?;
-        let secret = Zeroizing::new(b64_field(opened.at("secret")));
-        let seed = <[u8; 32]>::try_from(secret.as_slice());
-        seed.map(Zeroizing::new).map_err(|_| error::bug("recovery/card", "the secret is not 32 bytes"))
+        let opened = Zeroizing::new(b64_field(opened.at("secret")));
+        let seed = opened.as_slice().try_into().map(secret);
+        seed.map_err(|_| error::bug("recovery/card", "the secret is not 32 bytes"))
     }
 
     fn over(&self) -> Option<Over> {

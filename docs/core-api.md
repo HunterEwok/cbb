@@ -129,10 +129,11 @@ socket once the person at the screen confirms it.
 | `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Not built yet. |
 | `leave` | optional `close`, `without_closing` (bool) | `{close?}`, true when the group is closed and this device still in it. Leaves the group. On the host of a group with other devices only with `close`: it ends the group for everybody and stays in it until the next `leave`. When the key for closing is gone for good, only with `without_closing`: the others keep the group. |
 | `recover` | `consent`: the group's keys may lie in a file | `{code}`: makes this computer the group's host with the recovery key, which `recovery_key` gives next ([Moving the group](bus-owner.md#moving-the-group)). |
-| `remove` | `device` (name or device ID, case-insensitive), `leave`?: up to 7 more, which go in the same change | `{name}`, of the removed devices. The host only. `group/waits`: the removal is signed and [waits](bus-owner.md#when-a-change-is-in-force). |
+| `remove` | `device` (name or device ID, case-insensitive), `leave`?: up to 7 more, which go in the same change | `{name}`, of the removed devices. The host only. |
 | `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Not built yet. |
 | `make_admin` | `device` | `{name}`. The host only. |
 | `take_admin` | `device` | `{name}`. The host only; the device stays in the group. |
+| `group_copy` | `device`, `on` | `{name}`. The host only: whether that phone or computer [keeps a copy of the group](bus-owner.md#the-copy-of-the-group). |
 | `key_level` | `value` (`proven` or `hardware`) | `{}`. The host only. Not written yet. |
 | `ttl` | `value`: `"COPY [SECRET]"` durations (`1m`–`1h` for copies, `5s`–`1m` for secrets, `-` to keep a value) | `{}`. The host only. Not written yet. |
 | `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation. |

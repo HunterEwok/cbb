@@ -165,7 +165,7 @@ to a member or to a device that was removed and comes in anew, while the former 
 takes out devices, gives the move up, uses a recovery key from before or does not sign; the power or
 the disk fails at the write, which leaves all the old records or has all the new ones. When it is quiet, there is
 one host. A device it cannot bring over the changes of the owner key it missed is counted as left behind; every other
-one follows the host, and a former host that follows has no owner key and no copy of the group any more.
+one follows the host, and a former host that follows has no owner key any more.
 
 `cargo test` makes 40 runs of each kind and those that found a bug before. A longer series:
 

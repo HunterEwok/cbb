@@ -696,7 +696,6 @@ mod tests {
             ..Default::default()
         };
         let w = |st: &Status| write_status(st, &[], now, "");
-        assert!(w(&Status { stop: "full".into(), ..base.clone() }).contains("The group is stopped"));
         assert!(w(&Status { muted: true, ..base.clone() }).contains("until it is unmuted"));
         assert!(
             w(&Status { muted: true, muted_until_ms: now + day, ..base.clone() })

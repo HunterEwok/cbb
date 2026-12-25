@@ -122,62 +122,60 @@ recovery key. Without one the phone can only
 
 ## The copy of the group
 
-A new host needs what the group has signed. The bus gives that as the *copy of the group* at each change
+A new host needs what the group owner has signed. The bus gives that as the *copy of the group* at each change
 (`format.md` of the bus, 11.5) and leaves it to the application where the copy is kept. CBB keeps it on the devices
-of the group and nowhere else: no server and no cloud has one. `core/src/bus/group_copy.rs` has the
-cryptography, `core/src/bus/keeping.rs` the way to the devices.
+of the group and nowhere else: no server and no cloud has one.
 
-- **What is in it.** The bus's copy, the closure, the settings of the group and the return secrets of the
-  [local network](bus.md#the-local-secret). Not the owner key: a new host gets a new one.
-- **Who keeps it.** Every phone and computer of the group, in the record `sealed-copy`. A watch and a small device
+- **What is in it.** The bus's copy, which one it is, when it was made, the
+  [settings](bus-group.md#the-settings-of-the-group) that belong to it, a public key made from the recovery
+  key, and the names of the last 16 recovery keys that moved the group. No private key and no secret, so it lies
+  in the record `kept-copy` as the other records of the device do.
+- **Who keeps it.** Every phone and computer of the group, unless the person takes it off the list on the
+  host (`members.keep_copy`, `cbb group-copy -off`): then the device erases its copy. A watch and a small device
   have no room for it. A device that leaves the group or is removed erases it with everything else.
-- **Who can open it.** Whoever has the recovery key. HKDF-SHA256 makes from its seed the key of the seal,
-  ChaCha20-Poly1305, and a *tag* that names the recovery key without saying anything of it. The
-  host has both in the record `seals`, and so seals each new copy without the person. In a group whose person kept
-  no recovery key the copy is empty.
-- **Used recovery keys.** The copy has the tags of the last 16 recovery keys that moved the group. A device
-  that is asked with one of them says so and gives nothing.
-- **Which one is newer** its number says: the epoch of the group, the number of the group state, the number of the
-  settings. The host seals a new one whenever one of them changes.
-- **On its way** it is an ordinary transfer of the bus: the host says its number and its SHA-256
-  ([`sealed-copy`](bus.md#messages)) to every device whose `hello` names an older one, and the device
-  fetches it as it does [images](bus.md#images-and-files), checks it, writes it and answers `ok`. A device
-  that was off gets the present one when it meets the host.
+- **A change waits for nobody.** It is in force once the host has the copy with it on its own disk, also when no
+  other device is on. `Member::renew_copy` then makes the record.
+- **On its way** it is an ordinary transfer of the bus: each device says in its `hello` which copy it keeps, the
+  host tells it of a newer one ([`group-copy`](bus.md#messages)), and the device fetches that by its SHA-256 as it
+  does [images](bus.md#images-and-files), writes it and answers `ok`. A device that was off gets the present one
+  when it meets the host.
+- **Who has the present one** the host shows (`group_copy` of each device in `devices.list`, `cbb status`). If the host
+  is lost before any device has it, the last change is lost with it: a device removed by that change is in the
+  list again after a move.
 
-### When a change is in force
+### For a device outside the group
 
-The bus asks for a place outside the host for the copy with a change before that change comes into force
-(`api.md` of the bus, 5.2 and 8.3). So a host that is lost right after takes no change with it.
+A new phone has no copy, and the group's own messages do not reach it. So **a phone or a computer of the group
+that keeps one has to be on in the same local network**. The new device asks every place with CBB there
+([mDNS](bus.md#finding-each-other)), whatever its group, on a TLS connection of its own with the ALPN `cbb-copy/1`
+(`core/src/bus/group_copy.rs`, `engine/src/cpb/lan/copies.rs`, `member/src/nearby.rs`):
 
-1. The person confirms the change, and the owner key signs it. The host seals the copy with it.
-2. The host gives that copy to the devices that are in the group before and after the change. The device that is let
-   in is not in the group yet, and one that is removed gets nothing.
-3. The first phone or computer that has it on its disk ends the wait: `Member::place_copy` tells the bus, and the
-   change is in force. That takes a moment while one of them is on.
+1. It sends 32 bytes, the *name* of the recovery key: the SHA-256 of the public key that HKDF-SHA256 makes from
+   the seed of the recovery key, for this use alone.
+2. A device whose copy has that public key answers with its copy, sealed to it with
+   HPKE (X-Wing, HKDF-SHA256, ChaCha20-Poly1305; `core/src/seal.rs`) and bound to this TLS connection. Beside the copy it gives its name, the state of
+   the group and the settings that it knows now, and its present [local secret](bus.md#the-local-secret), by which
+   the other devices find the new host.
+3. A device that knows the name as that of a used recovery key proves so and gives nothing. Any other one closes the
+   connection without a word.
 
-- **While nobody is there** the change waits, for as long as it takes and also after a restart. After 3
-  seconds the notice `change_waits` says so, and a joining shows it (`waits` in `connecting`). A removal answers
-  `group/waits` after 5 seconds, and is signed all the same.
-- **One change at a time.** Another one is refused with `group/waits`; the same one again is no other. Two lost
-  devices are therefore removed [together](bus-group.md#removing-a-device).
-- **Nobody is waited for** when the group has no other phone or computer that stays, or no recovery key.
+The search goes on for 3 seconds after the first answer could come, and for 10 when there is none. The newest copy
+wins, and the later state that somebody names makes the list `older`. A device of the group takes part in the same
+search, with its own copy among those found.
 
-### Where a copy comes from
+- **The seal hides** the names of the devices and the local secret, and proves nothing about who sent it. The bus
+  checks every signature in the copy, so a false one is refused (`move/damaged`, `move/key`).
+- **Who listens on the network** sees that a device asks for a copy, and about how long the answer is.
+- **Who asks without the recovery key** gets nothing it can read. A former device of the group that kept the public
+  key can have such answers made: one at a time and ten in a minute (`Times::copies`).
 
-A device of the group that takes it over uses its own copy and asks the others for a newer one. A device in
-no group has none, so **a phone or a computer of the group has to be on in the same local network**. The
-device asks every place with CBB there ([mDNS](bus.md#finding-each-other)), whatever its group, on a TLS connection of
-its own with the ALPN `cbb-copy/1` (`engine/src/cpb/lan/copies.rs`, `member/src/nearby.rs`):
+### Moves that a device has not heard of
 
-1. It sends 32 bytes: an HMAC over the exporter of that connection, with the tag of the recovery key.
-2. A device that has a copy with this tag, or the tag among the used ones, answers with its own HMAC, its
-   name, the state of the group that it knows, and the sealed copy, unless the key was used. Any other one closes
-   the connection without a word.
-3. The search goes on for 3 seconds after the first answer could come, and for 10 when there is none. The
-   newest copy wins, and the later state that somebody names makes the list `older`.
-
-So a stranger learns neither that a device keeps a copy nor of which group. A device that was removed and
-did not hear of it has a copy of before: `older` says so when a device that knows better is there too.
+- **Older copy.** A copy from before the last change can hold a device that was removed since. When a device that knows
+  the later state is on in the same network, the list says so (`older`). When none is, nothing can say it: so
+  the person looks at the list of devices after every move, and removes what does not belong.
+- **Used recovery key.** Together with a copy from before the move it makes a group that goes on alone. Each device
+  that knows of the move answers that the key is used, and the move ends (`move/used`).
 
 ## Moving the group
 
@@ -190,7 +188,7 @@ A computer without hardware for the keys asks first whether they may lie in a fi
 [a new group](#the-keys-of-the-group-owner) (`keys_in_file` in `change_root`).
 
 1. The person types the recovery key or holds a YubiKey that has it (`need_key`). `look` checks the key
-   with [each copy that is found](#where-a-copy-comes-from), and the newest good one counts.
+   with [each copy that is found](#for-a-device-outside-the-group), and the newest good one counts.
 2. They see the devices of the group, when the copy was made and who had it (`preview`), and take out the
    devices they do not want (`leave_out`). The list marks the former host (`main`), which stays unless they
    take it out: most often it is the lost device, so an app shows it unticked. `confirm` names the version
@@ -210,8 +208,7 @@ shown anew, and signed only after another `confirm`.
 **What is signed.** The group knows only the recovery key as the next owner key. So that one becomes the
 owner key for a moment and names a new owner key, which takes over at once and names the new recovery
 key. Then come the list of devices, and the closure signed by the new recovery key. The old recovery
-key opens nothing after that. It still opens a copy from before the move, so a copy is passed over when a
-later one beside it says that its recovery key was used.
+key opens nothing after that.
 
 **When the old key goes.** The new host gives out its [copy](#the-copy-of-the-group) only once it is the host.
 Until another phone or computer of the group has that copy, only the old recovery key and the old copies could
@@ -234,6 +231,8 @@ approved nothing, and the recovery key stays good. With `keep` the move is appro
   ones.
 - **The copy of the group.** The bus asks after each change whether the new copy is saved. The core aside says yes
   for the ones in between: only the last one is ever used, and it has all the changes in it.
+- **The recovery key in memory.** Its seed and the private key made from it are overwritten once the process
+  ends, whichever way.
 - **Records that changed** since the signing are refused (`move/changed`): the move is made anew from
   the present ones and never put over them.
 - **The start counter** of the host is higher than that of the member and of the core aside, so no
@@ -256,7 +255,6 @@ recovery key divide the group for good: so the person destroys the old key once
 | `recovery/sheet` | What was typed or scanned is no recovery key; the message says where it is wrong. |
 | `move/no_copy` | No device in reach has a copy of the group for this recovery key. |
 | `move/used` | The recovery key moved the group before and opens nothing now. |
-| `move/newer` | A later version of CBB made the copy. |
 | `move/going` | Another call came while the device changes. The caller tries again. |
 | `move/host` | This device is the host. One that lost its owner key leaves the group, and another device takes it over. |
 | `move/key` | The recovery key is not the one of this copy: of another group, or from before a move. |
@@ -282,8 +280,8 @@ changes. Once CBB does it, its line leaves this table.
 - `core/tests/moving.rs`: the group moves to a member and to a device that was in none; each refusal, a
   cut and a failure at the write, a host that changed the group meanwhile, and what the former host keeps.
 - `engine/tests/create.rs`: the process, each answer, and a cut at every step.
-- `core/tests/copies.rs`: who has the copy and when, and a change that waits for it; `core/src/bus/group_copy/tests.rs`:
-  its form, its keys and its proofs. `engine/tests/waiting.rs`: what an app sees meanwhile.
+- `core/tests/copies.rs`: who has the copy and when; `core/src/bus/group_copy.rs`: its form, its keys and the
+  answers. `engine/tests/others_off.rs`: changes while the other devices are off.
 - `engine/tests/moving.rs`: the same of the move, with devices that talk over real connections;
   `moving/many.rs` moves a group again and again [in any trouble](testing.md#the-simulation).
 - `ffi/src/engine/phone/tests.rs`: a phone whose key seals, declines, fails or is lost.

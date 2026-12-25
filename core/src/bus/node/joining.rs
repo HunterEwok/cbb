@@ -366,23 +366,34 @@ impl Node<'_> {
         self.pump(now)
     }
 
-    /// Refuses the device whose request has `number`, and says so to it.
+    /// Refuses the device whose request has `number`, and says so to it. One
+    /// that the group owner approved already is let in all the same, once the
+    /// disk takes the rest of that change.
     fn refuse(&mut self, device: DeviceId, number: &[u8]) -> Result<(), Error> {
+        match self.core.drop_admission_request(number) {
+            Err(Status::WrongState) => {
+                self.say(&format!("{device:?} is let in: the group owner approved it already"));
+                return Ok(());
+            }
+            dropped => self.check("refuse a new device", dropped)?,
+        }
         let _ = self.parts.transport.send(To::Device(device, None), &Word::Refused.encode());
-        let dropped = self.core.drop_admission_request(number);
-        self.check("refuse a new device", dropped)?;
         self.kept.remove(&device);
         self.parts.transport.end(device);
         Ok(())
     }
 
     /// Refuses the devices that asked before this start: the person whom it
-    /// was asked is gone, and so is the way to the device.
+    /// was asked is gone, and so is the way to the device. One that the group
+    /// owner approved stays.
     pub(super) fn drop_requests(&mut self, now: u64) -> Result<(), Error> {
-        while let Ok(request) = self.core.admission_request(0) {
+        let mut stay = 0;
+        while let Ok(request) = self.core.admission_request(stay) {
             let number = request.code_number.to_vec();
-            let dropped = self.core.drop_admission_request(&number);
-            self.check("refuse a new device", dropped)?;
+            match self.core.drop_admission_request(&number) {
+                Err(Status::WrongState) => stay += 1,
+                dropped => self.check("refuse a new device", dropped)?,
+            }
             self.pump(now)?;
         }
         Ok(())

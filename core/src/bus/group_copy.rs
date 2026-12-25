@@ -27,9 +27,10 @@ use sha2::Sha256;
 use zeroize::Zeroizing;
 
 use crate::bus::error::Error;
+use crate::bus::local::{Number, Present};
 use crate::bus::memory::copied;
 use crate::bus::owner::SEED;
-use crate::bus::recognition::{keyed, mac};
+use crate::bus::recognition::{Secret, keyed, mac};
 use crate::bus::records::{RecordName, Stored};
 use crate::bus::settings::Settings;
 use crate::bytes::sha256;
@@ -111,7 +112,16 @@ impl Opens {
         let uint = |key| v.get(key).and_then(Value::as_uint);
         uint(0).filter(|v| *v == VERSION)?;
         let bytes = |key| v.get(key).and_then(Value::as_bytes);
+        let local = match (uint(6), uint(7), bytes(8)) {
+            (None, None, None) => None,
+            (Some(epoch), Some(count), Some(secret)) => Some(Present {
+                number: Number { epoch: epoch.try_into().ok()?, count: count.try_into().ok()? },
+                secret: Secret::new(secret.try_into().ok()?),
+            }),
+            _ => return None,
+        };
         Some(Answered::Copy {
+            local,
             from: v.get(1).and_then(Value::as_text)?.to_string(),
             state: (uint(2)?.try_into().ok()?, uint(3)?.try_into().ok()?),
             copy: Held::read(bytes(5)?).ok()?.with(Settings::restore(bytes(4)?).ok()?),
@@ -129,6 +139,19 @@ fn bound(exported: &[u8; 32]) -> Vec<u8> {
     [ANSWER, exported].concat()
 }
 
+/// What a device that gives its copy says beside it, sealed with it.
+#[derive(Clone, Debug)]
+pub struct Beside {
+    /// The name of this device in the group.
+    pub name: String,
+    /// The state of the group that it knows.
+    pub state: (u16, u32),
+    /// The settings that it has now.
+    pub settings: Settings,
+    /// Its present local secret.
+    pub local: Option<Present>,
+}
+
 /// The answer of a device to one who asks it on the local network. It proves
 /// that the device is or was of the group, and no more.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -140,6 +163,9 @@ pub enum Answered {
         from: String,
         /// The state of the group that it knows.
         state: (u16, u32),
+        /// What the devices of the group recognize each other by on a local
+        /// network, for the new host to be recognized by them.
+        local: Option<Present>,
         /// The copy, with the settings the device has now.
         copy: Held,
     },
@@ -302,31 +328,35 @@ impl Held {
         self.recoveries.used.iter().any(|(used, _)| used == name)
     }
 
-    /// The answer of this device, called `me`, which knows the group in `state`
-    /// and has the settings `now`, to one who asks by the `name` of a recovery
-    /// key on the connection that gave `exported`. None for a name that is none
-    /// of the group's.
+    /// The answer of this device to one who asks by the `name` of a recovery key
+    /// on the connection that gave `exported`. None for a name that is none of
+    /// the group's.
     pub fn answer(
         &self,
         name: &[u8; NAME],
         exported: &[u8; 32],
-        me: &str,
-        state: (u16, u32),
-        now: &Settings,
+        beside: &Beside,
     ) -> Result<Option<Vec<u8>>, crate::error::Error> {
         let Some(to) = self.recoveries.present.as_ref().filter(|k| sha256(k) == *name) else {
             let was = self.recoveries.used.iter().find(|(used, _)| used == name);
             return Ok(was.map(|(_, mark)| [&[USED][..], &used(mark, exported)].concat()));
         };
-        let settings = Zeroizing::new(now.keep());
-        let m = Vec::from([
+        let settings = Zeroizing::new(beside.settings.keep());
+        let mut m = Vec::from([
             (0, Value::Uint(VERSION)),
-            (1, Value::Text(me)),
-            (2, Value::Uint(state.0.into())),
-            (3, Value::Uint(state.1.into())),
+            (1, Value::Text(&beside.name)),
+            (2, Value::Uint(beside.state.0.into())),
+            (3, Value::Uint(beside.state.1.into())),
             (4, Value::Bytes(&settings)),
             (5, Value::Bytes(&self.record)),
         ]);
+        if let Some(Present { number, secret }) = &beside.local {
+            m.extend([
+                (6, Value::Uint(number.epoch.into())),
+                (7, Value::Uint(number.count.into())),
+                (8, Value::Bytes(secret.as_slice())),
+            ]);
+        }
         let sealed = seal::seal(to, &bound(exported), &Zeroizing::new(Value::Map(m).encode()))?;
         Ok(Some([&[COPY][..], &sealed].concat()))
     }
@@ -341,6 +371,10 @@ mod tests {
 
     fn held(recoveries: &Recoveries) -> Held {
         Held::new(EDITION, 5, &Settings::default(), recoveries, b"the group").unwrap()
+    }
+
+    fn beside(local: Option<Present>) -> Beside {
+        Beside { name: "desk".into(), state: (3, 11), settings: Settings::default(), local }
     }
 
     #[test]
@@ -380,17 +414,20 @@ mod tests {
     fn the_recovery_key_opens_the_answer_and_nothing_else_does() {
         let held = held(&Recoveries::new(Some(&[1; SEED])));
         let (opens, other) = (Opens::of(&[1; SEED]), Opens::of(&[2; SEED]));
-        let now = Settings::default();
-        let ask = |by: &Opens| held.answer(&by.name(), &EXPORTED, "desk", (3, 11), &now).unwrap();
+        let local = Present { number: Number { epoch: 3, count: 2 }, secret: Secret::new([5; 32]) };
+        assert!(!alloc::format!("{local:?}").contains('5'));
+        let ask = |by: &Opens| held.answer(&by.name(), &EXPORTED, &beside(Some(local.clone()))).unwrap();
         let answer = ask(&opens).unwrap();
-        let answered = Answered::Copy { from: "desk".into(), state: (3, 11), copy: held.clone() };
-        assert_eq!(opens.answered(&EXPORTED, &answer), Some(answered));
+        let of = |local| Answered::Copy { from: "desk".into(), state: (3, 11), local, copy: held.clone() };
+        assert_eq!(opens.answered(&EXPORTED, &answer), Some(of(Some(local.clone()))));
+        let without = held.answer(&opens.name(), &EXPORTED, &beside(None)).unwrap().unwrap();
+        assert_eq!(opens.answered(&EXPORTED, &without), Some(of(None)));
         assert_eq!(other.answered(&EXPORTED, &answer), None);
         assert_eq!(opens.answered(&[9; 32], &answer), None, "another connection");
         assert_eq!(opens.answered(&EXPORTED, &answer[1..]), None);
         assert_eq!(ask(&other), None);
         let shown = |what: &[u8]| answer.windows(what.len()).any(|w| w == what);
-        assert!(!shown(b"desk") && !shown(b"the group"));
+        assert!(!shown(b"desk") && !shown(b"the group") && !shown(&[5; 32]));
     }
 
     #[test]
@@ -400,12 +437,13 @@ mod tests {
             all = all.moved(&[n; SEED], Some(&[n + 1; SEED]));
         }
         let copy = held(&all);
-        let ask = |copy: &Held, name| copy.answer(name, &EXPORTED, "desk", (3, 9), &Settings::default()).unwrap();
+        let ask = |copy: &Held, name: &[u8; 32]| copy.answer(name, &EXPORTED, &beside(None)).unwrap();
         let of = |n: u8| {
             let opens = Opens::of(&[n; SEED]);
             let answer = ask(&copy, &opens.name())?;
             assert_eq!(opens.answered(&[9; 32], &answer), None, "another connection");
-            Some((copy.is_used(&opens.name()), opens.answered(&EXPORTED, &answer).unwrap() == Answered::Used))
+            let said = opens.answered(&EXPORTED, &answer).unwrap();
+            Some((copy.is_used(&opens.name()), said == Answered::Used))
         };
         let used = Some((true, true));
         assert_eq!([1, 2, 17, 18, 19].map(of), [None, used, used, Some((false, false)), None]);

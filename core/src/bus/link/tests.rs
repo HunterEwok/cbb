@@ -294,26 +294,31 @@ fn a_removed_device_loses_its_connections() {
 }
 
 /// Somebody who only repeats the announcement of a device takes nothing from
-/// its connection, and ends.
+/// its connection, and ends: soon when its own is the worse one, and later when
+/// it is the better one, which a device keeps in the end.
 #[test]
 fn a_repeated_announcement_takes_no_place() {
     let mut l = device();
-    let real = taken(&mut l, 0, 9);
-    whose(&mut l, 0, real, B, true);
-    let liar = taken(&mut l, 0, 1);
-    whose(&mut l, 1, liar, B, false);
-    l.send(1, To::Device(B, None), b"for b").unwrap();
-    assert_eq!(acts(&mut l), [Act::Write(real, frame(b"for b"))]);
-    // The real one says something once a second, and the other as often.
-    for at in [1_000, LEAVE_MS - 1] {
-        l.came(at, real, &frame(b""));
-        l.came(at, liar, &frame(b""));
-        l.tick(at);
-        assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))), "at {at}");
+    for (real, liar, lives) in [(1, 9, LEAVE_MS), (9, 1, DOUBLE_MS)] {
+        l = device();
+        let real = taken(&mut l, 0, real);
+        whose(&mut l, 0, real, B, true);
+        let liar = taken(&mut l, 0, liar);
+        whose(&mut l, 0, liar, B, false);
+        l.send(1, To::Device(B, None), b"for b").unwrap();
+        assert_eq!(acts(&mut l), [Act::Write(real, frame(b"for b"))]);
+        // The real one says something once a second, and the other as often.
+        for at in (1_000..lives).step_by(1_000).chain([lives - 1]) {
+            l.came(at, real, &frame(b""));
+            l.came(at, liar, &frame(b""));
+            l.tick(at);
+            assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))), "at {at}");
+        }
+        l.tick(lives);
+        assert!(acts(&mut l).contains(&Act::Close(liar, Why::Double)));
+        assert_eq!(l.reached(), path(B, true));
     }
-    l.tick(LEAVE_MS);
-    assert!(acts(&mut l).contains(&Act::Close(liar, Why::Double)));
-    assert_eq!(l.reached(), path(B, true));
+    let real = 1;
 
     // Nor does it get another device's name for its connection.
     assert!(!whose(&mut l, 0, real, A, false));
@@ -841,7 +846,7 @@ fn slept(n: u16) -> DeviceId {
 /// A host that waits for the devices `0..count`.
 fn host(count: u16) -> Links {
     let by = knows(Some(1), None, None);
-    let keys = |n| (slept(n), vec![return_key(&secret(9), slept(n))]);
+    let keys = |n| (slept(n), return_key(&secret(9), slept(n)));
     by.lock().wait_for((0..count).map(keys));
     let mut l = Links::default();
     l.recognize(&by);

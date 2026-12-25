@@ -161,7 +161,9 @@ const PROMPT_EACH: &str = "Confirm an important change to your CBB group: it can
 /// width) shows as its code.
 pub fn action(h: &Header) -> String {
     let mut out = format!("cbb {}", h.op.replace('_', "-"));
-    for part in [&h.device, &h.name, &h.new_name, &h.value] {
+    // The other devices of a removal stand as the user wrote them.
+    let removed: &[String] = if h.op == "remove" { &h.leave } else { &[] };
+    for part in [&h.device, &h.name, &h.new_name, &h.value].into_iter().chain(removed) {
         if !part.is_empty() {
             out.push(' ');
             out.push_str(&quoted(part));
@@ -172,7 +174,8 @@ pub fn action(h: &Header) -> String {
         if matches!(
             k.as_str(),
             "op" | "auth" | "seq" | "len" | "done" | "error" | "details" | "device" | "name" | "new_name" | "value"
-        ) {
+        ) || (k == "leave" && !removed.is_empty())
+        {
             continue;
         }
         let v = match &v {
@@ -301,7 +304,7 @@ impl Pace {
 /// Marks the prompts for the catalogs, which take what tr! names
 /// (l10n.rs, catalogs_are_complete).
 #[cfg(test)]
-fn _catalog_marks() -> [&'static str; 17] {
+fn _catalog_marks() -> [&'static str; 18] {
     [
         tr!("Confirm a change to your CBB group."),
         tr!("Confirm an important change to your CBB group: it cannot be undone."),
@@ -311,6 +314,7 @@ fn _catalog_marks() -> [&'static str; 17] {
         tr!("CBB: change where the group's devices must keep their keys."),
         tr!("CBB: make a device an admin of the group."),
         tr!("CBB: take a device's admin rights back."),
+        tr!("CBB: change which devices keep a copy of the group."),
         tr!("CBB: admit a new device to the group."),
         tr!("CBB: join this computer to a group."),
         tr!("CBB: admit new devices to the group by an invitation."),

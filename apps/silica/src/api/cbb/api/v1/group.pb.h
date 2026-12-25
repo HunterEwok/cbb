@@ -219,7 +219,7 @@ typedef struct _cbb_api_v1_MembersKeepCopyResult {
 } cbb_api_v1_MembersKeepCopyResult;
 
 /* admins.make (the main device): make a device an admin, a mark in the
- group's settings that needs no key (docs/bus-group.md). */
+ group's settings, which the group owner signs (docs/bus-group.md). */
 typedef struct _cbb_api_v1_AdminsMake {
     /* Never a device whose keys are in a file. */
     pb_bytes_array_t *device;

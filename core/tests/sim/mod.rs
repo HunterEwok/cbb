@@ -16,8 +16,9 @@ use std::sync::atomic::Ordering::Relaxed;
 
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::{Error, Kind};
-use cbb_core::bus::member::{Event, Waiting};
+use cbb_core::bus::member::{Event, Member, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
+use cbb_core::bus::node::Signer;
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
 use cbb_core::bus::switch::Off;
 use cbb_core::bus::transport::Flying;
@@ -120,8 +121,8 @@ pub struct Done {
     pub moves: usize,
     /// The moves that the person gave up, or that a rule or the disk refused.
     pub stays: usize,
-    /// The moves with a sealed copy that a device kept.
-    pub sealed: usize,
+    /// The moves with the copy that some device kept.
+    pub kept: usize,
     /// The sum of everything that went over the network.
     pub sum: u64,
 }
@@ -266,7 +267,7 @@ impl<'m> World<'m> {
             defects: self.defects,
             moves: self.road.as_ref().map_or(0, |r| r.moves),
             stays: self.road.as_ref().map_or(0, |r| r.stays),
-            sealed: self.road.as_ref().map_or(0, |r| r.sealed),
+            kept: self.road.as_ref().map_or(0, |r| r.kept),
             sum: self.watch.sum,
         }
     }
@@ -542,15 +543,67 @@ impl<'m> World<'m> {
         })
     }
 
+    /// The owner changes the settings of the group on the host that is on, in
+    /// the troubles of [`World::signs`].
     fn settings(&mut self) -> Result<(), String> {
-        let (minutes, admin) = (1 + self.random.below(60), self.random.one(&self.others()));
-        let (admin, on) = (self.g.ids[admin], self.random.of(50));
-        if self.random.of(50) {
-            self.tell(format!("the host sets that a copy lives {minutes} minutes"));
-            self.act(self.g.host, |m, now| m.set_lifetimes(now, Some(minutes * MINUTE), None))
-        } else {
-            self.tell("the host makes an admin, or no longer".into());
-            self.act(self.g.host, |m, now| m.set_admin(now, admin, on))
+        // The bus approves nothing in the first epoch of the test group.
+        if !self.on(self.g.host) || self.closure.is_some() || self.epoch == EPOCH {
+            return Ok(());
+        }
+        let (minutes, other, on) = (1 + self.random.below(60), self.random.one(&self.others()), self.random.of(50));
+        let what = self.random.below(3);
+        let id = self.g.ids[other];
+        self.tell(match what {
+            0 => format!("the owner sets that a copy lives {minutes} minutes"),
+            1 => format!("the owner makes {} an admin: {on}", NAMES[other]),
+            _ => format!("the owner lets {} keep a copy of the group: {on}", NAMES[other]),
+        });
+        let (answer, _) = self.signs(|m, now, owner| match what {
+            0 => m.set_lifetimes(now, owner, Some(minutes * MINUTE), None),
+            1 => m.set_admin(now, owner, id, on),
+            _ => m.set_copy(now, owner, id, on),
+        })?;
+        match answer {
+            Err(e) if e.kind() != Kind::Refused => self.excuse(self.g.host, "change the settings", &e)?,
+            _ => {}
+        }
+        self.after(self.g.host)?;
+        self.drive(self.g.host)
+    }
+
+    /// The owner signs a change of the group on the host that is on. The power
+    /// may go while they do, one write may fail, and they may refuse to sign,
+    /// which is an answer like any other then.
+    fn signs(
+        &mut self,
+        change: impl FnOnce(&mut Member<'m>, u64, Box<dyn Signer>) -> Result<(), Error>,
+    ) -> Result<(Result<(), Error>, bool), String> {
+        let refuses = !self.calm && self.random.of(10);
+        let (trouble, after, kept) = (self.random.below(3), self.random.below(8) as usize, self.random.of(50));
+        if !self.calm && trouble == 0 {
+            self.tell(format!("the power of the host goes after {after} records, that one kept: {kept}"));
+            self.cut(self.g.host, after, kept);
+        } else if !self.calm && trouble == 1 {
+            self.tell(format!("a write of the host fails after {after} records"));
+            (self.slipped[self.g.host], self.filled) = (true, true);
+            self.g.records[self.g.host].slip(after, 28);
+        }
+        let owner = self.g.hand(refuses);
+        let signed = owner.signed.clone();
+        let (now, before) = (self.g.now + self.g.ahead[self.g.host], self.g.member(self.g.host).standing().group);
+        let answer = change(self.g.member(self.g.host), now, Box::new(owner));
+        let approved = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
+        let done = self.g.member(self.g.host).standing().group != before;
+        let there = done || self.g.records[self.g.host].load().unwrap().iter().any(|(name, _)| *name == approved);
+        let signed = std::mem::take(&mut *signed.lock().unwrap());
+        self.g.desk.signed_there(signed, there)?;
+        self.tell(format!("the host answers {answer:?}, refused: {refuses}, it is in force: {done}"));
+        match &answer {
+            Err(e @ Error::Unfinished(_)) if !there => {
+                Err(format!("the host says that it goes on with a change that it did not save: {e}"))
+            }
+            Err(Error::Unsigned) if refuses => Ok((Ok(()), there)),
+            _ => Ok((answer, there)),
         }
     }
 
@@ -621,36 +674,23 @@ impl<'m> World<'m> {
     /// remove it once more later.
     fn remove(&mut self) -> Result<(), String> {
         let Some(d) = self.removing.filter(|_| self.on(self.g.host)) else { return Ok(()) };
-        let refuses = !self.calm && self.random.of(10);
-        let (trouble, after, kept) = (self.random.below(3), self.random.below(8) as usize, self.random.of(50));
-        self.tell(format!("the owner removes {} on the host that is on, refuses: {refuses}", NAMES[d]));
-        if !self.calm && trouble == 0 {
-            self.tell(format!("the power of the host goes after {after} records, that one kept: {kept}"));
-            self.cut(self.g.host, after, kept);
-        } else if !self.calm && trouble == 1 {
-            self.tell(format!("a write of the host fails after {after} records"));
-            (self.slipped[self.g.host], self.filled) = (true, true);
-            self.g.records[self.g.host].slip(after, 28);
-        }
-        let owner = self.g.hand(refuses);
-        let signed = owner.signed.clone();
-        let answer = self.g.remove_by(owner, d);
+        self.tell(format!("the owner removes {} on the host that is on", NAMES[d]));
+        let id = self.g.ids[d];
+        let mut refused = false;
+        let (answer, _) = self.signs(|m, now, owner| {
+            let answer = m.remove(now, owner, &[id]);
+            refused = matches!(answer, Err(Error::Unsigned));
+            answer
+        })?;
         let listed = self.g.listed(d);
-        let approved = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
-        let there = !listed || self.g.records[self.g.host].load().unwrap().iter().any(|(name, _)| *name == approved);
-        let signed = std::mem::take(&mut *signed.lock().unwrap());
-        self.g.desk.signed_there(signed, there)?;
-        self.tell(format!("the host answers {answer:?}, it is in the group: {listed}"));
         match answer {
-            Ok(()) if listed => return Err("the host says that it removed a device, which is in the group".into()),
+            Ok(()) if listed && !refused => {
+                return Err("the host says that it removed a device, which is in the group".into());
+            }
             // It was done when the host said that it was not yet, or the
             // owner did it before.
             Err(Error::Rule { code: "devices/unknown", .. }) if !listed => {}
             Err(_) if !listed => return Err("the host removed a device and says that it did not".into()),
-            Err(Error::Unsigned) if refuses => {}
-            Err(e @ Error::Unfinished(_)) if !there => {
-                return Err(format!("the host says that it goes on with a change that it did not save: {e}"));
-            }
             Ok(()) => {}
             Err(e) => self.excuse(self.g.host, "remove a device", &e)?,
         }

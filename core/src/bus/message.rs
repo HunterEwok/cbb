@@ -1061,6 +1061,7 @@ mod tests {
     /// The settings go as the bytes of the record, and only as those.
     #[test]
     fn settings_go_as_their_record() {
+        use crate::bus::settings::SALT;
         let s = Settings { number: 1 << 33, ..Settings::default() }.with_key(DeviceId([3; 32]), KeyPlace::File);
         let m = message(Body::Settings(s.clone()));
         assert_eq!(with(&m, 4, Value::Bytes(&s.keep())), *m.encode());
@@ -1068,7 +1069,9 @@ mod tests {
         assert_eq!(refused(Value::Uint(1)), Malformed::Field("settings"));
         assert_eq!(refused(Value::Bytes(&[0xA1, 0, 1])), Malformed::Field("settings/version"));
         let mut other = s.keep();
-        *other.last_mut().unwrap() = 9;
+        // The kind in the mark, before the random bytes.
+        let at = other.len() - SALT - 3;
+        other[at] = 9;
         assert_eq!(refused(Value::Bytes(&other)), Malformed::Field("settings/marks"));
         let bytes = m.encode().len() - s.keep().len();
         assert!(bytes <= MAX_SHORT - MAX_SETTINGS, "the fields around the longest settings: {bytes}");

@@ -37,11 +37,11 @@ use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
 use crate::bus::group::{Recovery, mark_tag};
 use crate::bus::group_copy::{Held, Recoveries};
-use crate::bus::local;
+use crate::bus::local::{self, Present};
 use crate::bus::mark::Says;
 use crate::bus::memory::{Hosted, Memory, Room, copied, devices, next_owner};
 use crate::bus::node::{DeviceKey, Diagnostics, Log, Node, Parts, Signer};
-use crate::bus::owner::{OwnerKey, SEED};
+use crate::bus::owner::{OwnerKey, Seed};
 use crate::bus::records::{Aside, RecordName, Records, Stored};
 use crate::bus::settings::Settings;
 use crate::bus::transport::Nowhere;
@@ -201,8 +201,10 @@ pub struct Offer {
     copy: Held,
     /// The settings that the group owner signed with this state of the group.
     settings: Option<Settings>,
+    /// The local secret that came with the copy.
+    local: Option<Present>,
     /// The seed of the recovery key.
-    key: Zeroizing<[u8; SEED]>,
+    key: Seed,
     listed: Hosted,
     me: Option<DeviceId>,
     /// The state of the group this device was in.
@@ -212,7 +214,7 @@ pub struct Offer {
 /// Checks that the recovery key with the seed `key` opens `copy`, and that
 /// this device may take the group. `kept` are the records of this device, none when it is
 /// in no group; they stay as they are.
-pub fn look(now: u64, means: Means, kept: &[Stored], copy: Held, key: Zeroizing<[u8; SEED]>) -> Result<Offer, Error> {
+pub fn look(now: u64, means: Means, kept: &[Stored], copy: Held, key: Seed) -> Result<Offer, Error> {
     let recovery = OwnerKey::of_seed(&key)?;
     let Bench { mut memory, parts, .. } = Bench::new(means, kept, &copy)?;
     let (node, held) = begin(now, &mut memory, parts, kept, &copy, recovery.public_key())?;
@@ -220,15 +222,22 @@ pub fn look(now: u64, means: Means, kept: &[Stored], copy: Held, key: Zeroizing<
     // The bus checked every signature of it.
     let listed = copied(copy.group()).ok_or(Error::Broken("group/copy"))?;
     let own = kept.iter().find(|(n, _)| *n == RecordName::Settings).map(|(_, bytes)| Settings::restore(bytes));
-    let all = [Some(copy.settings.clone()), own.transpose()?];
+    let all = [Some(copy.settings.clone()), own.and_then(Result::ok)];
     // Those of a copy that somebody changed on the way are not the signed ones.
     // Without any the group goes on with the first settings, and without admins.
     let signed = all.into_iter().flatten().filter(|s| s.hash() == listed.settings);
     let settings = signed.max_by_key(|s| s.number);
-    Ok(Offer { settings, copy, key, listed, me, held })
+    Ok(Offer { settings, local: None, copy, key, listed, me, held })
 }
 
 impl Offer {
+    /// The same with the local secret that the device which gave the copy has:
+    /// by that the devices of the group find this one on a local network.
+    #[must_use]
+    pub fn with_local(self, local: Option<Present>) -> Offer {
+        Offer { local, ..self }
+    }
+
     /// The devices of the group. The copy may be older than the group: then a
     /// device that was removed after it is in it again.
     pub fn devices(&self) -> Vec<Listed> {
@@ -341,7 +350,7 @@ impl Offer {
 
         let mut set = records.all();
         let mine = |name| kept.iter().find(|(n, _)| *n == name).map(|(_, bytes)| bytes.as_slice());
-        let secrets = local::inherited(mine(RecordName::Local))?;
+        let secrets = local::inherited(mine(RecordName::Local), self.local.as_ref())?;
         // The copy it kept is of the host before.
         let replaced = [RecordName::Local, RecordName::Settings, RecordName::Devices, RecordName::KeptCopy];
         set.retain(|(name, _)| !replaced.contains(name));

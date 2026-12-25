@@ -16,6 +16,7 @@ use std::sync::Weak;
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::message::Carries;
+use cbb_core::sheet::{Secret, secret};
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Vault};
 use cbb_engine::cpb::lan::Lan;
 use cbb_engine::cpb::moving::{Copies, Own};
@@ -136,8 +137,9 @@ impl Place for Around {
         sealed.map(drop).map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
     }
 
-    fn unseal(&self, card: &api::process_answer::Card, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>, api::Error> {
+    fn unseal(&self, card: &api::process_answer::Card, tag: Option<&str>) -> Result<Secret, api::Error> {
         piv::recovery::open_one_of(&card.pin, tag)
+            .map(|opened| secret(&opened))
             .map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
     }
 

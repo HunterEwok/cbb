@@ -23,13 +23,13 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::error::Error as BusError;
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::group_copy::{Held, Opens};
+use cbb_core::bus::local::Present;
 use cbb_core::bus::mark::Says;
 use cbb_core::bus::moving::{self, Listed, Means, Offer, Refused};
 use cbb_core::bus::node::{DeviceKey, Role, Signer as _};
-use cbb_core::bus::owner::{OwnerKey, SEED};
+use cbb_core::bus::owner::{OwnerKey, SEED, Seed};
 use cbb_core::bus::records::{RecordName, Records as _, Stored};
 use cbb_core::sheet;
-use zeroize::Zeroizing;
 
 use super::disk::Disk;
 use super::owner::Lock;
@@ -39,8 +39,6 @@ use super::{Cpb, Home, Inner, Setup, bus_error, device_id, done, lock};
 use crate::error;
 use crate::{Answer, Log};
 
-type Seed = Zeroizing<[u8; SEED]>;
-
 /// What a place has for a recovery key.
 #[derive(Clone)]
 pub struct Found {
@@ -48,6 +46,9 @@ pub struct Found {
     pub from: String,
     /// The state of the group that it knows.
     pub state: (u16, u32),
+    /// What the devices of the group recognize each other by on a local network,
+    /// if it said that.
+    pub local: Option<Present>,
     /// The copy; None when the key moved the group before.
     pub copy: Option<Held>,
 }
@@ -322,13 +323,13 @@ impl Inner {
         }
         let known = found.iter().map(|f| f.state).max();
         let (mut offers, mut why) = (Vec::new(), None);
-        for Found { from, copy, .. } in found {
+        for Found { from, local, copy, .. } in found {
             let Some(copy) = copy else { continue };
             let made_ms = copy.made_ms;
             // A look says nothing of this device.
             let means = means(&self.setup.log, Says::default());
             match moving::look(NOW, means, &kept, copy, key.clone()) {
-                Ok(offer) => offers.push((offer, made_ms, from)),
+                Ok(offer) => offers.push((offer, made_ms, from, local)),
                 Err(e) => {
                     let e = bus_error(&e);
                     let line =
@@ -342,10 +343,16 @@ impl Inner {
                 }
             }
         }
-        offers.sort_by_key(|(offer, made_ms, _)| Reverse((offer.state(), *made_ms)));
-        let Some((offer, made_ms, from)) = offers.into_iter().next() else {
+        offers.sort_by_key(|(offer, made_ms, ..)| Reverse((offer.state(), *made_ms)));
+        // Those with a copy as new know the group as it is, this device too, and
+        // the newest secret of the local network counts.
+        let newest = offers.first().map(|(offer, ..)| offer.state());
+        let new = offers.iter().filter(|(offer, ..)| Some(offer.state()) == newest);
+        let local = new.filter_map(|(.., local)| local.clone()).max_by_key(|l| l.number);
+        let Some((offer, made_ms, from, _)) = offers.into_iter().next() else {
             return Err(why.unwrap_or_else(no_copy));
         };
+        let offer = offer.with_local(local);
         let older = offer.older() || known.is_some_and(|k| k > offer.state());
         let (next, asks, mut without) = match takes.group.take() {
             Some(g) => (g.next, g.asks, g.without),
@@ -467,10 +474,10 @@ fn own_copy(kept: &[Stored], name: &str, opens: &Opens) -> Result<Option<Found>,
     let held = Held::read(record).map_err(|e| bus_error(&e))?;
     let state = (held.edition.epoch, held.edition.state);
     let copy = (!held.is_used(&opens.name())).then_some(held);
-    Ok(Some(Found { from: name.to_owned(), state, copy }))
+    Ok(Some(Found { from: name.to_owned(), state, local: None, copy }))
 }
 
 fn no_copy() -> api::Error {
-    let m = "CBB found no copy of the group for this recovery key. Turn on a phone or a computer of the group in this home network, then try again.";
+    let m = "CBB found no copy of the group for this recovery key. Turn on a phone or a computer of the group in this local network, then try again.";
     error::refused("move/no_copy", m)
 }

@@ -256,7 +256,7 @@ impl Device {
     }
 }
 
-fn seed(shown: &ShowRecovery) -> Zeroizing<[u8; 32]> {
+fn seed(shown: &ShowRecovery) -> sheet::Secret {
     let text = sheet::read(&shown.text.join("\n")).unwrap();
     let qr = sheet::read(&shown.qr).unwrap();
     assert_eq!(text.secret.as_slice(), qr.secret.as_slice());

@@ -53,6 +53,7 @@ cpb = { workspace = true }
 # The server that the tests of the mailboxes talk to, and a CA for it.
 cbb-core = { path = "../core", features = ["std", "testkit"] }
 cbb-mailbox = { path = "../mailbox" }
+hkdf = { version = "0.13", default-features = false }
 
 [[test]]
 name = "cpb"
@@ -72,6 +73,10 @@ required-features = ["cpb", "faults"]
 
 [[test]]
 name = "joining"
+required-features = ["cpb"]
+
+[[test]]
+name = "memory"
 required-features = ["cpb"]
 
 [[test]]

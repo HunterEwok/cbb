@@ -71,9 +71,7 @@ other device for a minute.
    and where its key is. What a list must not show is taken out of the name, and it has 64 bytes at most.
 3. The person confirms, and the owner key signs [the change](bus-owner.md). Every device may exchange with
    every other one. On **No** the host drops the request and says so to the device.
-4. The change waits until another device has [the copy of the group](bus-owner.md#when-a-change-is-in-force) with
-   it. The new device stays at the door meanwhile, and both go on by themselves.
-5. The new device gets the group state and the local secret. Once it has both on its disk it is in, and
+4. The new device gets the group state and the local secret. Once it has both on its disk it is in, and
    both screens say so. The host waits for that for two minutes; after them the device is in the group
    without all it needs, and the person removes it and adds it again.
 

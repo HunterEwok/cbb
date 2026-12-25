@@ -17,6 +17,7 @@ use cbb_api::v1::process_state::{ShowCode, State};
 use cbb_api::v1::{self as api, DeviceKind, KeyLevel, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::member::About;
+use cbb_core::sheet::Secret;
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::lan::{Home as Gate, Lan};
 use cbb_engine::cpb::moving::{Copies, Found, Own};
@@ -86,7 +87,7 @@ impl Copies for Places {
 }
 
 /// The secret under a tag of a group.
-type Slot = (String, Zeroizing<[u8; 32]>);
+type Slot = (String, Secret);
 
 /// A YubiKey: the recovery keys on it by their tag, and its PIN.
 #[derive(Clone, Default)]
@@ -193,7 +194,7 @@ impl Place for Around {
         Ok(())
     }
 
-    fn unseal(&self, card: &Card, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>, api::Error> {
+    fn unseal(&self, card: &Card, tag: Option<&str>) -> Result<Secret, api::Error> {
         Yubikey::pin(card)?;
         let keys = self.ways.card.0.lock().unwrap();
         let mut fit = keys.iter().filter(|(t, _)| tag.is_none_or(|tag| t == tag));

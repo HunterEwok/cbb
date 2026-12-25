@@ -485,15 +485,18 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
             assert_eq!(d.name, format!("device {line}"), "the name the group owner gave");
             if line == OUTSIDE {
                 assert!(me == HOST && !d.online && d.last_seen_ms == 0, "{d:?}");
-                assert_eq!((d.version.as_str(), d.actions), ("", vec!["remove".into(), "make_admin".into()]));
+                assert_eq!(
+                    (d.version.as_str(), d.actions),
+                    ("", vec!["remove".into(), "make_admin".into(), "drop_copy".into()])
+                );
                 continue;
             }
             assert_eq!((d.version.as_str(), d.form.as_str()), ("0.7.0", "laptop"));
             assert_eq!((d.os.as_str(), d.os_version.as_str()), ("linux", "Debian 13"));
             assert_eq!(d.mac, "02:00:00:00:0a:ff");
             assert_eq!(d.kind, api::DeviceKind::Computer as i32);
-            let host = ["remove", "make_admin", "mute", "make_hub"];
-            assert_eq!(d.actions, if me == HOST { &host[..] } else { &host[2..] }, "only the host changes the group");
+            let host = ["remove", "make_admin", "drop_copy", "mute", "make_hub"];
+            assert_eq!(d.actions, if me == HOST { &host[..] } else { &host[3..] }, "only the host changes the group");
         }
     }
 }
@@ -957,11 +960,7 @@ fn the_main_device_closes_its_group() {
     });
     assert!(a.hello().in_group);
     let shown = a.snapshot();
-    assert_eq!(
-        (shown.halted, shown.stop),
-        (true, api::group_snapshot_result::Stop::None as i32),
-        "nobody decides in a closed group"
-    );
+    assert!(shown.halted);
     assert_eq!(a.why().iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["group_closed"]);
     assert!(a.devices().iter().filter(|d| d.id != me).all(|d| !d.actions.iter().any(|a| a == "remove")));
     assert_eq!(a.code(remove(a.id(ONE))), "group/closed");
@@ -1339,7 +1338,7 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
     let lives = |copy_ms, secret_ms| Op::GroupLifetimes(api::GroupLifetimes { copy_ms, secret_ms });
     let make = |device: &[u8]| Op::AdminsMake(api::AdminsMake { device: device.to_vec() });
     let take = |device: &[u8]| Op::AdminsTake(api::AdminsTake { device: device.to_vec() });
-    let mut host = App::start(HOST, &[ONE]);
+    let mut host = App::hosts(&[ONE], Chip::default());
     host.meet(1);
     let one = host.id(ONE);
     let snapshot = host.snapshot();
@@ -1356,7 +1355,10 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
         let d = a.devices().into_iter().find(|d| d.id == one).unwrap();
         (d.admin, d.actions)
     };
-    assert_eq!(shown(&host), (true, ["remove", "take_admin", "mute", "make_hub"].map(String::from).to_vec()));
+    assert_eq!(
+        shown(&host),
+        (true, ["remove", "take_admin", "drop_copy", "mute", "make_hub"].map(String::from).to_vec())
+    );
     host.until("the admin has the settings", |a| {
         let s = a.group.member(ONE).settings().clone();
         (s.copy_ms == 600_000 && s.is_admin(a.group.ids[ONE])).then_some(())
@@ -1370,10 +1372,11 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
 /// An admin sees that it is one, and still changes nothing itself.
 #[test]
 fn an_admin_knows_it_and_changes_no_settings() {
-    let mut a = App::start(ONE, &[HOST]);
+    let mut group = Group::new();
+    group.change_owner_key(1);
+    let mut a = App::of(group, ONE, &[HOST], None, |t| t);
     a.meet(1);
-    let (now, one) = (a.group.now, a.group.ids[ONE]);
-    a.group.member(HOST).set_admin(now, one, true).unwrap();
+    a.group.set_admin(ONE, true).unwrap();
     a.until("the app is an admin's", |a| (a.snapshot().role == Role::Admin as i32).then_some(()));
     assert_eq!((a.hello().role, a.status().role), (Role::Admin as i32, Role::Admin as i32));
     assert!(a.devices()[0].admin && a.devices()[1].actions == ["mute", "make_hub"]);

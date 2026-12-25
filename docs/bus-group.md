@@ -7,20 +7,27 @@ beside copies. The kinds of the messages and their protocols are in [On the bus]
 ## The settings of the group
 
 How long a copy and a secret live, and what the host notes of the devices (`core/src/bus/settings.rs`).
-The person changes them on the host, the host gives them to every device, and nobody else may.
+The person changes them on the host and confirms each change, and the owner key signs it: every group state of
+the bus has the SHA-256 of the settings that belong to it (`format.md` of the bus, 5). A device takes no others,
+whoever gives them.
 
 | Field | Holds |
 |---|---|
-| 4 | The number of the settings: the epoch of the group in the upper 32 bits, the count of changes below. The greater one is newer, so those of a new host are newer than all before it. |
+| 4 | The number of the settings: the epoch of the group in the upper 32 bits, the count of changes below. The greater one is newer, so those of a new host are newer than all before it. It is not under the signature. |
 | 5 | How long a copy lives, in milliseconds: 1 minute to 1 hour, 5 minutes by default. |
 | 6 | How long a secret lives: 5 seconds to 1 minute, 1 minute by default. |
 | 7 | [The marks of the devices](#the-marks-of-the-devices), one after another. |
+| 8 | 16 random bytes, new with each change, so that who sees the hash in a group state cannot try out which settings give it. |
 
 - **Giving them out.** Each `hello` has the number of the settings its sender has. The host sends
   `settings` to a device with a lesser one, again until the answer comes, and to every connected
-  device when they change. The answer `older` says that the device has newer ones.
-- **At the host** the first settings of an epoch are its own, and the mark of a device that is out of the
-  group goes.
+  device when they change. The answer `older` says that the device has newer ones. Settings that do not
+  belong to the group state the device is in are answered `busy`, and come again once it has the new one.
+- **A change** is written as the record `next-settings` before the owner key signs, and takes the place of the
+  record `settings` once the group state with its hash is in force. After a power cut in between the start compares
+  both with the group state.
+- **With a device** that is let in, removed or whose rights change, its mark changes in the same group state. The
+  first settings of an epoch are the new host's own.
 - **The record** `settings` keeps them. Until the host gave any, the defaults hold. The record and the
   message have the same bytes, field 0 with the version of the form before them, and the same settings
   always have the same bytes: `Settings::keep` alone writes them, and `Settings::restore` refuses
@@ -40,7 +47,7 @@ bytes. They stand in the order of the IDs, and a device of which nothing is note
 | Bytes | Hold |
 |---|---|
 | 32 | The ID of the device. |
-| 1 | 1 for an admin. |
+| 1 | 1 for an admin; 2 more for a device that keeps no [copy of the group](bus-owner.md#the-copy-of-the-group), because the person took that off it. |
 | 1 | Where it keeps its key: 1 in a file, 2 in its hardware, 0 it did not say. |
 | 1 | What it is: 1 a computer, 2 a phone or tablet, 3 a watch, 4 a small device, 0 it did not say. |
 
@@ -50,6 +57,8 @@ bytes. They stand in the order of the IDs, and a device of which nothing is note
 - **The place of the key changes only for the worse.** `hello` says it too. When it says "in a file" the host
   notes that. When it says "in hardware" of a key that is noted otherwise, the mark stays and the log has a
   line: a key does not move from a file into the hardware.
+- **What a `hello` changed** at the host shows there at once. It is signed, and goes to the others, with the next
+  change that the person confirms.
 - **The kind never changes.** A `hello` that says another one leaves a line in the log.
 - **A device that did not say** shows as unknown, never as one with its key in hardware.
 
@@ -164,8 +173,8 @@ person confirms it, the keys of the group owner open for this one change, and th
 change takes out one device or several; on a computer the prompt names up to 8.
 
 1. The bus writes what the owner approved. Until that record is there nothing has changed, and the person gets
-   the error. Once another device has [the copy of the group](bus-owner.md#when-a-change-is-in-force) with the
-   change, the bus writes the new group state, and only then it tells anyone.
+   the error. Then it writes [the copy of the group](bus-owner.md#the-copy-of-the-group) with the change and
+   the new group state, and only after that it tells anyone.
 2. The device goes from the list, the others get a new [local secret](bus.md#the-local-secret), and the
    host closes the connections to the removed device. The bus answers a removed device only when it
    announces itself again, which it does over the next connection, within seconds.
@@ -173,8 +182,7 @@ change takes out one device or several; on a computer the prompt names up to 8.
 
 - **A device that is off** can be removed as well: the host lists every device of the group, also one that
   it has not met since it started (`last_seen_ms` 0).
-- **Two lost devices go in one change.** The removal of one alone would wait for the other, when no third phone or
-  computer is there to keep the copy.
+- **No other device has to be on.** Each one hears of the removal when it meets the host again.
 - **A message that is lost.** The host says a removal in two answers. It gives each once in a session of its
   own, the second one also once in a session of the device, and the bus repeats none. Without one of them
   the device learns of the removal once both began a new session, up to 48 hours later. Nobody of the

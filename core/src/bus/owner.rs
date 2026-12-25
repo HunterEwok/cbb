@@ -18,6 +18,8 @@ use zeroize::Zeroizing;
 use crate::bus::error::Error;
 use crate::bus::memory::SUITE;
 use crate::bus::node::{Signer, entropy};
+pub use crate::sheet::Secret as Seed;
+use crate::sheet::secret;
 
 /// The seed of a key: all of its private part (FIPS 204).
 pub const SEED: usize = 32;
@@ -81,8 +83,8 @@ impl OwnerKey {
     }
 
     /// The seed, which the bus writes last.
-    pub fn seed(&self) -> Option<Zeroizing<[u8; SEED]>> {
-        self.private.last_chunk().copied().map(Zeroizing::new)
+    pub fn seed(&self) -> Option<Seed> {
+        self.private.last_chunk().map(secret)
     }
 }
 

@@ -941,7 +941,9 @@ fn a_removal_is_whole_or_not_at_all_after_the_power_went() {
         ends.push(left);
     }
     assert!(ends.is_sorted() && ends.first() == Some(&false) && ends.len() > 6, "{ends:?}");
-    assert_eq!(ends.iter().filter(|left| !**left).count(), 1, "only without the record of the approval: {ends:?}");
+    // The first record is the settings of the group as they are after it, which
+    // alone change nothing.
+    assert_eq!(ends.iter().filter(|left| !**left).count(), 3, "only without the record of the approval: {ends:?}");
 }
 
 /// One message between the host and the removed device is lost, each in turn:

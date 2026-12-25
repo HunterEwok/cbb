@@ -27,10 +27,11 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
 use cbb_core::bus::error::{Error as BusError, Kind};
 use cbb_core::bus::group::{Missing, Recovery};
+use cbb_core::bus::group_copy::Beside;
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::message::{Carries, Id};
 use cbb_core::bus::node::{Role as BusRole, Signer, StopReason};
-use cbb_core::bus::owner::SEED;
+use cbb_core::bus::owner::Seed;
 use cbb_core::bus::switch::Off;
 use cbb_core::mailbox::address::{Address, Host};
 use zeroize::Zeroizing;
@@ -166,7 +167,7 @@ pub trait Place: Send + Sync {
 
     /// Opens the recovery key on a YubiKey, which asks for a touch: the one that
     /// `tag` names ([`Recovery::tag`]), or the only one there.
-    fn unseal(&self, _: &api::process_answer::Card, _tag: Option<&str>) -> Result<Zeroizing<[u8; SEED]>, api::Error> {
+    fn unseal(&self, _: &api::process_answer::Card, _tag: Option<&str>) -> Result<Seed, api::Error> {
         Err(error::unavailable("a YubiKey"))
     }
 
@@ -611,7 +612,8 @@ impl Inner {
         let s = m.standing();
         let copy = m.group_copy().filter(|_| s.role != BusRole::HostAfterClosure).cloned();
         let (name, settings) = (self.names(m).me().name, m.settings().clone());
-        let gives = copy.map(|copy| Gives { copy, name, state: s.group, settings });
+        let beside = Beside { name, state: s.group, settings, local: m.present_secret() };
+        let gives = copy.map(|copy| Gives { copy, beside });
         self.way(|lan| lan.gives(gives.clone()));
     }
 

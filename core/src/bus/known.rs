@@ -230,7 +230,7 @@ mod tests {
         let kept = |name: &str, host, copy| Kept { name: name.into(), host, copy };
         let copy = Edition { epoch: 3, state: 9 };
         let mut known = Known { epoch: 3, placed: Some(2), ..Known::default() };
-        known.devices.insert(DeviceId([7; 32]), kept("Дом", true, None));
+        known.devices.insert(DeviceId([7; 32]), kept("\u{414}\u{43e}\u{43c}", true, None));
         known.devices.insert(DeviceId([1; 32]), kept("phone", false, Some(copy)));
         let bytes = known.keep();
         assert_eq!(Known::restore(&bytes).unwrap(), known);

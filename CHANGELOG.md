@@ -103,8 +103,16 @@ All notable changes to cbb are documented in this file. The format follows
   moved. The engine and `cbb recovery` lead the person through it: they see the devices of the group, take
   out those that do not stay, and keep the new recovery key. The list marks the old main device, a computer
   without a TPM or Secure Enclave asks first whether the keys may lie in a file, and `cbb recovery` says at
-  the end to destroy the used key. Nothing brings the copy to another device yet,
-  so it answers "CBB cannot do this yet.".
+  the end when to destroy the used key.
+- The phones and computers of a group keep the copy of the group that a move needs
+  ([docs/bus-owner.md](docs/bus-owner.md), "The copy of the group"), and no server has one. A change of the
+  group is in force at once, also when no other device is on; the main device shows which devices have the newest copy
+  (`cbb status`, `cbb group-copy`), and its person may take a device off those that keep one. A device in no
+  group, such as a new phone, asks for the copy on the home network with the recovery key alone.
+- The group owner signs the settings of the group: how long copies live, who is an admin and which devices keep a
+  copy of the group ([docs/bus-group.md](docs/bus-group.md), "The settings of the group"). Each change of them asks
+  for the confirmation of the main device's person.
+- `cbb remove` takes several devices out of the group in one change.
 - A device joins the group again ([docs/bus-joining.md](docs/bus-joining.md)), in every app and with
   `cbb pair`: the new device shows a QR code and eight digits, the main device scans the code or takes the
   digits, or shows a code of its own for a new device with a camera, and the person there confirms the

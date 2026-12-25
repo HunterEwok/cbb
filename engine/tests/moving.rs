@@ -17,8 +17,8 @@ use cbb_api::v1::process_answer::{self as answer, Answer as A, Card, LeaveOut, S
 use cbb_api::v1::process_open::{ChangeRoot, Kind};
 use cbb_api::v1::process_state::{Preview, ShowRecovery, State};
 use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
-use cbb_core::bus::group_copy::{Answered, Held, Opens, Seals};
-use cbb_core::bus::moving::Copy;
+use cbb_core::bus::group_copy::{Answered, Held, Opens};
+use cbb_core::bus::local::Local;
 use cbb_core::bus::records::{RecordName, Records as _, Stored};
 use cbb_core::sheet;
 use cbb_engine::cpb::disk::{Disk, FOLDER, Unopened};
@@ -59,12 +59,15 @@ fn records(d: &Device) -> Vec<Stored> {
 
 /// What a device that keeps the copy of the group of this host, made at `ms`,
 /// has for the recovery key with the `seed`.
-fn sealed(host: &[Stored], ms: u64, from: &str, seed: &[u8; 32]) -> Option<Found> {
-    let of = |name| host.iter().find(|(n, _)| *n == name).map(|(_, b)| b.as_slice()).unwrap();
-    let edition = Held::read(of(RecordName::SealedCopy)).unwrap().edition;
-    let seals = Seals::restore(of(RecordName::Seals)).unwrap();
-    let held = seals.seal(edition, &Copy::of(host).unwrap(), ms).unwrap();
-    Found::of(&held, &Opens::of(seed), from.into(), (edition.epoch, edition.state))
+fn kept(host: &[Stored], ms: u64, from: &str, seed: &[u8; 32]) -> Option<Found> {
+    let (_, record) = host.iter().find(|(n, _)| *n == RecordName::KeptCopy).unwrap();
+    let recoveries = Held::read(record).unwrap().recoveries;
+    let held = Held::of_host(host, ms, &recoveries).unwrap().unwrap();
+    let (state, name) = ((held.edition.epoch, held.edition.state), Opens::of(seed).name());
+    let used = held.is_used(&name);
+    let local = host.iter().find(|(n, _)| *n == RecordName::Local).map(|(_, b)| b.as_slice());
+    let local = Local::restore(local, None).unwrap().present();
+    held.knows(&name).then(|| Found { from: from.into(), state, local, copy: Some(held).filter(|_| !used) })
 }
 
 /// The device finds these copies: the records of the host they are of, their
@@ -72,13 +75,19 @@ fn sealed(host: &[Stored], ms: u64, from: &str, seed: &[u8; 32]) -> Option<Found
 fn finds(d: &Device, copies: &[(&[Stored], u64, &str)]) {
     let copies: Vec<_> = copies.iter().map(|(r, ms, from)| (r.to_vec(), *ms, (*from).to_owned())).collect();
     *d.finds.lock().unwrap() =
-        Some(Arc::new(move |seed| Ok(copies.iter().filter_map(|(r, ms, from)| sealed(r, *ms, from, seed)).collect())));
+        Some(Arc::new(move |seed| Ok(copies.iter().filter_map(|(r, ms, from)| kept(r, *ms, from, seed)).collect())));
 }
 
 /// Waits until `d` keeps the copy of the group as its host has it now.
 fn keeps(host: &Device, d: &Device) {
-    let copy = |d: &Device| records(d).into_iter().find(|(n, _)| *n == RecordName::SealedCopy).map(|(_, b)| b);
+    let copy = |d: &Device| records(d).into_iter().find(|(n, _)| *n == RecordName::KeptCopy).map(|(_, b)| b);
     until("the member keeps the copy of the group", &[host, d], || copy(d).is_some_and(|c| Some(c) == copy(host)));
+}
+
+/// The copy that a device keeps.
+fn held(d: &Device) -> Held {
+    let kept = records(d).into_iter().find(|(n, _)| *n == RecordName::KeptCopy).expect("it keeps a copy");
+    Held::read(&kept.1).unwrap()
 }
 
 /// A new device comes into the group of the host.
@@ -307,7 +316,8 @@ fn the_new_main_device_can_change_the_group() {
     one.restart();
     assert_eq!(one.hello().role(), Role::Root);
     let R::GroupNotices(n) = one.engine.call(Op::GroupNotices(api::GroupNotices {})).unwrap() else { panic!() };
-    assert_eq!(n.notices.iter().map(|n| n.kind.as_str()).collect::<Vec<_>>(), ["recovery_not_saved"]);
+    let kinds: Vec<_> = n.notices.iter().map(|n| n.kind.as_str()).collect();
+    assert_eq!(kinds, ["last_recovery_key", "recovery_not_saved"], "no other device has the copy yet");
     let tab = Device::new("owns", "iPad");
     joins(&one, &tab);
     assert_eq!(group(&one), ["Mac", "Pixel", "iPad"]);
@@ -354,16 +364,11 @@ fn a_device_in_no_group_takes_the_group_of_a_lost_one() {
     new.restart();
     assert_eq!(new.hello().role(), Role::Root);
 
-    // The lost one is found. The new main device does not know it on the
-    // network, and it goes on alone with the group it had.
+    // The lost one is found. It hears that the group went on without it.
     host.restart();
-    // Whichever end closes it first says so.
-    let line = "it did not prove to be a device of the group";
-    let says = |d: &Device| d.lines.lock().unwrap().iter().filter(|l| l.contains(line)).count();
-    let before = says(&host) + says(&new);
     found(&new, &host);
-    until("they are strangers", &[&host, &new], || says(&host) + says(&new) > before);
-    assert_eq!((host.hello().role(), group(&new)), (Role::Root, vec!["Phone".to_owned(), "Pixel".to_owned()]));
+    until("the former main device hears that it is out", &[&host, &new], || !host.hello().in_group);
+    assert_eq!(group(&new), ["Phone", "Pixel"]);
 }
 
 /// Whatever the person does before the last step, nothing changed.
@@ -455,7 +460,9 @@ fn what_opens_nothing_says_why() {
     }
     refused(one.answer(&process, 0, A::Sheet(Sheet::default())), "api/args");
     let (other, others) = Device::host_and_key("why-other");
+    let found = one.finds.lock().unwrap().take();
     refused(one.answer(&process, 0, typed(&others)), "move/key");
+    *one.finds.lock().unwrap() = found;
     refused(one.answer(&process, 0, card("right")), "recovery/card");
     refused(one.answer(&process, 0, card("wrong")), "card/pin");
 
@@ -514,24 +521,22 @@ fn a_device_of_the_group_gives_the_copy_on_the_network() {
     let (host, one, key) = two("asks");
     let (other, others) = Device::host_and_key("asks-other");
     for d in [&host, &one] {
-        let a = asks(d, &key).unwrap();
-        let (copy, _) = Opens::of(&sheet::read(&key).unwrap().secret).open(&a.sealed.unwrap()).unwrap();
-        assert_eq!((a.name.as_str(), group(d).len()), (d.name, 2));
-        drop(copy);
+        let Some(Answered::Copy { from, state, copy, .. }) = asks(d, &key) else { panic!("{}", d.name) };
+        assert_eq!((from.as_str(), state), (d.name, (copy.edition.epoch, copy.edition.state)));
+        assert_eq!((copy.group(), group(d).len()), (held(&host).group(), 2));
         assert!(asks(d, &others).is_none());
-        let line = "asked for a copy of a group with another recovery key";
+        let line = "asked for the copy of another group";
         assert!(d.lines.lock().unwrap().iter().any(|l| l.contains(line)));
     }
     assert!(asks(&other, &key).is_none());
 
     // The new main device says so at once, and the other one once it heard.
-    let before = asks(&host, &key).unwrap().state;
     let new = moves(&one, &key);
-    let says_used = |d: &Device| asks(d, &key).is_some_and(|a| a.sealed.is_none() && a.state > before);
+    let says_used = |d: &Device| asks(d, &key) == Some(Answered::Used);
     until("the new main device says it", &[&one], || says_used(&one));
     found(&host, &one);
     until("the former main device says it", &[&host, &one], || says_used(&host));
-    assert!(asks(&host, &new).unwrap().sealed.is_some());
+    assert!(matches!(asks(&host, &new), Some(Answered::Copy { .. })));
 
     // Nobody takes a group that is closed.
     one.engine.call(Op::GroupLeave(api::GroupLeave { close: true, without_closing: false })).unwrap();
@@ -548,7 +553,7 @@ fn a_later_state_that_somebody_knows_is_told() {
     for (more, older) in [(0, false), (1, true)] {
         let now = now.clone();
         *phone.finds.lock().unwrap() = Some(Arc::new(move |seed| {
-            let mut found: Vec<_> = ["one", "two"].iter().filter_map(|p| sealed(&now, 1, p, seed)).collect();
+            let mut found: Vec<_> = ["one", "two"].iter().filter_map(|p| kept(&now, 1, p, seed)).collect();
             found[1].state.1 += more;
             Ok(found)
         }));
@@ -558,10 +563,10 @@ fn a_later_state_that_somebody_knows_is_told() {
     }
 }
 
-/// The person kept no new recovery key: nobody can open the copies from then
-/// on, and the key that was used stays used.
+/// The person kept no new recovery key: nobody takes the group with the copies
+/// from then on, and the key that was used stays used.
 #[test]
-fn without_a_new_recovery_key_the_copies_open_no_more() {
+fn without_a_new_recovery_key_the_copies_are_of_no_use() {
     let (host, one, key) = two("no-key");
     let (process, _) = agreed(&one, &key);
     one.answer(&process, 0, A::Skip(true)).unwrap();
@@ -772,7 +777,7 @@ fn a_process_that_is_closed_while_it_looks_takes_nothing() {
         let again = api::ProcessAnswer { process: process.clone(), answer: Some(A::Skip(true)), ..Default::default() };
         assert_eq!(engine.call(Op::ProcessAnswer(again)).unwrap_err().code, "process/busy");
         engine.call(Op::ProcessClose(api::ProcessClose { process })).unwrap();
-        Ok(sealed(&copy, 0, "", seed).into_iter().collect())
+        Ok(kept(&copy, 0, "", seed).into_iter().collect())
     }));
     let (process, _) = one.open_process(CHANGE).unwrap();
     id.lock().unwrap().clone_from(&process);

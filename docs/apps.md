@@ -288,7 +288,6 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `action_no_answer` | `device`, `action` | yes | From the app's state: the device did not answer an action in 30 seconds (NT8). |
 | `cancel_refused` | `device`, `action`, `code` | yes | From the app's state: the reverse of a cancelled action was refused (DC21). |
 | `root_changed` | `name`, `from` | yes | From the app's state: the main device is now `name`, before it was `from` (NT1). |
-| `change_waits` | none | no | On the main device: a change of the group is signed and waits until another phone or computer of the group has [the copy of the group](bus-owner.md#when-a-change-is-in-force). It ends by itself. |
 | `last_recovery_key` | none | no | On the main device, after a move: the used recovery key is still needed, until another phone or computer has the new copy ([Moving the group](bus-owner.md#moving-the-group)). |
 | `recovery_not_saved` | none | yes | On the main device: its group was made and the recovery key not kept (CR5). |
 
@@ -476,7 +475,7 @@ that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet*
 | `removed` | `stop` | — | Device is in no group: it was removed from its last one. |
 | `group_closed` | `stop` | — | Device is in no group: its last one was closed. On the host: its group is closed. |
 | `nothing_here` | `stop` | — | Group records grant this device no clipboard exchange. |
-| `stopped` | `stop` | — | Group records halted exchange until the main device decides. |
+| `key_copied` | `stop` | `detail` | Another device uses this device's key: its records were copied. It leaves the group here and is added again. |
 | `sync_off` | `stop` | `until_ms` | Sync is turned off locally (timed or indefinite). |
 | `away_off` | `stop` | — | No group peer is on this network; turn **Internet** on. |
 | `new_network` | `stop` | `devices` | Nobody is near, and on these interfaces the computer is on a network where it never met its group: its port is closed there, and the others cannot find it (mark it trusted via app button or `sudo cbb network`). |

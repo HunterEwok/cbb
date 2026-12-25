@@ -159,9 +159,9 @@ fn recovery_read(r: &Value) -> Result<cbb_core::sheet::Read> {
         struct Der(#[serde(with = "cbb_core::bytes::b64")] Vec<u8>);
         let Der(b) = serde_json::from_value(s.clone()).map_err(|_| Error::msg("the recovery secret is not base64"))?;
         let b = cbb_core::secret::Zeroizing::new(b);
-        let secret: [u8; 32] =
-            b.as_slice().try_into().map_err(|_| Error::msg("the recovery secret is not 32 bytes"))?;
-        cbb_core::sheet::Read { secret: cbb_core::secret::Zeroizing::new(secret), group: None }
+        let secret = b.as_slice().try_into().map(cbb_core::sheet::secret);
+        let secret = secret.map_err(|_| Error::msg("the recovery secret is not 32 bytes"))?;
+        cbb_core::sheet::Read { secret, group: None }
     } else {
         return Err(Error::msg("give the recovery key: the sheet's QR code or text, or the secret a YubiKey opened"));
     })

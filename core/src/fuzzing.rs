@@ -150,7 +150,7 @@ pub fn sheet(data: &[u8]) {
     assert_eq!(*again.secret, *read.secret, "the sheet's text gives another secret");
     if let Some(group) = read.group {
         let qr = crate::sheet::read(&crate::sheet::qr(&read.secret, &group)).expect("a QR written again does not read");
-        assert_eq!((*qr.secret, qr.group), (*read.secret, Some(group)), "the QR gives another secret or group");
+        assert_eq!((&qr.secret, qr.group), (&read.secret, Some(group)), "the QR gives another secret or group");
     }
 }
 

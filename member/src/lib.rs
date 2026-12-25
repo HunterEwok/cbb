@@ -146,6 +146,10 @@ fn help_advanced() -> &'static str {
                           device is lost; -leave names a device, such as the lost one,
                           to remove from the group. You get a new recovery key: with -yes
                           it is printed and nothing is asked.
+  group-copy [-off] [<name or ID>]
+                          Show which phones and computers have the newest copy of the group,
+                          which a move to another device needs; with a name, let one keep a
+                          copy (each does by default), or with -off not.
 
 Over the internet
   global [on|off]         Show, or turn on or off, sync over the internet on this device;

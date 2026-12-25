@@ -717,6 +717,41 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/src/bus/group.rs"
+what = "clippy::too_many_arguments"
+reason = "each argument of Member::sign is of another kind, and it has one caller for each change"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/src/bus/group_copy.rs"
+what = "clippy::large_enum_variant"
+reason = "one answer is there at a time, and a box would only hide its size"
+review = 2027-12-01
+
+[[exception]]
+kind = "rust-allow"
+file = "core/tests/copies.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "engine/tests/memory.rs"
+what = "dead_code"
+reason = "the devices of engine/tests/devices are shared; each test file uses a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "engine/tests/others_off.rs"
+what = "dead_code"
+reason = "the devices of engine/tests/devices are shared; each test file uses a part of them"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/src/bus/moving.rs"
 what = "clippy::too_many_arguments"
 reason = "each argument of Offer::take is of another kind, and it has one caller"

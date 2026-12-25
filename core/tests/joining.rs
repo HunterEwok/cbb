@@ -10,7 +10,6 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self, Came, Meet};
-use cbb_core::bus::group_copy::Seals;
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::local::Time;
 use cbb_core::bus::mark::{KeyPlace, Says};
@@ -107,18 +106,10 @@ const HOST: usize = 0;
 
 impl Home {
     fn new() -> Home {
-        Home::with(None)
-    }
-
-    /// The same, whose host seals the copy of the group with this.
-    fn with(seals: Option<&Seals>) -> Home {
         let (records, log) = (MemoryRecords::default(), Lines::default());
         let owner = OwnerKey::random().unwrap();
         let signs = Box::new(OwnerKey::of(owner.private(), owner.public_key()).unwrap());
-        group::create(1, parts(&records, Box::new(Nowhere), &log, "host"), signs, "Mac").unwrap();
-        if let Some(seals) = seals {
-            records.clone().write(RecordName::Seals, true, &seals.keep()).unwrap();
-        }
+        group::create(1, parts(&records, Box::new(Nowhere), &log, "host"), signs, "Mac", laptop().says()).unwrap();
         let mut home = Home {
             net: Network::default(),
             about: phone(KeyPlace::Hardware),
@@ -181,7 +172,14 @@ impl Home {
     /// The host of another group on the same network.
     fn neighbour(&mut self) -> usize {
         let (records, owner) = (MemoryRecords::default(), Box::new(OwnerKey::random().unwrap()));
-        group::create(1, parts(&records, Box::new(Nowhere), &self.log, "neighbour"), owner, "Neighbour").unwrap();
+        group::create(
+            1,
+            parts(&records, Box::new(Nowhere), &self.log, "neighbour"),
+            owner,
+            "Neighbour",
+            laptop().says(),
+        )
+        .unwrap();
         let host = self.start(&records, "neighbour");
         self.devices.push(host);
         self.run();
@@ -449,7 +447,7 @@ fn a_device_that_is_not_let_in_is_not_noted() {
     disk.slip(0, 28);
     let owner = home.owner();
     let e = home.host().admit(now, owner, id, "Phone").unwrap_err();
-    assert!(matches!(e, Error::Record { name: RecordName::Settings, .. }), "{e:?}");
+    assert!(matches!(e, Error::Record { name: RecordName::NextSettings, .. }), "{e:?}");
     disk.slip(usize::MAX, 28);
     assert_eq!((settings(&mut home), home.host().devices().len()), (before, 0));
     home.admit(id, "Phone");
@@ -467,7 +465,7 @@ fn a_group_without_room_in_its_settings_takes_no_device() {
     home.host().set_settings_room(Settings::longest(2) - 1);
     full(home.host().make_code(now, CODE_S, Vec::new()).map(drop).unwrap_err());
     full(home.host().take_code(now, CODE_S, Came::Link(&shown.link)).unwrap_err());
-    assert!(home.said().contains("the settings of 1 and one more may have 99 bytes, at most 98"), "{}", home.said());
+    assert!(home.said().contains("the settings of 1 and one more may have 117 bytes, at most 116"), "{}", home.said());
 
     home.host().set_settings_room(Settings::longest(2));
     home.take(Came::Link(&shown.link));
@@ -1118,75 +1116,35 @@ fn whatever_message_is_lost() {
     }
 }
 
-/// Another new device asks while the devices of the group so far are away: the
-/// host, and the device with what `about` says.
-fn asks_beside(about: About) -> (Home, usize, DeviceId) {
-    let mut home = Home::with(Some(&Seals::new(Some(&[3; 32]), Vec::new())));
-    let mut first = 0;
-    for (name, about) in [("first", about), ("second", phone(KeyPlace::Hardware))] {
-        home.about = about;
+/// The devices of the group so far are away while another one comes: it is in at
+/// once, and has the copy of the group like the host. The others follow when they
+/// are back.
+#[test]
+fn a_new_device_waits_for_no_other_one() {
+    let mut home = Home::new();
+    let add = |home: &mut Home, name| {
         let (new, shown) = home.new_device(name, None);
         home.run();
         home.take(Came::Link(&shown.link));
         let (id, _) = home.asks();
-        if first == 0 {
-            home.admit(id, name);
-            home.is_in(new);
-            home.wait(60_000);
-            home.part(new, true);
-            home.wait(60_000);
-            first = new;
-            continue;
-        }
-        assert_eq!(home.devices[new].steps(), [Step::Waits]);
         home.admit(id, name);
-        return (home, first, id);
-    }
-    unreachable!("the second one returns")
-}
-
-/// The owner admitted a device, and the only other one of the group is away: the
-/// new device waits at the door for as long as it takes, and is in once the copy
-/// of the group with it is saved there.
-#[test]
-fn a_new_device_waits_until_another_one_has_the_copy() {
-    let (mut home, first, id) = asks_beside(laptop());
-    let new = first + 1;
-    home.wait(15 * 60_000);
-    assert!(home.host().change_waits_long(), "{}", home.said());
-    assert_eq!((home.devices[new].steps(), home.devices[HOST].steps()), (vec![], vec![]), "{}", home.said());
-    assert_eq!(home.host().devices().len(), 1);
-    // The person says yes again.
-    home.admit(id, "second");
-    home.part(first, false);
+        home.is_in(new);
+        new
+    };
+    let first = add(&mut home, "first");
     home.wait(60_000);
-    assert!(!home.host().change_waits(), "{}", home.said());
-    home.is_in(new);
-    assert_eq!(home.host().devices().len(), 2);
-}
-
-/// A watch and a small device have no room for the copy: nobody waits for them.
-#[test]
-fn a_new_device_does_not_wait_for_a_watch() {
-    for form in ["watch", "board"] {
-        let (mut home, first, _) = asks_beside(About { form: form.into(), ..About::default() });
-        assert!(!home.host().change_waits(), "{form}: {}", home.said());
-        home.is_in(first + 1);
-    }
-}
-
-/// The new device goes away while its admission waits: it is a device of the
-/// group all the same once the copy is saved, and comes in when it is back.
-#[test]
-fn a_new_device_that_goes_away_while_it_waits_is_in_later() {
-    let (mut home, first, id) = asks_beside(laptop());
-    let new = first + 1;
+    home.part(first, true);
+    home.wait(60_000);
+    let second = add(&mut home, "second");
     home.wait(10_000);
-    home.part(new, true);
-    home.wait(5 * 60_000);
+    let copy = |home: &Home, d: usize| home.devices[d].member.group_copy().map(|c| (c.edition, c.settings.number));
+    let now = copy(&home, HOST);
+    assert!(now.is_some() && copy(&home, first) != now, "{}", home.said());
+    assert_eq!(copy(&home, second), now, "{}", home.said());
+    assert_eq!(home.host().devices().len(), 2);
     home.part(first, false);
     home.wait(60_000);
-    assert!(home.host().devices().iter().any(|d| d.peer.id == id), "{}", home.said());
-    let steps = home.devices[new].steps();
-    assert!(!steps.contains(&Step::In(id)), "{steps:?}");
+    for d in [HOST, first, second] {
+        assert_eq!(copy(&home, d), now, "{d}: {}", home.said());
+    }
 }

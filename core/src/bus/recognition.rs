@@ -11,7 +11,6 @@
 use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::sync::Arc;
-use alloc::vec::Vec;
 use core::ops::Bound;
 
 use base64::Engine as _;
@@ -206,12 +205,10 @@ pub struct Recognition {
     /// The local secret, and the one before while it is taken.
     current: Option<Keys>,
     before: Option<Keys>,
-    /// The return key of this device. That of the host is of its own return
-    /// secret, which only the host after it has too.
+    /// The return key of this device.
     own: Option<Keys>,
-    /// On the host the return keys of the devices that are not up to date:
-    /// after a move of the host one for each host they may still know.
-    away: BTreeMap<DeviceId, Vec<Keys>>,
+    /// On the host the return keys of the devices that are not up to date.
+    away: BTreeMap<DeviceId, Keys>,
     /// Counts the changes.
     version: u64,
 }
@@ -232,10 +229,10 @@ impl Recognition {
     }
 
     /// The devices that are not up to date, with their return keys.
-    pub fn wait_for(&mut self, away: impl Iterator<Item = (DeviceId, Vec<Secret>)>) {
+    pub fn wait_for(&mut self, away: impl Iterator<Item = (DeviceId, Secret)>) {
         self.version = self.version.wrapping_add(1);
         self.away.clear();
-        self.away.extend(away.map(|(d, keys)| (d, keys.iter().map(Keys::of).collect())));
+        self.away.extend(away.map(|(d, key)| (d, Keys::of(&key))));
     }
 
     /// `device` is up to date.
@@ -245,10 +242,10 @@ impl Recognition {
 
     /// The next device after `last` that is not up to date, with its keys;
     /// after the last one the first again.
-    pub fn next_away(&self, last: Option<DeviceId>) -> Option<(DeviceId, &[Keys])> {
+    pub fn next_away(&self, last: Option<DeviceId>) -> Option<(DeviceId, &Keys)> {
         let after = last.map_or(Bound::Unbounded, Bound::Excluded);
         let next = self.away.range((after, Bound::Unbounded)).next().or_else(|| self.away.first_key_value());
-        next.map(|(d, keys)| (*d, keys.as_slice()))
+        next.map(|(d, keys)| (*d, keys))
     }
 
     /// How many devices are not up to date.
@@ -299,10 +296,10 @@ impl Recognition {
     }
 
     /// What this device sends first over a connection it made; `returns` is
-    /// the device whose third mark the host found, and which of its keys fits:
-    /// that key goes before the one of this device.
-    pub fn dial(&self, exported: &Exported, returns: Option<(DeviceId, usize)>) -> [u8; DIAL] {
-        let returns = returns.and_then(|(d, at)| self.key(d, at)).or(self.own.as_ref());
+    /// the device whose third mark the host found: its key goes before the one
+    /// of this device.
+    pub fn dial(&self, exported: &Exported, returns: Option<DeviceId>) -> [u8; DIAL] {
+        let returns = returns.and_then(|d| self.key(d)).or(self.own.as_ref());
         let mut all = [0u8; DIAL];
         let (parts, _) = all.as_chunks_mut::<PROOF>();
         for (part, keys) in parts.iter_mut().zip([self.current.as_ref(), self.before.as_ref(), returns]) {
@@ -311,9 +308,9 @@ impl Recognition {
         all
     }
 
-    /// The keys `at` of a device that is not up to date.
-    pub fn key(&self, device: DeviceId, at: usize) -> Option<&Keys> {
-        self.away.get(&device)?.get(at)
+    /// The return key of a device that is not up to date.
+    pub fn key(&self, device: DeviceId) -> Option<&Keys> {
+        self.away.get(&device)
     }
 
     /// What this device answers to `dial` of the end that connected, and who
@@ -335,27 +332,22 @@ impl Recognition {
     }
 
     /// The same for the return key of a device that is not up to date: tries
-    /// those of `device`.
+    /// that of `device`.
     pub fn finds(&self, dial: &[u8; DIAL], exported: &Exported, device: DeviceId) -> Option<[u8; PROOF]> {
         let (parts, _) = dial.as_chunks::<PROOF>();
         let returns = parts.last()?;
-        let fits = |k: &&Keys| ct_eq(&k.dial(exported), returns);
-        self.away.get(&device)?.iter().find(fits).map(|k| k.answer(exported))
+        let k = self.key(device)?;
+        ct_eq(&k.dial(exported), returns).then(|| k.answer(exported))
     }
 
     /// Who goes first after the `answer` to what [`Recognition::dial`] made;
     /// None when it proves nothing.
-    pub fn answered(
-        &self,
-        answer: &[u8; PROOF],
-        exported: &Exported,
-        returns: Option<(DeviceId, usize)>,
-    ) -> Option<First> {
+    pub fn answered(&self, answer: &[u8; PROOF], exported: &Exported, returns: Option<DeviceId>) -> Option<First> {
         let fits = |keys: Option<&Keys>| keys.is_some_and(|k| ct_eq(&k.answer(exported), answer));
         if fits(self.current.as_ref()) || fits(self.own.as_ref()) {
             return Some(First::This);
         }
-        (fits(self.before.as_ref()) || fits(returns.and_then(|(d, at)| self.key(d, at)))).then_some(First::Other)
+        (fits(self.before.as_ref()) || fits(returns.and_then(|d| self.key(d)))).then_some(First::Other)
     }
 }
 

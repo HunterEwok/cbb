@@ -33,7 +33,7 @@ use crate::bus::group_copy::Edition;
 use crate::bus::joining::{self, Link};
 use crate::bus::keeping::Keeping;
 use crate::bus::known::Known;
-use crate::bus::local::{DAY_MS, Local, Number, Time};
+use crate::bus::local::{DAY_MS, Local, Number, Present, Time};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bus::memory::Memory;
 use crate::bus::message::{
@@ -541,10 +541,10 @@ impl<'m> Member<'m> {
 
     /// The settings `to` as the group owner signs them with the change `what`,
     /// and with what the host heard of the devices since the last one.
-    pub(super) fn next_settings(&self, to: &Settings, what: &Change) -> Result<Settings, Error> {
+    pub(super) fn next_settings(&mut self, to: &Settings, what: &Change) -> Result<Settings, Error> {
         let hosted = self.node.hosted().ok_or(Error::Broken("group/state"))?;
+        let (epoch, mut devices) = (hosted.state.0, hosted.devices.clone());
         let me = self.node.standing().me.ok_or(Error::Broken("device/key"))?;
-        let mut devices = hosted.devices.clone();
         match what {
             Change::Device(new) => devices.push(*new),
             Change::Removal(gone) => devices.retain(|d| !gone.contains(d)),
@@ -552,9 +552,13 @@ impl<'m> Member<'m> {
         }
         let mut to = to.clone();
         for d in &devices {
-            to = to.with_key(*d, self.says_now(*d).key);
+            let key = self.says_now(*d).key;
+            if key != to.says(*d).key && *d != me {
+                self.node.log(&format!("the key of {d:?} is in a file from now on"));
+            }
+            to = to.with_key(*d, key);
         }
-        to.next(hosted.state.0, &devices, me, self.about.says())
+        to.next(epoch, &devices, me, self.about.says())
     }
 
     /// What `device` said of itself, as this device knows it: as the group owner
@@ -1553,6 +1557,12 @@ impl<'m> Member<'m> {
         self.node.peers().iter().any(|p| p.id == device && p.host)
     }
 
+    /// Whether its settings are those that the group owner signed with the group
+    /// state of this device.
+    fn has_signed(&self) -> bool {
+        self.settings.hash() == self.node.settings_hash()
+    }
+
     /// The host gave the settings of the group. Only those that the group owner
     /// signed with the group state of this device count: one that has another
     /// state by now, or not yet, hears of them again.
@@ -1561,7 +1571,7 @@ impl<'m> Member<'m> {
             self.node.log("the settings that came are not of this group state");
             return Answer::Refused(BUSY.into());
         }
-        if s.number <= self.settings.number {
+        if s.number <= self.settings.number && self.has_signed() {
             return if s == self.settings { Answer::Ok } else { Answer::Refused("older".into()) };
         }
         match self.apply(s) {
@@ -1739,7 +1749,8 @@ impl<'m> Member<'m> {
             form: self.about.form.clone(),
             last: mine,
             number,
-            settings: self.settings.number,
+            // Those of an earlier group state, or of nobody, are older than any.
+            settings: if self.has_signed() { self.settings.number } else { 0 },
             copy: self.says_copy(),
             takes: Takes {
                 copies: self.off().is_none(),
@@ -1824,7 +1835,7 @@ impl<'m> Member<'m> {
     fn give_settings(&mut self, now: u64, to: DeviceId) -> Result<bool, Error> {
         let number = self.settings.number;
         let host = self.node.standing().role == Role::Host;
-        let signed = host && self.settings.hash() == self.node.settings_hash();
+        let signed = host && self.has_signed();
         let Some(o) = self.others.get_mut(&to) else { return Ok(false) };
         // Those of a change that is not in force yet go to nobody.
         if !host || !signed || o.settings.is_none_or(|has| has >= number) || self.settings.length() > self.settings_room
@@ -1836,6 +1847,16 @@ impl<'m> Member<'m> {
         let m = Message { id: message, re: None, body: Body::Settings(self.settings.clone()) };
         self.node.send(to, protocol::CONTROL, m.encode());
         Ok(true)
+    }
+
+    /// Whether `device` said in this meeting what it has.
+    pub(super) fn has_met(&self, device: DeviceId) -> bool {
+        self.others.get(&device).is_some_and(|o| o.settings.is_some())
+    }
+
+    /// The present local secret, for one who takes the group over.
+    pub fn present_secret(&self) -> Option<Present> {
+        self.local.present()
     }
 
     /// The copy of the group that `device` keeps, as it said.

@@ -10,14 +10,17 @@ mod group;
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{Recovery, create};
-use cbb_core::bus::group_copy::{Fits, Held, Opens, Seals};
-use cbb_core::bus::local;
+use cbb_core::bus::group_copy::{Held, Opens, Recoveries};
+use cbb_core::bus::local::Local;
+use cbb_core::bus::mark::{self, KeyPlace};
 use cbb_core::bus::member::Waiting;
-use cbb_core::bus::moving::{Copy, Means, Moved, Offer, Refused, look, tag};
+use cbb_core::bus::moving::{Means, Moved, Offer, Refused, look, tag};
 use cbb_core::bus::node::{Diagnostics, Parts, Role, Signer as _};
-use cbb_core::bus::owner::{OwnerKey, SEED};
+use cbb_core::bus::owner::{OwnerKey, SEED, Seed};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _, Stored};
+use cbb_core::bus::settings::Settings;
 use cbb_core::bus::transport::Nowhere;
+use cbb_core::sheet::secret;
 use cpb::codec::MessageKind;
 use cpb::device::names::StopReason;
 use group::{Group, HOST, Hand, ONE, OUTSIDE, Owner, Says, TWO};
@@ -25,10 +28,11 @@ use zeroize::Zeroizing;
 
 const OWNER: &[u8] = b"the keys of the group owner, sealed";
 
-type Seed = Zeroizing<[u8; SEED]>;
+/// What a device says of itself that takes the group.
+const PHONE: mark::Says = mark::Says { key: KeyPlace::Hardware, kind: mark::DeviceKind::Phone };
 
-/// The group with `devices` on, in an epoch whose host made a copy of it and
-/// seals it for the others, and the recovery key.
+/// The group with `devices` on, in an epoch whose host made a copy of it, and
+/// the recovery key.
 fn group(devices: &[usize]) -> (Group<'static>, Seed) {
     let mut g = Group::new();
     g.change_owner_key(1);
@@ -36,7 +40,8 @@ fn group(devices: &[usize]) -> (Group<'static>, Seed) {
     g.records[HOST].write(RecordName::GroupCopy, false, &copy).unwrap();
     g.records[HOST].write(RecordName::Owner, true, OWNER).unwrap();
     let key = Owner::of(group::EPOCH + 2).signer().seed().unwrap();
-    g.records[HOST].write(RecordName::Seals, true, &Seals::new(Some(&key), Vec::new()).keep()).unwrap();
+    let first = Held::of_host(&kept(&g.records[HOST]), 1, &Recoveries::new(Some(&key))).unwrap().unwrap();
+    g.records[HOST].write(RecordName::KeptCopy, false, first.record()).unwrap();
     for d in devices {
         g.start(*d).unwrap();
     }
@@ -46,14 +51,14 @@ fn group(devices: &[usize]) -> (Group<'static>, Seed) {
 
 fn means(g: &Group<'_>, device: usize) -> Means {
     let Parts { key, log, .. } = g.parts(device);
-    Means { key, log, diagnostics: Diagnostics::Debug }
+    Means { key, log, diagnostics: Diagnostics::Debug, says: PHONE }
 }
 
 fn kept(records: &MemoryRecords) -> Vec<Stored> {
     records.clone().load().unwrap()
 }
 
-fn offer(g: &Group<'_>, device: usize, copy: Copy, key: &Seed) -> Result<Offer, Error> {
+fn offer(g: &Group<'_>, device: usize, copy: Held, key: &Seed) -> Result<Offer, Error> {
     look(g.now, means(g, device), &kept(&g.records[device]), copy, key.clone())
 }
 
@@ -76,12 +81,12 @@ fn sign(g: &Group<'_>, device: usize, offer: &Offer, without: &[usize]) -> Resul
 
 /// Moves the group of `from` to `device`, which starts as the host.
 fn take(g: &mut Group<'_>, from: usize, device: usize, key: &Seed, without: &[usize]) -> New {
-    let copy = Copy::of(&kept(&g.records[from])).unwrap();
+    let copy = held(g, from);
     take_copy(g, copy, device, key, without)
 }
 
 /// The same with this copy.
-fn take_copy(g: &mut Group<'_>, copy: Copy, device: usize, key: &Seed, without: &[usize]) -> New {
+fn take_copy(g: &mut Group<'_>, copy: Held, device: usize, key: &Seed, without: &[usize]) -> New {
     let on = g.members[device].is_some();
     g.members[device] = None;
     let offer = offer(g, device, copy, key).unwrap();
@@ -94,19 +99,20 @@ fn take_copy(g: &mut Group<'_>, copy: Copy, device: usize, key: &Seed, without: 
     new
 }
 
-/// The sealed copy that a device keeps on its disk.
-fn sealed(g: &Group<'_>, device: usize) -> Held {
+/// The copy of the group that a device keeps on its disk.
+fn held(g: &Group<'_>, device: usize) -> Held {
     let kept = kept(&g.records[device]);
-    let (_, record) = kept.iter().find(|(n, _)| *n == RecordName::SealedCopy).expect("it keeps a copy");
+    let (_, record) = kept.iter().find(|(n, _)| *n == RecordName::KeptCopy).expect("it keeps a copy");
     Held::read(record).unwrap()
 }
 
-/// What the recovery key opens in a copy.
-fn opened(held: &Held, key: &Seed) -> Copy {
-    let opens = Opens::of(key);
-    let Fits::Opens(sealed) = held.is(&opens) else { panic!("{held:?} is {:?}", held.is(&opens)) };
-    opens.open(sealed).unwrap().0
+/// Whether the copy knows this recovery key, and whether as a used one.
+fn knows(held: &Held, key: &Seed) -> (bool, bool) {
+    let name = Opens::of(key).name();
+    (held.knows(&name), held.is_used(&name))
 }
+const PRESENT: (bool, bool) = (true, false);
+const USED: (bool, bool) = (true, true);
 
 /// The names of the records of a device.
 fn names(g: &Group<'_>, device: usize) -> Vec<RecordName> {
@@ -121,7 +127,7 @@ fn together(g: &mut Group<'_>, host: usize, devices: &[usize]) {
     for d in devices.iter().filter(|d| **d != host) {
         let s = g.member(*d).standing();
         assert_eq!((s.role, s.group, s.ready), (Role::Member, is.group, true), "{d}: {}", g.log(*d));
-        for gone in [RecordName::Owner, RecordName::GroupCopy, RecordName::Devices, RecordName::Seals] {
+        for gone in [RecordName::Owner, RecordName::GroupCopy, RecordName::Devices, RecordName::NextSettings] {
             assert!(!names(g, *d).contains(&gone), "{d} has the {gone}");
         }
     }
@@ -289,7 +295,7 @@ fn the_group_comes_back_to_its_first_host() {
 #[test]
 fn the_person_sees_the_devices_that_are_signed() {
     let (mut g, key) = group(&ALL);
-    let copy = || Copy::of(&kept(&g.records[HOST])).unwrap();
+    let copy = || held(&g, HOST);
     let offer = offer(&g, ONE, copy(), &key).unwrap();
     let devices = offer.devices();
     assert_eq!(devices.iter().map(|d| d.id).collect::<Vec<_>>(), g.ids);
@@ -341,7 +347,7 @@ fn a_move_that_is_given_up_leaves_no_trace() {
     let before = kept(&g.records[ONE]);
     let boots = g.member(ONE).standing().boots;
     let (sent, said) = (g.net.sent(), g.logs[ONE].lock().unwrap().len());
-    let offer = offer(&g, ONE, Copy::of(&kept(&g.records[HOST])).unwrap(), &key).unwrap();
+    let offer = offer(&g, ONE, held(&g, HOST), &key).unwrap();
     let (moved, new) = sign(&g, ONE, &offer, &[HOST]).unwrap();
     assert_eq!((g.net.sent(), kept(&g.records[ONE])), (sent, before));
     for line in &g.logs[ONE].lock().unwrap()[said..] {
@@ -368,7 +374,7 @@ fn a_move_that_is_given_up_leaves_no_trace() {
 #[test]
 fn what_is_signed_does_not_replace_records_that_changed_since() {
     let (mut g, key) = group(&ALL);
-    let offer = offer(&g, ONE, Copy::of(&kept(&g.records[HOST])).unwrap(), &key).unwrap();
+    let offer = offer(&g, ONE, held(&g, HOST), &key).unwrap();
     let (moved, _) = sign(&g, ONE, &offer, &[]).unwrap();
     // One start more is enough.
     g.start(ONE).unwrap();
@@ -387,15 +393,16 @@ fn what_is_signed_does_not_replace_records_that_changed_since() {
 #[test]
 fn a_group_that_changes_meanwhile_is_shown_again() {
     let (mut g, key) = group(&ALL);
-    let old = Copy::of(&kept(&g.records[HOST])).unwrap();
+    let old = held(&g, HOST);
     let shown = offer(&g, ONE, old, &key).unwrap();
     g.remove(TWO).unwrap();
     g.pass(60_000);
     refused(sign(&g, ONE, &shown, &[]), Refused::Changed);
     // The copy of before says so, and that of the live host has the change.
-    let old = Copy::of(&[(RecordName::GroupCopy, g.desk.copies.load().unwrap().pop().unwrap().1)]).unwrap();
+    let bus = (RecordName::GroupCopy, g.desk.copies.load().unwrap().pop().unwrap().1);
+    let old = Held::of_host(&[bus], 0, &Recoveries::default()).unwrap().unwrap();
     assert!(offer(&g, ONE, old, &key).unwrap().older());
-    let fresh = offer(&g, ONE, Copy::of(&kept(&g.records[HOST])).unwrap(), &key).unwrap();
+    let fresh = offer(&g, ONE, held(&g, HOST), &key).unwrap();
     assert!(!fresh.older() && fresh.devices().iter().all(|d| d.id != g.ids[TWO]));
     let (moved, _) = sign(&g, ONE, &fresh, &[]).unwrap();
     moved.keep(&mut g.records[ONE], OWNER).unwrap();
@@ -408,29 +415,30 @@ fn a_group_that_changes_meanwhile_is_shown_again() {
 fn a_wrong_key_or_copy_changes_nothing() {
     let (mut g, key) = group(&ALL);
     let before: Vec<_> = g.records.iter().map(kept).collect();
-    let copy = |g: &Group<'_>| Copy::of(&kept(&g.records[HOST])).unwrap();
+    let copy = |g: &Group<'_>| held(g, HOST);
     let owner = Owner::of(group::EPOCH + 1).signer().seed().unwrap();
-    for wrong in [Seed::new([7; SEED]), owner] {
+    for wrong in [secret(&[7; SEED]), owner] {
         let e = refused(offer(&g, ONE, copy(&g), &wrong), Refused::Key);
         assert!(e.details().contains("CPB_CHECK_NEXT_OWNER_KEY"), "{}", e.details());
     }
     // The main device takes no copy, with or without its key.
     refused(offer(&g, HOST, copy(&g), &key), Refused::Host);
     // A copy with one bit turned, wherever that is.
-    let whole = kept(&g.records[HOST]);
-    let length = whole.iter().find(|(n, _)| *n == RecordName::GroupCopy).unwrap().1.len();
+    let whole = held(&g, HOST);
+    let length = whole.group().len();
     for at in (0..length).step_by(length / 60) {
-        let mut turned = whole.clone();
-        turned.iter_mut().find(|(n, _)| *n == RecordName::GroupCopy).unwrap().1[at] ^= 1;
-        let e = offer(&g, ONE, Copy::of(&turned).unwrap(), &key).err().unwrap_or_else(|| panic!("the bit at {at}"));
+        let mut turned = whole.group().to_vec();
+        turned[at] ^= 1;
+        let turned = Held::new(whole.edition, 1, &whole.settings, &whole.recoveries, &turned).unwrap();
+        let e = offer(&g, ONE, turned, &key).err().unwrap_or_else(|| panic!("the bit at {at}"));
         assert!(matches!(e, Error::NotMoved { .. }), "the bit at {at}: {e:?}");
     }
-    assert_eq!(Copy::of(&kept(&g.records[ONE])).err().unwrap(), Error::Broken("group/copy"));
     // A group of somebody else.
     let theirs = MemoryRecords::default();
     let parts = Parts { records: Box::new(theirs.clone()), transport: Box::new(Nowhere), ..g.parts(ONE) };
-    let made = create(1, parts, Box::new(OwnerKey::random().unwrap()), "theirs").unwrap();
-    refused(offer(&g, ONE, Copy::of(&kept(&theirs)).unwrap(), &made.recovery.seed), Refused::Other);
+    let made = create(1, parts, Box::new(OwnerKey::random().unwrap()), "theirs", PHONE).unwrap();
+    let copy = Held::of_host(&kept(&theirs), 0, &Recoveries::new(Some(&made.recovery.seed))).unwrap().unwrap();
+    refused(offer(&g, ONE, copy, &made.recovery.seed), Refused::Other);
     assert_eq!(g.records.iter().map(kept).collect::<Vec<_>>(), before);
     together(&mut g, HOST, &ALL);
 }
@@ -440,18 +448,16 @@ fn a_wrong_key_or_copy_changes_nothing() {
 #[test]
 fn a_used_recovery_key_opens_nothing() {
     let (mut g, key) = group(&ALL);
-    let old = kept(&g.records[HOST]);
+    let old = held(&g, HOST);
     let new = take(&mut g, HOST, ONE, &key, &[]);
     g.pass(60_000);
-    let copy = || Copy::of(&kept(&g.records[ONE])).unwrap();
+    let copy = || held(&g, ONE);
     refused(offer(&g, TWO, copy(), &key), Refused::Key);
-    refused(offer(&g, TWO, Copy::of(&old).unwrap(), &key), Refused::Other);
+    refused(offer(&g, TWO, old, &key), Refused::Other);
     refused(offer(&g, ONE, copy(), &new.recovery.seed), Refused::Host);
     assert!(offer(&g, TWO, copy(), &new.recovery.seed).is_ok());
     // The copy of the new main device says of the key that it was used.
-    let held = sealed(&g, ONE);
-    assert_eq!(held.is(&Opens::of(&key)), Fits::Used);
-    assert!(matches!(held.is(&Opens::of(&new.recovery.seed)), Fits::Opens(_)));
+    assert_eq!((knows(&copy(), &key), knows(&copy(), &new.recovery.seed)), (USED, PRESENT));
 }
 
 /// The host is lost: a member takes the group with the copy that another
@@ -459,20 +465,19 @@ fn a_used_recovery_key_opens_nothing() {
 #[test]
 fn a_member_takes_the_group_with_the_copy_of_another_one() {
     let (mut g, key) = group(&ALL);
-    let old = sealed(&g, TWO);
-    assert!(ALL.iter().all(|d| sealed(&g, *d) == old), "every device keeps the same one");
+    let old = held(&g, TWO);
+    assert!(ALL.iter().all(|d| held(&g, *d) == old), "every device keeps the same one");
     g.stop(HOST);
-    let new = take_copy(&mut g, opened(&old, &key), ONE, &key, &[HOST]);
+    let new = take_copy(&mut g, old.clone(), ONE, &key, &[HOST]);
     g.pass(60_000);
     let there = [ONE, TWO, OUTSIDE];
     together(&mut g, ONE, &there);
-    let now = sealed(&g, ONE);
+    let now = held(&g, ONE);
     assert!(now.edition > old.edition);
     for d in there {
-        let held = sealed(&g, d);
-        assert_eq!(held, now, "{d}");
-        assert_eq!(held.is(&Opens::of(&key)), Fits::Used);
-        assert!(offer(&g, OUTSIDE, opened(&held, &new.recovery.seed), &new.recovery.seed).is_ok() || d == OUTSIDE);
+        assert_eq!(held(&g, d), now, "{d}");
+        assert_eq!((knows(&now, &key), knows(&now, &new.recovery.seed)), (USED, PRESENT));
+        assert!(d == ONE || offer(&g, d, held(&g, TWO), &new.recovery.seed).is_ok());
     }
 }
 
@@ -482,25 +487,24 @@ fn a_member_takes_the_group_with_the_copy_of_another_one() {
 fn each_move_replaces_the_copy_everywhere() {
     let (mut g, mut key) = group(&ALL);
     let mut used = Vec::new();
-    let mut before = sealed(&g, HOST).edition;
+    let mut before = held(&g, HOST).edition;
     for (from, to) in [(HOST, ONE), (ONE, OUTSIDE), (OUTSIDE, HOST)] {
         g.stop(TWO);
-        let copy = opened(&sealed(&g, TWO), &key);
+        let copy = held(&g, TWO);
         let next = take_copy(&mut g, copy, to, &key, &[]).recovery.seed;
         used.push(std::mem::replace(&mut key, next));
         g.pass(60_000);
-        assert_eq!(sealed(&g, TWO).edition, before, "it is off");
+        assert_eq!(held(&g, TWO).edition, before, "it is off");
         g.start(TWO).unwrap();
         g.pass(60_000);
         together(&mut g, to, &ALL);
-        let now = sealed(&g, to);
+        let now = held(&g, to);
         assert!(now.edition > before, "{from} to {to}");
+        assert!(now.made_ms > 0);
+        assert!(used.iter().all(|u| knows(&now, u) == USED) && knows(&now, &key) == PRESENT);
         before = now.edition;
         for d in ALL {
-            let held = sealed(&g, d);
-            assert_eq!(held, now, "{d}");
-            assert!(used.iter().all(|u| held.is(&Opens::of(u)) == Fits::Used));
-            opened(&held, &key);
+            assert_eq!(held(&g, d), now, "{d}");
         }
     }
 }
@@ -517,15 +521,15 @@ fn a_copy_of_before_a_removal_brings_the_device_back() {
     g.remove(TWO).unwrap();
     g.pass(1_000);
     assert!(!g.listed(TWO));
-    let old = sealed(&g, ONE);
-    assert!(sealed(&g, HOST).edition > old.edition, "the host has the new one at once");
+    let old = held(&g, ONE);
+    assert!(held(&g, HOST).edition > old.edition, "the host has the new one at once");
     g.stop(HOST);
-    let offer = offer(&g, ONE, opened(&old, &key), &key).unwrap();
+    let offer = offer(&g, ONE, old.clone(), &key).unwrap();
     assert!(offer.devices().iter().any(|l| l.id == g.ids[TWO]) && !offer.older());
     for d in [ONE, TWO, OUTSIDE] {
         g.path(d, true);
     }
-    let new = take_copy(&mut g, opened(&old, &key), ONE, &key, &[HOST]);
+    let new = take_copy(&mut g, old.clone(), ONE, &key, &[HOST]);
     g.pass(60_000);
     together(&mut g, ONE, &[ONE, TWO, OUTSIDE]);
     let (now, two) = (g.now, g.ids[TWO]);
@@ -540,11 +544,11 @@ fn a_copy_of_before_a_removal_brings_the_device_back() {
 #[test]
 fn a_device_that_heard_of_a_removal_knows_the_copy_is_older() {
     let (mut g, key) = group(&ALL);
-    let old = sealed(&g, OUTSIDE);
+    let old = held(&g, OUTSIDE);
     g.path(OUTSIDE, false);
     g.remove(TWO).unwrap();
     g.pass(1_000);
-    let of = |g: &Group<'_>, d: usize| offer(g, d, opened(&old, &key), &key).unwrap().older();
+    let of = |g: &Group<'_>, d: usize| offer(g, d, old.clone(), &key).unwrap().older();
     assert_eq!((of(&g, ONE), of(&g, OUTSIDE)), (true, false));
 }
 
@@ -558,7 +562,7 @@ fn a_removed_device_does_not_take_the_group() {
     g.stop(TWO);
     g.remove(TWO).unwrap();
     g.pass(60_000);
-    let copy = |g: &Group<'_>| Copy::of(&kept(&g.records[HOST])).unwrap();
+    let copy = |g: &Group<'_>| held(g, HOST);
     refused(offer(&g, TWO, copy(&g), &key), Refused::Removed);
     g.start(TWO).unwrap();
     g.pass(60_000);
@@ -574,7 +578,7 @@ fn a_device_in_no_group_takes_the_group() {
     g.remove(TWO).unwrap();
     g.settle();
     g.records[TWO] = MemoryRecords::default();
-    let copy = Copy::of(&kept(&g.records[HOST])).unwrap();
+    let copy = held(&g, HOST);
     let offer = offer(&g, TWO, copy, &key).unwrap();
     let listed = offer.devices();
     let ids: Vec<_> = listed.iter().map(|l| l.id).collect();
@@ -603,7 +607,7 @@ fn a_new_device_without_a_name_takes_nothing() {
     let (mut g, key) = group(&[HOST]);
     g.remove(TWO).unwrap();
     g.records[TWO] = MemoryRecords::default();
-    let copy = Copy::of(&kept(&g.records[HOST])).unwrap();
+    let copy = held(&g, HOST);
     let offer = offer(&g, TWO, copy, &key).unwrap();
     let (recovery, _) = Recovery::random().unwrap();
     let owner = Box::new(OwnerKey::random().unwrap());
@@ -616,59 +620,115 @@ fn a_new_device_without_a_name_takes_nothing() {
 #[test]
 fn the_settings_of_the_group_go_along() {
     let (mut g, key) = group(&ALL);
-    let (now, one, two) = (g.now, g.ids[ONE], g.ids[TWO]);
-    g.member(HOST).set_lifetimes(now, Some(600_000), None).unwrap();
-    g.member(HOST).set_admin(now, one, true).unwrap();
-    g.member(HOST).set_admin(now, two, true).unwrap();
+    let two = g.ids[TWO];
+    g.set_lifetimes(Some(600_000), None).unwrap();
+    g.set_admin(ONE, true).unwrap();
+    g.set_admin(TWO, true).unwrap();
+    g.set_copy(OUTSIDE, false).unwrap();
     g.settle();
     take(&mut g, HOST, ONE, &key, &[]);
     g.pass(60_000);
     for d in ALL {
         let s = g.member(d).settings().clone();
-        assert_eq!((s.copy_ms, s.admins().collect()), (600_000, vec![two]), "{d}");
+        assert_eq!((s.copy_ms, s.admins().collect()), (600_000, vec![two]), "{d}: {}", g.log(d));
+        assert_eq!((s.says(g.ids[ONE]), s.lets_keep(g.ids[OUTSIDE])), (PHONE, false));
     }
 }
 
-/// The person changed them while the device that takes the group was off, or
-/// after the copy was made: the newer ones go along.
+/// The settings that belong to the copy go along, wherever they are: in the
+/// copy, or on the device that takes the group. Others are taken from nobody.
 #[test]
-fn the_newer_settings_go_along() {
-    for copied_before in [false, true] {
-        let (mut g, key) = group(&ALL);
-        let older = Copy::of(&kept(&g.records[HOST])).unwrap();
-        if !copied_before {
-            g.stop(ONE);
-        }
-        let now = g.now;
-        g.member(HOST).set_lifetimes(now, Some(600_000), None).unwrap();
-        g.settle();
-        let copy = if copied_before { older } else { Copy::of(&kept(&g.records[HOST])).unwrap() };
-        g.stop(HOST);
-        g.stop(ONE);
-        let offer = offer(&g, ONE, copy, &key).unwrap();
-        let (moved, _) = sign(&g, ONE, &offer, &[]).unwrap();
-        moved.keep(&mut g.records[ONE], OWNER).unwrap();
-        g.start(ONE).unwrap();
-        assert_eq!(g.member(ONE).settings().copy_ms, 600_000, "copied before: {copied_before}");
-    }
-}
-
-/// By them the new host finds a device on the local network that slept through
-/// the move.
-#[test]
-fn the_return_secrets_go_along() {
+fn the_settings_that_were_signed_with_the_copy_go_along() {
     let (mut g, key) = group(&ALL);
-    let secrets = |g: &Group<'_>, d: usize| {
-        let all = kept(&g.records[d]);
-        local::returns(all.iter().find(|(n, _)| *n == RecordName::Local).map(|(_, b)| &b[..])).unwrap()
+    g.set_lifetimes(Some(600_000), None).unwrap();
+    g.set_admin(TWO, true).unwrap();
+    g.settle();
+    let whole = held(&g, HOST);
+    let others = Settings { number: u64::MAX >> 11, copy_ms: 60_000, ..whole.settings.clone() };
+    let forged = Held::new(whole.edition, 1, &others, &whole.recoveries, whole.group()).unwrap();
+    let takes = |g: &Group<'_>, copy: &Held| {
+        let offer = offer(g, ONE, copy.clone(), &key).unwrap();
+        let mut records = g.records[ONE].clone();
+        let before = kept(&records);
+        sign(g, ONE, &offer, &[]).unwrap().0.keep(&mut records, OWNER).unwrap();
+        let settings = kept(&records).into_iter().find(|(n, _)| *n == RecordName::Settings).unwrap().1;
+        records.replace(&before).unwrap();
+        let settings = Settings::restore(&settings).unwrap();
+        (offer.has_settings(), settings.copy_ms, settings.admins().count())
     };
-    let before = secrets(&g, HOST);
-    assert!(!before.is_empty());
-    let first = take(&mut g, HOST, ONE, &key, &[]);
-    let after = secrets(&g, ONE);
-    assert_eq!(after[1..], before);
-    take(&mut g, ONE, TWO, &first.recovery.seed, &[]);
-    assert_eq!(secrets(&g, TWO)[1..], after);
+    g.stop(ONE);
+    let mine = kept(&g.records[ONE]).into_iter().find(|(n, _)| *n == RecordName::Settings).unwrap().1;
+    assert_eq!(takes(&g, &forged), (true, 600_000, 1), "its own fit");
+    for other in [others.keep(), b"broken".to_vec()] {
+        g.records[ONE].write(RecordName::Settings, false, &other).unwrap();
+        assert_eq!(takes(&g, &whole), (true, 600_000, 1), "those of the copy fit");
+        // Without any the group is taken all the same.
+        assert_eq!(takes(&g, &forged), (false, 300_000, 0));
+    }
+    g.records[ONE].write(RecordName::Settings, false, &mine).unwrap();
+}
+
+/// The person changed them after the copy was made, and the device that takes the
+/// group heard of it: it knows a later state than the copy has, and says so.
+#[test]
+fn a_copy_from_before_a_change_of_the_settings_is_older() {
+    let (mut g, key) = group(&ALL);
+    let before = held(&g, HOST);
+    g.set_lifetimes(Some(600_000), None).unwrap();
+    g.settle();
+    assert!(offer(&g, ONE, before, &key).unwrap().older());
+    assert!(!offer(&g, ONE, held(&g, TWO), &key).unwrap().older());
+}
+
+/// By the secret from before the move the new host finds a device on the local
+/// network that slept through it, up to 35 days later: the last thing that both
+/// know.
+#[test]
+fn the_new_host_takes_the_secret_from_before_the_move_for_35_days() {
+    let recognizes = |g: &Group<'_>, host: usize, device: usize| {
+        let of = |d: usize| {
+            let kept = kept(&g.records[d]);
+            let of = |name| kept.iter().find(|(n, _)| *n == name).map(|(_, b)| b.to_vec());
+            (of(RecordName::Local), of(RecordName::Devices))
+        };
+        let (local, devices) = of(host);
+        let mut host = Local::restore(local.as_deref(), devices.as_deref()).unwrap();
+        // A start takes it once the time of day is known.
+        host.tick(g.time(HOST), &mut MemoryRecords::default()).unwrap();
+        let device = Local::restore(of(device).0.as_deref(), None).unwrap();
+        let exported = Zeroizing::new([7; 32]);
+        let dial = device.shared().lock().dial(&exported, None);
+        let known = host.shared().lock().answer(&dial, &exported).is_some();
+        known
+    };
+    let (mut g, key) = group(&ALL);
+    g.pass(60_000);
+    g.stop(TWO);
+    take(&mut g, HOST, ONE, &key, &[HOST]);
+    // OUTSIDE is there and TWO is not: it is waited for.
+    g.pass(34 * DAY);
+    assert!(recognizes(&g, ONE, TWO));
+    g.start(TWO).unwrap();
+    g.pass(60_000);
+    together(&mut g, ONE, &[ONE, TWO, OUTSIDE]);
+
+    let (mut g, key) = group(&ALL);
+    g.pass(60_000);
+    g.stop(TWO);
+    take(&mut g, HOST, ONE, &key, &[HOST]);
+    g.pass(36 * DAY);
+    assert!(!recognizes(&g, ONE, TWO), "it has to be added again");
+    // And so does one that slept through the move and a removal after it.
+    let (mut g, key) = group(&ALL);
+    g.pass(60_000);
+    g.stop(TWO);
+    let new = take(&mut g, HOST, ONE, &key, &[]);
+    g.pass(60_000);
+    assert!(recognizes(&g, ONE, TWO));
+    let (now, outside) = (g.now, g.ids[OUTSIDE]);
+    g.member(ONE).remove(now, Box::new(new.owner), &[outside]).unwrap();
+    g.pass(60_000);
+    assert!(!recognizes(&g, ONE, TWO));
 }
 
 /// The power goes or the disk fails at the one write of the move: the device
@@ -678,7 +738,7 @@ fn a_cut_at_the_write_gives_the_old_group_or_the_new_one() {
     for (fails, written) in [(None, false), (None, true), (Some(28), false)] {
         let (mut g, key) = group(&ALL);
         g.stop(ONE);
-        let offer = offer(&g, ONE, Copy::of(&kept(&g.records[HOST])).unwrap(), &key).unwrap();
+        let offer = offer(&g, ONE, held(&g, HOST), &key).unwrap();
         let (moved, _) = sign(&g, ONE, &offer, &[]).unwrap();
         let before = kept(&g.records[ONE]);
         match fails {
@@ -701,7 +761,7 @@ fn a_cut_at_the_write_gives_the_old_group_or_the_new_one() {
 fn the_write_can_be_tried_again() {
     let (mut g, key) = group(&ALL);
     g.stop(ONE);
-    let offer = offer(&g, ONE, Copy::of(&kept(&g.records[HOST])).unwrap(), &key).unwrap();
+    let offer = offer(&g, ONE, held(&g, HOST), &key).unwrap();
     let (moved, _) = sign(&g, ONE, &offer, &[]).unwrap();
     g.records[ONE].slip(0, 28);
     let e = moved.keep(&mut g.records[ONE], OWNER).unwrap_err();
@@ -716,7 +776,7 @@ fn the_write_can_be_tried_again() {
 #[test]
 fn a_move_the_owner_does_not_sign_changes_nothing() {
     let (mut g, key) = group(&ALL);
-    let offer = offer(&g, ONE, Copy::of(&kept(&g.records[HOST])).unwrap(), &key).unwrap();
+    let offer = offer(&g, ONE, held(&g, HOST), &key).unwrap();
     let (recovery, _) = Recovery::random().unwrap();
     let before = kept(&g.records[ONE]);
     let hand = Hand::of(group::EPOCH + 9, true);
@@ -732,7 +792,7 @@ fn a_move_the_owner_does_not_sign_changes_nothing() {
 fn the_new_closure_ends_the_group_and_the_old_one_does_not() {
     let (mut g, key) = group(&ALL);
     let old = g.closure_in(group::EPOCH + 1);
-    let offer = offer(&g, ONE, Copy::of(&kept(&g.records[HOST])).unwrap(), &key).unwrap();
+    let offer = offer(&g, ONE, held(&g, HOST), &key).unwrap();
     let (moved, _) = sign(&g, ONE, &offer, &[]).unwrap();
     moved.keep(&mut g.records[ONE], OWNER).unwrap();
     g.start(ONE).unwrap();
@@ -755,7 +815,7 @@ fn the_new_closure_ends_the_group_and_the_old_one_does_not() {
 #[test]
 fn a_lost_closure_comes_again_from_a_host_whose_key_is_outside() {
     let (mut g, key) = group(&[HOST, OUTSIDE]);
-    let offer = offer(&g, OUTSIDE, Copy::of(&kept(&g.records[HOST])).unwrap(), &key).unwrap();
+    let offer = offer(&g, OUTSIDE, held(&g, HOST), &key).unwrap();
     let (moved, _) = sign(&g, OUTSIDE, &offer, &[]).unwrap();
     moved.keep(&mut g.records[OUTSIDE], OWNER).unwrap();
     g.start(OUTSIDE).unwrap();
@@ -827,33 +887,15 @@ fn a_former_host_lets_go_of_the_owner_key_when_its_disk_fails() {
     a_former_host_lets_go(|records, at| records.slip(at, 28));
 }
 
-/// The host is lost after another device saved the copy with a change, and before
-/// it heard of that: whoever takes the group takes it with the change.
+/// The host is lost right after a change that one device heard of: whoever takes
+/// the group with its copy takes it with the change.
 #[test]
 fn a_change_whose_host_was_lost_goes_along() {
-    let (mut g, key) = group(&[HOST]);
+    let (mut g, key) = group(&[HOST, ONE]);
     g.remove(OUTSIDE).unwrap();
-    assert!(g.member(HOST).change_waits());
-    g.start(ONE).unwrap();
-    let edition = |g: &Group<'_>, d| {
-        let kept = kept(&g.records[d]);
-        kept.iter().find(|(n, _)| *n == RecordName::SealedCopy).map(|(_, r)| Held::read(r).unwrap().edition)
-    };
-    let last = edition(&g, HOST);
-    for _ in 0..200 {
-        for d in [HOST, ONE] {
-            if edition(&g, ONE) != last {
-                let now = g.now;
-                g.member(d).drive(now).unwrap();
-            }
-        }
-        g.net.connect_again();
-        g.now += 10;
-    }
-    assert_eq!(edition(&g, ONE), last, "{}", g.log(HOST));
-    assert!(g.member(HOST).change_waits() && g.listed(OUTSIDE), "the host heard nothing");
+    g.settle();
     g.stop(HOST);
-    let copy = opened(&sealed(&g, ONE), &key);
+    let copy = held(&g, ONE);
     take_copy(&mut g, copy, ONE, &key, &[HOST]);
     g.start(TWO).unwrap();
     g.start(OUTSIDE).unwrap();

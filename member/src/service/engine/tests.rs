@@ -162,9 +162,14 @@ fn a_computer_makes_a_group() {
 struct Given(Vec<cbb_core::bus::records::Stored>);
 
 impl cbb_engine::cpb::moving::Copies for Given {
-    fn find(&self, _: &[u8; 32]) -> Result<Vec<cbb_engine::cpb::moving::Found>, api::Error> {
-        let copy = cbb_core::bus::moving::Copy::of(&self.0).unwrap();
-        Ok(vec![cbb_engine::cpb::moving::Found { copy, made_ms: 5, from: "desk".into() }])
+    fn find(
+        &self,
+        key: &[u8; 32],
+        _: Option<cbb_engine::cpb::moving::Found>,
+    ) -> Result<Vec<cbb_engine::cpb::moving::Found>, api::Error> {
+        use cbb_core::bus::group_copy::{Held, Recoveries};
+        let copy = Held::of_host(&self.0, 5, &Recoveries::new(Some(key))).unwrap();
+        Ok(vec![cbb_engine::cpb::moving::Found { from: "desk".into(), state: (0, 1), local: None, copy }])
     }
 }
 
@@ -196,7 +201,6 @@ fn a_computer_takes_a_group_over() {
         })
     };
     let begins = || Header { op: control::op::RECOVER.into(), consent: true, ..Default::default() };
-    assert_eq!(call(begins(), "").err().unwrap(), "bus/not_built", "nothing brings a copy here");
     *svc.copies.lock().unwrap() = Some(Box::new(Given(copy)));
     let begun = call(begins(), "").unwrap().header;
     assert_eq!(begun.name, "key");

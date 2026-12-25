@@ -72,7 +72,7 @@ the state folder of the service or the folder of the app.
 
 | File | Holds |
 |---|---|
-| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record`, `away.record`, `owner.record`, `group-copy.record`, `sealed-copy.record`, `seals.record` | One record each. |
+| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `next-settings.record`, `switch.record`, `away.record`, `owner.record`, `group-copy.record`, `kept-copy.record` | One record each. |
 | `index` | The names of the records there are, and the number of their set. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |
@@ -139,7 +139,8 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
   as many of its own; the next one takes the place of the oldest one from the address that has the
   most. While the host is away nothing is proven, and the devices connect again each minute.
 - **One connection** stays between two devices that connected to each other: the one whose
-  certificate has the lesser SHA-256. The other one ends 2 seconds after the bus proved the first.
+  certificate has the lesser SHA-256. The other one ends 2 seconds after the bus proved the first. Beside a
+  proven one that is alive, one that nobody proves ends as well: the worse one after 2 seconds, the better one after 10.
 - **Connecting.** The caller names places, up to 1,024, each with up to 8 addresses (`host.found`,
   `cbb service -peer`, mDNS). A place where nobody answers is tried again after 1 second, then twice as
   long each time, up to 60.
@@ -161,7 +162,7 @@ the group gets no copy, no name and no key.
 |---|---|---|
 | **The local secret** | every device of the group | at each removal and each new owner key |
 | **A return key** of each device | that device and the host | with the host |
-| **The return secret** | the host, and the copy of the group for a new host | with the host |
+| **The return secret** | the host | with the host |
 
 - **What they are.** 32 bytes each. The host makes the two secrets at random. A return key is
   HKDF-SHA256 of the return secret with the info `cbb local return v1` followed by the ID of the device.
@@ -182,9 +183,10 @@ the group gets no copy, no name and no key.
   devices that did not answer for the present secret, and of those it removed while the secret before is
   taken, and of no others. The device has to announce
   itself for that, so on a phone the app has to be open once.
-- **Another host** takes the return secret from the copy of the group (`local::inherited`), finds each
-  device by it, and gives it a new return key. It keeps the return secrets of up to 16 hosts until
-  every device answered.
+- **Another host** makes both secrets anew and takes the former local secret until every device of the group has
+  come, at most 35 days (`Times::moved`). It has that secret from its own records, or from the device that gave
+  it [the copy of the group](bus-owner.md#for-a-device-outside-the-group). A device that slept through two changes
+  of the secret knows neither one: it finds the new host no more, says `not_met` after 14 days, and is added again.
 
 ### The proof
 
@@ -355,7 +357,7 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
 |---|---|---|---|---|
 | 1 | `ok` | the request's | none | none |
 | 2 | `refused` | the request's | 4 the reason in a word, 5 the reason in up to 512 bytes, for the log | none |
-| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card, 13 while it is muted, for how many seconds, 0 for no end, 14 and 15 on [a hub](bus-group.md#the-hub) its link and its entry, 16 [where its key is](bus-group.md#the-marks-of-the-devices), 17 the number of its [copy of the group](bus-owner.md#the-copy-of-the-group), absent on a device that keeps none | `hello` |
+| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card, 13 while it is muted, for how many seconds, 0 for no end, 14 and 15 on [a hub](bus-group.md#the-hub) its link and its entry, 16 [where its key is](bus-group.md#the-marks-of-the-devices), 17 which [copy of the group](bus-owner.md#the-copy-of-the-group) it keeps: epoch and state; absent on a device that keeps none | `hello` |
 | 4 | `copy` | copies, or content when it is over 128 KiB | 4 ID of the copy, 5 number, 6 the device it was copied on, 7 age in seconds, 8 its items, 9 the text | `ok` or `refused` |
 | 5 | `local-secret` | control | 4 the epoch, 5 the count, 6 [the local secret](#the-local-secret), 7 the return key of the receiver | `ok` or `refused` |
 | 6 | `secret` | secrets | as `copy` | `ok` or `refused` |
@@ -368,7 +370,7 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
 | 13 | `ticket` | commands | 4 the ticket | none |
 | 14 | `order` | commands | [a paste or a quick action](bus-group.md#commands) | `ok` or `refused` |
 | 15 | `leave` | control | none | `ok` or `refused` |
-| 16 | `sealed-copy` | control | 4 the number of the [copy of the group](bus-owner.md#the-copy-of-the-group): epoch, state, settings, 5 its SHA-256, 6 its size; the device gets it with `get` | `ok` once it is on the disk, or `refused` |
+| 16 | `group-copy` | control | 4 which [copy of the group](bus-owner.md#the-copy-of-the-group) the host has: epoch and state, 5 its SHA-256, 6 its size; the device gets it with `get` | `ok` once it is on the disk, or `refused` |
 
 - **The last copy** in `hello`: 0 its ID, 1 its age in seconds, 2 its state (0 lives, 1 a secret,
   2 over, 3 unsent), 3 the group's copy the device had when it made this one.
