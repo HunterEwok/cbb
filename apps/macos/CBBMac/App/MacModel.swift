@@ -580,22 +580,6 @@ final class MacModel: ObservableObject {
         }
     }
 
-    func freeze(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        guard let device = Data(hex: id) else { return }
-        var f = Cbb_Api_V1_AdminsFreeze()
-        f.device = device
-        await change(.adminsFreeze(f), done: String(localized: "Frozen."))
-    }
-
-    func unfreeze(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        guard let device = Data(hex: id) else { return }
-        var t = Cbb_Api_V1_AdminsThaw()
-        t.device = device
-        await change(.adminsThaw(t), done: String(localized: "Unfrozen."))
-    }
-
     /// Makes a device a hub of the group for sync over the internet: this
     /// Mac, or another computer, to which the service sends a signed hub
     /// command. This Mac turns sync
@@ -648,11 +632,6 @@ final class MacModel: ObservableObject {
     /// Whether the group has a hub other than d that this Mac knows of.
     func otherHub(than d: Device) -> Bool {
         devices.contains { $0.id != d.id && $0.hub }
-    }
-
-    /// On the group's root: voids both histories of every key that signed two.
-    func resolve() async {
-        await change(.adminsResolve(.init()), done: String(localized: "Both histories are void. The device signs its records again by itself."))
     }
 
     /// Turns sync on or off: this Mac's with id nil, or on an admin another
@@ -1103,7 +1082,6 @@ final class MacModel: ObservableObject {
         case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.")
         case "busy": return String(localized: "\(d) did not answer in time. Try again.")
         case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.")
-        case "secrets_stopped": return String(localized: "Secrets are paused in the group until the main device decides.")
         case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.")
         case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.")
         case "action_missing": return String(localized: "\(d) has no such quick action.")

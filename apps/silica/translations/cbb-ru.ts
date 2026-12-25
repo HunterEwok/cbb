@@ -229,10 +229,6 @@
         <translation>Остаётся и остаётся администратором</translation>
     </message>
     <message>
-        <source>Stays, frozen until you unfreeze it</source>
-        <translation>Остаётся, заморожено, пока вы его не разморозите</translation>
-    </message>
-    <message>
         <source>Stays, no longer an admin: make it an admin again later</source>
         <translation>Остаётся, но уже не администратор: сделайте его администратором позже</translation>
     </message>
@@ -360,14 +356,6 @@
         <translation>ID устройства</translation>
     </message>
     <message>
-        <source>Freeze</source>
-        <translation>Заморозить</translation>
-    </message>
-    <message>
-        <source>Freezing %1</source>
-        <translation>Заморозка: %1</translation>
-    </message>
-    <message>
         <source>In the group</source>
         <translation>В группе</translation>
     </message>
@@ -446,14 +434,6 @@
     <message>
         <source>Type</source>
         <translation>Тип</translation>
-    </message>
-    <message>
-        <source>Unfreeze</source>
-        <translation>Разморозить</translation>
-    </message>
-    <message>
-        <source>Unfreezing %1</source>
-        <translation>Разморозка: %1</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -627,10 +607,6 @@
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
         <translation>На %1 выключена удалённая вставка. Включите её там: Настройки, Расширенные, Вставка с других устройств.</translation>
-    </message>
-    <message>
-        <source>Secrets are paused in the group until the main device decides.</source>
-        <translation>Секреты в группе приостановлены, пока главное устройство не решит.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -904,16 +880,8 @@
         <translation>%1 перенёс группу на себя: теперь это главное устройство группы.</translation>
     </message>
     <message>
-        <source>%1 was frozen: the others refuse it until an admin unfreezes it.</source>
-        <translation>%1 заморожен: остальные его не принимают, пока администратор его не разморозит.</translation>
-    </message>
-    <message>
         <source>%1 was removed from the group.</source>
         <translation>%1 удалён из группы.</translation>
-    </message>
-    <message>
-        <source>%1 was unfrozen.</source>
-        <translation>%1 разморожен.</translation>
     </message>
 </context>
 <context>
@@ -927,24 +895,12 @@
         <translation>%1 вышел из группы.</translation>
     </message>
     <message>
-        <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
-        <translation>%1 был удалён до смены главного устройства и теперь снова считается: удалите его снова, если ему не место в группе.</translation>
-    </message>
-    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Смена главного устройства группы уже в пути.</translation>
     </message>
     <message>
         <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
         <translation>Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
-        <translation>От администратора %1 давно нет вестей: его права администратора закончатся через %2 дн., если он не подключится.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end now.</source>
-        <translation>От администратора %1 давно нет вестей: его права администратора заканчиваются сейчас.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -955,20 +911,8 @@
         <translation>Только ключ восстановления меняет главное устройство, и ничто это не отменяет. Выйдите из группы на каждом своём устройстве, затем создайте новую группу и добавьте их в неё.</translation>
     </message>
     <message>
-        <source>Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.</source>
-        <translation>Удаления, ждущие администраторов, занимают %1 места главного устройства для записей: подключите этих администраторов.</translation>
-    </message>
-    <message>
-        <source>Removals wait until every admin has seen them.</source>
-        <translation>Удаления ждут, пока их не увидит каждый администратор.</translation>
-    </message>
-    <message>
         <source>Someone has the group's recovery key</source>
         <translation>У кого-то есть ключ восстановления группы</translation>
-    </message>
-    <message>
-        <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
-        <translation>Замороженный администратор %1 задерживает удаления: разморозьте его или удалите.</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -981,14 +925,6 @@
     <message>
         <source>The group's recovery key is not saved yet: without it, losing this phone means making the group again.</source>
         <translation>Ключ восстановления группы ещё не сохранён: без него при потере этого телефона группу придётся создавать заново.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>Записи главного устройства ждут записей, которые ещё ни одно устройство не передало.</translation>
-    </message>
-    <message>
-        <source>This phone has a removal to confirm; it does so with your next admin action.</source>
-        <translation>Этому телефону нужно подтвердить удаление; он сделает это при вашем следующем действии администратора.</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1392,10 +1328,6 @@
     <message>
         <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
         <translation>Сделайте второй телефон администратором: добавьте его в группу, затем откройте его здесь и нажмите «Сделать администратором». Нажмите, чтобы закрыть.</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>Требует внимания</translation>
     </message>
     <message>
         <source>New collection…</source>
@@ -1848,10 +1780,6 @@
         <translation>Устройство становится администратором</translation>
     </message>
     <message>
-        <source>A device is frozen or unfrozen</source>
-        <translation>Устройство замораживают или размораживают</translation>
-    </message>
-    <message>
         <source>About</source>
         <translation>О приложении</translation>
     </message>
@@ -2210,10 +2138,6 @@
         <translation>Администратор</translation>
     </message>
     <message>
-        <source>Admin, frozen by another admin</source>
-        <translation>Администратор, заморожен другим администратором</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>Плата</translation>
     </message>
@@ -2276,10 +2200,6 @@
     <message>
         <source>device</source>
         <translation>устройство</translation>
-    </message>
-    <message>
-        <source>frozen</source>
-        <translation>заморожен</translation>
     </message>
     <message>
         <source>main device</source>

@@ -32,8 +32,8 @@ class App : public QObject
     Q_PROPERTY(QString keyLevel READ keyLevel NOTIFY keyChanged)
     Q_PROPERTY(QString keyFingerprint READ keyFingerprint NOTIFY keyChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY keyChanged)
-    // The device (hex ID) asked to change (hub, admin, freeze, name) that has
-    // not answered yet: its card says whom it waits for (docs/apps.md,
+    // The device (hex ID) asked to change (hub, admin, name) that has not
+    // answered yet: its card says whom it waits for (docs/apps.md,
     // "Waiting for a device").
     Q_PROPERTY(QString waitingFor READ waitingFor NOTIFY waitingChanged)
     // What runs while the phone leaves or closes the group, as "Leaving the
@@ -160,9 +160,9 @@ public:
     Q_INVOKABLE void beginJoining(const QString &text = QString());
     // Lets the device in that joining asks about, behind the admin PIN.
     Q_INVOKABLE void confirmJoining();
-    // An admin's change to a device of the group (remove, rename, freeze,
-    // thaw, make_admin as the root, for a computer) or command for it (mute,
-    // unmute, hub for an admin computer), off the GUI thread; managed() tells when it is done.
+    // An admin's change to a device of the group (remove, rename, make_admin
+    // as the root, for a computer) or command for it (mute, unmute, hub for
+    // an admin computer), off the GUI thread; managed() tells when it is done.
     // forMinutes: how long a mute lasts, 0 for until an unmute.
     Q_INVOKABLE void manage(const QString &action, const QString &device, const QString &name = QString(),
                             int forMinutes = 0);

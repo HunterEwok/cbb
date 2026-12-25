@@ -243,12 +243,6 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
     set {_uniqueStorage()._admin = newValue}
   }
 
-  /// Core 0.6 only: an admin's freeze holds the device.
-  public var frozen: Bool {
-    get {_storage._frozen}
-    set {_uniqueStorage()._frozen = newValue}
-  }
-
   /// Serves as a hub or relay.
   public var relay: Bool {
     get {_storage._relay}
@@ -362,9 +356,9 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
   /// What this device may do to it now, as the records and its state allow,
   /// so that a screen shows exactly these actions and no others: "rename",
   /// "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
-  /// "take_admin", "freeze" and "thaw", and "paste" and "actions" while its
-  /// user lets others paste there and run a quick action; a name this
-  /// version does not know is left out by a screen.
+  /// "take_admin", and "paste" and "actions" while its user lets others
+  /// paste there and run a quick action; a name this version does not know
+  /// is left out by a screen.
   public var actions: [String] {
     get {_storage._actions}
     set {_uniqueStorage()._actions = newValue}
@@ -829,7 +823,7 @@ nonisolated extension Cbb_Api_V1_KeyLevel: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Device"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{1}frozen\0\u{1}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{4}\u{2}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0\u{1}actions\0\u{1}near\0\u{3}hub_stage\0\u{b}offers_admin\0\u{c}\u{15}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{2}\u{2}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{4}\u{2}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0\u{1}actions\0\u{1}near\0\u{3}hub_stage\0\u{b}frozen\0\u{b}offers_admin\0\u{c}\u{c}\u{1}\u{c}\u{15}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: Data = Data()
@@ -843,7 +837,6 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
     var _lastSeenMs: UInt64 = 0
     var _root: Bool = false
     var _admin: Bool = false
-    var _frozen: Bool = false
     var _relay: Bool = false
     var _hubRank: UInt32 = 0
     var _rights: Cbb_Api_V1_Rights? = nil
@@ -884,7 +877,6 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       _lastSeenMs = source._lastSeenMs
       _root = source._root
       _admin = source._admin
-      _frozen = source._frozen
       _relay = source._relay
       _hubRank = source._hubRank
       _rights = source._rights
@@ -933,7 +925,6 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         case 9: try { try decoder.decodeSingularUInt64Field(value: &_storage._lastSeenMs) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._root) }()
         case 11: try { try decoder.decodeSingularBoolField(value: &_storage._admin) }()
-        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._frozen) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._relay) }()
         case 14: try { try decoder.decodeSingularUInt32Field(value: &_storage._hubRank) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._rights) }()
@@ -997,9 +988,6 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       }
       if _storage._admin != false {
         try visitor.visitSingularBoolField(value: _storage._admin, fieldNumber: 11)
-      }
-      if _storage._frozen != false {
-        try visitor.visitSingularBoolField(value: _storage._frozen, fieldNumber: 12)
       }
       if _storage._relay != false {
         try visitor.visitSingularBoolField(value: _storage._relay, fieldNumber: 13)
@@ -1078,7 +1066,6 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         if _storage._lastSeenMs != rhs_storage._lastSeenMs {return false}
         if _storage._root != rhs_storage._root {return false}
         if _storage._admin != rhs_storage._admin {return false}
-        if _storage._frozen != rhs_storage._frozen {return false}
         if _storage._relay != rhs_storage._relay {return false}
         if _storage._hubRank != rhs_storage._hubRank {return false}
         if _storage._rights != rhs_storage._rights {return false}

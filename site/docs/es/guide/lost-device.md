@@ -24,23 +24,7 @@ Quitar un dispositivo difunde un registro de eliminación firmado para que todos
 
 **Resultado:** Todos los dispositivos conectados rechazan el dispositivo quitado de inmediato, y los dispositivos desconectados lo rechazan en cuanto vuelven a conectarse. Un dispositivo quitado solo puede volver a unirse emparejándose de nuevo como un dispositivo nuevo.
 
-## 2. Si era un ordenador administrador: congélalo primero
-
-Un ordenador administrador puede firmar cambios del grupo y enviar órdenes. Si un ordenador administrador puede estar en manos de otra persona, congélalo enseguida desde cualquier dispositivo administrador. La congelación lo detiene de inmediato y se puede deshacer si el ordenador aparece; una eliminación no se puede deshacer.
-
-1. Ejecuta en cualquier dispositivo administrador:
-   - **Terminal:** `sudo cbb freeze NAME`
-   - **App del teléfono o de escritorio:** Abre el ordenador administrador en **Inicio**, selecciona **Congelar** y confirma.
-
-   **Resultado:** Nada de lo que firme el administrador congelado cuenta a partir de ese momento, y todos los demás dispositivos rechazan sus conexiones. Nadie puede congelar el dispositivo principal.
-
-2. Decide en el dispositivo principal o en cualquier otro dispositivo administrador:
-   - **Si el ordenador se ha perdido para siempre:** quítalo (paso 1).
-   - **Si lo has recuperado:** ejecuta `sudo cbb unfreeze NAME` o elige **Descongelar** en la app.
-
-Si dos ordenadores administradores se congelan entre sí antes de enterarse de la congelación del otro, ambos permanecen congelados hasta que el dispositivo principal u otro administrador los descongele o los quite.
-
-## 3. Si era el dispositivo principal: mueve el grupo
+## 2. Si era el dispositivo principal: mueve el grupo
 
 El **dispositivo principal** guarda la clave principal del grupo. Si el dispositivo principal se pierde o se estropea, mueve el grupo a otro dispositivo que ya esté en el grupo usando la **clave de recuperación** de tu grupo: la hoja de recuperación impresa o la YubiKey que guardaste cuando creaste el grupo.
 
@@ -77,7 +61,7 @@ Nadie puede mover el grupo sin la clave de recuperación, ni siquiera un adminis
 
 **Resultado:** El servicio del ordenador se reinicia como el nuevo dispositivo principal del grupo, conserva todos los dispositivos incluidos y rechaza todos los dispositivos excluidos. El ordenador descarta la clave de recuperación después del cambio.
 
-## 4. Desactiva funciones remotas si hace falta
+## 3. Desactiva funciones remotas si hace falta
 
 Quitar el dispositivo perdido le impide actuar en tu grupo. Si no puedes quitarlo enseguida, o quieres proteger de inmediato tus demás dispositivos, cualquier administrador puede desactivar estas funciones desde otro dispositivo:
 

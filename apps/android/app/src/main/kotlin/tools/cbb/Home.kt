@@ -217,12 +217,12 @@ internal class DeviceSearch {
         val q = query.trim()
         return devices.filter { d ->
             (q.isEmpty() || d.name.contains(q, ignoreCase = true) || d.system?.contains(q, ignoreCase = true) == true) &&
-                (filter != DeviceFilter.ONLINE || d.online) && (filter != DeviceFilter.ATTENTION || d.needsAttention)
+                (filter != DeviceFilter.ONLINE || d.online)
         }
     }
 }
 
-internal enum class DeviceFilter { ONLINE, ATTENTION }
+internal enum class DeviceFilter { ONLINE }
 
 @Composable
 internal fun rememberDeviceSearch(model: AppModel): DeviceSearch {
@@ -254,7 +254,7 @@ internal fun Devices(model: AppModel, search: DeviceSearch, layout: DeviceLayout
     }
 }
 
-/** The search field and the two filters: Online and Needs attention; a second tap turns one off. */
+/** The search field and the filter Online; a second tap turns it off. */
 @Composable
 private fun SearchBar(search: DeviceSearch) {
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
@@ -265,15 +265,11 @@ private fun SearchBar(search: DeviceSearch) {
             label = { Text(stringResource(R.string.search_devices)) },
             modifier = Modifier.fillMaxWidth().focusRequester(search.field),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-            for ((f, text) in listOf(DeviceFilter.ONLINE to R.string.filter_online, DeviceFilter.ATTENTION to R.string.needs_attention)) {
-                FilterChip(
-                    selected = search.filter == f,
-                    onClick = { search.filter = if (search.filter == f) null else f },
-                    label = { Text(stringResource(text)) },
-                )
-            }
-        }
+        FilterChip(
+            selected = search.filter == DeviceFilter.ONLINE,
+            onClick = { search.filter = if (search.filter == null) DeviceFilter.ONLINE else null },
+            label = { Text(stringResource(R.string.filter_online)) },
+        )
     }
 }
 

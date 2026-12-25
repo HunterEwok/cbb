@@ -8,9 +8,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings as SystemSettings
 import android.util.Log
-import cbb.api.v1.AdminsFreeze
 import cbb.api.v1.AdminsMake
-import cbb.api.v1.AdminsThaw
 import cbb.api.v1.Away
 import cbb.api.v1.AwayServe
 import cbb.api.v1.AwaySet
@@ -168,8 +166,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val keys: String? = null,
         /** It is a rootless install: never an admin or a hub. */
         val rootless: Boolean = false,
-        /** An admin another admin froze: any admin unfreezes or removes it. */
-        val frozen: Boolean = false,
         /** What the group knows of its device; this phone's own for itself. */
         val device: Member.DeviceInfo? = null,
         /** The sync mode, this phone's own; "own" for a device whose sync is off. */
@@ -370,7 +366,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                         KeyLevel.KEY_PROVEN -> "proven"
                         else -> null
                     },
-                    rootless = d.rootless, frozen = d.frozen,
+                    rootless = d.rootless,
                     device = if (self) ownDevice.cleaned else Member.DeviceInfo(osVersion = d.os_version.ifEmpty { null }, version = d.version.ifEmpty { null }).cleaned,
                     mode = if (self) syncMode else if (d.standing?.sync_off == true) "own" else null,
                     hub = when {
@@ -1014,16 +1010,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** Gives a device another name (docs/protocol.md, section 10): its record again, confirmed by this phone's person. */
     suspend fun rename(id: String, name: String) {
         admin(R.string.reason_rename) { call(Request(devices_display_name = DevicesDisplayName(device = id.decodeHex(), name = name))) }
-    }
-
-    /** Unfreezes an admin that another admin froze: a thaw record confirmed by this phone's person. */
-    suspend fun unfreeze(id: String) {
-        admin(R.string.reason_unfreeze) { call(Request(admins_thaw = AdminsThaw(device = id.decodeHex()))) }
-    }
-
-    /** Freezes an admin computer, as one does with a stolen one. */
-    suspend fun freeze(id: String) {
-        admin(R.string.reason_freeze) { call(Request(admins_freeze = AdminsFreeze(device = id.decodeHex()))) }
     }
 
     /** Makes a computer a hub; the computer answers. */

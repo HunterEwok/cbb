@@ -215,7 +215,6 @@ QVariantMap device(const cbb_api_v1_Device &d)
         {QStringLiteral("through_hub"), d.through_hub},
         {QStringLiteral("root"), d.root},
         {QStringLiteral("admin"), d.admin},
-        {QStringLiteral("frozen"), d.frozen},
         {QStringLiteral("hub"), d.relay},
         {QStringLiteral("self"), d.self},
         {QStringLiteral("listed"), !d.unlisted},

@@ -170,7 +170,7 @@ fn cases() -> Vec<(&'static str, Case)> {
             "group.lifetimes",
             req(12, request::Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None })),
         ),
-        ("admins.freeze", req(13, request::Op::AdminsFreeze(api::AdminsFreeze { device: vec![5; 16] }))),
+        ("admins.make", req(13, request::Op::AdminsMake(api::AdminsMake { device: vec![5; 16] }))),
         (
             "command.send paste",
             req(

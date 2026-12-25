@@ -396,17 +396,6 @@ void App::manage(const QString &action, const QString &device, const QString &na
             r.op.devices_display_name.device = a.id(device);
             r.op.devices_display_name.name = a.str(name);
         };
-    } else if (action == QStringLiteral("freeze") || action == QStringLiteral("thaw")) {
-        const bool freeze = action == QStringLiteral("freeze");
-        build = [device, freeze](cbb_api_v1_Request &r, Api::Arena &a) {
-            if (freeze) {
-                r.which_op = cbb_api_v1_Request_admins_freeze_tag;
-                r.op.admins_freeze.device = a.id(device);
-            } else {
-                r.which_op = cbb_api_v1_Request_admins_thaw_tag;
-                r.op.admins_thaw.device = a.id(device);
-            }
-        };
     } else if (action == QStringLiteral("make_admin")) {
         build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
             r.which_op = cbb_api_v1_Request_admins_make_tag;
@@ -449,8 +438,8 @@ void App::manage(const QString &action, const QString &device, const QString &na
         emit managed(action, device, false);
         return;
     }
-    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("freeze"), QStringLiteral("thaw"),
-                                      QStringLiteral("make_admin"), QStringLiteral("hub"), QStringLiteral("hub_off")};
+    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("make_admin"), QStringLiteral("hub"),
+                                      QStringLiteral("hub_off")};
     if (waits.contains(action)) {
         // Nothing goes twice while the device has not answered.
         if (m_waitingFor == device)
@@ -483,8 +472,6 @@ static QString refusal(const QString &why, const QString &name)
         return tr("%1 did not answer in time. Try again.").arg(d);
     if (why == QLatin1String("too_many"))
         return tr("Too many at once for %1. Wait a moment and try again.").arg(d);
-    if (why == QLatin1String("secrets_stopped"))
-        return tr("Secrets are paused in the group until the main device decides.");
     if (why == QLatin1String("copy_missing"))
         return tr("The images or files did not reach %1. Try again.").arg(d);
     if (why == QLatin1String("action_off"))
@@ -1271,7 +1258,7 @@ void App::showcase()
         device(QStringLiteral("39fa6d1e0b72c845"), QStringLiteral("iphone"), QStringLiteral("phone"), QStringLiteral("ios"), true,
                {{QStringLiteral("admin"), true}}),
         device(QStringLiteral("e58b14c3a6f0d927"), QStringLiteral("steamdeck"), member, QStringLiteral("linux"), false,
-               {{QStringLiteral("admin"), true}, {QStringLiteral("frozen"), true}, {QStringLiteral("os_version"), QStringLiteral("SteamOS 3.8")}}),
+               {{QStringLiteral("admin"), true}, {QStringLiteral("os_version"), QStringLiteral("SteamOS 3.8")}}),
         device(QStringLiteral("72d0c94be3a15f68"), QStringLiteral("pi4"), member, QStringLiteral("linux"), true,
                {{QStringLiteral("os_version"), QStringLiteral("Raspberry Pi OS 13")}, {QStringLiteral("version"), version()}}),
     });

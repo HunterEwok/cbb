@@ -63,8 +63,7 @@ message AppState {
 message Pending {
   string id = 1;
   // "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
-  // "freeze", "thaw", "strict_networks", "remove", "paste", "action",
-  // "mute" or "unmute".
+  // "strict_networks", "remove", "paste", "action", "mute" or "unmute".
   string action = 2;
   bytes device = 3;
   // Unix milliseconds.

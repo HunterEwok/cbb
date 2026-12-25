@@ -475,37 +475,6 @@ fn device_commands() {
                 ..Case::default()
             },
             Case {
-                name: "freeze",
-                args: &["freeze", "desk"],
-                answer: json!({"name": "desk"}),
-                sent: Some(("freeze", Some(|s| s.s("device") == "desk"))),
-                stdout: "Froze desk",
-                ..Case::default()
-            },
-            Case {
-                name: "unfreeze",
-                args: &["unfreeze", "desk"],
-                answer: json!({"name": "desk"}),
-                sent: Some(("thaw", None)),
-                stdout: "Unfroze desk: it is an admin again.",
-                ..Case::default()
-            },
-            Case {
-                name: "resolve",
-                args: &["resolve"],
-                answer: json!({"name": "desk"}),
-                sent: Some(("resolve", None)),
-                stdout: "Voided both histories of desk",
-                ..Case::default()
-            },
-            Case {
-                name: "resolve with an argument",
-                args: &["resolve", "desk"],
-                code: 2,
-                stderr: "usage: cbb resolve",
-                ..Case::default()
-            },
-            Case {
                 name: "admin",
                 args: &["admin", "desk"],
                 answer: json!({"name": "desk"}),
@@ -1100,7 +1069,6 @@ fn status_lines() {
             json!({"os": "macos", "why": [{"code": "removed", "level": "stop"}]}),
             "This device was removed from the group.\nNot in a group.",
         ),
-        (json!({"os": "linux", "device": "d2", "group": "g1", "frozen": true}), "froze this computer's admin key"),
         (json!({"os": "linux", "group": "g1", "mode": "shared"}), "the group's copies come here."),
         (json!({"os": "linux", "group": "g1", "mode": "own"}), "Sync is off until cbb sync on"),
         (
@@ -2167,7 +2135,12 @@ fn run_basics() {
                 stdout: "Admins (on the group's main device",
                 ..Case::default()
             },
-            Case { name: "help all", args: &["help", "all"], stdout: "Rarely needed\n  resolve", ..Case::default() },
+            Case {
+                name: "help all",
+                args: &["help", "all"],
+                stdout: "Rarely needed\n  global hubs",
+                ..Case::default()
+            },
             Case {
                 name: "help one command",
                 args: &["help", "global"],
@@ -2207,20 +2180,6 @@ fn run_basics() {
                 args: &["remove", "-h"],
                 code: 2,
                 stderr: "usage: cbb remove",
-                ..Case::default()
-            },
-            Case {
-                name: "freeze --help",
-                args: &["freeze", "--help"],
-                code: 2,
-                stderr: "usage: cbb freeze",
-                ..Case::default()
-            },
-            Case {
-                name: "unfreeze -h",
-                args: &["unfreeze", "-h"],
-                code: 2,
-                stderr: "usage: cbb unfreeze",
                 ..Case::default()
             },
         ],

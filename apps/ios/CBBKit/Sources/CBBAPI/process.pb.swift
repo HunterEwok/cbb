@@ -975,7 +975,7 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
 
       public var os: String = String()
 
-      /// "stays", "out", "admin_kept", "admin_lost" or "frozen".
+      /// "stays", "out", "admin_kept" or "admin_lost".
       public var outcome: String = String()
 
       public var unknownFields = SwiftProtobuf.UnknownStorage()

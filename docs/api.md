@@ -49,7 +49,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `admin.confirm` | The system confirms admin operations (the service engine). |
 | `presence` | A key that needs the person (Face ID, a fingerprint, a PIN) confirms dangerous commands. |
 | `group.create` | This device can create a group and hold it. |
-| `group.admins` | The service's core: admins, freezing and thawing them, and resolving two histories (`admins.*`). |
+| `group.admins` | The service's core: admins (`admins.*`). |
 
 An engine inside the app adds what the host itself provides (`EngineConfig.host`: `push`,
 `attest`, `recovery.card`, `presence`).
@@ -200,8 +200,7 @@ the other end of the connection: its name is 128 random bits, its states go only
 subscribers, and `process.next`, `process.answer` and `process.close` from another user find no
 such process (`process/unknown`). A new main device shows no preview there: the
 devices that leave the group with the change come as `leave_out` while the process waits for the
-key. `devices.display_name` renames another device, as the root or an admin, in its record. Its
-`group.snapshot` names the conflicts of the records that stop the group, with their devices.
+key. `devices.display_name` renames another device, as the root or an admin, in its record.
 
 The service files its own break when it broke and started again, and posts its reports itself
 ([Bug reports](#bug-reports)). `engine.status` also names the
@@ -314,7 +313,7 @@ the state differs from the last one sent:
 
 An action that needs another device's answer is an intent (the scenario's "Actions that wait"):
 `rename` (another device), `make_admin`, `take_admin`, `make_hub`, `stop_hub` (`away.serve` with
-a device), `strict_networks` (`away.serve` with `keep`), `freeze`, `thaw`, `remove`, and the
+a device), `strict_networks` (`away.serve` with `keep`), `remove`, and the
 commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as before; while it
 runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
 `waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
@@ -327,8 +326,8 @@ once and go back when refused.
 `cancelling`, the device shows as it was, and the keeper sends the reverse (the opposite action,
 the name before) once the device answered and did it; when the device does not do it, nothing is
 sent. The service sends the reverse as the client that cancelled, through the same gate as
-any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no reverse; a freeze has one only on
-the main device; `strict_networks` has one for the hub this device goes through, whose tunnel's
+any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no reverse;
+`strict_networks` has one for the hub this device goes through, whose tunnel's
 disguise the state holds (`internet`), and none for another hub. A reverse that is refused ends with the notice `cancel_refused`, and the state
 shows what is true (DC21). A cancel of an action that no longer waits is refused with `intent/unknown`, and
 one without a reverse with `intent/no_cancel`.

@@ -99,7 +99,7 @@ socket once the person at the screen confirms it.
 |---|---|---|
 | `status` | none | `{status}` (`control::Status`): `{device, group?, role, os?, peers?, version, left_old_group?, mode?, bug?, paste?, hub_allow?, keyboard?, release?, update?, update_command?, tvs?, actions?, stop?, media?, key_level?, keys_in?, port?, ttl_ms?, secret_ttl_ms?, why?}`. |
 | `version` | none | `{status}` with `role`, `os`, and `version` set. Works whether or not the computer is in a group. |
-| `devices` | none | `{"devices"}`: this device first, then every device it has exchanged with since it started, `[{id, name, role, os, os_version, form, version, mode, muted, muted_until_ms, admin, root, frozen, online, last_seen_ms, self, listed, actions, forward_only, hub}]` (`control::Device`; empty or zero fields omitted). `root` marks the host of the bus, `actions` what this device may do to it. |
+| `devices` | none | `{"devices"}`: this device first, then every device it has exchanged with since it started, `[{id, name, role, os, os_version, form, version, mode, muted, muted_until_ms, admin, root, online, last_seen_ms, self, listed, actions, forward_only, hub}]` (`control::Device`; empty or zero fields omitted). `root` marks the host of the bus, `actions` what this device may do to it. |
 | `view` | none | `{"view": {"tiles", "online", "others", "custom", "warnings"}}`: ordered tiles and collections (`{"device"}` or `{"collection": {id, name, devices}}`), online and total peer counts, whether a custom order exists, and `warnings` matching `why` when syncing is impaired ([App specification](apps.md)). |
 | `arrange` | `arrange` (`{"op": "move"|"into"|"out"|"new"|"rename"|"ungroup"|"reset", ...}`, as in `testdata/arrangement/vectors.json`) | Same as `view`, after saving the updated arrangement in `arrangement.json`. Rejects invalid edits atomically. |
 | `copy` | the text as the payload, `kind` (`text`, the default, or `secret`), `via` (`copy`, the default, `phone`, or `universal-clipboard`) | `{}`. Sends the text to the group and writes it to this computer's clipboard. |
@@ -133,9 +133,6 @@ socket once the person at the screen confirms it.
 | `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Not built yet. |
 | `make_admin` | `device` | `{name}`. The host only. |
 | `take_admin` | `device` | `{name}`. The host only; the device stays in the group. |
-| `freeze` | `device` | `{name}`. Freezes a device. Not written yet. |
-| `thaw` | `device` | `{name}`. Ends the freeze. Not written yet. |
-| `resolve` | none | `{}`. Not written yet. |
 | `key_level` | `value` (`proven` or `hardware`) | `{}`. The host only. Not written yet. |
 | `ttl` | `value`: `"COPY [SECRET]"` durations (`1m`–`1h` for copies, `5s`–`1m` for secrets, `-` to keep a value) | `{}`. The host only. Not written yet. |
 | `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation. |

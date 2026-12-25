@@ -39,7 +39,6 @@ export interface ChangeRow {
   name: string;
   os: string;
   outcome: string;
-  frozen: boolean;
 }
 
 export interface ChangePreview {
@@ -95,7 +94,7 @@ export class AppModel {
   // group…": the pages show it over everything instead of the old screen
   // (Cover).
   @Trace covering: string = '';
-  // The device (hex ID) asked to change (hub, admin, freeze, name) that
+  // The device (hex ID) asked to change (hub, admin, name) that
   // has not answered yet: its card says whom it waits for, and app.busy
   // keeps every button from sending again (docs/apps.md, "Waiting for a
   // device").
@@ -341,11 +340,10 @@ export class AppModel {
     }
   }
 
-  // An admin's change to a device (remove, rename, freeze, thaw,
-  // make_admin) or command for it (mute, unmute, sync_on, sync_off; hub:
-  // an admin computer a hub over the internet), signed with
-  // the group's key; forMinutes: how long a mute or a sync off lasts, 0 for
-  // until undone. True once the change is in the records or the device took
+  // An admin's change to a device (remove, rename, make_admin) or command
+  // for it (mute, unmute, sync_on, sync_off; hub: an admin computer a hub
+  // over the internet), signed with the group's key; forMinutes: how long a
+  // mute or a sync off lasts, 0 for until undone. True once the change is in the records or the device took
   // the command.
   async manage(action: string, device: string, name?: string, forMinutes?: number): Promise<boolean> {
     const id = unhex(device);
@@ -357,12 +355,6 @@ export class AppModel {
         break;
       case 'rename':
         request = { devicesDisplayName: { device: id, name: name ?? '' } };
-        break;
-      case 'freeze':
-        request = { adminsFreeze: { device: id } };
-        break;
-      case 'thaw':
-        request = { adminsThaw: { device: id } };
         break;
       case 'make_admin':
         request = { adminsMake: { device: id } };
@@ -390,7 +382,7 @@ export class AppModel {
         this.show(Errors.shown(new Failure(t('error_broken'), `manage: no action ${action}`)));
         return false;
     }
-    const waits = ['rename', 'freeze', 'thaw', 'make_admin', 'hub', 'hub_off'].includes(action);
+    const waits = ['rename', 'make_admin', 'hub', 'hub_off'].includes(action);
     if (waits) {
       this.waitingFor = device;
     }
@@ -666,8 +658,7 @@ export class AppModel {
         const id = hex(r.device?.id);
         const n = r.device?.name ?? '';
         return {
-          device: id, name: n.length > 0 ? n : this.member.nameOf(id), os: r.os ?? '', outcome: r.outcome ?? '',
-          frozen: r.outcome === 'frozen'
+          device: id, name: n.length > 0 ? n : this.member.nameOf(id), os: r.os ?? '', outcome: r.outcome ?? ''
         };
       }),
       waiting: preview.waiting === true
@@ -976,7 +967,7 @@ export const app: AppModel = new AppModel();
 export function refusal(why: string, device: string): string {
   const d = device.length > 0 ? device : t('refused_device');
   const known = ['paste_off', 'enter_off', 'console_off', 'app_closed', 'no_target', 'locked', 'busy', 'too_many',
-    'secrets_stopped', 'copy_missing', 'action_off', 'action_missing', 'action_not_for_you', 'action_key_in_file',
+    'copy_missing', 'action_off', 'action_missing', 'action_not_for_you', 'action_key_in_file',
     'hub_off', 'not_a_hub', 'no_command', 'no_answer'];
   return t(known.includes(why) ? `refused_${why}` : 'refused_other', d);
 }

@@ -69,7 +69,7 @@ class StoreScreenshotsTest(private val locale: String) {
             LiveGroup.Device("win", "win-desk", online = false, os = "windows", device = Member.DeviceInfo(form = "desktop", osVersion = "11")),
             LiveGroup.Device("family", "iphone", online = true, role = "phone", os = "ios", admin = true),
             LiveGroup.Device(
-                "deck", "steamdeck", online = false, os = "linux", admin = true, frozen = true,
+                "deck", "steamdeck", online = false, os = "linux", admin = true,
                 device = Member.DeviceInfo(form = "console", osVersion = "SteamOS 3.8"),
             ),
             LiveGroup.Device(

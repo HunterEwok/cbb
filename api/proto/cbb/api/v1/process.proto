@@ -315,7 +315,7 @@ message ProcessState {
     message Row {
       DeviceRef device = 1;
       string os = 2;
-      // "stays", "out", "admin_kept", "admin_lost" or "frozen".
+      // "stays", "out", "admin_kept" or "admin_lost".
       string outcome = 3;
     }
   }

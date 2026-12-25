@@ -49,7 +49,6 @@ struct Dev {
     online: bool,
     root: bool,
     admin: bool,
-    frozen: bool,
     rights: api::Rights,
     display_name: String,
 }
@@ -64,7 +63,6 @@ impl Dev {
             online: true,
             root: false,
             admin: false,
-            frozen: false,
             rights: api::Rights { read: true, publish: true, relay: false, secrets: true },
             display_name: String::new(),
         }
@@ -175,9 +173,6 @@ impl State {
     fn admin(&self) -> Result<(), api::Error> {
         self.open()?;
         let me = self.me();
-        if me.frozen {
-            return Err(error::refused("rights/frozen", "This device is frozen."));
-        }
         if me.root || me.admin { Ok(()) } else { Err(error::not_admin()) }
     }
 
@@ -211,7 +206,6 @@ impl State {
             last_seen_ms: if d.online { NOW_MS } else { NOW_MS - 3_600_000 },
             root: d.root,
             admin: d.admin,
-            frozen: d.frozen,
             relay: d.rights.relay,
             hub_rank: u32::from(d.rights.relay),
             rights: Some(d.rights),
@@ -229,7 +223,7 @@ impl State {
         if self.closed {
             return Vec::new();
         }
-        let (root, admin) = (me.root, !me.frozen && (me.root || me.admin));
+        let (root, admin) = (me.root, me.root || me.admin);
         let this = d.id == me.id;
         let computer = d.kind == api::DeviceKind::Computer;
         let mut out: Vec<&str> = Vec::new();
@@ -242,22 +236,11 @@ impl State {
         if this || admin {
             out.push("mute");
         }
-        if admin && computer && !d.frozen {
+        if admin && computer {
             out.push(if d.rights.relay { "stop_hub" } else { "make_hub" });
         }
         if root && !this && !d.root {
-            if d.admin {
-                out.push("take_admin");
-            } else if !d.frozen {
-                out.push("make_admin");
-            }
-        }
-        if admin && !this && !d.root {
-            if d.frozen {
-                out.push("thaw");
-            } else if d.admin {
-                out.push("freeze");
-            }
+            out.push(if d.admin { "take_admin" } else { "make_admin" });
         }
         out.into_iter().map(str::to_string).collect()
     }
@@ -270,7 +253,6 @@ impl State {
             root_generation: self.root_generation,
             role: self.role() as i32,
             rights: Some(self.me().rights),
-            frozen: self.me().frozen,
             stop: Stop::None as i32,
             halted: self.closed,
             copy_ttl_ms: self.copy_ttl_ms,
@@ -1087,27 +1069,6 @@ impl Fake {
                 changed = true;
                 R::AdminsTake(api::AdminsTakeResult { device: Some(st.devices[i].r()) })
             }
-            Op::AdminsFreeze(a) => {
-                st.admin()?;
-                let i = st.other(&a.device)?;
-                if st.devices[i].root || !st.devices[i].admin {
-                    return Err(error::refused("rights/freeze", "Only an admin can be frozen."));
-                }
-                st.devices[i].frozen = true;
-                changed = true;
-                R::AdminsFreeze(api::AdminsFreezeResult { device: Some(st.devices[i].r()) })
-            }
-            Op::AdminsThaw(a) => {
-                st.admin()?;
-                let i = st.other(&a.device)?;
-                st.devices[i].frozen = false;
-                changed = true;
-                R::AdminsFreeze(api::AdminsFreezeResult { device: Some(st.devices[i].r()) })
-            }
-            Op::AdminsResolve(_) => {
-                st.root()?;
-                R::AdminsResolve(api::AdminsResolveResult::default())
-            }
             _ => return Err(error::bug("engine/route", "not a group operation")),
         };
         let event = changed.then(|| api::Event { event: Some(event::Event::GroupChanged(st.snapshot())) });
@@ -1267,10 +1228,7 @@ impl Engine for Fake {
             | Op::MembersRights(_)
             | Op::MembersSecrets(_)
             | Op::AdminsMake(_)
-            | Op::AdminsTake(_)
-            | Op::AdminsFreeze(_)
-            | Op::AdminsThaw(_)
-            | Op::AdminsResolve(_)) => self.group(op),
+            | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::ActionsList(_) => Ok(R::ActionsList(api::ActionsListResult::default())),
             Op::AwayServe(a) if !a.device.is_empty() => self.serve(&a),

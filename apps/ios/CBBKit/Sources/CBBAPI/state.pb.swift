@@ -183,8 +183,7 @@ public nonisolated struct Cbb_Api_V1_Pending: Sendable {
   public var id: String = String()
 
   /// "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
-  /// "freeze", "thaw", "strict_networks", "remove", "paste", "action",
-  /// "mute" or "unmute".
+  /// "strict_networks", "remove", "paste", "action", "mute" or "unmute".
   public var action: String = String()
 
   public var device: Data = Data()

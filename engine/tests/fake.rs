@@ -273,9 +273,9 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert_eq!(app.code(away), "commands/not_done");
     assert_eq!(app.code(Op::CommandSend(api::CommandSend { device: me.id.clone(), command: mute(0) })), "devices/self");
 
-    assert_eq!(app.code(Op::AdminsFreeze(api::AdminsFreeze { device: office.id.clone() })), "rights/freeze");
-    app.ok(Op::AdminsFreeze(api::AdminsFreeze { device: mac.id.clone() }));
-    assert!(app.devices().iter().find(|d| d.id == mac.id).unwrap().frozen);
+    assert_eq!(app.code(Op::AdminsTake(api::AdminsTake { device: office.id.clone() })), "rights/take_admin");
+    app.ok(Op::AdminsTake(api::AdminsTake { device: mac.id.clone() }));
+    assert!(!app.devices().iter().find(|d| d.id == mac.id).unwrap().admin);
 
     let lifetimes = api::GroupLifetimes { copy_ms: Some(10), secret_ms: None };
     assert_eq!(app.code(Op::GroupLifetimes(lifetimes)), "group/lifetime");
@@ -296,7 +296,7 @@ fn the_main_device_manages_and_the_group_reports_it() {
             _ => None,
         })
         .collect();
-    assert_eq!(changes.len(), 3, "freeze, lifetimes, removal");
+    assert_eq!(changes.len(), 3, "admin rights, lifetimes, removal");
     assert_eq!(*changes.last().unwrap(), 600_000);
 
     let others: Vec<String> = app.devices().iter().filter(|d| !d.self_).map(|d| d.name.clone()).collect();

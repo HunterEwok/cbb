@@ -79,13 +79,10 @@ export function glyph(d: Device): string {
   return '\u{1F4BB}';
 }
 
-// Its mark: this phone, the root, an admin, frozen, or none.
+// Its mark: this phone, the root, an admin, or none.
 export function mark(d: Device): string {
   if (d.self === true) {
     return t('device_mark_self');
-  }
-  if (d.frozen === true) {
-    return t('device_mark_frozen');
   }
   if (d.root === true) {
     return t('device_mark_root');
@@ -98,9 +95,6 @@ export function mark(d: Device): string {
 
 // Its place in the group, for its page.
 export function role(d: Device): string {
-  if (d.frozen === true) {
-    return t('device_role_frozen');
-  }
   if (d.root === true && d.admin === true) {
     return t('device_role_root_admin');
   }

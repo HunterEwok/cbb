@@ -50,10 +50,6 @@ protocol GroupController: AnyObject {
     var ttlMS: (copy: Int64, secret: Int64) { get }
     /// Sets either, nil keeping it; the root and the admin phones do.
     func setTtl(ms: Int64?, secretMS: Int64?) async throws
-    /// Unfreezes an admin computer that another admin froze.
-    func unfreeze(_ id: String) async throws
-    /// Freezes an admin computer, as one does with a stolen one.
-    func freeze(_ id: String) async throws
     /// Makes an admin computer a hub through the project's forwarder.
     func makeHub(_ id: String) async throws
     /// Stops a computer being a hub.
@@ -226,8 +222,6 @@ extension GroupController {
     /// A stand-in tag for the tests' and previews' groups.
     var groupTag: String? { hasGroup ? "group" : nil }
     func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? { nil }
-    func unfreeze(_ id: String) async throws {}
-    func freeze(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func makeHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func stopHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
@@ -328,9 +322,6 @@ final class AppModel: ObservableObject {
         /// It is a rootless install, as its hello or else its record says:
         /// never an admin or a hub.
         var rootless = false
-        /// An admin computer another admin froze: the root or an admin phone
-        /// unfreezes or removes it.
-        var frozen = false
         /// What its hello says about its device, while it is connected.
         var device: Member.DeviceInfo?
         /// Its sync mode, as its hello says, while it is connected.
@@ -352,8 +343,8 @@ final class AppModel: ObservableObject {
         var hub = false
         /// What this phone may do to it now, as the engine says (the app
         /// API's Device.actions: "rename", "remove", "mute", "unmute",
-        /// "make_hub", "stop_hub", "make_admin", "take_admin", "freeze",
-        /// "thaw"): the card shows these buttons and no others.
+        /// "make_hub", "stop_hub", "make_admin", "take_admin"): the card shows
+        /// these buttons and no others.
         var may: Set<String> = []
 
         /// Whether it is a member with the capability c.
@@ -528,7 +519,7 @@ final class AppModel: ObservableObject {
     /// The fingerprint this phone shows while it joins by an invitation.
     @Published private(set) var inviteFingerprint: String?
     @Published private(set) var isAdmin = true
-    /// Whether this phone holds the group's root, which ends conflicts.
+    /// Whether this phone holds the group's root.
     @Published private(set) var isRoot = false
     /// The group's key level on the root phone; nil elsewhere.
     @Published private(set) var keyLevel: String?
@@ -1501,31 +1492,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Unfreezes an admin computer that another admin froze.
-    func unfreeze(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        do {
-            try await group.unfreeze(id)
-            message = String(localized: "It is an admin again.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        devices = group.devices
-    }
-
-    /// Freezes a stolen admin computer: nothing it signs counts until the
-    /// root unfreezes it.
-    func freeze(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        do {
-            try await group.freeze(id)
-            message = String(localized: "Frozen.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        devices = group.devices
-    }
-
     /// Stops a computer being a hub with a hub command; the computer
     /// answers.
     func stopHub(_ id: String) async {
@@ -2001,7 +1967,6 @@ final class AppModel: ObservableObject {
         case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.", bundle: .app)
         case "busy": return String(localized: "\(d) did not answer in time. Try again.", bundle: .app)
         case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.", bundle: .app)
-        case "secrets_stopped": return String(localized: "Secrets are paused in the group until the main device decides.", bundle: .app)
         case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.", bundle: .app)
         case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.", bundle: .app)
         case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: .app)

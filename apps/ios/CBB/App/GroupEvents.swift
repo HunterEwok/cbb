@@ -12,14 +12,12 @@ enum GroupEvent: Equatable {
     case added(String)
     case removed(String)
     case madeAdmin(String)
-    case frozen(String)
-    case unfrozen(String)
     case takenOver(String)
     case hubUnreachable
 
     /// The settings, one for each kind of event, all on by default.
     enum Kind: String, CaseIterable, Identifiable {
-        case devices, admins, frozen, takeover, hub
+        case devices, admins, takeover, hub
 
         var id: String { rawValue }
         var key: String { "notify." + rawValue }
@@ -33,7 +31,6 @@ enum GroupEvent: Equatable {
         switch self {
         case .added, .removed: .devices
         case .madeAdmin: .admins
-        case .frozen, .unfrozen: .frozen
         case .takenOver: .takeover
         case .hubUnreachable: .hub
         }
@@ -45,8 +42,6 @@ enum GroupEvent: Equatable {
         case let .added(n): String(localized: "\(n) joined the group.", bundle: .app)
         case let .removed(n): String(localized: "\(n) was removed from the group.", bundle: .app)
         case let .madeAdmin(n): String(localized: "\(n) is an admin now.", bundle: .app)
-        case let .frozen(n): String(localized: "\(n) was frozen: the others refuse it until an admin unfreezes it.", bundle: .app)
-        case let .unfrozen(n): String(localized: "\(n) was unfrozen.", bundle: .app)
         case let .takenOver(n): String(localized: "\(n) moved the group to itself: it is the group's main device now.", bundle: .app)
         case .hubUnreachable: String(localized: "The hub does not answer.", bundle: .app)
         }
@@ -56,12 +51,11 @@ enum GroupEvent: Equatable {
     struct Seen: Codable, Equatable {
         var name: String
         var admin = false
-        var frozen = false
         var root = false
     }
 
     static func seen(_ devices: [AppModel.Computer]) -> [String: Seen] {
-        Dictionary(devices.filter { !$0.isSelf }.map { ($0.id, Seen(name: $0.name, admin: $0.admin, frozen: $0.frozen, root: $0.isRoot)) },
+        Dictionary(devices.filter { !$0.isSelf }.map { ($0.id, Seen(name: $0.name, admin: $0.admin, root: $0.isRoot)) },
                    uniquingKeysWith: { a, _ in a })
     }
 
@@ -78,9 +72,6 @@ enum GroupEvent: Equatable {
                 events.append(.takenOver(now.name))
             } else if now.admin, !was.admin {
                 events.append(.madeAdmin(now.name))
-            }
-            if now.frozen != was.frozen {
-                events.append(now.frozen ? .frozen(now.name) : .unfrozen(now.name))
             }
         }
         for (id, was) in old.sorted(by: { $0.value.name < $1.value.name }) where new[id] == nil {

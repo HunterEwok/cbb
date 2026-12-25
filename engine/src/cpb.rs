@@ -807,10 +807,7 @@ impl Engine for Cpb {
             | Op::GroupKeyLevel(_)
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
-            | Op::AdminsTake(_)
-            | Op::AdminsFreeze(_)
-            | Op::AdminsThaw(_)
-            | Op::AdminsResolve(_)) => self.group(op),
+            | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::AwayStatus(_) => self.away(),
             Op::AwaySet(a) => self.internet(&a),
@@ -1252,15 +1249,6 @@ impl Cpb {
             }
             Op::AdminsMake(a) => R::AdminsMake(api::AdminsMakeResult { device: Some(self.admin(&a.device, true)?) }),
             Op::AdminsTake(a) => R::AdminsTake(api::AdminsTakeResult { device: Some(self.admin(&a.device, false)?) }),
-            Op::AdminsFreeze(_) | Op::AdminsThaw(_) => {
-                self.host()?;
-                return Err(not_written("freezing a device"));
-            }
-            // One owner signs one history: there is never a second one.
-            Op::AdminsResolve(_) => {
-                self.host()?;
-                R::AdminsResolve(api::AdminsResolveResult::default())
-            }
             _ => return Err(route("the group")),
         })
     }

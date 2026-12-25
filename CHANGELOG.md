@@ -572,6 +572,11 @@ All notable changes to cbb are documented in this file. The format follows
   build whose Gradle cache is empty. Builds outside CI, F-Droid's too, use Maven Central as before.
 
 ### Removed
+- Freezing an admin and the conflicts of a group's records, which the bus does not have: `cbb freeze`,
+  `cbb unfreeze` and `cbb resolve`, **Freeze** and **Unfreeze** in the apps with their mark, notices,
+  switch and the filter **Needs attention**, and `admins.freeze`, `admins.thaw`, `admins.resolve`,
+  `Device.frozen` and the conflicts of `group.snapshot` in the app API. The main device removes a
+  stolen admin, or takes its rights back.
 - The engine inside a phone's app asks the app for no signature: `sign` of `cbb_host`, and
   `device_key` and `group_key` of `EngineConfig` ([docs/api.md](docs/api.md), "The engine inside the
   app"). The bus signs with the device's own key.

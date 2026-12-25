@@ -212,7 +212,6 @@ extension Optional where Wrapped == DeviceFilter {
     func passes(_ d: AppModel.Computer) -> Bool {
         switch self {
         case .some(.online): d.online
-        case .some(.attention): d.needsAttention
         case .none: true
         }
     }
@@ -621,7 +620,7 @@ struct DeviceSubtitle: View {
 
 /// The filters of a long list of devices.
 enum DeviceFilter {
-    case online, attention
+    case online
 }
 
 /// Home's search, offered once there are many devices.
@@ -638,8 +637,7 @@ struct DeviceSearch: ViewModifier {
     }
 }
 
-/// The two filter chips: Online and Needs attention; a second tap turns
-/// one off.
+/// The filter chip Online; a second tap turns it off.
 struct DeviceFilters: View {
     @Binding var filter: DeviceFilter?
     @Environment(\.palette) private var palette
@@ -647,7 +645,6 @@ struct DeviceFilters: View {
     var body: some View {
         HStack(spacing: Tokens.spacingSmall) {
             chip(.online) { Text("Online") }
-            chip(.attention) { Text("Needs attention") }
         }
     }
 

@@ -111,27 +111,24 @@ internal enum class SettingsPart(@StringRes val title: Int, val symbol: String) 
 }
 
 /**
- * What the sidebar opens: the devices (all of them, those that need
- * attention, one collection) or a part of Settings. Kept as a string, so
- * that it outlives a turn of the screen.
+ * What the sidebar opens: the devices (all of them or one collection) or a
+ * part of Settings. Kept as a string, so that it outlives a turn of the
+ * screen.
  */
 internal sealed interface TabletSection {
     data object All : TabletSection
-    data object Attention : TabletSection
     data class Collection(val id: String) : TabletSection
     data class Settings(val part: SettingsPart) : TabletSection
 
     val key: String
         get() = when (this) {
             All -> "all"
-            Attention -> "attention"
             is Collection -> "c:$id"
             is Settings -> "s:${part.name}"
         }
 
     companion object {
         fun of(key: String): TabletSection = when {
-            key == "attention" -> Attention
             key.startsWith("c:") -> Collection(key.removePrefix("c:"))
             key.startsWith("s:") -> SettingsPart.entries.firstOrNull { it.name == key.removePrefix("s:") }?.let { Settings(it) } ?: All
             else -> All
@@ -140,7 +137,6 @@ internal sealed interface TabletSection {
         /** The sidebar's sections in its order, for Ctrl+1 to 9. */
         fun order(model: AppModel): List<TabletSection> = buildList {
             add(All)
-            if (model.devices.any { it.needsAttention }) add(Attention)
             for (a in model.arranged) if (a is AppModel.Arranged.Collection) add(Collection(a.collection.id))
             for (p in SettingsPart.entries) if (p.shown(model)) add(Settings(p))
         }
@@ -189,7 +185,6 @@ internal fun TabletHome(model: AppModel, open: (HomePage) -> Unit) {
     // A collection that a move or ungroup ended takes its section along.
     LaunchedEffect(model.arranged, model.devices) {
         if (section is TabletSection.Collection && model.collection(section.id) == null) choose(TabletSection.All)
-        if (section == TabletSection.Attention && model.devices.none { it.needsAttention }) choose(TabletSection.All)
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() }.onFailure { Log.w(TAG, "focusing the text field", it) } }
     val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 2f)
@@ -284,12 +279,6 @@ private fun TabletSidebar(model: AppModel, section: TabletSection, choose: (Tabl
         Column(Modifier.padding(horizontal = Tokens.spacingSmall), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) { Summary(model) }
         SidebarHeading(stringResource(R.string.devices))
         SidebarRow("▦", stringResource(R.string.all_devices), model.devices.size, section == TabletSection.All) { choose(TabletSection.All) }
-        val attention = model.devices.count { it.needsAttention }
-        if (attention > 0) {
-            SidebarRow("!", stringResource(R.string.needs_attention), attention, section == TabletSection.Attention, danger = true) {
-                choose(TabletSection.Attention)
-            }
-        }
         for (a in model.arranged) {
             if (a !is AppModel.Arranged.Collection) continue
             val s = TabletSection.Collection(a.collection.id)
@@ -323,7 +312,7 @@ private fun SidebarHeading(text: String) {
 
 /** A row of the sidebar: a symbol, a name, how many devices it holds; the chosen one in the accent's tint. */
 @Composable
-private fun SidebarRow(symbol: String, title: String, count: Int?, chosen: Boolean, danger: Boolean = false, onClick: () -> Unit) {
+private fun SidebarRow(symbol: String, title: String, count: Int?, chosen: Boolean, onClick: () -> Unit) {
     val palette = LocalPalette.current
     val shape = RoundedCornerShape(LocalStyle.current.radiusCard)
     Row(
@@ -336,7 +325,7 @@ private fun SidebarRow(symbol: String, title: String, count: Int?, chosen: Boole
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.spacingMedium),
     ) {
-        Text(symbol, color = if (danger) palette.danger else if (chosen) palette.accent else palette.textDim, modifier = Modifier.widthIn(min = 20.dp))
+        Text(symbol, color = if (chosen) palette.accent else palette.textDim, modifier = Modifier.widthIn(min = 20.dp))
         Text(
             title,
             color = if (chosen) palette.accent else palette.text,
@@ -480,7 +469,6 @@ private fun DeviceSection(
         val tiles = if (layout == DeviceLayout.ORBIT) DeviceLayout.TILES else layout
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Tokens.spacingMedium)) {
             when (section) {
-                TabletSection.Attention -> DeviceCollection(model.devices.filter { it.needsAttention }, tiles) { select(it) }
                 is TabletSection.Collection -> CollectionDevices(model, section.id, tiles) { select(it) }
                 // A collection's tile opens its section.
                 else -> Devices(model, search, tiles, { select(it) }) { openSection(TabletSection.Collection(it)) }
@@ -491,7 +479,6 @@ private fun DeviceSection(
 
 /** The devices in the order the arrows go through them: the section's, as it shows them. */
 private fun shownDevices(model: AppModel, section: TabletSection, search: DeviceSearch): List<LiveGroup.Device> = when (section) {
-    TabletSection.Attention -> model.devices.filter { it.needsAttention }
     is TabletSection.Collection -> model.collection(section.id)?.devices.orEmpty()
     else -> if (search.active) {
         search.found(model.devices)
@@ -507,7 +494,6 @@ private fun shownDevices(model: AppModel, section: TabletSection, search: Device
 
 @Composable
 private fun sectionTitle(model: AppModel, section: TabletSection): String = when (section) {
-    TabletSection.Attention -> stringResource(R.string.needs_attention)
     is TabletSection.Collection -> model.collection(section.id)?.collection?.name.orEmpty()
     is TabletSection.Settings -> stringResource(section.part.title)
     TabletSection.All -> stringResource(R.string.all_devices)
@@ -543,7 +529,7 @@ private fun DevicesMenu(model: AppModel, section: TabletSection, layout: DeviceL
                     model.arrange(tools.cbb.kit.Arrangement.Op.Ungroup(section.id))
                 })
             }
-            if (model.group.hasGroup && section != TabletSection.Attention) {
+            if (model.group.hasGroup) {
                 DropdownMenuItem(
                     text = { Text(stringResource(if (arrange.on) R.string.arrange_done_long else R.string.arrange_devices)) },
                     leadingIcon = { Text("⇅") },

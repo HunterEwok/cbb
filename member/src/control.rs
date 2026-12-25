@@ -492,9 +492,6 @@ pub struct Status {
     /// empty when nothing stops (docs/protocol.md, section 10).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub stop: String,
-    /// The records freeze this admin computer's admin key, as Go's.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub frozen: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<Media>,
     /// The group's key level: proven when it requires attestation of its
@@ -585,9 +582,6 @@ pub struct Device {
     /// It holds the group's root.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub root: bool,
-    /// An admin computer another admin froze.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub frozen: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub online: bool,
     /// When this member last saw it connected, Unix milliseconds.

@@ -229,10 +229,6 @@
         <translation>रहेगा, और एडमिन बना रहेगा</translation>
     </message>
     <message>
-        <source>Stays, frozen until you unfreeze it</source>
-        <translation>रहेगा, जब तक आप अनफ़्रीज़ न करें तब तक फ़्रीज़ रहेगा</translation>
-    </message>
-    <message>
         <source>Stays, no longer an admin: make it an admin again later</source>
         <translation>रहेगा, पर एडमिन नहीं रहेगा: बाद में फिर से एडमिन बनाएँ</translation>
     </message>
@@ -360,14 +356,6 @@
         <translation>डिवाइस ID</translation>
     </message>
     <message>
-        <source>Freeze</source>
-        <translation>फ़्रीज़ करें</translation>
-    </message>
-    <message>
-        <source>Freezing %1</source>
-        <translation>%1 फ़्रीज़ किया जा रहा है</translation>
-    </message>
-    <message>
         <source>In the group</source>
         <translation>समूह में</translation>
     </message>
@@ -446,14 +434,6 @@
     <message>
         <source>Type</source>
         <translation>प्रकार</translation>
-    </message>
-    <message>
-        <source>Unfreeze</source>
-        <translation>अनफ़्रीज़ करें</translation>
-    </message>
-    <message>
-        <source>Unfreezing %1</source>
-        <translation>%1 अनफ़्रीज़ किया जा रहा है</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -627,10 +607,6 @@
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
         <translation>%1 पर रिमोट पेस्ट बंद है। उसे वहाँ चालू करें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</translation>
-    </message>
-    <message>
-        <source>Secrets are paused in the group until the main device decides.</source>
-        <translation>मुख्य डिवाइस के फ़ैसला करने तक समूह में सीक्रेट रुके हुए हैं।</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -904,16 +880,8 @@
         <translation>%1 समूह को अपने पास ले आया: अब यह समूह का मुख्य डिवाइस है।</translation>
     </message>
     <message>
-        <source>%1 was frozen: the others refuse it until an admin unfreezes it.</source>
-        <translation>%1 फ़्रीज़ कर दिया गया: जब तक कोई एडमिन उसे अनफ़्रीज़ न करे, बाकी उसे ठुकराते हैं।</translation>
-    </message>
-    <message>
         <source>%1 was removed from the group.</source>
         <translation>%1 को समूह से हटा दिया गया।</translation>
-    </message>
-    <message>
-        <source>%1 was unfrozen.</source>
-        <translation>%1 अनफ़्रीज़ कर दिया गया।</translation>
     </message>
 </context>
 <context>
@@ -927,24 +895,12 @@
         <translation>%1 ने समूह छोड़ दिया।</translation>
     </message>
     <message>
-        <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
-        <translation>%1 को मुख्य डिवाइस बदलने से पहले हटाया गया था, और अब फिर गिना जाता है: अगर इसे समूह में नहीं होना चाहिए तो फिर से हटाएँ।</translation>
-    </message>
-    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>समूह के मुख्य डिवाइस का बदलाव आ रहा है।</translation>
     </message>
     <message>
         <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
         <translation>जो डिवाइस बंद थे, उन्हें यह इसी डिवाइस से पता चलता है। जब वे सभी एक बार चालू हो जाएँ, तो यहाँ समूह छोड़ें।</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
-        <translation>एडमिन %1 से बहुत समय से कोई खबर नहीं: अगर वह नहीं जुड़ता तो उसके एडमिन अधिकार %2 दिनों में खत्म हो जाएँगे।</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end now.</source>
-        <translation>एडमिन %1 से बहुत समय से कोई खबर नहीं: उसके एडमिन अधिकार अभी खत्म होते हैं।</translation>
     </message>
     <message>
         <source>OK</source>
@@ -955,20 +911,8 @@
         <translation>केवल रिकवरी कुंजी ही मुख्य डिवाइस बदलती है, और कुछ भी इसे पलट नहीं सकता। अपने हर डिवाइस पर समूह छोड़ें, फिर नया समूह बनाएँ और उन्हें उसमें जोड़ें।</translation>
     </message>
     <message>
-        <source>Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.</source>
-        <translation>एडमिन की प्रतीक्षा में रुके हटाने के अनुरोध मुख्य डिवाइस की रिकॉर्ड की जगह का %1 भर रहे हैं: उन एडमिन को ऑनलाइन लाएँ।</translation>
-    </message>
-    <message>
-        <source>Removals wait until every admin has seen them.</source>
-        <translation>हटाना तब तक रुका रहता है जब तक हर एडमिन उसे देख न ले।</translation>
-    </message>
-    <message>
         <source>Someone has the group's recovery key</source>
         <translation>किसी के पास समूह की रिकवरी कुंजी है</translation>
-    </message>
-    <message>
-        <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
-        <translation>फ़्रीज़ किया गया एडमिन %1 हटाने को रोक रहा है: उसे अनफ़्रीज़ करें या हटाएँ।</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -981,14 +925,6 @@
     <message>
         <source>The group's recovery key is not saved yet: without it, losing this phone means making the group again.</source>
         <translation>समूह की रिकवरी कुंजी अभी सहेजी नहीं गई है: इसके बिना यह फ़ोन खोने का मतलब है समूह फिर से बनाना।</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>मुख्य डिवाइस के रिकॉर्ड ऐसे रिकॉर्ड की प्रतीक्षा कर रहे हैं जिन्हें किसी डिवाइस ने आगे नहीं भेजा।</translation>
-    </message>
-    <message>
-        <source>This phone has a removal to confirm; it does so with your next admin action.</source>
-        <translation>इस फ़ोन को एक हटाने की पुष्टि करनी है; यह आपकी अगली एडमिन कार्रवाई के साथ होगी।</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1392,10 +1328,6 @@
     <message>
         <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
         <translation>दूसरे फ़ोन को एडमिन बनाएँ: उसे समूह में जोड़ें, फिर उसे यहाँ खोलें और “एडमिन बनाएँ” टैप करें। बंद करने के लिए टैप करें।</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>ध्यान चाहिए</translation>
     </message>
     <message>
         <source>New collection…</source>
@@ -1848,10 +1780,6 @@
         <translation>कोई डिवाइस एडमिन बनता है</translation>
     </message>
     <message>
-        <source>A device is frozen or unfrozen</source>
-        <translation>कोई डिवाइस फ़्रीज़ या अनफ़्रीज़ होता है</translation>
-    </message>
-    <message>
         <source>About</source>
         <translation>परिचय</translation>
     </message>
@@ -2210,10 +2138,6 @@
         <translation>एडमिन</translation>
     </message>
     <message>
-        <source>Admin, frozen by another admin</source>
-        <translation>एडमिन, किसी दूसरे एडमिन ने फ़्रीज़ किया</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>बोर्ड</translation>
     </message>
@@ -2276,10 +2200,6 @@
     <message>
         <source>device</source>
         <translation>डिवाइस</translation>
-    </message>
-    <message>
-        <source>frozen</source>
-        <translation>फ़्रीज़</translation>
     </message>
     <message>
         <source>main device</source>

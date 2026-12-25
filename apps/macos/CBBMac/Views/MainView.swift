@@ -264,7 +264,7 @@ struct MainView: View {
     private var found: [Device] {
         model.devices.filter { d in
             (query.isEmpty || d.name.localizedCaseInsensitiveContains(query) || (d.system?.localizedCaseInsensitiveContains(query) ?? false))
-                && (filter != .online || d.online) && (filter != .attention || d.frozen)
+                && (filter != .online || d.online)
         }
     }
 }

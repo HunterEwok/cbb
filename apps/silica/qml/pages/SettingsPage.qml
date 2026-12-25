@@ -65,7 +65,6 @@ Page {
                 model: [
                     { kind: "devices", text: qsTr("Devices join or leave") },
                     { kind: "admins", text: qsTr("A device becomes an admin") },
-                    { kind: "frozen", text: qsTr("A device is frozen or unfrozen") },
                     { kind: "takeover", text: qsTr("Another phone moves the group to itself") }
                 ]
                 TextSwitch {

@@ -212,39 +212,17 @@ var dangerousScreens = []dangerousScreen{
 		tearDown: closeConfirm,
 	},
 	{
-		id: "alerts", title: "The group stopped: admins removed each other, a key with two histories",
+		id: "alerts", title: "The group stopped",
 		setUp: func(w *window, lang string) {
 			w.svc.mu.Lock()
 			w.svc.status.Stop = "full"
-			w.svc.status.Conflicts = []control.Conflict{
-				{Kind: "admins", Devices: []string{"MacBook", "Windows PC"}},
-				{Kind: "two_histories", Devices: []string{"Home server"}},
-			}
 			w.svc.mu.Unlock()
 			w.openStill(lang)
-			w.wait(`$all("#alerts .alert").length === 3`)
+			w.wait(`$all("#alerts .alert").length === 1`)
 		},
 		tearDown: func(w *window) {
 			w.svc.mu.Lock()
-			w.svc.status.Stop, w.svc.status.Conflicts = "", nil
-			w.svc.mu.Unlock()
-		},
-	},
-	{
-		id: "void-histories", title: "Voiding both histories of a key",
-		setUp: func(w *window, lang string) {
-			w.svc.mu.Lock()
-			w.svc.status.Conflicts = []control.Conflict{{Kind: "two_histories", Devices: []string{"Home server"}}}
-			w.svc.mu.Unlock()
-			w.openStill(lang)
-			w.wait(`$all("#alerts .buttons button").length === 1`)
-			w.eval(`$click("#alerts .buttons button")`, nil)
-			w.wait(`$q("#confirm").open`)
-		},
-		tearDown: func(w *window) {
-			closeConfirm(w)
-			w.svc.mu.Lock()
-			w.svc.status.Conflicts = nil
+			w.svc.status.Stop = ""
 			w.svc.mu.Unlock()
 		},
 	},

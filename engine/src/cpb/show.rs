@@ -130,7 +130,6 @@ pub fn snapshot(m: &Member<'_>, names: &Names) -> api::GroupSnapshotResult {
         group: group(m, names),
         root: host(m, names),
         role: role(m) as i32,
-        frozen: m.waiting() == Some(Waiting::Suspended),
         stop: if decides { Stop::Full } else { Stop::None } as i32,
         halted,
         copy_ttl_ms: m.settings().copy_ms,

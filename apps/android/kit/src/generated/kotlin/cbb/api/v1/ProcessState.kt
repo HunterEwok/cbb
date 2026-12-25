@@ -2103,7 +2103,7 @@ public class ProcessState(
       )
       public val os: String = "",
       /**
-       * "stays", "out", "admin_kept", "admin_lost" or "frozen".
+       * "stays", "out", "admin_kept" or "admin_lost".
        */
       @field:WireField(
         tag = 3,

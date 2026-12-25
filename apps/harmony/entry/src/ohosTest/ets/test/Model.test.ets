@@ -21,8 +21,8 @@ function tile(id: string): Tile {
   return x;
 }
 
-function seen(name: string, admin: boolean, frozen: boolean, root: boolean): Seen {
-  const s: Seen = { name: name, admin: admin, frozen: frozen, root: root };
+function seen(name: string, admin: boolean, root: boolean): Seen {
+  const s: Seen = { name: name, admin: admin, root: root };
   return s;
 }
 
@@ -39,17 +39,17 @@ export default function modelTest() {
 
     it('tells_the_events_between_two_looks', 0, () => {
       const old = new Map<string, Seen>();
-      old.set('1', seen('Mac', false, false, false));
-      old.set('2', seen('Pi', false, false, false));
-      old.set('3', seen('Phone', true, false, false));
+      old.set('1', seen('Mac', false, false));
+      old.set('2', seen('Pi', false, false));
+      old.set('3', seen('Phone', true, false));
       const now = new Map<string, Seen>();
-      now.set('1', seen('Mac', true, false, false));
-      now.set('3', seen('Phone', true, true, true));
-      now.set('4', seen('Laptop', false, false, false));
+      now.set('1', seen('Mac', true, false));
+      now.set('3', seen('Phone', true, true));
+      now.set('4', seen('Laptop', false, false));
       const kinds = between(old, now).map((e: GroupEvent) => e.kind);
-      // By name, removals last: Laptop joined, Mac an admin, Phone took over
-      // and was frozen, Pi removed.
-      expect(kinds.join(',')).assertEqual('devices,admins,takeover,frozen,devices');
+      // By name, removals last: Laptop joined, Mac an admin, Phone took
+      // over, Pi removed.
+      expect(kinds.join(',')).assertEqual('devices,admins,takeover,devices');
     });
 
     it('says_why_it_does_not_sync', 0, () => {

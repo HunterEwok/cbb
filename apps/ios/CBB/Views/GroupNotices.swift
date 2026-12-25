@@ -58,28 +58,10 @@ struct NoticesCard: View {
         switch n.kind {
         case "change_arriving":
             return String(localized: "A change of the group's main device is on its way.", bundle: .app)
-        case "admins_silent":
-            let days = Int(n.args["days_left"] ?? "") ?? 0
-            return days > 0
-                ? String(localized: "No word from the admin \(device) for a long time: its admin rights end in \(days) days unless it connects.", bundle: .app)
-                : String(localized: "No word from the admin \(device) for a long time: its admin rights end now.", bundle: .app)
-        case "removals_waiting":
-            return String(localized: "Removals wait until every admin has seen them.", bundle: .app)
-        case "root_room_waiting":
-            let share = (n.args["percent"] ?? "") + "%"
-            return String(localized: "Removals that wait for admins fill \(share) of the main device's room for records: bring those admins online.", bundle: .app)
-        case "ack_owed":
-            return String(localized: "This phone has a removal to confirm; it does so with your next admin action.", bundle: .app)
-        case "frozen_holding":
-            return String(localized: "The frozen admin \(device) holds removals back: unfreeze it or remove it.", bundle: .app)
-        case "checkpoint_stuck":
-            return String(localized: "The main device's records wait for records no device has passed on.", bundle: .app)
         case "device_left":
             // The device is gone from the list: its name comes with the notice.
             let name = n.args["name"] ?? device
             return String(localized: "\(name) left the group.", bundle: .app)
-        case "returned_after_removal":
-            return String(localized: "\(device) was removed before the main device changed, and counts again now: remove it again if it should not be in the group.", bundle: .app)
         case "action_refused":
             // From the app's state: an action whose card is closed now.
             return String(localized: "\(device) refused it.", bundle: .app)

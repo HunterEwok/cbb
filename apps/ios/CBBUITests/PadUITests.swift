@@ -44,7 +44,6 @@ final class PadUITests: XCTestCase {
     func testSidebarAndCard() throws {
         let app = try launch()
         XCTAssertTrue(app.staticTexts["All devices"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.staticTexts["Needs attention"].exists, "a frozen device needs attention")
         XCTAssertFalse(app.staticTexts["Recovery key"].exists, "the root's settings have no recovery key part")
         picture("pad-home")
 

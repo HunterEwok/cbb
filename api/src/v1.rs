@@ -1120,9 +1120,6 @@ pub struct Device {
     /// Core 0.6 only.
     #[prost(bool, tag = "11")]
     pub admin: bool,
-    /// Core 0.6 only: an admin's freeze holds the device.
-    #[prost(bool, tag = "12")]
-    pub frozen: bool,
     /// Serves as a hub or relay.
     #[prost(bool, tag = "13")]
     pub relay: bool,
@@ -1180,9 +1177,9 @@ pub struct Device {
     /// What this device may do to it now, as the records and its state allow,
     /// so that a screen shows exactly these actions and no others: "rename",
     /// "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
-    /// "take_admin", "freeze" and "thaw", and "paste" and "actions" while its
-    /// user lets others paste there and run a quick action; a name this
-    /// version does not know is left out by a screen.
+    /// "take_admin", and "paste" and "actions" while its user lets others
+    /// paste there and run a quick action; a name this version does not know
+    /// is left out by a screen.
     #[prost(string, repeated, tag = "30")]
     pub actions: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Online only over a link of this app's own that wakes the device's app
@@ -1492,7 +1489,7 @@ impl KeyLevel {
 /// group.snapshot
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupSnapshot {}
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GroupSnapshotResult {
     /// Group fingerprint as shown to the person.
     #[prost(string, tag = "1")]
@@ -1506,9 +1503,6 @@ pub struct GroupSnapshotResult {
     pub role: i32,
     #[prost(message, optional, tag = "5")]
     pub rights: ::core::option::Option<Rights>,
-    /// Core 0.6: an admin's freeze holds this device.
-    #[prost(bool, tag = "6")]
-    pub frozen: bool,
     #[prost(enumeration = "group_snapshot_result::Stop", tag = "7")]
     pub stop: i32,
     /// The group's records stop the exchange, or the group is closed.
@@ -1533,24 +1527,9 @@ pub struct GroupSnapshotResult {
     /// A root change is arriving.
     #[prost(bool, tag = "14")]
     pub change_arriving: bool,
-    /// Core 0.6: the conflicts of the records that stop the group until the
-    /// main device decides.
-    #[prost(message, repeated, tag = "15")]
-    pub conflicts: ::prost::alloc::vec::Vec<group_snapshot_result::Conflict>,
 }
 /// Nested message and enum types in `GroupSnapshotResult`.
 pub mod group_snapshot_result {
-    #[derive(Clone, PartialEq, ::prost::Message)]
-    pub struct Conflict {
-        /// "admins" (admins removed or froze each other without seeing it),
-        /// "fork", "two_histories" (a key signed two histories), "admits" or
-        /// "ids".
-        #[prost(string, tag = "1")]
-        pub kind: ::prost::alloc::string::String,
-        /// The signers' devices; a device the records do not name has no id.
-        #[prost(message, repeated, tag = "2")]
-        pub devices: ::prost::alloc::vec::Vec<super::DeviceRef>,
-    }
     #[derive(
         Clone,
         Copy,
@@ -1566,8 +1545,6 @@ pub mod group_snapshot_result {
     pub enum Stop {
         Unspecified = 0,
         None = 1,
-        /// Secrets stopped, copies still flow.
-        Secrets = 2,
         /// Nothing flows until the main device decides.
         Full = 3,
     }
@@ -1580,7 +1557,6 @@ pub mod group_snapshot_result {
             match self {
                 Self::Unspecified => "STOP_UNSPECIFIED",
                 Self::None => "NONE",
-                Self::Secrets => "SECRETS",
                 Self::Full => "FULL",
             }
         }
@@ -1589,7 +1565,6 @@ pub mod group_snapshot_result {
             match value {
                 "STOP_UNSPECIFIED" => Some(Self::Unspecified),
                 "NONE" => Some(Self::None),
-                "SECRETS" => Some(Self::Secrets),
                 "FULL" => Some(Self::Full),
                 _ => None,
             }
@@ -1764,32 +1739,6 @@ pub struct AdminsTake {
 pub struct AdminsTakeResult {
     #[prost(message, optional, tag = "1")]
     pub device: ::core::option::Option<DeviceRef>,
-}
-/// admins.freeze (core 0.6, an admin): hold another admin.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct AdminsFreeze {
-    #[prost(bytes = "vec", tag = "1")]
-    pub device: ::prost::alloc::vec::Vec<u8>,
-}
-/// admins.thaw (core 0.6, the main device): end every freeze on a device.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct AdminsThaw {
-    #[prost(bytes = "vec", tag = "1")]
-    pub device: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct AdminsFreezeResult {
-    #[prost(message, optional, tag = "1")]
-    pub device: ::core::option::Option<DeviceRef>,
-}
-/// admins.resolve (core 0.6, the main device): void both histories of
-/// every key that signed two.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct AdminsResolve {}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct AdminsResolveResult {
-    #[prost(message, repeated, tag = "1")]
-    pub devices: ::prost::alloc::vec::Vec<DeviceRef>,
 }
 /// A command to another device (commands.proto) is named here for the
 /// rights operations.
@@ -2213,8 +2162,6 @@ pub mod host_push_open {
         pub key: ::prost::alloc::vec::Vec<u8>,
         #[prost(uint64, tag = "2")]
         pub rights: u64,
-        #[prost(bool, tag = "3")]
-        pub frozen: bool,
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct Sealing {
@@ -2907,7 +2854,7 @@ pub mod process_state {
             pub device: ::core::option::Option<super::super::DeviceRef>,
             #[prost(string, tag = "2")]
             pub os: ::prost::alloc::string::String,
-            /// "stays", "out", "admin_kept", "admin_lost" or "frozen".
+            /// "stays", "out", "admin_kept" or "admin_lost".
             #[prost(string, tag = "3")]
             pub outcome: ::prost::alloc::string::String,
         }
@@ -3031,8 +2978,7 @@ pub struct Pending {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
     /// "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
-    /// "freeze", "thaw", "strict_networks", "remove", "paste", "action",
-    /// "mute" or "unmute".
+    /// "strict_networks", "remove", "paste", "action", "mute" or "unmute".
     #[prost(string, tag = "2")]
     pub action: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "3")]
@@ -3210,7 +3156,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 81, 82, 83, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3290,12 +3236,6 @@ pub mod request {
         MembersCommands(super::MembersCommands),
         #[prost(message, tag = "80")]
         AdminsMake(super::AdminsMake),
-        #[prost(message, tag = "81")]
-        AdminsFreeze(super::AdminsFreeze),
-        #[prost(message, tag = "82")]
-        AdminsThaw(super::AdminsThaw),
-        #[prost(message, tag = "83")]
-        AdminsResolve(super::AdminsResolve),
         #[prost(message, tag = "84")]
         AdminsTake(super::AdminsTake),
         #[prost(message, tag = "90")]
@@ -3427,7 +3367,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 81, 82, 83, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 83, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3487,10 +3427,6 @@ pub mod response {
         MembersRights(super::MembersRightsResult),
         #[prost(message, tag = "80")]
         AdminsMake(super::AdminsMakeResult),
-        #[prost(message, tag = "81")]
-        AdminsFreeze(super::AdminsFreezeResult),
-        #[prost(message, tag = "82")]
-        AdminsResolve(super::AdminsResolveResult),
         #[prost(message, tag = "83")]
         AdminsTake(super::AdminsTakeResult),
         #[prost(message, tag = "91")]

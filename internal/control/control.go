@@ -41,9 +41,6 @@ const (
 	OpDevices     = "devices"       // client → service: list the group's devices
 	OpRemove      = "remove"        // client → service: remove the device Device names (a name or a device ID)
 	OpRename      = "rename"        // client → service: give the device Device names the name Name
-	OpFreeze      = "freeze"        // client → service: freeze the admin computer Device names
-	OpThaw        = "thaw"          // client → service: on the root, unfreeze the admin computer Device names
-	OpResolve     = "resolve"       // client → service: on the root, void both histories of every key that signed two; Name answers whose
 	OpAway        = "away"          // client → service: Name "on", "off", "hub", "hub-off", "move" (to Device) or "relay": sync over the internet
 	OpSync        = "sync"          // client → service: On true or false (for ForMS, 0 for until turned on): sync this device's clipboard with the group, or with Device that one's (no ForMS)
 	OpMuted       = "muted"         // client → service: where sync and the mute stand, as sync answers
@@ -187,7 +184,7 @@ type Header struct {
 	Address string   `json:"address,omitempty"`  // remote add: the TV's address
 	Name    string   `json:"name,omitempty"`     // a device name
 	NewName string   `json:"new_name,omitempty"` // remote add: the TV's name
-	Device  string   `json:"device,omitempty"`   // remove, rename, freeze, thaw, make_admin, sync: the device, by name or ID; sync without it is this device's; away move: the new hub
+	Device  string   `json:"device,omitempty"`   // remove, rename, make_admin, sync: the device, by name or ID; sync without it is this device's; away move: the new hub
 	Consent bool     `json:"consent,omitempty"`  // away on, admin of a device with file keys: the user agreed to what the warning says; answer: yes
 	Force   bool     `json:"force,omitempty"`    // away hub-off: go on although it is the last hub
 	Status  *Status  `json:"status,omitempty"`
@@ -233,30 +230,14 @@ type Release struct {
 }
 
 // Notice is one of the member's notices about the group: its ID, its kind
-// (change_arriving, removals_waiting, root_room_waiting, ack_owed,
-// frozen_holding, checkpoint_stuck, device_left, returned_after_removal, or
-// refused: a command this device refused for a switch its user can turn on,
-// with why, by and at_ms) with its arguments (device, devices, name, percent,
-// removals, days_left), and whether the user may hide it.
+// (change_arriving, device_left, recovery_not_saved, or refused: a command
+// this device refused for a switch its user can turn on, with why, by and
+// at_ms) with its arguments (device, name), and whether the user may hide it.
 type Notice struct {
 	ID          string         `json:"id"`
 	Kind        string         `json:"kind"`
 	Args        map[string]any `json:"args,omitempty"`
 	Dismissable bool           `json:"dismissable,omitempty"`
-}
-
-// Conflict is a conflict of the group's records, for cbb status and the
-// apps.
-type Conflict struct {
-	// Kind is admins (admins that removed or froze each other without
-	// seeing it), fork (the recovery key signed two changes at one step),
-	// two_histories (a key that signed two histories), admits (two admins
-	// admitted one device with different records) or ids (two keys with one
-	// device ID).
-	Kind string `json:"kind"`
-	// Devices name the devices of the signers involved, or their key
-	// hashes when no device record names them.
-	Devices []string `json:"devices"`
 }
 
 // Status describes the service for cbb status.
@@ -298,14 +279,9 @@ type Status struct {
 	// SecretTTLMS is how long a secret lives in the group (a minute by
 	// default).
 	SecretTTLMS int64 `json:"secret_ttl_ms,omitempty"`
-	// Frozen says that the records freeze this admin computer's admin key:
-	// the others refuse it until the group's root or an admin phone
-	// unfreezes it.
-	Frozen bool `json:"frozen,omitempty"`
 	// Stop says how far the group's records stop the exchange: "secrets"
-	// (no member sends a secret) or "full" (the members exchange records
-	// only), empty when nothing stops; Conflicts say why
-	// (docs/protocol.md, section 10).
+	// (no member sends a secret) or "full" (the members exchange no copies),
+	// empty when nothing stops.
 	Stop string `json:"stop,omitempty"`
 	Role string `json:"role"`
 	OS   string `json:"os,omitempty"` // this device's operating system
@@ -346,12 +322,11 @@ type Status struct {
 	// What the tray shows as well, and the service gives once the way over
 	// the internet and the commands between the devices are written
 	// (docs/bus.md, "Not built"): sync over the internet, nil while it is
-	// off; the notices about the group; the conflicts that stop it; and how
+	// off; the notices about the group; and how
 	// many records of a later version this member keeps.
-	Away      *Away      `json:"away,omitempty"`
-	Notices   []Notice   `json:"notices,omitempty"`
-	Conflicts []Conflict `json:"conflicts,omitempty"`
-	Newer     int        `json:"newer,omitempty"`
+	Away    *Away    `json:"away,omitempty"`
+	Notices []Notice `json:"notices,omitempty"`
+	Newer   int      `json:"newer,omitempty"`
 	// Release is the newest signed release the group passed around, and
 	// Update that version again when this device runs an older one; ""
 	// when none checked out.
@@ -472,7 +447,6 @@ type Device struct {
 
 	Admin      bool  `json:"admin,omitempty"`        // it can admit and remove devices
 	Root       bool  `json:"root,omitempty"`         // it holds the group's root
-	Frozen     bool  `json:"frozen,omitempty"`       // an admin computer another admin froze: no admin, and refused
 	Online     bool  `json:"online,omitempty"`       // connected to this member now
 	LastSeenMS int64 `json:"last_seen_ms,omitempty"` // when this member last saw it connected, Unix milliseconds; 0 if never
 	Self       bool  `json:"self,omitempty"`         // this device

@@ -72,8 +72,6 @@ typedef struct _cbb_api_v1_Device {
     bool root;
     /* Core 0.6 only. */
     bool admin;
-    /* Core 0.6 only: an admin's freeze holds the device. */
-    bool frozen;
     /* Serves as a hub or relay. */
     bool relay;
     /* 1-based priority among hubs; 0 when not a hub. */
@@ -118,9 +116,9 @@ typedef struct _cbb_api_v1_Device {
     /* What this device may do to it now, as the records and its state allow,
  so that a screen shows exactly these actions and no others: "rename",
  "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
- "take_admin", "freeze" and "thaw", and "paste" and "actions" while its
- user lets others paste there and run a quick action; a name this
- version does not know is left out by a screen. */
+ "take_admin", and "paste" and "actions" while its user lets others
+ paste there and run a quick action; a name this version does not know
+ is left out by a screen. */
     pb_size_t actions_count;
     char **actions;
     /* Online only over a link of this app's own that wakes the device's app
@@ -313,7 +311,7 @@ extern "C" {
 
 
 /* Initializer values for message structs */
-#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
+#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
 #define cbb_api_v1_Rights_init_default           {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_default      {0}
 #define cbb_api_v1_DevicesListResult_init_default {0, NULL}
@@ -335,7 +333,7 @@ extern "C" {
 #define cbb_api_v1_DevicesWhyResult_init_default {0, NULL}
 #define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL, NULL}
 #define cbb_api_v1_DevicesAddWatchResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
-#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
+#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
 #define cbb_api_v1_Rights_init_zero              {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_zero         {0}
 #define cbb_api_v1_DevicesListResult_init_zero   {0, NULL}
@@ -374,7 +372,6 @@ extern "C" {
 #define cbb_api_v1_Device_last_seen_ms_tag       9
 #define cbb_api_v1_Device_root_tag               10
 #define cbb_api_v1_Device_admin_tag              11
-#define cbb_api_v1_Device_frozen_tag             12
 #define cbb_api_v1_Device_relay_tag              13
 #define cbb_api_v1_Device_hub_rank_tag           14
 #define cbb_api_v1_Device_rights_tag             15
@@ -446,7 +443,6 @@ X(a, STATIC,   SINGULAR, BOOL,     online,            8) \
 X(a, STATIC,   SINGULAR, UINT64,   last_seen_ms,      9) \
 X(a, STATIC,   SINGULAR, BOOL,     root,             10) \
 X(a, STATIC,   SINGULAR, BOOL,     admin,            11) \
-X(a, STATIC,   SINGULAR, BOOL,     frozen,           12) \
 X(a, STATIC,   SINGULAR, BOOL,     relay,            13) \
 X(a, STATIC,   SINGULAR, UINT32,   hub_rank,         14) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  rights,           15) \

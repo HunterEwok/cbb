@@ -33,7 +33,7 @@ name [its sources](https://github.com/HunterEwok/cbb/tree/v0.6.3).
 | **Thief with a physical device** | Read unencrypted disk contents; access whatever a phone lock permits | Cannot use hardware-gated phone keys without the user's face, fingerprint, passcode, or app PIN |
 | **Compromised member** | Perform any member action; read copies sealed to it | Cannot exceed its role, read or alter copies sealed past it, or forge another device's copy |
 | **Compromised forwarding-only hub** | Withhold copies; observe sender, time, recipients, and rounded size | Cannot read, modify, or forge copies (none are sealed to it), or act as an admin |
-| **Compromised admin** | Sign group records and commands until frozen or removed | Cannot act after another admin freezes it; cannot remove the main device (*root*) |
+| **Compromised admin** | Sign group records and commands until removed | Cannot remove the main device (*root*) |
 | **Local user on a shared computer** | Run processes under their own user account | Cannot read service state files or connect to the admin socket |
 | **Supply-chain attacker** | Tamper with dependencies or build infrastructure | Cannot sign releases with the project's offline release keys |
 
@@ -84,7 +84,7 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 | 12 | Device | I | Thief copies keys from disk | Hardware key storage where available (phones, Linux and Windows TPM 2.0, Mac Secure Enclave); service-only file permissions otherwise | `member/src/tpm.rs` ([what it protects from](tpm.md#what-it-protects-from)), `member/src/sekey.rs`, `internal/tpmkey`, `internal/sekey`, `internal/group/keys.go` |
 | 13 | Device | E | Thief uses a phone's root or admin key | Hardware enforces user verification (face, fingerprint, passcode, or OP-TEE PIN) per signature; Android binds verification via `CryptoObject` | Phone kits (`SecKeySigner`, Android Keystore `Keys`/`Authenticator`, OP-TEE, HUKS) |
 | 14 | Group | S | Removed device continues participating | Signed revocation record propagates to all members, which refuse its key; hubs drop its tunnel key and senders stop sealing copies to its keys | `core/src/records` |
-| 15 | Group | E | Stolen admin computer signs malicious records | Any admin can freeze it (all later signatures are ignored); only the main device or an admin phone can remove an admin; file-backed admins require explicit key-level consent | `core/src/records`, `member/src/devices_cli.rs` |
+| 15 | Group | E | Stolen admin computer signs malicious records | Only the main device or an admin phone can remove an admin; file-backed admins require explicit key-level consent | `core/src/records`, `member/src/devices_cli.rs` |
 | 16 | Group | E | Main device (*root*) is lost | The offline hybrid recovery key (ECDSA P-256 + SLH-DSA-SHA2-128s) moves the group to another member (rule 33) while keeping remaining devices | `core/src/records` (`eval.rs`, `pq.rs`), `cbb recovery` |
 | 17 | Group | T | Malicious peer pushes group logical clocks far ahead | Timestamps more than 7 days ahead of local time are rejected | `core/src/hlc.rs` |
 | 18 | Group | T, R | Replayed or forged command (paste, action, mode) | The bus proves the sender; a paste or an action needs a ticket of the target, good once and for 30 s, and is logged by sender on the target device | `core/src/bus/command.rs`, `member/src/remotepaste.rs`, `member/src/actions.rs` |

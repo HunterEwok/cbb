@@ -186,7 +186,6 @@ function noHub(d, me) {
   if (never) return t(never);
   if (!can(d, "hub")) return t("This device is never a hub.");
   if (d.store === "rootless") return t("It runs without administrator rights, so it is never a hub.");
-  if (d.frozen) return t("It is frozen: an admin unfreezes it first.");
   // A hub that reads the copies is the root or an admin; an admin makes any
   // other computer a hub that only passes them on.
   if (d.self && (!d.may_hub || d.forward_only)) return t("Only the group's main device or an admin is a hub that reads the copies; an admin makes this computer a hub that only passes them on.");
@@ -308,15 +307,12 @@ function renderSwitches(inGroup) {
 // The devices as tiles or a list: in the user's order with the
 // collections, a collection's page, or flat while a search or a filter is
 // on (more than 12 devices).
-// What the group's records stop and what ends it, from cbb status
-// (docs/protocol.md, section 10): on the group's
-// root, cbb resolve for two histories and removing an admin for the others.
+// What stops the group and what ends it, from cbb status.
 function renderAlerts(st) {
   const box = $("alerts");
   const lines = st ? alertLines(st) : [];
   const notices = (st?.notices ?? []).map((n) => [n, noticeText(n)]).filter(([, text]) => text);
   box.hidden = lines.length === 0 && notices.length === 0 && !st?.update;
-  const root = state.devices.find((x) => x.self)?.root;
   box.innerHTML = "";
   // The newest release the group passed around, when this computer runs
   // an older one, as a card on top.
@@ -376,39 +372,7 @@ function renderAlerts(st) {
       b.onclick = leave;
       row.append(b);
       box.append(row);
-      continue;
     }
-    if (!l.resolve && l.remove.length === 0) continue;
-    if (!root) {
-      const d = document.createElement("p");
-      d.className = "dim";
-      d.textContent = t("The group's main device decides.");
-      box.append(d);
-      continue;
-    }
-    const row = document.createElement("div");
-    row.className = "buttons";
-    if (l.resolve) {
-      const b = document.createElement("button");
-      b.className = "glass";
-      b.textContent = t("Void both histories");
-      b.disabled = state.busy;
-      b.onclick = async () => {
-        if (await ask(t("Void both histories?"), t("Records signed with a stolen key are gone too; the device whose key it was signs its own again by itself."), t("Void both histories"))) await act("Resolve");
-      };
-      row.append(b);
-    }
-    for (const name of l.remove) {
-      const b = document.createElement("button");
-      b.className = "glass danger";
-      b.textContent = t("Remove %s", name);
-      b.disabled = state.busy;
-      b.onclick = async () => {
-        if (await ask(t("Remove %s?", name), t("It will no longer sync with your devices. To add it again, pair it again."), t("Remove"))) await act("Remove", name);
-      };
-      row.append(b);
-    }
-    box.append(row);
   }
   // The member's notices about the group: a sentence each, and Hide where
   // the user may hide it.
@@ -446,16 +410,10 @@ function noticeText(n) {
   const device = a.device ? (state.devices.find((d) => d.id === a.device)?.name ?? a.device) : "";
   switch (n.kind) {
     case "change_arriving": return t("A change of the group's main device is on its way.");
-    case "removals_waiting": return t("Removals wait until every admin has seen them.");
-    case "root_room_waiting": return t("Removals that wait for admins fill %s of the main device's room for records: bring those admins online.", `${a.percent ?? 0}%`);
-    case "ack_owed": return t("This computer has a removal to confirm; it does so with your next admin action.");
-    case "frozen_holding": return t("The frozen admin %s holds removals back: unfreeze it or remove it.", device);
-    case "checkpoint_stuck": return t("The main device's records wait for records no device has passed on.");
     case "recovery_not_saved": return t("The group's recovery key is not saved yet: without it, losing this device means making the group again.");
     case "refused": return refusalText(a);
     // The device is gone from the list: its name comes with the notice.
     case "device_left": return t("%s left the group.", a.name ?? device);
-    case "returned_after_removal": return t("%s was removed before the main device changed, and counts again now: remove it again if it should not be in the group.", device);
     default: return null;
   }
 }
@@ -503,22 +461,16 @@ function pickTime(title, text, forever) {
   });
 }
 
-// The alerts of a status: a sentence each, whether cbb resolve or leaving the
-// group ends it, and the devices whose removal does.
+// The alerts of a status: a sentence each, and whether leaving the group
+// or an unmute ends it.
 function alertLines(st) {
   const out = [];
-  if (groupClosed(st)) out.push({ text: t("The group was closed.") + " " + whyAction({ code: "group_closed" }), leave: true, remove: [] });
+  if (groupClosed(st)) out.push({ text: t("The group was closed.") + " " + whyAction({ code: "group_closed" }), leave: true });
   if (st.muted) out.push({ text: st.muted_until_ms
     ? t("This device is muted until %s: its copies do not reach the group.", clock(st.muted_until_ms))
-    : t("This device is muted: its copies do not reach the group."), unmute: true, remove: [] });
-  if (st.stop === "full") out.push({ text: t("The group is stopped: its devices exchange only their records, no clipboard, until the group's main device decides."), remove: [] });
-  if (st.stop === "secrets") out.push({ text: t("The group sends no secrets until its owner decides."), remove: [] });
-  for (const c of st.conflicts ?? []) {
-    const who = c.devices?.length ? c.devices.join(", ") : t("devices unknown here");
-    if (c.kind === "two_histories") out.push({ text: t("%s signed two histories with one key, as a stolen key or a restore from a backup would.", who), resolve: true, remove: [] });
-    if (c.kind === "admins") out.push({ text: t("Admins removed or froze each other without seeing it: %s. The main device removes one of them.", who), remove: c.devices ?? [] });
-  }
-  if (st.newer > 0) out.push({ text: t("The group holds %d records of a later version: update CBB to read them.", st.newer), newer: true, remove: [] });
+    : t("This device is muted: its copies do not reach the group."), unmute: true });
+  if (st.stop === "full") out.push({ text: t("The group is stopped: its devices exchange only their records, no clipboard, until the group's main device decides.") });
+  if (st.newer > 0) out.push({ text: t("The group holds %d records of a later version: update CBB to read them.", st.newer), newer: true });
   return out;
 }
 
@@ -530,14 +482,13 @@ function renderArranged(box, others) {
   if (others.length > 12) {
     head += `<div class="search"><input class="field" id="search" type="search" placeholder="${esc(t("Search devices"))}" ` +
       `aria-label="${esc(t("Search devices"))}" value="${esc(query)}">` +
-      [["online", t("Online")], ["attention", t("Needs attention")]].map(([f, label]) =>
-        `<button class="chip" data-filter="${f}" aria-pressed="${filter === f}">${esc(label)}</button>`).join("") + `</div>`;
+      `<button class="chip" data-filter="online" aria-pressed="${filter === "online"}">${esc(t("Online"))}</button></div>`;
   }
   let body;
   if (searching()) {
     const q = query.trim().toLowerCase();
     const found = state.devices.filter((d) => (!q || d.name.toLowerCase().includes(q) || systemWithVersion(d).toLowerCase().includes(q)) &&
-      (filter !== "online" || d.online) && (filter !== "attention" || d.frozen));
+      (filter !== "online" || d.online));
     body = found.length === 0 ? `<p class="dim">${esc(t("No devices match."))}</p>`
       : list ? `<div class="list">${found.map((d) => deviceRow(d)).join("")}</div>`
         : `<div class="tiles">${found.map((d) => deviceTile(d)).join("")}</div>`;
@@ -659,13 +610,13 @@ function deviceRow(d, level, inside) {
 }
 
 // A collection as a tile: up to four of its devices' icons, its name and
-// how many are online, with a mark when one of them needs attention.
+// how many are online.
 function collectionTile(c, ds) {
-  const online = ds.filter((d) => d.online).length, attention = ds.some((d) => d.frozen);
+  const online = ds.filter((d) => d.online).length;
   const icons = [0, 1, 2, 3].map((i) => ds[i] ? glyph(ds[i], 20) : `<span class="glyph-gap"></span>`).join("");
-  const label = attention ? t("collection, %d of %d online, needs attention", online, ds.length) : t("collection, %d of %d online", online, ds.length);
+  const label = t("collection, %d of %d online", online, ds.length);
   return cell("c:" + c.id, "top", c.name, `<button class="tile collection" data-open="${esc(c.id)}" aria-label="${esc(c.name + ", " + label)}">` +
-    `<span class="top"><span class="minis">${icons}</span>${attention ? '<span class="attention">!</span>' : ""}</span>` +
+    `<span class="top"><span class="minis">${icons}</span></span>` +
     `<span class="name">${esc(c.name)}</span><span class="dim small">${esc(ds.length ? t("%d of %d online", online, ds.length) : t("Drag devices here"))}</span></button>`);
 }
 
@@ -673,7 +624,7 @@ function collectionTile(c, ds) {
 function collectionRow(c, ds) {
   const online = ds.filter((d) => d.online).length;
   return cell("c:" + c.id, "top", c.name, `<button class="row section" data-open="${esc(c.id)}"><span class="name">${esc(c.name)}</span>` +
-    `${ds.some((d) => d.frozen) ? '<span class="attention">!</span>' : ""}<span class="dim">${esc(t("%d of %d online", online, ds.length))}</span></button>`);
+    `<span class="dim">${esc(t("%d of %d online", online, ds.length))}</span></button>`);
 }
 
 // The refs of a level, in order.
@@ -887,7 +838,7 @@ function renderDetail() {
   if (d.muted) lines.push([t("Copies"), muteUntil(d.muted_until_ms)]);
   if (!d.online && d.last_seen_ms) lines.push([t("Last seen"), new Date(d.last_seen_ms).toLocaleString(lang)]);
   lines.push([t("Device ID"), d.id, true]);
-  const badges = [d.self && t("This computer"), d.root && t("main device"), d.admin && !d.root && t("admin"), d.hub && t("hub"), d.frozen && t("frozen")].filter(Boolean);
+  const badges = [d.self && t("This computer"), d.root && t("main device"), d.admin && !d.root && t("admin"), d.hub && t("hub")].filter(Boolean);
 
   const me = state.devices.find((x) => x.self);
   const busy = state.busy ? "disabled" : "";
@@ -903,15 +854,13 @@ function renderDetail() {
     if (d.muted) row.push(["unmute", t("Unmute")]);
     else if (d.online || d.self) row.push(["mute", t("Mute")]);
   }
-  // The menu: rename, make it an admin, freeze, unfreeze, remove (this
-  // computer leaves in Settings);
+  // The menu: rename, make it an admin, remove (this computer leaves in
+  // Settings);
   // what the service says this computer may do to it (Device.actions), as
   // every app shows.
   const may = (a) => (d.actions || []).includes(a);
   const actions = [];
   if (may("rename")) actions.push(["rename", t("Rename")]);
-  if (may("thaw")) actions.push(["unfreeze", t("Unfreeze")]);
-  if (may("freeze")) actions.push(["freeze", t("Freeze"), true]);
   if (may("make_admin")) actions.push(["admin", t("Make it an admin")]);
   if (may("remove")) actions.push(["remove", t("Remove"), true]);
   pane.innerHTML = `<div class="detail-head">${glyph(d, 56)}<div><div class="name">${esc(d.name)} ${dot(d.online || d.self)}</div>` +
@@ -982,7 +931,7 @@ async function act(method, ...args) {
 }
 
 // waitAct sends a change that the device d must confirm (hub, admin,
-// freeze, name): its card says whom it waits for, and every button stays
+// name): its card says whom it waits for, and every button stays
 // off until the answer (docs/apps.md, "Waiting for a device").
 async function waitAct(d, method, ...args) {
   state.waiting = d.id;
@@ -1101,12 +1050,6 @@ async function deviceAction(action) {
     }
     case "unmute":
       await act("Unmute", d.id);
-      break;
-    case "freeze":
-      if (await ask(t("Freeze %s?", d.name), t("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it."), t("Freeze"))) await waitAct(d, "Freeze", d.id);
-      break;
-    case "unfreeze":
-      if (await ask(t("Unfreeze %s?", d.name), t("Unfreeze it only if it is in safe hands; otherwise remove it."), t("Unfreeze"))) await waitAct(d, "Unfreeze", d.id);
       break;
   }
 }

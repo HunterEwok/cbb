@@ -153,8 +153,6 @@ If your phone is the main device or an admin, a device's page lets you:
   an admin; it can still be a hub ([Keys and attestation](keys.md#admins-and-attestation)).
 - **Make it a hub:** Turn an admin computer into a hub for syncing over the internet (a phone is
   never a hub).
-- **Freeze / Unfreeze:** Freeze a stolen admin computer so nothing it signs counts until the main
-  device unfreezes or removes it.
 - **Remove:** Remove a device from the group immediately.
 
 Every action that changes the group asks for your face, fingerprint, passcode, or (on an Aurora OS
@@ -188,7 +186,7 @@ Basic settings appear first on the **Settings** screen:
   (Simplified), Spanish, Russian, Arabic, Swahili, Hebrew, and Hindi. Arabic and Hebrew lay out
   the interface right to left.
 - **Notifications:** Turn individual switches on or off for devices joining or leaving, admin
-  changes, freezes, main-device changes, and hub connection problems (on iPhone, under
+  changes, main-device changes, and hub connection problems (on iPhone, under
   **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**
   enables sealed push notices that wake the phone without revealing your copies; the switch says
   what Google and the project's push service learn. On iPhone, **Turn on notifications** shows
@@ -220,7 +218,7 @@ Turn on **Advanced settings** to access:
 
 On wide screens—iPads, Android tablets, Aurora tablets, HarmonyOS tablets, and unfolded
 foldables—the app automatically switches to a split view with a sidebar (sections for **All
-devices**, **Needs attention**, collections, and settings), an **Orbit** layout option, a
+devices**, collections, and settings), an **Orbit** layout option, a
 side-by-side device details pane, keyboard shortcuts, and drag-and-drop (drop text or files onto
 a device tile to remote paste, or beside the tiles to copy to the group). On a narrow window, such
 as split-screen mode, it switches back to the phone layout.
@@ -269,7 +267,7 @@ Both desktop apps provide:
   **Join with an invitation**, and **Move the group to this computer** (using a recovery key).
   On the group's main device, **+** adds a device by the eight digits it shows, or shows a QR
   code for a phone to scan, or sends an invitation.
-- **Admin and hub controls:** Lets you rename, mute, freeze, remove, promote admins, configure
+- **Admin and hub controls:** Lets you rename, mute, remove, promote admins, configure
   the computer as a hub, and adjust group
   lifetimes and attestation. Actions that change the group ask for your administrator password or
   system confirmation (Touch ID, Windows Hello, or polkit).

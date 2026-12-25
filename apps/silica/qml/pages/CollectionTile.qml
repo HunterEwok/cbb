@@ -7,14 +7,13 @@ import "arrange.js" as Arrange
 import "devices.js" as Devices
 
 // A collection's tile on the main page (docs/apps.md, "Collections and the
-// order of the tiles"): up to four of its devices' icons, its name, how
-// many are online, and the error colour when one inside is frozen.
+// order of the tiles"): up to four of its devices' icons, its name and
+// how many are online.
 BackgroundItem {
     id: tile
     // On a big screen a collection opens as the sidebar's section.
     property var open: null
     property var collection // an item of App::arranged of kind "collection"
-    readonly property bool attention: tile.collection.devices.some(function(d) { return d.frozen })
 
     height: Theme.itemSizeExtraLarge + Theme.paddingLarge
 
@@ -27,7 +26,7 @@ BackgroundItem {
         radius: Theme.paddingSmall
         color: "transparent"
         border.width: 1
-        border.color: tile.attention ? Theme.errorColor : Theme.secondaryColor
+        border.color: Theme.secondaryColor
 
         Grid {
             anchors.centerIn: parent
@@ -66,7 +65,7 @@ BackgroundItem {
             horizontalAlignment: Text.AlignHCenter
             text: qsTr("%1 of %2 online").arg(Arrange.online(tile.collection.devices)).arg(tile.collection.devices.length)
             font.pixelSize: Theme.fontSizeExtraSmall
-            color: tile.attention ? Theme.errorColor : Theme.secondaryColor
+            color: Theme.secondaryColor
             truncationMode: TruncationMode.Fade
         }
     }

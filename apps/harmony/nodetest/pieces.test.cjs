@@ -205,11 +205,9 @@ describe('the words for a device', () => {
 
   it('its mark, role and status, the first that holds', () => {
     assert.strictEqual(D.mark(dev({ self: true, root: true })), 'device_mark_self');
-    assert.strictEqual(D.mark(dev({ frozen: true, root: true })), 'device_mark_frozen');
     assert.strictEqual(D.mark(dev({ root: true, admin: true })), 'device_mark_root');
     assert.strictEqual(D.mark(dev({ admin: true })), 'device_mark_admin');
     assert.strictEqual(D.mark(dev({})), '');
-    assert.strictEqual(D.role(dev({ frozen: true, root: true })), 'device_role_frozen');
     assert.strictEqual(D.role(dev({ root: true, admin: true })), 'device_role_root_admin');
     assert.strictEqual(D.role(dev({ root: true })), 'device_role_root');
     assert.strictEqual(D.role(dev({ admin: true })), 'device_role_admin');

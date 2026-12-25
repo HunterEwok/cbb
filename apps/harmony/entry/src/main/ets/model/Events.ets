@@ -13,18 +13,17 @@ import { t } from '../core/Text';
 import { Device } from './Member';
 
 const SEEN_KEY: string = 'events_seen';
-export const EVENT_KINDS: string[] = ['devices', 'admins', 'frozen', 'takeover'];
+export const EVENT_KINDS: string[] = ['devices', 'admins', 'takeover'];
 
 // What the app knew of a device when it last looked.
 export interface Seen {
   name: string;
   admin: boolean;
-  frozen: boolean;
   root: boolean;
 }
 
 export interface GroupEvent {
-  kind: string; // devices, admins, frozen or takeover
+  kind: string; // devices, admins or takeover
   text: string;
 }
 
@@ -35,7 +34,7 @@ export function seenOf(devices: Device[]): Map<string, Seen> {
     if (d.self === true || d.id.length === 0 || m.has(d.id)) {
       continue;
     }
-    const s: Seen = { name: d.name, admin: d.admin === true, frozen: d.frozen === true, root: d.root === true };
+    const s: Seen = { name: d.name, admin: d.admin === true, root: d.root === true };
     m.set(d.id, s);
   }
   return m;
@@ -69,9 +68,6 @@ export function between(old: Map<string, Seen>, now: Map<string, Seen>): GroupEv
     } else if (e[1].admin && !was.admin) {
       add('admins', t('event_admin', n));
     }
-    if (e[1].frozen !== was.frozen) {
-      add('frozen', e[1].frozen ? t('event_frozen', n) : t('event_unfrozen', n));
-    }
   }
   for (const e of byName(old)) {
     if (!now.has(e[0])) {
@@ -88,7 +84,7 @@ function same(a: Map<string, Seen>, b: Map<string, Seen>): boolean {
   let equal = true;
   a.forEach((s: Seen, id: string) => {
     const o = b.get(id);
-    if (o === undefined || o.name !== s.name || o.admin !== s.admin || o.frozen !== s.frozen || o.root !== s.root) {
+    if (o === undefined || o.name !== s.name || o.admin !== s.admin || o.root !== s.root) {
       equal = false;
     }
   });

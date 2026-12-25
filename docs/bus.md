@@ -461,7 +461,6 @@ in them comes only when a device asks.
 Changing a group: [the calls that CBB cannot do yet](bus-owner.md#not-built).
 The rest that CBB has not written yet:
 
-- freezing a device;
 - everything allowed on a new device by default;
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;

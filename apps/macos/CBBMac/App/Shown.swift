@@ -24,7 +24,6 @@ struct Status: Equatable {
     var syncOff = false
     var syncUntilMS: Int64 = 0
     var stop = Cbb_Api_V1_GroupSnapshotResult.Stop.none
-    var conflicts: [Conflict] = []
     /// How many records of a later version the service keeps.
     var newer = 0
     /// This Mac is muted, until mutedUntilMS, 0 for until it is
@@ -72,35 +71,12 @@ struct Status: Equatable {
         newer = s.why.first { $0.code == "newer" }.flatMap { Int($0.value) } ?? 0
         away = a.on ? Away(a) : nil
         stop = g.stop
-        conflicts = g.conflicts.map(Conflict.init)
         if g.keyLevel != .unspecified { keyLevel = g.keyLevel }
         if g.copyTtlMs > 0 { ttlMS = Int64(clamping: g.copyTtlMs) }
         if g.secretTtlMs > 0 { secretTTLMS = Int64(clamping: g.secretTtlMs) }
         self.notices = notices
         paste = s.hasPaste ? s.paste : nil
         hubAllow = s.hubAllow
-    }
-}
-
-/// A conflict of the records that stops the group until its main device
-/// decides: admins, fork, two_histories, admits or ids, with the signers.
-struct Conflict: Equatable {
-    /// A signer by name, and by ID where the group's list names it.
-    struct Signer: Equatable, Hashable {
-        var name: String
-        var id: String?
-    }
-
-    var kind: String
-    var signers: [Signer]
-
-    init(kind: String, signers: [Signer]) {
-        (self.kind, self.signers) = (kind, signers)
-    }
-
-    init(_ c: Cbb_Api_V1_GroupSnapshotResult.Conflict) {
-        kind = c.kind
-        signers = c.devices.map { Signer(name: $0.name, id: $0.id.isEmpty ? nil : $0.id.hex) }
     }
 }
 
@@ -148,7 +124,6 @@ struct Device: Equatable, Identifiable, Sendable {
     var rootless = false
     var admin = false
     var root = false
-    var frozen = false
     var online = false
     var lastSeenMS: Int64 = 0
     var isSelf = false
@@ -167,8 +142,8 @@ struct Device: Equatable, Identifiable, Sendable {
     var mutedUntilMS: Int64 = 0
     /// What this Mac may do to it now, as the service says (the app API's
     /// Device.actions: "rename", "remove", "mute", "unmute", "make_hub",
-    /// "stop_hub", "make_admin", "take_admin", "freeze", "thaw"): the card
-    /// shows these buttons and no others.
+    /// "stop_hub", "make_admin", "take_admin"): the card shows these buttons
+    /// and no others.
     var actions: Set<String> = []
 
     init(id: String, name: String, role: Cbb_Api_V1_DeviceKind = .computer, caps: [String] = [], os: String? = nil) {
@@ -190,7 +165,6 @@ struct Device: Equatable, Identifiable, Sendable {
         rootless = d.rootless
         admin = d.admin
         root = d.root
-        frozen = d.frozen
         // The device the app runs on is always there.
         online = d.self_p || d.online
         lastSeenMS = Int64(clamping: d.lastSeenMs)

@@ -19,11 +19,9 @@ Page {
     readonly property bool beside: home && width >= 760 * unit
     readonly property bool sidebar: home && width >= 1060 * unit
     property var chosen: null
-    property string section: "all"   // "all", "attention" or "c:" and a collection's ID
-    readonly property var attention: app.member.devices.filter(function(d) { return d.frozen })
+    property string section: "all"   // "all" or "c:" and a collection's ID
     readonly property var sectionEntry: section.indexOf("c:") === 0 ? Arrange.find(view, section.substring(2)) : null
-    readonly property var level: section === "attention" ? Arrange.items(attention)
-                               : sectionEntry !== null ? Arrange.items(sectionEntry.devices) : view
+    readonly property var level: sectionEntry !== null ? Arrange.items(sectionEntry.devices) : view
     function choose(d) { chosen = d }
     function open(s) {
         chosen = null
@@ -31,9 +29,8 @@ Page {
     }
     onBesideChanged: if (!beside) chosen = null
     onSidebarChanged: if (!sidebar) section = "all"
-    // A section that a move or ungroup ended, or with nothing left to attend to.
+    // A section that a move or ungroup ended.
     onSectionEntryChanged: if (section.indexOf("c:") === 0 && sectionEntry === null) section = "all"
-    onAttentionChanged: if (section === "attention" && attention.length === 0) section = "all"
     // The chosen device's newest entry, or none once it left the group.
     Connections {
         target: app.member
@@ -68,7 +65,6 @@ Page {
             SectionHeader { text: qsTr("Devices") }
             Repeater {
                 model: [{ key: "all", title: qsTr("All devices"), count: app.member.devices.length }]
-                       .concat(page.attention.length > 0 ? [{ key: "attention", title: qsTr("Needs attention"), count: page.attention.length }] : [])
                        .concat(Arrange.collections(page.view).map(function(c) { return { key: "c:" + c.id, title: c.name, count: c.devices.length } }))
                 BackgroundItem {
                     width: sideColumn.width
@@ -81,7 +77,7 @@ Page {
                         anchors.rightMargin: Theme.paddingMedium
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.title
-                        color: modelData.key === "attention" ? Theme.errorColor : parent.highlighted ? Theme.highlightColor : Theme.primaryColor
+                        color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
                         truncationMode: TruncationMode.Fade
                     }
                     Label {
@@ -234,8 +230,7 @@ Page {
 
             PageHeader {
                 visible: app.group !== ""
-                title: page.section === "attention" ? qsTr("Needs attention")
-                     : page.sectionEntry !== null ? page.sectionEntry.name
+                title: page.sectionEntry !== null ? page.sectionEntry.name
                      : page.sidebar ? qsTr("All devices") : "CBB"
             }
 

@@ -27,7 +27,6 @@ data class GroupEvent(val what: What, val name: String = "") {
     enum class Kind(val key: String, @StringRes val title: Int) {
         DEVICES("notify.devices", R.string.notify_devices),
         ADMINS("notify.admins", R.string.notify_admins),
-        FROZEN("notify.frozen", R.string.notify_frozen),
         TAKEOVER("notify.takeover", R.string.notify_takeover),
         HUB("notify.hub", R.string.notify_hub),
     }
@@ -36,18 +35,16 @@ data class GroupEvent(val what: What, val name: String = "") {
         ADDED(Kind.DEVICES, R.string.event_added),
         REMOVED(Kind.DEVICES, R.string.event_removed),
         MADE_ADMIN(Kind.ADMINS, R.string.event_made_admin),
-        FROZEN(Kind.FROZEN, R.string.event_frozen),
-        UNFROZEN(Kind.FROZEN, R.string.event_unfrozen),
         TAKEN_OVER(Kind.TAKEOVER, R.string.event_taken_over),
         HUB_UNREACHABLE(Kind.HUB, R.string.away_error),
     }
 
     /** What the app knew of a device when it last looked. */
-    data class Seen(val name: String, val admin: Boolean = false, val frozen: Boolean = false, val root: Boolean = false)
+    data class Seen(val name: String, val admin: Boolean = false, val root: Boolean = false)
 
     companion object {
         fun seen(devices: List<LiveGroup.Device>): Map<String, Seen> =
-            devices.filter { !it.isSelf }.associate { it.id to Seen(it.name, it.admin, it.frozen, it.isRoot) }
+            devices.filter { !it.isSelf }.associate { it.id to Seen(it.name, it.admin, it.isRoot) }
 
         /** The events between what the app saw before and what it sees now, in a fixed order: by name, removals after the rest. */
         fun between(old: Map<String, Seen>, new: Map<String, Seen>): List<GroupEvent> {
@@ -63,14 +60,13 @@ data class GroupEvent(val what: What, val name: String = "") {
                 } else if (now.admin && !was.admin) {
                     events += GroupEvent(What.MADE_ADMIN, now.name)
                 }
-                if (now.frozen != was.frozen) events += GroupEvent(if (now.frozen) What.FROZEN else What.UNFROZEN, now.name)
             }
             for ((id, was) in old.entries.sortedBy { it.value.name }) if (id !in new) events += GroupEvent(What.REMOVED, was.name)
             return events
         }
 
         fun encode(seen: Map<String, Seen>): String = JSONObject().apply {
-            for ((id, s) in seen) put(id, JSONObject().put("name", s.name).put("admin", s.admin).put("frozen", s.frozen).put("root", s.root))
+            for ((id, s) in seen) put(id, JSONObject().put("name", s.name).put("admin", s.admin).put("root", s.root))
         }.toString()
 
         fun decode(text: String?): Map<String, Seen>? = text?.let {
@@ -78,7 +74,7 @@ data class GroupEvent(val what: What, val name: String = "") {
                 val o = JSONObject(it)
                 o.keys().asSequence().associateWith { id ->
                     val s = o.getJSONObject(id)
-                    Seen(s.getString("name"), s.optBoolean("admin"), s.optBoolean("frozen"), s.optBoolean("root"))
+                    Seen(s.getString("name"), s.optBoolean("admin"), s.optBoolean("root"))
                 }
             }.getOrNull()
         }
