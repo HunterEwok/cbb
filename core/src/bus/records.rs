@@ -46,6 +46,9 @@ pub enum RecordName {
     /// What the other devices are called, which one is the host and which
     /// sealed copy of the group each keeps ([`crate::bus::known`]).
     Known,
+    /// On the host, the settings of a change of the group that the group owner
+    /// signs now: they become the settings with it.
+    NextSettings,
     /// On the host, the copy of the group that the group owner's last change
     /// made. Another device becomes the host with it; the bus takes it back
     /// from nobody else, so it is none of the bus's records.
@@ -69,6 +72,7 @@ impl fmt::Display for RecordName {
             RecordName::Away => f.write_str("record of the way over the internet"),
             RecordName::Devices => f.write_str("record of the devices"),
             RecordName::Known => f.write_str("record of the names of the devices"),
+            RecordName::NextSettings => f.write_str("next settings"),
             RecordName::GroupCopy => f.write_str("copy of the group"),
             RecordName::KeptCopy => f.write_str("kept copy of the group"),
             RecordName::Owner => f.write_str("record of the group owner's keys"),

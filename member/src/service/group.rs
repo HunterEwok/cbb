@@ -676,8 +676,15 @@ impl Service {
             "entries" | "entries_get" | "update_way" => {
                 self.needs_group().and_then(|()| Err(error(not_written("the way over the internet"))))
             }
-            "remove" | "rename" | "dismiss" | "ttl" | op::KEY_LEVEL | op::MAKE_ADMIN | op::TAKE_ADMIN
-            | op::GROUP_COPY | op::LEAVE => self.change(h),
+            "remove"
+            | "rename"
+            | "dismiss"
+            | "ttl"
+            | op::KEY_LEVEL
+            | op::MAKE_ADMIN
+            | op::TAKE_ADMIN
+            | op::GROUP_COPY
+            | op::LEAVE => self.change(h),
             op::NEW => {
                 // A device that may hold no key of a group's hears why first.
                 let may = if self.in_group() { Ok(()) } else { crate::admin::keys_allowed() };

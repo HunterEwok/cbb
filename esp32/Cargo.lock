@@ -232,7 +232,7 @@ dependencies = [
  "base64",
  "chacha20",
  "chacha20poly1305",
- "cpb",
+ "ciphered-private-bus",
  "der 0.8.3",
  "getrandom 0.4.4",
  "hkdf 0.13.0",
@@ -342,6 +342,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "ciphered-private-bus"
+version = "0.0.0"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=a56e2b3aebd519a5fafe712a32d4c7833b602ee2#a56e2b3aebd519a5fafe712a32d4c7833b602ee2"
+dependencies = [
+ "chacha20",
+ "chacha20poly1305",
+ "cipher 0.5.2",
+ "ciphered-private-bus-mldsa-native",
+ "hmac 0.13.0",
+ "ml-dsa",
+ "ml-kem",
+ "p256 0.14.0",
+ "poly1305",
+ "rand_core 0.10.1",
+ "sha2",
+ "sha3",
+ "shake",
+ "subtle",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
+name = "ciphered-private-bus-mldsa-native"
+version = "0.0.0"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=a56e2b3aebd519a5fafe712a32d4c7833b602ee2#a56e2b3aebd519a5fafe712a32d4c7833b602ee2"
+dependencies = [
+ "cc",
+]
+
+[[package]]
 name = "cmac"
 version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -393,37 +424,6 @@ checksum = "5b9ab7e0ca1d179628fa0172b2b97203c7fa0cd81be2448bd446fb9559ca9261"
 dependencies = [
  "loom",
  "tracing",
-]
-
-[[package]]
-name = "cpb"
-version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3d9eb023396bdf7dd5416bfafb770dd7f48bc674#3d9eb023396bdf7dd5416bfafb770dd7f48bc674"
-dependencies = [
- "chacha20",
- "chacha20poly1305",
- "cipher 0.5.2",
- "cpb-mldsa-native",
- "hmac 0.13.0",
- "ml-dsa",
- "ml-kem",
- "p256 0.14.0",
- "poly1305",
- "rand_core 0.10.1",
- "sha2",
- "sha3",
- "shake",
- "subtle",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
-name = "cpb-mldsa-native"
-version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3d9eb023396bdf7dd5416bfafb770dd7f48bc674#3d9eb023396bdf7dd5416bfafb770dd7f48bc674"
-dependencies = [
- "cc",
 ]
 
 [[package]]

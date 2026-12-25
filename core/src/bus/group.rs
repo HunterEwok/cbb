@@ -17,6 +17,7 @@ use core::net::SocketAddr;
 use cpb::codec::{Element as _, EncodeError, NextOwnerKey, Place, RefHashInput, RefHashValue, Sink, label};
 use cpb::crypto::schedule::ref_hash;
 use cpb::crypto::suite_crypto;
+use cpb::device::Core;
 use cpb::device::names::{RecordKind, Role};
 use cpb::status::Status;
 use zeroize::Zeroizing;
@@ -24,11 +25,13 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::joining::Link;
+use crate::bus::mark::Says;
 use crate::bus::member::Member;
 use crate::bus::memory::{Room, SUITE};
 use crate::bus::node::{Node, Parts, Signer};
 use crate::bus::owner::{OwnerKey, SEED};
 use crate::bus::records::RecordName;
+use crate::bus::settings::Settings;
 use crate::bytes::hex;
 use crate::names::device_ok;
 use crate::sheet::yubikey::TAG_LEN;
@@ -123,10 +126,13 @@ pub enum Came<'a> {
 /// are those of a device that was never in a group, and its transport gets
 /// nothing that somebody has to hear.
 ///
+/// `says` is what this device says of itself; the group has its first settings
+/// from here on.
+///
 /// An error leaves a group begun, which is of no use: nobody has its recovery
 /// key. The caller drops its records, also after a power cut, unless the
 /// person got the key.
-pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str) -> Result<Made, Error> {
+pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str, says: Says) -> Result<Made, Error> {
     let (recovery, key) = Recovery::random()?;
     let (this, next) = (owner.public_key().to_vec(), key.public_key().to_vec());
     let mut keys: Vec<Box<dyn Signer>> = vec![owner, Box::new(key)];
@@ -134,8 +140,12 @@ pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str) -> Res
     let mut memory = parts.memory(Room::of(&[]))?;
     let mut node = Node::fresh(&mut memory, parts, &[])?;
     node.owner_does(now, &mut keys, "create the group", |bus| bus.create_group(SUITE.value().into(), &this, &next))?;
+    let me = node.standing().me.ok_or(Error::Broken("device/key"))?;
+    let settings = Settings::default().next(0, &[me], me, says)?;
+    let hash = settings.hash();
     node.owner_does(now, &mut keys, "approve the new group", |bus| {
         bus.draft_begin()?;
+        bus.draft_set_application_data_hash(&hash)?;
         bus.draft_add_member(None, name.as_bytes())?;
         bus.draft_set_session_lifetime(SESSION)?;
         bus.draft_set_group_name(NAME)?;
@@ -143,9 +153,11 @@ pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str) -> Res
     })?;
     node.owner_does(now, &mut keys, "sign the closure", |bus| bus.sign_group_closure(&next))?;
     let closure = node.made().ok_or(Error::Broken("group/closure"))?;
-    if node.hosted().is_none() {
+    if node.hosted().is_none_or(|h| h.settings != hash) {
         return Err(Error::Broken("group/state"));
     }
+    let name = RecordName::Settings;
+    node.records().write(name, false, &settings.keep()).map_err(|error| Error::Record { name, error })?;
     Ok(Made { recovery, closure })
 }
 
@@ -170,6 +182,18 @@ impl Sink for Bytes {
         self.0.extend_from_slice(bytes);
         Ok(())
     }
+}
+
+/// A change of the group, by which the same one is known when it is asked for
+/// again.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Change {
+    /// The admission of this device.
+    Device(DeviceId),
+    /// The removal of these.
+    Removal(BTreeSet<DeviceId>),
+    /// These settings.
+    Settings(Settings),
 }
 
 /// What the group owner does on the host.
@@ -224,64 +248,112 @@ impl Member<'_> {
         if !device_ok(name) {
             return Err(Error::Rule { code: "devices/name", message: "A device cannot have this name." });
         }
-        // The bus takes no other change before one that is signed.
-        let mut late = self.node.finish_change(now).err();
+        let what = Change::Device(device);
+        let late = self.go_on(now)?;
         if !self.node.has(device) {
-            if let Some(e) = late.take_if(|_| self.node.cleans_up()) {
-                return Err(e);
-            }
             let Some(number) = self.node.request_of(device) else {
                 return Err(Error::Rule { code: "join/gone", message: "The device no longer asks to join." });
             };
             self.check_room()?;
-            let before = self.note(device)?;
-            let done = self.node.owner_does(now, &mut vec![owner], "admit a device", |bus| {
-                bus.draft_begin()?;
+            // What it said of itself at the door.
+            let to = self.settings().with_says(device, self.node.said_by(device));
+            self.sign(now, owner, late, what, "admit a device", &to, |bus| {
                 let line = bus.draft_add_member(Some(&number), name.as_bytes())?;
                 bus.draft_set_permissions(line, 0, line, true)?;
                 for other in 0..line {
                     bus.draft_set_permissions(other, line, 1, true)?;
                 }
-                bus.approve_draft(now)
-            });
-            let done = self.unfinished(device, done, late, |node| node.has(device));
-            if done.as_ref().is_err_and(|e| !matches!(e, Error::Unfinished(_))) {
-                self.forget(before);
-            }
-            done?;
+                Ok(())
+            })?;
         }
         self.node.admitted(now);
         self.drive(now)?;
         Ok(())
     }
 
-    /// The outcome `done` of a change that is about `device`, or about it as the
-    /// first of several, before which
-    /// `late` was still not finished; `made` says whether the group has it.
-    fn unfinished(
+    /// Goes on with an earlier change that is signed, before the next one. What
+    /// is left of it is given back: the bus says whether the next one can be
+    /// signed all the same.
+    fn go_on(&mut self, now: u64) -> Result<Option<Error>, Error> {
+        let mut late = self.node.finish_change(now).err();
+        self.settle()?;
+        late.take_if(|_| self.node.cleans_up()).map_or(Ok(late), Err)
+    }
+
+    /// Changes the group: what `draft` does with its next state, and the
+    /// settings `to` with it. `owner` signs both at once, in [`Signer::begin`].
+    /// `late` is what is left of an earlier change ([`Member::go_on`]).
+    #[allow(clippy::too_many_arguments, reason = "each is of another kind")]
+    fn sign(
         &mut self,
-        device: DeviceId,
-        done: Result<(), Error>,
+        now: u64,
+        owner: Box<dyn Signer>,
         late: Option<Error>,
-        made: impl FnOnce(&Node<'_>) -> bool,
+        what: Change,
+        doing: &'static str,
+        to: &Settings,
+        draft: impl FnOnce(&mut Core<'_>) -> Result<(), Status>,
     ) -> Result<(), Error> {
+        // The settings of an earlier change that waits stay the next ones: the
+        // bus begins no draft then.
+        let begun = self.node.owner_does(now, &mut Vec::new(), doing, |bus| bus.draft_begin());
+        match (begun, late) {
+            (Err(Error::Bus { status: Status::WrongState, .. }), Some(e)) if self.signed.as_ref() != Some(&what) => {
+                return Err(e);
+            }
+            (Err(Error::Bus { status: Status::WrongState, .. }), Some(e)) => {
+                return Err(Error::Unfinished(Box::new(e)));
+            }
+            (begun, _) => begun?,
+        }
+        let next = self.next_settings(to, &what)?;
+        let hash = next.hash();
+        self.write_next(Some(next))?;
+        let done = self.node.owner_does(now, &mut vec![owner], doing, |bus| {
+            bus.draft_begin()?;
+            draft(bus)?;
+            bus.draft_set_application_data_hash(&hash)?;
+            bus.approve_draft(now)
+        });
         let approval = RecordName::Bus { kind: RecordKind::ApprovedChange.value(), index: 0 };
-        match (done, late) {
+        let done = match done {
             // What failed comes after the change, such as the certificate of
             // the new group state.
-            (Err(e), _) if made(&self.node) => {
+            Err(e) if self.node.settings_hash() == hash => {
                 self.problem(e);
                 Ok(())
             }
-            // An earlier change waits, and nobody signed this one unless it is that.
-            (Err(Error::Bus { status: Status::WrongState, .. }), Some(e)) if self.signed != Some(device) => Err(e),
-            (Err(Error::Bus { status: Status::WrongState, .. }), Some(e)) => Err(Error::Unfinished(Box::new(e))),
-            (Err(e @ Error::Record { name, .. }), _) if name != approval => {
-                self.signed = Some(device);
-                Err(Error::Unfinished(Box::new(e)))
+            Err(e @ Error::Record { name, .. }) if name != approval => {
+                self.signed = Some(what);
+                return Err(Error::Unfinished(Box::new(e)));
             }
-            (done, _) => done,
+            done => done,
+        };
+        match done {
+            // The next drive tries it again.
+            Ok(()) => self.settle().or_else(|e| {
+                self.problem(e);
+                Ok(())
+            }),
+            Err(e) => {
+                if let Err(e) = self.write_next(None) {
+                    self.problem(e);
+                }
+                Err(e)
+            }
         }
+    }
+
+    /// The person changed the settings to `to`, and nothing else of the group;
+    /// `owner` signs. The errors are those of [`Member::remove`].
+    pub(super) fn sign_settings(&mut self, now: u64, owner: Box<dyn Signer>, to: Settings) -> Result<(), Error> {
+        let late = self.go_on(now)?;
+        if self.settings().same(&to) {
+            return Ok(());
+        }
+        self.sign(now, owner, late, Change::Settings(to.clone()), "change the settings of the group", &to, |_| Ok(()))?;
+        self.drive(now)?;
+        Ok(())
     }
 
     /// Removes `devices` in one change, which `owner` signs, in
@@ -298,21 +370,15 @@ impl Member<'_> {
         if devices.is_empty() || devices.iter().any(|d| !self.node.has(*d) || me == Some(*d)) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
-        // The bus takes no other change before one that is signed.
-        let mut late = self.node.finish_change(now).err();
+        let late = self.go_on(now)?;
         let left: BTreeSet<DeviceId> = devices.iter().copied().filter(|d| self.node.has(*d)).collect();
-        let Some(first) = left.first().copied() else { return Ok(()) };
-        if let Some(e) = late.take_if(|_| self.node.cleans_up()) {
-            return Err(e);
+        if left.is_empty() {
+            return Ok(());
         }
-        let done = self.node.owner_does(now, &mut vec![owner], "remove devices", |bus| {
-            bus.draft_begin()?;
-            for device in &left {
-                bus.draft_remove_member(&device.0)?;
-            }
-            bus.approve_draft(now)
-        });
-        self.unfinished(first, done, late, |node| !left.iter().any(|d| node.has(*d)))
+        let to = self.settings().clone();
+        self.sign(now, owner, late, Change::Removal(left.clone()), "remove devices", &to, |bus| {
+            left.iter().try_for_each(|device| bus.draft_remove_member(&device.0))
+        })
     }
 
     /// Gives a device another name; `owner` signs.

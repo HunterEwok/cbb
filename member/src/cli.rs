@@ -285,7 +285,13 @@ pub(crate) fn group_copy(g: &Global, args: &[String]) -> Result<()> {
     if off {
         println!("{}", tr!("{} keeps no copy of the group any more, and erases the one it has.", m.header.name));
     } else {
-        println!("{}", tr!("{} keeps a copy of the group: with it and the recovery key another device can become the main one.", m.header.name));
+        println!(
+            "{}",
+            tr!(
+                "{} keeps a copy of the group: with it and the recovery key another device can become the main one.",
+                m.header.name
+            )
+        );
     }
     Ok(())
 }

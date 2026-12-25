@@ -211,7 +211,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         let computer = form == DeviceKind::Computer;
         // What the main device noted at its admission stays, whatever the
         // device says of itself later.
-        let noted = m.settings().says(d.peer.id);
+        let noted = m.says_now(d.peer.id);
         let is = if noted.kind == DeviceKind::Unknown { form } else { noted.kind };
         let hub = computer.then_some(if relay { "stop_hub" } else { "make_hub" });
         let muted = d.muted.filter(|o| !o.over(now));

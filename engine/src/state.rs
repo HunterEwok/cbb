@@ -113,7 +113,9 @@ impl Outcome {
             (_, None) => false,
             (Outcome::Hub(on), Some(d)) => (d.relay || d.hub_rank > 0) == *on,
             (Outcome::Admin(on), Some(d)) => d.admin == *on,
-            (Outcome::KeepsCopy(on), Some(d)) => d.actions.iter().any(|a| a == if *on { "drop_copy" } else { "keep_copy" }),
+            (Outcome::KeepsCopy(on), Some(d)) => {
+                d.actions.iter().any(|a| a == if *on { "drop_copy" } else { "keep_copy" })
+            }
             (Outcome::Name(n), Some(d)) => shown_name(d) == n,
         }
     }

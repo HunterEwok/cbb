@@ -748,7 +748,8 @@ impl Node<'_> {
                 let Some(h) = self.lets_in().filter(|h| h.code == Some(code_id)) else { return Ok(()) };
                 (h.code, h.shown) = (None, None);
                 match reason {
-                    CodeCloseReason::TimePassed => self.over(Step::Over(Over::Late)),
+                    // A new owner key comes with a move, which happens aside, without a code.
+                    CodeCloseReason::TimePassed | CodeCloseReason::OwnerKeyUpdated => self.over(Step::Over(Over::Late)),
                     CodeCloseReason::FailedChecks => self.over(Step::Over(Over::Tried)),
                     CodeCloseReason::Used | CodeCloseReason::Revoked => {}
                 }

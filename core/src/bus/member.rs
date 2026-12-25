@@ -27,6 +27,7 @@ use crate::bus::clip::{Clip, Content, Held, Taken, Times};
 use crate::bus::command::{Commands, End, Order, Outcome, Set, Switch};
 use crate::bus::content::{Contents, Fetch, Given, Item, Sink, Step};
 use crate::bus::error::Error;
+use crate::bus::group::Change;
 use crate::bus::group::Meet;
 use crate::bus::group_copy::Edition;
 use crate::bus::joining::{self, Link};
@@ -39,6 +40,7 @@ use crate::bus::message::{
     self, Body, Carries, Copy, Get, Hello, Id, LIMITS, Last, LocalSecret, MAX_ALT_TEXT, MAX_RANGE, MAX_SETTINGS,
     MAX_TEXT, Mac, Message, Range, Refused, SecretMark, Takes, protocol,
 };
+use crate::bus::node::Signer;
 use crate::bus::node::joining::Shown;
 use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
 use crate::bus::records::{RecordError, RecordName, Stored};
@@ -287,9 +289,11 @@ pub struct Member<'m> {
     hosting: Vec<RecordName>,
     /// On the host, the devices of the group it saw last.
     listed: BTreeSet<DeviceId>,
-    /// The device that the last change of the group is about whose records
-    /// were not all written.
-    pub(super) signed: Option<DeviceId>,
+    /// The last change of the group whose records were not all written.
+    pub(super) signed: Option<Change>,
+    /// On the host, the settings of the change that the group owner signs, until
+    /// the group has it.
+    next: Option<Settings>,
     away: Away,
     /// The time of day, and when it was said.
     wall: Option<(u64, u64)>,
@@ -318,6 +322,8 @@ impl<'m> Member<'m> {
         let records = records.map_err(|error| Error::Record { name: RecordName::Copies, error })?;
         let now = time.now;
         let of = |name| records.iter().find(|(n, _)| *n == name).map(|(_, kept)| kept.as_slice());
+        // Records of an earlier CBB say so here, before the bus reads its own.
+        let settings = of(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
         let local = Local::restore(of(RecordName::Local), of(RecordName::Devices))?;
         parts.transport.recognizes(&local.shared());
         let node = Node::start(now, memory, parts, &records, &LIMITS)?;
@@ -326,13 +332,14 @@ impl<'m> Member<'m> {
             member.clip.restore(now, kept)?;
         }
         member.away = of(RecordName::Away).map_or(Ok(Away::default()), Away::restore)?;
-        member.settings = of(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
+        member.settings = settings;
+        member.next = of(RecordName::NextSettings).map(Settings::restore).transpose()?;
         if member.settings.number > 0 {
             member.clip.lifetimes(member.settings.copy_ms, member.settings.secret_ms);
         }
         member.known = of(RecordName::Known).map_or(Ok(Known::default()), Known::restore)?;
         member.keeping = Keeping::restore(&records)?;
-        member.hosting = [RecordName::GroupCopy, RecordName::Owner].into();
+        member.hosting = [RecordName::GroupCopy, RecordName::NextSettings, RecordName::Owner].into();
         member.hosting.retain(|name| of(*name).is_some() || member.node.standing().role == Role::Host);
         member.switches = of(RecordName::Switch).map_or(Ok(Switches::default()), switch::read)?;
         member.begin(time)?;
@@ -405,6 +412,7 @@ impl<'m> Member<'m> {
             hosting: Vec::new(),
             listed,
             signed: None,
+            next: None,
             away: Away::default(),
             wall: None,
             local_again: None,
@@ -487,42 +495,109 @@ impl<'m> Member<'m> {
     }
 
     /// The person changed how long a copy and a secret live in the group, in
-    /// milliseconds; None keeps one, 0 is the default. Only the host may.
-    pub fn set_lifetimes(&mut self, now: u64, copy: Option<u64>, secret: Option<u64>) -> Result<(), Error> {
-        self.set(now, self.settings.with_lifetimes(copy, secret)?)
+    /// milliseconds; None keeps one, 0 is the default. Only the host may; `owner`
+    /// signs, as for each change of the settings.
+    pub fn set_lifetimes(
+        &mut self,
+        now: u64,
+        owner: Box<dyn Signer>,
+        copy: Option<u64>,
+        secret: Option<u64>,
+    ) -> Result<(), Error> {
+        self.set(now, owner, |s| s.with_lifetimes(copy, secret))
     }
 
     /// The person made another device of the group an admin, or took that
     /// back. Only the host may.
-    pub fn set_admin(&mut self, now: u64, device: DeviceId, on: bool) -> Result<(), Error> {
+    pub fn set_admin(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId, on: bool) -> Result<(), Error> {
         if !self.node.has(device) || self.node.standing().me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
-        self.set(now, self.settings.with_admin(device, on)?)
+        self.set(now, owner, |s| s.with_admin(device, on))
     }
 
     /// The person let another device of the group keep a copy of it, or took
     /// that back: the device erases its copy then. Only the host may.
-    pub fn set_copy(&mut self, now: u64, device: DeviceId, on: bool) -> Result<(), Error> {
+    pub fn set_copy(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId, on: bool) -> Result<(), Error> {
         if !self.node.has(device) || self.node.standing().me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
-        self.set(now, self.settings.with_copy(device, on)?)
+        self.set(now, owner, |s| s.with_copy(device, on))
     }
 
-    /// Takes the settings the person made here, and gives them to every
-    /// device. The error of the record leaves them as they were.
-    fn set(&mut self, now: u64, to: Settings) -> Result<(), Error> {
-        if self.node.standing().role != Role::Host {
-            return Err(Error::Rule { code: "rights/not_root", message: "Only the main device can do this." });
+    /// Has the group owner sign the settings the person made here; every device
+    /// gets them. An error leaves them as they were, but for
+    /// [`Error::Unfinished`], as at [`Member::remove`].
+    fn set(
+        &mut self,
+        now: u64,
+        owner: Box<dyn Signer>,
+        to: impl FnOnce(&Settings) -> Result<Settings, Error>,
+    ) -> Result<(), Error> {
+        self.node.check_host()?;
+        let to = to(&self.settings)?;
+        self.sign_settings(now, owner, to)
+    }
+
+    /// The settings `to` as the group owner signs them with the change `what`,
+    /// and with what the host heard of the devices since the last one.
+    pub(super) fn next_settings(&self, to: &Settings, what: &Change) -> Result<Settings, Error> {
+        let hosted = self.node.hosted().ok_or(Error::Broken("group/state"))?;
+        let me = self.node.standing().me.ok_or(Error::Broken("device/key"))?;
+        let mut devices = hosted.devices.clone();
+        match what {
+            Change::Device(new) => devices.push(*new),
+            Change::Removal(gone) => devices.retain(|d| !gone.contains(d)),
+            Change::Settings(_) => {}
         }
-        if to == self.settings {
-            return Ok(());
+        let mut to = to.clone();
+        for d in &devices {
+            to = to.with_key(*d, self.says_now(*d).key);
         }
-        let number = self.settings.number.saturating_add(1);
-        self.apply(Settings { number, ..to })?;
-        self.drive(now)?;
+        to.next(hosted.state.0, &devices, me, self.about.says())
+    }
+
+    /// What `device` said of itself, as this device knows it: as the group owner
+    /// signed it last, and on the host whether its key lies in a file since. The
+    /// others hear that with the next change that is signed.
+    pub fn says_now(&self, device: DeviceId) -> Says {
+        let noted = self.settings.says(device);
+        let standing = self.node.standing();
+        if standing.role != Role::Host {
+            return noted;
+        }
+        if standing.me == Some(device) {
+            return self.about.says();
+        }
+        let says = self.others.get(&device).and_then(|o| o.about.as_ref()).map(|a| a.key);
+        Says { key: says.filter(|k| *k == KeyPlace::File).unwrap_or(noted.key), ..noted }
+    }
+
+    pub(super) fn next(&self) -> Option<&Settings> {
+        self.next.as_ref()
+    }
+
+    /// Writes the settings of the change that is to be signed, before it is:
+    /// after a power cut the group has either. None: it was not signed.
+    pub(super) fn write_next(&mut self, next: Option<Settings>) -> Result<(), Error> {
+        let name = RecordName::NextSettings;
+        let records = self.node.records();
+        match &next {
+            Some(s) => records.write(name, false, &s.keep()),
+            None => records.delete(name),
+        }
+        .map_err(|error| Error::Record { name, error })?;
+        self.next = next;
         Ok(())
+    }
+
+    /// The next settings are the settings once the group has the change they
+    /// belong to.
+    pub(super) fn settle(&mut self) -> Result<(), Error> {
+        let hash = self.node.settings_hash();
+        let Some(next) = self.next.as_ref().filter(|next| next.hash() == hash).cloned() else { return Ok(()) };
+        self.apply(next)?;
+        self.write_next(None)
     }
 
     fn apply(&mut self, s: Settings) -> Result<(), Error> {
@@ -562,31 +637,12 @@ impl<'m> Member<'m> {
         self.settings_room = bytes;
     }
 
-    /// Notes what `device`, which the person admits now, said of itself at the
-    /// door, before the change of the group is signed: a power cut then loses
-    /// none of it. Gives the settings of before.
-    pub(super) fn note(&mut self, device: DeviceId) -> Result<Settings, Error> {
-        let before = self.settings.clone();
-        let says = self.node.said_by(device);
-        let number = before.number.saturating_add(1);
-        self.apply(Settings { number, ..before.with_says(device, says) })?;
-        Ok(before)
-    }
-
-    /// Takes back what [`Member::note`] did, for a device that is not in the
-    /// group after all. Nobody got those settings yet.
-    pub(super) fn forget(&mut self, before: Settings) {
-        if let Err(e) = self.apply(before) {
-            self.problem(e);
-        }
-    }
-
-    /// The host heard `device` say what it is. That its key is in a file
-    /// changes the mark; nothing else does, as nothing proves it.
-    fn compare(&mut self, device: DeviceId, says: Says) -> Result<(), Error> {
+    /// The host heard `device` say what it is. That its key is in a file counts
+    /// ([`Member::says_now`]); nothing else does, as nothing proves it.
+    fn compare(&mut self, device: DeviceId, says: Says) {
         let noted = self.settings.says(device);
         if self.node.standing().role != Role::Host || !self.node.has(device) {
-            return Ok(());
+            return;
         }
         let key = says.key != KeyPlace::Unknown && says.key != noted.key;
         let kind = says.kind != DeviceKind::Unknown && says.kind != noted.kind;
@@ -594,12 +650,6 @@ impl<'m> Member<'m> {
         if first && (key || kind) {
             self.node.log(&format!("{device:?} says {says:?} of itself, the settings have {noted:?}"));
         }
-        let to = self.settings.with_key(device, says.key);
-        if to == self.settings {
-            return Ok(());
-        }
-        self.node.log(&format!("the key of {device:?} is in a file from now on"));
-        self.apply(Settings { number: self.settings.number.saturating_add(1), ..to })
     }
 
     /// The number of the secret this device is recognized by on a local
@@ -1121,12 +1171,10 @@ impl<'m> Member<'m> {
         let standing = self.node.standing();
         let mut changed = false;
         if standing.role == Role::Host {
+            self.settle()?;
             let hosted = self.node.hosted().filter(|h| self.local.state() != Some(h.state)).cloned();
             if let Some(h) = hosted {
                 let me = standing.me.ok_or(Error::Broken("device/key"))?;
-                if let Some(s) = self.settings.hosted(h.state.0, &h.devices, me, self.about.says()) {
-                    self.apply(s)?;
-                }
                 let others: Vec<DeviceId> = h.devices.into_iter().filter(|d| *d != me).collect();
                 changed = self.local.hosts(t, me, h.state, &others, self.node.records())?;
                 if changed {
@@ -1505,8 +1553,14 @@ impl<'m> Member<'m> {
         self.node.peers().iter().any(|p| p.id == device && p.host)
     }
 
-    /// The host gave the settings of the group.
+    /// The host gave the settings of the group. Only those that the group owner
+    /// signed with the group state of this device count: one that has another
+    /// state by now, or not yet, hears of them again.
     fn settings_came(&mut self, s: Settings) -> Answer {
+        if s.hash() != self.node.settings_hash() {
+            self.node.log("the settings that came are not of this group state");
+            return Answer::Refused(BUSY.into());
+        }
         if s.number <= self.settings.number {
             return if s == self.settings { Answer::Ok } else { Answer::Refused("older".into()) };
         }
@@ -1632,10 +1686,7 @@ impl<'m> Member<'m> {
             }
         }
         self.know(now, from);
-        if let Err(e) = self.compare(from, says) {
-            // The next meeting tries it again.
-            self.problem(e);
-        }
+        self.compare(from, says);
         self.hub_came(now, from, h.hub);
         // The clipboard of a device whose exchange is off is its own.
         if self.off().is_some() || !h.takes.copies {
@@ -1773,8 +1824,11 @@ impl<'m> Member<'m> {
     fn give_settings(&mut self, now: u64, to: DeviceId) -> Result<bool, Error> {
         let number = self.settings.number;
         let host = self.node.standing().role == Role::Host;
+        let signed = host && self.settings.hash() == self.node.settings_hash();
         let Some(o) = self.others.get_mut(&to) else { return Ok(false) };
-        if !host || o.settings.is_none_or(|has| has >= number) || self.settings.length() > self.settings_room {
+        // Those of a change that is not in force yet go to nobody.
+        if !host || !signed || o.settings.is_none_or(|has| has >= number) || self.settings.length() > self.settings_room
+        {
             o.setting = None;
             return Ok(false);
         }

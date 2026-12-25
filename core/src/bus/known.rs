@@ -23,8 +23,8 @@ use crate::bus::group_copy::Edition;
 use crate::bus::mark::DeviceKind;
 use crate::bus::member::{Event, MAX_AGAIN_MS, Member, NOTE_MS};
 use crate::bus::node::Peer;
-use crate::bus::settings::Settings;
 use crate::bus::records::RecordName;
+use crate::bus::settings::Settings;
 use crate::cbor::{self, Value};
 
 /// The version of the record.
@@ -57,10 +57,7 @@ impl Known {
         let one = |(id, k): (&'_ DeviceId, &'_ Kept)| {
             let mut fields = Vec::from([(1, Value::Uint(k.host.into()))]);
             if let Some(e) = k.copy {
-                fields.extend([
-                    (2, Value::Uint(e.epoch.into())),
-                    (3, Value::Uint(e.state.into())),
-                ]);
+                fields.extend([(2, Value::Uint(e.epoch.into())), (3, Value::Uint(e.state.into()))]);
             }
             (id.0, k.name.clone(), fields)
         };
@@ -93,9 +90,7 @@ impl Known {
         let one = |v: &Value<'_>| {
             let id = DeviceId(v.get(4)?.as_bytes()?.try_into().ok()?);
             let copy = match uint(v, 2) {
-                Some(epoch) => {
-                    Some(Edition { epoch: epoch.try_into().ok()?, state: uint(v, 3)?.try_into().ok()? })
-                }
+                Some(epoch) => Some(Edition { epoch: epoch.try_into().ok()?, state: uint(v, 3)?.try_into().ok()? }),
                 None => None,
             };
             Some((id, Kept { name: v.get(5)?.as_text()?.to_string(), host: uint(v, 1)? == 1, copy }))
@@ -175,7 +170,8 @@ impl Member<'_> {
         if standing.role == Role::Member {
             let met: Vec<DeviceId> = peers.iter().map(|p| p.id).collect();
             let host = !peers.iter().any(|p| p.host) && self.known.epoch == standing.group.0;
-            let there = |d: &DeviceId| !met.contains(d) && Some(*d) != standing.me && self.settings().mark(*d).is_some();
+            let there =
+                |d: &DeviceId| !met.contains(d) && Some(*d) != standing.me && self.settings().mark(*d).is_some();
             let others = self.known.devices.iter().filter(|(d, _)| there(d));
             peers.extend(others.map(|(d, k)| Peer {
                 id: *d,

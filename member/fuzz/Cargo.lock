@@ -118,7 +118,7 @@ dependencies = [
  "base64",
  "chacha20",
  "chacha20poly1305",
- "cpb",
+ "ciphered-private-bus",
  "crypto-bigint",
  "der",
  "getrandom 0.4.3",
@@ -262,6 +262,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "ciphered-private-bus"
+version = "0.0.0"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=a56e2b3aebd519a5fafe712a32d4c7833b602ee2#a56e2b3aebd519a5fafe712a32d4c7833b602ee2"
+dependencies = [
+ "chacha20",
+ "chacha20poly1305",
+ "cipher",
+ "ciphered-private-bus-mldsa-native",
+ "hmac",
+ "ml-dsa",
+ "ml-kem",
+ "p256",
+ "poly1305",
+ "rand_core",
+ "sha2",
+ "sha3",
+ "shake",
+ "subtle",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
+name = "ciphered-private-bus-mldsa-native"
+version = "0.0.0"
+source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=a56e2b3aebd519a5fafe712a32d4c7833b602ee2#a56e2b3aebd519a5fafe712a32d4c7833b602ee2"
+dependencies = [
+ "cc",
+]
+
+[[package]]
 name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -298,37 +329,6 @@ name = "core-foundation-sys"
 version = "0.8.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
-
-[[package]]
-name = "cpb"
-version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3d9eb023396bdf7dd5416bfafb770dd7f48bc674#3d9eb023396bdf7dd5416bfafb770dd7f48bc674"
-dependencies = [
- "chacha20",
- "chacha20poly1305",
- "cipher",
- "cpb-mldsa-native",
- "hmac",
- "ml-dsa",
- "ml-kem",
- "p256",
- "poly1305",
- "rand_core",
- "sha2",
- "sha3",
- "shake",
- "subtle",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
-name = "cpb-mldsa-native"
-version = "0.0.0"
-source = "git+https://github.com/HunterEwok/ciphered-private-bus?rev=3d9eb023396bdf7dd5416bfafb770dd7f48bc674#3d9eb023396bdf7dd5416bfafb770dd7f48bc674"
-dependencies = [
- "cc",
-]
 
 [[package]]
 name = "cpubits"

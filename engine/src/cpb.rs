@@ -29,7 +29,7 @@ use cbb_core::bus::error::{Error as BusError, Kind};
 use cbb_core::bus::group::{Missing, Recovery};
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::message::{Carries, Id};
-use cbb_core::bus::node::{Role as BusRole, StopReason};
+use cbb_core::bus::node::{Role as BusRole, Signer, StopReason};
 use cbb_core::bus::owner::SEED;
 use cbb_core::bus::switch::Off;
 use cbb_core::mailbox::address::{Address, Host};
@@ -1151,7 +1151,7 @@ impl Cpb {
         }
     }
 
-    /// Changes the group's settings.
+    /// Changes the group on this device, which is its host.
     fn set<T: Send + 'static>(
         &self,
         f: impl FnOnce(&mut Member<'_>, u64, &show::Names) -> Result<T, BusError> + Send + 'static,
@@ -1159,22 +1159,26 @@ impl Cpb {
         self.inner.ask(f)?.map_err(|e| bus_error(&e))
     }
 
-    /// Makes a device an admin, or takes that back.
-    fn admin(&self, device: &[u8], on: bool) -> Result<api::DeviceRef, api::Error> {
+    /// The keys of the group owner, for a change of the group on its host. The
+    /// person confirmed it to the program around the engine, so they open.
+    fn signs(&self) -> Result<Box<dyn Signer>, api::Error> {
         self.host()?;
-        let id = device_id(device)?;
-        self.set(move |m, now, names| m.set_admin(now, id, on).map(|()| names.device(id)))
+        Ok(Box::new(self.inner.opened()?.key))
     }
 
-    /// Removes devices from the group, in one change. The person confirmed it to the program
-    /// around the engine, so the keys of the group owner open for it.
+    /// Makes a device an admin, or takes that back.
+    fn admin(&self, device: &[u8], on: bool) -> Result<api::DeviceRef, api::Error> {
+        let (key, id) = (self.signs()?, device_id(device)?);
+        self.set(move |m, now, names| m.set_admin(now, key, id, on).map(|()| names.device(id)))
+    }
+
+    /// Removes devices from the group, in one change.
     fn remove(&self, r: &api::MembersRemove) -> Result<api::MembersRemoveResult, api::Error> {
-        self.host()?;
+        let key = self.signs()?;
         let ids = [&r.device].into_iter().chain(&r.others).map(|d| device_id(d)).collect::<Result<Vec<_>, _>>()?;
-        let open = self.inner.opened()?;
         let mut removed = self.set(move |m, now, names| {
             let removed = ids.iter().map(|d| names.device(*d)).collect::<Vec<_>>();
-            m.remove(now, Box::new(open.key), &ids).map(|()| removed.into_iter())
+            m.remove(now, key, &ids).map(|()| removed.into_iter())
         })?;
         Ok(api::MembersRemoveResult { device: removed.next(), others: removed.collect() })
     }
@@ -1260,9 +1264,9 @@ impl Cpb {
             }
             Op::GroupLeave(l) => R::GroupLeave(api::GroupLeaveResult { closed: self.leave(l)? }),
             Op::GroupLifetimes(l) => {
-                self.host()?;
+                let key = self.signs()?;
                 R::GroupLifetimes(self.set(move |m, now, _| {
-                    m.set_lifetimes(now, l.copy_ms, l.secret_ms)?;
+                    m.set_lifetimes(now, key, l.copy_ms, l.secret_ms)?;
                     Ok(api::GroupLifetimesResult { copy_ms: m.settings().copy_ms, secret_ms: m.settings().secret_ms })
                 })?)
             }
@@ -1272,9 +1276,9 @@ impl Cpb {
             }
             Op::MembersRemove(r) => R::MembersRemove(self.remove(&r)?),
             Op::MembersKeepCopy(k) => {
-                self.host()?;
-                let id = device_id(&k.device)?;
-                let device = self.set(move |m, now, names| m.set_copy(now, id, k.on).map(|()| names.device(id)))?;
+                let (key, id) = (self.signs()?, device_id(&k.device)?);
+                let device =
+                    self.set(move |m, now, names| m.set_copy(now, key, id, k.on).map(|()| names.device(id)))?;
                 R::MembersKeepCopy(api::MembersKeepCopyResult { device: Some(device) })
             }
             Op::AdminsMake(a) => R::AdminsMake(api::AdminsMakeResult { device: Some(self.admin(&a.device, true)?) }),

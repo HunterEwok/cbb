@@ -23,6 +23,7 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::error::Error as BusError;
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::group_copy::{Held, Opens};
+use cbb_core::bus::mark::Says;
 use cbb_core::bus::moving::{self, Listed, Means, Offer, Refused};
 use cbb_core::bus::node::{DeviceKey, Role, Signer as _};
 use cbb_core::bus::owner::{OwnerKey, SEED};
@@ -33,8 +34,8 @@ use zeroize::Zeroizing;
 use super::disk::Disk;
 use super::owner::Lock;
 use super::process::{Doing, NOW, Process, random_id, sheet, unfit, unknown};
-use super::running::{Running, diagnostics};
-use super::{Cpb, Home, Inner, bus_error, device_id, done, lock};
+use super::running::{Running, diagnostics, says};
+use super::{Cpb, Home, Inner, Setup, bus_error, device_id, done, lock};
 use crate::error;
 use crate::{Answer, Log};
 
@@ -324,7 +325,9 @@ impl Inner {
         for Found { from, copy, .. } in found {
             let Some(copy) = copy else { continue };
             let made_ms = copy.made_ms;
-            match moving::look(NOW, means(&self.setup.log), &kept, copy, key.clone()) {
+            // A look says nothing of this device.
+            let means = means(&self.setup.log, Says::default());
+            match moving::look(NOW, means, &kept, copy, key.clone()) {
                 Ok(offer) => offers.push((offer, made_ms, from)),
                 Err(e) => {
                     let e = bus_error(&e);
@@ -379,7 +382,7 @@ impl Inner {
             if inside {
                 self.pause();
             }
-            sign(&home, inside, group, keys, name, unkept, &self.setup.log)
+            sign(&home, inside, group, keys, name, unkept, &self.setup)
         };
         // The disk says what this device is now, also when the write failed.
         match Disk::open(&home.dir, &*home.vault) {
@@ -423,7 +426,7 @@ fn sign(
     keys: Lock,
     name: &str,
     unkept: bool,
-    log: &Log,
+    setup: &Setup,
 ) -> Result<(), api::Error> {
     let mut disk = if inside {
         Disk::open(&home.dir, &*home.vault)?.ok_or_else(error::no_group)?
@@ -432,9 +435,16 @@ fn sign(
     };
     let bus = |e: BusError| bus_error(&e);
     let kept = disk.load().map_err(|error| bus(BusError::Record { name: RecordName::GroupCopy, error }))?;
+    let says = says(&disk, &setup.about.form);
+    if !group.offer.has_settings() {
+        (setup.log)(
+            "the settings of the group did not come with its copy; it goes on with the first ones, without admins",
+        );
+    }
     let owner = OwnerKey::random().map_err(bus)?;
     let signs = OwnerKey::of(owner.private(), owner.public_key()).ok_or_else(|| error::bug("group/owner", "a key"))?;
-    let moved = group.offer.take(NOW, means(log), &kept, Box::new(signs), &group.next, &group.without, name);
+    let moved =
+        group.offer.take(NOW, means(&setup.log, says), &kept, Box::new(signs), &group.next, &group.without, name);
     let mut moved = moved.map_err(bus)?;
     if unkept {
         moved.without_recovery().map_err(bus)?;
@@ -445,9 +455,9 @@ fn sign(
     disk.stand()
 }
 
-fn means(log: &Log) -> Means {
+fn means(log: &Log, says: Says) -> Means {
     let log = log.clone();
-    Means { key: DeviceKey::InRecords, log: Box::new(move |l: &str| log(l)), diagnostics: diagnostics() }
+    Means { key: DeviceKey::InRecords, log: Box::new(move |l: &str| log(l)), diagnostics: diagnostics(), says }
 }
 
 /// What the records `kept` of the device `name` have for the recovery key.

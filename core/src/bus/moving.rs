@@ -38,6 +38,7 @@ use crate::bus::error::{Error, cause};
 use crate::bus::group::{Recovery, mark_tag};
 use crate::bus::group_copy::{Held, Recoveries};
 use crate::bus::local;
+use crate::bus::mark::Says;
 use crate::bus::memory::{Hosted, Memory, Room, copied, devices, next_owner};
 use crate::bus::node::{DeviceKey, Diagnostics, Log, Node, Parts, Signer};
 use crate::bus::owner::{OwnerKey, SEED};
@@ -112,6 +113,8 @@ pub struct Means {
     pub log: Log,
     /// How much it says.
     pub diagnostics: Diagnostics,
+    /// What this device says of itself.
+    pub says: Says,
 }
 
 /// How a YubiKey names the recovery key of the group that `kept`, the records
@@ -196,6 +199,8 @@ pub struct Listed {
 /// A group that this device can take.
 pub struct Offer {
     copy: Held,
+    /// The settings that the group owner signed with this state of the group.
+    settings: Option<Settings>,
     /// The seed of the recovery key.
     key: Zeroizing<[u8; SEED]>,
     listed: Hosted,
@@ -214,7 +219,13 @@ pub fn look(now: u64, means: Means, kept: &[Stored], copy: Held, key: Zeroizing<
     let me = node.standing().me;
     // The bus checked every signature of it.
     let listed = copied(copy.group()).ok_or(Error::Broken("group/copy"))?;
-    Ok(Offer { copy, key, listed, me, held })
+    let own = kept.iter().find(|(n, _)| *n == RecordName::Settings).map(|(_, bytes)| Settings::restore(bytes));
+    let all = [Some(copy.settings.clone()), own.transpose()?];
+    // Those of a copy that somebody changed on the way are not the signed ones.
+    // Without any the group goes on with the first settings, and without admins.
+    let signed = all.into_iter().flatten().filter(|s| s.hash() == listed.settings);
+    let settings = signed.max_by_key(|s| s.number);
+    Ok(Offer { settings, copy, key, listed, me, held })
 }
 
 impl Offer {
@@ -234,6 +245,12 @@ impl Offer {
     /// The epoch and the number of the group state in the copy.
     pub fn state(&self) -> (u16, u32) {
         self.listed.state
+    }
+
+    /// Whether the settings of the group came with it, as the group owner signed
+    /// them.
+    pub fn has_settings(&self) -> bool {
+        self.settings.is_some()
     }
 
     /// Whether this device knows a later state of the group than the copy has:
@@ -267,6 +284,7 @@ impl Offer {
         let (first, last) = (OwnerKey::of_seed(&self.key)?, OwnerKey::of_seed(&next.seed)?);
         let keys = [first.public_key(), owner.public_key(), last.public_key()].map(<[u8]>::to_vec);
         let [k1, k2, k3] = &keys;
+        let says = means.says;
         let Bench { mut memory, parts, records } = Bench::new(means, kept, &self.copy)?;
         let (mut node, held) = begin(now, &mut memory, parts, kept, &self.copy, k1)?;
         if held != self.held {
@@ -292,6 +310,9 @@ impl Offer {
         let mut signers: Vec<Box<dyn Signer>> = alloc::vec![Box::new(first), owner, Box::new(last)];
         node.owner_does(now, &mut signers, "move to the recovery key", |bus| bus.update_owner_key(now, k1, k2))?;
         node.owner_does(now, &mut signers, "move to the new owner key", |bus| bus.update_owner_key(now, k2, k3))?;
+        // Each move makes two epochs, and the settings are of the last one.
+        let epoch = node.standing().group.0;
+        let settings = self.settings.clone().unwrap_or_default().next(epoch, &devices, me, says)?;
         node.owner_does(now, &mut signers, "approve the moved group", |bus| {
             bus.draft_begin()?;
             for device in self.listed.devices.iter().filter(|d| without.contains(d)) {
@@ -305,11 +326,14 @@ impl Offer {
             for line in 0..count {
                 bus.draft_set_permissions(line, 0, count, true)?;
             }
+            bus.draft_set_application_data_hash(&settings.hash())?;
             bus.approve_draft(now)
         })?;
         node.owner_does(now, &mut signers, "sign the closure", |bus| bus.sign_group_closure(k3))?;
         let closure = node.made().ok_or(Error::Broken("group/closure"))?;
-        let made = node.hosted().is_some_and(|h| h.devices == devices && h.state.0 > self.listed.state.0);
+        let made = node
+            .hosted()
+            .is_some_and(|h| h.devices == devices && h.state.0 > self.listed.state.0 && h.settings == settings.hash());
         if !made {
             return Err(Error::Broken("group/state"));
         }
@@ -317,15 +341,12 @@ impl Offer {
 
         let mut set = records.all();
         let mine = |name| kept.iter().find(|(n, _)| *n == name).map(|(_, bytes)| bytes.as_slice());
-        let kept_settings = mine(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
-        // The host itself is no admin: it begins with settings of its own.
-        let settings = self.copy.clone().with(kept_settings).settings.keep();
         let secrets = local::inherited(mine(RecordName::Local))?;
         // The copy it kept is of the host before.
         let replaced = [RecordName::Local, RecordName::Settings, RecordName::Devices, RecordName::KeptCopy];
         set.retain(|(name, _)| !replaced.contains(name));
         set.push((RecordName::Local, secrets));
-        set.push((RecordName::Settings, Zeroizing::new(settings)));
+        set.push((RecordName::Settings, Zeroizing::new(settings.keep())));
         let recoveries = self.copy.recoveries.moved(&self.key, Some(&next.seed));
         let mut moved = Moved { closure, set, from: sorted(kept.to_vec()) };
         moved.keep_copy(&recoveries)?;

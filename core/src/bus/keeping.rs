@@ -110,9 +110,10 @@ impl Member<'_> {
             return self.drop_copy(now);
         }
         let Some((epoch, state)) = self.node.hosted().map(|h| h.state) else { return };
-        let held = self.keeping.held().cloned();
-        let is = |h: &Arc<Held>| h.edition == Edition { epoch, state } && h.settings == *self.settings();
-        if held.as_ref().is_some_and(is) {
+        let (held, signed) = (self.keeping.held().cloned(), self.settings().hash());
+        let is = |h: &Arc<Held>| h.edition == Edition { epoch, state } && h.settings.hash() == signed;
+        // The settings of the last change come a moment after it.
+        if held.as_ref().is_some_and(is) || self.next().is_some_and(|next| next.hash() == self.node.settings_hash()) {
             return;
         }
         self.keeping.again = None;

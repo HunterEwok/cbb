@@ -291,7 +291,11 @@ pub fn group_copies(devices: &[Device]) -> String {
         let _ = writeln!(w, "{}", tr!("Not yet on: {}. They get it when they connect.", not));
     }
     if w.is_empty() {
-        let _ = writeln!(w, "{}", tr!("No other device keeps a copy of the group: if this one is lost, the group is lost with it."));
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!("No other device keeps a copy of the group: if this one is lost, the group is lost with it.")
+        );
     }
     w
 }

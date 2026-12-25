@@ -3,14 +3,16 @@
 
 //! The settings of the group the bus has no place for: how long a copy and a
 //! secret live, and a [mark](crate::bus::mark) for each device. The person
-//! changes them on the host, the host gives them to every device, and nobody
-//! else may (docs/bus-group.md, "The settings of the group").
+//! changes them on the host, and the group owner signs them: each group state has
+//! the hash of the settings that belong to it. The host gives them to every
+//! device, which takes no others (docs/bus-group.md, "The settings of the group").
 
 use alloc::vec::Vec;
 
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::mark::{KeyPlace, MARK, Mark, Says};
+use crate::bytes::sha256;
 use crate::cbor::{self, Value};
 use crate::clip::{MAX_COPY_TTL_MS, MAX_SECRET_TTL_MS, MIN_COPY_TTL_MS, MIN_SECRET_TTL_MS};
 
@@ -23,7 +25,10 @@ pub const DEFAULT_COPY_MS: u64 = 300_000;
 /// How long a secret does.
 pub const DEFAULT_SECRET_MS: u64 = 60_000;
 /// The version of the record.
-const VERSION: u64 = 2;
+const VERSION: u64 = 3;
+
+/// How long the random bytes of the settings are.
+pub const SALT: usize = 16;
 
 /// The settings of a group.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,6 +38,10 @@ pub struct Settings {
     /// new host are newer than any of the host before. 0 before the host gave
     /// any.
     pub number: u64,
+    /// Random bytes, new with each change that the group owner signs: the hash
+    /// is open to whoever sees a group state, and nobody guesses from it which
+    /// settings it is of.
+    pub salt: [u8; SALT],
     /// How long a copy lives, in milliseconds.
     pub copy_ms: u64,
     /// How long a secret lives, in milliseconds.
@@ -44,7 +53,13 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { number: 0, copy_ms: DEFAULT_COPY_MS, secret_ms: DEFAULT_SECRET_MS, marks: Vec::new() }
+        Settings {
+            number: 0,
+            salt: [0; SALT],
+            copy_ms: DEFAULT_COPY_MS,
+            secret_ms: DEFAULT_SECRET_MS,
+            marks: Vec::new(),
+        }
     }
 }
 
@@ -64,6 +79,7 @@ impl Settings {
             (5, Value::Uint(self.copy_ms)),
             (6, Value::Uint(self.secret_ms)),
             (7, Value::Bytes(&marks)),
+            (8, Value::Bytes(&self.salt)),
         ]))
         .encode()
     }
@@ -78,8 +94,19 @@ impl Settings {
             (5, Value::Uint(self.copy_ms)),
             (6, Value::Uint(self.secret_ms)),
             (7, Value::Bytes(&marks)),
+            (8, Value::Bytes(&self.salt)),
         ]))
         .encode()
+    }
+
+    /// Whether the group owner decides the same in both.
+    pub fn same(&self, other: &Settings) -> bool {
+        (self.copy_ms, self.secret_ms, &self.marks) == (other.copy_ms, other.secret_ms, &other.marks)
+    }
+
+    /// The hash that a group state has of them.
+    pub fn hash(&self) -> [u8; 32] {
+        sha256(&self.signed())
     }
 
     /// The settings that [`Settings::keep`] wrote, and no other bytes.
@@ -97,7 +124,9 @@ impl Settings {
         let marks = v.get(7).and_then(Value::as_bytes).ok_or(Error::Broken("settings/marks"))?;
         let (marks, rest) = marks.as_chunks::<MARK>();
         let marks: Option<Vec<Mark>> = marks.iter().map(Mark::read).collect();
+        let salt = v.get(8).and_then(Value::as_bytes).and_then(|b| b.try_into().ok());
         let s = Settings {
+            salt: salt.ok_or(Error::Broken("settings/salt"))?,
             number: uint(4).ok_or(Error::Broken("settings/number"))?,
             copy_ms: uint(5).filter(|ms| copy_ok(*ms)).ok_or(Error::Broken("settings/copy"))?,
             secret_ms: uint(6).filter(|ms| secret_ok(*ms)).ok_or(Error::Broken("settings/secret"))?,
@@ -116,7 +145,7 @@ impl Settings {
     /// The length of the longest settings of a group of `devices`, in bytes.
     pub const fn longest(devices: usize) -> usize {
         // The other fields, and the head of the marks.
-        const REST: usize = 29;
+        const REST: usize = 29 + 2 + SALT;
         devices.saturating_mul(MARK).saturating_add(REST)
     }
 
@@ -163,15 +192,15 @@ impl Settings {
         s
     }
 
-    /// What the host of the group in `epoch` with `devices` has to change by
-    /// itself: the first settings of an epoch are its own, nothing is noted of
-    /// a device that left, and of `me`, the host, it notes what it `says`.
-    pub fn hosted(&self, epoch: u16, devices: &[DeviceId], me: DeviceId, says: Says) -> Option<Settings> {
+    /// These settings as the group owner signs them with a group of `devices` in
+    /// `epoch`: nothing is noted of a device that is not in it, and of `me`, the
+    /// host, what it `says`.
+    pub fn next(&self, epoch: u16, devices: &[DeviceId], me: DeviceId, says: Says) -> Result<Settings, Error> {
         let mut s = self.with(me, |m| (m.admin, m.no_copy, m.says) = (false, false, says));
         s.marks.retain(|m| devices.contains(&m.device));
-        let next = self.number.saturating_add(1);
-        s.number = if self.number < first(epoch) { first(epoch) } else { next };
-        (self.number < first(epoch) || s.marks != self.marks).then_some(s)
+        s.number = self.number.saturating_add(1).max(first(epoch));
+        getrandom::fill(&mut s.salt).map_err(|e| Error::Random(alloc::format!("{e}")))?;
+        Ok(s)
     }
 
     /// The settings after the person changed the lifetimes; None keeps one, 0

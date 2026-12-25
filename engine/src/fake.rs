@@ -20,8 +20,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
-use cbb_api::v1::{self as api, event, process_state::State as Ps, request::Op, response::Result as R};
 use cbb_api::v1::engine_hello_result::Role;
+use cbb_api::v1::{self as api, event, process_state::State as Ps, request::Op, response::Result as R};
 
 use crate::error::{self, Details};
 use crate::{Answer, Engine, Events, capability};

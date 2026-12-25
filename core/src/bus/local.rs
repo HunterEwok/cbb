@@ -319,8 +319,7 @@ impl Local {
     /// present one.
     fn turn(&mut self, t: Time, number: Number, new: Secret, left: u64) -> impl FnOnce(&mut Local) + use<> {
         let old = (self.current.take(), self.before.take(), self.own.clone(), self.returns.clone());
-        self.before =
-            old.0.as_ref().map(|(_, s)| Before { secret: s.clone(), left, at: Some(t.now), wall: t.wall });
+        self.before = old.0.as_ref().map(|(_, s)| Before { secret: s.clone(), left, at: Some(t.now), wall: t.wall });
         self.current = Some((number, new));
         // What puts everything back when it does not get to the disk.
         move |local| (local.current, local.before, local.own, local.returns) = old

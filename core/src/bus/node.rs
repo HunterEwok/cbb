@@ -664,6 +664,12 @@ impl<'m> Node<'m> {
         self.hosted.as_ref().filter(|_| s.role == Role::Host).filter(current)
     }
 
+    /// The hash of the settings that belong to the group state this device has;
+    /// zeros when they are the first ones, and in no group.
+    pub fn settings_hash(&self) -> [u8; 32] {
+        self.core.state().application_data_hash.as_bytes().try_into().unwrap_or_default()
+    }
+
     /// Whether the group in force on this host has `device`.
     pub fn has(&self, device: DeviceId) -> bool {
         self.hosted().is_some_and(|h| h.devices.contains(&device))
