@@ -87,7 +87,6 @@ const (
 	OpEntries     = "entries"       // client → service: the signed entry points, keys.json and entries.json in JSON ({keys, entries}), from cbb update or a string, for the group
 	OpEntriesGet  = "entries_get"   // client → service: the signed entry points this device holds, in the same JSON
 	OpConfirm     = "confirm"       // cbb → service: the challenge that confirms an admin action on Windows (member/src/confirm.rs)
-	OpUpdateWay   = "update_way"    // client → service: the VLESS settings, a tunnel.VLESS in JSON, by which cbb update reaches the mirror on the hub's forwarder; empty without VLESS
 	OpReleaseWant = "release_want"  // client → service: on a hub, the names of the held release's archives the group's members update from and it does not hold, in JSON, for cbb update to download
 	OpKeyboard    = "keyboard"      // client → service: Name "on" (Keyboard the settings), "off", "pair", "accept" or "refuse" (Device the address of the device that asks to pair), "forget" (Device a paired device's address), "type" (the payload) or "" (status): this computer as a Bluetooth keyboard
 	OpKeys        = "keys"          // uinput helper (root) → service: may it press Name ("paste" or "enter") for the user Value, under the grant Keys of an inject

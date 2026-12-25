@@ -16,6 +16,8 @@ import "cbb/api/v1/engine.proto";
 import "cbb/api/v1/group.proto";
 
 message AppState {
+  reserved 14;
+  reserved "duties";
   // Grows by one with every change while the epoch stays.
   uint64 revision = 1;
   // A new random number when the engine starts and when the group's main
@@ -49,10 +51,6 @@ message AppState {
   // Why copies do not flow, most severe first (WH); the Home icon shows
   // while it is not empty.
   repeated Why why = 13;
-  // What the engine asks the host to do without asking the person: today
-  // "renew_server_keys" on a main phone whose server credentials period
-  // ends within 14 days (HM21), done with the check at the app's entry.
-  repeated string duties = 14;
   // Until when the person's entry into the app counts as human
   // confirmation, as the host said (host.entered); 0 for none.
   uint64 entered_until_ms = 15;
@@ -63,7 +61,7 @@ message AppState {
 message Pending {
   string id = 1;
   // "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
-  // "strict_networks", "remove", "paste", "action", "mute" or "unmute".
+  // "remove", "paste", "action", "mute" or "unmute".
   string action = 2;
   bytes device = 3;
   // Unix milliseconds.
@@ -155,7 +153,7 @@ message HostAbilities {
 
 // host.entered: the person entered the app by face, finger or passcode
 // on a phone; the check counts as human confirmation until until_ms (Unix
-// milliseconds), and the host does the state's duties with it.
+// milliseconds).
 message HostEntered {
   uint64 until_ms = 1;
 }

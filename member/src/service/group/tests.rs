@@ -297,7 +297,6 @@ fn what_cannot_be_done_says_why() {
         Header { name: "hub".into(), forward_only: true, ..on(one, op("away")) },
         Header { hubs: vec![one.into()], ..op("hubs") },
         op("entries"),
-        op("update_way"),
         op("invite"),
     ] {
         assert_eq!(w.code(h.clone()), "engine/not_written", "{h:?}");

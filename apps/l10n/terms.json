@@ -102,7 +102,7 @@
     },
     {
       "concept": "hub",
-      "note": "A computer, router or small board on the local network that the devices reach over the internet through the tunnel; never a phone (docs/protocol.md, section 11). Apple says home hub, Google Nest Hub.",
+      "note": "A computer, router or small board on the local network that the devices reach over the internet; never a phone (docs/bus-group.md, The hub). Apple says home hub, Google Nest Hub.",
       "langs": {
         "en": {
           "use": "hub",

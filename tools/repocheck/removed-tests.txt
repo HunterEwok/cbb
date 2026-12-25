@@ -1874,3 +1874,9 @@ internal/helper/keys_test.go TestKeysInTPM: the bus makes the keys of a device a
 internal/helper/keys_test.go TestKeysWithoutHardware: the helper no longer holds the keys of a device; member/src/vault/tests.rs tests a computer without hardware
 internal/helper/keys_test.go TestKeyRequestsNotUnderstood: the requests about keys are gone from the helper
 core/tests/moving.rs a_move_the_owner_does_not_sign_changes_nothing: the recovery keys that the person gave sign in memory, so there is no signature to wait for; a_move_that_is_given_up_leaves_no_trace
+engine/tests/scenario.rs dc20_cancel_of_strict_networks_sets_the_hubs_tunnel_back: no hub has a tunnel, so nothing hides or shows one
+engine/tests/scenario.rs hm21_a_main_phone_renews_the_server_keys_when_due: the group has no credentials for servers, so nothing is due
+engine/tests/scenario.rs hm21_the_entry_into_the_app_shows_in_the_state_with_the_duty: the state has no duties; the_entry_into_the_app_shows_in_the_state tests the entry
+member/src/nextlink/esp.rs datagrams_stay_whole: the link carries no UDP, which only the tunnel used
+member/src/nextlink/link.rs away_the_home_peer_is_dialled_rarely: only the tunnel's answers told the link that it was on another network; a_peer_that_does_not_answer_is_dialled_less_often tests the waits
+member/src/nextlink/link.rs udp_through_the_esp: the link carries no UDP, which only the tunnel used

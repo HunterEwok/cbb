@@ -247,7 +247,7 @@ each time `tools.cbb.admin.each.` and the operation (`tools.cbb.admin.each` for 
 listed). One
 confirmation covers the group's everyday changes for 30 seconds (`sync` of another device,
 `mute`, `unmute`, `rename`, `remove`, `ttl`, `network`,
-`paste_on`, the quick actions' operations, `release_file`, `release_want` and `update_way`);
+`paste_on`, the quick actions' operations, `release_file` and `release_want`);
 every other operation, such as `new`, `leave`, `take_over`, `recover`, `hand_over`,
 `key_level`, `takeover_delay`, `make_admin`, `take_admin`, `group_copy`, `recovery_erase`, `pair`, `join`, `invite`, `away`, `hubs`,
 `paste_receive`, `keyboard` and `remote`, is confirmed each time, and `confirm_key` only on

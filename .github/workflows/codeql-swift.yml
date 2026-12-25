@@ -67,7 +67,7 @@ jobs:
           name: ios-sim-tests
       - name: generate the iPhone app's project and fetch its packages
         # Before CodeQL watches: Homebrew refuses to run under its tracer. The app
-        # links the Rust core (ffi/), with the phones' tunnel, which Rust builds:
+        # links the Rust core (ffi/), which Rust builds:
         # only the simulator's library for this Mac's processor, the one the
         # build below links, and the watch's core alone.
         run: |

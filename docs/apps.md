@@ -337,9 +337,7 @@ The iPhone and iPad app asks for Face ID, Touch ID or the passcode each time it 
 from the background or starts, and shows no screen before (a lock and **Unlock**, which asks
 again after a cancel). A device with no passcode set enters at once. The check counts as human
 confirmation for the next 30 seconds: the group's keys sign with it, and the engine hears it as
-`host.entered`. With the same check the main phone renews the group's server credentials when the
-state names the duty `renew_server_keys` (14 days or less left), without another prompt; a failure
-tries again at the next entry. The opening's sync runs after the entry. The widget, Share, Back Tap
+`host.entered`. The opening's sync runs after the entry. The widget, Share, Back Tap
 and shortcuts do not open the app and work without it. The Mac has no entry; the watch asks its
 own passcode per action.
 

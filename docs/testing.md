@@ -632,7 +632,7 @@ replacement works on the oldest system an app supports. CI fails on a warning:
 
 | Part | How a warning fails the build |
 |---|---|
-| Rust | `cargo clippy -- -D warnings` for the workspace and the builds CI makes besides (the MIPS builds without the tunnel, musl, Windows, macOS, FreeBSD, the firmware); cargo's own warnings, such as a dependency no build uses (`cargo::unused_dependencies`), fail the step from its output, since the oldest Rust the crates declare has no `[lints.cargo]` |
+| Rust | `cargo clippy -- -D warnings` for the workspace and the builds CI makes besides (MIPS, musl, Windows, macOS, FreeBSD, the firmware); cargo's own warnings, such as a dependency no build uses (`cargo::unused_dependencies`), fail the step from its output, since the oldest Rust the crates declare has no `[lints.cargo]` |
 | Kotlin | `allWarningsAsErrors` in every Gradle module; `-Pcbb.warnings=report` keeps them warnings for a local look. Wire's generated messages write a needless `!!` for a packed repeated field, so in the kit that one diagnostic (`UNNECESSARY_NOT_NULL_ASSERTION`) stays a warning |
 | Gradle | CI's builds run with `--warning-mode fail`, so a deprecation Gradle will remove fails them |
 | Swift, C | `SWIFT_TREAT_WARNINGS_AS_ERRORS` and `GCC_TREAT_WARNINGS_AS_ERRORS` for the debug builds in the iPhone and Mac apps' `project.yml` (a release is never held up by one); the kit's `swift test` with `-Xswiftc -warnings-as-errors` |

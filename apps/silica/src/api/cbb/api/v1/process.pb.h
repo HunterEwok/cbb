@@ -466,6 +466,7 @@ extern "C" {
 
 
 
+
 #define cbb_api_v1_ProcessState_Confirm_key_ENUMTYPE cbb_api_v1_KeyLevel
 #define cbb_api_v1_ProcessState_Confirm_kind_ENUMTYPE cbb_api_v1_DeviceKind
 

@@ -140,34 +140,20 @@ pub struct Away {
     /// The hub this device goes through.
     #[prost(message, optional, tag = "2")]
     pub hub: ::core::option::Option<DeviceRef>,
-    /// Waits for its hub; another device carries its copies meanwhile.
-    #[prost(bool, tag = "3")]
-    pub standby: bool,
     #[prost(message, optional, tag = "4")]
     pub through: ::core::option::Option<DeviceRef>,
     #[prost(message, optional, tag = "5")]
     pub relay: ::core::option::Option<Endpoint>,
     #[prost(message, optional, tag = "6")]
     pub forwarder: ::core::option::Option<Endpoint>,
-    /// The keys of the tunnel are kept in a file.
-    #[prost(bool, tag = "7")]
-    pub keys_in_file: bool,
     #[prost(string, tag = "8")]
     pub error: ::prost::alloc::string::String,
     #[prost(string, tag = "9")]
     pub detail: ::prost::alloc::string::String,
-    /// The main device: server credential periods are due or overdue.
-    #[prost(bool, tag = "10")]
-    pub period_due: bool,
-    #[prost(bool, tag = "11")]
-    pub period_overdue: bool,
     /// This computer serves as a hub of the group.
     #[prost(bool, tag = "12")]
     pub serving: bool,
-    /// On a hub: its tunnel hides as AmneziaWG, and its clients may come over
-    /// VLESS to its forwarder.
-    #[prost(bool, tag = "13")]
-    pub obfuscated: bool,
+    /// On a hub: its clients may come over VLESS.
     #[prost(bool, tag = "14")]
     pub vless: bool,
 }
@@ -247,16 +233,11 @@ pub struct AwayServe {
     /// Base64 pin or "default".
     #[prost(string, tag = "6")]
     pub forwarder_key: ::prost::alloc::string::String,
-    /// A hub serves plain WireGuard; obfuscate_on turns AmneziaWG on, for
-    /// networks that block VPNs, and vless_on VLESS at its forwarder as well,
-    /// for networks that let only the web through. A hub set again keeps what
-    /// it had where the request says neither on nor off.
-    #[prost(bool, tag = "7")]
-    pub obfuscate_off: bool,
+    /// vless_on turns VLESS on, for networks that let only the web through. A
+    /// hub set again keeps what it had where the request says neither on nor
+    /// off.
     #[prost(bool, tag = "8")]
     pub vless_off: bool,
-    #[prost(bool, tag = "9")]
-    pub keep: bool,
     #[prost(bool, tag = "10")]
     pub consent: bool,
     /// Stop even while devices go through it.
@@ -266,8 +247,6 @@ pub struct AwayServe {
     /// copies on and reads none of them.
     #[prost(bool, tag = "12")]
     pub forward_only: bool,
-    #[prost(bool, tag = "13")]
-    pub obfuscate_on: bool,
     #[prost(bool, tag = "14")]
     pub vless_on: bool,
 }
@@ -1984,17 +1963,6 @@ pub struct HostAttestVerifyResult {
     #[prost(uint32, tag = "2")]
     pub pending: u32,
 }
-/// host.period (core 0.6, the main device): sign the server credential
-/// periods that are due.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPeriod {}
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostPeriodResult {
-    #[prost(bool, tag = "1")]
-    pub due: bool,
-    #[prost(bool, tag = "2")]
-    pub overdue: bool,
-}
 /// host.push.face: the group's tag for the push service.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostPushFace {}
@@ -2438,14 +2406,6 @@ pub struct HostReleaseWanted {}
 pub struct HostReleaseWantedResult {
     #[prost(string, repeated, tag = "1")]
     pub names: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-/// host.release.update_way: how cbb update reaches the server.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostReleaseUpdateWay {}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostReleaseUpdateWayResult {
-    #[prost(bytes = "vec", tag = "1")]
-    pub settings: ::prost::alloc::vec::Vec<u8>,
 }
 /// process.open
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3055,11 +3015,6 @@ pub struct AppState {
     /// while it is not empty.
     #[prost(message, repeated, tag = "13")]
     pub why: ::prost::alloc::vec::Vec<Why>,
-    /// What the engine asks the host to do without asking the person: today
-    /// "renew_server_keys" on a main phone whose server credentials period
-    /// ends within 14 days (HM21), done with the check at the app's entry.
-    #[prost(string, repeated, tag = "14")]
-    pub duties: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Until when the person's entry into the app counts as human
     /// confirmation, as the host said (host.entered); 0 for none.
     #[prost(uint64, tag = "15")]
@@ -3072,7 +3027,7 @@ pub struct Pending {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
     /// "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
-    /// "strict_networks", "remove", "paste", "action", "mute" or "unmute".
+    /// "remove", "paste", "action", "mute" or "unmute".
     #[prost(string, tag = "2")]
     pub action: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "3")]
@@ -3229,7 +3184,7 @@ pub struct HostAbilities {
 }
 /// host.entered: the person entered the app by face, finger or passcode
 /// on a phone; the check counts as human confirmation until until_ms (Unix
-/// milliseconds), and the host does the state's duties with it.
+/// milliseconds).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostEntered {
     #[prost(uint64, tag = "1")]
@@ -3250,7 +3205,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 71, 72, 73, 80, 84, 74, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 71, 72, 73, 80, 84, 74, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3412,8 +3367,6 @@ pub mod request {
         HostAttestStatus(super::HostAttestStatus),
         #[prost(message, tag = "222")]
         HostAttestVerify(super::HostAttestVerify),
-        #[prost(message, tag = "223")]
-        HostPeriod(super::HostPeriod),
         #[prost(message, tag = "230")]
         HostPushFace(super::HostPushFace),
         #[prost(message, tag = "231")]
@@ -3448,8 +3401,6 @@ pub mod request {
         HostReleaseGet(super::HostReleaseGet),
         #[prost(message, tag = "256")]
         HostReleaseWanted(super::HostReleaseWanted),
-        #[prost(message, tag = "257")]
-        HostReleaseUpdateWay(super::HostReleaseUpdateWay),
         #[prost(message, tag = "260")]
         HostAdminConfirm(super::HostAdminConfirm),
         #[prost(message, tag = "261")]
@@ -3465,7 +3416,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 68, 70, 71, 80, 83, 74, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 68, 70, 71, 80, 83, 74, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3569,8 +3520,6 @@ pub mod response {
         HostAttestStatus(super::HostAttestStatusResult),
         #[prost(message, tag = "222")]
         HostAttestVerify(super::HostAttestVerifyResult),
-        #[prost(message, tag = "223")]
-        HostPeriod(super::HostPeriodResult),
         #[prost(message, tag = "230")]
         HostPushFace(super::HostPushFaceResult),
         #[prost(message, tag = "231")]
@@ -3595,8 +3544,6 @@ pub mod response {
         HostReleaseHeld(super::HostReleaseHeldResult),
         #[prost(message, tag = "256")]
         HostReleaseWanted(super::HostReleaseWantedResult),
-        #[prost(message, tag = "257")]
-        HostReleaseUpdateWay(super::HostReleaseUpdateWayResult),
         #[prost(message, tag = "260")]
         HostAdminConfirm(super::HostAdminConfirmResult),
     }

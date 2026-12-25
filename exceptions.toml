@@ -1006,13 +1006,6 @@ review = 2027-12-01
 
 [[exception]]
 kind = "rust-allow"
-file = "member/src/nextlink/esp.rs"
-what = "dead_code"
-reason = "the ESP link's UDP dial waits for sync over the internet on the Next"
-review = 2027-06-01
-
-[[exception]]
-kind = "rust-allow"
 file = "member/src/piv.rs"
 what = "unreachable_code"
 reason = "Windows returns early; other systems reach the refusal"

@@ -126,8 +126,8 @@ struct State {
     secret_ttl_ms: u64,
     root_generation: u64,
     away: bool,
-    /// How the group's hub hides its tunnel: AmneziaWG, VLESS.
-    tunnel: (bool, bool),
+    /// Whether the group's hub serves over VLESS.
+    vless: bool,
     settings: api::Settings,
     processes: BTreeMap<String, Process>,
     /// The devices that leave with the change of the main device.
@@ -139,8 +139,6 @@ struct State {
     bug: Option<api::EngineBugResult>,
     /// The devices the app's own link reaches now (host.near).
     near: Vec<Vec<u8>>,
-    /// The group's server credentials period ends within 14 days.
-    period_due: bool,
     /// A rename changes the device's own name, as on the core 0.6.
     renames_name: bool,
 }
@@ -343,7 +341,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         secret_ttl_ms: SECRET_TTL_MS,
         root_generation: u64::from(in_group),
         away: false,
-        tunnel: (false, false),
+        vless: false,
         settings: api::Settings { max_copy: 200 << 20, max_copy_away: 20 << 20 },
         processes: BTreeMap::new(),
         next_process: 0,
@@ -352,7 +350,6 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         next_device: 10,
         bug: None,
         near: Vec::new(),
-        period_due: false,
         renames_name: false,
     })
 }
@@ -447,13 +444,6 @@ impl Fake {
         self.poke();
     }
 
-    /// For the tests: the group's server credentials period ends within 14
-    /// days, or not.
-    pub fn set_period_due(&self, due: bool) {
-        self.lock().period_due = due;
-        self.poke();
-    }
-
     /// For the tests: the main device of the group becomes `device`.
     pub fn move_root(&self, device: &[u8]) {
         let mut st = self.lock();
@@ -515,23 +505,7 @@ impl Fake {
         let i = st.other(&a.device)?;
         st.devices[i].rights.relay = a.on;
         // What the request turns on or off; the rest stays.
-        let (o, v) = st.tunnel;
-        st.tunnel = (
-            if a.obfuscate_on {
-                true
-            } else if a.obfuscate_off {
-                false
-            } else {
-                o
-            },
-            if a.vless_on {
-                true
-            } else if a.vless_off {
-                false
-            } else {
-                v
-            },
-        );
+        st.vless = a.vless_on || st.vless && !a.vless_off;
         drop(st);
         self.poke();
         Ok(R::Done(api::Done {}))
@@ -1215,8 +1189,7 @@ impl Fake {
             .flatten()
             .map(|(_, d)| d);
         let hub = hub.map(|d| api::DeviceRef { id: d.id.clone(), name: d.name.clone() });
-        let (obfuscated, vless) = st.tunnel;
-        Ok(R::Away(api::Away { on: st.away, period_due: st.period_due, hub, obfuscated, vless, ..Default::default() }))
+        Ok(R::Away(api::Away { on: st.away, hub, vless: st.vless, ..Default::default() }))
     }
 }
 

@@ -719,7 +719,7 @@ impl Service {
                 .and_then(|hubs| self.ask(Op::AwayHubs(api::AwayHubs { hubs })))
                 .and_then(|_| done()),
             "network" => self.network_is_home(),
-            "entries" | "entries_get" | "update_way" => {
+            "entries" | "entries_get" => {
                 self.needs_group().and_then(|()| Err(error(not_written("the way over the internet"))))
             }
             "remove"

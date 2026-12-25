@@ -150,7 +150,6 @@ socket once the person at the screen confirms it.
 | `release_want` | none | Payload: the archives the group's devices want from this one, `null` for none, as releases do not pass in the group yet. Admin socket only. |
 | `entries` | payload: signed entry points JSON `{keys, entries}` ([Protocol](protocol.md), section 16) | Keeps the entry points and passes them on. Not written yet. |
 | `entries_get` | none | The entry points kept here. Not written yet. |
-| `update_way` | none | How `cbb update` reaches the mirror through the group. Not written yet. |
 | `bug` | none | Payload containing the filtered bug report JSON from a panic before the last restart (empty if none waits); see [Bug reports](#bug-reports). |
 | `bug_allow` | payload `{"always"}` (boolean) | `{}`. Sends the pending bug report and optionally enables automatic sending. |
 | `bug_cancel` | none | `{}`. Discards the pending bug report without sending. |
@@ -228,9 +227,9 @@ Secrets *returned* by the core (such as generated PKCS #8 keys, sealing secrets,
 secrets) are owned by the caller, which is responsible for storing and wiping them.
 
 All comparisons involving secrets or authenticators run in constant time via
-`cbb_core::secret::ct_eq` (backed by `subtle`) or library verification primitives: record and pin
-marks, CPace and tunnel confirmation tags, and AmneziaWG `mac1` in `member/`. Public values (key
-hashes, device IDs, and server period tags) use ordinary equality (`==`). Timing tests in
+`cbb_core::secret::ct_eq` (backed by `subtle`) or library verification primitives: the marks and
+proofs of the local network's secret, and the tokens of a server's mailboxes. Public values (key
+hashes and device IDs) use ordinary equality (`==`). Timing tests in
 `core/src/secret.rs` use Welch's t-test (dudect methodology) and run on demand:
 
 ```sh

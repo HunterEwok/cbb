@@ -167,28 +167,6 @@ fn spec(op: &Op, state: &api::AppState) -> Option<Spec> {
             if !a.on {
                 let back = api::AwayServe { device: a.device.clone(), on: true, ..Default::default() };
                 Some(s("stop_hub", &a.device, Outcome::Hub(false), Some(Op::AwayServe(back))))
-            } else if a.keep {
-                // How the hub hid its tunnel before is in the state when it
-                // is the hub this device goes through: the reverse sets that
-                // again (DC20). Of another hub the state does not know it.
-                let before = state
-                    .internet
-                    .as_ref()
-                    .filter(|i| i.hub.as_ref().is_some_and(|h| h.id == a.device))
-                    .map(|i| (i.obfuscated, i.vless));
-                let back = before.map(|(obfuscated, vless)| {
-                    Op::AwayServe(api::AwayServe {
-                        device: a.device.clone(),
-                        on: true,
-                        keep: true,
-                        obfuscate_on: obfuscated,
-                        obfuscate_off: !obfuscated,
-                        vless_on: vless,
-                        vless_off: !vless,
-                        ..Default::default()
-                    })
-                });
-                Some(s("strict_networks", &a.device, Outcome::Answer, back))
             } else {
                 let back = api::AwayServe { device: a.device.clone(), on: false, force: true, ..Default::default() };
                 Some(s("make_hub", &a.device, Outcome::Hub(true), Some(Op::AwayServe(back))))
@@ -742,7 +720,7 @@ impl Keeper {
         st.unhubbed.retain(|id, _| devices.iter().any(|d| &d.id == id));
 
         // The internet: its connection's changes wait to last; on and off
-        // and the server credentials show at once.
+        // show at once.
         let mut internet = raw.internet;
         if let Some(a) = &mut internet {
             for e in [&mut a.relay, &mut a.forwarder].into_iter().flatten() {
@@ -751,9 +729,7 @@ impl Keeper {
         }
         if internet != st.internet {
             let at_once = match (&internet, &st.internet) {
-                (Some(a), Some(b)) => {
-                    a.on != b.on || a.period_due != b.period_due || a.period_overdue != b.period_overdue
-                }
+                (Some(a), Some(b)) => a.on != b.on,
                 _ => true,
             };
             let lasting = match &st.internet_next {
@@ -788,7 +764,6 @@ impl Keeper {
             notices,
             pending: st.intents.iter().map(Intent::pending).collect(),
             capabilities: Some(capabilities(me.as_ref(), &st.abilities)),
-            duties: duties(me.as_ref(), st.internet.as_ref()),
             entered_until_ms: st.entered_until_ms,
             engine: Some(status),
             can: None,
@@ -858,14 +833,6 @@ fn capabilities(me: Option<&api::Device>, host: &api::HostAbilities) -> api::Cap
         push_allowed: host.push_allowed,
         paired_watch: host.paired_watch,
     }
-}
-
-/// HM21: a main phone renews the group's server credentials at the app's
-/// entry when the period ends within 14 days.
-fn duties(me: Option<&api::Device>, internet: Option<&api::Away>) -> Vec<String> {
-    let phone = me.is_some_and(|d| d.root && d.kind == api::DeviceKind::Phone as i32);
-    let due = internet.is_some_and(|a| a.period_due || a.period_overdue);
-    if phone && due { vec!["renew_server_keys".into()] } else { Vec::new() }
 }
 
 /// The actions of a device a screen offers, in pairs by its state.

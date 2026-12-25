@@ -315,7 +315,7 @@ fn answer_link(conn: std::os::unix::net::UnixStream, got: mpsc::Sender<serde_jso
 }
 
 /// The link's own flags: -log keeps what it does, -trace the ESP's bytes,
-/// -udp a UDP port for the tunnel, -paste the Next's remote paste, which it
+/// -paste the Next's remote paste, which it
 /// sets once the service answers; the Next's target types what the group
 /// pastes, and an image's arrival makes the image for the Next. An empty
 /// CBB_OUT frame stops the command that runs.
@@ -329,16 +329,13 @@ fn the_links_flags_and_the_next_as_a_paste_target() {
     let (got_tx, got) = mpsc::channel();
     fake_service(&sock, got_tx);
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let udp = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-    let udp_port = udp.local_addr().unwrap().port();
-    drop(udp);
     let log = dir.join("link.log");
     let mut child = Command::new(bin::cbb())
         .env("CBB_LANG", "en")
         .env("CBB_STATE", dir.join("state"))
         .env("CBB_SOCKET", &sock)
         .args(["next", "link", "-to", "127.0.0.1:9", "-port", &port.to_string(), "-trace", "-zone", "+01:00"])
-        .args(["-log", log.to_str().unwrap(), "-udp", &format!("{udp_port}:127.0.0.1:9"), "-paste", "on-enter"])
+        .args(["-log", log.to_str().unwrap(), "-paste", "on-enter"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -361,9 +358,6 @@ fn the_links_flags_and_the_next_as_a_paste_target() {
             }
         }
     });
-    // A datagram for the tunnel comes to the link's UDP port.
-    let sender = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-    sender.send_to(b"tunnel", ("127.0.0.1", udp_port)).unwrap();
     // The Next's target watches, types the pasted text with Enter, and
     // asks for the image that arrived.
     let mut ops = Vec::new();

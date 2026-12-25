@@ -9,26 +9,19 @@ package cbb.api.v1;
 import "cbb/api/v1/common.proto";
 
 message Away {
+  reserved 3, 7, 10, 11, 13;
+  reserved "standby", "keys_in_file", "period_due", "period_overdue", "obfuscated";
   bool on = 1;
   // The hub this device goes through.
   DeviceRef hub = 2;
-  // Waits for its hub; another device carries its copies meanwhile.
-  bool standby = 3;
   DeviceRef through = 4;
   Endpoint relay = 5;
   Endpoint forwarder = 6;
-  // The keys of the tunnel are kept in a file.
-  bool keys_in_file = 7;
   string error = 8;
   string detail = 9;
-  // The main device: server credential periods are due or overdue.
-  bool period_due = 10;
-  bool period_overdue = 11;
   // This computer serves as a hub of the group.
   bool serving = 12;
-  // On a hub: its tunnel hides as AmneziaWG, and its clients may come over
-  // VLESS to its forwarder.
-  bool obfuscated = 13;
+  // On a hub: its clients may come over VLESS.
   bool vless = 14;
 }
 
@@ -77,6 +70,8 @@ message AwayHubs {
 
 // away.serve: make a computer serve as a hub, or stop.
 message AwayServe {
+  reserved 7, 9, 13;
+  reserved "obfuscate_off", "keep", "obfuscate_on";
   // Empty for this computer; another computer gets a command.
   bytes device = 1;
   bool on = 2;
@@ -86,20 +81,16 @@ message AwayServe {
   string forwarder = 5;
   // Base64 pin or "default".
   string forwarder_key = 6;
-  // A hub serves plain WireGuard; obfuscate_on turns AmneziaWG on, for
-  // networks that block VPNs, and vless_on VLESS at its forwarder as well,
-  // for networks that let only the web through. A hub set again keeps what
-  // it had where the request says neither on nor off.
-  bool obfuscate_off = 7;
+  // vless_on turns VLESS on, for networks that let only the web through. A
+  // hub set again keeps what it had where the request says neither on nor
+  // off.
   bool vless_off = 8;
-  bool keep = 9;
   bool consent = 10;
   // Stop even while devices go through it.
   bool force = 11;
   // Another computer that is no admin becomes a hub that only passes the
   // copies on and reads none of them.
   bool forward_only = 12;
-  bool obfuscate_on = 13;
   bool vless_on = 14;
 }
 

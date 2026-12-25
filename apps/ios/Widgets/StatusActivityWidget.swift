@@ -53,7 +53,7 @@ struct StatusIcon: View {
     }
 }
 
-/// The time since it started while a device is added or the tunnel runs; a
+/// The time since it started while a device is added or sync over the internet runs; a
 /// tick for a sync's result.
 struct StatusTimer: View {
     let state: StatusActivity.ContentState

@@ -418,19 +418,11 @@ public class Response(
   )
   public val host_attest_verify: HostAttestVerifyResult? = null,
   @field:WireField(
-    tag = 223,
-    adapter = "cbb.api.v1.HostPeriodResult#ADAPTER",
-    jsonName = "hostPeriod",
-    oneofName = "result",
-    schemaIndex = 49,
-  )
-  public val host_period: HostPeriodResult? = null,
-  @field:WireField(
     tag = 230,
     adapter = "cbb.api.v1.HostPushFaceResult#ADAPTER",
     jsonName = "hostPushFace",
     oneofName = "result",
-    schemaIndex = 50,
+    schemaIndex = 49,
   )
   public val host_push_face: HostPushFaceResult? = null,
   @field:WireField(
@@ -438,7 +430,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushKeyResult#ADAPTER",
     jsonName = "hostPushKey",
     oneofName = "result",
-    schemaIndex = 51,
+    schemaIndex = 50,
   )
   public val host_push_key: HostPushKeyResult? = null,
   @field:WireField(
@@ -446,7 +438,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushLimitsResult#ADAPTER",
     jsonName = "hostPushLimits",
     oneofName = "result",
-    schemaIndex = 52,
+    schemaIndex = 51,
   )
   public val host_push_limits: HostPushLimitsResult? = null,
   @field:WireField(
@@ -454,7 +446,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushRegistrationResult#ADAPTER",
     jsonName = "hostPushRegistration",
     oneofName = "result",
-    schemaIndex = 53,
+    schemaIndex = 52,
   )
   public val host_push_registration: HostPushRegistrationResult? = null,
   @field:WireField(
@@ -462,7 +454,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushRenewalsResult#ADAPTER",
     jsonName = "hostPushRenewals",
     oneofName = "result",
-    schemaIndex = 54,
+    schemaIndex = 53,
   )
   public val host_push_renewals: HostPushRenewalsResult? = null,
   @field:WireField(
@@ -470,7 +462,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushOpenResult#ADAPTER",
     jsonName = "hostPushOpen",
     oneofName = "result",
-    schemaIndex = 55,
+    schemaIndex = 54,
   )
   public val host_push_open: HostPushOpenResult? = null,
   @field:WireField(
@@ -478,7 +470,7 @@ public class Response(
     adapter = "cbb.api.v1.HostPushOpeningResult#ADAPTER",
     jsonName = "hostPushOpening",
     oneofName = "result",
-    schemaIndex = 56,
+    schemaIndex = 55,
   )
   public val host_push_opening: HostPushOpeningResult? = null,
   @field:WireField(
@@ -486,7 +478,7 @@ public class Response(
     adapter = "cbb.api.v1.HostBugOutboxResult#ADAPTER",
     jsonName = "hostBugOutbox",
     oneofName = "result",
-    schemaIndex = 57,
+    schemaIndex = 56,
   )
   public val host_bug_outbox: HostBugOutboxResult? = null,
   @field:WireField(
@@ -494,7 +486,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseCheckResult#ADAPTER",
     jsonName = "hostReleaseCheck",
     oneofName = "result",
-    schemaIndex = 58,
+    schemaIndex = 57,
   )
   public val host_release_check: HostReleaseCheckResult? = null,
   @field:WireField(
@@ -502,7 +494,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseNamedResult#ADAPTER",
     jsonName = "hostReleaseNamed",
     oneofName = "result",
-    schemaIndex = 59,
+    schemaIndex = 58,
   )
   public val host_release_named: HostReleaseNamedResult? = null,
   @field:WireField(
@@ -510,7 +502,7 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseHeldResult#ADAPTER",
     jsonName = "hostReleaseHeld",
     oneofName = "result",
-    schemaIndex = 60,
+    schemaIndex = 59,
   )
   public val host_release_held: HostReleaseHeldResult? = null,
   @field:WireField(
@@ -518,30 +510,22 @@ public class Response(
     adapter = "cbb.api.v1.HostReleaseWantedResult#ADAPTER",
     jsonName = "hostReleaseWanted",
     oneofName = "result",
-    schemaIndex = 61,
+    schemaIndex = 60,
   )
   public val host_release_wanted: HostReleaseWantedResult? = null,
-  @field:WireField(
-    tag = 257,
-    adapter = "cbb.api.v1.HostReleaseUpdateWayResult#ADAPTER",
-    jsonName = "hostReleaseUpdateWay",
-    oneofName = "result",
-    schemaIndex = 62,
-  )
-  public val host_release_update_way: HostReleaseUpdateWayResult? = null,
   @field:WireField(
     tag = 260,
     adapter = "cbb.api.v1.HostAdminConfirmResult#ADAPTER",
     jsonName = "hostAdminConfirm",
     oneofName = "result",
-    schemaIndex = 63,
+    schemaIndex = 61,
   )
   public val host_admin_confirm: HostAdminConfirmResult? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Response, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, members_keep_copy, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, computer_hub_allow, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_period, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_release_update_way, host_admin_confirm) <= 1) {
-      "At most one of error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, members_keep_copy, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, computer_hub_allow, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_period, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_release_update_way, host_admin_confirm may be non-null"
+    require(countNonNull(error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, members_keep_copy, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, computer_hub_allow, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_admin_confirm) <= 1) {
+      "At most one of error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, members_keep_copy, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, computer_hub_allow, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_admin_confirm may be non-null"
     }
   }
 
@@ -604,7 +588,6 @@ public class Response(
     if (host_card != other.host_card) return false
     if (host_attest_status != other.host_attest_status) return false
     if (host_attest_verify != other.host_attest_verify) return false
-    if (host_period != other.host_period) return false
     if (host_push_face != other.host_push_face) return false
     if (host_push_key != other.host_push_key) return false
     if (host_push_limits != other.host_push_limits) return false
@@ -617,7 +600,6 @@ public class Response(
     if (host_release_named != other.host_release_named) return false
     if (host_release_held != other.host_release_held) return false
     if (host_release_wanted != other.host_release_wanted) return false
-    if (host_release_update_way != other.host_release_update_way) return false
     if (host_admin_confirm != other.host_admin_confirm) return false
     return true
   }
@@ -675,7 +657,6 @@ public class Response(
       result = result * 37 + (host_card?.hashCode() ?: 0)
       result = result * 37 + (host_attest_status?.hashCode() ?: 0)
       result = result * 37 + (host_attest_verify?.hashCode() ?: 0)
-      result = result * 37 + (host_period?.hashCode() ?: 0)
       result = result * 37 + (host_push_face?.hashCode() ?: 0)
       result = result * 37 + (host_push_key?.hashCode() ?: 0)
       result = result * 37 + (host_push_limits?.hashCode() ?: 0)
@@ -688,7 +669,6 @@ public class Response(
       result = result * 37 + (host_release_named?.hashCode() ?: 0)
       result = result * 37 + (host_release_held?.hashCode() ?: 0)
       result = result * 37 + (host_release_wanted?.hashCode() ?: 0)
-      result = result * 37 + (host_release_update_way?.hashCode() ?: 0)
       result = result * 37 + (host_admin_confirm?.hashCode() ?: 0)
       super.hashCode = result
     }
@@ -746,7 +726,6 @@ public class Response(
     if (host_card != null) result += """host_card=$host_card"""
     if (host_attest_status != null) result += """host_attest_status=$host_attest_status"""
     if (host_attest_verify != null) result += """host_attest_verify=$host_attest_verify"""
-    if (host_period != null) result += """host_period=$host_period"""
     if (host_push_face != null) result += """host_push_face=$host_push_face"""
     if (host_push_key != null) result += """host_push_key=$host_push_key"""
     if (host_push_limits != null) result += """host_push_limits=$host_push_limits"""
@@ -759,7 +738,6 @@ public class Response(
     if (host_release_named != null) result += """host_release_named=$host_release_named"""
     if (host_release_held != null) result += """host_release_held=$host_release_held"""
     if (host_release_wanted != null) result += """host_release_wanted=$host_release_wanted"""
-    if (host_release_update_way != null) result += """host_release_update_way=$host_release_update_way"""
     if (host_admin_confirm != null) result += """host_admin_confirm=$host_admin_confirm"""
     return result.joinToString(prefix = "Response{", separator = ", ", postfix = "}")
   }
@@ -814,7 +792,6 @@ public class Response(
     host_card: HostCardResult? = this.host_card,
     host_attest_status: HostAttestStatusResult? = this.host_attest_status,
     host_attest_verify: HostAttestVerifyResult? = this.host_attest_verify,
-    host_period: HostPeriodResult? = this.host_period,
     host_push_face: HostPushFaceResult? = this.host_push_face,
     host_push_key: HostPushKeyResult? = this.host_push_key,
     host_push_limits: HostPushLimitsResult? = this.host_push_limits,
@@ -827,10 +804,9 @@ public class Response(
     host_release_named: HostReleaseNamedResult? = this.host_release_named,
     host_release_held: HostReleaseHeldResult? = this.host_release_held,
     host_release_wanted: HostReleaseWantedResult? = this.host_release_wanted,
-    host_release_update_way: HostReleaseUpdateWayResult? = this.host_release_update_way,
     host_admin_confirm: HostAdminConfirmResult? = this.host_admin_confirm,
     unknownFields: ByteString = this.unknownFields,
-  ): Response = Response(id, error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, members_keep_copy, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, computer_hub_allow, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_period, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_release_update_way, host_admin_confirm, unknownFields)
+  ): Response = Response(id, error, done, engine_hello, engine_status, settings, engine_bug, clip_send, clip_send_media, clip_current, clip_media, clip_button, standing, devices_list, devices_view, devices_display_name, devices_why, devices_add_watch, group_snapshot, group_notices, group_lifetimes, group_key_level, group_hardware_for_helpers, group_leave, recovery_erase, members_remove, members_rights, admins_make, admins_take, members_keep_copy, actions_list, away, away_relays, process_open, process_state, process_read_invite, computer_paste_receive, computer_keyboard, computer_tv, computer_hub_allow, state, host_listen, host_wait, host_new_device_key, host_sign_digest, host_qr_read, host_card, host_attest_status, host_attest_verify, host_push_face, host_push_key, host_push_limits, host_push_registration, host_push_renewals, host_push_open, host_push_opening, host_bug_outbox, host_release_check, host_release_named, host_release_held, host_release_wanted, host_admin_confirm, unknownFields)
 
   public companion object {
     @JvmField
@@ -895,7 +871,6 @@ public class Response(
         size += HostCardResult.ADAPTER.encodedSizeWithTag(213, value.host_card)
         size += HostAttestStatusResult.ADAPTER.encodedSizeWithTag(221, value.host_attest_status)
         size += HostAttestVerifyResult.ADAPTER.encodedSizeWithTag(222, value.host_attest_verify)
-        size += HostPeriodResult.ADAPTER.encodedSizeWithTag(223, value.host_period)
         size += HostPushFaceResult.ADAPTER.encodedSizeWithTag(230, value.host_push_face)
         size += HostPushKeyResult.ADAPTER.encodedSizeWithTag(231, value.host_push_key)
         size += HostPushLimitsResult.ADAPTER.encodedSizeWithTag(232, value.host_push_limits)
@@ -908,7 +883,6 @@ public class Response(
         size += HostReleaseNamedResult.ADAPTER.encodedSizeWithTag(251, value.host_release_named)
         size += HostReleaseHeldResult.ADAPTER.encodedSizeWithTag(253, value.host_release_held)
         size += HostReleaseWantedResult.ADAPTER.encodedSizeWithTag(256, value.host_release_wanted)
-        size += HostReleaseUpdateWayResult.ADAPTER.encodedSizeWithTag(257, value.host_release_update_way)
         size += HostAdminConfirmResult.ADAPTER.encodedSizeWithTag(260, value.host_admin_confirm)
         return size
       }
@@ -965,7 +939,6 @@ public class Response(
         HostCardResult.ADAPTER.encodeWithTag(writer, 213, value.host_card)
         HostAttestStatusResult.ADAPTER.encodeWithTag(writer, 221, value.host_attest_status)
         HostAttestVerifyResult.ADAPTER.encodeWithTag(writer, 222, value.host_attest_verify)
-        HostPeriodResult.ADAPTER.encodeWithTag(writer, 223, value.host_period)
         HostPushFaceResult.ADAPTER.encodeWithTag(writer, 230, value.host_push_face)
         HostPushKeyResult.ADAPTER.encodeWithTag(writer, 231, value.host_push_key)
         HostPushLimitsResult.ADAPTER.encodeWithTag(writer, 232, value.host_push_limits)
@@ -978,7 +951,6 @@ public class Response(
         HostReleaseNamedResult.ADAPTER.encodeWithTag(writer, 251, value.host_release_named)
         HostReleaseHeldResult.ADAPTER.encodeWithTag(writer, 253, value.host_release_held)
         HostReleaseWantedResult.ADAPTER.encodeWithTag(writer, 256, value.host_release_wanted)
-        HostReleaseUpdateWayResult.ADAPTER.encodeWithTag(writer, 257, value.host_release_update_way)
         HostAdminConfirmResult.ADAPTER.encodeWithTag(writer, 260, value.host_admin_confirm)
         writer.writeBytes(value.unknownFields)
       }
@@ -986,7 +958,6 @@ public class Response(
       override fun encode(writer: ReverseProtoWriter, `value`: Response) {
         writer.writeBytes(value.unknownFields)
         HostAdminConfirmResult.ADAPTER.encodeWithTag(writer, 260, value.host_admin_confirm)
-        HostReleaseUpdateWayResult.ADAPTER.encodeWithTag(writer, 257, value.host_release_update_way)
         HostReleaseWantedResult.ADAPTER.encodeWithTag(writer, 256, value.host_release_wanted)
         HostReleaseHeldResult.ADAPTER.encodeWithTag(writer, 253, value.host_release_held)
         HostReleaseNamedResult.ADAPTER.encodeWithTag(writer, 251, value.host_release_named)
@@ -999,7 +970,6 @@ public class Response(
         HostPushLimitsResult.ADAPTER.encodeWithTag(writer, 232, value.host_push_limits)
         HostPushKeyResult.ADAPTER.encodeWithTag(writer, 231, value.host_push_key)
         HostPushFaceResult.ADAPTER.encodeWithTag(writer, 230, value.host_push_face)
-        HostPeriodResult.ADAPTER.encodeWithTag(writer, 223, value.host_period)
         HostAttestVerifyResult.ADAPTER.encodeWithTag(writer, 222, value.host_attest_verify)
         HostAttestStatusResult.ADAPTER.encodeWithTag(writer, 221, value.host_attest_status)
         HostCardResult.ADAPTER.encodeWithTag(writer, 213, value.host_card)
@@ -1103,7 +1073,6 @@ public class Response(
         var host_card: HostCardResult? = null
         var host_attest_status: HostAttestStatusResult? = null
         var host_attest_verify: HostAttestVerifyResult? = null
-        var host_period: HostPeriodResult? = null
         var host_push_face: HostPushFaceResult? = null
         var host_push_key: HostPushKeyResult? = null
         var host_push_limits: HostPushLimitsResult? = null
@@ -1116,7 +1085,6 @@ public class Response(
         var host_release_named: HostReleaseNamedResult? = null
         var host_release_held: HostReleaseHeldResult? = null
         var host_release_wanted: HostReleaseWantedResult? = null
-        var host_release_update_way: HostReleaseUpdateWayResult? = null
         var host_admin_confirm: HostAdminConfirmResult? = null
         var result_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
@@ -1514,14 +1482,6 @@ public class Response(
               result_tag = 222
             }
 
-            223 -> run {
-              if (result_tag != 223) {
-                host_period = null
-              }
-              host_period = decodeMessageOrMerge(HostPeriodResult.ADAPTER, reader, host_period)
-              result_tag = 223
-            }
-
             230 -> run {
               if (result_tag != 230) {
                 host_push_face = null
@@ -1618,14 +1578,6 @@ public class Response(
               result_tag = 256
             }
 
-            257 -> run {
-              if (result_tag != 257) {
-                host_release_update_way = null
-              }
-              host_release_update_way = decodeMessageOrMerge(HostReleaseUpdateWayResult.ADAPTER, reader, host_release_update_way)
-              result_tag = 257
-            }
-
             260 -> run {
               if (result_tag != 260) {
                 host_admin_confirm = null
@@ -1687,7 +1639,6 @@ public class Response(
           host_card = if (result_tag == 213) host_card else null,
           host_attest_status = if (result_tag == 221) host_attest_status else null,
           host_attest_verify = if (result_tag == 222) host_attest_verify else null,
-          host_period = if (result_tag == 223) host_period else null,
           host_push_face = if (result_tag == 230) host_push_face else null,
           host_push_key = if (result_tag == 231) host_push_key else null,
           host_push_limits = if (result_tag == 232) host_push_limits else null,
@@ -1700,7 +1651,6 @@ public class Response(
           host_release_named = if (result_tag == 251) host_release_named else null,
           host_release_held = if (result_tag == 253) host_release_held else null,
           host_release_wanted = if (result_tag == 256) host_release_wanted else null,
-          host_release_update_way = if (result_tag == 257) host_release_update_way else null,
           host_admin_confirm = if (result_tag == 260) host_admin_confirm else null,
           unknownFields = unknownFields
         )
@@ -1755,7 +1705,6 @@ public class Response(
         host_card = value.host_card?.let(HostCardResult.ADAPTER::redact),
         host_attest_status = value.host_attest_status?.let(HostAttestStatusResult.ADAPTER::redact),
         host_attest_verify = value.host_attest_verify?.let(HostAttestVerifyResult.ADAPTER::redact),
-        host_period = value.host_period?.let(HostPeriodResult.ADAPTER::redact),
         host_push_face = value.host_push_face?.let(HostPushFaceResult.ADAPTER::redact),
         host_push_key = value.host_push_key?.let(HostPushKeyResult.ADAPTER::redact),
         host_push_limits = value.host_push_limits?.let(HostPushLimitsResult.ADAPTER::redact),
@@ -1768,7 +1717,6 @@ public class Response(
         host_release_named = value.host_release_named?.let(HostReleaseNamedResult.ADAPTER::redact),
         host_release_held = value.host_release_held?.let(HostReleaseHeldResult.ADAPTER::redact),
         host_release_wanted = value.host_release_wanted?.let(HostReleaseWantedResult.ADAPTER::redact),
-        host_release_update_way = value.host_release_update_way?.let(HostReleaseUpdateWayResult.ADAPTER::redact),
         host_admin_confirm = value.host_admin_confirm?.let(HostAdminConfirmResult.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )

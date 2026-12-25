@@ -334,6 +334,42 @@ func TestCheckGoneName(t *testing.T) {
 	}
 }
 
+// TestCheckTunnelWord finds the names of the tunnel outside the history
+// and the files that may name it, and leaves alone a person's VPN, the
+// tunnels of other programs and letters that only look like a name.
+func TestCheckTunnelWord(t *testing.T) {
+	wg, hidden := "Wire"+"Guard", "Amne"+"zia"+"WG"
+	for _, c := range []struct {
+		file, content string
+		want          int
+	}{
+		{"docs/bus.md", "Over " + wg + ".\n", 1},
+		{"README.md", "a\n" + hidden + "\nb\n" + strings.ToLower(wg) + "\n", 2},
+		{"engine/src/a.rs", "s(\"strict_" + "networks\")\n", 1},
+		{"engine/src/a.rs", "a.obfuscate_" + "on || a.obfuscate_" + "off\n", 1},
+		{"member/src/a.rs", "\"tunnel_" + "blocked\" => x\n", 1},
+		{"member/src/a.rs", "// as internal/" + "tunnel does\n", 1},
+		{"member/src/a.rs", "mod a" + "wg;\n", 1},
+		{"a.toml", "gota" + "tun = \"1\"\n", 1},
+		{"docs/guide/privacy.md", wg + "\n", 0},
+		{"docs/guidebook.md", wg + "\n", 1},
+		{"docs/admin/routers.md", wg + "\n", 0},
+		{"packaging/openwrt/cbb.init", "a" + "wg*\n", 0},
+		{"api/proto/cbb/api/v1/away.proto", "reserved \"obfuscate_" + "on\";\n", 0},
+		{"core/src/vless.rs", wg + "'s port\n", 0},
+		{"CHANGELOG.md", wg + " is gone.\n", 0},
+		{"tools/repocheck/removed-tests.txt", "a.rs a: " + wg + " is gone\n", 0},
+		{"a.png", "\x00" + wg, 0},
+		{"docs/bus.md", "neither a tunnel nor the mobile one; an SSH tunnel; obfuscated code\n", 0},
+		{"a.txt", "drawgirl awgx AWG=\n", 0},
+	} {
+		got := checkTunnelWord(c.file, []byte(c.content))
+		if len(got) != c.want {
+			t.Errorf("checkTunnelWord(%q, %q) = %q, want %d problems", c.file, c.content, got, c.want)
+		}
+	}
+}
+
 // TestCheckAwayWord finds the retired words (awayWord, homeWord) and
 // their translations outside the history, across a line break too, and
 // leaves the local network, the internet and the code's away and home

@@ -146,15 +146,6 @@ message HostAttestVerifyResult {
   uint32 pending = 2;
 }
 
-// host.period (core 0.6, the main device): sign the server credential
-// periods that are due.
-message HostPeriod {}
-
-message HostPeriodResult {
-  bool due = 1;
-  bool overdue = 2;
-}
-
 // host.push.face: the group's tag for the push service.
 message HostPushFace {}
 
@@ -449,11 +440,4 @@ message HostReleaseWanted {}
 
 message HostReleaseWantedResult {
   repeated string names = 1;
-}
-
-// host.release.update_way: how cbb update reaches the server.
-message HostReleaseUpdateWay {}
-
-message HostReleaseUpdateWayResult {
-  bytes settings = 1 [(cbb.api.v1.secret) = true];
 }

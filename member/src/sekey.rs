@@ -674,8 +674,8 @@ pub(crate) mod tests {
     #[test]
     fn seals_as_go_does() {
         let key = Soft(scalar(7));
-        let b = seal_to(&key, &scalar(9), go_nonce(), b"the wireguard key").unwrap();
-        assert_eq!(unseal_with(&b, &load).unwrap(), b"the wireguard key");
+        let b = seal_to(&key, &scalar(9), go_nonce(), b"the sealed key").unwrap();
+        assert_eq!(unseal_with(&b, &load).unwrap(), b"the sealed key");
         let ours: serde_json::Value = serde_json::from_slice(&b).unwrap();
         let go: serde_json::Value = serde_json::from_str(GO_SEALED).unwrap();
         assert_eq!(ours, go);
@@ -700,8 +700,8 @@ pub(crate) mod tests {
         let n = broken.len() / 2;
         broken[n] ^= 1;
         assert!(Key::load(&broken).is_err(), "a damaged blob");
-        let b = seal(b"the wireguard key").unwrap().unwrap();
-        assert_eq!(unseal(&b).unwrap(), b"the wireguard key");
+        let b = seal(b"the sealed key").unwrap().unwrap();
+        assert_eq!(unseal(&b).unwrap(), b"the sealed key");
         // To this enclave it is a key that another one made.
         let mut w: Wire = serde_json::from_slice(&b).unwrap();
         w.key[n] ^= 1;

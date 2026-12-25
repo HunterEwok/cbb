@@ -124,8 +124,7 @@ protocol GroupController: AnyObject {
     func observe(_ changed: @escaping @MainActor () -> Void)
     /// The app's entry (docs/scenario.md, "Entering the app"): asks for a
     /// face, a finger or the passcode; the check then counts as human
-    /// confirmation for 30 seconds and does the state's duties. True once
-    /// the person passed.
+    /// confirmation for 30 seconds. True once the person passed.
     func enter() async -> Bool
     /// Waits until a computer connects, up to timeoutMS milliseconds, as the
     /// engine tells (host.wait); true when one is connected.

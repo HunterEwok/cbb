@@ -105,7 +105,6 @@ typedef struct _cbb_api_v1_Request {
         cbb_api_v1_HostAttestEvidence host_attest_evidence;
         cbb_api_v1_HostAttestStatus host_attest_status;
         cbb_api_v1_HostAttestVerify host_attest_verify;
-        cbb_api_v1_HostPeriod host_period;
         cbb_api_v1_HostPushFace host_push_face;
         cbb_api_v1_HostPushKey host_push_key;
         cbb_api_v1_HostPushLimits host_push_limits;
@@ -123,7 +122,6 @@ typedef struct _cbb_api_v1_Request {
         cbb_api_v1_HostReleaseStore host_release_store;
         cbb_api_v1_HostReleaseGet host_release_get;
         cbb_api_v1_HostReleaseWanted host_release_wanted;
-        cbb_api_v1_HostReleaseUpdateWay host_release_update_way;
         cbb_api_v1_HostAdminConfirm host_admin_confirm;
         cbb_api_v1_HostAdminRegisterKey host_admin_register_key;
     } op;
@@ -190,7 +188,6 @@ typedef struct _cbb_api_v1_Response {
         cbb_api_v1_HostCardResult host_card;
         cbb_api_v1_HostAttestStatusResult host_attest_status;
         cbb_api_v1_HostAttestVerifyResult host_attest_verify;
-        cbb_api_v1_HostPeriodResult host_period;
         cbb_api_v1_HostPushFaceResult host_push_face;
         cbb_api_v1_HostPushKeyResult host_push_key;
         cbb_api_v1_HostPushLimitsResult host_push_limits;
@@ -203,7 +200,6 @@ typedef struct _cbb_api_v1_Response {
         cbb_api_v1_HostReleaseNamedResult host_release_named;
         cbb_api_v1_HostReleaseHeldResult host_release_held;
         cbb_api_v1_HostReleaseWantedResult host_release_wanted;
-        cbb_api_v1_HostReleaseUpdateWayResult host_release_update_way;
         cbb_api_v1_HostAdminConfirmResult host_admin_confirm;
     } result;
 } cbb_api_v1_Response;
@@ -364,7 +360,6 @@ extern "C" {
 #define cbb_api_v1_Request_host_attest_evidence_tag 220
 #define cbb_api_v1_Request_host_attest_status_tag 221
 #define cbb_api_v1_Request_host_attest_verify_tag 222
-#define cbb_api_v1_Request_host_period_tag       223
 #define cbb_api_v1_Request_host_push_face_tag    230
 #define cbb_api_v1_Request_host_push_key_tag     231
 #define cbb_api_v1_Request_host_push_limits_tag  232
@@ -382,7 +377,6 @@ extern "C" {
 #define cbb_api_v1_Request_host_release_store_tag 254
 #define cbb_api_v1_Request_host_release_get_tag  255
 #define cbb_api_v1_Request_host_release_wanted_tag 256
-#define cbb_api_v1_Request_host_release_update_way_tag 257
 #define cbb_api_v1_Request_host_admin_confirm_tag 260
 #define cbb_api_v1_Request_host_admin_register_key_tag 261
 #define cbb_api_v1_Request_auth_tag              300
@@ -435,7 +429,6 @@ extern "C" {
 #define cbb_api_v1_Response_host_card_tag        213
 #define cbb_api_v1_Response_host_attest_status_tag 221
 #define cbb_api_v1_Response_host_attest_verify_tag 222
-#define cbb_api_v1_Response_host_period_tag      223
 #define cbb_api_v1_Response_host_push_face_tag   230
 #define cbb_api_v1_Response_host_push_key_tag    231
 #define cbb_api_v1_Response_host_push_limits_tag 232
@@ -448,7 +441,6 @@ extern "C" {
 #define cbb_api_v1_Response_host_release_named_tag 251
 #define cbb_api_v1_Response_host_release_held_tag 253
 #define cbb_api_v1_Response_host_release_wanted_tag 256
-#define cbb_api_v1_Response_host_release_update_way_tag 257
 #define cbb_api_v1_Response_host_admin_confirm_tag 260
 #define cbb_api_v1_Event_SecretUndelivered_copy_tag 1
 #define cbb_api_v1_Event_SecretUndelivered_devices_tag 2
@@ -553,7 +545,6 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_card,op.host_card), 213) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_attest_evidence,op.host_attest_evidence), 220) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_attest_status,op.host_attest_status), 221) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_attest_verify,op.host_attest_verify), 222) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_period,op.host_period), 223) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_push_face,op.host_push_face), 230) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_push_key,op.host_push_key), 231) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_push_limits,op.host_push_limits), 232) \
@@ -571,7 +562,6 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_release_held,op.host_release_held), 
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_release_store,op.host_release_store), 254) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_release_get,op.host_release_get), 255) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_release_wanted,op.host_release_wanted), 256) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_release_update_way,op.host_release_update_way), 257) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_admin_confirm,op.host_admin_confirm), 260) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (op,host_admin_register_key,op.host_admin_register_key), 261) \
 X(a, POINTER,  SINGULAR, STRING,   auth,            300)
@@ -654,7 +644,6 @@ X(a, POINTER,  SINGULAR, STRING,   auth,            300)
 #define cbb_api_v1_Request_op_host_attest_evidence_MSGTYPE cbb_api_v1_HostAttestEvidence
 #define cbb_api_v1_Request_op_host_attest_status_MSGTYPE cbb_api_v1_HostAttestStatus
 #define cbb_api_v1_Request_op_host_attest_verify_MSGTYPE cbb_api_v1_HostAttestVerify
-#define cbb_api_v1_Request_op_host_period_MSGTYPE cbb_api_v1_HostPeriod
 #define cbb_api_v1_Request_op_host_push_face_MSGTYPE cbb_api_v1_HostPushFace
 #define cbb_api_v1_Request_op_host_push_key_MSGTYPE cbb_api_v1_HostPushKey
 #define cbb_api_v1_Request_op_host_push_limits_MSGTYPE cbb_api_v1_HostPushLimits
@@ -672,7 +661,6 @@ X(a, POINTER,  SINGULAR, STRING,   auth,            300)
 #define cbb_api_v1_Request_op_host_release_store_MSGTYPE cbb_api_v1_HostReleaseStore
 #define cbb_api_v1_Request_op_host_release_get_MSGTYPE cbb_api_v1_HostReleaseGet
 #define cbb_api_v1_Request_op_host_release_wanted_MSGTYPE cbb_api_v1_HostReleaseWanted
-#define cbb_api_v1_Request_op_host_release_update_way_MSGTYPE cbb_api_v1_HostReleaseUpdateWay
 #define cbb_api_v1_Request_op_host_admin_confirm_MSGTYPE cbb_api_v1_HostAdminConfirm
 #define cbb_api_v1_Request_op_host_admin_register_key_MSGTYPE cbb_api_v1_HostAdminRegisterKey
 
@@ -731,7 +719,6 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_qr_read,result.host_qr_read), 21
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_card,result.host_card), 213) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_attest_status,result.host_attest_status), 221) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_attest_verify,result.host_attest_verify), 222) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_period,result.host_period), 223) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_push_face,result.host_push_face), 230) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_push_key,result.host_push_key), 231) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_push_limits,result.host_push_limits), 232) \
@@ -744,7 +731,6 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_release_check,result.host_releas
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_release_named,result.host_release_named), 251) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_release_held,result.host_release_held), 253) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_release_wanted,result.host_release_wanted), 256) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_release_update_way,result.host_release_update_way), 257) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_admin_confirm,result.host_admin_confirm), 260)
 #define cbb_api_v1_Response_CALLBACK NULL
 #define cbb_api_v1_Response_DEFAULT NULL
@@ -796,7 +782,6 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_admin_confirm,result.host_admin_
 #define cbb_api_v1_Response_result_host_card_MSGTYPE cbb_api_v1_HostCardResult
 #define cbb_api_v1_Response_result_host_attest_status_MSGTYPE cbb_api_v1_HostAttestStatusResult
 #define cbb_api_v1_Response_result_host_attest_verify_MSGTYPE cbb_api_v1_HostAttestVerifyResult
-#define cbb_api_v1_Response_result_host_period_MSGTYPE cbb_api_v1_HostPeriodResult
 #define cbb_api_v1_Response_result_host_push_face_MSGTYPE cbb_api_v1_HostPushFaceResult
 #define cbb_api_v1_Response_result_host_push_key_MSGTYPE cbb_api_v1_HostPushKeyResult
 #define cbb_api_v1_Response_result_host_push_limits_MSGTYPE cbb_api_v1_HostPushLimitsResult
@@ -809,7 +794,6 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (result,host_admin_confirm,result.host_admin_
 #define cbb_api_v1_Response_result_host_release_named_MSGTYPE cbb_api_v1_HostReleaseNamedResult
 #define cbb_api_v1_Response_result_host_release_held_MSGTYPE cbb_api_v1_HostReleaseHeldResult
 #define cbb_api_v1_Response_result_host_release_wanted_MSGTYPE cbb_api_v1_HostReleaseWantedResult
-#define cbb_api_v1_Response_result_host_release_update_way_MSGTYPE cbb_api_v1_HostReleaseUpdateWayResult
 #define cbb_api_v1_Response_result_host_admin_confirm_MSGTYPE cbb_api_v1_HostAdminConfirmResult
 
 #define cbb_api_v1_Event_FIELDLIST(X, a) \
@@ -891,8 +875,8 @@ extern const pb_msgdesc_t cbb_api_v1_Event_JoinRequest_msg;
 #if defined(cbb_api_v1_EngineHello_size) && defined(cbb_api_v1_EventsSubscribe_size) && defined(cbb_api_v1_EngineBugReport_size) && defined(cbb_api_v1_ClipSend_size) && defined(cbb_api_v1_ClipSendMedia_size) && defined(cbb_api_v1_ClipMedia_size) && defined(cbb_api_v1_ClipButton_size) && defined(cbb_api_v1_ClipOpened_size) && defined(cbb_api_v1_ClipTook_size) && defined(cbb_api_v1_DevicesArrange_size) && defined(cbb_api_v1_DevicesDisplayName_size) && defined(cbb_api_v1_DevicesAddWatch_size) && defined(cbb_api_v1_GroupDismiss_size) && defined(cbb_api_v1_RecoveryErase_size) && defined(cbb_api_v1_MembersRemove_size) && defined(cbb_api_v1_MembersRights_size) && defined(cbb_api_v1_MembersSecrets_size) && defined(cbb_api_v1_MembersCommands_size) && defined(cbb_api_v1_MembersKeepCopy_size) && defined(cbb_api_v1_AdminsMake_size) && defined(cbb_api_v1_AdminsTake_size) && defined(cbb_api_v1_CommandSend_size) && defined(cbb_api_v1_ActionsSet_size) && defined(cbb_api_v1_ActionsRemove_size) && defined(cbb_api_v1_AwayRelays_size) && defined(cbb_api_v1_AwayHubs_size) && defined(cbb_api_v1_AwayServe_size) && defined(cbb_api_v1_ProcessOpen_size) && defined(cbb_api_v1_ProcessAnswer_size) && defined(cbb_api_v1_ProcessNext_size) && defined(cbb_api_v1_ProcessClose_size) && defined(cbb_api_v1_ProcessReadInvite_size) && defined(cbb_api_v1_ComputerKeyboard_size) && defined(cbb_api_v1_ComputerTv_size) && defined(cbb_api_v1_IntentCancel_size) && defined(cbb_api_v1_HostFound_size) && defined(cbb_api_v1_HostLost_size) && defined(cbb_api_v1_HostNear_size) && defined(cbb_api_v1_HostSignDigest_size) && defined(cbb_api_v1_HostQrRead_size) && defined(cbb_api_v1_HostCard_size) && defined(cbb_api_v1_HostAttestEvidence_size) && defined(cbb_api_v1_HostAttestStatus_size) && defined(cbb_api_v1_HostPushRegistration_size) && defined(cbb_api_v1_HostPushSend_size) && defined(cbb_api_v1_HostPushOpen_size) && defined(cbb_api_v1_HostBugSent_size) && defined(cbb_api_v1_HostReleaseCheck_size) && defined(cbb_api_v1_HostReleaseNamed_size) && defined(cbb_api_v1_HostReleaseOffer_size) && defined(cbb_api_v1_HostReleaseStore_size) && defined(cbb_api_v1_HostReleaseGet_size) && defined(cbb_api_v1_HostAdminConfirm_size) && defined(cbb_api_v1_HostAdminRegisterKey_size)
 union cbb_api_v1_Request_op_size_union {char f3[(6 + cbb_api_v1_EngineHello_size)]; char f5[(6 + cbb_api_v1_EventsSubscribe_size)]; char f10[(6 + cbb_api_v1_EngineBugReport_size)]; char f20[(7 + cbb_api_v1_ClipSend_size)]; char f21[(7 + cbb_api_v1_ClipSendMedia_size)]; char f23[(7 + cbb_api_v1_ClipMedia_size)]; char f24[(7 + cbb_api_v1_ClipButton_size)]; char f25[(7 + cbb_api_v1_ClipOpened_size)]; char f26[(7 + cbb_api_v1_ClipTook_size)]; char f42[(7 + cbb_api_v1_DevicesArrange_size)]; char f44[(7 + cbb_api_v1_DevicesDisplayName_size)]; char f46[(7 + cbb_api_v1_DevicesAddWatch_size)]; char f62[(7 + cbb_api_v1_GroupDismiss_size)]; char f68[(7 + cbb_api_v1_RecoveryErase_size)]; char f70[(7 + cbb_api_v1_MembersRemove_size)]; char f71[(7 + cbb_api_v1_MembersRights_size)]; char f72[(7 + cbb_api_v1_MembersSecrets_size)]; char f73[(7 + cbb_api_v1_MembersCommands_size)]; char f74[(7 + cbb_api_v1_MembersKeepCopy_size)]; char f80[(7 + cbb_api_v1_AdminsMake_size)]; char f84[(7 + cbb_api_v1_AdminsTake_size)]; char f90[(7 + cbb_api_v1_CommandSend_size)]; char f92[(7 + cbb_api_v1_ActionsSet_size)]; char f93[(7 + cbb_api_v1_ActionsRemove_size)]; char f102[(7 + cbb_api_v1_AwayRelays_size)]; char f103[(7 + cbb_api_v1_AwayHubs_size)]; char f104[(7 + cbb_api_v1_AwayServe_size)]; char f110[(7 + cbb_api_v1_ProcessOpen_size)]; char f111[(7 + cbb_api_v1_ProcessAnswer_size)]; char f112[(7 + cbb_api_v1_ProcessNext_size)]; char f113[(7 + cbb_api_v1_ProcessClose_size)]; char f114[(7 + cbb_api_v1_ProcessReadInvite_size)]; char f121[(7 + cbb_api_v1_ComputerKeyboard_size)]; char f122[(7 + cbb_api_v1_ComputerTv_size)]; char f132[(7 + cbb_api_v1_IntentCancel_size)]; char f200[(7 + cbb_api_v1_HostFound_size)]; char f201[(7 + cbb_api_v1_HostLost_size)]; char f207[(7 + cbb_api_v1_HostNear_size)]; char f211[(7 + cbb_api_v1_HostSignDigest_size)]; char f212[(7 + cbb_api_v1_HostQrRead_size)]; char f213[(7 + cbb_api_v1_HostCard_size)]; char f220[(7 + cbb_api_v1_HostAttestEvidence_size)]; char f221[(7 + cbb_api_v1_HostAttestStatus_size)]; char f233[(7 + cbb_api_v1_HostPushRegistration_size)]; char f234[(7 + cbb_api_v1_HostPushSend_size)]; char f236[(7 + cbb_api_v1_HostPushOpen_size)]; char f241[(7 + cbb_api_v1_HostBugSent_size)]; char f250[(7 + cbb_api_v1_HostReleaseCheck_size)]; char f251[(7 + cbb_api_v1_HostReleaseNamed_size)]; char f252[(7 + cbb_api_v1_HostReleaseOffer_size)]; char f254[(7 + cbb_api_v1_HostReleaseStore_size)]; char f255[(7 + cbb_api_v1_HostReleaseGet_size)]; char f260[(7 + cbb_api_v1_HostAdminConfirm_size)]; char f261[(7 + cbb_api_v1_HostAdminRegisterKey_size)]; char f0[25];};
 #endif
-#if defined(cbb_api_v1_Error_size) && defined(cbb_api_v1_EngineHelloResult_size) && defined(cbb_api_v1_EngineStatusResult_size) && defined(cbb_api_v1_EngineBugResult_size) && defined(cbb_api_v1_ClipSendResult_size) && defined(cbb_api_v1_ClipSendMediaResult_size) && defined(cbb_api_v1_ClipCurrentResult_size) && defined(cbb_api_v1_ClipMediaResult_size) && defined(cbb_api_v1_ClipButtonResult_size) && defined(cbb_api_v1_Standing_size) && defined(cbb_api_v1_DevicesListResult_size) && defined(cbb_api_v1_DevicesViewResult_size) && defined(cbb_api_v1_DevicesDisplayNameResult_size) && defined(cbb_api_v1_DevicesWhyResult_size) && defined(cbb_api_v1_DevicesAddWatchResult_size) && defined(cbb_api_v1_GroupSnapshotResult_size) && defined(cbb_api_v1_GroupNoticesResult_size) && defined(cbb_api_v1_GroupHardwareForHelpersResult_size) && defined(cbb_api_v1_MembersRemoveResult_size) && defined(cbb_api_v1_MembersKeepCopyResult_size) && defined(cbb_api_v1_AdminsMakeResult_size) && defined(cbb_api_v1_AdminsTakeResult_size) && defined(cbb_api_v1_ActionsListResult_size) && defined(cbb_api_v1_Away_size) && defined(cbb_api_v1_AwayRelaysResult_size) && defined(cbb_api_v1_ProcessOpenResult_size) && defined(cbb_api_v1_ProcessState_size) && defined(cbb_api_v1_ComputerKeyboardResult_size) && defined(cbb_api_v1_ComputerTvResult_size) && defined(cbb_api_v1_AppState_size) && defined(cbb_api_v1_HostNewDeviceKeyResult_size) && defined(cbb_api_v1_HostSignDigestResult_size) && defined(cbb_api_v1_HostQrReadResult_size) && defined(cbb_api_v1_HostCardResult_size) && defined(cbb_api_v1_HostPushFaceResult_size) && defined(cbb_api_v1_HostPushKeyResult_size) && defined(cbb_api_v1_HostPushRegistrationResult_size) && defined(cbb_api_v1_HostPushRenewalsResult_size) && defined(cbb_api_v1_HostPushOpenResult_size) && defined(cbb_api_v1_HostPushOpeningResult_size) && defined(cbb_api_v1_HostBugOutboxResult_size) && defined(cbb_api_v1_HostReleaseCheckResult_size) && defined(cbb_api_v1_HostReleaseNamedResult_size) && defined(cbb_api_v1_HostReleaseHeldResult_size) && defined(cbb_api_v1_HostReleaseWantedResult_size) && defined(cbb_api_v1_HostReleaseUpdateWayResult_size) && defined(cbb_api_v1_HostAdminConfirmResult_size)
-union cbb_api_v1_Response_result_size_union {char f2[(6 + cbb_api_v1_Error_size)]; char f4[(6 + cbb_api_v1_EngineHelloResult_size)]; char f5[(6 + cbb_api_v1_EngineStatusResult_size)]; char f7[(6 + cbb_api_v1_EngineBugResult_size)]; char f20[(7 + cbb_api_v1_ClipSendResult_size)]; char f21[(7 + cbb_api_v1_ClipSendMediaResult_size)]; char f22[(7 + cbb_api_v1_ClipCurrentResult_size)]; char f23[(7 + cbb_api_v1_ClipMediaResult_size)]; char f24[(7 + cbb_api_v1_ClipButtonResult_size)]; char f25[(7 + cbb_api_v1_Standing_size)]; char f40[(7 + cbb_api_v1_DevicesListResult_size)]; char f41[(7 + cbb_api_v1_DevicesViewResult_size)]; char f43[(7 + cbb_api_v1_DevicesDisplayNameResult_size)]; char f44[(7 + cbb_api_v1_DevicesWhyResult_size)]; char f45[(7 + cbb_api_v1_DevicesAddWatchResult_size)]; char f60[(7 + cbb_api_v1_GroupSnapshotResult_size)]; char f61[(7 + cbb_api_v1_GroupNoticesResult_size)]; char f64[(7 + cbb_api_v1_GroupHardwareForHelpersResult_size)]; char f70[(7 + cbb_api_v1_MembersRemoveResult_size)]; char f74[(7 + cbb_api_v1_MembersKeepCopyResult_size)]; char f80[(7 + cbb_api_v1_AdminsMakeResult_size)]; char f83[(7 + cbb_api_v1_AdminsTakeResult_size)]; char f91[(7 + cbb_api_v1_ActionsListResult_size)]; char f100[(7 + cbb_api_v1_Away_size)]; char f101[(7 + cbb_api_v1_AwayRelaysResult_size)]; char f110[(7 + cbb_api_v1_ProcessOpenResult_size)]; char f111[(7 + cbb_api_v1_ProcessState_size)]; char f121[(7 + cbb_api_v1_ComputerKeyboardResult_size)]; char f122[(7 + cbb_api_v1_ComputerTvResult_size)]; char f130[(7 + cbb_api_v1_AppState_size)]; char f210[(7 + cbb_api_v1_HostNewDeviceKeyResult_size)]; char f211[(7 + cbb_api_v1_HostSignDigestResult_size)]; char f212[(7 + cbb_api_v1_HostQrReadResult_size)]; char f213[(7 + cbb_api_v1_HostCardResult_size)]; char f230[(7 + cbb_api_v1_HostPushFaceResult_size)]; char f231[(7 + cbb_api_v1_HostPushKeyResult_size)]; char f233[(7 + cbb_api_v1_HostPushRegistrationResult_size)]; char f235[(7 + cbb_api_v1_HostPushRenewalsResult_size)]; char f236[(7 + cbb_api_v1_HostPushOpenResult_size)]; char f237[(7 + cbb_api_v1_HostPushOpeningResult_size)]; char f240[(7 + cbb_api_v1_HostBugOutboxResult_size)]; char f250[(7 + cbb_api_v1_HostReleaseCheckResult_size)]; char f251[(7 + cbb_api_v1_HostReleaseNamedResult_size)]; char f253[(7 + cbb_api_v1_HostReleaseHeldResult_size)]; char f256[(7 + cbb_api_v1_HostReleaseWantedResult_size)]; char f257[(7 + cbb_api_v1_HostReleaseUpdateWayResult_size)]; char f260[(7 + cbb_api_v1_HostAdminConfirmResult_size)]; char f0[25];};
+#if defined(cbb_api_v1_Error_size) && defined(cbb_api_v1_EngineHelloResult_size) && defined(cbb_api_v1_EngineStatusResult_size) && defined(cbb_api_v1_EngineBugResult_size) && defined(cbb_api_v1_ClipSendResult_size) && defined(cbb_api_v1_ClipSendMediaResult_size) && defined(cbb_api_v1_ClipCurrentResult_size) && defined(cbb_api_v1_ClipMediaResult_size) && defined(cbb_api_v1_ClipButtonResult_size) && defined(cbb_api_v1_Standing_size) && defined(cbb_api_v1_DevicesListResult_size) && defined(cbb_api_v1_DevicesViewResult_size) && defined(cbb_api_v1_DevicesDisplayNameResult_size) && defined(cbb_api_v1_DevicesWhyResult_size) && defined(cbb_api_v1_DevicesAddWatchResult_size) && defined(cbb_api_v1_GroupSnapshotResult_size) && defined(cbb_api_v1_GroupNoticesResult_size) && defined(cbb_api_v1_GroupHardwareForHelpersResult_size) && defined(cbb_api_v1_MembersRemoveResult_size) && defined(cbb_api_v1_MembersKeepCopyResult_size) && defined(cbb_api_v1_AdminsMakeResult_size) && defined(cbb_api_v1_AdminsTakeResult_size) && defined(cbb_api_v1_ActionsListResult_size) && defined(cbb_api_v1_Away_size) && defined(cbb_api_v1_AwayRelaysResult_size) && defined(cbb_api_v1_ProcessOpenResult_size) && defined(cbb_api_v1_ProcessState_size) && defined(cbb_api_v1_ComputerKeyboardResult_size) && defined(cbb_api_v1_ComputerTvResult_size) && defined(cbb_api_v1_AppState_size) && defined(cbb_api_v1_HostNewDeviceKeyResult_size) && defined(cbb_api_v1_HostSignDigestResult_size) && defined(cbb_api_v1_HostQrReadResult_size) && defined(cbb_api_v1_HostCardResult_size) && defined(cbb_api_v1_HostPushFaceResult_size) && defined(cbb_api_v1_HostPushKeyResult_size) && defined(cbb_api_v1_HostPushRegistrationResult_size) && defined(cbb_api_v1_HostPushRenewalsResult_size) && defined(cbb_api_v1_HostPushOpenResult_size) && defined(cbb_api_v1_HostPushOpeningResult_size) && defined(cbb_api_v1_HostBugOutboxResult_size) && defined(cbb_api_v1_HostReleaseCheckResult_size) && defined(cbb_api_v1_HostReleaseNamedResult_size) && defined(cbb_api_v1_HostReleaseHeldResult_size) && defined(cbb_api_v1_HostReleaseWantedResult_size) && defined(cbb_api_v1_HostAdminConfirmResult_size)
+union cbb_api_v1_Response_result_size_union {char f2[(6 + cbb_api_v1_Error_size)]; char f4[(6 + cbb_api_v1_EngineHelloResult_size)]; char f5[(6 + cbb_api_v1_EngineStatusResult_size)]; char f7[(6 + cbb_api_v1_EngineBugResult_size)]; char f20[(7 + cbb_api_v1_ClipSendResult_size)]; char f21[(7 + cbb_api_v1_ClipSendMediaResult_size)]; char f22[(7 + cbb_api_v1_ClipCurrentResult_size)]; char f23[(7 + cbb_api_v1_ClipMediaResult_size)]; char f24[(7 + cbb_api_v1_ClipButtonResult_size)]; char f25[(7 + cbb_api_v1_Standing_size)]; char f40[(7 + cbb_api_v1_DevicesListResult_size)]; char f41[(7 + cbb_api_v1_DevicesViewResult_size)]; char f43[(7 + cbb_api_v1_DevicesDisplayNameResult_size)]; char f44[(7 + cbb_api_v1_DevicesWhyResult_size)]; char f45[(7 + cbb_api_v1_DevicesAddWatchResult_size)]; char f60[(7 + cbb_api_v1_GroupSnapshotResult_size)]; char f61[(7 + cbb_api_v1_GroupNoticesResult_size)]; char f64[(7 + cbb_api_v1_GroupHardwareForHelpersResult_size)]; char f70[(7 + cbb_api_v1_MembersRemoveResult_size)]; char f74[(7 + cbb_api_v1_MembersKeepCopyResult_size)]; char f80[(7 + cbb_api_v1_AdminsMakeResult_size)]; char f83[(7 + cbb_api_v1_AdminsTakeResult_size)]; char f91[(7 + cbb_api_v1_ActionsListResult_size)]; char f100[(7 + cbb_api_v1_Away_size)]; char f101[(7 + cbb_api_v1_AwayRelaysResult_size)]; char f110[(7 + cbb_api_v1_ProcessOpenResult_size)]; char f111[(7 + cbb_api_v1_ProcessState_size)]; char f121[(7 + cbb_api_v1_ComputerKeyboardResult_size)]; char f122[(7 + cbb_api_v1_ComputerTvResult_size)]; char f130[(7 + cbb_api_v1_AppState_size)]; char f210[(7 + cbb_api_v1_HostNewDeviceKeyResult_size)]; char f211[(7 + cbb_api_v1_HostSignDigestResult_size)]; char f212[(7 + cbb_api_v1_HostQrReadResult_size)]; char f213[(7 + cbb_api_v1_HostCardResult_size)]; char f230[(7 + cbb_api_v1_HostPushFaceResult_size)]; char f231[(7 + cbb_api_v1_HostPushKeyResult_size)]; char f233[(7 + cbb_api_v1_HostPushRegistrationResult_size)]; char f235[(7 + cbb_api_v1_HostPushRenewalsResult_size)]; char f236[(7 + cbb_api_v1_HostPushOpenResult_size)]; char f237[(7 + cbb_api_v1_HostPushOpeningResult_size)]; char f240[(7 + cbb_api_v1_HostBugOutboxResult_size)]; char f250[(7 + cbb_api_v1_HostReleaseCheckResult_size)]; char f251[(7 + cbb_api_v1_HostReleaseNamedResult_size)]; char f253[(7 + cbb_api_v1_HostReleaseHeldResult_size)]; char f256[(7 + cbb_api_v1_HostReleaseWantedResult_size)]; char f260[(7 + cbb_api_v1_HostAdminConfirmResult_size)]; char f0[25];};
 #endif
 /* cbb_api_v1_Request_size depends on runtime parameters */
 /* cbb_api_v1_Event_size depends on runtime parameters */
@@ -900,7 +884,7 @@ union cbb_api_v1_Response_result_size_union {char f2[(6 + cbb_api_v1_Error_size)
 /* cbb_api_v1_Event_Halted_size depends on runtime parameters */
 /* cbb_api_v1_Event_JoinRequest_size depends on runtime parameters */
 #define cbb_api_v1_Done_size                     0
-#if defined(cbb_api_v1_Error_size) && defined(cbb_api_v1_EngineHelloResult_size) && defined(cbb_api_v1_EngineStatusResult_size) && defined(cbb_api_v1_EngineBugResult_size) && defined(cbb_api_v1_ClipSendResult_size) && defined(cbb_api_v1_ClipSendMediaResult_size) && defined(cbb_api_v1_ClipCurrentResult_size) && defined(cbb_api_v1_ClipMediaResult_size) && defined(cbb_api_v1_ClipButtonResult_size) && defined(cbb_api_v1_Standing_size) && defined(cbb_api_v1_DevicesListResult_size) && defined(cbb_api_v1_DevicesViewResult_size) && defined(cbb_api_v1_DevicesDisplayNameResult_size) && defined(cbb_api_v1_DevicesWhyResult_size) && defined(cbb_api_v1_DevicesAddWatchResult_size) && defined(cbb_api_v1_GroupSnapshotResult_size) && defined(cbb_api_v1_GroupNoticesResult_size) && defined(cbb_api_v1_GroupHardwareForHelpersResult_size) && defined(cbb_api_v1_MembersRemoveResult_size) && defined(cbb_api_v1_MembersKeepCopyResult_size) && defined(cbb_api_v1_AdminsMakeResult_size) && defined(cbb_api_v1_AdminsTakeResult_size) && defined(cbb_api_v1_ActionsListResult_size) && defined(cbb_api_v1_Away_size) && defined(cbb_api_v1_AwayRelaysResult_size) && defined(cbb_api_v1_ProcessOpenResult_size) && defined(cbb_api_v1_ProcessState_size) && defined(cbb_api_v1_ComputerKeyboardResult_size) && defined(cbb_api_v1_ComputerTvResult_size) && defined(cbb_api_v1_AppState_size) && defined(cbb_api_v1_HostNewDeviceKeyResult_size) && defined(cbb_api_v1_HostSignDigestResult_size) && defined(cbb_api_v1_HostQrReadResult_size) && defined(cbb_api_v1_HostCardResult_size) && defined(cbb_api_v1_HostPushFaceResult_size) && defined(cbb_api_v1_HostPushKeyResult_size) && defined(cbb_api_v1_HostPushRegistrationResult_size) && defined(cbb_api_v1_HostPushRenewalsResult_size) && defined(cbb_api_v1_HostPushOpenResult_size) && defined(cbb_api_v1_HostPushOpeningResult_size) && defined(cbb_api_v1_HostBugOutboxResult_size) && defined(cbb_api_v1_HostReleaseCheckResult_size) && defined(cbb_api_v1_HostReleaseNamedResult_size) && defined(cbb_api_v1_HostReleaseHeldResult_size) && defined(cbb_api_v1_HostReleaseWantedResult_size) && defined(cbb_api_v1_HostReleaseUpdateWayResult_size) && defined(cbb_api_v1_HostAdminConfirmResult_size)
+#if defined(cbb_api_v1_Error_size) && defined(cbb_api_v1_EngineHelloResult_size) && defined(cbb_api_v1_EngineStatusResult_size) && defined(cbb_api_v1_EngineBugResult_size) && defined(cbb_api_v1_ClipSendResult_size) && defined(cbb_api_v1_ClipSendMediaResult_size) && defined(cbb_api_v1_ClipCurrentResult_size) && defined(cbb_api_v1_ClipMediaResult_size) && defined(cbb_api_v1_ClipButtonResult_size) && defined(cbb_api_v1_Standing_size) && defined(cbb_api_v1_DevicesListResult_size) && defined(cbb_api_v1_DevicesViewResult_size) && defined(cbb_api_v1_DevicesDisplayNameResult_size) && defined(cbb_api_v1_DevicesWhyResult_size) && defined(cbb_api_v1_DevicesAddWatchResult_size) && defined(cbb_api_v1_GroupSnapshotResult_size) && defined(cbb_api_v1_GroupNoticesResult_size) && defined(cbb_api_v1_GroupHardwareForHelpersResult_size) && defined(cbb_api_v1_MembersRemoveResult_size) && defined(cbb_api_v1_MembersKeepCopyResult_size) && defined(cbb_api_v1_AdminsMakeResult_size) && defined(cbb_api_v1_AdminsTakeResult_size) && defined(cbb_api_v1_ActionsListResult_size) && defined(cbb_api_v1_Away_size) && defined(cbb_api_v1_AwayRelaysResult_size) && defined(cbb_api_v1_ProcessOpenResult_size) && defined(cbb_api_v1_ProcessState_size) && defined(cbb_api_v1_ComputerKeyboardResult_size) && defined(cbb_api_v1_ComputerTvResult_size) && defined(cbb_api_v1_AppState_size) && defined(cbb_api_v1_HostNewDeviceKeyResult_size) && defined(cbb_api_v1_HostSignDigestResult_size) && defined(cbb_api_v1_HostQrReadResult_size) && defined(cbb_api_v1_HostCardResult_size) && defined(cbb_api_v1_HostPushFaceResult_size) && defined(cbb_api_v1_HostPushKeyResult_size) && defined(cbb_api_v1_HostPushRegistrationResult_size) && defined(cbb_api_v1_HostPushRenewalsResult_size) && defined(cbb_api_v1_HostPushOpenResult_size) && defined(cbb_api_v1_HostPushOpeningResult_size) && defined(cbb_api_v1_HostBugOutboxResult_size) && defined(cbb_api_v1_HostReleaseCheckResult_size) && defined(cbb_api_v1_HostReleaseNamedResult_size) && defined(cbb_api_v1_HostReleaseHeldResult_size) && defined(cbb_api_v1_HostReleaseWantedResult_size) && defined(cbb_api_v1_HostAdminConfirmResult_size)
 #define cbb_api_v1_Response_size                 (11 + sizeof(union cbb_api_v1_Response_result_size_union))
 #endif
 #if defined(cbb_api_v1_DeviceRef_size) && defined(cbb_api_v1_DeviceRef_size)

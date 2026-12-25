@@ -657,6 +657,12 @@ All notable changes to cbb are documented in this file. The format follows
   admin key that an earlier version made. An Apple Watch approves nothing for its iPhone yet.
 - The app API's `host.group_key`, `Device.offers_admin`, `DevicesAddWatch.watch` and the process
   `watch_sign`, which served the admin key ([docs/api.md](docs/api.md)).
+- The last names of the tunnel of 0.6 in the app API ([docs/api.md](docs/api.md)): `obfuscated`,
+  `keys_in_file`, `standby`, `period_due` and `period_overdue` of `Away`; `obfuscate_on`,
+  `obfuscate_off` and `keep` of `AwayServe`; `AppState.duties`; the pending action `strict_networks`;
+  `host.period` and `host.release.update_way`, with the control socket's `update_way`.
+- `cbb next link -udp` on the ZX Spectrum Next, which only the tunnel used. The link carries TCP, as
+  before.
 
 ### Fixed
 - `install.sh` run several times within ten seconds works each time: it clears the start limit of every

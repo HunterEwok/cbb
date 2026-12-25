@@ -104,7 +104,7 @@ pub const EACH_TIME: [&str; 17] = [
 /// KEEP_SECS: none of them lets a device in or sends copies anywhere new.
 /// Every other operation, also one added later and not listed here, is
 /// confirmed each time.
-pub const KEPT: [&str; 15] = [
+pub const KEPT: [&str; 14] = [
     "sync",
     "mute",
     "unmute",
@@ -119,7 +119,6 @@ pub const KEPT: [&str; 15] = [
     "actions_off",
     "release_file",
     "release_want",
-    "update_way",
 ];
 
 /// Whether op is confirmed each time: those of EACH_TIME, and every

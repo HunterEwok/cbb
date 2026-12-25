@@ -298,8 +298,8 @@ A screen draws one snapshot, `AppState` (`state.proto`), and computes nothing of
 field serves rows of the [app scenario](scenario.md): the group, every device, the arranged
 tiles, this device's own sync, sync over the internet, what the screens need of
 `engine.status`, the notices, the pending actions (`pending`), what may be pressed and why not
-(`can`), this device's abilities (`capabilities`), why copies do not flow (`why`), and what the
-engine asks the host to do without asking the person (`duties`). It holds codes and data, never
+(`can`), this device's abilities (`capabilities`), and why copies do not
+flow (`why`). It holds codes and data, never
 text for the person: the apps take their words from the message catalogue by code.
 
 `state.watch` answers the state now, and from then on every new revision comes as the event
@@ -320,13 +320,13 @@ the state differs from the last one sent:
 | Epoch | `epoch` is a new random number when the engine starts and when the main device changes (MV6, MV8): pending actions end, one notice `root_changed` names the new main device and the old one (NT1), and a client draws the whole state anew. |
 | Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online. |
 | Hubs | A device that stops being a hub by itself shows so after 2 seconds, so that a hub moving or starting again does not blink; one an action stopped shows so at once. Each device's `hub_stage` is `starting` while it is asked to be a hub, `moving` while it is asked to stop and its clients go on, else `serving` or `no_hub`: the steps between show as one, without "no hub" between. |
-| Internet | A change of the connection shows once it lasts a second; turning it on or off and the server credentials show at once. |
+| Internet | A change of the connection shows once it lasts a second; turning it on or off shows at once. |
 
 ### Actions that wait
 
 An action that needs another device's answer is an intent (the scenario's "Actions that wait"):
 `rename` (another device), `make_admin`, `take_admin`, `make_hub`, `stop_hub` (`away.serve` with
-a device), `strict_networks` (`away.serve` with `keep`), `remove`, and the
+a device), `remove`, and the
 commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as before; while it
 runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
 `waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
@@ -339,18 +339,15 @@ once and go back when refused.
 `cancelling`, the device shows as it was, and the keeper sends the reverse (the opposite action,
 the name before) once the device answered and did it; when the device does not do it, nothing is
 sent. The service sends the reverse as the client that cancelled, through the same gate as
-any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no reverse;
-`strict_networks` has one for the hub this device goes through, whose tunnel's
-disguise the state holds (`internet`), and none for another hub. A reverse that is refused ends with the notice `cancel_refused`, and the state
+any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no
+reverse. A reverse that is refused ends with the notice `cancel_refused`, and the state
 shows what is true (DC21). A cancel of an action that no longer waits is refused with `intent/unknown`, and
 one without a reverse with `intent/no_cancel`.
 
 ### What the host tells
 
 `host.abilities` tells the engine what the host can do (a camera, push, whether the system lets the
-app notify, a paired watch), which `capabilities` adds to what the device's own record says. The
-duty `renew_server_keys` stands on a main phone whose server credentials period ends within 14 days
-(HM21): the host renews it with the check it makes at the app's entry, without asking.
+app notify, a paired watch), which `capabilities` adds to what the device's own record says.
 `host.entered {until_ms}` tells the engine that the person entered the app on a phone by face,
 finger or passcode; until then the same check counts as human confirmation, and the state shows it
 as `entered_until_ms` to every client.

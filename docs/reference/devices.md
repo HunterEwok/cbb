@@ -13,7 +13,7 @@ over the internet yet; see [On the bus](../bus.md#not-built).
 In the table below, **Computers** covers Linux, Windows, FreeBSD, OpenWrt, and OPNsense. Small
 devices such as Raspberry Pi boards and routers typically install `cbb` without `cbb-helper`
 (`get.sh --no-helper`; see [Small devices](../../member/README.md)): they store keys in files
-(so they are never admins, though one can be a forwarding-only hub), omit `cbb keyboard` and `cbb remote`, and on MIPS routers do not include the tunnel for sync
+(so they are never admins, though one can be a forwarding-only hub), omit `cbb keyboard` and `cbb remote`, and on MIPS routers do not sync
 over the internet. Rootless Linux installs (`install.sh --rootless`) sync like any member but cannot be the
 main device, an admin, or a hub.
 
@@ -27,7 +27,6 @@ main device, an admin, or a hub.
 | Admin | Yes | Yes | Yes | Yes | Yes | Yes |
 | Hub | Yes (except rootless Linux and MIPS routers) | Yes | No | No | No | No |
 | Sync over the internet (**Internet**) | Yes (except MIPS routers) | Yes | Yes (including background) | While app is open | While app runs | While app runs (or continuous task) |
-| AmneziaWG and VLESS | Yes (except MIPS routers) | Yes | Yes | Yes | Yes | Yes |
 | Join from afar by invitation | Yes | Yes | Yes | Yes | Yes | Yes |
 | Use a blind relay | Yes | Yes | Yes | Yes | Yes | Yes |
 | Receive remote paste | Yes (X11, Wayland, GNOME/KDE, Windows, tmux, Linux text console) | Yes (through Mac app) | No | No (iOS limit) | No | No |

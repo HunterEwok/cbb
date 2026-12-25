@@ -950,11 +950,6 @@ impl Engine for Cpb {
                 s.group()?;
                 Err(not_written("the proof that a device's key is in its hardware"))
             }
-            // The bus renews a group's keys by itself: nothing is ever due.
-            Op::HostPeriod(_) => {
-                s.group()?;
-                Ok(R::HostPeriod(api::HostPeriodResult::default()))
-            }
             op => s.place.call(op, &|| s.device_names()),
         }
     }

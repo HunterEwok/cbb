@@ -349,7 +349,6 @@ fn cases() -> Vec<(&'static str, Case)> {
                     }],
                     group: vec![api::Allowed { action: "add_device".into(), allowed: true, why: String::new() }],
                 }),
-                duties: vec!["renew_server_keys".into()],
                 ..Default::default()
             })),
         ),

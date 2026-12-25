@@ -578,11 +578,6 @@ impl Conn {
                 let names: Option<Vec<String>> = serde_json::from_slice(&m.payload).unwrap_or_default();
                 Ok(R::HostReleaseWanted(api::HostReleaseWantedResult { names: names.unwrap_or_default() }))
             }
-            Op::HostReleaseUpdateWay(_) => {
-                let m = self.message(header("update_way", json!({}))?, Vec::new(), K::Failed)?;
-                ok_of(&m)?;
-                Ok(R::HostReleaseUpdateWay(api::HostReleaseUpdateWayResult { settings: m.payload }))
-            }
             Op::HostReleaseNamed(n) => {
                 let req = json!({ "abi": 1, "op": "release_named", "args": { "channel": b64::encode(&n.channel) } });
                 let a = json_answer(&cbb_core::api::call(req.to_string().as_bytes()), K::Refused)?;

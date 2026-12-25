@@ -582,11 +582,8 @@
  "the link stopped": "el enlace se detuvo",
  "the ESP's port is a number": "el puerto del ESP es un número",
  "the local port is a number": "el puerto local es un número",
- "the local UDP port is a number": "el puerto UDP local es un número",
  "cannot open the log": "no se puede abrir el registro",
  "cannot listen on 127.0.0.1:{}": "no se puede escuchar en 127.0.0.1:{}",
- "cannot open UDP port 127.0.0.1:{}": "no se puede abrir el puerto UDP 127.0.0.1:{}",
- "cannot open the UDP port": "no se puede abrir el puerto UDP",
  "starting {}: {}": "al iniciar {}: {}",
  "cannot reach the service at {}": "no se puede llegar al servicio en {}",
  "not inside tmux: start it from tmux, as cbb's tmux.conf does": "no estás dentro de tmux: inícialo desde tmux, como hace el tmux.conf de cbb",
@@ -844,7 +841,6 @@
  "only the group's main device does this": "solo puede hacerlo el dispositivo principal del grupo",
  "the clipboard is empty": "el portapapeles está vacío",
  "this device does not hold the file": "este dispositivo no tiene el archivo",
- "usage: cbb next link -to host:port [-port port] [-serve esp-port:local-port] [-udp local-port:host:port] [-zone +hh:mm] [-join code] [-paste on|on-enter|off] [-log file] [-trace]": "uso: cbb next link -to host:port [-port port] [-serve esp-port:local-port] [-udp local-port:host:port] [-zone +hh:mm] [-join code] [-paste on|on-enter|off] [-log file] [-trace]",
  "no answer on standard input": "no hay respuesta en la entrada estándar",
  "cbb: opening the mDNS sockets as root: {}": "cbb: al abrir los sockets mDNS como root: {}",
  "this computer is on no local network now": "este ordenador no está ahora en ninguna red local",
@@ -1084,5 +1080,6 @@
  "Leave the group here (cbb leave), then join it again; on the main device take the group back with its recovery key (cbb recovery).": "Sal del grupo aquí (cbb leave) y vuelve a unirte; en el dispositivo principal, recupera el grupo con su clave de recuperación (cbb recovery).",
  "The saved group of this device is damaged.": "El grupo guardado en este dispositivo está dañado.",
  "This device's storage is full.": "El almacenamiento de este dispositivo está lleno.",
- "Free up some space, then restart this device.": "Libera espacio y reinicia este dispositivo."
+ "Free up some space, then restart this device.": "Libera espacio y reinicia este dispositivo.",
+ "usage: cbb next link -to host:port [-port port] [-serve esp-port:local-port] [-zone +hh:mm] [-join code] [-paste on|on-enter|off] [-log file] [-trace]": "uso: cbb next link -to host:port [-port port] [-serve esp-port:local-port] [-zone +hh:mm] [-join code] [-paste on|on-enter|off] [-log file] [-trace]"
 }
