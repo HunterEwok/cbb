@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 // Package mdns is a small multicast DNS responder and browser (RFC 6762
-// and RFC 6763) that speaks as cbb does (D-32): the service's tests and the
+// and RFC 6763) that speaks as cbb does: the service's tests and the
 // bench's forge (tools/bench/forge) browse with it for what the Rust cbb
 // publishes and publish members of their own; no program of a release
 // builds it.

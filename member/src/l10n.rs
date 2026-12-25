@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The command line in the user's language (docs/roadmap.md, item 49), chosen
-//! as every console program and installer of the project chooses it
-//! (packaging/l10n.sh, packaging/windows/l10n.ps1): `CBB_LANG` when it is
-//! set; else the locale (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`, as
-//! gettext reads them; C and POSIX are English); else, when the locale is
-//! empty, the system's language (a Mac's first language in its settings, as
-//! the user who ran sudo has them; Windows' display language; the system
-//! locale of /etc/locale.conf or /etc/default/locale elsewhere); else
-//! English, as for a language the project has no translation for. The translations are `member/l10n/<language>.json`, each an
-//! object from the English text to the translated one; a text is written
-//! with `tr!`, whose `{}` take the arguments in order and `{0}`, `{1}` by
-//! their place, so that a translation may put them in another order.
+//! The command line in the user's language, chosen as every console program and installer of the
+//! project chooses it (packaging/l10n.sh, packaging/windows/l10n.ps1): `CBB_LANG` when it is set;
+//! else the locale (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`, as gettext reads them; C and POSIX
+//! are English); else, when the locale is empty, the system's language (a Mac's first language in
+//! its settings, as the user who ran sudo has them; Windows' display language; the system locale of
+//! /etc/locale.conf or /etc/default/locale elsewhere); else English, as for a language the project
+//! has no translation for. The translations are `member/l10n/<language>.json`, each an object from
+//! the English text to the translated one; a text is written with `tr!`, whose `{}` take the
+//! arguments in order and `{0}`, `{1}` by their place, so that a translation may put them in
+//! another order.
 //!
 //! Only what the command line says to its user is translated; the service's
 //! log and the errors the service sends stay in English.

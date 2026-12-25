@@ -225,7 +225,7 @@ removing cbb from PATH	إزالة cbb من PATH
 removing %s	إزالة %s
 removing %s and the %s group	إزالة %s ومجموعة %s
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	أُزيل CBB. تبقى مفاتيحه في %s لإعادة التثبيت؛ ويحذفها -Purge.
-cbb for MIPS has no sync over the internet yet (roadmap item 37).	لا يدعم cbb لمعالجات MIPS المزامنة عبر الإنترنت بعد (البند 37 في خارطة الطريق).
+cbb for MIPS has no sync over the internet yet.	لا يدعم cbb لمعالجات MIPS المزامنة عبر الإنترنت بعد.
 --no-helper is for Linux	‏--no-helper مخصص لـ Linux فقط
 cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	يعمل cbb هنا مع مساعده، وهذا المُثبِّت لا يزيل المساعد. أزِل cbb أولًا؛ تبقى مجموعته: %s
 --uinput needs cbb's helper, which runs the desktop connector	‏--uinput يحتاج إلى مساعد cbb، الذي يشغّل موصل سطح المكتب

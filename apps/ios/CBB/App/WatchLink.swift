@@ -20,9 +20,9 @@ final class WatchLink: NSObject {
     private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
     private var last: WatchState?
     /// The background tasks of the actions the watch asked with the phone's
-    /// key (D-145).
+    /// key.
     private var nearTasks: Set<UIBackgroundTaskIdentifier> = []
-    /// The window the watch asked for, while it is open (D-155).
+    /// The window the watch asked for, while it is open.
     private var windowTask: Task<Void, Never>?
     /// The paired watch's device ID in the group, as its own context says.
     private var watchDevice: String?
@@ -60,7 +60,7 @@ final class WatchLink: NSObject {
         case notProtected
         case noSecureEnclave
         /// The watch shows no code with the nonce the person scanned: it
-        /// is another watch than this iPhone's own (D-155).
+        /// is another watch than this iPhone's own.
         case notThisWatch
         case refused(String)
     }
@@ -74,7 +74,7 @@ final class WatchLink: NSObject {
     /// Asks the watch, whose app must be open, to make a new key for the
     /// group.
     /// With code, the nonce of the code the person scanned on the watch:
-    /// the watch refuses it unless it shows that code (D-155).
+    /// the watch refuses it unless it shows that code.
     func keyRequest(code: String? = nil) async throws -> WatchState.KeyRequest {
         var ask: [String: Any] = [WatchState.certifyKey: true]
         if let code { ask[WatchState.codeKey] = code }
@@ -215,7 +215,7 @@ final class WatchLink: NSObject {
 }
 
 extension WatchLink {
-    /// What the phone does to a device for its watch (D-145): what its
+    /// What the phone does to a device for its watch: what its
     /// card offers, of WatchState.nearActions, while the watch keeps the
     /// password of its group key; never to itself or to a watch,
     /// which the phone's own card handles with the watch's link.
@@ -241,10 +241,10 @@ extension WatchLink {
     /// The highest counter the phone took from its watch's asks.
     private static let counterKey = "watchNearCounter"
 
-    /// Runs what the watch asked with the phone's own key (D-145): the
-    /// person confirmed it on the wrist, and the password the watch sent
-    /// opens the key for this action in place of Face ID, while the phone
-    /// may be locked in a pocket. An ask the phone saw, or an older one, is
+    /// Runs what the watch asked with the phone's own key: the person
+    /// confirmed it on the wrist, and the password the watch sent opens
+    /// the key for this action in place of Face ID, while the phone may
+    /// be locked in a pocket. An ask the phone saw, or an older one, is
     /// refused. The watch may have woken the app, which goes on in a
     /// background task.
     func near(_ data: Data) async -> [String: Any] {
@@ -275,12 +275,12 @@ extension WatchLink {
         }
     }
 
-    /// Adds a device for the watch with the phone's own key (D-155), as
-    /// near opens the key for an action: the person confirmed it on the
-    /// wrist and the password the watch sent opens the key in place of Face
-    /// ID. The answer is this phone's code once it shows; the watch then
-    /// hears who came (windowAskKey) and says whether to add it, and how it
-    /// ended (windowEndKey).
+    /// Adds a device for the watch with the phone's own key, as near opens
+    /// the key for an action: the person confirmed it on the wrist and the
+    /// password the watch sent opens the key in place of Face ID. The
+    /// answer is this phone's code once it shows; the watch then hears who
+    /// came (windowAskKey) and says whether to add it, and how it ended
+    /// (windowEndKey).
     func openWindow(_ data: Data) async -> [String: Any] {
         do {
             let ask = try JSONDecoder().decode(WatchState.Near.self, from: data)
@@ -334,7 +334,7 @@ extension WatchLink {
 
     /// Removes the paired watch from the group as it asked (Leave the
     /// group on the watch): with the phone's key, opened by the password
-    /// the watch sent where it keeps one (D-145), else after Face ID. Only
+    /// the watch sent where it keeps one, else after Face ID. Only
     /// the watch's own device, and only by an admin phone.
     func leave(_ data: Data) async -> [String: Any] {
         do {
@@ -379,7 +379,7 @@ extension WatchLink {
     }
 
     /// Hands the watch, whose app must be open, the password of the phone's
-    /// group key after Face ID, or asks it to forget it (D-145).
+    /// group key after Face ID, or asks it to forget it.
     func handPassword(_ on: Bool, _ model: AppModel) async throws {
         if on {
             guard let group = model.group.groupID else { throw Failure.refused("") }

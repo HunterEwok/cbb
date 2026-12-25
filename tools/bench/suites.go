@@ -17,8 +17,8 @@ import (
 	"time"
 )
 
-// maxSkew is how far a device's clock may be from the controller's
-// (docs/maintainers/testbench.md, section 12), with room for the SSH round trip.
+// maxSkew is how far a device's clock may be from the controller's,
+// with room for the SSH round trip.
 const maxSkew = 2 * time.Second
 
 var (
@@ -481,11 +481,10 @@ func syncWord(mode string) string {
 // adminCmd runs cbb for a command that changes the group. Such commands go
 // to the admin socket, which only root and the service's own account reach
 // (member/src/control.rs, is_admin): on Linux and macOS the bench user runs them
-// with sudo, without a password (docs/maintainers/testbench.md, section 13). In the
-// container cbb runs as the service's user; on Windows the SSH user is an
-// administrator.
-// sheetLine is one line of a recovery sheet as cbb new prints it: four
-// groups of four characters of the sheet's alphabet.
+// with sudo, without a password. In the container cbb runs as the service's
+// user; on Windows the SSH user is an administrator. sheetLine is one line of a
+// recovery sheet as cbb new prints it: four groups of four characters of the
+// sheet's alphabet.
 var sheetLine = regexp.MustCompile(`^[0-9A-HJKMNP-TV-Z]{4}( [0-9A-HJKMNP-TV-Z]{4}){3}$`)
 
 // sheetOf finds the recovery key in what cbb new printed and returns it on
@@ -545,7 +544,7 @@ func sudoRefused(err error) bool {
 // under test.
 func noSudo(d *Device, err error) error {
 	if sudoRefused(err) {
-		return Skipped(d.Name + " runs no sudo without a password for cbb; add the bench's sudoers rule (docs/maintainers/testbench.md, section 13)")
+		return Skipped(d.Name + " runs no sudo without a password for cbb; add the bench's sudoers rule")
 	}
 	return err
 }

@@ -123,7 +123,7 @@ type Settings struct {
 	// sync, and making a device the hub.
 	Advanced bool `json:"advanced,omitempty"`
 	// JoinNoticeHidden skips the notice of what this computer allows once
-	// it joins (D-152), which Don't show again ticked hides.
+	// it joins, which Don't show again ticked hides.
 	JoinNoticeHidden bool `json:"join_notice_hidden,omitempty"`
 }
 
@@ -278,13 +278,13 @@ func (d *Desk) MakeAdmin(id string) {
 	d.admin([]string{"admin", id}, false, "It is an admin now.")
 }
 
-// Leave takes this computer out of its group (cbb leave, D-83): its keys
-// and the group's files go, its settings stay, and it may join again. The
-// main device of a group with other devices closes the group instead
-// (cbb leave -close), after the window named them, and stays in it so that
-// those that were off learn it. It answers true when the key that closes the
-// group is gone from this computer for good, and nothing changed: the window
-// then asks about LeaveWithoutClosing.
+// Leave takes this computer out of its group (cbb leave): its keys and the
+// group's files go, its settings stay, and it may join again. The main
+// device of a group with other devices closes the group instead (cbb leave
+// -close), after the window named them, and stays in it so that those that
+// were off learn it. It answers true when the key that closes the group is
+// gone from this computer for good, and nothing changed: the window then
+// asks about LeaveWithoutClosing.
 func (d *Desk) Leave(closing bool) (keysGone bool) {
 	if !closing {
 		d.admin([]string{"leave", "-yes"}, false, leftGroup)
@@ -310,8 +310,8 @@ func (d *Desk) LeaveWithoutClosing() {
 
 const leftGroup = "Left the group. This computer can join a group again."
 
-// SetTTL sets how long a copy and a secret live in the group (cbb ttl,
-// D-129), in milliseconds; 0 keeps one as it is.
+// SetTTL sets how long a copy and a secret live in the group (cbb ttl),
+// in milliseconds; 0 keeps one as it is.
 func (d *Desk) SetTTL(copyMS, secretMS int64) {
 	value := func(ms int64) string {
 		if ms <= 0 {
@@ -323,7 +323,7 @@ func (d *Desk) SetTTL(copyMS, secretMS int64) {
 }
 
 // SetKeyLevel requires attestation of the main device's and admins' keys
-// (proven) or not (hardware), on the root (cbb keys; D-151).
+// (proven) or not (hardware), on the root (cbb keys).
 func (d *Desk) SetKeyLevel(level string) {
 	d.admin([]string{"keys", level}, false, "Saved. Every device of the group follows it.")
 }

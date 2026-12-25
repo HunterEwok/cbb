@@ -261,7 +261,7 @@ func roles(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}
 	root, admin, m1, m2, m3 := g.members[0], g.members[1], g.members[2], g.members[3], g.members[4]
 	// The containers keep their keys in files, which only the test hook
-	// lets be an admin's (fleet.go); fleet/K11 checks the refusal (D-151).
+	// lets be an admin's (fleet.go); fleet/K11 checks the refusal.
 	r.Case(p+"admin", func() error {
 		if err := succeeds(ctx, root, "cbb admin "+admin.Name, "", "is an admin now"); err != nil {
 			return err
@@ -366,7 +366,7 @@ func roles(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 // recovery (G26): the root is lost; an admin takes the group's root with
 // its recovery key, leaving the old root out, admits with it and makes an
 // admin, and the old root, back, is refused. cbb takeover only points to
-// cbb recovery (D-117).
+// cbb recovery.
 func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G26-recovery/"
 	g := fleetGroup(ctx, r, f, "fleet/G26-recovery", 3)

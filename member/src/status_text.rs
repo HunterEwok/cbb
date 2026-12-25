@@ -36,7 +36,7 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     }
     let _ = writeln!(w, "{}", tr!("Device {} ({}, {}), group {}", st.device, os_name(&st.os), st.role, st.group));
     // Only a group that requires attestation says so: an admin's key in
-    // hardware is every group's rule (D-151).
+    // hardware is every group's rule.
     if st.key_level == "proven" {
         let _ = writeln!(w, "{}", crate::cli::key_level_line(&st.key_level));
     }

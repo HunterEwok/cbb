@@ -321,7 +321,7 @@
  "cannot remove {}": "无法移除 {}",
  "cannot create {}": "无法创建 {}",
  "cannot encode the action log": "无法编码操作日志",
- "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys (D-79)": "此设备安装时未使用 root 权限，因此该用户的每个程序都可以读取其密钥；此类设备绝不持有群组的密钥（D-79）",
+ "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys": "此设备安装时未使用 root 权限，因此该用户的每个程序都可以读取其密钥；此类设备绝不持有群组的密钥",
  "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment": "此设备在容器中运行，其密钥保存在数据卷的文件中，任何复制该数据卷的人都能获取它们；群组的根和管理员应位于你亲自持有的设备上，因此请在那些设备上创建群组或管理员。如果仍要在此处允许，请在容器的环境变量中设置 {}=yes",
  "cannot reach the service": "无法连接到服务",
  "the service closed the connection": "服务关闭了连接",

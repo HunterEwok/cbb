@@ -23,8 +23,8 @@ import { WhySection } from './WhySection';
 
 // The languages of the apps (docs/apps.md, Languages), '' for the phone's.
 const LANGUAGES: string[] = ['', 'en', 'zh-Hans', 'es', 'ru', 'ar', 'sw', 'he', 'hi'];
-// The lifetimes a copy and a secret may have (D-129), in milliseconds,
-// inside the core's bounds: 1 min to 1 h, and 5 s to 1 min.
+// The lifetimes a copy and a secret may have, in milliseconds, inside the
+// core's bounds: 1 min to 1 h, and 5 s to 1 min.
 const TTL_CHOICES: number[] = [60000, 300000, 900000, 1800000, 3600000];
 const SECRET_TTL_CHOICES: number[] = [5000, 15000, 30000, 60000];
 
@@ -190,7 +190,7 @@ export struct SettingsBody {
         if (app.membership !== undefined && this.shows('group')) {
           this.section(t('settings_group'))
           if (app.isRoot() && app.member.running) {
-            // D-151: an admin's key is always in hardware; the root may
+            // An admin's key is always in hardware; the root may
             // require its maker's proof of it too.
             this.switchRow(t('settings_require_attestation'), t('settings_require_attestation_note'),
               app.member.keyLevel === 'proven', (on: boolean) => {

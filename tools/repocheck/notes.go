@@ -15,8 +15,8 @@ import (
 var workNote = regexp.MustCompile(`\b(` + "TO" + `DO|` + "FIX" + `ME)\b`)
 
 // checkWorkNotes reports a note of work left to do outside the code copied
-// from other projects: such work belongs in docs/roadmap.md, where it is
-// planned and found, and the code cites the item ("roadmap item 37").
+// from other projects: a comment says what the code does now, and what is
+// planned for the users is in docs/planned.md.
 func checkWorkNotes(name string, data []byte) []string {
 	if strings.Contains(name, "third_party/") || bytes.IndexByte(data, 0) >= 0 {
 		return nil
@@ -24,7 +24,7 @@ func checkWorkNotes(name string, data []byte) []string {
 	var problems []string
 	for i, line := range strings.Split(string(data), "\n") {
 		if m := workNote.FindString(line); m != "" {
-			problems = append(problems, fmt.Sprintf("%s:%d: a %s note; write the work in docs/roadmap.md and cite its item instead", name, i+1, m))
+			problems = append(problems, fmt.Sprintf("%s:%d: a %s note; do the work, or say what the code does now", name, i+1, m))
 		}
 	}
 	return problems

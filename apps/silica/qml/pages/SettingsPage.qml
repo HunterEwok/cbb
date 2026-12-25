@@ -111,7 +111,7 @@ Page {
             }
             // The root's settings, each signed with the root key: whether
             // the group requires attestation of its main device's and
-            // admins' keys (an admin's key is always in hardware, D-151),
+            // admins' keys (an admin's key is always in hardware),
             // and the recovery key.
             TextSwitch {
                 visible: app.root && app.member.running
@@ -121,7 +121,7 @@ Page {
                 checked: app.member.groupState.key_level === "proven"
                 onClicked: app.setGroupKeyLevel(checked ? "hardware" : "proven")
             }
-            // How long a copy and a secret live for the whole group (D-129),
+            // How long a copy and a secret live for the whole group,
             // inside the core's bounds: 1 min to 1 h, and 5 s to 1 min.
             ComboBox {
                 id: copyTtl

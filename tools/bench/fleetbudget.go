@@ -11,11 +11,10 @@ import (
 	"time"
 )
 
-// A device class's budget (E12, docs/maintainers/testbench.md "Budgets"): the
-// container's cap, which stands in for the device's memory and CPU, and
-// the most the small device may use there. A run records each number as a
-// metric too, so that -baseline also catches a slow drift under the
-// budget.
+// A device class's budget (E12): the container's cap, which stands in for
+// the device's memory and CPU, and the most the small device may use
+// there. A run records each number as a metric too, so that -baseline
+// also catches a slow drift under the budget.
 type budget struct {
 	class      string
 	cpus, mem  string  // docker run's --cpus and --memory

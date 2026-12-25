@@ -5,8 +5,7 @@ For engineers and security reviewers: every cryptographic primitive Connect Beyo
 the libraries that provide it in each implementation, and every key type with its size, lifetime,
 and storage location. What passes between two devices is sealed by the
 [Ciphered Private Bus](bus.md), whose own specification describes it; the forms CBB reads are in
-[Protocol](protocol.md). Rationale and architecture decisions are in [Design](design.md) and
-[Architecture decisions](decisions/README.md); security properties and threat mapping are in
+[Protocol](protocol.md). Rationale and architecture are in [Design](design.md); security properties and threat mapping are in
 [Threat model](threat-model.md). What release 0.6 uses between devices and on its servers is in its
 [own page](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/cryptography.md).
 
@@ -86,5 +85,5 @@ levels and hardware attestation, see [Keys and attestation](guide/keys.md) and
 ## Changing an algorithm
 
 Introducing a new algorithm requires a new registry value ([protocol.md](protocol.md), section 19), coordinated updates across implementations and
-interoperability vectors, and an entry in [Architecture decisions](decisions/README.md). For cross-version
+interoperability vectors. For cross-version
 upgrade guarantees, see [Versions and compatibility](reference/compatibility.md).

@@ -27,14 +27,13 @@
 //     its Go and Rust files keeps its own copyright notice instead of the
 //     header;
 //   - the documentation's links, names and command reference hold (docs.go);
-//   - the register of decisions, docs/decisions/README.md, and the
-//     decisions' files agree, and no text outside them and CHANGELOG.md
-//     cites a replaced decision (decisions.go);
+//   - no file cites a decision by a number or names a page that is not in
+//     this repository (internal.go);
 //   - every reference to a section of docs/protocol.md, and to a heading
 //     it quotes, exists, and the protocol's contents list its sections
 //     (protocol.go);
-//   - no note of work left to do in the code: the work goes into
-//     docs/roadmap.md (notes.go);
+//   - no note of work left to do in the code: the code says what holds
+//     (notes.go);
 //   - the Android apps' version is the last release in CHANGELOG.md
 //     (version.go);
 //   - the apps' translations are what tools/strings makes of apps/l10n
@@ -53,7 +52,7 @@
 //     date that has not passed (exceptions.go);
 //   - with -tests-since COMMIT, every test function of Go, Rust, Swift and
 //     Kotlin that COMMIT has is still there, unless the change lists it in
-//     removed-tests.txt with a decision (tests.go).
+//     removed-tests.txt with the reason (tests.go).
 //
 // Run it anywhere inside the repository:
 //
@@ -159,6 +158,7 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 		problems = append(problems, checkGoneWord(f.name, f.data)...)
 		problems = append(problems, checkAwayWord(f.name, f.data)...)
 		problems = append(problems, checkWorkNotes(f.name, f.data)...)
+		problems = append(problems, checkInternal(f.name, f.data)...)
 		problems = append(problems, checkClock(f.name, f.data)...)
 		problems = append(problems, checkLogLines(f.name, f.data)...)
 	}
@@ -169,8 +169,6 @@ func checkRepo(testsSince string) (problems []string, checked int, err error) {
 	problems = append(problems, checkStyle(contents)...)
 	problems = append(problems, checkEnv(contents)...)
 	problems = append(problems, checkIndex(contents)...)
-	problems = append(problems, checkDecisions(contents)...)
-	problems = append(problems, checkReplacedCites(contents)...)
 	problems = append(problems, checkProtocolRefs(contents)...)
 	problems = append(problems, checkPlanned(contents)...)
 	problems = append(problems, checkAndroidVersion(contents)...)
@@ -377,7 +375,7 @@ func check(name string, data []byte, listed map[string]bool) []string {
 
 // The tests' hooks (CBB_TEST_*, and the update's CBB_RELEASE_DIR and
 // CBB_RELEASE_ROOTS) are read only through the guards that keep
-// them out of a release (docs/maintainers/releases.md, "Test builds"): Rust's
+// them out of a release: Rust's
 // member/src/testbuild.rs and Go's internal/testhook, or a Go file built only
 // for the bench (the tag benchtime).
 var (

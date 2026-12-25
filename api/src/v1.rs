@@ -1149,7 +1149,7 @@ pub struct Device {
     #[prost(bool, tag = "22")]
     pub through_hub: bool,
     /// Core 0.6 only: installed without the system's rights, so never an
-    /// admin or a hub (D-79).
+    /// admin or a hub.
     #[prost(bool, tag = "23")]
     pub rootless: bool,
     /// Core 0.6 only: the records let it be a hub (the main device, an admin
@@ -1367,7 +1367,7 @@ pub struct DevicesAddWatch {
     /// "watchos", "wearos" or "harmonyos".
     #[prost(string, tag = "3")]
     pub os: ::prost::alloc::string::String,
-    /// The member key the watch made for its own network (D-146),
+    /// The member key the watch made for its own network,
     /// SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
     /// member key nobody keeps, and the watch reaches the group only through
     /// its phone.
@@ -1524,7 +1524,7 @@ pub struct GroupSnapshotResult {
     pub secret_ttl_ms: u64,
     /// Core 0.6: KEY_PROVEN when the group requires attestation of its main
     /// device's and admins' keys, else KEY_HARDWARE: an admin's key is never
-    /// in a file (D-151).
+    /// in a file.
     #[prost(enumeration = "KeyLevel", tag = "12")]
     pub key_level: i32,
     /// Core cpb: postmen and hubs need a proven hardware key.
@@ -1744,7 +1744,7 @@ pub struct MembersCommandsResult {}
 /// group's settings that needs no key (docs/bus-group.md).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AdminsMake {
-    /// Never a device whose keys are in a file (D-151).
+    /// Never a device whose keys are in a file.
     #[prost(bytes = "vec", tag = "1")]
     pub device: ::prost::alloc::vec::Vec<u8>,
 }
@@ -2643,7 +2643,7 @@ pub struct ProcessReadInvite {
     #[prost(string, tag = "1")]
     pub invite: ::prost::alloc::string::String,
 }
-/// An invitation names no kind of device: any device joins by it (D-148).
+/// An invitation names no kind of device: any device joins by it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProcessReadInviteResult {}
 /// process.answer: the person's answer to the current state.

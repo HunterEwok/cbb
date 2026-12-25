@@ -72,7 +72,7 @@ object Records {
     const val FILE = "file"
     const val HARDWARE = "hardware"
 
-    /** How long a copy and a secret live without a copies record, in milliseconds (D-129). */
+    /** How long a copy and a secret live without a copies record, in milliseconds. */
     const val DEFAULT_TTL_MS = 300_000L
     const val DEFAULT_SECRET_TTL_MS = 60_000L
 
@@ -81,12 +81,12 @@ object Records {
 
     /**
      * A rootless install's keys: in a file every program of its user may
-     * read, so the device is never the root, an admin or a hub (D-79).
+     * read, so the device is never the root, an admin or a hub.
      */
     const val ROOTLESS = "rootless"
 
     /**
-     * The group's key levels (docs/guide/keys.md; D-151): proven when the
+     * The group's key levels (docs/guide/keys.md): proven when the
      * group requires attestation of its root's and admins' keys, else
      * hardware. A key in a file is never an admin's.
      */

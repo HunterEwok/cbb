@@ -10,7 +10,7 @@ import Sailfish.Silica 1.0
 // through the system's pcscd), or both; leaving without either asks first.
 // The group is made as the page is left or the YubiKey is written, and the
 // page stays until it is; then the app forgets the sheet. Later the page only
-// says that the key was made with the group (D-126).
+// says that the key was made with the group.
 Page {
     id: page
     readonly property bool shown: app.recoveryModules.length > 0

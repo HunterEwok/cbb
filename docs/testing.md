@@ -3,10 +3,9 @@
 
 For contributors, engineers, and security reviewers: how Connect Beyond Borders is tested from single
 functions to physical devices, and which test level verifies each property. For per-component build
-and test commands, see [Contributing](../CONTRIBUTING.md#development). For the full CI job list, see
-[Maintaining](maintainers/ci.md#ci). For differential and native fuzzing, see
-[Differential fuzzing](differential.md). For physical hardware procedures, see
-[Test bench](maintainers/testbench.md).
+and test commands, see [Contributing](../CONTRIBUTING.md#development). For what each workflow on
+GitHub checks, see [Releases and their checks](releases.md#checks-on-github). For differential and native fuzzing, see
+[Differential fuzzing](differential.md).
 
 ## Levels
 
@@ -21,7 +20,7 @@ and test commands, see [Contributing](../CONTRIBUTING.md#development). For the f
 | System tests | Built binaries on real operating systems: containers, sockets, clipboards, installers, and hook isolation | `mdns with avahi`, `desktop clipboards`, `packaging`, `windows installer`, `OpenWrt`, `test (freebsd)`, `test (linux/mips under qemu)`, `docker image`, `cbb (Rust), the optimized builds and the installers`, `a release build ignores the test hooks` | Every pull request in CI |
 | App and firmware builds and tests | Phone, watch, desktop, and embedded targets build and pass automated tests on simulators, emulators, QEMU, and runners | `phone kit (Linux)`, `iPhone app`, `tray app`, `Android app`, `Android app on an emulator`, `F-Droid build reproduces`, `Aurora app`, `HarmonyOS app (native module)`, `Aurora and HarmonyOS apps' code on the computer`, `phone core`, `the core on the ESP32`, `ZX Spectrum Next`, and the Mac app part of `test and build (macOS), homebrew, Mac app` | Every pull request in CI |
 | Nightly deep checks | Native fuzzers, slow tests, Miri, AddressSanitizer, mutation testing, reproducible builds, branch coverage, and flakiness repeats | `.github/workflows/nightly.yml` | Nightly |
-| Bench scenarios | Physical devices sync real copies over real networks | [Test bench](maintainers/testbench.md) and [Test bench catalogue](maintainers/testbench-catalogue.md) | Before each release |
+| Bench scenarios | Physical devices sync real copies over real networks | [The test bench's catalogue](../tools/bench/testbench-catalogue.md) | Before each release |
 
 Run the local checks for every component a change touches before pushing (see
 [Contributing](../CONTRIBUTING.md#development)). In CI, the `changes` job runs
@@ -314,22 +313,20 @@ after a 1-hour warm-up following start or restart), while single-sample metrics 
 These bounds are fixed ahead of measurement: exceeding a bound is a defect, not a reason to relax the
 limit. Soak reports record duration, commit, hardware (CPU architecture and core count logged by
 `start`), copy and restart counts, delivery percentiles, memory and file-descriptor growth, and
-verdict. For release-gating plans around soak runs, see [Roadmap](roadmap.md).
+verdict.
 
 ## Bench scenarios
 
 Unit and CI tests cannot prove that a copy on a physical iPhone reaches a Windows PC across café
-Wi-Fi. The [test bench](maintainers/testbench.md) verifies physical devices across every platform
-using rules R1–R7 ([Test bench cases](maintainers/testbench-cases.md)), a release
-[catalogue](maintainers/testbench-catalogue.md), and a function coverage matrix
-([Test bench functions](maintainers/testbench-functions.md)). Security cases block a release; cases
+Wi-Fi. The test bench (`tools/bench`) verifies physical devices across every platform with a
+[catalogue of cases](../tools/bench/testbench-catalogue.md) and a
+[list of the product's functions](../tools/bench/testbench-functions.md) that the cases cover. Security cases block a release; cases
 that cannot run remain on the list with a recorded skip reason.
 
 ## App languages, accessibility, and screenshots
 
 Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`, `ar`, `sw`, `he`,
-`hi`) and for screen readers, large text, and keyboard navigation
-([Test bench catalogue](maintainers/testbench-catalogue.md), cases `A9` and `U14`–`U18`):
+`hi`) and for screen readers, large text, and keyboard navigation:
 
 - **Static checks**: `tools/repocheck` verifies that every app string catalog, Android
   `strings.xml`, tray JSON, and CLI translation covers all eight languages, is complete, and
@@ -381,7 +378,7 @@ Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`
   `TabletStoreScreenshotsTest`, only with `CBB_STORE_SCREENSHOTS` set)**: Draws
   Home, a device's details and Settings on a phone, a TV and a tablet with the same made-up group (`AppModel.showcase`, which
   reads no live group), in English and Russian, under Robolectric's native
-  graphics into fastlane's `images` ([Maintaining: Store pictures](maintainers/store-pictures.md#store-pictures)).
+  graphics into fastlane's `images`.
 - **iOS CI image**: `iPhone app` runs on GitHub's `xcode-27` image with Xcode 27.2 and the latest
   iOS runtime so clipped-text audits handle Devanagari conjuncts and Chinese punctuation accurately.
 - **Other big screens**: Android `TabletHomeTest` verifies sidebar section state across restarts.
@@ -642,8 +639,7 @@ pulls in for `apps/harmony/api` (its newest release still needs `glob` 8), the
 Once a week (Mondays) the nightly workflow's look-ahead jobs build with the next tools
 with the same checks: clippy on the Rust beta (`ahead-rust`) and the kit and the Mac app
 with the newest Xcode on the runner image, betas too (`ahead-apple`). A red look-ahead
-is fixed before the tool ships. Other tools arrive with Dependabot's weekly updates
-([maintaining](maintainers/README.md), "Dependencies and SDKs"), whose pull
+is fixed before the tool ships. Other tools arrive with Dependabot's weekly updates, whose pull
 requests CI checks the same way.
 
 ## Red tests
@@ -671,8 +667,7 @@ An intermittent failure is a real bug (a race condition, an overly tight timeout
 ordering). The nightly workflow runs `unstable tests` (10
 repetitions of `internal/service` against `cbb` with `cbb-helper`) and `unstable tests (tray app)` (10 repetitions of `apps/desktop`), summarizing every
 failing test and failure count. The hardware test bench also detects flakes via
-`go run ./tools/bench -repeat 5 -scenario NAME fleet`, recording intermittent cases in `flaky.txt`
-([Test bench automation](maintainers/testbench.md#11-automation)). A pull request that changes the
+`go run ./tools/bench -repeat 5 -scenario NAME fleet`, recording intermittent cases in `flaky.txt`. A pull request that changes the
 iPad's arrow keys (`padkeys` in `.github/ci-changes.sh`) runs their test 20 times on a simulator in
 `iPhone app (iPad keys)`, which fails when one run fails.
 

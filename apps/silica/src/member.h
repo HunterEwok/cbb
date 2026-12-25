@@ -54,9 +54,9 @@ class Member : public QObject
     // and seq, the root's generation; empty when none.
     Q_PROPERTY(QVariantMap rootChanged READ rootChanged NOTIFY devicesChanged)
     Q_PROPERTY(QString last READ last NOTIFY changed)
-    // The last copy that came from another device (D-128): from which
-    // device, and its text, empty for a secret; lastFrom is empty when there
-    // is none to show.
+    // The last copy that came from another device: from which device, and
+    // its text, empty for a secret; lastFrom is empty when there is none to
+    // show.
     Q_PROPERTY(QString lastFrom READ lastFrom NOTIFY changed)
     Q_PROPERTY(QString lastText READ lastText NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
@@ -148,7 +148,7 @@ public:
     // its connections and still finds the others.
     void tellScreen();
 
-    // The app's opening (docs/design.md, "The one button", D-128), which
+    // The app's opening (docs/design.md, "The one button"), which
     // swaps nothing: a clipboard changed since the app last saw it goes to
     // the group, unless it is the group's copy or what this phone sent or
     // took last; otherwise the phone takes the group's copy.
@@ -263,10 +263,10 @@ private:
     QString m_ownRead;
     QString m_ownKey;
     // The clipboard as the app last saw it: Aurora has no change count, so
-    // opening compares the clipboard with it to tell a copy made since
-    // (D-128). It stays in memory only, since anything kept of a text on
-    // disk would give a short secret back; after a start, the first opening
-    // sends what the clipboard holds.
+    // opening compares the clipboard with it to tell a copy made since. It
+    // stays in memory only, since anything kept of a text on disk would
+    // give a short secret back; after a start, the first opening sends
+    // what the clipboard holds.
     QString m_seen;
     void seen(const QString &key);
     bool m_fetching = false;

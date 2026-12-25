@@ -187,10 +187,10 @@ struct SettingsView: View {
         return URL(string: "https://cbb.tools/\(site.contains(app) ? app : "en")/privacy.html")!
     }
 
-    /// The group's rules: how long a copy and a secret live (D-129), on the
+    /// The group's rules: how long a copy and a secret live, on the
     /// root and the admin phones, and whether the group requires attestation
     /// of its main device's and admins' keys, on the root phone
-    /// (docs/guide/keys.md; D-151).
+    /// (docs/guide/keys.md).
     private var groupSection: some View {
         Section {
             if model.isAdmin, model.phase == .home {
@@ -337,9 +337,9 @@ struct SwatchGrid: Layout {
 
 extension SettingsView {
     /// The root or an admin phone adds its paired watch to the group, with a key in the
-    /// watch's Secure Enclave (docs/protocol.md, section 10;
-    /// D-140), and the watch approves this iPhone's actions from then on;
-    /// the watch's card makes it an admin, as any device's.
+    /// watch's Secure Enclave (docs/protocol.md, section 10), and the watch approves
+    /// this iPhone's actions from then on; the watch's card makes it an admin, as any
+    /// device's.
     @ViewBuilder var watchSection: some View {
         let watches = model.devices.filter { $0.role == "watch" }
         Section {
@@ -443,7 +443,7 @@ struct NotificationSettings: View {
                 } header: {
                     Text("Notifications")
                 } footer: {
-                    // What turning them on tells, before it is on (D-63).
+                    // What turning them on tells, before it is on.
                     if PushSetup.accessGroup != nil {
                         Text("A sealed notice goes through Apple's push service; only this phone opens it, and neither Apple nor CBB's service sees your copies. They learn this phone's push token, the address of the device that sends it and when.")
                     }

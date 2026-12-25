@@ -3,8 +3,8 @@
 
 // The member key in a file, for Sailfish OS and Aurora 4, which give an app
 // no key in a TEE: device.key in the app's data folder, readable only by the
-// app, holding the P-256 key the core made (level 3, "file", of "Key levels"
-// in docs/roadmap.md). The core signs with it, so no crypto library is linked.
+// app, holding the P-256 key the core made (level 3, "file"). The core signs
+// with it, so no crypto library is linked.
 
 #include "keystore.h"
 

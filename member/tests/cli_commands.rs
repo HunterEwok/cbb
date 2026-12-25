@@ -2591,7 +2591,7 @@ fn next_image() {
 /// cbb update's settings in a rootless install, whose user owns the
 /// updater's folder: where updates come from, and what installed this copy.
 #[test]
-#[cfg_attr(not(target_os = "linux"), ignore = "rootless installs are Linux only (D-79)")]
+#[cfg_attr(not(target_os = "linux"), ignore = "rootless installs are Linux only")]
 fn update_settings_rootless() {
     let dir = tempdir("update-rootless");
     let state = dir.join("xdg-state");
@@ -2647,7 +2647,7 @@ fn update_settings_rootless() {
 /// checking failed; -timer does nothing until a daily check is due, and
 /// once it is, writes what it did to update.log, stamped.
 #[test]
-#[cfg_attr(not(target_os = "linux"), ignore = "rootless installs are Linux only (D-79)")]
+#[cfg_attr(not(target_os = "linux"), ignore = "rootless installs are Linux only")]
 fn update_from_a_mirror_that_does_not_answer() {
     let dir = tempdir("update-unanswered");
     let state = dir.join("xdg-state");
@@ -2810,7 +2810,7 @@ fn service_refuses_its_arguments() {
 /// runs cbb update -timer and a daily timer, and enables the timer with
 /// systemctl --user; off disables it and removes both units.
 #[test]
-#[cfg_attr(not(target_os = "linux"), ignore = "rootless installs are Linux only (D-79)")]
+#[cfg_attr(not(target_os = "linux"), ignore = "rootless installs are Linux only")]
 fn update_auto_in_a_rootless_install() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempdir("update-auto-rootless");

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The Bluetooth keyboard and the TVs' remotes (docs/roadmap.md, item 25)
-//! through cbb-helper, which runs Go's internal/peripheral for the service:
-//! cbb keyboard, cbb remote, their status, the remote pastes the user sends
-//! there and the quick action keyboard-layout. The helper keeps the
-//! keyboard on BlueZ and a TV pairing between requests; this side asks it
-//! only once the keyboard or a TV was set up here, so that a member without
-//! either never starts it for them.
+//! The Bluetooth keyboard and the TVs' remotes through cbb-helper, which
+//! runs Go's internal/peripheral for the service: cbb keyboard, cbb remote,
+//! their status, the remote pastes the user sends there and the quick
+//! action keyboard-layout. The helper keeps the keyboard on BlueZ and a TV
+//! pairing between requests; this side asks it only once the keyboard or a
+//! TV was set up here, so that a member without either never starts it for
+//! them.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;

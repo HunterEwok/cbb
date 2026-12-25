@@ -25,8 +25,7 @@ import (
 )
 
 // The ZX Spectrum Next's files: the release's archive of them, and the
-// most a file in it may hold (docs/maintainers/distribution.md, "The ZX Spectrum
-// Next's files").
+// most a file in it may hold.
 const (
 	zxnextArchive = "cbb-zxnext.tar.gz"
 	zxnextMax     = 64 << 20

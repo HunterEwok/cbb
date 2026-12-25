@@ -11,7 +11,7 @@ import WatchKit
 private let log = Logger(subsystem: "tools.cbb.watch", category: "watch")
 
 /// The group as the phone last told it, or as the watch's own engine keeps
-/// it while the iPhone is out of reach (D-146), and the away switch, which
+/// it while the iPhone is out of reach, and the away switch, which
 /// asks the phone; and the watch's key, which it makes when the iPhone adds
 /// it to the group (WatchKey).
 @MainActor
@@ -60,7 +60,7 @@ final class WatchModel: NSObject, ObservableObject {
             log.error("the iPhone did not say its state: \(String(reflecting: error), privacy: .public)")
         })
     }
-    /// The person's switch for the watch's own network (D-146).
+    /// The person's switch for the watch's own network.
     @Published private(set) var ownNetwork = WatchEngine.ownNetwork
     /// Whether the watch's own engine runs now: the screens draw its state
     /// and the actions go to it, not to the iPhone.
@@ -173,11 +173,11 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     /// Whether the watch keeps the password of its phone's key for the
-    /// group the phone is in, and the phone answers (D-145).
+    /// group the phone is in, and the phone answers.
     var approves: Bool { reachable && keepsPassword }
 
     /// Whether the watch keeps the password of its phone's key for this
-    /// group (D-145), whether the phone answers this moment or not: the
+    /// group, whether the phone answers this moment or not: the
     /// link comes and goes, and an action waits for it (send).
     var keepsPassword: Bool {
         guard let p = WatchKey.password, let g = state.group else { return false }
@@ -190,7 +190,7 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     /// What the watch offers on a device's card, in a steady order: near
-    /// its phone, what the phone does with its own key (D-145).
+    /// its phone, what the phone does with its own key.
     func actions(_ d: WatchState.Device) -> [String] {
         // The watch's own engine says what its rights let it press.
         if onOwn { return Self.order.filter { (d.can ?? []).contains($0) } }
@@ -201,7 +201,7 @@ final class WatchModel: NSObject, ObservableObject {
     private static let order = ["make_admin", "take_admin", "make_hub", "stop_hub", "mute", "unmute", "thaw", "freeze", "remove"]
 
     /// Runs an action from a device's card: through the phone near it with
-    /// the phone's key when the phone offers it (D-145).
+    /// the phone's key when the phone offers it.
     func run(_ action: String, on device: String) async {
         let d = state.devices.first { $0.id == device }
         if onOwn {
@@ -280,12 +280,12 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// When the person last passed a check.
     private var approvedAt: Date?
-    /// How long one check counts (D-156), as LiveGroup.authorizedFor on
+    /// How long one check counts, as LiveGroup.authorizedFor on
     /// the iPhone and KEEP_SECS on computers: a step right after another
     /// asks no second time.
     static let approvalLasts: TimeInterval = 30
 
-    /// The person's passcode for an action (D-156), good for the next ten
+    /// The person's passcode for an action, good for the next ten
     /// seconds; a step that comes while a check is on screen takes that
     /// check's answer.
     private func approve(_ reason: String) async throws -> Bool {
@@ -305,11 +305,11 @@ final class WatchModel: NSObject, ObservableObject {
         return ok
     }
 
-    /// Asks the phone to run the action with its own key (D-145): the
-    /// person enters the watch's passcode first, for each action as Face ID
-    /// is asked on the phone for each, and the watch sends the password
-    /// it keeps, which opens the phone's key for this action alone while
-    /// the phone may be locked in a pocket.
+    /// Asks the phone to run the action with its own key: the person enters
+    /// the watch's passcode first, for each action as Face ID is asked on
+    /// the phone for each, and the watch sends the password it keeps, which
+    /// opens the phone's key for this action alone while the phone may be
+    /// locked in a pocket.
     private func runNear(_ action: String, on device: String) async {
         acting = true
         actionNote = nil
@@ -337,8 +337,8 @@ final class WatchModel: NSObject, ObservableObject {
         }
     }
 
-    /// The window the phone opened for the watch's Add a device (D-155),
-    /// while it is open; what its end said.
+    /// The window the phone opened for the watch's Add a device, while it is
+    /// open; what its end said.
     @Published private(set) var window: WatchState.Window?
     @Published private(set) var opening = false
     @Published private(set) var windowNote: String?
@@ -349,7 +349,7 @@ final class WatchModel: NSObject, ObservableObject {
     /// opens after it closed is closed at once.
     private var windowWanted = false
 
-    /// Asks the phone to open a window with its own key (D-155), after the
+    /// Asks the phone to open a window with its own key, after the
     /// watch's passcode, as for an action near the phone: the watch then
     /// shows the window's QR code and digits, which the new device scans or
     /// asks for, while the phone keeps the window open.
@@ -418,8 +418,8 @@ final class WatchModel: NSObject, ObservableObject {
         leaveNote = nil
         defer { leaving = false }
         if onOwn {
-            // Without the iPhone: the watch says it left with its own key
-            // (D-153), and every device drops it from its list.
+            // Without the iPhone: the watch says it left with its own key,
+            // and every device drops it from its list.
             do {
                 try await WatchEngine.shared.leave()
                 WatchKey.forget()
@@ -563,7 +563,7 @@ final class WatchModel: NSObject, ObservableObject {
         note = String(localized: "No network: it goes as soon as there is one.")
     }
 
-    /// The code the Join a group screen shows (D-155): one nonce until the
+    /// The code the Join a group screen shows: one nonce until the
     /// watch is in a group or 10 minutes pass, so that the screen drawn
     /// again as the phone's state comes shows the same code the phone may
     /// have scanned a moment before.
@@ -604,7 +604,7 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// Answers the root phone: a new key for the group, or the watch's
     /// place in the group once it is in. An ask with the nonce of a scanned
-    /// code is answered only while this watch shows that code (D-155).
+    /// code is answered only while this watch shows that code.
     fileprivate func answer(_ message: [String: Any]) -> [String: Any] {
         if let code = message[WatchState.codeKey] as? String, code != joinCode?.nonce {
             log.error("asked with a code this watch does not show (shows one: \(self.joinCode != nil, privacy: .public))")
@@ -682,7 +682,7 @@ final class WatchModel: NSObject, ObservableObject {
     }
 
     /// Forgets the key once the phone is in no group or in another one
-    /// than the root added the watch to: the phone left its group (D-83),
+    /// than the root added the watch to: the phone left its group,
     /// and the key signs for nothing any more.
     private func forgetIfLeft(_ s: WatchState) {
         if let p = WatchKey.password, !s.hasGroup || (s.group != nil && !(s.group ?? "").hasPrefix(p.group)) {

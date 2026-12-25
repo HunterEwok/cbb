@@ -2,12 +2,11 @@
 // Copyright (C) 2026 HunterEwok
 
 // Package roku types on a Roku player or TV through its External Control
-// Protocol (docs/roadmap.md, item 25): plain HTTP on port 8060, a
-// keypress for each character. ECP has no pairing and no encryption:
-// anyone on the network sees the text, and the Roku takes keys from
-// anyone. Since Roku OS 14.1 it needs "Control by mobile apps" set to
-// "Enabled" or "Permissive" in Settings > System > Advanced system
-// settings.
+// Protocol: plain HTTP on port 8060, a keypress for each character. ECP
+// has no pairing and no encryption: anyone on the network sees the text,
+// and the Roku takes keys from anyone. Since Roku OS 14.1 it needs
+// "Control by mobile apps" set to "Enabled" or "Permissive" in Settings
+// > System > Advanced system settings.
 package roku
 
 import (

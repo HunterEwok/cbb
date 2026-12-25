@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# Makes every Android store picture of fastlane's images in one command
-# (docs/maintainers/store-pictures.md, "Store pictures"):
+# Makes every Android store picture of fastlane's images in one command:
 #
 #   sh apps/android/screenshots.sh
 #

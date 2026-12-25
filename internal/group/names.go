@@ -11,7 +11,7 @@ package group
 // them out (the Secure Enclave, the Android Keystore, a TPM), and proven
 // there when the root checked an attestation of the key; rootless for a
 // rootless install, whose keys are in a file that every program of its
-// user may read (D-79).
+// user may read.
 const (
 	StoreFile     = "file"
 	StoreHardware = "hardware"

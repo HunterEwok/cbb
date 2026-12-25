@@ -16,8 +16,7 @@
 # other archives.
 #
 # The release workflow writes it after each release; it goes to winget's
-# repository microsoft/winget-pkgs by a pull request (docs/maintainers/distribution.md,
-# "winget").
+# repository microsoft/winget-pkgs by a pull request.
 set -eu
 
 if [ $# -lt 3 ] || [ $# -gt 4 ]; then

@@ -32,13 +32,13 @@ import (
 	"github.com/HunterEwok/cbb/internal/control"
 )
 
-// The window's tests (docs/maintainers/testbench-catalogue.md, A5, A8, A9, A15, A16,
-// U12) run frontend/ in a headless Chrome or Edge, as WebView2 runs it on
-// Windows, against the real Desk: a stand-in for Wails' runtime passes each
-// call to Desk's method over HTTP, a stand-in service answers on the
-// control socket, and adminRun records what would run as the
-// administrator. The browser is driven over the DevTools protocol. Without
-// a browser the test is skipped, except in CI, where it fails.
+// The window's tests run frontend/ in a headless Chrome or Edge, as
+// WebView2 runs it on Windows, against the real Desk: a stand-in for
+// Wails' runtime passes each call to Desk's method over HTTP, a stand-in
+// service answers on the control socket, and adminRun records what would
+// run as the administrator. The browser is driven over the DevTools
+// protocol. Without a browser the test is skipped, except in CI, where it
+// fails.
 
 // winRuntime is the stand-in for /wails/runtime.js.
 const winRuntime = `export const Call = {
@@ -581,7 +581,7 @@ func (w *window) admin(t *testing.T) {
 	w.eval(`$click('.tile[data-id="iphone"]')`, nil)
 	w.wait(`$q('[data-action="freeze"]') && !$q('[data-action="unfreeze"]')`)
 
-	// Making a computer an admin: its keys are in its hardware (D-151).
+	// Making a computer an admin: its keys are in its hardware.
 	w.eval(`$click('.tile[data-id="srv"]')`, nil)
 	w.wait(`$q('[data-action="admin"]')`)
 	w.eval(`$click('[data-action="admin"]')`, nil)
@@ -898,8 +898,8 @@ func (w *window) joinGroup(t *testing.T) {
 	why("not_in_group")
 	w.wait(`$q("#join") && !$q("#join").disabled && !$q("#over")`)
 
-	// The notice of what the computer allows once it joins comes first
-	// (D-152); cancelled there, nothing more is asked.
+	// The notice of what the computer allows once it joins comes first;
+	// cancelled there, nothing more is asked.
 	w.eval(`$click("#join")`, nil)
 	w.wait(`$q("#join-notice").open && $q("#join-notice").textContent.includes("allows everything")`)
 	w.eval(`$clickText("#join-notice menu button", "Cancel")`, nil)

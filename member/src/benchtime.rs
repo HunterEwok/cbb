@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The bench's time-scaled build (feature `benchtime`, never a release's;
-//! docs/maintainers/testbench-catalogue.md, section 0.1, "time"): the core's long times run CBB_TEST_SCALE times
-//! faster (100000 without it, 1 for the cases that move only the clock),
-//! and CBB_TEST_CLOCK, or the file CBB_TEST_CLOCK_FILE names, moves the
-//! wall clock: a Go duration such as "48h" or "-1h30m", or an RFC 3339 time
-//! the clock reads at start. In every other build nothing here runs.
+//! The bench's time-scaled build (feature `benchtime`, never a release's):
+//! the core's long times run CBB_TEST_SCALE times faster (100000 without
+//! it, 1 for the cases that move only the clock), and CBB_TEST_CLOCK, or
+//! the file CBB_TEST_CLOCK_FILE names, moves the wall clock: a Go duration
+//! such as "48h" or "-1h30m", or an RFC 3339 time the clock reads at start.
+//! In every other build nothing here runs.
 
 /// Sets the core's scale from CBB_TEST_SCALE; the time-scaled build only.
 #[cfg(feature = "benchtime")]

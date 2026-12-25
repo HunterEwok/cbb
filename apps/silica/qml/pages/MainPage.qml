@@ -164,7 +164,7 @@ Page {
 
     // Aurora lets an app read the clipboard only in the foreground: as the
     // app comes to the front, what the user copied goes to the group, or the
-    // group's copy comes in (D-128).
+    // group's copy comes in.
     Connections {
         target: Qt.application
         onStateChanged: if (Qt.application.state === Qt.ApplicationActive) sendSoon.restart()
@@ -474,7 +474,7 @@ Page {
                 size: BusyIndicatorSize.Medium
             }
 
-            // The last copy that came from another device, with Copy (D-128).
+            // The last copy that came from another device, with Copy.
             Item {
                 visible: app.member.lastFrom !== ""
                 x: Theme.horizontalPageMargin

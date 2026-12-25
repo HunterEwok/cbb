@@ -12,7 +12,7 @@ computer read, so that another implementation can interoperate with them. What t
 each other is on [On the bus](bus.md). [design.md](design.md) explains why things are the way they
 are; the threats they answer are in the [threat model](threat-model.md).
 
-**Status.** Preliminary: 0.7 may change any part of it (D-131). The registries (section 19) list
+**Status.** Preliminary: 0.7 may change any part of it. The registries (section 19) list
 every name in use. Where the Rust core and this document differ, the difference is a bug in one of
 them. A section whose subject is the bus's now, or is not written yet, says so in a line and links the
 [protocol of release 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md).
@@ -489,7 +489,7 @@ point) ‖ the ciphertext (49 bytes), 119 bytes in all.
   recovery keys, is another recovery key. A card key that is not a P-256 point is not one cbb
   uses.
 - **The management key.** GENERATE and PUT DATA need the card's management key. A device uses
-  it as the card keeps it and never changes it (D-127): one that the PIN protects (Yubico's
+  it as the card keeps it and never changes it: one that the PIN protects (Yubico's
   PIN-protected mode, the key in `PRINTED` 5FC109 and the flag in `ADMIN DATA` 5FFF00) after
   the PIN, quietly; the factory key, of either kind (Triple DES or AES-192), as it is; any
   other key typed by the person, three tries at most. A key derived from the PIN is refused.
@@ -555,7 +555,7 @@ Release 0.6: [its protocol, section 15](https://github.com/HunterEwok/cbb/blob/v
 ## 16. Signed releases
 
 Every release is described by signed files, so that a program updates only to a release the
-project signed, whichever server it came from (design.md, "Secure updates"; D-69). The Go
+project signed, whichever server it came from (design.md, "Secure updates"). The Go
 package `internal/release` and `core/` (`release.rs`) check them alike, against
 `testdata/interop/go-release.json` (whose cases name their files by their index in its
 `files`); the phone kits ask the core (`release_check`, core-api.md, "Release files").

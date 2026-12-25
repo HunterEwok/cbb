@@ -64,9 +64,8 @@ const stableChannel = "stable"
 var dockerRE = regexp.MustCompile(`(?m)^ghcr\.io/hunterewok/cbb@sha256:[0-9a-f]{64}\r?$`)
 
 // signedDir is where the maintainer's machine keeps the last keys.json it
-// signed or took (docs/maintainers/signed-releases.md, "Signed releases"): a
-// branch that went back to an older one is refused, so that a key it
-// dropped never comes back.
+// signed or took: a branch that went back to an older one is refused, so
+// that a key it dropped never comes back.
 var signedDir = func() string {
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, ".config", "cbb-release", "signed")
@@ -107,7 +106,7 @@ func (s *signing) flags(fs *flag.FlagSet) {
 }
 
 // publish signs a release the workflow left as a draft, publishes it and
-// makes it the channel's: docs/maintainers/signed-releases.md, "Signed releases".
+// makes it the channel's.
 func publish(args []string) error {
 	fs := flag.NewFlagSet("publish", flag.ExitOnError)
 	var s signing
@@ -125,7 +124,7 @@ func publish(args []string) error {
 	tag := "v" + v
 	pre := strings.Contains(v, "-")
 	// Devices built from this tree take keys.json only under these roots,
-	// both halves of each (docs/maintainers/signed-releases.md, "Two signatures").
+	// both halves of each.
 	if err := release.CompleteRoots(pinnedRoots()); err != nil {
 		return fmt.Errorf("the pinned roots (internal/release/roots/roots.pem) cannot sign a release: %w", err)
 	}

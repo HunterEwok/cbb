@@ -4,7 +4,7 @@
 // Start, the same on every phone (docs/apps.md, "Start"): no group yet. It
 // makes a new group, joins one by a group's window, or joins by a remote
 // invitation. Before either way in, a notice says what the phone allows
-// once it joins (D-152), until Don't show again is ticked.
+// once it joins, until Don't show again is ticked.
 
 import { router } from '@kit.ArkUI';
 import { app } from '../model/AppModel';

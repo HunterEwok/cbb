@@ -4,7 +4,7 @@
 the group's latest text, and joins the group, all through `cbb` on the Raspberry Pi
 inside the Accelerated Next. The Pi is a member of the group like any other (TLS 1.3, the same
 certificates as every other device). The Next talks to it only over the UART between the
-two, which never leaves the case (docs/roadmap.md, item 14). The frames on that UART are
+two, which never leaves the case. The frames on that UART are
 described in [member/README.md](../../member/README.md#zx-spectrum-next).
 
 Not yet run on a real Next: the UART speed taken from NR 0x7F, waking NextPi's shell,
@@ -231,8 +231,7 @@ runs from the next start. Before the first such update, copy the bridge to the c
 ## The driver: the network in the background
 
 `CBB.DRV` (`drv/`) is a NextZXOS driver that gives `cbb` on the Pi a network
-through the ESP8266 while any program runs (docs/roadmap.md, "The Next's network in the
-background"). Its 512 bytes (`stub.asm`) page its 8K bank in at $E000 on every frame's
+through the ESP8266 while any program runs. Its 512 bytes (`stub.asm`) page its 8K bank in at $E000 on every frame's
 interrupt and for its API, and put back the bank they found; the bank (`bank.asm`) does
 the work:
 

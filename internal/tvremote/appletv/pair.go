@@ -2,11 +2,11 @@
 // Copyright (C) 2026 HunterEwok
 
 // Package appletv is a remote of an Apple TV through the Companion
-// protocol, the one of the Apple TV Remote on an iPhone (docs/roadmap.md,
-// item 25, way 2): it pairs with the PIN the TV shows, as HomeKit pairs
-// (SRP with the PIN, then Ed25519 keys both sides keep), and then, after
-// pair-verify on each connection, sets the text of the field open on the
-// TV through its text input session, with no key presses.
+// protocol, the one of the Apple TV Remote on an iPhone: it pairs with
+// the PIN the TV shows, as HomeKit pairs (SRP with the PIN, then Ed25519
+// keys both sides keep), and then, after pair-verify on each connection,
+// sets the text of the field open on the TV through its text input
+// session, with no key presses.
 //
 // The protocol is not documented; this follows what pyatv found and the
 // TV answered in the spike of 2026-11-01 (an Apple TV 4K of the second

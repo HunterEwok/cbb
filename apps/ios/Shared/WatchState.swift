@@ -17,7 +17,7 @@ struct WatchState: Codable, Equatable {
         /// only from the watch's own engine.
         var can: [String]?
         /// What the phone does to it with its own rights when this watch
-        /// asks, of nearActions (D-145): only while the watch keeps the
+        /// asks, of nearActions: only while the watch keeps the
         /// password of the phone's group key.
         var near: [String]?
         /// The quick actions it has on, while it is connected.
@@ -51,9 +51,9 @@ struct WatchState: Codable, Equatable {
         var device: String
     }
 
-    /// What the phone does with its own key for its watch (D-145):
-    /// every action of its card that needs no typing, so the watch does
-    /// what its phone may, the main device's actions too.
+    /// What the phone does with its own key for its watch: every action
+    /// of its card that needs no typing, so the watch does what its
+    /// phone may, the main device's actions too.
     static let nearActions: Set<String> = [
         "make_hub", "stop_hub", "make_admin", "take_admin", "freeze", "thaw", "mute", "unmute", "remove",
     ]
@@ -144,7 +144,7 @@ struct WatchState: Codable, Equatable {
     /// sent with certifyKey by the iPhone that scanned it: the watch makes a
     /// key only while it shows that code, and refuses with notThisWatch
     /// otherwise, which tells the iPhone it scanned another watch than its
-    /// own (D-155).
+    /// own.
     static let codeKey = "code", notThisWatch = "not-this-watch"
 
     /// The watch's hello, every two seconds while it shows its code: it
@@ -161,7 +161,7 @@ struct WatchState: Codable, Equatable {
     /// the person, as it does for itself (docs/api.md, "Bug reports").
     static let bugKey = "bug"
 
-    /// The code a watch that is in no group shows (D-155):
+    /// The code a watch that is in no group shows:
     /// cbb://watch?n=NAME&c=NONCE, the nonce 16 random bytes in hex. A watch
     /// has no window to dial: the iPhone it is paired with scans the code on
     /// its Add a device screen and adds it over WatchConnectivity.
@@ -211,7 +211,7 @@ struct WatchState: Codable, Equatable {
     }
 
     /// The watch's ask, a Near, that its phone run one of nearActions with
-    /// the phone's own key, opened by the password the watch keeps (D-145):
+    /// the phone's own key, opened by the password the watch keeps:
     /// the phone answers with doneKey or refusedKey, why not.
     static let nearKey = "near"
 
@@ -228,7 +228,7 @@ struct WatchState: Codable, Equatable {
     }
 
     /// The watch's ask, a Near with action addDevice and no device, that
-    /// its phone add a device with its own key (D-155): the watch has no
+    /// its phone add a device with its own key: the watch has no
     /// camera and cannot listen, so it shows the phone's code. The phone
     /// answers with windowKey, a Window, or refusedKey; it tells the name of
     /// the device that came with windowAskKey, which windowYesKey lets in,
@@ -258,9 +258,8 @@ struct WatchState: Codable, Equatable {
     }
 
     /// The phone's ask, a Password, that the watch keep the password of the
-    /// phone's group key (D-145); the watch answers with
-    /// passwordKey, true, or refusedKey. forgetKey, true, asks the watch to
-    /// forget it.
+    /// phone's group key; the watch answers with passwordKey, true, or
+    /// refusedKey. forgetKey, true, asks the watch to forget it.
     static let passwordKey = "password", forgetKey = "forget"
 
     struct Password: Codable, Equatable {

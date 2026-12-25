@@ -139,7 +139,7 @@ final class KitValuesTests: XCTestCase {
 
     /// A key that needs its person opens by Face ID, Touch ID or the
     /// passcode; a key made with a password opens only by that password,
-    /// which takes the person's place (D-145); a key that needs no one only
+    /// which takes the person's place; a key that needs no one only
     /// signs.
     func testWhatAKeyNeedsBeforeItSigns() {
         XCTAssertEqual(KeychainIdentity.accessFlags(userPresence: false, password: false), .privateKeyUsage)

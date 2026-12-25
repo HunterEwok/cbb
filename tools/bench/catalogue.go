@@ -15,7 +15,7 @@ import (
 )
 
 // automated names the suites that run each case of
-// docs/maintainers/testbench-catalogue.md, in part or in full (catCase.missing tells
+// testbench-catalogue.md, in part or in full (catCase.missing tells
 // which); "ci" is a test that CI
 // runs on every pull request instead, such as the tray app's window in a
 // headless browser. A test checks that every ID here is in the catalogue
@@ -93,7 +93,7 @@ type catCase struct {
 	ID, Text string
 	How      []string // the kinds of section 0.1: real, fleet, time, feed, ui, helper, person
 	Needs    []string // what is missing for it, empty when nothing is
-	Old      []string // the IDs of testbench-cases.md it replaces
+	Old      []string // the IDs of the step-by-step cases it covers
 }
 
 // suiteKinds tells which kinds of section 0.1 each suite stands for: the
@@ -147,7 +147,7 @@ func (c catCase) automatic() bool {
 	return false
 }
 
-// function is one line of docs/maintainers/testbench-functions.md.
+// function is one line of testbench-functions.md.
 type function struct {
 	ID, What string
 	Cases    []string

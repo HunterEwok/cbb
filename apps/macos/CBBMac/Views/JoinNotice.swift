@@ -2,7 +2,7 @@
 
 import SwiftUI
 
-/// What this Mac allows once it joins (D-152), shown when Join a group or
+/// What this Mac allows once it joins, shown when Join a group or
 /// Join with an invitation is clicked, before the digits or the
 /// invitation: a notice, not a list of consents, with Don't show again
 /// (docs/apps.md, "Before you join").

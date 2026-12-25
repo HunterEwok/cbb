@@ -35,7 +35,7 @@ struct CBBApp: App {
         .onChange(of: scenePhase, initial: true) { _, phase in
             model.group.setForeground(phase == .active)
             model.group.setBackground(phase == .background)
-            // The app's opening (D-128): what was copied here goes out, or
+            // The app's opening: what was copied here goes out, or
             // the group's copy comes in. Only from the background or at the
             // start: Control Center, a notification or a system prompt over
             // the app makes it inactive, and coming back from that is no

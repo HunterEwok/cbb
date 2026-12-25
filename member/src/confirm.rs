@@ -3,7 +3,7 @@
 
 //! Confirming an admin action that comes on the control socket
 //! (docs/design.md, "Confirming admin actions"). What changes the group
-//! goes to the admin socket, which only root reaches (D-62); a user of the
+//! goes to the admin socket, which only root reaches; a user of the
 //! apps confirms it instead with the system's own prompt, without running
 //! cbb as the administrator: Touch ID or the password on a Mac, polkit's
 //! dialog on Linux, Windows Hello on Windows. One confirmation lasts 30
@@ -475,9 +475,9 @@ pub fn setup_cli(args: &[String]) -> Result<()> {
     {
         linux::install(std::path::Path::new(linux::ACTIONS_DIR), &user)?;
         // The quick actions' polkit rule, for every preset: a device turns
-        // them all on when it joins (D-152), the service, which cannot
-        // write the rule, runs only those that are on, and cbb action
-        // disable narrows the rule again.
+        // them all on when it joins, the service, which cannot write the
+        // rule, runs only those that are on, and cbb action disable
+        // narrows the rule again.
         let all: Vec<String> = crate::actions::PRESETS.iter().map(|p| p.to_string()).collect();
         if let Err(e) = crate::actions::grant(std::path::Path::new("/"), &all) {
             eprintln!("{}", crate::l10n::error_text(&e));

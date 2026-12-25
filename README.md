@@ -166,7 +166,7 @@ Connect Beyond Borders is early software not yet tested on every hardware platfo
   app, Wear OS, and ESP32 firmware.
 
 For the full component-by-component breakdown, see [On real devices](docs/parity.md#on-real-devices).
-For planned features and upcoming release work, see [Roadmap](docs/roadmap.md).
+For planned features, see [What is planned](docs/planned.md).
 
 ## Documentation
 
@@ -196,7 +196,8 @@ For planned features and upcoming release work, see [Roadmap](docs/roadmap.md).
 - **Privacy and exposure:** [Who can read what](#who-can-read-what) and
   [Privacy: who sees what](docs/guide/privacy.md).
 - **Security analysis:** [Threat model](docs/threat-model.md),
-  [Cryptography](docs/cryptography.md), and [Security audit](docs/maintainers/security-audit.md).
+  [Cryptography](docs/cryptography.md), and
+  [Releases and their checks](docs/releases.md).
 - **Reporting vulnerabilities:** Follow [SECURITY.md](SECURITY.md). Do not open a public issue.
 
 ## License

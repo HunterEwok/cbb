@@ -176,7 +176,7 @@ class AppModel(private val app: Context) {
     var keyLevelNote by mutableStateOf<Note?>(null)
         private set
 
-    /** How long a copy and a secret live, in milliseconds, on an admin phone; null elsewhere (D-129). */
+    /** How long a copy and a secret live, in milliseconds, on an admin phone; null elsewhere. */
     var ttlMS by mutableStateOf<Pair<Long, Long>?>(null)
         private set
 
@@ -446,11 +446,11 @@ class AppModel(private val app: Context) {
         phase = Phase.START
     }
 
-    /** The last copy that came from another device, which Home shows with Copy (D-128). */
+    /** The last copy that came from another device, which Home shows with Copy. */
     var received by mutableStateOf<LiveGroup.Received?>(null)
         private set
 
-    /** The last received line's time ran out (D-129). */
+    /** The last received line's time ran out. */
     fun receivedExpired(id: String) {
         if (received?.id == id) group.dismissReceived()
     }
@@ -477,7 +477,7 @@ class AppModel(private val app: Context) {
 
     /**
      * The one big button, which swaps the clipboard with the group's copy;
-     * opening, which swaps nothing (D-128); secret sends the clipboard's
+     * opening, which swaps nothing; secret sends the clipboard's
      * text as a secret (Send as a secret).
      */
     suspend fun sync(opening: Boolean = false, secret: Boolean = false) {
@@ -514,7 +514,7 @@ class AppModel(private val app: Context) {
     }
 
     /**
-     * What the app does as it opens (docs/apps.md, Home; D-128): a
+     * What the app does as it opens (docs/apps.md, Home): a
      * clipboard changed since the app last saw it goes out, otherwise the
      * phone takes the group's copy; it never swaps. It says something only
      * when a copy went one way or the other, or failed.
@@ -745,7 +745,7 @@ class AppModel(private val app: Context) {
         private set
 
     /**
-     * Takes this phone out of its group (D-83) and goes back to the Start
+     * Takes this phone out of its group and goes back to the Start
      * screen, with a new key of its own for the next group. True when it
      * left. The main device of a group with other devices closes the group
      * instead, after the person saw them ([closesFor]): true once it is
@@ -970,7 +970,7 @@ class AppModel(private val app: Context) {
         update()
     }
 
-    /** Makes a computer a hub with a hub command (D-134). */
+    /** Makes a computer a hub with a hub command. */
     suspend fun makeHub(id: String) = waitingOn(id) {
         message = try {
             group.makeHub(id)
@@ -1146,7 +1146,7 @@ class AppModel(private val app: Context) {
         update()
     }
 
-    /** Makes a device an admin; never one whose key is in a file (D-151). */
+    /** Makes a device an admin; never one whose key is in a file. */
     suspend fun makeAdmin(id: String) = waitingOn(id) {
         message = try {
             group.makeAdmin(id)

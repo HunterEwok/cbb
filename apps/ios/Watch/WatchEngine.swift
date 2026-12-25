@@ -8,11 +8,11 @@ import WatchKit
 
 private let log = Logger(subsystem: "tools.cbb.watch", category: "engine")
 
-/// The watch's own way to its group (D-146): the kit's engine on the
-/// wrist, with the watch's member key (WatchKey.memberKey). It runs only
-/// while the person turned the watch's own network on and its iPhone is out
-/// of reach, and stops as soon as the iPhone is back: the watch goes
-/// through its phone whenever it can (the owner, 2026-12-05).
+/// The watch's own way to its group: the kit's engine on the wrist, with
+/// the watch's member key (WatchKey.memberKey). It runs only while the
+/// person turned the watch's own network on and its iPhone is out of reach,
+/// and stops as soon as the iPhone is back: the watch goes through its
+/// phone whenever it can (the owner, 2026-12-05).
 @MainActor
 final class WatchEngine {
     static let shared = WatchEngine()
@@ -219,7 +219,7 @@ final class WatchEngine {
     }
 
     /// Leaves the group on the watch's own: the engine says to the others
-    /// that the watch left (D-153), signed with its member key, then stops;
+    /// that the watch left, signed with its member key, then stops;
     /// the watch deletes the group's files.
     func leave() async throws {
         guard let e = engine, running else { throw Failure.notRunning }

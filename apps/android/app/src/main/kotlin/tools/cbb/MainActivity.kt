@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         // A copy that arrives goes on the clipboard while the app is in front.
         model.group.setForeground(true)
-        // Turning the screen makes the activity again; that is no opening (D-128).
+        // Turning the screen makes the activity again; that is no opening.
         if (!model.turning) model.sentOnOpen = false
         model.turning = false
         model.apkUpdate.runIfDue()
@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
      * Android lets an app read the clipboard only while one of its windows
      * has the focus: once each time the app comes to the front. A system
      * overlay that took the focus (the notification shade, a prompt) gives
-     * it back without an opening (D-128).
+     * it back without an opening.
      */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)

@@ -31,8 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 import tools.cbb.kit.Member
 
 /**
- * The pictures of the Android stores (docs/maintainers/store-pictures.md,
- * "Store pictures"), written into fastlane/metadata/android/<locale>/images,
+ * The pictures of the Android stores, written into fastlane/metadata/android/<locale>/images,
  * where F-Droid reads them and from where Google Play and RuStore take them
  * by hand: four phone screenshots in 9:16 (Home light and dark, a device's
  * details, Settings), in English and Russian. Drawn by Robolectric's native graphics with the made-up group of

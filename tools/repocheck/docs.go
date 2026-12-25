@@ -31,7 +31,9 @@ import (
 //   - every port the code listens on by default is in the ports table of
 //     docs/reference/devices.md;
 //   - every environment variable that the code, the installers or the units
-//     read (CBB_*) is in docs/reference/config.md;
+//     read (CBB_*) is in docs/reference/config.md, or, for the project's own
+//     servers, stores and bench, in a comment of the script that reads it
+//     (ownEnv);
 //   - every page below docs/ is reached from docs/README.md, the index;
 //   - no page outside the changelog calls something "planned for" a version
 //     that is released already (the newest version in CHANGELOG.md);
@@ -50,13 +52,13 @@ var (
 	// in pieces so that this file does not hold them either.
 	oldName = regexp.MustCompile(`(?i)clip(?:` + `board)?[ _.-]?` + `bridge|\bcopy[ _.-]?` + `beyond[ _.-]?borders`)
 	// goneName matches the names of what the project removed for good: the
-	// Rust core as WebAssembly in the Go programs and its build tags (D-93)
-	// and the phones' tunnel in Go (D-87), written in pieces too, and the Go
-	// packages whose work the Rust cbb took over (D-88).
+	// Rust core as WebAssembly in the Go programs and its build tags
+	// and the phones' tunnel in Go, written in pieces too, and the Go
+	// packages whose work the Rust cbb took over.
 	goneName = regexp.MustCompile(`\b(?:cbb` + `wasm|cbb` + `core|wa` + `zero|go` + `mobile|cbb` + `tun)\b|` +
 		`\binternal/(?:` + `core|update|piv|tmuxpaste|consolepaste|sysinfo|uptime|steamos)\b`)
 	// goneWord matches the words for a device that ran a program of its
-	// own before cbb became one program (D-88, D-89): every computer and
+	// own before cbb became one program: every computer and
 	// small device runs cbb, with or without cbb-helper beside it.
 	goneWord = regexp.MustCompile(`(?i)\b(?:lite|full)[ -](?:members?|devices?|core)\b`)
 	// awayWord matches the retired words for a device outside the home
@@ -103,11 +105,42 @@ var notEnv = map[string]bool{
 // configRef is the reference page of the environment variables.
 const configRef = "docs/reference/config.md"
 
+// ownEnv are the variables that only the project's own servers, store
+// pictures and bench read, which the reference page leaves out: each with the
+// file whose comments describe it.
+var ownEnv = map[string]string{
+	"CBB_ALERT_CHAT":                "site/deploy/cbb-alert.sh",
+	"CBB_ALERT_DEBUG":               "site/deploy/cbb-alert.sh",
+	"CBB_ALERT_ENV":                 "site/deploy/cbb-alert.sh",
+	"CBB_ALERT_L10N":                "site/deploy/cbb-alert.sh",
+	"CBB_ALERT_LANG":                "site/deploy/cbb-alert.sh",
+	"CBB_ALERT_TOKEN":               "site/deploy/cbb-alert.sh",
+	"CBB_ALERT_WWW":                 "site/deploy/cbb-alert-bot.sh",
+	"CBB_BACKUP_ALERT":              "site/deploy/cbb-backup-pull.sh",
+	"CBB_BACKUP_DIR":                "site/deploy/cbb-backup-pull.sh",
+	"CBB_BACKUP_ENV":                "site/deploy/cbb-backup-pull.sh",
+	"CBB_BACKUP_KEY":                "site/deploy/cbb-backup-pull.sh",
+	"CBB_BACKUP_MOUNT":              "site/deploy/cbb-backup-pull.sh",
+	"CBB_BACKUP_PORT":               "site/deploy/cbb-backup-pull.sh",
+	"CBB_BACKUP_SERVER":             "site/deploy/cbb-backup-pull.sh",
+	"CBB_DIGEST_FLAGS":              "packaging/linux/cbb-digest.service",
+	"CBB_DIGEST_TOKEN":              "member/src/digestd/machines.rs",
+	"CBB_HARMONY_KEYSTORE_PASSWORD": "apps/harmony/sign.sh",
+	"CBB_HARMONY_KEY_ALIAS":         "apps/harmony/sign.sh",
+	"CBB_HARMONY_KEY_PASSWORD":      "apps/harmony/sign.sh",
+	"CBB_IPAD":                      "apps/ios/screenshots.sh",
+	"CBB_IPHONE":                    "apps/ios/screenshots.sh",
+	"CBB_STORE_SCREENSHOTS":         "apps/android/app/src/test/kotlin/tools/cbb/StoreScreenshotsTest.kt",
+	"CBB_TRAFFIC_IFACE":             "site/deploy/cbb-traffic.sh",
+	"CBB_TRAFFIC_OUT":               "site/deploy/cbb-traffic.sh",
+	"CBB_WATCH":                     "apps/ios/screenshots.sh",
+	"CBB_WEEKLY_SCENARIO":           "tools/bench/weekly.sh",
+}
+
 // checkDocs checks the rules above in one file; files maps every checked
 // path to its content.
 
-// historyFiles tell what the project once had, and may name what is gone,
-// as the decisions in docs/decisions/ do.
+// historyFiles tell what the project once had, and may name what is gone.
 var historyFiles = map[string]bool{
 	"CHANGELOG.md":                      true,
 	"tools/repocheck/removed-tests.txt": true,
@@ -115,7 +148,7 @@ var historyFiles = map[string]bool{
 
 // isHistory tells whether a file tells what the project once had.
 func isHistory(name string) bool {
-	return historyFiles[name] || strings.HasPrefix(name, decisionsDir+"/")
+	return historyFiles[name]
 }
 
 // checkGoneName reports each line of a file outside the history that names
@@ -373,8 +406,16 @@ func envVars(files map[string][]byte) map[string]string {
 	return vars
 }
 
-// checkEnv reports the environment variables that docs/reference/config.md
-// does not describe.
+// envComment matches a comment line that names the variable name, in a shell
+// script, a systemd unit, Rust or Kotlin.
+func envComment(name string) *regexp.Regexp {
+	return regexp.MustCompile(`(?m)^\s*(?:#|//|\*).*\b` + regexp.QuoteMeta(name) + `\b`)
+}
+
+// checkEnv reports the environment variables that neither
+// docs/reference/config.md nor, for those of ownEnv, a comment of their file
+// describes, and the entries of ownEnv that nothing reads or the page
+// describes too.
 func checkEnv(files map[string][]byte) []string {
 	ref, ok := files[configRef]
 	if !ok {
@@ -383,8 +424,20 @@ func checkEnv(files map[string][]byte) []string {
 	vars := envVars(files)
 	var problems []string
 	for _, v := range sortedKeys(vars) {
-		if !strings.Contains(string(ref), "`"+v+"`") {
+		described := strings.Contains(string(ref), "`"+v+"`")
+		file, own := ownEnv[v]
+		switch {
+		case own && described:
+			problems = append(problems, fmt.Sprintf("%s:1: the environment variable %s is described here and is in ownEnv too (tools/repocheck/docs.go)", configRef, v))
+		case own && !envComment(v).Match(files[file]):
+			problems = append(problems, fmt.Sprintf("%s:1: no comment describes the environment variable %s", file, v))
+		case !own && !described:
 			problems = append(problems, fmt.Sprintf("%s:1: the environment variable %s (%s) is not described", configRef, v, vars[v]))
+		}
+	}
+	for _, v := range sortedKeys(ownEnv) {
+		if _, ok := files[ownEnv[v]]; ok && vars[v] == "" {
+			problems = append(problems, fmt.Sprintf("%s:1: nothing reads the environment variable %s any more; take it out of ownEnv (tools/repocheck/docs.go)", ownEnv[v], v))
 		}
 	}
 	return problems
@@ -392,7 +445,7 @@ func checkEnv(files map[string][]byte) []string {
 
 // checkIndex reports the pages below docs/ that docs/README.md does not
 // reach: by a link of its own, or by a link of the index page of a
-// directory it links to, such as docs/decisions/README.md.
+// directory it links to.
 func checkIndex(files map[string][]byte) []string {
 	if _, ok := files["docs/README.md"]; !ok {
 		return nil

@@ -9,8 +9,8 @@
 // asks its PIN, and the core seals the key into the card's first empty
 // retired slot. Both are allowed; leaving without either asks first, and the
 // group is made as the person leaves. On 0.6
-// the key is part of the group's ID: nothing makes a new one or removes it
-// (D-126), and later the page only says so.
+// the key is part of the group's ID: nothing makes a new one or removes it,
+// and later the page only says so.
 
 import { common } from '@kit.AbilityKit';
 import { componentSnapshot, promptAction, router } from '@kit.ArkUI';

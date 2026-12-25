@@ -1,7 +1,7 @@
-# What each release does in each store (tools/stores; docs/maintainers/stores.md,
-# "Publishing to the stores"). The release pull request edits this file, so the tag's
-# commit says which stores that release reaches and how. `go run ./tools/stores check`
-# fails when a store is missing or a setting is wrong; the code has no defaults.
+# What each release does in each store (tools/stores). The release pull
+# request edits this file, so the tag's commit says which stores that release
+# reaches and how. `go run ./tools/stores check` fails when a store is missing
+# or a setting is wrong; the code has no defaults.
 #
 # A release puts its build on each store's own stage: Google Play's testing track,
 # the App Store's version in App Review (from the TestFlight build), RuStore's

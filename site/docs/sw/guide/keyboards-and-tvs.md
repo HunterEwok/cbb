@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7e9cb815edfc -->
+<!-- source: 298201ede3a4 -->
 # Kibodi na televisheni
 
 Kwa yeyote anayetaka kuandika nywila ndefu, URL, au utafutaji kwenye televisheni, kompyuta kibao, konsoli ya michezo, au kompyuta isiyoendesha Connect Beyond Borders. Kifaa kimoja katika kikundi chako hufanya kazi kama kibodi ya Bluetooth, kibodi ya USB, au rimoti ya televisheni ya mtandao.
@@ -76,7 +76,7 @@ Endesha amri hizi kwenye kompyuta ya Linux iliyosakinishwa `cbb-helper`:
 
 ## Nano ESP32 kama kibodi ya USB au ya Bluetooth
 
-[Programu dhibiti ya Arduino Nano ESP32](../../esp32/README.md) huendesha kibodi ya kuwasha ya USB na kibodi ya Bluetooth LE zinazodhibitiwa kutoka kiweko chake cha serial (kujiunga na kikundi na kusawazisha ubao wa kunakili viko kwenye [ramani ya njia](../roadmap.md)).
+[Programu dhibiti ya Arduino Nano ESP32](../../esp32/README.md) huendesha kibodi ya kuwasha ya USB na kibodi ya Bluetooth LE zinazodhibitiwa kutoka kiweko chake cha serial (kujiunga na kikundi na kusawazisha ubao wa kunakili [kumepangwa](../planned.md)).
 
 1. Unganisha na kiweko cha serial cha bodi na uchague hali:
    - **Kibodi ya USB:** Endesha `usb keyboard`. Bodi huanza upya huku mlango wake wa USB-C ukifanya kazi kama kibodi ya kuwasha (inayofanya kazi katika BIOS/UEFI, maombi ya usimbaji wa diski, na konsoli) na kiweko cha serial kwa wakati mmoja. Chomeka bodi kwenye kifaa lengwa.

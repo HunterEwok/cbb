@@ -118,7 +118,7 @@ public nonisolated struct Cbb_Api_V1_GroupSnapshotResult: @unchecked Sendable {
 
   /// Core 0.6: KEY_PROVEN when the group requires attestation of its main
   /// device's and admins' keys, else KEY_HARDWARE: an admin's key is never
-  /// in a file (D-151).
+  /// in a file.
   public var keyLevel: Cbb_Api_V1_KeyLevel {
     get {_storage._keyLevel}
     set {_uniqueStorage()._keyLevel = newValue}
@@ -558,7 +558,7 @@ public nonisolated struct Cbb_Api_V1_AdminsMake: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Never a device whose keys are in a file (D-151).
+  /// Never a device whose keys are in a file.
   public var device: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()

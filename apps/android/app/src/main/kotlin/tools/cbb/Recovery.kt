@@ -70,7 +70,7 @@ import java.time.format.FormatStyle
 /**
  * Settings' recovery key, on the root phone (docs/protocol.md, section 9): on a group of 0.6 the key is made with the group and
  * fixed in its ID, its sheet shown once at founding; nothing makes or
- * removes it later (D-126).
+ * removes it later.
  */
 @Composable
 internal fun RecoverySection(model: AppModel) {

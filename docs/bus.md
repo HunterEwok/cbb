@@ -262,8 +262,7 @@ computer in every network, a phone while its app runs
   `clock_off` while nobody else is near.
 - **A place somebody named** (`cbb service -peer`, `host.found`) needs no mark. When the other end does
   not prove that it is of the group, the reason `no_proof` names the place.
-- **Known networks** (`member/src/networks.rs`,
-  [D-63](decisions/0063-mdns-publishing-only-on-group-networks.md)). A computer without a list takes
+- **Known networks** (`member/src/networks.rs`). A computer without a list takes
   the networks it is on as known, and `cbb network` adds those of the moment. A network is its IPv4
   networks (its IPv6 ones when it has none) and, on Linux, the link-layer address of its gateway.
   `networks.json` in the state folder keeps at most 64, each as a hash under a random key, and goes
@@ -463,7 +462,7 @@ Changing a group: [the calls that CBB cannot do yet](bus-owner.md#not-built).
 The rest that CBB has not written yet:
 
 - freezing a device;
-- everything allowed on a new device by default (D-152);
+- everything allowed on a new device by default;
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;
 - the proof that a device's key is in its hardware;

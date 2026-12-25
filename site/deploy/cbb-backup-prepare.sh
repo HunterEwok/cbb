@@ -2,14 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 #
-# Puts what a restore of cbb.tools needs into /var/backups/cbb
-# (docs/maintainers/server.md, "Backups"): a dump of every PostgreSQL
-# database and its roles, the server's own files, and the lists of packages
-# and enabled units to install again. cbb-backup.service runs it as
-# /usr/local/lib/cbb/cbb-backup-prepare.sh every night; the backup
-# computer then pulls the folder read-only as the user cbb-backup and keeps
-# it with restic (site/deploy/cbb-backup-pull.sh). The folder is replaced
-# whole, so a run cut short leaves the previous copy as it was.
+# Puts what a restore of cbb.tools needs into /var/backups/cbb: a dump of
+# every PostgreSQL database and its roles, the server's own files, and the
+# lists of packages and enabled units to install again. cbb-backup.service
+# runs it as /usr/local/lib/cbb/cbb-backup-prepare.sh every night; the
+# backup computer then pulls the folder read-only as the user cbb-backup
+# and keeps it with restic (site/deploy/cbb-backup-pull.sh). The folder is
+# replaced whole, so a run cut short leaves the previous copy as it was.
 set -eu
 
 out=/var/backups/cbb

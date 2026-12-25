@@ -310,7 +310,7 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
   }
 
   /// Core 0.6 only: installed without the system's rights, so never an
-  /// admin or a hub (D-79).
+  /// admin or a hub.
   public var rootless: Bool {
     get {_storage._rootless}
     set {_uniqueStorage()._rootless = newValue}
@@ -779,7 +779,7 @@ public nonisolated struct Cbb_Api_V1_DevicesAddWatch: Sendable {
   /// "watchos", "wearos" or "harmonyos".
   public var os: String = String()
 
-  /// The member key the watch made for its own network (D-146),
+  /// The member key the watch made for its own network,
   /// SubjectPublicKeyInfo: the watch's device ID comes from it. Empty: a
   /// member key nobody keeps, and the watch reaches the group only through
   /// its phone.

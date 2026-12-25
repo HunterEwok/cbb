@@ -30,11 +30,10 @@ import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
- * This phone as a Bluetooth keyboard (docs/roadmap.md, item 25, way 3):
- * the HID Device profile types a text into a TV, a tablet, a console or a
- * computer the phone is paired with, which needs nothing installed. The
- * user picks the host among the paired devices and the layout active on
- * it.
+ * This phone as a Bluetooth keyboard: the HID Device profile types a text
+ * into a TV, a tablet, a console or a computer the phone is paired with,
+ * which needs nothing installed. The user picks the host among the paired
+ * devices and the layout active on it.
  *
  * Only one app at a time can be a HID device, and the Bluetooth stack
  * forgets the registration when it restarts, so it registers again then.

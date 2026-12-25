@@ -102,8 +102,8 @@ turn the Bluetooth keyboard off, run `sudo cbb keyboard off`.
 ## The Nano ESP32 as a USB or Bluetooth keyboard
 
 The [Arduino Nano ESP32 firmware](../../esp32/README.md) runs a USB boot keyboard and a Bluetooth
-LE keyboard controlled from its serial console (joining a group and clipboard syncing are on the
-[roadmap](../roadmap.md)).
+LE keyboard controlled from its serial console (joining a group and clipboard syncing are
+[planned](../planned.md)).
 
 1. Connect to the board's serial console and choose a mode:
    - **USB keyboard:** Run `usb keyboard`. The board restarts with its USB-C port acting as both a

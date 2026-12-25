@@ -2,11 +2,11 @@
 
 import XCTest
 
-/// The Mac app's window driven as a person would (docs/maintainers/testbench-catalogue.md,
-/// A4, A9, U12), with its control socket pointed where no service answers
-/// (CBB_SOCKET): the stopped service explained in one line, the error
-/// underneath only with error details on, the Settings sheet's switch, and
-/// Russian. A running service and the admin prompts are the bench's.
+/// The Mac app's window driven as a person would, with its control socket
+/// pointed where no service answers (CBB_SOCKET): the stopped service
+/// explained in one line, the error underneath only with error details on,
+/// the Settings sheet's switch, and Russian. A running service and the
+/// admin prompts are the bench's.
 final class MacUITests: XCTestCase {
     static let plain = "The CBB service is not running on this device. Install it, or start it with sudo launchctl kickstart system/tools.cbb."
 

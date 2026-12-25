@@ -50,8 +50,8 @@ public enum KeychainIdentity {
     /// that the member key syncs in the background. With a password in
     /// place of userPresence, a Secure Enclave key signs only for an
     /// authentication context that holds that password, and asks no one,
-    /// even while the phone is locked once it was unlocked after starting
-    /// (D-145): the app keeps the password behind Face ID, and the person's
+    /// even while the phone is locked once it was unlocked after starting:
+    /// the app keeps the password behind Face ID, and the person's
     /// Apple Watch keeps a copy. The rule is fixed when the key is made.
     public static func makeKey(label: String, secureEnclave: Bool = false, userPresence: Bool = false, password: Data? = nil) throws -> SecKey {
         // Only the private key is stored: a public key under the same label
@@ -100,7 +100,7 @@ public enum KeychainIdentity {
 
     /// What a Secure Enclave key needs before it signs: nothing but the
     /// unlocked phone, its person (Face ID, Touch ID or the passcode), or
-    /// its application password, which takes the person's place (D-145).
+    /// its application password, which takes the person's place.
     static func accessFlags(userPresence: Bool, password: Bool) -> SecAccessControlCreateFlags {
         if password { return [.privateKeyUsage, .applicationPassword] }
         return userPresence ? [.privateKeyUsage, .userPresence] : .privateKeyUsage

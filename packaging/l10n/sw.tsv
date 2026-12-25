@@ -225,7 +225,7 @@ removing cbb from PATH	inaondoa cbb kwenye PATH
 removing %s	inaondoa %s
 removing %s and the %s group	inaondoa %s na kikundi %s
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB imeondolewa. Funguo zake zinabaki katika %s kwa usakinishaji upya; -Purge huziondoa.
-cbb for MIPS has no sync over the internet yet (roadmap item 37).	cbb ya MIPS bado haina usawazishaji kupitia intaneti (kipengele 37 cha mpango).
+cbb for MIPS has no sync over the internet yet.	cbb ya MIPS bado haina usawazishaji kupitia intaneti.
 --no-helper is for Linux	--no-helper ni kwa Linux pekee
 cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	hapa cbb inaendeshwa pamoja na msaidizi wake, na kisakinishi hiki hakimwondoi msaidizi. Ondoa cbb kwanza; kikundi chake kitabaki: %s
 --uinput needs cbb's helper, which runs the desktop connector	--uinput inahitaji msaidizi wa cbb, unaoendesha kiunganishi cha eneo-kazi

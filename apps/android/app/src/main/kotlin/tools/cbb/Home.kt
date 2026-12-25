@@ -539,7 +539,7 @@ internal fun FallbackSend(model: AppModel) {
 }
 
 /**
- * The last copy that came from another device (D-128): from which device
+ * The last copy that came from another device: from which device
  * and its text, a secret without it, with Copy, which puts it in the
  * clipboard. Copy, or a newer copy, takes the line away.
  */
@@ -547,7 +547,7 @@ internal fun FallbackSend(model: AppModel) {
 internal fun LastReceived(model: AppModel) {
     val r = model.received ?: return
     val scope = rememberCoroutineScope()
-    // The line goes when the copy's own lifetime ends (D-129).
+    // The line goes when the copy's own lifetime ends.
     LaunchedEffect(r.id, r.untilMS) {
         kotlinx.coroutines.delay(maxOf(0L, r.untilMS - System.currentTimeMillis()))
         model.receivedExpired(r.id)

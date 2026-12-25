@@ -19,7 +19,7 @@ public enum Records {
     public static func keyHash(spki: Data) -> Data { Data(SHA256.hash(data: spki)) }
 
     /// How long a copy and a secret live without a copies record, and the
-    /// bounds a copies record keeps, in milliseconds (D-129).
+    /// bounds a copies record keeps, in milliseconds.
     public static let defaultTtlMS: Int64 = 300_000
     public static let defaultSecretTtlMS: Int64 = 60_000
     public static let ttlBounds: ClosedRange<Int64> = 60_000...3_600_000
@@ -30,9 +30,9 @@ public enum Records {
     /// A key in hardware whose attestation a signer checked.
     public static let proven = "proven"
     /// A rootless install's keys: in a file every program of its user may
-    /// read, so the device is never the root, an admin or a hub (D-79).
+    /// read, so the device is never the root, an admin or a hub.
     public static let rootless = "rootless"
-    /// The group's key levels (docs/guide/keys.md; D-151): proven when the
+    /// The group's key levels (docs/guide/keys.md): proven when the
     /// group requires attestation of its root's and admins' keys, else
     /// hardware. A key in a file is never an admin's.
     public static let keyLevels = [proven, hardware]

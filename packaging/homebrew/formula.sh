@@ -13,8 +13,7 @@
 # release's SHA256SUMS. BASE_URL, the releases' download directory by
 # default, lets CI install archives from a local directory.
 #
-# The release workflow pushes it to the tap HunterEwok/homebrew-tap
-# (docs/maintainers/distribution.md, "Homebrew").
+# The release workflow pushes it to the tap HunterEwok/homebrew-tap.
 set -eu
 
 if [ $# -lt 2 ] || [ $# -gt 3 ]; then

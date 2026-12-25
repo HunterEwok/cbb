@@ -5,13 +5,13 @@ import Foundation
 import LocalAuthentication
 import Security
 
-/// The application password of a root key in the Secure Enclave
-/// (D-145): 32 random bytes that the key takes as it is made and asks for
-/// before each signature. The phone keeps it in the keychain behind Face
-/// ID, Touch ID or the passcode, beside the key, so that its own signatures
-/// still need its person; the person's Apple Watch keeps a copy and sends it
-/// with an action it confirmed on the wrist, so that the phone signs that
-/// action while it is locked in a pocket.
+/// The application password of a root key in the Secure Enclave: 32 random
+/// bytes that the key takes as it is made and asks for before each
+/// signature. The phone keeps it in the keychain behind Face ID, Touch ID or
+/// the passcode, beside the key, so that its own signatures still need its
+/// person; the person's Apple Watch keeps a copy and sends it with an action
+/// it confirmed on the wrist, so that the phone signs that action while it
+/// is locked in a pocket.
 public enum KeyPassword {
     public enum Failure: Error { case keychain(OSStatus), random(OSStatus) }
 
@@ -40,8 +40,8 @@ public enum KeyPassword {
     }
 
     /// The password of the key under label, opened with an authentication
-    /// context the person already passed; nil when the key has none, as a
-    /// key made before D-145.
+    /// context the person already passed; nil when the key has none, as
+    /// an older key.
     public static func load(label: String, context: LAContext) throws -> Data? {
         var q = query(label)
         q[kSecReturnData] = true

@@ -4,12 +4,12 @@ import AppKit
 import XCTest
 
 /// The Mac app's window in each of the project's eight languages and for
-/// every reader (docs/maintainers/testbench-catalogue.md, A9, U14; docs/testing.md, "The
-/// apps' languages, accessibility and screenshots"), with no service
-/// answering (CBB_SOCKET), as MacUITests runs it: the notice translated and
-/// Xcode's accessibility audit (element descriptions; macOS audits no
-/// clipped text) and each text's contrast, measured on the window's picture,
-/// passing in every language. Each window's picture is attached to the test's result.
+/// every reader (docs/testing.md, "The apps' languages, accessibility
+/// and screenshots"), with no service answering (CBB_SOCKET), as
+/// MacUITests runs it: the notice translated and Xcode's accessibility
+/// audit (element descriptions; macOS audits no clipped text) and each
+/// text's contrast, measured on the window's picture, passing in every
+/// language. Each window's picture is attached to the test's result.
 final class ReadersUITests: XCTestCase {
     static let languages = ["ar", "en", "es", "he", "hi", "ru", "sw", "zh-Hans"]
 

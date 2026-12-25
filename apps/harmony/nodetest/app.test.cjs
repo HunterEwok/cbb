@@ -178,7 +178,7 @@ describe('the app on the fake engine', () => {
     const read = await readInvitation(a.member, ' cbb://join#phone ');
     assert.strictEqual(read.text, 'cbb://join#phone');
     assert.strictEqual(read.error, '');
-    // An invitation names no kind of device (D-148): any of them reads.
+    // An invitation names no kind of device: any of them reads.
     const any = await readInvitation(a.member, 'cbb://join#x');
     assert.strictEqual(any.error, '');
     const not = await readInvitation(a.member, 'hello');
@@ -588,7 +588,7 @@ describe('the app on a scripted engine', () => {
     assert.strictEqual(await first, true);
   });
 
-  it('requires attestation or not, only on the root (D-151)', async () => {
+  it('requires attestation or not, only on the root', async () => {
     const asked = [];
     const { a } = onScript({ groupKeyLevel: (r) => { asked.push(r.level); return { groupKeyLevel: {} }; } });
     await a.setGroupKeyLevel('proven');

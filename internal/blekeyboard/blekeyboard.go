@@ -3,11 +3,11 @@
 
 //go:build linux
 
-// Package blekeyboard makes a Linux computer a Bluetooth LE keyboard
-// (docs/roadmap.md, item 25, way 3): BlueZ publishes the HID service of
-// HID over GATT (HOGP) that this package exports on the system bus, and
-// a TV, a tablet or another computer that pairs with it takes what it
-// types as a keyboard's keys. Nothing is installed there.
+// Package blekeyboard makes a Linux computer a Bluetooth LE keyboard:
+// BlueZ publishes the HID service of HID over GATT (HOGP) that this
+// package exports on the system bus, and a TV, a tablet or another
+// computer that pairs with it takes what it types as a keyboard's keys.
+// Nothing is installed there.
 //
 // It is the LE route on purpose: classic Bluetooth HID needs bluetoothd's
 // input plugin off, which would cost the computer its own Bluetooth

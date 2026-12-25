@@ -95,7 +95,7 @@ const KEYS_IN_FILE_ENV: &str = "CBB_KEYS_IN_FILE";
 pub(crate) fn keys_allowed() -> Result<()> {
     if crate::rootless::is() {
         return Err(Error::msg(cbb_core::en!(
-            "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys (D-79)"
+            "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys"
         )));
     }
     let container = std::env::var_os(CONTAINER_ENV).is_some_and(|v| !v.is_empty());

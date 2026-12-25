@@ -135,11 +135,10 @@ public:
     void setDeviceList(bool on);
 
     // The made-up group of the store's screenshots, as on the iPhone and
-    // Android (docs/maintainers/store-pictures.md, "Store pictures"): main.cpp
-    // calls it, instead of setUpKey, when the app is started with
-    // cbb-showcase:. Nothing is saved and nothing leaves the phone: the key
-    // store is not asked, the member does not start, and the group is only
-    // in memory.
+    // Android: main.cpp calls it, instead of setUpKey, when the app is
+    // started with cbb-showcase:. Nothing is saved and nothing leaves
+    // the phone: the key store is not asked, the member does not start,
+    // and the group is only in memory.
     void showcase();
     // Finds or makes the phone's key, off the GUI thread.
     Q_INVOKABLE void setUpKey();
@@ -215,7 +214,7 @@ public:
     // files).
     Q_INVOKABLE void setGroupKeyLevel(const QString &level);
     // How long a copy (ttlMs) or a secret (secretTtlMs) lives for the whole
-    // group (D-129), in milliseconds; 0 leaves it as it is.
+    // group, in milliseconds; 0 leaves it as it is.
     Q_INVOKABLE void setGroupTtl(double ttlMs, double secretTtlMs);
     // The person kept the recovery key of the group being made, or with kept
     // false goes on without a copy, which the group then reminds of: the

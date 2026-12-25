@@ -21,15 +21,14 @@ import (
 	"time"
 )
 
-// The phone suite (docs/maintainers/testbench.md, section 3, "Devices under test"): the
-// Android app on an emulator in a group with members of the fleet. The
-// emulator runs already (adb sees it); the suite starts a member in a
-// container with its member port published on this computer's loopback,
-// which the emulator reaches as 10.0.2.2, and a helper on the loopback
-// through which the app's instrumented tests (apps/android/app/src/androidTest)
-// drive the fleet: run cbb on a member, copy there, wait for a text, add
-// another member. Then it runs the tests with Gradle and records each
-// test's result as a case.
+// The phone suite: the Android app on an emulator in a group with members of
+// the fleet. The emulator runs already (adb sees it); the suite starts a
+// member in a container with its member port published on this computer's
+// loopback, which the emulator reaches as 10.0.2.2, and a helper on the
+// loopback through which the app's instrumented tests
+// (apps/android/app/src/androidTest) drive the fleet: run cbb on a member,
+// copy there, wait for a text, add another member. Then it runs the tests
+// with Gradle and records each test's result as a case.
 
 // emulatorHost is this computer's loopback as the Android emulator sees it.
 const emulatorHost = "10.0.2.2"
@@ -181,7 +180,7 @@ type phoneHelper struct {
 }
 
 // phoneRelay lets the members reach a TCP port of the phone, its member
-// port, where its pairing window answers (D-119): adb forwards a port on
+// port, where its pairing window answers: adb forwards a port on
 // this computer's loopback to the phone's, a relay on the fleet network's
 // gateway passes connections there, and each member sends what it
 // addresses to the phone's own address at that port to the relay, so the

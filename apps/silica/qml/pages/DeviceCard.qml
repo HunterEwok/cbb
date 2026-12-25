@@ -91,17 +91,16 @@ Item {
                                            function() { app.manage("hub_off", page.device.id) })
             }
             MenuItem {
-                // A hub is a computer, a router or a board, never a phone
-                // (D-134): what the engine says this phone may do; the root
-                // also names a computer with the cap hub among the hubs.
+                // A hub is a computer, a router or a board, never a phone:
+                // what the engine says this phone may do; the root also names
+                // a computer with the cap hub among the hubs.
                 visible: page.acts && (page.device.may || []).indexOf("make_hub") >= 0
                 text: qsTr("Make it a hub")
                 onClicked: remorse.execute(qsTr("Making %1 a hub").arg(Devices.name(page.device)),
                                            function() { app.manage("hub", page.device.id) })
             }
             MenuItem {
-                // A stolen admin: any admin freezes it and unfreezes it
-                // (D-148).
+                // A stolen admin: any admin freezes it and unfreezes it.
                 visible: page.acts && (page.device.may || []).indexOf("freeze") >= 0
                 text: qsTr("Freeze")
                 onClicked: remorse.execute(qsTr("Freezing %1").arg(Devices.name(page.device)),

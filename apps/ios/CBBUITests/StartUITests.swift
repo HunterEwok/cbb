@@ -2,12 +2,11 @@
 
 import XCTest
 
-/// The app's screens before a group, driven as a person would
-/// (docs/maintainers/testbench-catalogue.md, A9, A14, A15, U12): the Start screen,
-/// Settings before a group with the colours and
-/// themes kept across a launch, the error details switch behind seven taps
-/// on the version, and Russian. A group needs the Secure Enclave and a
-/// computer, which the bench's devices give.
+/// The app's screens before a group, driven as a person would: the Start
+/// screen, Settings before a group with the colours and themes kept across
+/// a launch, the error details switch behind seven taps on the version,
+/// and Russian. A group needs the Secure Enclave and a computer, which the
+/// bench's devices give.
 final class StartUITests: XCTestCase {
     /// The colours, the themes of apps/design/tokens.json, by their English
     /// names (ThemeChoice.title), Chalkboard first and the default.
@@ -40,9 +39,9 @@ final class StartUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Settings"].exists)
     }
 
-    /// A14: "Join a group" says first what the phone allows once it joins
-    /// (D-152), then shows the code a phone of the group scans and the
-    /// digits a computer types.
+    /// A14: "Join a group" says first what the phone allows once it joins,
+    /// then shows the code a phone of the group scans and the digits a
+    /// computer types.
     func testJoinFromStart() {
         let app = launch(["-JoinNoticeHidden", "NO"])
         let join = app.buttons["Join a group"]

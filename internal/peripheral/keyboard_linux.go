@@ -23,11 +23,11 @@ import (
 	"github.com/HunterEwok/cbb/internal/keyboard"
 )
 
-// This computer as a Bluetooth keyboard (docs/roadmap.md, item 25, way 3;
-// internal/blekeyboard; keyboard_other.go elsewhere): on Linux the host registers a BLE keyboard
-// with BlueZ when its user turned it on with cbb keyboard on, types what
-// cbb keyboard type gives it, and, when the user sends them there, the
-// remote pastes of the group's admins.
+// This computer as a Bluetooth keyboard (internal/blekeyboard;
+// keyboard_other.go elsewhere): on Linux the host registers a BLE
+// keyboard with BlueZ when its user turned it on with cbb keyboard on,
+// types what cbb keyboard type gives it, and, when the user sends them
+// there, the remote pastes of the group's admins.
 
 // BusDialer connects to the bus BlueZ is on.
 type BusDialer = func() (*dbus.Conn, error)

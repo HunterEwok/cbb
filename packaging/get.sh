@@ -22,12 +22,11 @@
 # digits; --no-pair,
 # for a scripted install, leaves that for later.
 # --rootless, run without sudo (curl ... | sh -s -- --rootless), installs cbb
-# for the user who runs it, on Linux only (D-79).
-# CBB_ATTESTATION=require refuses to install unless GitHub's build
-# provenance attestation of the archive checks out (it needs gh, signed in);
-# CBB_ATTESTATION=skip does not check it. CBB_VERSION=v1.2.3 picks a
-# release instead of the latest; CBB_RELEASE_DIR, for tests, takes the files
-# from a directory instead of downloading them.
+# for the user who runs it, on Linux only. CBB_ATTESTATION=require refuses to
+# install unless GitHub's build provenance attestation of the archive checks
+# out (it needs gh, signed in); CBB_ATTESTATION=skip does not check it.
+# CBB_VERSION=v1.2.3 picks a release instead of the latest; CBB_RELEASE_DIR,
+# for tests, takes the files from a directory instead of downloading them.
 #
 # It downloads the archive for this system and architecture and SHA256SUMS
 # from the release, checks the archive against it and, when gh is there and
@@ -169,7 +168,7 @@ Linux)
 	if [ -f /etc/openwrt_release ]; then
 		os=openwrt
 		if [ "${arch%le}" = mips ]; then
-			note get.sh "cbb for MIPS has no sync over the internet yet (roadmap item 37)."
+			note get.sh "cbb for MIPS has no sync over the internet yet."
 		fi
 		[ -z "$console" ] || fail "--console is not for a router"
 		[ -z "$uinput" ] || fail "--uinput is not for a router"

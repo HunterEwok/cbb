@@ -225,7 +225,7 @@ removing cbb from PATH	cbb को PATH से हटाया जा रहा �
 removing %s	%s हटाया जा रहा है
 removing %s and the %s group	%s और %s समूह हटाए जा रहे हैं
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB हटा दिया गया। इसकी कुंजियाँ दोबारा इंस्टॉल के लिए %s में रहती हैं; -Purge उन्हें हटाता है।
-cbb for MIPS has no sync over the internet yet (roadmap item 37).	MIPS के लिए cbb में अभी इंटरनेट से सिंक नहीं है (रोडमैप का बिंदु 37)।
+cbb for MIPS has no sync over the internet yet.	MIPS के लिए cbb में अभी इंटरनेट से सिंक नहीं है।
 --no-helper is for Linux	--no-helper केवल Linux के लिए है
 cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	यहाँ cbb अपने सहायक के साथ चलता है, और यह इंस्टॉलर सहायक को नहीं हटाता। पहले cbb हटाएँ; इसका समूह बना रहेगा: %s
 --uinput needs cbb's helper, which runs the desktop connector	--uinput को cbb का सहायक चाहिए, जो डेस्कटॉप कनेक्टर चलाता है

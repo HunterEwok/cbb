@@ -67,7 +67,7 @@ struct WatchHome: View {
                 }
             }
         }
-        // The phone near opens the window with its own key (D-155).
+        // The phone near opens the window with its own key.
         if model.approves {
             NavigationLink { WatchAddView() } label: {
                 Label { Text("Add a device") } icon: { Image(systemName: "plus") }
@@ -280,10 +280,10 @@ struct WatchSettingsView: View {
     }
 }
 
-/// Join a group (D-155): the watch, which has no camera, shows its code;
-/// the iPhone it is paired with scans it on its Add a device screen and adds
-/// the watch over WatchConnectivity. The code stays the same until the
-/// watch is in a group or 10 minutes pass.
+/// Join a group: the watch, which has no camera, shows its code; the iPhone
+/// it is paired with scans it on its Add a device screen and adds the watch
+/// over WatchConnectivity. The code stays the same until the watch is in a
+/// group or 10 minutes pass.
 struct WatchJoinView: View {
     @EnvironmentObject private var model: WatchModel
     @Environment(\.palette) private var palette
@@ -335,7 +335,7 @@ struct QRModules: View {
     }
 }
 
-/// Add a device (D-155): the watch, which has no camera, shows the code of
+/// Add a device: the watch, which has no camera, shows the code of
 /// the iPhone near it, which adds the device with its own key after the
 /// watch's passcode and the person's yes here. Leaving the screen gives it up.
 struct WatchAddView: View {

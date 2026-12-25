@@ -181,9 +181,8 @@ fn the_command_line_refuses_what_its_usage_does_not_say() {
 }
 
 /// A failing source mails once after FAILS rounds: in debug mode with its
-/// error, in release mode only that the reason is in the log
-/// (docs/maintainers/bugs-and-collector.md, "The collector"). The outbox keeps
-/// the newest MAX_OUTBOX mails.
+/// error, in release mode only that the reason is in the log. The outbox
+/// keeps the newest MAX_OUTBOX mails.
 #[test]
 fn a_source_failure_says_its_reason_as_the_mode_lets_and_the_outbox_is_bounded() {
     let dir = tmp("why");

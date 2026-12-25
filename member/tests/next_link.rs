@@ -3,7 +3,7 @@
 
 //! `cbb next link` as a program: this test plays the Next's driver and its
 //! ESP8266 on the link's standard input and output, with the frames written
-//! out again here from the description in docs/roadmap.md, and the ESP's
+//! out again here from the description in member/README.md, and the ESP's
 //! connection a real one to an echo server, so a member's bytes go through
 //! the link to the peer and back.
 
@@ -199,12 +199,12 @@ fn bytes_through_the_esp_and_back() {
     assert!(status.success());
 }
 
-/// `.cbb paste` and `.cbb copy` while the network runs (docs/roadmap.md,
-/// cbb.drv 0.2): the driver types the command line in a CBB_OUT frame and
-/// the link runs `cbb next` as NextPi's shell would, with the command's
-/// input from the frames that follow; its output and the shell's prompt
-/// come back in CBB_IN frames. Here no service runs, so each says so on
-/// its status line.
+/// `.cbb paste` and `.cbb copy` while the network runs: the driver
+/// types the command line in a CBB_OUT frame and the link runs `cbb
+/// next` as NextPi's shell would, with the command's input from the
+/// frames that follow; its output and the shell's prompt come back in
+/// CBB_IN frames. Here no service runs, so each says so on its status
+/// line.
 #[test]
 fn cbbs_commands_through_the_driver() {
     let dir = std::env::temp_dir().join(format!("cbb-next-link-cmd-{}", std::process::id()));

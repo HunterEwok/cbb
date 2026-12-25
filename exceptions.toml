@@ -126,14 +126,14 @@ review = 2027-06-01
 kind = "dependabot"
 file = ".github/dependabot.yml"
 what = "protobufjs"
-reason = "the HarmonyOS port of protobuf.js does not run protobuf.js 8's code (roadmap 72)"
+reason = "the HarmonyOS port of protobuf.js does not run protobuf.js 8's code"
 review = 2027-06-01
 
 [[exception]]
 kind = "dependabot"
 file = ".github/dependabot.yml"
 what = "protobufjs-cli"
-reason = "moves with protobufjs (roadmap 72)"
+reason = "moves with protobufjs"
 review = 2027-06-01
 
 [[exception]]
@@ -185,7 +185,7 @@ review = 2027-06-01
 kind = "deny-git"
 file = "deny.toml"
 what = "https://github.com/HunterEwok/ciphered-private-bus"
-reason = "the bus the core stands on, the project's own, pinned to a commit (Cargo.toml) until it has releases (D-160)"
+reason = "the bus the core stands on, the project's own, pinned to a commit (Cargo.toml) until it has releases"
 review = 2027-06-01
 
 [[exception]]
@@ -637,7 +637,7 @@ kind = "kotlin-skip"
 file = "apps/android/app/src/test/kotlin/tools/cbb/DangerousScreensTest.kt"
 what = "setUp"
 reason = "draws the store pictures or the confirmation sheet, for a person to look at"
-runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/store-pictures.md, \"Store pictures\")"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET"
 review = 2027-06-01
 
 [[exception]]
@@ -645,7 +645,7 @@ kind = "kotlin-skip"
 file = "apps/android/app/src/test/kotlin/tools/cbb/StoreScreenshotsTest.kt"
 what = "setUp"
 reason = "draws the store pictures or the confirmation sheet, for a person to look at"
-runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/store-pictures.md, \"Store pictures\")"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET"
 review = 2027-06-01
 
 [[exception]]
@@ -653,7 +653,7 @@ kind = "kotlin-skip"
 file = "apps/android/app/src/test/kotlin/tools/cbb/TabletStoreScreenshotsTest.kt"
 what = "setUp"
 reason = "draws the store pictures or the confirmation sheet, for a person to look at"
-runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/store-pictures.md, \"Store pictures\")"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET"
 review = 2027-06-01
 
 [[exception]]
@@ -661,7 +661,7 @@ kind = "kotlin-skip"
 file = "apps/android/app/src/test/kotlin/tools/cbb/TvStoreScreenshotsTest.kt"
 what = "setUp"
 reason = "draws the store pictures or the confirmation sheet, for a person to look at"
-runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/store-pictures.md, \"Store pictures\")"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET"
 review = 2027-06-01
 
 [[exception]]
@@ -669,7 +669,7 @@ kind = "kotlin-skip"
 file = "apps/android/wear/src/test/kotlin/tools/cbb/wear/StoreScreenshotsTest.kt"
 what = "setUp"
 reason = "draws the store pictures or the confirmation sheet, for a person to look at"
-runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET (docs/maintainers/store-pictures.md, \"Store pictures\")"
+runs = "by hand: CBB_STORE_SCREENSHOTS=1 or CBB_DANGEROUS_SHEET"
 review = 2027-06-01
 
 
@@ -959,7 +959,7 @@ review = 2027-12-01
 kind = "rust-allow"
 file = "member/src/nextlink/esp.rs"
 what = "dead_code"
-reason = "the ESP link's UDP dial waits for sync over the internet on the Next (roadmap)"
+reason = "the ESP link's UDP dial waits for sync over the internet on the Next"
 review = 2027-06-01
 
 [[exception]]
@@ -1771,43 +1771,15 @@ review = 2027-03-01
 kind = "long-page"
 file = "docs/apps.md"
 what = "lines"
-reason = "the app specification; split into a page per screen family when the reference apps are carried to every platform (0.7 plan, stage 3)"
+reason = "the app specification; split into a page per screen family when the reference apps are carried to every platform"
 review = 2027-03-01
 
 [[exception]]
 kind = "long-page"
 file = "docs/design.md"
 what = "lines"
-reason = "arc42 in one file; split into a page per chapter when the core moves to CPB, which rewrites most of it (0.7 plan, stage 6)"
+reason = "arc42 in one file; split into a page per chapter when the core moves to CPB, which rewrites most of it"
 review = 2027-03-01
-
-[[exception]]
-kind = "long-page"
-file = "docs/maintainers/testbench-cases.md"
-what = "lines"
-reason = "the bench's cases in one file; split by area of the bench"
-review = 2027-02-01
-
-[[exception]]
-kind = "long-page"
-file = "docs/maintainers/testbench-catalogue.md"
-what = "lines"
-reason = "the bench's catalogue in one file; split by area of the bench"
-review = 2027-02-01
-
-[[exception]]
-kind = "long-page"
-file = "docs/maintainers/testbench-functions.md"
-what = "lines"
-reason = "the bench's functions in one file; split by area of the bench"
-review = 2027-02-01
-
-[[exception]]
-kind = "long-page"
-file = "docs/maintainers/testbench.md"
-what = "lines"
-reason = "the bench's specification in one file; split by area of the bench"
-review = 2027-02-01
 
 [[exception]]
 kind = "long-page"
@@ -1815,13 +1787,6 @@ file = "docs/protocol.md"
 what = "lines"
 reason = "the forms beside the bus in one file, whose section numbers the code cites; split when the sections that wait for the bus are written"
 review = 2027-03-01
-
-[[exception]]
-kind = "long-page"
-file = "docs/roadmap.md"
-what = "lines"
-reason = "the roadmap in one file; split by release"
-review = 2027-02-01
 
 [[exception]]
 kind = "long-page"

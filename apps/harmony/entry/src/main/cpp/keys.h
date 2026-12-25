@@ -34,8 +34,8 @@ struct Key {
 // main thread.
 bool ensure(Key *key, Failure *failure);
 
-// Deletes the keys when the phone leaves its group (D-83); a missing key is
-// no failure.
+// Deletes the keys when the phone leaves its group; a missing key is no
+// failure.
 bool forget(Failure *failure);
 
 // Deletes the key of an admin that this phone may keep from an earlier

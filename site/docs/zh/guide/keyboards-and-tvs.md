@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 7e9cb815edfc -->
+<!-- source: 298201ede3a4 -->
 # 键盘和电视
 
 适合想往未运行 Connect Beyond Borders 的电视、平板电脑、游戏机或电脑中输入长密码、网址或搜索词的人。你群组中的一台设备可以充当蓝牙键盘、USB 键盘或网络电视遥控器。
@@ -76,7 +76,7 @@ Xbox 和 Nintendo Switch 只接受 USB 键盘，因此这些游戏机请使用 A
 
 ## 将 Nano ESP32 作为 USB 或蓝牙键盘
 
-[Arduino Nano ESP32 固件](../../esp32/README.md)运行一个由串口控制台控制的 USB 启动键盘和蓝牙 LE 键盘（加入群组和剪贴板同步已在[路线图](../roadmap.md)中）。
+[Arduino Nano ESP32 固件](../../esp32/README.md)运行一个由串口控制台控制的 USB 启动键盘和蓝牙 LE 键盘（加入群组和剪贴板同步已在[计划](../planned.md)中）。
 
 1. 连接到开发板的串口控制台并选择一种模式：
    - **USB 键盘：**运行 `usb keyboard`。开发板会重启，其 USB-C 接口同时充当启动键盘（可在 BIOS/UEFI、磁盘加密提示和游戏机中使用）和串口控制台。将开发板插入目标设备。

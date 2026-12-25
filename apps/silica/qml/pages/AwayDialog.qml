@@ -4,7 +4,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
-// The consent before Internet, sync over the internet, turns on (D-82): what
+// The consent before Internet, sync over the internet, turns on: what
 // goes where, as on the other phones; accepting turns it on.
 Dialog {
     SilicaFlickable {

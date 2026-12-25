@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# The Windows installers' messages in the user's language (docs/roadmap.md,
-# item 49), dot-sourced by install.ps1 and uninstall.ps1 with the directory
-# of the catalogs:
+# The Windows installers' messages in the user's language, dot-sourced by
+# install.ps1 and uninstall.ps1 with the directory of the catalogs:
 #
 #   . (Join-Path $PSScriptRoot 'l10n.ps1') (Join-Path $PSScriptRoot '..\l10n')
 #

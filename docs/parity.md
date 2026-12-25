@@ -3,8 +3,8 @@
 
 For engineers and reviewers: the capabilities supported by each device class and which components
 have been tested on physical hardware. For user-facing platform capabilities, ports, and file
-paths, see [Devices, ports and files](reference/devices.md). For planned features and open work,
-see [Roadmap](roadmap.md).
+paths, see [Devices, ports and files](reference/devices.md). For planned features, see
+[What is planned](planned.md).
 
 Devices within a class support the same feature set unless an operating system restriction prevents
 it:
@@ -16,7 +16,7 @@ it:
   Nano ESP32 firmware, and the ZX Spectrum Next (through its Raspberry Pi).
 
 Table markers: **yes** (supported), **OS** (restricted by the operating system; reason noted),
-**gap** (not yet implemented for that platform; tracked in [Roadmap](roadmap.md)), and
+**gap** (not yet implemented for that platform), and
 **not yet** (in progress for an experimental small-device target).
 
 ## Computers
@@ -29,7 +29,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Battery detection | yes | yes | yes | |
 | Installer and uninstaller (`--purge` / `-Purge`) | yes | yes | yes | |
 | One-line installer with checksum and signature verification | yes (`get.sh`) | yes (`get.sh`) | yes (`get.ps1`) | |
-| Package manager | Homebrew | Homebrew | winget (`cbb install` afterward) | Releases generate the winget manifest ([Maintaining](maintainers/README.md)) |
+| Package manager | Homebrew | Homebrew | winget (`cbb install` afterward) | Releases generate the winget manifest |
 | Custom member port (default `8764`) | yes (`--port`) | yes (`--port`) | yes (`-Port`) | |
 | Inbound restricted to local network (in `cbb`) | yes | yes | yes | Member port drops non-local source addresses |
 | Inbound restricted to local network (by OS) | yes (ufw, firewalld) | **OS** | yes (Windows Firewall) | macOS application firewall filters per binary, not per IP range |
@@ -59,12 +59,12 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 
 | Capability | Android | iPhone | Aurora OS | HarmonyOS | Notes |
 |---|---|---|---|---|---|
-| Create a group, its keys behind the hardware | yes (StrongBox or TEE behind biometrics/lock); no where the Keystore has no such hardware | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5, D-94); no on Aurora 4 / Sailfish OS, whose keys are in a file | yes (HUKS behind User Authentication Kit) | Not tried on real phones yet ([On a phone](bus-owner.md#on-a-phone)); Aurora 5.1.5 exposes no OS biometric API to regular apps |
+| Create a group, its keys behind the hardware | yes (StrongBox or TEE behind biometrics/lock); no where the Keystore has no such hardware | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5); no on Aurora 4 / Sailfish OS, whose keys are in a file | yes (HUKS behind User Authentication Kit) | Not tried on real phones yet ([On a phone](bus-owner.md#on-a-phone)); Aurora 5.1.5 exposes no OS biometric API to regular apps |
 | Add a computer or small device by QR code | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); core QR reader used on Aurora OS |
-| Join another group as a member | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); every phone joins as a member; main device promotes admins afterward (D-95) |
+| Join another group as a member | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); every phone joins as a member; main device promotes admins afterward |
 | Manage devices (make admin, remove, freeze/unfreeze, make hub) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
 | Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
-| Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the move itself is not built yet; moving a group runs on a device already in the group (D-125); USB-C card paths not yet tested on physical cards |
+| Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the move itself is not built yet; moving a group runs on a device already in the group; USB-C card paths not yet tested on physical cards |
 | Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs | While app runs or continuous task | Not written yet ([On the bus](bus.md), "Not built"); iOS suspends background network connections |
 | Receive copies automatically | yes (foreground service) | **OS** (while app is open) | yes | While app is in foreground | iOS restricts clipboard reads and writes to the foreground |
 | Send copies without a tap | yes (accessibility service) | **OS** | **OS** | **OS** | iOS uses Back Tap / Action button shortcut; Aurora OS and HarmonyOS send when brought to the foreground |
@@ -75,7 +75,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Group notices and removed/changed-root cards | yes | yes | yes | yes | Driven by core `notices` and `root_changed` |
 | Error details switch without developer tools | yes | yes | yes | yes | Revealed by tapping version 7 times in Settings |
 | Dynamic wallpaper color theme | yes (Material You) | **OS** | System ambience | no | Material You is Android-only |
-| Images, files, and sending remote paste to computers | yes | yes | yes | yes | Phones do not receive remote paste (D-132); iOS forbids apps from typing into other apps (**OS**) |
+| Images, files, and sending remote paste to computers | yes | yes | yes | yes | Phones do not receive remote paste; iOS forbids apps from typing into other apps (**OS**) |
 | Remote invitations (through a group hub) | yes | yes | yes | yes | |
 | Arrange tiles and local collections | yes | yes | yes | yes | Stored locally per installation; mirrored to paired watches |
 | Act as a Bluetooth LE keyboard | yes (where OEM includes HID profile) | **OS** | yes (BlueZ) | yes (HID over GATT, without LED reports) | iOS reserves Bluetooth HID for the OS |
@@ -86,7 +86,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Capability | `cbb` on small Linux devices | Arduino Nano ESP32 | ZX Spectrum Next (with Pi) | Notes |
 |---|---|---|---|---|
 | Join by phone QR code or computer code | yes | not yet | yes (through Pi) | |
-| Sync clipboard | yes | not yet | yes (through Pi) | ESP32 Wi-Fi, USB, and BLE keyboard firmware is built; sync tracked in [Roadmap](roadmap.md) |
+| Sync clipboard | yes | not yet | yes (through Pi) | ESP32 Wi-Fi, USB, and BLE keyboard firmware is built; sync is [planned](planned.md) |
 | Accept connections from phones and Macs | yes | not yet | yes (through Pi) | |
 | Secrets (`copy -secret`) | yes | not yet | yes (`.cbb text -s`, `.cbb copy -s`) | |
 | Sync over the internet | not yet | not yet | not yet | Not built on the bus ([On the bus](bus.md#not-built)) |
@@ -122,7 +122,7 @@ physical hardware.
 | Arduino Nano ESP32 firmware | Wi-Fi, USB, and BLE keyboard built and tested in QEMU in CI | Not yet |
 | Sync over the internet between computers (`cbb global`, `cbb invite`), in release 0.6.3 | Built and tested in CI | Not yet |
 | Sync over the internet for phones and small devices, in release 0.6.3 | Built and tested in CI | Yes: iPhone on mobile data through a Mac hub and the `cbb.tools` forwarder |
-| Multiple hubs and self-hosted blind relay (D-134), in release 0.6.3 | Built and tested in CI | Not yet |
+| Multiple hubs and self-hosted blind relay, in release 0.6.3 | Built and tested in CI | Not yet |
 | Images, files, and formatted text | Built and tested in CI | Not yet |
 | Remote paste and quick actions | Built and tested in CI | Remote paste from iPhone to Mac (on the local network and over the internet); Windows, Linux, and quick actions not yet |
 | TPM 2.0 keys (Linux/Windows), Android Key Attestation, key levels (`cbb keys`) | Built and tested in CI against `swtpm` | Windows VM only; physical TPM PCs and Android hardware not yet |

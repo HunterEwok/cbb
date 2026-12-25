@@ -4,10 +4,10 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 
-// What this phone allows once it joins (D-152), before Join a group or
-// Join with an invitation goes on: a notice, not a list of consents, with
-// Don't show again (docs/apps.md, "Before you join"). Accepted, the way in
-// opens in its place.
+// What this phone allows once it joins, before Join a group or Join with
+// an invitation goes on: a notice, not a list of consents, with Don't show
+// again (docs/apps.md, "Before you join"). Accepted, the way in opens in
+// its place.
 Dialog {
     id: dialog
     // The page the way in opens.

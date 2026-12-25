@@ -65,7 +65,7 @@ typedef struct _cbb_api_v1_GroupSnapshotResult {
     uint64_t secret_ttl_ms;
     /* Core 0.6: KEY_PROVEN when the group requires attestation of its main
  device's and admins' keys, else KEY_HARDWARE: an admin's key is never
- in a file (D-151). */
+ in a file. */
     cbb_api_v1_KeyLevel key_level;
     /* Core cpb: postmen and hubs need a proven hardware key. */
     bool hardware_for_helpers;
@@ -229,7 +229,7 @@ typedef struct _cbb_api_v1_MembersCommandsResult {
 /* admins.make (the main device): make a device an admin, a mark in the
  group's settings that needs no key (docs/bus-group.md). */
 typedef struct _cbb_api_v1_AdminsMake {
-    /* Never a device whose keys are in a file (D-151). */
+    /* Never a device whose keys are in a file. */
     pb_bytes_array_t *device;
 } cbb_api_v1_AdminsMake;
 

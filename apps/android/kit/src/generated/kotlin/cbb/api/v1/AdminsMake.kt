@@ -34,7 +34,7 @@ import okio.ByteString
  */
 public class AdminsMake(
   /**
-   * Never a device whose keys are in a file (D-151).
+   * Never a device whose keys are in a file.
    */
   @field:WireField(
     tag = 1,

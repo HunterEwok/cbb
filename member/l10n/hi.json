@@ -321,7 +321,7 @@
  "cannot remove {}": "{} हटा नहीं सकते",
  "cannot create {}": "{} बना नहीं सकते",
  "cannot encode the action log": "क्रिया लॉग एनकोड नहीं कर सकते",
- "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys (D-79)": "यह डिवाइस root के बिना इंस्टॉल है, इसलिए इसके उपयोगकर्ता का हर प्रोग्राम इसकी कुंजियाँ पढ़ सकता है; ऐसा डिवाइस कभी समूह की कुंजियाँ नहीं रखता (D-79)",
+ "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys": "यह डिवाइस root के बिना इंस्टॉल है, इसलिए इसके उपयोगकर्ता का हर प्रोग्राम इसकी कुंजियाँ पढ़ सकता है; ऐसा डिवाइस कभी समूह की कुंजियाँ नहीं रखता",
  "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment": "यह डिवाइस एक कंटेनर में चलता है, जिसकी कुंजियाँ उसके वॉल्यूम की एक फ़ाइल में हैं, जहाँ वॉल्यूम कॉपी करने वाले हर व्यक्ति के पास वे आ जाती हैं; समूह का मुख्य डिवाइस और एडमिन आपके हाथ के डिवाइसों पर होने चाहिए, इसलिए समूह या एडमिन वहीं बनाएँ। फिर भी यहाँ अनुमति देने के लिए कंटेनर के परिवेश में {}=yes सेट करें",
  "cannot reach the service": "सेवा तक नहीं पहुँच सकते",
  "the service closed the connection": "सेवा ने कनेक्शन बंद कर दिया",

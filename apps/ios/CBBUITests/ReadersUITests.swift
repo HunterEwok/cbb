@@ -4,14 +4,14 @@ import UIKit
 import XCTest
 
 /// The app in each of the project's eight languages and for every reader
-/// (docs/maintainers/testbench-catalogue.md, A9, U14, U16; docs/testing.md, "The apps'
-/// languages, accessibility and screenshots"): the Start screen and Settings
-/// translated, Arabic and Hebrew laid out from right to left, and Xcode's
-/// accessibility audit (clipped text, element descriptions, touch targets,
-/// Dynamic Type) and each text's contrast, measured on the screen's picture,
-/// passing in every language and at the largest text
-/// size. Each screen's picture is attached to the test's result, so a run's
-/// .xcresult shows every language for a person to look over.
+/// (docs/testing.md, "The apps' languages, accessibility and
+/// screenshots"): the Start screen and Settings translated, Arabic and
+/// Hebrew laid out from right to left, and Xcode's accessibility audit
+/// (clipped text, element descriptions, touch targets, Dynamic Type) and
+/// each text's contrast, measured on the screen's picture, passing in
+/// every language and at the largest text size. Each screen's picture is
+/// attached to the test's result, so a run's .xcresult shows every
+/// language for a person to look over.
 final class ReadersUITests: XCTestCase {
     /// The project's languages, as the app's .lproj folders name them.
     static let languages = ["ar", "en", "es", "he", "hi", "ru", "sw", "zh-Hans"]

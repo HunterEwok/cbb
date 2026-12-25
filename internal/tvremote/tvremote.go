@@ -2,10 +2,9 @@
 // Copyright (C) 2026 HunterEwok
 
 // Package tvremote keeps the TVs a member types on as their remote
-// (docs/roadmap.md, item 25, ways 2 and 4; cbb tv): an Android TV or a
-// Google TV through its remote protocol (androidtv), an Apple TV through
-// the Companion protocol (appletv), and a Roku through ECP (roku). A TV is a target, not a member: it holds no key of the
-// group, and it is reached only on the local network.
+// (cbb tv): an Android TV or a Google TV through its remote protocol (androidtv), an Apple TV
+// through the Companion protocol (appletv), and a Roku through ECP (roku). A TV is a target, not a
+// member: it holds no key of the group, and it is reached only on the local network.
 package tvremote
 
 import (

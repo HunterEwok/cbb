@@ -440,8 +440,8 @@ export class AppModel {
     await this.runManage({ groupKeyLevel: { level: levelOf(level) } }, `key level: ${level}`);
   }
 
-  // Sets how long a copy or a secret lives for the whole group (D-129);
-  // the other is left as it is.
+  // Sets how long a copy or a secret lives for the whole group; the other is
+  // left as it is.
   async setGroupTtl(ttlMs: number | undefined, secretTtlMs: number | undefined): Promise<void> {
     const l: cbb.api.v1.IGroupLifetimes = {};
     if (ttlMs !== undefined) {
@@ -791,7 +791,7 @@ export class AppModel {
   }
 
   // Leaves the group on this phone: the engine deletes the group's files, and
-  // the app the membership and the keys (D-83). The group still lists the
+  // the app the membership and the keys. The group still lists the
   // phone until an admin removes it. True once the phone is in no group.
   //
   // The main device of a group with other devices closes the group instead,

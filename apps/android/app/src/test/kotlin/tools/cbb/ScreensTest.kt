@@ -35,13 +35,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 
 /**
- * The app's screens before a group, driven as a person would on Robolectric
- * (docs/maintainers/testbench-catalogue.md, A2, A9, A14, A15, U12): the Start screen,
- * Settings with the colours and themes kept in the settings, the error
- * details switch behind seven taps on the version, and Russian. A group needs
- * the Keystore and a computer, which the bench's devices give. The screens
- * need no TLS, so Robolectric's Conscrypt, whose native library a runner may
- * not load, stays off.
+ * The app's screens before a group, driven as a person would on Robolectric:
+ * the Start screen, Settings with the colours and themes kept in the
+ * settings, the error details switch behind seven taps on the version, and
+ * Russian. A group needs the Keystore and a computer, which the bench's
+ * devices give. The screens need no TLS, so Robolectric's Conscrypt, whose
+ * native library a runner may not load, stays off.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
@@ -66,7 +65,7 @@ class ScreensTest {
 
     private fun str(id: Int) = context.getString(id)
 
-    /** A14: what the app does and the ways in (restoring on a phone in no group comes with 0.7, D-125); the language and Settings at the top. */
+    /** A14: what the app does and the ways in (restoring on a phone in no group comes with 0.7); the language and Settings at the top. */
     @Test
     fun startScreen() {
         show()
@@ -168,7 +167,7 @@ class ScreensTest {
         compose.onNodeWithText(others, substring = true).assertDoesNotExist()
     }
 
-    /** D-152: Join a group says first what the phone allows once it joins; Cancel goes back to the start. */
+    /** Join a group says first what the phone allows once it joins; Cancel goes back to the start. */
     @Test
     fun joinNotice() {
         show()

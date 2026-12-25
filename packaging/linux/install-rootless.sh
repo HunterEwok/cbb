@@ -3,7 +3,7 @@
 # Copyright (C) 2026 HunterEwok
 
 # Installs cbb, with its helper when the archive has one, for the user who
-# runs it, without root (a rootless install, D-79; docs/design.md,
+# runs it, without root (a rootless install; docs/design.md,
 # "Rootless installs"):
 #
 #   sh install.sh --rootless [--port N] [--home-cgnat on|off] [--auto-update on|off] [--no-helper] [--no-pair] path/to/cbb

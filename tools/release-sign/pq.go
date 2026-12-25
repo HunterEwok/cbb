@@ -21,15 +21,14 @@ import (
 	"github.com/HunterEwok/cbb/internal/release"
 )
 
-// The post-quantum half of a key (docs/maintainers/signed-releases.md, "Two signatures")
-// cannot live in a YubiKey or the Secure Enclave. It is a file sealed with
-// the maintainer's passphrase (seal.go) and then encrypted with age to a
-// key in the same hardware that holds the classical half
-// (age-plugin-yubikey in a free slot of that YubiKey, age-plugin-se in the
-// Mac's enclave), opened for each signature and cleared after. The
-// hardware's wrap is P-256; the passphrase keeps a copied file from being
-// the key to an adversary who breaks P-256. The classical half alone signs
-// nothing a device takes.
+// The post-quantum half of a key cannot live in a YubiKey or the Secure
+// Enclave. It is a file sealed with the maintainer's passphrase (seal.go)
+// and then encrypted with age to a key in the same hardware that holds the
+// classical half (age-plugin-yubikey in a free slot of that YubiKey,
+// age-plugin-se in the Mac's enclave), opened for each signature and
+// cleared after. The hardware's wrap is P-256; the passphrase keeps a
+// copied file from being the key to an adversary who breaks P-256. The
+// classical half alone signs nothing a device takes.
 
 // pqDir is where the encrypted halves are, each named by the SHA-256 of
 // its classical half's SubjectPublicKeyInfo: HASH.age, opened with the
@@ -92,10 +91,9 @@ func cutPaths(arg string, windows bool) (string, string, bool) {
 // pqOf returns the post-quantum half that goes with classical, from spec
 // (slh:FILE, a key in a file, or age:IDENTITY:FILE) or, when spec is
 // empty, from the encrypted file pqDir names for it. The half is opened
-// for each signature and cleared after it (docs/maintainers/signed-releases.md, "Two
-// signatures"): the hardware asks once for each file signed. Its public
-// key comes from HASH.pub beside the encrypted file when pq-new wrote
-// one, otherwise from opening it once.
+// for each signature and cleared after it: the hardware asks once for
+// each file signed. Its public key comes from HASH.pub beside the
+// encrypted file when pq-new wrote one, otherwise from opening it once.
 func pqOf(classical crypto.Signer, spec string) (crypto.Signer, error) {
 	h := &pqHalf{open: func() (crypto.Signer, error) { return openHalf(classical, spec) }}
 	if spec == "" {

@@ -28,7 +28,7 @@ import kotlin.Suppress
 import okio.ByteString
 
 /**
- * An invitation names no kind of device: any device joins by it (D-148).
+ * An invitation names no kind of device: any device joins by it.
  */
 public class ProcessReadInviteResult(
   unknownFields: ByteString = ByteString.EMPTY,

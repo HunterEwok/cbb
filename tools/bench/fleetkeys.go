@@ -13,7 +13,7 @@ import (
 // fileKeys (K11): a group whose root and admins keep their keys in files
 // says so: cbb new warns on the root, cbb status marks each device's keys,
 // and a computer with a file key is never made an admin, though it may be
-// a hub (D-151). The offer to move to a proven root is the phone's (ui).
+// a hub. The offer to move to a proven root is the phone's (ui).
 func fileKeys(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/K11-file-keys/"
 	ds := make([]*Device, 2)

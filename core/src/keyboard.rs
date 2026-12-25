@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Typing a text as a USB or Bluetooth keyboard (docs/roadmap.md, item 25):
-//! the keys of a layout and the HID boot keyboard's reports that press
-//! them.
+//! Typing a text as a USB or Bluetooth keyboard: the keys of a layout
+//! and the HID boot keyboard's reports that press them.
 //!
 //! A keyboard sends the position of a key, not a character: the host's
 //! layout turns the position into one. So the board needs the layout that

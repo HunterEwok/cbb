@@ -4,8 +4,7 @@
 package main
 
 // Google Play: the bundles to a testing track and the store page, in one
-// edit of the Google Play Developer API (docs/maintainers/play.md,
-// "Google Play").
+// edit of the Google Play Developer API.
 //
 // The phone's bundle goes to the track, and the Wear OS app's, when given,
 // to the same track of the Wear OS form factor ("wear:internal"), which

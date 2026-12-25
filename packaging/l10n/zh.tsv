@@ -225,7 +225,7 @@ removing cbb from PATH	从 PATH 中移除 cbb
 removing %s	移除 %s
 removing %s and the %s group	移除 %s 和 %s 用户组
 CBB is removed. Its keys stay in %s for a reinstall; -Purge removes them.	CBB 已移除。其密钥保留在 %s 中以便重新安装；-Purge 会删除它们。
-cbb for MIPS has no sync over the internet yet (roadmap item 37).	MIPS 版 cbb 暂不支持通过互联网同步（路线图第 37 项）。
+cbb for MIPS has no sync over the internet yet.	MIPS 版 cbb 暂不支持通过互联网同步。
 --no-helper is for Linux	--no-helper 仅适用于 Linux
 cbb runs here with its helper, and this installer does not take the helper away. Remove cbb first; its group stays: %s	这里的 cbb 与其辅助程序一起运行，此安装程序不会移除辅助程序。请先移除 cbb，其群组会保留：%s
 --uinput needs cbb's helper, which runs the desktop connector	--uinput 需要 cbb 的辅助程序，桌面连接器在其中运行

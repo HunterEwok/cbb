@@ -24,8 +24,7 @@ on:
   # Run by hand with a tag, from any branch, it is a rehearsal: it builds and
   # checks everything as a release of that tag would, without the environment
   # release and its secrets, and leaves the release's files in the artifact
-  # release-files; it signs nothing and publishes nothing (docs/maintainers/releases.md,
-  # "A rehearsal of a release").
+  # release-files; it signs nothing and publishes nothing.
   workflow_dispatch:
     inputs:
       tag:
@@ -59,9 +58,9 @@ env:
 
 jobs:
   # Devices built here take keys.json only under the roots this tree pins;
-  # a root missing its post-quantum half would sign nothing they take
-  # (docs/maintainers/signed-releases.md, "Two signatures"). Every job that builds what a
-  # device runs waits for this one, on a tag and run by hand alike.
+  # a root missing its post-quantum half would sign nothing they take.
+  # Every job that builds what a device runs waits for this one, on a tag
+  # and run by hand alike.
   roots:
     name: the pinned roots carry both halves of each root
     runs-on: ubuntu-latest
@@ -155,7 +154,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     # The Windows certificate's secrets live in the environment release, which
-    # only release tags and main may use (docs/maintainers/repository.md, "Release secrets").
+    # only release tags and main may use.
     environment: ${{ needs.roots.outputs.sign == 'true' && 'release' || '' }}
     env:
       CGO_ENABLED: ${{ matrix.cgo }}
@@ -218,9 +217,8 @@ jobs:
           cd apps/desktop
           go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/cbb-desktop" .
       - name: sign the Windows programs (Authenticode), with a certificate in the secrets
-        # A code signing certificate as a base64 PKCS#12 file and its password
-        # (docs/maintainers/signing-windows.md, "Signing for Windows"); without them the
-        # programs stay unsigned, as before.
+        # A code signing certificate as a base64 PKCS#12 file and its
+        # password; without them the programs stay unsigned, as before.
         if: matrix.goos == 'windows'
         env:
           CERT_BASE64: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_WINDOWS_CERT_BASE64 || '' }}
@@ -247,8 +245,8 @@ jobs:
       - name: sign cbb with the Developer ID and notarize it, with the certificate in the secrets
         # The Developer ID Application certificate as a base64 PKCS#12 file and
         # its password, and the App Store Connect API key that notarytool signs
-        # in with (docs/maintainers/signing-macos.md, "Signing for macOS"); without them cbb
-        # is signed ad hoc, as before, and Gatekeeper asks before it first runs.
+        # in with; without them cbb is signed ad hoc, as before, and Gatekeeper
+        # asks before it first runs.
         if: matrix.goos == 'darwin'
         env:
           P12: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPLE_DEVID_APP_P12 || '' }}
@@ -303,7 +301,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     # The Developer ID certificates and the App Store Connect key live in the
-    # environment release (docs/maintainers/signing-macos.md, "Signing for macOS").
+    # environment release.
     environment: ${{ needs.roots.outputs.sign == 'true' && 'release' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -404,9 +402,8 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     # The Apple Distribution certificate, the App Store profiles and the App
-    # Store Connect key live in the environment release (docs/maintainers/signing-macos.md,
-    # "Signing for macOS"). A tag uploads the build to TestFlight; a run by
-    # hand from main only builds and signs it.
+    # Store Connect key live in the environment release. A tag uploads the
+    # build to TestFlight; a run by hand from main only builds and signs it.
     environment: ${{ needs.roots.outputs.sign == 'true' && 'release' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -478,19 +475,19 @@ jobs:
           CBB_ANDROID_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_ANDROID_KEY_ALIAS || '' }}
           CBB_ANDROID_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_ANDROID_KEY_PASSWORD || '' }}
           # Google Play's upload key, which signs the bundles for Google Play; Google Play signs
-          # what it publishes with its own key (docs/maintainers/play.md, "Google Play").
+          # what it publishes with its own key.
           PLAY_KEYSTORE_BASE64: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEYSTORE_BASE64 || '' }}
           PLAY_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEYSTORE_PASSWORD || '' }}
           PLAY_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEY_ALIAS || '' }}
           PLAY_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_PLAY_UPLOAD_KEY_PASSWORD || '' }}
           # RuStore's upload key, which signs the bundle for RuStore; RuStore signs what it
-          # publishes with the app signing key it was given (docs/maintainers/rustore.md, "RuStore").
+          # publishes with the app signing key it was given.
           RUSTORE_KEYSTORE_BASE64: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
           RUSTORE_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEYSTORE_PASSWORD || '' }}
           RUSTORE_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEY_ALIAS || '' }}
           RUSTORE_KEY_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_RUSTORE_ANDROID_UPLOAD_KEY_PASSWORD || '' }}
           # AppGallery's upload key, which signs the bundle for AppGallery; Huawei signs what it
-          # publishes with its own key (docs/maintainers/appgallery.md, "AppGallery").
+          # publishes with its own key.
           APPGALLERY_KEYSTORE_BASE64: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_BASE64 || '' }}
           APPGALLERY_KEYSTORE_PASSWORD: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEYSTORE_PASSWORD || '' }}
           APPGALLERY_KEY_ALIAS: ${{ needs.roots.outputs.sign == 'true' && secrets.CBB_APPGALLERY_ANDROID_UPLOAD_KEY_ALIAS || '' }}
@@ -564,8 +561,7 @@ jobs:
           cp app/build/outputs/apk/fdroid/release/app-fdroid-release.apk "$RUNNER_TEMP/dist/cbb-fdroid-$version.apk"
           cp wear/build/outputs/apk/release/wear-release.apk "$RUNNER_TEMP/dist/cbb-wear-$version.apk"
           # The bundles for Google Play, the play build and the Wear OS app, signed with the
-          # upload key; the google-play job sends them to Google Play (docs/maintainers/play.md,
-          # "Google Play"), not to the release.
+          # upload key; the google-play job sends them to Google Play, not to the release.
           if [ -n "$PLAY_KEYSTORE_BASE64" ]; then
             mkdir -p "$RUNNER_TEMP/play"
             printf '%s' "$PLAY_KEYSTORE_BASE64" | base64 -d >"$RUNNER_TEMP/upload.jks"
@@ -594,8 +590,8 @@ jobs:
           fi
           # The bundle for RuStore: the fdroid build (no Google services, push through
           # UnifiedPush, no update of its own), signed with RuStore's upload key; published.yml
-          # sends it to RuStore (docs/maintainers/rustore.md, "RuStore"), not to the release.
-          # RuStore has no watch, so the phone's bundle alone, with the phone's version code.
+          # sends it to RuStore, not to the release. RuStore has no watch, so the phone's
+          # bundle alone, with the phone's version code.
           if [ -n "$RUSTORE_KEYSTORE_BASE64" ]; then
             mkdir -p "$RUNNER_TEMP/rustore"
             printf '%s' "$RUSTORE_KEYSTORE_BASE64" | base64 -d >"$RUNNER_TEMP/rustore-upload.jks"
@@ -623,8 +619,8 @@ jobs:
           fi
           # The bundle for AppGallery's Android app: the same fdroid build (Huawei's phones
           # without Google services), signed with AppGallery's own upload key; published.yml
-          # sends it to AppGallery (docs/maintainers/appgallery.md, "AppGallery"), not to the
-          # release. No watch: the Wear OS app needs Google's services.
+          # sends it to AppGallery, not to the release. No watch: the Wear OS app needs
+          # Google's services.
           if [ -n "$APPGALLERY_KEYSTORE_BASE64" ]; then
             mkdir -p "$RUNNER_TEMP/appgallery"
             printf '%s' "$APPGALLERY_KEYSTORE_BASE64" | base64 -d >"$RUNNER_TEMP/appgallery-upload.jks"
@@ -781,9 +777,9 @@ jobs:
 
   openwrt-feed:
     # The apk feed for OpenWrt from the Linux archives above, signed with
-    # the feed's ECDSA P-256 key (docs/maintainers/distribution.md, "The OpenWrt feed"),
-    # as openwrt-feed.tar.gz, which goes to cbb.tools/openwrt/. Without the
-    # key in the secrets there is no feed.
+    # the feed's ECDSA P-256 key, as openwrt-feed.tar.gz, which goes to
+    # cbb.tools/openwrt/. Without the key in the secrets there is no
+    # feed.
     needs: [roots, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -890,7 +886,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false # a release builds from scratch
-      - name: the software bills of materials (tools/sbom, docs/maintainers/releases.md)
+      - name: the software bills of materials (tools/sbom)
         # The Go programs' modules from the programs themselves; the crates of
         # cbb (the Rust program) and of the phones'
         # Rust core on their targets; the Swift kit's packages. The Android
@@ -924,8 +920,7 @@ jobs:
       - name: the winget manifest, from SHA256SUMS
         # For winget's repository, published with the release, which is
         # immutable once published; it goes to microsoft/winget-pkgs by a pull
-        # request (docs/maintainers/distribution.md, "winget"). A pre-release stays out, as
-        # it does from the tap.
+        # request. A pre-release stays out, as it does from the tap.
         if: ${{ !contains(env.TAG, '-') }}
         run: |
           out="$RUNNER_TEMP/winget"
@@ -1004,7 +999,7 @@ jobs:
           # of the merged pull requests.
           sh packaging/release-notes.sh "$GITHUB_REF_NAME" dist/get.sh >"$RUNNER_TEMP/notes.md"
           # A draft: the maintainer signs it and publishes it on their Mac with
-          # release-sign publish (docs/maintainers/signed-releases.md, "Signed releases").
+          # release-sign publish.
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
             --title "cbb $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" \
             --generate-notes --verify-tag --draft $prerelease
@@ -1012,13 +1007,13 @@ jobs:
   google-play:
     # The bundles of the google-play artifact to Google Play's internal testing track,
     # the phone's and the Wear OS app's, with the release notes of fastlane's changelogs,
-    # and the store page (texts and pictures) of apps/android/app/fastlane (tools/stores;
-    # docs/maintainers/play.md, "Google Play"). A release only, not a pre-release:
-    # a pre-release's version code is the release's too, and Google Play takes each
-    # version code once. apps/stores.toml names the testing track and the release mode,
-    # and may turn Google Play off; with write = false the job only compares (-dry-run).
-    # Production is the release step: the owner's stores.yml release, or this
-    # job itself when apps/stores.toml says release = "at-once" or "staged".
+    # and the store page (texts and pictures) of apps/android/app/fastlane
+    # (tools/stores). A release only, not a pre-release: a pre-release's version code is
+    # the release's too, and Google Play takes each version code once. apps/stores.toml
+    # names the testing track and the release mode, and may turn Google Play off; with
+    # write = false the job only compares (-dry-run). Production is the release step: the
+    # owner's stores.yml release, or this job itself when apps/stores.toml says release =
+    # "at-once" or "staged".
     if: github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
     needs: [release]
     runs-on: ubuntu-latest

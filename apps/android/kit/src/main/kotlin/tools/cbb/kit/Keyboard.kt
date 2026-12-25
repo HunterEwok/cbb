@@ -7,10 +7,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Typing a text as a Bluetooth keyboard (docs/roadmap.md, item 25): the
- * keys of a layout and the HID boot keyboard's reports that press them,
- * as the Rust core's cbb_core::keyboard has them for the Nano ESP32.
- * Both are checked against testdata/interop/keyboard.json.
+ * Typing a text as a Bluetooth keyboard: the keys of a layout and the
+ * HID boot keyboard's reports that press them, as the Rust core's
+ * cbb_core::keyboard has them for the Nano ESP32. Both are checked
+ * against testdata/interop/keyboard.json.
  *
  * A keyboard sends the position of a key, not a character: the host's
  * layout turns the position into one. So the phone needs the layout that

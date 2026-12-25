@@ -13,15 +13,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 
-/** The choices Settings offers, in milliseconds, within the copies record's bounds (D-129); the group's own value joins them when it is another. */
+/** The choices Settings offers, in milliseconds, within the copies record's bounds; the group's own value joins them when it is another. */
 private val COPY_CHOICES = listOf(60_000L, 300_000L, 900_000L, 1_800_000L, 3_600_000L)
 private val SECRET_CHOICES = listOf(5_000L, 15_000L, 30_000L, 60_000L)
 
 /**
  * Settings' copy lifetime and secret lifetime, on an admin phone (docs/design.md, "Sync
- * model", D-129): how long a copy and a secret live, settings of the whole
- * group. A copy's lifetime ends the last received line and the push hint;
- * a secret also leaves the clipboard when its time is up.
+ * model"): how long a copy and a secret live, settings of the whole group. A copy's
+ * lifetime ends the last received line and the push hint; a secret also leaves the
+ * clipboard when its time is up.
  */
 @Composable
 internal fun LifetimeSection(model: AppModel, ms: Pair<Long, Long>) {

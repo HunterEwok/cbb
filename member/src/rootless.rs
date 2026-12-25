@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Whether this is a rootless install (docs/design.md, "Rootless installs",
-//! D-79), as the full member's internal/rootless tells it: the service runs
-//! as the user's own systemd user unit, with its files in the user's home,
-//! so every program of the user can read its keys. A rootless member is never
-//! the group's root, an admin or a hub; it says so in its
-//! hello, and it has no console helper and no polkit rule.
+//! Whether this is a rootless install (docs/design.md, "Rootless installs"),
+//! as the full member's internal/rootless tells it: the service runs as the
+//! user's own systemd user unit, with its files in the user's home, so every
+//! program of the user can read its keys. A rootless member is never the
+//! group's root, an admin or a hub; it says so in its hello, and it has no
+//! console helper and no polkit rule.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;

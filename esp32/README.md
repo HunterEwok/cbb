@@ -2,7 +2,7 @@
 
 Firmware for the [Arduino Nano ESP32](https://docs.arduino.cc/hardware/nano-esp32/) (an
 ESP32-S3), written in Rust on the same core as cbb on computers (`core/`), with TLS 1.3 on
-the chip itself (docs/roadmap.md, item 15).
+the chip itself.
 
 So far the board keeps its settings in flash, joins the Wi-Fi network set on its console
 and takes an address by DHCP, and runs a self-test of the core: it makes two keys and

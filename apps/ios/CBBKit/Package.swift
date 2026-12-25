@@ -6,9 +6,9 @@
 // messages, written from api/proto by api/gen.sh; CBBModel is what the
 // screens read of them, the device tiles and why a device does not sync.
 // The Mac app shares CBBAPI and CBBModel, without the core.
-// The Apple Watch app runs the kit's engine on its own network (D-146).
-// It runs on Linux too. The core's static library comes from ffi/bind.sh:
-// the kit's tests run as swift test -Xlinker -L<its folder>.
+// The Apple Watch app runs the kit's engine on its own network. It runs
+// on Linux too. The core's static library comes from ffi/bind.sh: the
+// kit's tests run as swift test -Xlinker -L<its folder>.
 import PackageDescription
 
 let package = Package(

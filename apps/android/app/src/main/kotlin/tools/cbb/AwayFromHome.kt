@@ -18,8 +18,8 @@ import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Sync over the internet (docs/design.md, "Sync over the internet") as the
- * screens show it, from where the engine says it stands. A phone is no hub
- * (D-134).
+ * screens show it, from where the engine says it stands. A phone is no
+ * hub.
  */
 object AwayFromHome {
     /** What the screens show. */

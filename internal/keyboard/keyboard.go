@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-// Package keyboard types a text as a Bluetooth keyboard (docs/roadmap.md,
-// item 25): the keys of a layout and the HID boot keyboard's reports that
-// press them, as the Rust core's cbb_core::keyboard has them for the
-// Nano ESP32 and the Android kit's Keyboard for the phone. All three are
-// checked against testdata/interop/keyboard.json.
+// Package keyboard types a text as a Bluetooth keyboard: the keys of a
+// layout and the HID boot keyboard's reports that press them, as the
+// Rust core's cbb_core::keyboard has them for the Nano ESP32 and the
+// Android kit's Keyboard for the phone. All three are checked against
+// testdata/interop/keyboard.json.
 //
 // A keyboard sends the position of a key, not a character: the host's
 // layout turns the position into one. So the member needs the layout that

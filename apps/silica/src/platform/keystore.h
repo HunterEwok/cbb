@@ -3,9 +3,9 @@
 
 // Where the phone keeps its member key, the one part of the key that differs
 // between the systems: keystore_tee.cpp on Aurora, a P-256 key in the app's
-// own OP-TEE token that never leaves it (docs/roadmap.md, item 60; the level
-// "hardware" of "Key levels"); keystore_file.cpp on Sailfish OS and Aurora 4,
-// a P-256 key in a file only the app reads (level 3, "file").
+// own OP-TEE token that never leaves it (the level "hardware" of "Key
+// levels"); keystore_file.cpp on Sailfish OS and Aurora 4, a P-256 key in a
+// file only the app reads (level 3, "file").
 #pragma once
 
 #include "errors.h"
@@ -99,11 +99,11 @@ PinResult changeAdminPin(const QByteArray &old, const QByteArray &pin, PinStatus
 bool adminPinHeld();
 void dropAdminPin();
 
-// Deletes the member key and the owner's, when the phone leaves its group
-// (D-83): the next ensure makes a new member key, so the phone joins again
-// as a new device. An owner's key whose PIN's login ended stays in its token,
-// unusable without the PIN, and the next one replaces it. Missing keys are no
-// failure. Blocks; call it off the GUI thread.
+// Deletes the member key and the owner's, when the phone leaves its group:
+// the next ensure makes a new member key, so the phone joins again as a new
+// device. An owner's key whose PIN's login ended stays in its token, unusable
+// without the PIN, and the next one replaces it. Missing keys are no failure.
+// Blocks; call it off the GUI thread.
 bool forget(Failure *failure);
 
 // The key that wraps the engine folder's local key (EngineConfig.folder_key,

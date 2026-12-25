@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 HunterEwok
 
-# The installers' messages in the user's language (docs/roadmap.md, item 49),
-# sourced by get.sh, the installers and uninstallers and update.sh.
+# The installers' messages in the user's language, sourced by get.sh, the
+# installers and uninstallers and update.sh.
 #
 # A script sets cbb_l10n to the directory of the catalogs, packaging/l10n,
 # and sources this file. Each catalog, l10n/<language>.tsv, holds one text a
