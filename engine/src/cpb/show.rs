@@ -9,6 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use cbb_api::v1::{self as api, engine_hello_result::Role, why::Level};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
+use cbb_core::bus::group_copy::{Former, NAME};
 use cbb_core::bus::mark::{DeviceKind, KeyPlace};
 use cbb_core::bus::member::{Member, Met, Waiting};
 use cbb_core::bus::message::{Carries, Mac};
@@ -269,6 +270,7 @@ pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
         api::Notice { id: format!("{kind}/{device}"), kind: kind.into(), args: Default::default(), dismissable: false }
     };
     let last = m.needs_last_key().then(|| here("last_recovery_key"));
+    let former = former_keys(m);
     let copied = m.devices().into_iter().filter(|d| d.peer.copied && !d.left).map(|d| {
         let (kind, device) = ("device_key_copied", cbb_core::bytes::hex(&d.peer.id.0));
         api::Notice {
@@ -278,7 +280,42 @@ pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
             dismissable: false,
         }
     });
-    last.into_iter().chain(copied).chain(left).collect()
+    last.into_iter().chain(former).chain(copied).chain(left).collect()
+}
+
+/// The recovery keys that moved the group here act for it until the person is
+/// rid of them, which they can be once another device has the copy that the new
+/// one opens.
+fn former_keys(m: &Member<'_>) -> Vec<api::Notice> {
+    if m.standing().role != BusRole::Host || m.needs_last_key() {
+        return Vec::new();
+    }
+    let fresh = m.fresh_copy_on().and_then(|d| m.devices().into_iter().find(|x| x.peer.id == d));
+    let fresh = fresh.map(|d| ("name".to_owned(), d.peer.name));
+    let former = m.group_copy().map_or(&[][..], |c| c.recoveries.former());
+    let one = |f: &Former| {
+        let card = f
+            .place
+            .map(|p| [("yubikey".to_owned(), p.serial.to_string()), ("slot".to_owned(), format!("{:02X}", p.slot))]);
+        api::Notice {
+            id: format!("{FORMER}/{}", cbb_core::bytes::hex(&f.name)),
+            kind: FORMER.into(),
+            args: fresh.clone().into_iter().chain(card.into_iter().flatten()).collect(),
+            dismissable: true,
+        }
+    };
+    former.iter().map(one).collect()
+}
+
+const FORMER: &str = "former_recovery_key";
+
+/// The recovery key that such a notice is about.
+pub fn former_key(id: &str) -> Option<[u8; NAME]> {
+    let name = id.strip_prefix(FORMER)?.strip_prefix('/')?;
+    let (pairs, rest) = name.as_bytes().as_chunks::<2>();
+    let byte = |p: &[u8; 2]| u8::from_str_radix(std::str::from_utf8(p).ok()?, 16).ok();
+    let name: Option<Vec<u8>> = pairs.iter().map(byte).collect();
+    name.filter(|_| rest.is_empty())?.try_into().ok()
 }
 
 /// The person made the group and kept no recovery key: only this device can

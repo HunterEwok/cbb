@@ -367,7 +367,9 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     set {answer = .saved(newValue)}
   }
 
-  /// need_key: the recovery sheet.
+  /// need_key: the recovery sheet. preview: the sheet that the group got when
+  /// this recovery key moved it before, to a device that is lost now. Then
+  /// the devices that know the lost one follow this one.
   public var sheet: Cbb_Api_V1_ProcessAnswer.Sheet {
     get {
       if case .sheet(let v)? = answer {return v}
@@ -376,7 +378,7 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     set {answer = .sheet(newValue)}
   }
 
-  /// need_key or show_recovery: a YubiKey.
+  /// need_key or show_recovery: a YubiKey. preview: as sheet.
   public var card: Cbb_Api_V1_ProcessAnswer.Card {
     get {
       if case .card(let v)? = answer {return v}
@@ -437,9 +439,11 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     case confirm(Bool)
     /// show_recovery: the sheet is saved.
     case saved(Bool)
-    /// need_key: the recovery sheet.
+    /// need_key: the recovery sheet. preview: the sheet that the group got when
+    /// this recovery key moved it before, to a device that is lost now. Then
+    /// the devices that know the lost one follow this one.
     case sheet(Cbb_Api_V1_ProcessAnswer.Sheet)
-    /// need_key or show_recovery: a YubiKey.
+    /// need_key or show_recovery: a YubiKey. preview: as sheet.
     case card(Cbb_Api_V1_ProcessAnswer.Card)
     /// show_recovery: no YubiKey.
     case skip(Bool)
@@ -518,6 +522,10 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
     /// default) or "ccid_bulk".
     public var transport: String = String()
 
+    /// To open a YubiKey that holds several recovery keys: the slot of the one
+    /// that is meant, 0x82 to 0x95. 0 when the person did not have to choose.
+    public var slot: UInt32 = 0
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
@@ -539,6 +547,45 @@ public nonisolated struct Cbb_Api_V1_ProcessAnswer: Sendable {
 }
 
 public nonisolated struct Cbb_Api_V1_ProcessAnswerResult: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// recovery.erase (the main device): the recovery key that moved the group here
+/// goes from the YubiKey it is on, as the notice former_recovery_key says. The
+/// app asks the person first, since nobody can undo it; then they give the PIN
+/// and touch the YubiKey. Another YubiKey, and a slot that holds anything else
+/// than that key, stay as they are.
+public nonisolated struct Cbb_Api_V1_RecoveryErase: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The notice.
+  public var id: String = String()
+
+  public var card: Cbb_Api_V1_ProcessAnswer.Card {
+    get {_card ?? Cbb_Api_V1_ProcessAnswer.Card()}
+    set {_card = newValue}
+  }
+  /// Returns true if `card` has been explicitly set.
+  public var hasCard: Bool {self._card != nil}
+  /// Clears the value of `card`. Subsequent reads from it will return its default value.
+  public mutating func clearCard() {self._card = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _card: Cbb_Api_V1_ProcessAnswer.Card? = nil
+}
+
+public nonisolated struct Cbb_Api_V1_RecoveryEraseResult: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
@@ -933,6 +980,10 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     /// This device knows a later state of the group: a device that was
     /// removed since may be in the list again.
     public var older: Bool = false
+
+    /// The person gave the recovery key of the move before, so the change
+    /// repeats that move first.
+    public var again: Bool = false
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1820,7 +1871,7 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer.Found: SwiftProtobuf.Message, Swi
 
 nonisolated extension Cbb_Api_V1_ProcessAnswer.Card: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessAnswer.protoMessageName + ".Card"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}pin\0\u{1}management\0\u{1}transport\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}pin\0\u{1}management\0\u{1}transport\0\u{1}slot\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1831,6 +1882,7 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer.Card: SwiftProtobuf.Message, Swif
       case 1: try { try decoder.decodeSingularStringField(value: &self.pin) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.management) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.transport) }()
+      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.slot) }()
       default: break
       }
     }
@@ -1846,6 +1898,9 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer.Card: SwiftProtobuf.Message, Swif
     if !self.transport.isEmpty {
       try visitor.visitSingularStringField(value: self.transport, fieldNumber: 3)
     }
+    if self.slot != 0 {
+      try visitor.visitSingularUInt32Field(value: self.slot, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1853,6 +1908,7 @@ nonisolated extension Cbb_Api_V1_ProcessAnswer.Card: SwiftProtobuf.Message, Swif
     if lhs.pin != rhs.pin {return false}
     if lhs.management != rhs.management {return false}
     if lhs.transport != rhs.transport {return false}
+    if lhs.slot != rhs.slot {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1902,6 +1958,64 @@ nonisolated extension Cbb_Api_V1_ProcessAnswerResult: SwiftProtobuf.Message, Swi
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessAnswerResult, rhs: Cbb_Api_V1_ProcessAnswerResult) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_RecoveryErase: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RecoveryErase"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}card\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._card) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    try { if let v = self._card {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_RecoveryErase, rhs: Cbb_Api_V1_RecoveryErase) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs._card != rhs._card {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_RecoveryEraseResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RecoveryEraseResult"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_RecoveryEraseResult, rhs: Cbb_Api_V1_RecoveryEraseResult) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2617,7 +2731,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.TouchCard: SwiftProtobuf.Message, 
 
 nonisolated extension Cbb_Api_V1_ProcessState.Preview: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".Preview"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rows\0\u{4}\u{2}made_ms\0\u{1}from\0\u{1}older\0\u{b}waiting\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rows\0\u{4}\u{2}made_ms\0\u{1}from\0\u{1}older\0\u{1}again\0\u{b}waiting\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2629,6 +2743,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Preview: SwiftProtobuf.Message, Sw
       case 3: try { try decoder.decodeSingularUInt64Field(value: &self.madeMs) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.from) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.older) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.again) }()
       default: break
       }
     }
@@ -2647,6 +2762,9 @@ nonisolated extension Cbb_Api_V1_ProcessState.Preview: SwiftProtobuf.Message, Sw
     if self.older != false {
       try visitor.visitSingularBoolField(value: self.older, fieldNumber: 5)
     }
+    if self.again != false {
+      try visitor.visitSingularBoolField(value: self.again, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2655,6 +2773,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Preview: SwiftProtobuf.Message, Sw
     if lhs.madeMs != rhs.madeMs {return false}
     if lhs.from != rhs.from {return false}
     if lhs.older != rhs.older {return false}
+    if lhs.again != rhs.again {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -325,7 +325,7 @@ mod tests {
     /// A device of the group with this recovery key, or of one that used it.
     fn gives(name: &str, key: &[u8; SEED], used: bool) -> Lan {
         let recoveries = Recoveries::new(Some(key));
-        let recoveries = if used { recoveries.moved(key, None) } else { recoveries };
+        let recoveries = if used { recoveries.moved(key, None, None) } else { recoveries };
         let edition = Edition { epoch: 2, state: 3 };
         let copy = Arc::new(Held::new(edition, 5, &Settings::default(), &recoveries, b"the group").unwrap());
         let lan = lan();

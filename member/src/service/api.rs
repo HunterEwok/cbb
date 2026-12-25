@@ -297,6 +297,7 @@ fn is_engines(op: &Op) -> bool {
             | Op::GroupLeave(_)
             | Op::GroupLifetimes(_)
             | Op::GroupKeyLevel(_)
+            | Op::RecoveryErase(_)
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
             | Op::AdminsTake(_)
@@ -332,6 +333,10 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::DevicesArrange(_) => (header("arrange", json!({}))?, none()),
         Op::GroupDismiss(d) => (header("dismiss", json!({ "value": d.id }))?, none()),
+        Op::RecoveryErase(e) => {
+            let card = e.card.clone().unwrap_or_default();
+            (header(control::op::RECOVERY_ERASE, json!({ "value": e.id }))?, card.pin.into_bytes())
+        }
         Op::GroupLeave(l) => {
             (header(control::op::LEAVE, json!({ "close": l.close, "without_closing": l.without_closing }))?, none())
         }

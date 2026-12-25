@@ -70,6 +70,7 @@ message Request {
     GroupLifetimes group_lifetimes = 65;
     GroupKeyLevel group_key_level = 66;
     GroupHardwareForHelpers group_hardware_for_helpers = 67;
+    RecoveryErase recovery_erase = 68;
     MembersRemove members_remove = 70;
     MembersRights members_rights = 71;
     MembersSecrets members_secrets = 72;
@@ -180,6 +181,7 @@ message Response {
     GroupKeyLevelResult group_key_level = 63;
     GroupHardwareForHelpersResult group_hardware_for_helpers = 64;
     GroupLeaveResult group_leave = 65;
+    RecoveryEraseResult recovery_erase = 68;
     MembersRemoveResult members_remove = 70;
     MembersRightsResult members_rights = 71;
     AdminsMakeResult admins_make = 80;

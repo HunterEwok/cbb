@@ -140,7 +140,7 @@ Failure cardFailure(const Failure &f)
         m = QCoreApplication::translate("Errors", "This YubiKey holds this group's recovery key already.");
     else if (d.contains(QStringLiteral("retired PIV slot")))
         m = QCoreApplication::translate("Errors", "Every place for keys on this YubiKey is in use. Use another YubiKey or the sheet.");
-    else if (d.contains(QStringLiteral("two recovery keys for this group")) || d.contains(QStringLiteral("more than one group")))
+    else if (d.contains(QStringLiteral("two recovery keys for this group")) || d.contains(QStringLiteral("several recovery keys")))
         m = QCoreApplication::translate("Errors", "This YubiKey holds two recovery keys for this group. Use the sheet instead.");
     else if (d.contains(QStringLiteral("management key")))
         m = QCoreApplication::translate("Errors", "The app cannot use this YubiKey's management key. Use the printed sheet instead.");

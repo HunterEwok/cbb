@@ -17,7 +17,7 @@ use cbb_api::v1::process_state::{ShowRecovery, State};
 use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::member::About;
-use cbb_core::sheet;
+use cbb_core::sheet::{self, yubikey};
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::lan::Home as Gate;
 use cbb_engine::cpb::{Cpb, Home, Place, Setup, Start};
@@ -120,11 +120,15 @@ impl Place for Around {
         self.runs.fetch_add(1, Ordering::Relaxed);
     }
 
-    fn seal(&self, card: &Card, recovery: &Recovery) -> Result<(), api::Error> {
+    fn seal(&self, card: &Card, recovery: &Recovery) -> Result<yubikey::Place, api::Error> {
         let mut seals = self.card.lock().unwrap();
-        seals.as_mut().ok_or_else(|| error::unavailable("a YubiKey"))?(card, recovery)
+        seals.as_mut().ok_or_else(|| error::unavailable("a YubiKey"))?(card, recovery)?;
+        Ok(PLACE)
     }
 }
+
+/// Where the YubiKey says that it keeps the recovery key.
+const PLACE: yubikey::Place = yubikey::Place { serial: 11_223_344, slot: 0x95, key: [7; 32] };
 
 struct Device {
     engine: Arc<Cpb>,

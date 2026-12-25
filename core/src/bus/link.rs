@@ -38,7 +38,7 @@ use core::cmp::Reverse;
 use core::net::{IpAddr, SocketAddr};
 
 use crate::bus::DeviceId;
-use crate::bus::recognition::{DIAL, Exported, First, Marks, PROOF, Place, STEP_S, Shared, step};
+use crate::bus::recognition::{DIAL, Exported, First, Marks, PROOF, Place, STEP_S, Shared, Waited, step};
 use crate::bus::transport::{Address, Door, Guest, Path, SendError, To, announces};
 
 /// A connection, by a number of its own. No two have the same one, so an
@@ -188,7 +188,7 @@ enum Fit {
     /// The marks of the local secret, or a person named the place.
     Group,
     /// The third mark: of this device, by its return key.
-    Return(DeviceId),
+    Return(Waited),
 }
 
 /// The marks of a place, and when they were looked at.
@@ -239,7 +239,7 @@ enum Stage {
     /// The TLS is not up.
     Closed,
     /// This end dialed and waits for the answer.
-    Dialed(Exported, Option<DeviceId>),
+    Dialed(Exported, Option<Waited>),
     /// The other end dialed, and its proof has to come.
     Called(Exported),
     /// It proved nothing, and hears nothing until its time is over.
@@ -379,9 +379,9 @@ pub struct Links {
     /// The search for the devices that are not up to date: the last one
     /// tried, and how many are left in this round; and the last one tried on
     /// an end that dialed.
-    searched: Option<DeviceId>,
+    searched: Option<Waited>,
     left: usize,
-    tried: Option<DeviceId>,
+    tried: Option<Waited>,
 }
 
 impl Default for Links {

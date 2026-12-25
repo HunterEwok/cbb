@@ -491,6 +491,10 @@ fn group_and_computer_operations_run_as_their_requests() {
 
     let (op, h, _) = op_of(Op::GroupDismiss(api::GroupDismiss { id: "AAEC".into() }));
     assert_eq!((op.as_str(), h["value"].as_str()), ("dismiss", Some("AAEC")));
+    let card = Some(api::process_answer::Card { pin: "123456".into(), ..Default::default() });
+    let (op, h, payload) = op_of(Op::RecoveryErase(api::RecoveryErase { id: "AAEC".into(), card }));
+    assert_eq!((op.as_str(), h["value"].as_str(), &payload[..]), ("recovery_erase", Some("AAEC"), &b"123456"[..]));
+    assert!(!h.to_string().contains("123456"), "the PIN is in no header, which the log may show");
     let (op, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: true, without_closing: false }));
     assert_eq!((op.as_str(), h["close"].as_bool(), h["without_closing"].as_bool()), ("leave", Some(true), None));
     let (_, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: false, without_closing: true }));

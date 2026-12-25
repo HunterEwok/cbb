@@ -10,6 +10,7 @@
 
 use cbb_core::error::{Error, Result};
 use cbb_core::secret::Zeroizing;
+use cbb_core::sheet::yubikey::{Place, Which};
 use cbb_member::piv::{Card, recovery};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -102,6 +103,12 @@ struct Args {
     /// factory one and not PIN-protected.
     #[serde(with = "cbb_core::bytes::b64", default)]
     management: Vec<u8>,
+    /// With open: the tag of a recovery key that is not meant, and the slot that
+    /// the person chose, when the card holds several.
+    #[serde(default)]
+    not: Vec<String>,
+    #[serde(default)]
+    slot: Option<u8>,
     /// How the app reaches the card: `apdu` (the default) or `ccid_bulk`.
     #[serde(default)]
     transport: String,
@@ -127,25 +134,38 @@ pub(crate) fn run(request: &[u8], f: TransmitFn, ctx: usize) -> Vec<u8> {
     answer((|| -> Result<Value> {
         let a: Args = serde_json::from_slice(request)
             .map_err(|e| Error::msg(format!("the YubiKey request does not decode: {e}")))?;
-        let app = AppCard { f, ctx };
         if a.transport == "pcsc" {
             return pcsc(&a);
         }
-        let mut ccid;
-        let mut apdu;
-        let card: &mut dyn Card = match a.transport.as_str() {
-            "" | "apdu" => {
-                apdu = app;
-                &mut apdu
-            }
-            "ccid_bulk" => {
-                ccid = cbb_member::piv::ccid::Ccid::new(app);
-                &mut ccid
-            }
-            other => return Err(Error::msg(format!("there is no YubiKey transport {other:?}"))),
-        };
-        step(card, &a)
+        step(of_app(&a.transport, f, ctx)?.as_mut(), &a)
     })())
+}
+
+/// The card that the app reaches by this transport.
+fn of_app(transport: &str, f: TransmitFn, ctx: usize) -> Result<Box<dyn Card>> {
+    let app = AppCard { f, ctx };
+    match transport {
+        "" | "apdu" => Ok(Box::new(app)),
+        "ccid_bulk" => Ok(Box::new(cbb_member::piv::ccid::Ccid::new(app))),
+        other => Err(Error::msg(format!("there is no YubiKey transport {other:?}"))),
+    }
+}
+
+/// Erases the recovery key at `place` on the app's card, or on the one that
+/// pcscd reaches ([`recovery::erase`]).
+pub(crate) fn erase(
+    card: &cbb_api::v1::process_answer::Card,
+    place: &Place,
+    is: &dyn Fn(&[u8; 32]) -> bool,
+    (f, ctx): (TransmitFn, usize),
+) -> Result<()> {
+    let management = Zeroizing::new(card.management.clone());
+    let mut ask = |n: u8| (n == 1 && !management.is_empty()).then(|| management.clone());
+    Ok(if card.transport == "pcsc" {
+        recovery::erase_one(&card.pin, place, is, &mut ask)?;
+    } else {
+        recovery::erase(of_app(&card.transport, f, ctx)?.as_mut(), &card.pin, place, is, &mut ask)?;
+    })
 }
 
 /// The recovery key the app gives: `{"qr"}` or `{"text"}` of the sheet, or
@@ -184,14 +204,23 @@ fn step(card: &mut dyn Card, a: &Args) -> Result<Value> {
             };
             let tag = tag(a)?.ok_or_else(|| Error::msg(NO_GROUP))?;
             let s = recovery::seal(card, &a.pin, &read.secret, tag, &mut ask)?;
-            Ok(json!({ "slot": s.slot, "default_key": s.default_key }))
+            Ok(json!({ "slot": s.place.slot, "default_key": s.default_key, "place": b64(&s.place.bytes()) }))
         }
         "open" => {
-            let secret = recovery::open(card, &a.pin, tag(a)?)?;
-            Ok(json!({ "secret": b64(secret.as_ref()) }))
+            let opened = recovery::open(card, &a.pin, which(a)?)?;
+            Ok(shown(&opened))
         }
         other => Err(Error::msg(format!("there is no YubiKey step {other:?}"))),
     }
+}
+
+fn shown(opened: &recovery::Opened) -> Value {
+    json!({ "secret": b64(opened.secret.as_ref()), "place": b64(&opened.place.bytes()) })
+}
+
+/// Which recovery key of the card Args mean.
+fn which(a: &Args) -> Result<Which<'_>> {
+    Ok(Which { tag: tag(a)?, not: &a.not, slot: a.slot })
 }
 
 const NO_GROUP: &str = "the YubiKey request names no group";
@@ -215,8 +244,7 @@ fn tag(a: &Args) -> Result<Option<&str>> {
 /// `seal` the one card that answers SELECT PIV.
 fn pcsc(a: &Args) -> Result<Value> {
     if a.op == "open" {
-        let secret = recovery::open_one_of(&a.pin, tag(a)?)?;
-        return Ok(json!({ "secret": b64(secret.as_ref()) }));
+        return Ok(shown(&recovery::open_one_of(&a.pin, which(a)?)?));
     }
     let mut card = cbb_member::piv::one_piv_card()?;
     step(card.as_mut(), a)

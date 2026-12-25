@@ -27,13 +27,14 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
 use cbb_core::bus::error::{Error as BusError, Kind};
 use cbb_core::bus::group::{Missing, Recovery};
-use cbb_core::bus::group_copy::Beside;
+use cbb_core::bus::group_copy::{Beside, NAME, Opens};
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::message::{Carries, Id};
+use cbb_core::bus::moving::Key;
 use cbb_core::bus::node::{Role as BusRole, Signer, StopReason};
-use cbb_core::bus::owner::Seed;
 use cbb_core::bus::switch::Off;
 use cbb_core::mailbox::address::{Address, Host};
+use cbb_core::sheet::yubikey::{self, Which};
 use zeroize::Zeroizing;
 
 use crate::error::{self, Details, not_written};
@@ -160,14 +161,26 @@ pub trait Place: Send + Sync {
         Vec::new()
     }
 
-    /// Keeps the recovery key on a YubiKey, which asks for a touch.
-    fn seal(&self, _: &api::process_answer::Card, _: &Recovery) -> Result<(), api::Error> {
+    /// Keeps the recovery key on a YubiKey, which asks for a touch. The answer
+    /// is where.
+    fn seal(&self, _: &api::process_answer::Card, _: &Recovery) -> Result<yubikey::Place, api::Error> {
         Err(error::unavailable("a YubiKey"))
     }
 
-    /// Opens the recovery key on a YubiKey, which asks for a touch: the one that
-    /// `tag` names ([`Recovery::tag`]), or the only one there.
-    fn unseal(&self, _: &api::process_answer::Card, _tag: Option<&str>) -> Result<Seed, api::Error> {
+    /// Opens the recovery key on a YubiKey that `which` means, by its
+    /// [`Recovery::tag`]. The YubiKey asks for a touch.
+    fn unseal(&self, _: &api::process_answer::Card, _which: Which<'_>) -> Result<Key, api::Error> {
+        Err(error::unavailable("a YubiKey"))
+    }
+
+    /// Erases the recovery key at `place`, if the YubiKey opens it, after a
+    /// touch, to the one that `is` knows. Everything else there stays.
+    fn erase(
+        &self,
+        _: &api::process_answer::Card,
+        _place: &yubikey::Place,
+        _is: &dyn Fn(&[u8; 32]) -> bool,
+    ) -> Result<(), api::Error> {
         Err(error::unavailable("a YubiKey"))
     }
 
@@ -315,6 +328,10 @@ pub struct Cpb {
 
 fn done() -> Answer {
     Ok(R::Done(api::Done {}))
+}
+
+fn no_notice() -> api::Error {
+    error::refused("notice/unknown", "There is no such notice.")
 }
 
 fn args(message: &str) -> api::Error {
@@ -749,6 +766,30 @@ impl Inner {
         Ok(notices)
     }
 
+    /// The recovery key that moved the group here goes from its YubiKey.
+    fn erase_key(self: &Arc<Self>, e: &api::RecoveryErase) -> Result<(), api::Error> {
+        let card = e.card.as_ref().ok_or_else(|| args("Give the YubiKey's PIN."))?;
+        let there = self.notices()?.iter().any(|n| n.id == e.id);
+        let name = show::former_key(&e.id).filter(|_| there).ok_or_else(no_notice)?;
+        let place = self.ask(move |m, _, _| {
+            let copy = m.group_copy()?;
+            copy.recoveries.former().iter().find(|f| f.name == name)?.place
+        })?;
+        let place = place.ok_or_else(|| {
+            error::refused("recovery/no_yubikey", "CBB put this recovery key on no YubiKey: destroy its sheet.")
+        })?;
+        self.place.erase(card, &place, &|seed| Opens::of(seed).name() == name)?;
+        (self.setup.log)(&cbb_core::said!("the former recovery key is gone from the YubiKey {}", place.serial));
+        self.recovery_key_gone(name)
+    }
+
+    /// The person is rid of this recovery key, which moved the group here.
+    fn recovery_key_gone(self: &Arc<Self>, name: [u8; NAME]) -> Result<(), api::Error> {
+        self.ask(move |m, _, _| m.recovery_key_gone(&name))?.map(drop).map_err(|e| bus_error(&e))?;
+        self.poke();
+        Ok(())
+    }
+
     fn device_names(self: &Arc<Self>) -> Vec<String> {
         self.ask(|_, _, names| names.all()).unwrap_or_default()
     }
@@ -835,6 +876,7 @@ impl Engine for Cpb {
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
             | Op::MembersKeepCopy(_)
+            | Op::RecoveryErase(_)
             | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::AwayStatus(_) => self.away(),
@@ -1257,12 +1299,19 @@ impl Cpb {
             Op::GroupDismiss(d) => {
                 if !s.place.dismiss(&d.id) {
                     if !s.notices()?.iter().any(|n| n.id == d.id) {
-                        return Err(error::refused("notice/unknown", "There is no such notice."));
+                        return Err(no_notice());
+                    }
+                    if let Some(name) = show::former_key(&d.id) {
+                        s.recovery_key_gone(name)?;
                     }
                     lock(&s.closed_notices).push(d.id);
                 }
                 s.poke();
                 R::Done(api::Done {})
+            }
+            Op::RecoveryErase(e) => {
+                s.erase_key(&e)?;
+                R::RecoveryErase(api::RecoveryEraseResult {})
             }
             Op::GroupRootChangeSeen(_) => {
                 s.group()?;

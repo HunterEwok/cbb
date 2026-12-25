@@ -207,12 +207,12 @@ fn a_new_secret_comes_when_a_device_left() {
 #[test]
 fn a_removed_device_is_found_for_a_day() {
     let known = |l: &Local, d: usize| {
-        let (shared, key) = (l.shared(), return_key(l.returns.as_ref().unwrap(), HERE[d]));
+        let (shared, key) = (l.shared(), return_key(l.returns.own.as_ref().unwrap(), HERE[d]));
         let device = Shared::default();
         device.lock().know(None, None, Some(&key));
         let exported = Zeroizing::new([4; 32]);
         let dial = device.lock().dial(&exported, None);
-        shared.lock().finds(&dial, &exported, HERE[d]).is_some()
+        shared.lock().finds(&dial, &exported, (HERE[d], 0)).is_some()
     };
     let (mut l, mut records) = host();
     all_answer(&mut l, &mut records);
@@ -264,11 +264,81 @@ fn moved() -> (Local, MemoryRecords, LocalSecret) {
     let mut records = MemoryRecords::default();
     records.write(RecordName::Local, true, &first(&had)).unwrap();
     let kept = records.load().unwrap().remove(0).1;
-    records.write(RecordName::Local, true, &inherited(Some(&kept), None).unwrap()).unwrap();
+    records.write(RecordName::Local, true, &inherited(Some(&kept), None, &Returns::default()).unwrap()).unwrap();
     let mut l = again(&records);
     l.moved_ms = 35 * DAY_MS;
     l.hosts(at(0), HERE[0], (4, 1), &[ME, HERE[1], HERE[2]], &mut records).unwrap();
     (l, records, had)
+}
+
+/// A device that made the group, or took it, with the recovery key `next`, and
+/// gave its secret to the others: one of them, as it is on its disk.
+fn follows(next: u8, epoch: u16) -> Vec<u8> {
+    let mut records = MemoryRecords::default();
+    records.write(RecordName::Local, true, &Returns::of(&[next; 32], core::iter::empty()).first()).unwrap();
+    let mut l = again(&records);
+    l.hosts(at(0), ME, (epoch, 1), &HERE, &mut records).unwrap();
+    first(&l.for_device(HERE[1]).unwrap()).to_vec()
+}
+
+/// Whether the host finds the device by its return key.
+fn finds(host: &Local, device: &[u8]) -> bool {
+    let device = Local::restore(Some(device), None).unwrap();
+    let exported = Zeroizing::new([4; 32]);
+    let dial = device.shared().lock().dial(&exported, None);
+    let host = host.shared();
+    let host = host.lock();
+    assert!(host.answer(&dial, &exported).is_none(), "the present secrets fit");
+    let mut last = None;
+    (0..host.away()).any(|_| {
+        last = host.next_away(last).map(|(w, _)| w);
+        last.is_some_and(|w| host.finds(&dial, &exported, w).is_some())
+    })
+}
+
+/// Who takes the group over finds the devices of the host before by the recovery
+/// key it was made with, and those of a lost one by the second. Another recovery
+/// key finds nobody. The secrets go with the one from before the move.
+#[test]
+fn the_recovery_keys_find_the_devices_of_the_hosts_before() {
+    let (_, _, had) = moved();
+    let with = |given: &[u8]| {
+        let given: Vec<_> = given.iter().map(|n| [*n; 32]).collect();
+        let mut records = MemoryRecords::default();
+        let kept = first(&had);
+        let returns = Returns::of(&[9; 32], given.iter());
+        records.write(RecordName::Local, true, &inherited(Some(&kept), None, &returns).unwrap()).unwrap();
+        let mut l = again(&records);
+        l.moved_ms = 35 * DAY_MS;
+        l.hosts(at(0), HERE[0], (6, 1), &[ME, HERE[1], HERE[2]], &mut records).unwrap();
+        (l, records)
+    };
+    let (slept, followed) = (follows(1, 3), follows(2, 5));
+    let both = |l: &Local| [finds(l, &slept), finds(l, &followed)];
+    assert_eq!(both(&with(&[1]).0), [true, false]);
+    assert_eq!(both(&with(&[1, 2]).0), [true, true]);
+    assert_eq!(both(&with(&[3]).0), [false, false]);
+    assert_eq!(both(&with(&[]).0), [false, false]);
+
+    // They are there after a start, once the time is known.
+    let (mut l, mut records) = with(&[1, 2]);
+    let mut late = again(&records);
+    assert_eq!(both(&late), [false, false]);
+    late.tick(at(34 * DAY_MS), &mut records.clone()).unwrap();
+    assert_eq!(both(&late), [true, true]);
+    // A device that got the secret of this host is found by that alone.
+    assert!(l.has(HERE[1], l.number().unwrap()));
+    assert_eq!(both(&l), [false, false]);
+    let kept = |r: &MemoryRecords| again(r).returns.former.len();
+    assert_eq!((kept(&records), l.returns.former.len()), (2, 2));
+    let mut all = again(&records);
+    [ME, HERE[1], HERE[2]].into_iter().for_each(|d| assert!(all.has(d, all.number().unwrap())));
+    let mut there = records.clone();
+    all.note(&mut there).unwrap();
+    assert_eq!((kept(&there), all.returns.former.len()), (0, 0), "every device is here");
+    assert_eq!(l.tick(at(35 * DAY_MS), &mut records), Ok(true));
+    assert_eq!((kept(&records), l.returns.former.len()), (0, 0), "35 days are over");
+    assert_eq!(l.shared().lock().away(), 2, "the two that never came, by the key of this host");
 }
 
 /// The secret from before a move lasts longer than any other one: until every
@@ -334,7 +404,7 @@ fn a_member_that_becomes_the_host_is_known_by_the_secret_before() {
     let mut member = MemoryRecords::default();
     member.write(RecordName::Local, true, &first(&old.for_device(HERE[0]).unwrap())).unwrap();
     let kept = member.load().unwrap().remove(0).1;
-    member.write(RecordName::Local, true, &inherited(Some(&kept), None).unwrap()).unwrap();
+    member.write(RecordName::Local, true, &inherited(Some(&kept), None, &Returns::default()).unwrap()).unwrap();
     let mut l = again(&member);
     l.hosts(at(0), HERE[0], (4, 1), &[ME, HERE[1]], &mut member).unwrap();
     assert_eq!(l.before.as_ref().map(|b| &b.secret), old.current.as_ref().map(|(_, s)| s));
@@ -344,9 +414,9 @@ fn a_member_that_becomes_the_host_is_known_by_the_secret_before() {
 fn a_host_that_is_one_no_longer_forgets_what_it_kept() {
     let (mut l, mut records) = host();
     l.serves(&mut records).unwrap();
-    assert!(l.given().is_none() && l.returns.is_none() && l.shared().lock().away() == 0);
+    assert!(l.given().is_none() && l.returns.own.is_none() && l.shared().lock().away() == 0);
     let l = again(&records);
-    assert!(l.given().is_none() && l.returns.is_none() && l.number().is_some());
+    assert!(l.given().is_none() && l.returns.own.is_none() && l.number().is_some());
 }
 
 #[test]

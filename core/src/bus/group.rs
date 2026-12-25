@@ -25,6 +25,7 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::joining::Link;
+use crate::bus::local::Returns;
 use crate::bus::mark::Says;
 use crate::bus::member::Member;
 use crate::bus::memory::{Room, SUITE};
@@ -34,7 +35,7 @@ use crate::bus::records::RecordName;
 use crate::bus::settings::Settings;
 use crate::bytes::hex;
 use crate::names::device_ok;
-use crate::sheet::yubikey::TAG_LEN;
+use crate::sheet::yubikey::{self, TAG_LEN};
 
 /// What CBB cannot do yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,6 +65,8 @@ pub struct Recovery {
     /// The start of the hash by which the group names this key, so that each
     /// device of the group knows a key that is its own.
     pub mark: [u8; 16],
+    /// Where the person has it on a YubiKey, if it is on one.
+    pub place: Option<yubikey::Place>,
 }
 
 impl Recovery {
@@ -72,7 +75,7 @@ impl Recovery {
         let key = OwnerKey::random()?;
         let seed = key.seed().ok_or(Error::Broken("group/recovery"))?;
         let mark = mark(key.public_key())?;
-        Ok((Recovery { seed, mark }, key))
+        Ok((Recovery { seed, mark, place: None }, key))
     }
 
     /// How a YubiKey names the group whose recovery key it holds: the first
@@ -156,13 +159,18 @@ pub fn create(now: u64, parts: Parts, owner: Box<dyn Signer>, name: &str, says: 
     if node.hosted().is_none_or(|h| h.settings != hash) {
         return Err(Error::Broken("group/state"));
     }
-    let name = RecordName::Settings;
-    node.records().write(name, false, &settings.keep()).map_err(|error| Error::Record { name, error })?;
+    // Who takes the group over with the recovery key finds the devices by this.
+    let returns = Returns::of(&recovery.seed, core::iter::empty()).first();
+    for (name, secret, bytes) in
+        [(RecordName::Settings, false, &*settings.keep()), (RecordName::Local, true, returns.as_slice())]
+    {
+        node.records().write(name, secret, bytes).map_err(|error| Error::Record { name, error })?;
+    }
     Ok(Made { recovery, closure })
 }
 
 /// The mark of the recovery key `public` ([`Recovery::mark`]).
-fn mark(public: &[u8]) -> Result<[u8; 16], Error> {
+pub(crate) fn mark(public: &[u8]) -> Result<[u8; 16], Error> {
     let broken = Error::Broken("group/recovery");
     let key = NextOwnerKey { cipher_suite: SUITE, owner_key: public };
     let mut bytes = Bytes(Vec::new());
@@ -422,7 +430,8 @@ mod tests {
     /// Phones and computers of every version look for this name on a YubiKey.
     #[test]
     fn a_yubikey_names_the_group_by_the_first_half_of_the_mark() {
-        let recovery = Recovery { seed: secret(&[7; SEED]), mark: core::array::from_fn(|i| 0xa0 + i as u8) };
+        let recovery =
+            Recovery { seed: secret(&[7; SEED]), mark: core::array::from_fn(|i| 0xa0 + i as u8), place: None };
         assert_eq!(recovery.tag(), "a0a1a2a3a4a5a6a7");
         assert!(crate::sheet::yubikey::is_tag(&recovery.tag()));
     }

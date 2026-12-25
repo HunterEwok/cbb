@@ -16,7 +16,9 @@ use std::sync::Weak;
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::message::Carries;
-use cbb_core::sheet::{Secret, secret};
+use cbb_core::bus::moving::Key;
+use cbb_core::sheet::secret;
+use cbb_core::sheet::yubikey::{self, Which};
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Vault};
 use cbb_engine::cpb::lan::Lan;
 use cbb_engine::cpb::moving::{Copies, Own};
@@ -39,6 +41,17 @@ impl Around {
     fn service(&self) -> Result<Arc<Service>, api::Error> {
         self.0.upgrade().ok_or_else(|| error::refused("engine/closed", "The engine stopped."))
     }
+}
+
+/// The one management key of a YubiKey that the person gave; a card that turns
+/// it down takes no more.
+fn typed(card: &api::process_answer::Card) -> impl FnMut(u8) -> Option<Zeroizing<Vec<u8>>> {
+    let management = Zeroizing::new(card.management.clone());
+    move |n| (n == 1 && !management.is_empty()).then(|| management.clone())
+}
+
+fn of_card(e: &crate::error::Error) -> api::Error {
+    error::failed("recovery/card", e.message()).details(e.for_log())
 }
 
 impl Place for Around {
@@ -127,20 +140,25 @@ impl Place for Around {
         }
     }
 
-    fn seal(&self, card: &api::process_answer::Card, recovery: &Recovery) -> Result<(), api::Error> {
+    fn seal(&self, card: &api::process_answer::Card, recovery: &Recovery) -> Result<yubikey::Place, api::Error> {
         let tag = recovery.tag();
-        let management = Zeroizing::new(card.management.clone());
-        // The one key the person gave; a card that turns it down takes no more.
-        let mut ask = |n: u8| (n == 1 && !management.is_empty()).then(|| management.clone());
         let sealed = piv::one_piv_card()
-            .and_then(|mut c| piv::recovery::seal(c.as_mut(), &card.pin, &recovery.seed, &tag, &mut ask));
-        sealed.map(drop).map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
+            .and_then(|mut c| piv::recovery::seal(c.as_mut(), &card.pin, &recovery.seed, &tag, &mut typed(card)));
+        sealed.map(|s| s.place).map_err(|e| of_card(&e))
     }
 
-    fn unseal(&self, card: &api::process_answer::Card, tag: Option<&str>) -> Result<Secret, api::Error> {
-        piv::recovery::open_one_of(&card.pin, tag)
-            .map(|opened| secret(&opened))
-            .map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
+    fn unseal(&self, card: &api::process_answer::Card, which: Which<'_>) -> Result<Key, api::Error> {
+        let opened = piv::recovery::open_one_of(&card.pin, which).map_err(|e| of_card(&e))?;
+        Ok(Key { seed: secret(&opened.secret), place: Some(opened.place) })
+    }
+
+    fn erase(
+        &self,
+        card: &api::process_answer::Card,
+        place: &yubikey::Place,
+        is: &dyn Fn(&[u8; 32]) -> bool,
+    ) -> Result<(), api::Error> {
+        piv::recovery::erase_one(&card.pin, place, is, &mut typed(card)).map_err(|e| of_card(&e))
     }
 
     fn copies(&self) -> Box<dyn Copies> {

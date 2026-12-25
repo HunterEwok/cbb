@@ -300,6 +300,8 @@ fn what_cannot_be_done_says_why() {
     assert_eq!(w.code(op(op::NEW)), "group/already");
     assert_eq!(w.code(op("join")), "group/already");
     assert_eq!(w.code(Header { value: "n1".into(), ..op("dismiss") }), "notice/unknown");
+    let used = Header { value: "former_recovery_key/00".into(), ..op(op::RECOVERY_ERASE) };
+    assert_eq!(w.code(used), "notice/unknown", "no recovery key moved this group");
 
     w.refused(on("nobody", op("remove")), "no device \"nobody\"");
     w.refused(on("device", op("remove")), "no device \"device\"");

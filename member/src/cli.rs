@@ -625,12 +625,16 @@ fn read_secret_line(limit: usize) -> Result<String> {
 }
 
 fn recovery_usage() -> &'static str {
-    tr!("cbb recovery [-yes | -yubikey] [-keys-in-file] [-leave NAME]...
+    tr!("cbb recovery [-yes | -yubikey] [-keys-in-file] [-leave NAME]... [-again]... [-slot N]...
+       cbb recovery -destroy
   It asks for the group's recovery key: type it from the sheet, or paste the text of its QR code.
   -leave         names a device that does not stay in the group, such as the lost main device
   -yubikey       reads the recovery key from the YubiKey plugged in here and puts the new one there; it asks for the PIN
   -yes           asks nothing: whoever reads the output keeps the new recovery key
-  -keys-in-file  agrees that the group's keys lie in a file, where this computer has no hardware for them")
+  -keys-in-file  agrees that the group's keys lie in a file, where this computer has no hardware for them
+  -again         says that this recovery key already moved the group, to a device that is lost now: cbb reads the recovery key of that move too, on the next line with -yes; once more for each further move to a device that is lost
+  -slot N        names the slot of the recovery key, such as 95, on a YubiKey that holds several; once for each key, in the order of the keys
+  -destroy       erases a recovery key that moved the group here from its YubiKey, or asks whether its sheet is destroyed")
 }
 
 /// cbb recovery: this computer takes the group over with its recovery key.
@@ -639,7 +643,13 @@ fn recovery_usage() -> &'static str {
 /// until then nothing changes. With -app the window that runs it leads them
 /// through it: the file gets the code of the move, as with cbb new.
 pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
+    if let [one] = args
+        && flag(one) == Some("destroy")
+    {
+        return destroy(g);
+    }
     let (mut asks, mut card, mut in_file, mut app, mut leave) = (true, false, false, None, Vec::new());
+    let (mut again, mut slots) = (0, Vec::new());
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
@@ -650,11 +660,14 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
                 leave.push(name.clone());
             }
             Some("keys-in-file") => in_file = true,
+            Some("again") => again += 1,
+            Some("slot") => slots.push(it.next().ok_or_else(|| usage(recovery_usage()))?.clone()),
             Some("app") => app = Some(it.next().ok_or_else(|| usage(recovery_usage()))?),
             _ => return Err(usage(recovery_usage())),
         }
     }
-    if card && !asks || app.is_some() && (card || !asks || !leave.is_empty()) {
+    let more = card || again > 0 || !asks || !leave.is_empty() || !slots.is_empty();
+    if card && !asks || app.is_some() && more || again > 0 && slots.len() > again + 1 {
         return Err(usage(recovery_usage()));
     }
     // A window that cannot get the code moves nothing.
@@ -668,7 +681,11 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
             let _ = recovery_key(g, &code, "close", Vec::new());
         });
     }
-    let moved = give_key(g, &code, card).and_then(|list| moves(g, &code, list, leave, asks, card));
+    let mut slots = slots.into_iter();
+    let slot = slots.next();
+    let moved = give_key(g, &code, Which::This, card, slot)
+        .and_then(|list| earlier(g, &code, list, asks, again, slots))
+        .and_then(|list| moves(g, &code, list, leave, asks, card));
     let Ok(Some(moved)) = moved else {
         // Else the service lets go of it when it begins another one or stops.
         let _ = recovery_key(g, &code, "close", Vec::new());
@@ -699,13 +716,18 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
 fn last_key(g: &Global) -> String {
     let until = std::time::Instant::now() + LAST_KEY_WAIT;
     loop {
-        let needed = status_in_group(g).is_ok_and(|s| s.notices.iter().any(|n| n["kind"] == "last_recovery_key"));
-        if !needed {
-            return tr!("The recovery key you used opens nothing any more: destroy it.").into();
+        let notices = status_in_group(g).map(|s| s.notices).unwrap_or_default();
+        if !notices.iter().any(|n| n["kind"] == "last_recovery_key") {
+            let destroy = tr!(
+                "The recovery key you used acts for the group until you destroy it. Do it now: sudo cbb recovery -destroy"
+            );
+            let has = notices.iter().filter(|n| n["kind"] == FORMER_KEY).find_map(|n| n["args"]["name"].as_str());
+            let has = has.map(|name| format!("{} ", tr!("{} has the new copy of the group.", name)));
+            return format!("{}{destroy}", has.unwrap_or_default());
         }
         if std::time::Instant::now() >= until {
             let keep = tr!(
-                "Keep the recovery key you used as well: no other phone or computer of the group has the new copy of the group yet. When cbb status no longer says so, destroy it."
+                "Keep the recovery key you used as well: no other phone or computer of the group has the new copy of the group yet. Once cbb status names one that has it, destroy the key."
             );
             return format!("{keep} {}", crate::status_text::used_key_again());
         }
@@ -766,24 +788,134 @@ fn moves(
     }
 }
 
-/// Reads the recovery key, or the PIN of the YubiKey that has it, and gives it
-/// to the process `code`. Somebody at a terminal may try again.
-fn give_key(g: &Global, code: &str, card: bool) -> Result<Message> {
+/// Asks whether the recovery key moved the group before, and reads the one which
+/// that move made, then the same of that one, or reads as many as `again` says:
+/// `now` is the list until then, and the answer the list after.
+fn earlier(
+    g: &Global,
+    code: &str,
+    mut now: Message,
+    asks: bool,
+    again: usize,
+    mut slots: impl Iterator<Item = String>,
+) -> Result<Message> {
+    let question = tr!(
+        "Did this recovery key already move the group, to a device that is lost now? Then the recovery key of that move is needed too. If you answer no by mistake, the devices that went along with that move have to be added again. [y/N] "
+    );
+    let mut given = 0;
+    while given < again || asks && again == 0 && yes(question)? {
+        let card = asks && yes(tr!("Is the recovery key of that move on a YubiKey? [y/N] "))?;
+        now = give_key(g, code, Which::OfThatMove, card, slots.next())?;
+        given += 1;
+    }
+    Ok(now)
+}
+
+/// Which recovery key the person gives.
+#[derive(Clone, Copy, PartialEq)]
+enum Which {
+    /// The one they have.
+    This,
+    /// The one that a move with it made.
+    OfThatMove,
+}
+
+/// The notice about a recovery key that moved the group here and acts for it
+/// still.
+pub(crate) const FORMER_KEY: &str = "former_recovery_key";
+
+/// cbb recovery -destroy: the recovery keys that moved the group here go from
+/// their YubiKeys, or the person says that the sheets are destroyed.
+fn destroy(g: &Global) -> Result<()> {
+    let notices = status_in_group(g)?.notices;
+    let former: Vec<_> = notices.iter().filter(|n| n["kind"] == FORMER_KEY).collect();
+    if former.is_empty() {
+        if notices.iter().any(|n| n["kind"] == "last_recovery_key") {
+            return Err(Error::msg(tr!(
+                "the recovery key is still needed: no other phone or computer of the group has the new copy of the group yet"
+            )));
+        }
+        println!("{}", tr!("There is no used recovery key to destroy."));
+        return Ok(());
+    }
+    let gone = |n: &serde_json::Value| {
+        let value = n["id"].as_str().unwrap_or_default().into();
+        ask(g, Header { value, ..header("dismiss") }).map(drop)
+    };
+    let mut left = false;
+    let (cards, sheets): (Vec<_>, Vec<_>) = former.into_iter().partition(|n| n["args"]["yubikey"].is_string());
+    if !sheets.is_empty() {
+        println!("{}", tr!("Recovery sheets that moved the group here: {}. Nobody needs them any more.", sheets.len()));
+        if yes(tr!("Did you destroy them all? [y/N] "))? {
+            sheets.into_iter().try_for_each(gone)?;
+        } else {
+            left = true;
+        }
+    }
+    for n in cards {
+        let arg = |key: &str| n["args"][key].as_str().unwrap_or_default().to_owned();
+        println!(
+            "{}",
+            tr!(
+                "A recovery key that moved the group here is on the YubiKey {}, in slot {}. Nobody needs it any more.",
+                arg("yubikey"),
+                arg("slot")
+            )
+        );
+        if yes(tr!("Erase it from the YubiKey? It cannot be undone. Everything else on the YubiKey stays. [y/N] "))? {
+            erase(g, n["id"].as_str().unwrap_or_default())?;
+        } else if yes(tr!("Do you no longer have this YubiKey? Then CBB stops reminding you of the key. [y/N] "))? {
+            gone(n)?;
+        } else {
+            left = true;
+        }
+    }
+    if left {
+        println!("{}", tr!("A used recovery key is left: it acts for the group until you destroy it."));
+        std::process::exit(1)
+    }
+    Ok(())
+}
+
+/// Erases the recovery key of the notice `id` from the YubiKey plugged in here.
+fn erase(g: &Global, id: &str) -> Result<()> {
+    use std::io::IsTerminal as _;
+    let terminal = std::io::stdin().is_terminal();
+    if terminal {
+        eprint!("{}", tr!("Plug in this YubiKey, then type its PIN and press Enter: "));
+    }
+    let pin = read_secret_line(64)?;
+    if pin.is_empty() {
+        return Err(usage(tr!("no PIN was typed")));
+    }
+    if terminal {
+        eprintln!("{}", tr!("Touch the YubiKey when it blinks."));
+    }
+    let h = Header { value: id.into(), ..header(crate::control::op::RECOVERY_ERASE) };
+    request(g, &Message::new(h, pin.into_bytes()))?;
+    println!("{}", tr!("The recovery key is gone from the YubiKey."));
+    Ok(())
+}
+
+/// Reads the recovery key, or the PIN of the YubiKey that has it in `slot`, and
+/// gives it to the process `code`. Somebody at a terminal may try again.
+fn give_key(g: &Global, code: &str, which: Which, card: bool, slot: Option<String>) -> Result<Message> {
     use std::io::IsTerminal as _;
     let terminal = std::io::stdin().is_terminal();
     loop {
         if terminal && card {
-            eprint!(
-                "{}",
-                tr!("Plug in the YubiKey with the group's recovery key, then type its PIN and press Enter: ")
-            );
+            let first = tr!("Plug in the YubiKey with the group's recovery key, then type its PIN and press Enter: ");
+            let second =
+                tr!("Plug in the YubiKey with the recovery key of that move, then type its PIN and press Enter: ");
+            eprint!("{}", if which == Which::This { first } else { second });
         } else if terminal {
-            eprintln!(
-                "{}",
-                tr!(
-                    "Type the recovery key from the sheet, in groups of four, or paste the text of its QR code, then press Enter (it does not show):"
-                )
+            let first = tr!(
+                "Type the recovery key from the sheet, in groups of four, or paste the text of its QR code, then press Enter (it does not show):"
             );
+            let second = tr!(
+                "Type the recovery key of that move from its sheet, in groups of four, or paste the text of its QR code, then press Enter (it does not show):"
+            );
+            eprintln!("{}", if which == Which::This { first } else { second });
         }
         let text = read_secret_line(if card { 64 } else { cbb_core::sheet::MAX_INPUT })?;
         if text.is_empty() {
@@ -792,10 +924,14 @@ fn give_key(g: &Global, code: &str, card: bool) -> Result<Message> {
         if terminal && card {
             eprintln!("{}", tr!("Touch the YubiKey when it blinks."));
         }
-        if terminal {
+        if terminal && which == Which::This {
             eprintln!("{}", tr!("Looking for the copy of the group on this network…"));
         }
-        match recovery_key(g, code, if card { "yubikey" } else { "key" }, text.into_bytes()) {
+        let name = if card { "yubikey" } else { "key" };
+        let value = slot.clone().filter(|_| card).unwrap_or_default();
+        let op = crate::control::op::RECOVERY_KEY;
+        let h = Header { code: code.into(), name: name.into(), value, ..header(op) };
+        match request(g, &Message::new(h, text.into_bytes())) {
             Err(e) if terminal => eprintln!("cbb: {}", crate::l10n::error_text(&e)),
             given => return given,
         }
@@ -835,6 +971,11 @@ fn moving_lines(list: &crate::control::Moving) -> Vec<String> {
                 "The group has changed since this copy was made: a device that was removed meanwhile would be in it again. Name it with -leave."
             )
             .into(),
+        );
+    }
+    if list.again {
+        lines.push(
+            tr!("Devices that the lost device added are not in this list. Add them again after the move.").into(),
         );
     }
     lines.push(tr!("Stays in the group: {}", names(false)));

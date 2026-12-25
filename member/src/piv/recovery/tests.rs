@@ -72,8 +72,33 @@ fn reopen(y: &Y) -> Result<Zeroizing<[u8; 32]>> {
 }
 
 fn reopen_for(y: &Y, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>> {
+    reopen_which(y, Which { tag, ..Which::default() })
+}
+
+fn reopen_which(y: &Y, which: Which<'_>) -> Result<Zeroizing<[u8; 32]>> {
     fresh(y);
-    open(&mut Shared(y.clone()), PIN, tag)
+    open(&mut Shared(y.clone()), PIN, which).map(|o| o.secret)
+}
+
+/// Erases what is at place on a new connection, when it is the secret s.
+fn erase_on(y: &Y, place: &Place, s: &[u8; 32]) -> Result<()> {
+    fresh(y);
+    y.lock().unwrap().lets_erase(place.slot);
+    erase(&mut Shared(y.clone()), PIN, place, &|opened| opened == s, &mut never)
+}
+
+/// All that a card holds.
+fn all(y: &Y) -> (Vec<(u8, Vec<u8>)>, std::collections::BTreeMap<[u8; 3], Vec<u8>>) {
+    let g = y.lock().unwrap();
+    let mut keys: Vec<_> = g.slots.iter().map(|(n, s)| (*n, point(&s.key))).collect();
+    keys.sort_unstable();
+    (keys, g.objects.clone().into_iter().collect())
+}
+
+/// What sealing says that made the key in slot.
+fn sealed_in(y: &Y, slot: u8, default_key: bool) -> Sealed {
+    let key = sha256(&point(&y.lock().unwrap().slots[&slot].key));
+    Sealed { place: Place { serial: SERIAL, slot, key }, default_key }
 }
 
 fn seal_on(y: &Y, s: &[u8; 32], tag: &str) -> Result<Sealed> {
@@ -85,7 +110,7 @@ fn seal_on(y: &Y, s: &[u8; 32], tag: &str) -> Result<Sealed> {
 fn seals_and_opens_with_the_default_key() {
     for v in [[5, 4, 3], [5, 7, 2]] {
         let (mut c, y) = card(Yubi::new(v));
-        assert_eq!(seal(&mut c, PIN, &secret(), TAG, &mut never).unwrap(), Sealed { slot: 0x95, default_key: true });
+        assert_eq!(seal(&mut c, PIN, &secret(), TAG, &mut never).unwrap(), sealed_in(&y, 0x95, true));
         {
             let g = y.lock().unwrap();
             assert_eq!(g.writes, vec![GENERATE, PUT_DATA], "{v:?}");
@@ -108,7 +133,7 @@ fn seals_with_a_pin_protected_key() {
     y.objects.insert(ADMIN_DATA, tlv(0x80, &tlv(0x81, &[0x02])));
     y.objects.insert(PRINTED, tlv(0x88, &tlv(0x89, &key)));
     let (mut c, y) = card(y);
-    assert_eq!(seal(&mut c, PIN, &secret(), TAG, &mut never).unwrap(), Sealed { slot: 0x95, default_key: false });
+    assert_eq!(seal(&mut c, PIN, &secret(), TAG, &mut never).unwrap(), sealed_in(&y, 0x95, false));
     assert_eq!(*reopen(&y).unwrap(), secret());
 }
 
@@ -123,7 +148,7 @@ fn asks_for_a_changed_key_three_times_at_most() {
         asked.push(n);
         Some(Zeroizing::new(if n == 3 { key.clone() } else { wrong_key(7) }))
     };
-    assert_eq!(seal(&mut c, PIN, &secret(), TAG, &mut ask).unwrap(), Sealed { slot: 0x95, default_key: false });
+    assert_eq!(seal(&mut c, PIN, &secret(), TAG, &mut ask).unwrap(), sealed_in(&y, 0x95, false));
     assert_eq!(asked, vec![1, 2, 3]);
     assert_eq!(*reopen(&y).unwrap(), secret());
 }
@@ -137,7 +162,7 @@ fn slots_in_use_are_never_touched() {
     y.foreign(0x83, true);
     let before = (y.objects.clone(), point(&y.slots[&0x82].key), point(&y.slots[&0x83].key));
     let (_, y) = card(y);
-    assert_eq!(seal_on(&y, &secret(), TAG).unwrap().slot, 0x95);
+    assert_eq!(seal_on(&y, &secret(), TAG).unwrap().place.slot, 0x95);
     let g = y.lock().unwrap();
     assert_eq!(g.objects[&cert_object(0x82)], before.0[&cert_object(0x82)]);
     assert_eq!(g.objects[&cert_object(0x83)], before.0[&cert_object(0x83)]);
@@ -151,7 +176,7 @@ fn slots_in_use_are_never_touched() {
     y.objects.insert(cert_object(0x94), tlv(0x70, &[0x30, 0]));
     y.foreign(0x93, true);
     let (_, y) = card(y);
-    assert_eq!(seal_on(&y, &secret(), TAG).unwrap().slot, 0x92);
+    assert_eq!(seal_on(&y, &secret(), TAG).unwrap().place.slot, 0x92);
     assert_eq!(y.lock().unwrap().generated, vec![0x92]);
     assert_eq!(*reopen(&y).unwrap(), secret());
 }
@@ -164,7 +189,7 @@ fn an_empty_slot_is_6a88_or_6a82() {
         let mut y = Yubi::new([5, 7, 2]);
         y.empty_sw = empty;
         let (_, y) = card(y);
-        assert_eq!(seal_on(&y, &secret(), TAG).unwrap().slot, 0x95, "{empty:04x}");
+        assert_eq!(seal_on(&y, &secret(), TAG).unwrap().place.slot, 0x95, "{empty:04x}");
         assert_eq!(*reopen(&y).unwrap(), secret(), "{empty:04x}");
     }
 }
@@ -172,12 +197,17 @@ fn an_empty_slot_is_6a88_or_6a82() {
 #[test]
 fn two_groups_share_a_card_in_two_slots() {
     let (_, y) = card(Yubi::new([5, 7, 2]));
-    assert_eq!(seal_on(&y, &secret(), TAG).unwrap().slot, 0x95);
-    assert_eq!(seal_on(&y, &secret_b(), TAG_B).unwrap().slot, 0x94);
+    assert_eq!(seal_on(&y, &secret(), TAG).unwrap().place.slot, 0x95);
+    assert_eq!(seal_on(&y, &secret_b(), TAG_B).unwrap().place.slot, 0x94);
     assert_eq!(*reopen_for(&y, Some(TAG)).unwrap(), secret());
     assert_eq!(*reopen_for(&y, Some(TAG_B)).unwrap(), secret_b());
     // Without the group, cbb does not choose.
-    assert_eq!(reopen_for(&y, None).unwrap_err().to_string(), GROUPS);
+    let which = reopen_for(&y, None).unwrap_err().to_string();
+    assert!(which.contains("several recovery keys, in the slots 95, 94"), "{which}");
+    let slot = |slot| Which { slot: Some(slot), ..Which::default() };
+    assert_eq!(*reopen_which(&y, slot(0x94)).unwrap(), secret_b());
+    assert_eq!(reopen_which(&y, slot(0x93)).unwrap_err().to_string(), NONE);
+    assert_eq!(*reopen_which(&y, Which { not: &[TAG_B.into()], ..Which::default() }).unwrap(), secret());
     // A group that is not there.
     assert_eq!(reopen_for(&y, Some("00000000000000aa")).unwrap_err().to_string(), NONE);
 }
@@ -215,7 +245,7 @@ fn a_seal_that_stops_before_the_certificate_leaves_its_slot_taken() {
     }
     assert_eq!(reopen(&y).unwrap_err().to_string(), NONE);
     y.lock().unwrap().fail_put = false;
-    assert_eq!(seal_on(&y, &secret(), TAG).unwrap().slot, 0x94);
+    assert_eq!(seal_on(&y, &secret(), TAG).unwrap().place.slot, 0x94);
     assert_eq!(y.lock().unwrap().generated, vec![0x95, 0x94]);
     assert_eq!(*reopen(&y).unwrap(), secret());
 }
@@ -297,7 +327,7 @@ fn a_key_made_without_the_policies_is_not_written_to() {
     // The key without cbb's certificate keeps the slot taken: a second try
     // goes to 94.
     y.lock().unwrap().forced_policy = None;
-    assert_eq!(seal_on(&y, &secret(), TAG).unwrap().slot, 0x94);
+    assert_eq!(seal_on(&y, &secret(), TAG).unwrap().place.slot, 0x94);
 }
 
 /// A container whose object is changed by f, put back in slot 95.
@@ -449,7 +479,7 @@ fn the_management_key_authentication_refuses_what_is_not_as_said() {
 #[test]
 fn the_texts_for_the_caller_name_what_they_warn_of() {
     assert!(DUPLICATES.contains("YubiKey") && DUPLICATES.contains("sheet"));
-    assert!(TWO_SLOTS.contains("two") && GROUPS.contains("group"));
+    assert!(TWO_SLOTS.contains("two") && OTHER_CARD.contains("another"));
     assert!(super::super::NO_FREE_SLOT.contains("slot"));
 }
 
@@ -472,19 +502,139 @@ fn the_recovery_opens_the_one_card_with_a_key_in_slot_95() {
     let boxed = |y: &Y| -> Box<dyn Card> { Box::new(Shared(y.clone())) };
     // Another card beside it is not asked for the PIN.
     let (other, empty) = (sealed(TAG), card(Yubi::new([5, 7, 2])).1);
-    let got = open_among(vec![boxed(&empty), boxed(&other)], PIN, None).unwrap();
-    assert_eq!(*got, secret());
+    let got = open_among(vec![boxed(&empty), boxed(&other)], PIN, Which::default()).unwrap();
+    assert_eq!((*got.secret, got.place), (secret(), sealed_in(&other, 0x95, true).place));
     assert!(!empty.lock().unwrap().verified, "the card without cbb's key was asked for the PIN");
     assert_eq!(other.lock().unwrap().touches, 1);
     // Two cards with a key there: neither is opened.
     let (a, b) = (sealed(TAG), sealed(TAG));
-    assert_eq!(open_among(vec![boxed(&a), boxed(&b)], PIN, None).unwrap_err().to_string(), super::super::TWO_CARDS);
+    assert_eq!(
+        open_among(vec![boxed(&a), boxed(&b)], PIN, Which::default()).err().unwrap().to_string(),
+        super::super::TWO_CARDS
+    );
     assert!(!a.lock().unwrap().verified && !b.lock().unwrap().verified);
     // With the group named, the other group's card is passed over.
     let (a, b) = (sealed(TAG), sealed(TAG_B));
-    assert_eq!(*open_among(vec![boxed(&a), boxed(&b)], PIN, Some(TAG_B)).unwrap(), secret());
+    assert_eq!(
+        *open_among(vec![boxed(&a), boxed(&b)], PIN, Which { tag: Some(TAG_B), ..Which::default() }).unwrap().secret,
+        secret()
+    );
     assert!(!a.lock().unwrap().verified, "the other group's card was asked for the PIN");
     // A card without it, and no card at all.
-    assert_eq!(open_among(vec![boxed(&empty)], PIN, None).unwrap_err().to_string(), NONE);
-    assert_eq!(open_among(Vec::new(), PIN, None).unwrap_err().to_string(), super::super::NO_CARD);
+    assert_eq!(open_among(vec![boxed(&empty)], PIN, Which::default()).err().unwrap().to_string(), NONE);
+    assert_eq!(open_among(Vec::new(), PIN, Which::default()).err().unwrap().to_string(), super::super::NO_CARD);
+}
+
+/// The former recovery key goes from its slot, and nothing else of the card:
+/// not the new one, not another group's, not the person's own keys, with a
+/// certificate or without one.
+#[test]
+fn the_former_recovery_key_is_erased_and_nothing_else() {
+    for v in [[5, 4, 3], [5, 7, 2]] {
+        let mut y = Yubi::new(v);
+        y.foreign(0x82, true);
+        y.foreign(0x95, false);
+        let (_, y) = card(y);
+        let before = all(&y);
+        let old = seal_on(&y, &secret(), TAG).unwrap().place;
+        assert_eq!(old.slot, 0x94, "a key without a certificate keeps its slot");
+        let new = seal_on(&y, &secret_b(), TAG_B).unwrap().place;
+        let touches = y.lock().unwrap().touches;
+        erase_on(&y, &old, &secret()).unwrap();
+
+        assert_eq!(y.lock().unwrap().touches, touches + 1, "the person touches it");
+        assert_eq!(reopen(&y).unwrap_err().to_string(), NONE);
+        assert_eq!(*reopen_for(&y, Some(TAG_B)).unwrap(), secret_b());
+        let after = all(&y);
+        assert!(before.0.iter().all(|k| after.0.contains(k)) && before.1.iter().all(|(n, o)| after.1[n] == *o));
+        assert!(after.0.iter().any(|(slot, p)| (*slot, sha256(p)) == (new.slot, new.key)));
+        assert!(!after.0.iter().any(|(_, p)| sha256(p) == old.key), "{v:?}: the card's key is there still");
+        // From 5.7 on the slot is free again; before that a key keeps it taken.
+        assert_eq!(y.lock().unwrap().is_empty(old.slot), v >= [5, 7, 0]);
+        // It can be said again, and costs nothing more.
+        let writes = y.lock().unwrap().writes.len();
+        erase_on(&y, &old, &secret()).unwrap();
+        assert_eq!(y.lock().unwrap().writes.len(), writes);
+    }
+}
+
+/// Whatever differs from what cbb noted, nothing is written.
+#[test]
+fn only_what_cbb_put_there_is_erased() {
+    type Setup = Box<dyn Fn(&mut Yubi, &mut Place)>;
+    let slot = 0x95;
+    let cases: Vec<(&str, Setup, &str)> = vec![
+        ("another YubiKey", Box::new(|y, _| y.serial += 1), OTHER_CARD),
+        ("another slot, of a foreign key", Box::new(|y, at| (y.foreign(0x90, false), at.slot = 0x90).0), NOT_THAT_KEY),
+        ("a foreign key and certificate", Box::new(|y, at| (y.foreign(0x90, true), at.slot = 0x90).0), NOT_THAT_KEY),
+        ("a slot of a new recovery key", Box::new(|_, at| at.slot = 0x94), NOT_THAT_KEY),
+        ("a key put there since", Box::new(move |y, _| y.foreign(slot, false)), NOT_THAT_KEY),
+        (
+            "a certificate put there since",
+            Box::new(move |y, _| {
+                y.objects.insert(cert_object(slot), tlv(0x70, &[0x30, 3, 1, 2, 3]));
+            }),
+            NOT_THAT_KEY,
+        ),
+        ("a noted key that is another", Box::new(|_, at| at.key[0] ^= 1), NOT_THAT_KEY),
+        (
+            "a key with other policies",
+            Box::new(move |y, _| y.slots.get_mut(&slot).unwrap().policy = (1, 1)),
+            NOT_THAT_KEY,
+        ),
+        ("firmware 5.2.7", Box::new(|y, _| y.version = Some([5, 2, 7])), FIRMWARE),
+    ];
+    for (name, setup, want) in cases {
+        let (_, y) = card(Yubi::new([5, 7, 2]));
+        let mut at = seal_on(&y, &secret(), TAG).unwrap().place;
+        seal_on(&y, &secret_b(), TAG_B).unwrap();
+        setup(&mut y.lock().unwrap(), &mut at);
+        let (before, writes) = (all(&y), y.lock().unwrap().writes.len());
+        fresh(&y);
+        let e = erase(&mut Shared(y.clone()), PIN, &at, &|s| *s == secret(), &mut never).unwrap_err();
+        assert_eq!(e.to_string(), want, "{name}");
+        assert_eq!((all(&y), y.lock().unwrap().writes.len()), (before, writes), "{name}");
+        assert!(!y.lock().unwrap().verified, "{name}: asked for the PIN");
+    }
+    // What the slot opens to is another recovery key, or the PIN is wrong.
+    let (mut c, y) = card(Yubi::new([5, 7, 2]));
+    let at = seal_on(&y, &secret(), TAG).unwrap().place;
+    let (before, writes) = (all(&y), y.lock().unwrap().writes.len());
+    assert_eq!(erase_on(&y, &at, &secret_b()).unwrap_err().to_string(), NOT_THAT_KEY);
+    fresh(&y);
+    assert!(erase(&mut c, "654321", &at, &|_| true, &mut never).is_err());
+    assert_eq!((all(&y), y.lock().unwrap().writes.len()), (before, writes));
+}
+
+/// The YubiKey is pulled out after each write: what is sealed goes first, so
+/// that nothing opens from then on, and the next try ends it.
+#[test]
+fn an_erasure_that_was_cut_short_goes_on() {
+    for v in [[5, 4, 3], [5, 7, 2]] {
+        for n in 0..2 {
+            let (_, y) = card(Yubi::new(v));
+            let at = seal_on(&y, &secret(), TAG).unwrap().place;
+            y.lock().unwrap().pulled_after = Some(n);
+            assert!(erase_on(&y, &at, &secret()).is_err());
+            assert_eq!(reopen(&y).is_ok(), n == 0, "{v:?} {n}");
+            y.lock().unwrap().pulled_after = None;
+            erase_on(&y, &at, &secret()).unwrap();
+            assert!(reopen(&y).is_err());
+            assert!(!all(&y).0.iter().any(|(_, p)| sha256(p) == at.key), "{v:?} {n}");
+        }
+    }
+}
+
+/// A slot whose key somebody deleted with another tool has cbb's certificate
+/// still, which goes; an empty one is done.
+#[test]
+fn a_slot_that_was_emptied_already_is_done() {
+    let (_, y) = card(Yubi::new([5, 7, 2]));
+    let at = seal_on(&y, &secret(), TAG).unwrap().place;
+    y.lock().unwrap().slots.clear();
+    erase_on(&y, &at, &secret()).unwrap();
+    assert!(y.lock().unwrap().is_empty(at.slot));
+    let writes = y.lock().unwrap().writes.len();
+    erase_on(&y, &at, &secret()).unwrap();
+    assert_eq!(y.lock().unwrap().writes.len(), writes);
 }

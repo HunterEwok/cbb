@@ -13,14 +13,14 @@ use cbb_core::bus::group_copy::{Held, Opens, Recoveries};
 use cbb_core::bus::mark::{DeviceKind, KeyPlace, Says};
 use cbb_core::bus::member::{About, Member};
 use cbb_core::bus::memory::Room;
-use cbb_core::bus::moving::{Means, Moved, Offer, Refused, look};
-use cbb_core::bus::node::{Parts, Role, Signer};
+use cbb_core::bus::moving::{Key, Means, Moved, Offer, Refused, look};
+use cbb_core::bus::node::{Parts, Role};
 use cbb_core::bus::owner::Seed;
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _, Stored};
 use cbb_core::bus::transport::Nowhere;
 
 use super::{ALL, KEPT_EPOCHS, MINUTE, NAMES, OUTSIDE, World};
-use crate::group::{Change, EPOCH, Hand, Owner};
+use crate::group::{Change, EPOCH, Owner};
 
 /// The moves of a run at most: a device that sleeps through all of them still
 /// comes along.
@@ -41,6 +41,10 @@ pub struct Road {
     used: Vec<u16>,
     /// The moves with the copy that some device kept.
     pub kept: usize,
+    /// The moves that repeated the one of a lost device.
+    pub repeated: usize,
+    /// Those that repeated more than one.
+    pub twice: usize,
     /// The closure signed with the last move, and its epoch.
     pub closure: Option<(u16, Vec<u8>)>,
 }
@@ -95,7 +99,7 @@ impl World<'_> {
         // keeps for the others has it.
         let present = recovery(self.epoch);
         let first = Recoveries::new(Some(&present));
-        let all = road.used.iter().fold(first, |r, e| r.moved(&recovery(*e), Some(&present)));
+        let all = road.used.iter().fold(first, |r, e| r.moved(&recovery(*e), None, Some(&present)));
         let made = Held::of_host(&kept(&records), 0, &all).unwrap().unwrap();
         put(RecordName::KeptCopy, false, made.record());
     }
@@ -117,7 +121,7 @@ impl World<'_> {
         }
         let used = self.random.of(10);
         self.tell(format!("{} takes the group, new: {new}, with a used key: {used}", NAMES[d]));
-        self.watch.owner(self.epoch + 2);
+        self.watch.owner(self.epoch + 1);
         let stays = |w: &mut Self, why: &str| {
             w.tell(format!("it does not: {why}"));
             w.road.as_mut().unwrap().stays += 1;
@@ -125,6 +129,7 @@ impl World<'_> {
         };
         let copy = if used { None } else { self.kept_copy()? };
         let with = copy.is_some();
+        let old = copy.clone().map_or_else(|| self.copy_of_host(), Ok)?;
         let Some(offer) = self.look(d, new, used, copy)? else { return stays(self, "it is refused") };
         let mut without = Vec::new();
         for x in ALL.into_iter().filter(|x| *x != d && !self.removed[*x]) {
@@ -132,7 +137,7 @@ impl World<'_> {
                 without.push(x);
             }
         }
-        let Some(moved) = self.sign(d, &offer, &without)? else { return stays(self, "nobody signs it") };
+        let moved = self.sign(d, &offer, &[], &without)?;
         if self.random.of(40) {
             // The device goes on as it was meanwhile.
             let ms = self.random.below(5 * MINUTE);
@@ -148,19 +153,78 @@ impl World<'_> {
         let named: Vec<_> = without.iter().map(|x| NAMES[*x]).collect();
         self.tell(format!("{} is the host, without {named:?}", NAMES[d]));
         without.iter().for_each(|x| self.removed[*x] = true);
-        self.g.host = d;
-        let road = self.road.as_mut().unwrap();
-        road.used.push(self.epoch);
-        road.kept += usize::from(with);
-        self.epoch += 2;
-        road.moves += 1;
-        road.since = self.epoch;
-        road.closure = Some((self.epoch, moved.closure.to_vec()));
+        self.road.as_mut().unwrap().kept += usize::from(with);
+        self.hosts(d, &moved);
         if new {
             (self.over[d], self.removed[d]) = (None, false);
             self.g.ids[d] = self.id(d)?;
+        } else if self.random.of(25) {
+            self.start(d)?;
+            return self.repeat(&old, self.epoch - 1, &without);
         }
         if self.random.of(70) { self.start(d) } else { Ok(()) }
+    }
+
+    /// `d` moved the group and is the host.
+    fn hosts(&mut self, d: usize, moved: &Moved) {
+        self.g.host = d;
+        let road = self.road.as_mut().unwrap();
+        road.used.push(self.epoch);
+        self.epoch += 1;
+        road.moves += 1;
+        road.since = self.epoch;
+        road.closure = Some((self.epoch, moved.closure.to_vec()));
+    }
+
+    /// The new host is lost, and the person repeats the move on another device
+    /// with the copy of before it, of the epoch `first`, and the recovery keys of
+    /// both; sometimes that one is lost too, and so on. A device that heard of a
+    /// lost move cannot do that, and has a newer copy.
+    fn repeat(&mut self, old: &Held, first: u16, without: &[usize]) -> Result<(), String> {
+        let (lost, ms) = (self.g.host, self.random.below(2 * MINUTE));
+        self.pass(ms)?;
+        // Another thing goes on already.
+        if self.closure.is_some() || self.change.is_some() || self.removing.is_some() || self.g.host != lost {
+            return Ok(());
+        }
+        let others: Vec<_> = ALL.into_iter().filter(|x| *x != lost && !self.removed[*x]).collect();
+        if others.is_empty() {
+            return Ok(());
+        }
+        let d = self.random.one(&others);
+        self.tell(format!("{} is lost, and {} repeats the move", NAMES[lost], NAMES[d]));
+        let key = |epoch| Key { seed: recovery(epoch), place: None };
+        let records = kept(&self.g.records[d]);
+        let heard = self.g.members[d].as_ref().is_some_and(|m| m.standing().group.0 > first);
+        let offer = match look(self.g.time(d).now, self.means(d), &records, old.clone(), key(first)) {
+            Ok(_) if heard => return Err(format!("{} heard of the move and repeats it", NAMES[d])),
+            Ok(offer) => offer,
+            Err(Error::NotMoved { why, .. }) => {
+                self.tell(format!("it cannot: {why:?}"));
+                return Ok(());
+            }
+            Err(e) => return Err(format!("{} cannot repeat the move: {e:?}", NAMES[d])),
+        };
+        let again: Vec<_> = (first + 1..=self.epoch).map(key).collect();
+        let moved = self.sign(d, &offer, &again, without)?;
+        self.watch.owner(self.epoch + 1);
+        self.stop(lost);
+        self.stop(d);
+        if !self.keep(d, &moved)? {
+            return Ok(());
+        }
+        self.hosts(d, &moved);
+        let road = self.road.as_mut().unwrap();
+        road.repeated += 1;
+        road.twice += usize::from(again.len() > 1);
+        self.start(d)?;
+        if self.random.of(50) { self.repeat(old, first, without) } else { Ok(()) }
+    }
+
+    /// The copy of the group as the host has it.
+    fn copy_of_host(&self) -> Result<Held, String> {
+        let copy = Held::of_host(&kept(&self.g.records[self.g.host]), 0, &Recoveries::default());
+        copy.map_err(|e| format!("a broken copy: {e:?}"))?.ok_or("the host has no copy".into())
     }
 
     /// The copy that some device keeps, if it is of the group as the host has
@@ -209,10 +273,8 @@ impl World<'_> {
     /// What the device `d` finds in this copy, or in the one of the host. None
     /// when it is refused, as it must be.
     fn look(&mut self, d: usize, new: bool, used: bool, copy: Option<Held>) -> Result<Option<Offer>, String> {
-        let of_host = || Held::of_host(&kept(&self.g.records[self.g.host]), 0, &Recoveries::default());
-        let copy = copy.map_or_else(of_host, |c| Ok(Some(c))).map_err(|e| format!("a broken copy: {e:?}"))?;
-        let copy = copy.ok_or("the host has no copy")?;
-        let (now, key) = (self.g.time(d).now, recovery(self.epoch - u16::from(used)));
+        let copy = copy.map_or_else(|| self.copy_of_host(), Ok)?;
+        let (now, key) = (self.g.time(d).now, Key { seed: recovery(self.epoch - u16::from(used)), place: None });
         let removed = self.removed[d] && !new;
         // A former host that did not hear of the move yet still is one, and the
         // power may have gone before one that did threw away what a host has.
@@ -243,19 +305,14 @@ impl World<'_> {
         self.epoch - epoch > KEPT_EPOCHS
     }
 
-    /// The owner signs the move, or refuses to.
-    fn sign(&mut self, d: usize, offer: &Offer, without: &[usize]) -> Result<Option<Moved>, String> {
-        let refuses = self.random.of(10);
-        let next = Recovery { seed: recovery(self.epoch + 2), mark: [0; 16] };
-        let hand: Box<dyn Signer> = Box::new(Hand::of(self.epoch + 2, refuses));
+    /// The move signed with the recovery key, after those of lost devices, which
+    /// made the recovery keys `again`.
+    fn sign(&mut self, d: usize, offer: &Offer, again: &[Key], without: &[usize]) -> Result<Moved, String> {
+        let next = Recovery { seed: recovery(self.epoch + 1), mark: [0; 16], place: None };
         let without: Vec<DeviceId> = without.iter().map(|x| self.g.ids[*x]).collect();
         let records = kept(&self.g.records[d]);
-        match offer.take(self.g.time(d).now, self.means(d), &records, hand, &next, &without, "New") {
-            Ok(moved) if !refuses => Ok(Some(moved)),
-            Err(Error::Unsigned) if refuses => Ok(None),
-            Ok(_) => Err("the group is moved, and its owner did not sign".into()),
-            Err(e) => Err(format!("the group is not moved: {e:?}")),
-        }
+        let moved = offer.take(self.g.time(d).now, self.means(d), &records, again, &next, &without, "New");
+        moved.map_err(|e| format!("the group is not moved: {e:?}"))
     }
 
     /// The last step of a move, in which the power may go or the disk fail:
@@ -272,7 +329,7 @@ impl World<'_> {
             _ => {}
         }
         self.tell(format!("it writes the group, with trouble {trouble}"));
-        let owner = format!("the owner keys of epoch {}, sealed", self.epoch + 2).into_bytes();
+        let owner = format!("the owner keys of epoch {}, sealed", self.epoch + 1).into_bytes();
         let mut done = moved.keep(&mut self.g.records[d], &owner);
         if trouble == 2 && matches!(done, Err(Error::Record { .. })) && self.random.of(50) {
             // The person tries again.

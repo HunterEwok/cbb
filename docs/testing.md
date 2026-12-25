@@ -162,7 +162,8 @@ each by another way.
 
 A fourth kind is the first one with a group that [moves](bus-owner.md#moving-the-group), up to six times,
 to a member or to a device that was removed and comes in anew, while the former host runs or is off. The person
-takes out devices, gives the move up, uses a recovery key from before or does not sign; the power or
+takes out devices, gives the move up, uses a recovery key from before or does not sign; the new host is lost before
+another device has its copy, and the person makes the move again with every recovery key; the power or
 the disk fails at the write, which leaves all the old records or has all the new ones. When it is quiet, there is
 one host. A device it cannot bring over the changes of the owner key it missed is counted as left behind; every other
 one follows the host, and a former host that follows has no owner key any more.

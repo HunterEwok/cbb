@@ -917,7 +917,7 @@ fn a_device_that_slept_calls_the_host() {
         l.closed(0, c);
     }
     assert_eq!(answered, 1);
-    assert_eq!(l.tried, Some(slept(2_500)));
+    assert_eq!(l.tried, Some((slept(2_500), 0)));
 }
 
 /// The end that was dialed goes first when its secret is the older one, and

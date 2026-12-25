@@ -2877,11 +2877,11 @@ fn recovery_takes_the_key_from_standard_input() {
     const KEY: &str = "ABCD EFGH IJKL\n";
     let list = "The copy of the group: Old Mac\nThe group has changed since this copy was made";
     for (args, typed, code, out, err, did) in [
-        (&["-leave", "Old Mac"][..], "y\ny\n", 0, root, "", &["key", "leave", "yes", "saved"][..]),
+        (&["-leave", "Old Mac"][..], "n\ny\ny\n", 0, root, "", &["key", "leave", "yes", "saved"][..]),
         (&["-yes"], "", 0, root, "", &["key", "yes", "saved"]),
-        (&[], "y\nn\ny\n", 0, root, "", &["key", "yes", "skip"]),
-        (&[], "y\nn\nn\n", 1, "Nothing changed.", "", &["key", "yes", "close"]),
-        (&[], "n\n", 1, "Nothing changed.", "", &["key", "close"]),
+        (&[], "n\ny\nn\ny\n", 0, root, "", &["key", "yes", "skip"]),
+        (&[], "n\ny\nn\nn\n", 1, "Nothing changed.", "", &["key", "yes", "close"]),
+        (&[], "n\nn\n", 1, "Nothing changed.", "", &["key", "close"]),
         (&[], "", 1, list, "", &["key", "close"]),
     ] {
         let args = [&["recovery"], args].concat();
@@ -2898,11 +2898,11 @@ fn recovery_takes_the_key_from_standard_input() {
         assert_eq!(leave.is_empty(), !args.contains(&"-leave"), "{leave:?}");
     }
     for (args, typed, code, out, err, did) in [
-        (&["-yubikey"][..], "123456\ny\n123456\n", 0, root, "", &["yubikey", "yes", "yubikey"][..]),
+        (&["-yubikey"][..], "123456\nn\ny\n123456\n", 0, root, "", &["yubikey", "yes", "yubikey"][..]),
         // The card did not take the new key: the sheet is there still.
         (
             &["-yubikey"],
-            "123456\ny\n000000\ny\n",
+            "123456\nn\ny\n000000\ny\n",
             0,
             root,
             "The recovery key is not on the YubiKey: wrong PIN",
@@ -2924,7 +2924,7 @@ fn recovery_takes_the_key_from_standard_input() {
     std::fs::write(&file, "").unwrap();
     let window = ["-app", file.to_str().unwrap()];
     for (args, typed, code, out, err, did) in [
-        (&[][..], "y\nABCD EFGH IJKL\ny\ny\n", 0, "keys in a file here? [y/N]", "", &["key", "yes", "saved"][..]),
+        (&[][..], "y\nABCD EFGH IJKL\nn\ny\ny\n", 0, "keys in a file here? [y/N]", "", &["key", "yes", "saved"][..]),
         (&[], "n\n", 1, "Nothing changed.", "", &[]),
         (&["-yes"], KEY, 79, "", "-keys-in-file", &[]),
         (&["-yes", "-keys-in-file"], KEY, 0, root, "", &["key", "yes", "saved"]),
@@ -2938,7 +2938,15 @@ fn recovery_takes_the_key_from_standard_input() {
         assert_eq!(answers(&r), did, "{args:?} {typed:?}");
     }
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "c0de");
-    for args in [&["-app"][..], &["-app", "x", "-yes"], &["-app", "x", "-yubikey"], &["-app", "x", "-leave", "Mac"]] {
+    for args in [
+        &["-slot"][..],
+        &["-destroy", "-yes"],
+        &["-app", "x", "-again"],
+        &["-app"],
+        &["-app", "x", "-yes"],
+        &["-app", "x", "-yubikey"],
+        &["-app", "x", "-leave", "Mac"],
+    ] {
         let r = run_in(&dir, &[&["recovery"], args].concat(), "", json!({}), b"");
         want(&format!("{args:?}"), &r, 2, "", "cbb recovery [-yes | -yubikey] [-keys-in-file]");
     }
@@ -3068,6 +3076,125 @@ fn usage_and_refusals() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The key of a move to a device that is lost now goes with the one the person
+/// has: cbb asks for it, or -again says so (docs/reference/cli.md, `cbb
+/// recovery`).
+#[test]
+fn recovery_takes_the_key_of_a_move_before() {
+    let dir = tempdir("recovery-again");
+    const SECOND: &str = "MNOP QRST UVWX";
+    const THIRD: &str = "YZAB CDEF GHIJ";
+    let service = || {
+        let given = std::sync::atomic::AtomicUsize::new(0);
+        group_then("", move |s| {
+            let key = matches!(s.s("name"), "key" | "yubikey");
+            let given = given.fetch_add(usize::from(key), std::sync::atomic::Ordering::Relaxed);
+            let list = |again: bool| {
+                let list = json!({"version": 1, "devices": [{"id": "d1", "name": "desk"}], "again": again});
+                vec![(done(json!({"code": "c0de", "name": "list"})).0, list.to_string().into_bytes())]
+            };
+            match (s.op(), s.s("name")) {
+                ("recover", _) => vec![done(json!({"code": "c0de", "name": "key"}))],
+                (_, "key") if s.payload == THIRD.as_bytes() => list(true),
+                (_, "key" | "yubikey") if given < 2 => list(given == 1),
+                (_, "yes") => {
+                    let sheet = json!({"sheet": SHEET, "qr": "CBBR1XYZ"}).to_string().into_bytes();
+                    vec![(done(json!({"code": "c0de", "name": "sheet"})).0, sheet)]
+                }
+                (_, "close") => vec![done(json!({}))],
+                _ => vec![done(status(json!({"group": "g1"})))],
+            }
+        })
+    };
+    let root = "This computer is the group's main device now";
+    let missing = "Devices that the lost device added are not in this list.";
+    for (args, typed, did, slots) in [
+        // Yes; on paper; no other move; the devices; the new key.
+        (&[][..], format!("FIRST\ny\nn\n{SECOND}\nn\ny\ny\n"), &["key", "key", "yes", "saved"][..], ["", ""]),
+        (&[], "FIRST\ny\ny\n123456\nn\ny\ny\n".into(), &["key", "yubikey", "yes", "saved"], ["", ""]),
+        (&["-again"], format!("FIRST\nn\n{SECOND}\ny\ny\n"), &["key", "key", "yes", "saved"], ["", ""]),
+        (&["-again", "-yes"], format!("FIRST\n{SECOND}\n"), &["key", "key", "yes", "saved"], ["", ""]),
+        // Two lost ones in a row.
+        (
+            &[],
+            format!("FIRST\ny\nn\n{SECOND}\ny\nn\n{THIRD}\nn\ny\ny\n"),
+            &["key", "key", "key", "yes", "saved"],
+            ["", ""],
+        ),
+        (
+            &["-again", "-again", "-yes"],
+            format!("FIRST\n{SECOND}\n{THIRD}\n"),
+            &["key", "key", "key", "yes", "saved"],
+            ["", ""],
+        ),
+        (
+            &["-yubikey", "-slot", "95", "-slot", "94"],
+            "123456\ny\ny\n123456\nn\ny\n123456\n".into(),
+            &["yubikey", "yubikey", "yes", "yubikey"],
+            ["95", "94"],
+        ),
+    ] {
+        let args = [&["recovery"], args].concat();
+        let r = run_with(&dir, &args, &typed, service(), &[]);
+        want(&format!("{args:?} {typed:?}"), &r, 0, root, "");
+        assert_eq!(answers(&r), did, "{args:?} {typed:?}");
+        assert!(r.stdout.contains(missing), "{:?}", r.stdout);
+        let asks = !args.contains(&"-again");
+        assert_eq!(r.stdout.contains("already move the group"), asks, "{:?}", r.stdout);
+        let keys: Vec<_> = r.sent.iter().filter(|s| matches!(s.s("name"), "key" | "yubikey")).collect();
+        assert_eq!([keys[0].s("value"), keys[1].s("value")], slots, "{args:?}");
+        if keys[1].s("name") == "key" {
+            assert_eq!(keys[1].payload, SECOND.as_bytes());
+        }
+    }
+    let r = run_with(&dir, &["recovery", "-again", "-yes"], "FIRST\n", service(), &[]);
+    want("without the second key", &r, 2, "", "no recovery key was typed");
+    assert_eq!(answers(&r), ["key", "close"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// cbb recovery -destroy erases what is on a YubiKey after a yes, and takes the
+/// person's word for a sheet and for a YubiKey that they no longer have.
+#[test]
+fn recovery_destroys_used_keys() {
+    let dir = tempdir("recovery-destroy");
+    let paper = || json!({"id": "former_recovery_key/aa", "kind": "former_recovery_key", "args": {"name": "Phone"}});
+    let card = || {
+        let args = json!({"name": "Phone", "yubikey": "11223344", "slot": "95"});
+        json!({"id": "former_recovery_key/bb", "kind": "former_recovery_key", "args": args})
+    };
+    let last = || json!({"id": "last_recovery_key/cc", "kind": "last_recovery_key"});
+    let place = "is on the YubiKey 11223344, in slot 95.";
+    let is_left = "A used recovery key is left";
+    let (erased, said) = (("recovery_erase", "former_recovery_key/bb"), ("dismiss", "former_recovery_key/aa"));
+    let lost = ("dismiss", "former_recovery_key/bb");
+    for (notices, typed, code, out, err, did) in [
+        (vec![card()], "y\n123456\n", 0, "The recovery key is gone from the YubiKey.", "", vec![erased]),
+        (vec![card()], "y\n000000\n", 1, place, "wrong PIN", vec![erased]),
+        (vec![card()], "y\n\n", 2, place, "no PIN was typed", vec![]),
+        (vec![card()], "n\nn\n", 1, is_left, "", vec![]),
+        (vec![card()], "", 1, is_left, "", vec![]),
+        (vec![card()], "n\ny\n", 0, "no longer have this YubiKey", "", vec![lost]),
+        (vec![paper()], "y\n", 0, "Did you destroy them all?", "", vec![said]),
+        (vec![paper()], "n\n", 1, is_left, "", vec![]),
+        (vec![paper(), card()], "y\ny\n123456\n", 0, place, "", vec![said, erased]),
+        (vec![last()], "", 1, "", "the recovery key is still needed", vec![]),
+        (vec![], "", 0, "There is no used recovery key to destroy.", "", vec![]),
+    ] {
+        let given = json!(notices);
+        let service = handler(move |s| match s.op() {
+            "status" => vec![done(in_group(json!({ "notices": given })))],
+            "recovery_erase" if s.payload != b"123456" => vec![(json!({"error": "wrong PIN"}), Vec::new())],
+            _ => vec![done(json!({}))],
+        });
+        let r = run_with(&dir, &["recovery", "-destroy"], typed, service, &[]);
+        want(&format!("{notices:?} {typed:?}"), &r, code, out, err);
+        let of = r.sent.iter().filter(|s| s.op() != "status").map(|s| (s.op(), s.s("value")));
+        assert_eq!(of.collect::<Vec<_>>(), did, "{notices:?} {typed:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// What cbb asks only a person at a terminal (docs/reference/cli.md): cbb
 /// recovery prompts for the key or the YubiKey's PIN, and once more after a
 /// typing error, and names who stays and who leaves; cbb keyboard
@@ -3076,14 +3203,14 @@ fn usage_and_refusals() {
 #[test]
 fn at_a_terminal() {
     let dir = tempdir("tty");
-    let r = run_tty(&dir, &["recovery", "-leave", "old mac"], "ABCD\nABCD EFGH IJKL\ny\ny\n", taking(true));
+    let r = run_tty(&dir, &["recovery", "-leave", "old mac"], "ABCD\nABCD EFGH IJKL\nn\ny\ny\n", taking(true));
     want("recovery", &r, 0, "This computer is the group's main device now", "Type the recovery key from the sheet");
     for part in ["Stays in the group: desk", "Leaves the group: Old Mac", "with these devices? [y/N]"] {
         assert!(r.stdout.contains(part), "{part}: {:?}", r.stdout);
     }
     assert!(r.stderr.contains("not the group's recovery key"), "a typing error: {:?}", r.stderr);
     assert_eq!(answers(&r), ["key", "key", "leave", "yes", "saved"]);
-    let r = run_tty(&dir, &["recovery", "-yubikey"], "123456\nyes\n123456\n", taking(true));
+    let r = run_tty(&dir, &["recovery", "-yubikey"], "123456\nn\nyes\n123456\n", taking(true));
     want("recovery with a YubiKey", &r, 0, "This computer is the group's main device now", "Plug in the YubiKey");
     assert!(r.stderr.contains("Touch the YubiKey when it blinks."), "{:?}", r.stderr);
 

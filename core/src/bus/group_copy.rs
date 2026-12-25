@@ -37,6 +37,7 @@ use crate::bytes::sha256;
 use crate::cbor::{self, Value};
 use crate::seal;
 use crate::secret::ct_eq;
+use crate::sheet::yubikey::{PLACE, Place};
 
 /// The longest copy a device keeps, in bytes, with what is around it.
 pub const MAX_COPY: usize = 16 << 20;
@@ -173,11 +174,38 @@ pub enum Answered {
     Used,
 }
 
+/// A recovery key that moved the group and that the person did not say to be
+/// gone: until it is, whoever has it acts for the group.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Former {
+    /// Its name ([`Opens::name`]).
+    pub name: [u8; NAME],
+    /// Where it is on a YubiKey, if it is on one.
+    pub place: Option<Place>,
+}
+
+/// How long a former recovery key is in a record: its name and its place, which
+/// is all zeros for one that is on no YubiKey.
+const FORMER: usize = NAME + PLACE;
+
+fn written(f: &Former) -> Vec<u8> {
+    [&f.name[..], &f.place.map_or([0; PLACE], |p| p.bytes())].concat()
+}
+
+fn read_former(b: &[u8; FORMER]) -> Former {
+    let (name, place) = b.split_first_chunk().unwrap_or((&[0; NAME], &[]));
+    Former { name: *name, place: place.try_into().ok().and_then(Place::read) }
+}
+
 /// What a copy knows of the recovery keys of its group.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Recoveries {
     /// The public key to seal to; None when the person kept no recovery key.
     present: Option<Vec<u8>>,
+    /// Where that key is on a YubiKey, if it is on one.
+    place: Option<Place>,
+    /// Those of the used ones that are not gone, the last one at the end.
+    former: Vec<Former>,
     /// The names and the marks of those used up before it, the last one at the
     /// end.
     used: Vec<([u8; NAME], [u8; 32])>,
@@ -186,21 +214,46 @@ pub struct Recoveries {
 impl Recoveries {
     /// Of a new group with the recovery key `next`.
     pub fn new(next: Option<&[u8; SEED]>) -> Recoveries {
-        Recoveries { present: next.map(|seed| Opens::of(seed).public), used: Vec::new() }
+        Recoveries { present: next.map(|seed| Opens::of(seed).public), ..Recoveries::default() }
+    }
+
+    /// The same ones when the recovery key of the group is on a YubiKey.
+    #[must_use]
+    pub fn on_yubikey(self, place: Option<Place>) -> Recoveries {
+        Recoveries { place, ..self }
     }
 
     /// The same ones when the person kept no recovery key.
+    #[must_use]
     pub fn without(self) -> Recoveries {
-        Recoveries { present: None, ..self }
+        Recoveries { present: None, place: None, ..self }
     }
 
-    /// After a move with the recovery key `by`, when `next` is the new one.
-    pub fn moved(&self, by: &[u8; SEED], next: Option<&[u8; SEED]>) -> Recoveries {
-        let mut used = self.used.clone();
+    /// After a move with the recovery key `by`, when `next` is the new one. `at`
+    /// is the YubiKey that `by` was read from.
+    #[must_use]
+    pub fn moved(&self, by: &[u8; SEED], at: Option<Place>, next: Option<&[u8; SEED]>) -> Recoveries {
+        let (mut used, mut former) = (self.used.clone(), self.former.clone());
         let by = Opens::of(by);
+        let known = self.place.filter(|_| self.present.as_ref() == Some(&by.public));
+        former.push(Former { name: by.name(), place: at.or(known) });
         used.push((by.name(), *by.mark));
         used.drain(..used.len().saturating_sub(MAX_USED));
-        Recoveries { used, ..Recoveries::new(next) }
+        former.drain(..former.len().saturating_sub(MAX_USED));
+        Recoveries { used, former, ..Recoveries::new(next) }
+    }
+
+    /// The recovery keys that moved the group and are not gone.
+    pub fn former(&self) -> &[Former] {
+        &self.former
+    }
+
+    /// The same ones once the former key called `name` is gone; None when there
+    /// is no such key.
+    pub fn gone(&self, name: &[u8; NAME]) -> Option<Recoveries> {
+        let mut left = self.clone();
+        left.former.retain(|f| f.name != *name);
+        (left.former.len() < self.former.len()).then_some(left)
     }
 }
 
@@ -250,8 +303,11 @@ impl Held {
             (4, Value::Bytes(&settings)),
             (5, Value::Bytes(&used)),
         ]);
+        let place = recoveries.place.map(|p| p.bytes());
+        let former: Vec<u8> = recoveries.former.iter().flat_map(written).collect();
         m.extend(recoveries.present.as_ref().map(|k| (6, Value::Bytes(k))));
-        m.push((7, Value::Bytes(group)));
+        m.extend(place.as_ref().map(|p| (7, Value::Bytes(p))));
+        m.extend([(8, Value::Bytes(&former)), (9, Value::Bytes(group))]);
         Held::read(&Value::Map(m).encode())
     }
 
@@ -277,15 +333,22 @@ impl Held {
         }
         let used = used.iter().map(|[name, mark]| (*name, *mark)).collect();
         let present = v.get(6).map(|k| key(k).ok_or(Error::Broken("copy/recovery"))).transpose()?;
-        let group = v.get(7).and_then(Value::as_bytes).ok_or(Error::Broken("copy/group"))?.len();
-        if v.as_map().is_none_or(|m| m.len() != if present.is_some() { 8 } else { 7 }) {
+        let place = |p: &Value<'_>| p.as_bytes().and_then(|p| p.try_into().ok()).and_then(Place::read);
+        let place = v.get(7).map(|p| place(p).ok_or(Error::Broken("copy/place"))).transpose()?;
+        let former = v.get(8).and_then(Value::as_bytes).ok_or(Error::Broken("copy/former"))?.as_chunks::<FORMER>();
+        let former = Some(former).filter(|(f, rest)| rest.is_empty() && f.len() <= MAX_USED);
+        let former = former.ok_or(Error::Broken("copy/former"))?.0.iter().map(read_former).collect();
+        let group = v.get(9).and_then(Value::as_bytes).ok_or(Error::Broken("copy/group"))?.len();
+        let fields =
+            8_usize.saturating_add(usize::from(present.is_some())).saturating_add(usize::from(place.is_some()));
+        if v.as_map().is_none_or(|m| m.len() != fields) {
             return Err(Error::Broken("copy/form"));
         }
         Ok(Held {
             edition: Edition { epoch, state },
             made_ms: uint(3).ok_or(Error::Broken("copy/date"))?,
             settings: Settings::restore(settings)?,
-            recoveries: Recoveries { present, used },
+            recoveries: Recoveries { present, place, former, used },
             // The last field is the last of the bytes.
             group: record.len().saturating_sub(group),
             record: record.to_vec(),
@@ -379,7 +442,7 @@ mod tests {
 
     #[test]
     fn a_copy_reads_back_and_a_damaged_one_does_not() {
-        let held = held(&Recoveries::new(Some(&[1; SEED])).moved(&[1; SEED], Some(&[2; SEED])));
+        let held = held(&Recoveries::new(Some(&[1; SEED])).moved(&[1; SEED], None, Some(&[2; SEED])));
         assert_eq!((held.edition, held.made_ms, held.group()), (EDITION, 5, &b"the group"[..]));
         assert_eq!(Held::read(held.record()).unwrap(), held);
         assert_eq!(held.sha256(), &sha256(held.record()));
@@ -391,16 +454,29 @@ mod tests {
         let whole = |version| {
             let n = Value::Uint;
             let head = [(0, n(version)), (1, n(1)), (2, n(2)), (3, n(3)), (4, Value::Bytes(&settings))];
-            [&head[..], &[(5, Value::Bytes(&[])), (7, Value::Bytes(b"g"))]].concat()
+            [&head[..], &[(5, Value::Bytes(&[])), (8, Value::Bytes(&[])), (9, Value::Bytes(b"g"))]].concat()
         };
         assert_eq!(with(&whole(2)), Error::Broken("copy/version"));
-        assert_eq!(with(&whole(1)[..6]), Error::Broken("copy/group"));
+        assert!(Held::read(&Value::Map(whole(1)).encode()).is_ok());
+        assert_eq!(with(&whole(1)[..7]), Error::Broken("copy/group"));
+        assert_eq!(with(&whole(1)[..6]), Error::Broken("copy/former"));
         assert_eq!(with(&whole(1)[..5]), Error::Broken("copy/used"));
-        let more = [whole(1), Vec::from([(8, Value::Uint(1))])].concat();
+        let more = [whole(1), Vec::from([(10, Value::Uint(1))])].concat();
         assert_eq!(with(&more), Error::Broken("copy/form"));
         let mut short = whole(1);
         short.insert(6, (6, Value::Bytes(&[1; 5])));
         assert_eq!(with(&short), Error::Broken("copy/recovery"));
+        for (key, value) in [(7, &[1; PLACE - 1][..]), (7, &[1; PLACE])] {
+            // Of the wrong length, and in a slot where cbb puts nothing.
+            let mut placed = whole(1);
+            placed.insert(6, (key, Value::Bytes(value)));
+            assert_eq!(with(&placed), Error::Broken("copy/place"));
+        }
+        for n in [FORMER - 1, FORMER * (MAX_USED + 1)] {
+            let (mut former, bytes) = (whole(1), alloc::vec![0; n]);
+            former[6] = (8, Value::Bytes(&bytes));
+            assert_eq!(with(&former), Error::Broken("copy/former"), "{n}");
+        }
         assert_eq!(Held::read(&alloc::vec![0; MAX_COPY + 1]), Err(Error::Broken("copy/length")));
     }
 
@@ -434,7 +510,7 @@ mod tests {
     fn a_used_recovery_key_hears_so_and_gets_no_copy() {
         let mut all = Recoveries::new(Some(&[0; SEED]));
         for n in 0..18 {
-            all = all.moved(&[n; SEED], Some(&[n + 1; SEED]));
+            all = all.moved(&[n; SEED], None, Some(&[n + 1; SEED]));
         }
         let copy = held(&all);
         let ask = |copy: &Held, name: &[u8; 32]| copy.answer(name, &EXPORTED, &beside(None)).unwrap();

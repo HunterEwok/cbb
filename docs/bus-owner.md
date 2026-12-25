@@ -11,7 +11,7 @@ in `engine/src/cpb/process.rs`.
 | Key | Does | Kept |
 |---|---|---|
 | Owner key | Signs every change of the group | On the host, sealed, in the record `Owner` |
-| Recovery key, which the bus calls the next owner key | Moves the group to another host, ends the group | By the person alone, on paper or a YubiKey |
+| Recovery key, which the bus calls the next owner key | Moves the group to another host, ends the group; after the move it is the owner key | By the person alone, on paper or a YubiKey |
 | Closure: a message and no key | Ends the group for every device | On the host, beside the owner key |
 
 All owner keys are ML-DSA-87, and 32 random bytes make each of them.
@@ -128,7 +128,8 @@ of the group and nowhere else: no server and no cloud has one.
 
 - **What is in it.** The bus's copy, which one it is, when it was made, the
   [settings](bus-group.md#the-settings-of-the-group) that belong to it, a public key made from the recovery
-  key, and the names of the last 16 recovery keys that moved the group. No private key and no secret, so it lies
+  key, the names of the last 16 recovery keys that moved the group, and for each key on a YubiKey the serial number,
+  the slot and the hash of the slot's public key. No private key and no secret, so it lies
   in the record `kept-copy` as the other records of the device do.
 - **Who keeps it.** Every phone and computer of the group, unless the person takes it off the list on the
   host (`members.keep_copy`, `cbb group-copy -off`): then the device erases its copy. A watch and a small device
@@ -188,14 +189,16 @@ A computer without hardware for the keys asks first whether they may lie in a fi
 [a new group](#the-keys-of-the-group-owner) (`keys_in_file` in `change_root`).
 
 1. The person types the recovery key or holds a YubiKey that has it (`need_key`). `look` checks the key
-   with [each copy that is found](#for-a-device-outside-the-group), and the newest good one counts.
+   with [each copy that is found](#for-a-device-outside-the-group), and the newest good one counts. A YubiKey with
+   several keys: the person names the slot (`slot` of `card`).
 2. They see the devices of the group, when the copy was made and who had it (`preview`), and take out the
    devices they do not want (`leave_out`). The list marks the former host (`main`), which stays unless they
    take it out: most often it is the lost device, so an app shows it unticked. `confirm` names the version
    of the list they saw. The list says also when this device knows of a later state of the group than the
    copy has (`older`): a device removed since then may be in it again.
+   Whoever leads the person asks here whether [the key moved the group before](#when-the-new-host-is-lost-too).
 3. They keep a new recovery key, which is good for nothing yet (`show_recovery`): on the sheet, on a YubiKey,
-   or they go on without it. Whoever shows it says that the old key is to be destroyed after the move.
+   in another slot than the old one, or they go on without it.
 4. The vault asks for its [confirmation](#on-a-phone). The member that runs on this device stops, so
    that nothing changes its records.
 5. `Offer::take` signs for exactly the devices the person saw, and `Moved::keep` writes the records.
@@ -205,17 +208,37 @@ Until step 4 the device goes on as it is, and closing the process forgets both k
 person sees the list again and keeps the new recovery key they have. A list that changed meanwhile is
 shown anew, and signed only after another `confirm`.
 
-**What is signed.** The group knows only the recovery key as the next owner key. So that one becomes the
-owner key for a moment and names a new owner key, which takes over at once and names the new recovery
-key. Then come the list of devices, and the closure signed by the new recovery key. The old recovery
-key opens nothing after that.
+**What is signed.** One change of the owner key: the recovery key, which the group knows as the next owner key,
+becomes the owner key and names the new recovery key. Then come the list of devices, signed by the same key, and the
+closure signed by the new recovery key.
 
-**When the old key goes.** The new host gives out its [copy](#the-copy-of-the-group) only once it is the host.
-Until another phone or computer of the group has that copy, only the old recovery key and the old copies could
-replace a new host that is lost at once. So long the notice `last_recovery_key` asks the person to keep the old key.
-In a group without another phone or computer it does not appear.
-A second move with the old key names another owner key, so it makes a second group: the devices that heard of the
-first move do not follow, say `not_met` after 3 days, and are added again.
+**When the used key goes.** The used recovery key is the owner key now, on the new host as at
+[a new group](#the-keys-of-the-group-owner). So the person destroys the sheet, but not at once: until another phone or
+computer of the group has the new [copy](#the-copy-of-the-group), it is needed to replace a new host that is lost.
+The host says which one holds:
+
+| Notice | When | The person |
+|---|---|---|
+| `last_recovery_key` | No other phone or computer has the new copy yet. In a group without another one it does not appear. | Keeps the used key |
+| `former_recovery_key/…`, one for each key | One has it, named in `name`. For a key on a YubiKey also `yubikey`, its serial number, and `slot`. | Destroys the sheet and closes the notice, or has the key [erased from the YubiKey](protocol.md#erasing-a-used-recovery-key) (`recovery.erase`). `cbb recovery -destroy` does both. |
+
+### When the new host is lost too
+
+When a device of the group has its copy, the new recovery key moves the group as always. Before that only the old copies are
+left, so the move is made again with the used key. The bus knows a change of the owner key by the two keys
+in it: the second move has to begin with the same change, and for that it needs the recovery key which the lost host made.
+
+- **Both keys.** At the list of devices the person gives that one too (`sheet` or `card` again; `again` in `preview`).
+  The move is then two changes of the owner key: the one of the lost host, and one that names a new recovery key.
+  When several hosts were lost in a row, the person gives the key of each in turn. The devices that know a lost host
+  follow, and so does that host when it is found.
+- **The program cannot know** whether there was such a move, so it asks. Without the key it makes a second group: the
+  devices that heard of the first move do not follow, say `not_met` after 3 days, and are added again. If one of them
+  is on in the same network, the move ends before that (`move/used`).
+- **Which device.** One that heard of the lost host cannot go back to the old copy (`move/other`). The group goes to
+  one that was off since before, or to a new one.
+- **What the lost host changed** is in no old copy. The devices it let in are not in the list and are added again; one
+  that it removed is in it.
 
 **After the move the person looks at the list of devices again**, whatever the copy said of its age: a device
 that was removed while nobody here heard of it is in the group again, and is removed again.
@@ -248,7 +271,7 @@ approved nothing, and the recovery key stays good. With `keep` the move is appro
 **What a move cannot do.** The new host has the changes of the owner key that are in the copy and those it made. A
 device that misses an older one cannot follow, and is added again. A former host that is taken out while
 it is off hears of it when it meets the new one, as any removed device. It goes on as the host of the old group,
-alone or with devices that were taken out too, when it sleeps through more than 16 changes of the owner key, or
+alone or with devices that were taken out too, when it sleeps through more than 16 moves, or
 comes when the new host no longer takes [the former local secret](bus.md#the-local-secret). Two devices that each keep a move made with the same
 recovery key divide the group for good: so the person destroys the old key once
 [it is of no use](#moving-the-group).
@@ -257,7 +280,8 @@ recovery key divide the group for good: so the person destroys the old key once
 |---|---|
 | `recovery/sheet` | What was typed or scanned is no recovery key; the message says where it is wrong. |
 | `move/no_copy` | No device in reach has a copy of the group for this recovery key. |
-| `move/used` | The recovery key moved the group before and opens nothing now. |
+| `move/used` | The recovery key moved the group before, and a device here has the newer copy. |
+| `move/same_key` | The same recovery key twice for [a move that is made again](#when-the-new-host-is-lost-too). |
 | `move/going` | Another call came while the device changes. The caller tries again. |
 | `move/host` | This device is the host. One that lost its owner key leaves the group, and another device takes it over. |
 | `move/key` | The recovery key is not the one of this copy: of another group, or from before a move. |

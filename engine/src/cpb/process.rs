@@ -57,6 +57,7 @@ impl Begun {
     /// The first copy of the group, which says whom the later ones are for.
     fn copy(&mut self, unkept: bool) -> Result<Option<Held>, BusError> {
         let recoveries = Recoveries::new((!unkept).then_some(&*self.recovery.seed));
+        let recoveries = recoveries.on_yubikey(self.recovery.place);
         let name = RecordName::GroupCopy;
         let records = self.disk.load().map_err(|error| BusError::Record { name, error })?;
         Held::of_host(&records, 0, &recoveries)
@@ -64,7 +65,7 @@ impl Begun {
 }
 
 /// Shows a new recovery key for the person to keep.
-pub(super) fn sheet(Recovery { seed, mark }: &Recovery, place: &dyn Place) -> State {
+pub(super) fn sheet(Recovery { seed, mark, .. }: &Recovery, place: &dyn Place) -> State {
     let text = sheet::text(seed).lines().map(str::to_owned).collect();
     let qr = sheet::qr(seed, mark);
     State::ShowRecovery(state::ShowRecovery { text, modules: place.qr_rows(&qr), qr })
@@ -306,12 +307,15 @@ impl Cpb {
             }
             begun
         };
-        let sealed = if let A::Card(card) = answer { s.place.seal(card, &begun.recovery) } else { Ok(()) };
+        let sealed = if let A::Card(card) = answer { s.place.seal(card, &begun.recovery).map(Some) } else { Ok(None) };
         let disk = {
             let mut open = lock(&s.processes.open);
             // The person closed it meanwhile, so the group is gone.
             let p = open.as_mut().filter(find).ok_or_else(unknown)?;
-            if let Err(e) = sealed.and_then(|()| begun.stand(matches!(answer, A::Skip(_)))) {
+            if let Err(e) = sealed.and_then(|place| {
+                begun.recovery.place = place;
+                begun.stand(matches!(answer, A::Skip(_)))
+            }) {
                 p.go(sheet(&begun.recovery, &*s.place));
                 p.doing = Doing::Makes(Some(begun));
                 s.processes.news.notify_all();

@@ -317,6 +317,9 @@ pub struct Moving {
     /// This computer knows of a later state of the group than the copy has.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub older: bool,
+    /// The person gave the recovery key of a move to a device that is lost now.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub again: bool,
 }
 
 /// A device in [`Moving`].
@@ -816,6 +819,7 @@ pub mod op {
     pub const TAKE_ADMIN: &str = "take_admin";
     pub const GROUP_COPY: &str = "group_copy";
     pub const RECOVERY_KEY: &str = "recovery_key";
+    pub const RECOVERY_ERASE: &str = "recovery_erase";
     pub const PROCESS: &str = "process";
 }
 
@@ -881,8 +885,10 @@ pub fn is_admin(op: &str) -> bool {
 /// own sync on or off, which changes nothing for the group (design.md,
 /// "Sync on or off"), and reading how the way over the internet stands.
 pub fn needs_admin(h: &Header) -> bool {
+    // The person is rid of the key that moved the group here: nobody else says so.
+    let destroyed = h.op == "dismiss" && h.value.starts_with("former_recovery_key/");
     let reads = matches!(h.op.as_str(), "hub_allow" | "away") && h.name.is_empty();
-    !(h.op == "sync" && h.device.is_empty()) && !reads && is_admin(&h.op)
+    !(h.op == "sync" && h.device.is_empty()) && !reads && (destroyed || is_admin(&h.op))
 }
 
 /// Whether op answers this device's bug report: on the control socket the

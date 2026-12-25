@@ -123,6 +123,10 @@ pub struct Done {
     pub stays: usize,
     /// The moves with the copy that some device kept.
     pub kept: usize,
+    /// The moves that repeated the one of a lost device.
+    pub repeated: usize,
+    /// Those that repeated more than one.
+    pub twice: usize,
     /// The sum of everything that went over the network.
     pub sum: u64,
 }
@@ -268,6 +272,8 @@ impl<'m> World<'m> {
             moves: self.road.as_ref().map_or(0, |r| r.moves),
             stays: self.road.as_ref().map_or(0, |r| r.stays),
             kept: self.road.as_ref().map_or(0, |r| r.kept),
+            repeated: self.road.as_ref().map_or(0, |r| r.repeated),
+            twice: self.road.as_ref().map_or(0, |r| r.twice),
             sum: self.watch.sum,
         }
     }

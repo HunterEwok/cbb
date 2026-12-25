@@ -18,8 +18,10 @@ use cbb_api::v1::{self as api, process_answer, request::Op, response::Result as 
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::About;
+use cbb_core::bus::moving::Key;
 use cbb_core::bytes::b64;
-use cbb_core::sheet::{Secret, secret};
+use cbb_core::sheet::secret;
+use cbb_core::sheet::yubikey::{self, Which};
 use cbb_engine::cpb::disk::{Disk, KeyStore, Over, Vault};
 use cbb_engine::cpb::lan::{Home as Local, Lan, PORT};
 use cbb_engine::cpb::moving::Copies;
@@ -186,6 +188,12 @@ fn of_card(e: api::Error) -> api::Error {
     if e.code == "core/failed" { api::Error { code: "recovery/card".into(), ..e } } else { e }
 }
 
+/// Where the recovery key is, as a step on the YubiKey says.
+fn place_of(answer: &Value) -> Result<yubikey::Place, api::Error> {
+    let place = b64_field(answer.at("place")).as_slice().try_into().ok().and_then(yubikey::Place::read);
+    place.ok_or_else(|| error::bug("recovery/card", "the YubiKey step names no place"))
+}
+
 impl Place for App {
     fn call(&self, op: Op, names: &dyn Fn() -> Vec<String>) -> Answer {
         let done = || Ok(R::Done(api::Done {}));
@@ -299,20 +307,33 @@ impl Place for App {
         Ok(start)
     }
 
-    fn seal(&self, card: &process_answer::Card, recovery: &Recovery) -> Result<(), api::Error> {
+    fn seal(&self, card: &process_answer::Card, recovery: &Recovery) -> Result<yubikey::Place, api::Error> {
         let mut req = json!({
             "op": "seal", "pin": card.pin, "recovery": { "secret": b64::encode(recovery.seed.as_slice()) },
             "management": (!card.management.is_empty()).then(|| b64::encode(&card.management)),
         });
-        self.on_card(&mut req, &recovery.tag(), &card.transport).map(drop).map_err(of_card)
+        let sealed = self.on_card(&mut req, &recovery.tag(), &card.transport).map_err(of_card)?;
+        place_of(&sealed)
     }
 
-    fn unseal(&self, card: &process_answer::Card, tag: Option<&str>) -> Result<Secret, api::Error> {
-        let mut req = json!({ "op": "open", "pin": card.pin });
-        let opened = self.on_card(&mut req, tag.unwrap_or_default(), &card.transport).map_err(of_card)?;
-        let opened = Zeroizing::new(b64_field(opened.at("secret")));
-        let seed = opened.as_slice().try_into().map(secret);
-        seed.map_err(|_| error::bug("recovery/card", "the secret is not 32 bytes"))
+    fn unseal(&self, card: &process_answer::Card, which: Which<'_>) -> Result<Key, api::Error> {
+        let mut req = json!({ "op": "open", "pin": card.pin, "not": which.not, "slot": which.slot });
+        let opened = self.on_card(&mut req, which.tag.unwrap_or_default(), &card.transport).map_err(of_card)?;
+        let seed = Zeroizing::new(b64_field(opened.at("secret")));
+        let seed = seed.as_slice().try_into().map(secret);
+        let seed = seed.map_err(|_| error::bug("recovery/card", "the secret is not 32 bytes"))?;
+        Ok(Key { seed, place: Some(place_of(&opened)?) })
+    }
+
+    fn erase(
+        &self,
+        card: &process_answer::Card,
+        place: &yubikey::Place,
+        is: &dyn Fn(&[u8; 32]) -> bool,
+    ) -> Result<(), api::Error> {
+        let app = (self.transmit()?, self.host.ctx as usize);
+        crate::piv::erase(card, place, is, app)
+            .map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
     }
 
     fn over(&self) -> Option<Over> {
@@ -353,12 +374,15 @@ impl App {
         self.near.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn transmit(&self) -> Result<crate::piv::TransmitFn, api::Error> {
+        self.host.transmit.ok_or_else(|| error::unavailable("recovery.card: the app has no card callback"))
+    }
+
     /// One step on the YubiKey at the phone, for the group with this tag.
     fn on_card(&self, req: &mut Value, group: &str, transport: &str) -> Result<Value, api::Error> {
         put(req, "group", json!(group));
         put(req, "transport", json!(if transport.is_empty() { "apdu" } else { transport }));
-        let transmit =
-            self.host.transmit.ok_or_else(|| error::unavailable("recovery.card: the app has no card callback"))?;
+        let transmit = self.transmit()?;
         let asked = Zeroizing::new(req.to_string());
         json_answer(&crate::piv::run(asked.as_bytes(), transmit, self.host.ctx as usize), Kind::Failed)
     }

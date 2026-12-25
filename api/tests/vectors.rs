@@ -187,6 +187,16 @@ fn cases() -> Vec<(&'static str, Case)> {
             "members.keep_copy",
             req(13, request::Op::MembersKeepCopy(api::MembersKeepCopy { device: vec![5; 16], on: true })),
         ),
+        (
+            "recovery.erase",
+            req(
+                13,
+                request::Op::RecoveryErase(api::RecoveryErase {
+                    id: "former_recovery_key/05".into(),
+                    card: Some(api::process_answer::Card { pin: "123456".into(), slot: 0x94, ..Default::default() }),
+                }),
+            ),
+        ),
         ("admins.make", req(13, request::Op::AdminsMake(api::AdminsMake { device: vec![5; 16] }))),
         (
             "command.send paste",

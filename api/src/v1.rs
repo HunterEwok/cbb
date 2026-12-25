@@ -2642,6 +2642,10 @@ pub mod process_answer {
         /// default) or "ccid_bulk".
         #[prost(string, tag = "3")]
         pub transport: ::prost::alloc::string::String,
+        /// To open a YubiKey that holds several recovery keys: the slot of the one
+        /// that is meant, 0x82 to 0x95. 0 when the person did not have to choose.
+        #[prost(uint32, tag = "4")]
+        pub slot: u32,
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct LeaveOut {
@@ -2657,10 +2661,12 @@ pub mod process_answer {
         /// show_recovery: the sheet is saved.
         #[prost(bool, tag = "3")]
         Saved(bool),
-        /// need_key: the recovery sheet.
+        /// need_key: the recovery sheet. preview: the sheet that the group got when
+        /// this recovery key moved it before, to a device that is lost now. Then
+        /// the devices that know the lost one follow this one.
         #[prost(message, tag = "4")]
         Sheet(Sheet),
-        /// need_key or show_recovery: a YubiKey.
+        /// need_key or show_recovery: a YubiKey. preview: as sheet.
         #[prost(message, tag = "5")]
         Card(Card),
         /// show_recovery: no YubiKey.
@@ -2681,6 +2687,21 @@ pub mod process_answer {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProcessAnswerResult {}
+/// recovery.erase (the main device): the recovery key that moved the group here
+/// goes from the YubiKey it is on, as the notice former_recovery_key says. The
+/// app asks the person first, since nobody can undo it; then they give the PIN
+/// and touch the YubiKey. Another YubiKey, and a slot that holds anything else
+/// than that key, stay as they are.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RecoveryErase {
+    /// The notice.
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub card: ::core::option::Option<process_answer::Card>,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RecoveryEraseResult {}
 /// process.next: where there is no event stream, wait for a newer state.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProcessNext {
@@ -2826,6 +2847,10 @@ pub mod process_state {
         /// removed since may be in the list again.
         #[prost(bool, tag = "5")]
         pub older: bool,
+        /// The person gave the recovery key of the move before, so the change
+        /// repeats that move first.
+        #[prost(bool, tag = "6")]
+        pub again: bool,
     }
     /// Nested message and enum types in `Preview`.
     pub mod preview {
@@ -3141,7 +3166,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 84, 74, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 71, 72, 73, 80, 84, 74, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3211,6 +3236,8 @@ pub mod request {
         GroupKeyLevel(super::GroupKeyLevel),
         #[prost(message, tag = "67")]
         GroupHardwareForHelpers(super::GroupHardwareForHelpers),
+        #[prost(message, tag = "68")]
+        RecoveryErase(super::RecoveryErase),
         #[prost(message, tag = "70")]
         MembersRemove(super::MembersRemove),
         #[prost(message, tag = "71")]
@@ -3354,7 +3381,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 83, 74, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 68, 70, 71, 80, 83, 74, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3408,6 +3435,8 @@ pub mod response {
         GroupHardwareForHelpers(super::GroupHardwareForHelpersResult),
         #[prost(message, tag = "65")]
         GroupLeave(super::GroupLeaveResult),
+        #[prost(message, tag = "68")]
+        RecoveryErase(super::RecoveryEraseResult),
         #[prost(message, tag = "70")]
         MembersRemove(super::MembersRemoveResult),
         #[prost(message, tag = "71")]

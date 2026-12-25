@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3a019c98914f -->
+<!-- source: 37fe4011aceb -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unagandisha kompyuta ya msimamizi iliyoibwa, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -30,9 +30,11 @@ Uondoaji hufanya kazi mara moja, hata kama hakuna kifaa kingine kilichowashwa.
 
 **Kifaa kikuu** hushikilia ufunguo mkuu wa kikundi. Ikiwa kifaa kikuu kimepotea au kimeharibika, hamisha kikundi kwenda kifaa kingine kwa kutumia **ufunguo wa urejeshaji** wa kikundi chako — karatasi ya urejeshaji iliyochapishwa au YubiKey uliyohifadhi ulipounda kikundi. Kifaa ambacho hakipo kwenye kikundi chochote, kama simu mpya, kinaweza pia kuchukua kikundi: kwa hilo, simu au kompyuta ya kikundi lazima iwe imewashwa kwenye mtandao uleule wa karibu.
 
-Uhamisho hukipa kikundi ufunguo mpya wa urejeshaji: uuhifadhi mahali salama. Haribu uliotumika CBB inaposema kwamba hauhitajiki tena.
+Uhamisho hukipa kikundi ufunguo mpya wa urejeshaji: uuhifadhi mahali salama. Haribu uliotumika mara tu CBB inapotaja kifaa kilicho na nakala mpya ya kikundi: hadi hapo bado unaweza kuhamisha kikundi, na atakayeupata anaweza kutenda kama kifaa chako kikuu. Kwenye kompyuta `sudo cbb recovery -destroy` hufanya hivyo: hufuta ufunguo kwenye YubiKey, au huuliza kama karatasi imeharibiwa.
 
-Baada ya uhamisho, angalia orodha ya vifaa. Ikiwa ina kifaa ulichokiondoa awali, kiondoe tena. Kifaa ambacho tayari kilikuwa kimezimwa kifaa kingine kilipoondolewa kabla ya uhamisho huenda kisipate kifaa kikuu kipya. Baada ya siku tatu husema kwamba hakijakutana na kikundi chake: ondoka kwenye kikundi kwenye kifaa hicho, kisha ukiongeze tena.
+Baada ya uhamisho, angalia orodha ya vifaa. Ikiwa ina kifaa ulichokiondoa awali, kiondoe tena.
+
+Ikiwa kifaa kikuu kipya pia kitapotea, kabla CBB haijataja kifaa chenye nakala mpya ya kikundi, unahitaji funguo zote mbili za urejeshaji: ule uliohamisha nao kikundi, na ule uliopewa na uhamisho huo. Tumia kifaa kilichokuwa kimezimwa au mahali pengine wakati wa uhamisho huo, au kipya; `cbb recovery` huomba ufunguo wa pili. Vifaa vilivyoongezwa na kifaa kikuu kilichopotea lazima viongezwe tena.
 
 Ili kuona ni simu na kompyuta zipi zina nakala mpya zaidi ya kikundi, inayohitajika kwa uhamisho, endesha `cbb group-copy` kwenye kifaa kikuu ikiwa ni kompyuta.
 

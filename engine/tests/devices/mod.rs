@@ -17,7 +17,9 @@ use cbb_api::v1::process_state::{ShowCode, State};
 use cbb_api::v1::{self as api, DeviceKind, KeyLevel, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::member::About;
+use cbb_core::bus::moving::Key;
 use cbb_core::sheet::Secret;
+use cbb_core::sheet::yubikey::{self, Which};
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::lan::{Home as Gate, Lan};
 use cbb_engine::cpb::moving::{Copies, Found, Own};
@@ -89,6 +91,12 @@ impl Copies for Places {
 /// The secret under a tag of a group.
 type Slot = (String, Secret);
 
+/// What is written on the YubiKey.
+pub const SERIAL: u32 = 11_223_344;
+
+/// The tag of a slot whose key was erased.
+pub const ERASED: &str = "erased";
+
 /// A YubiKey: the recovery keys on it by their tag, and its PIN.
 #[derive(Clone, Default)]
 pub struct Yubikey(pub Arc<Mutex<Vec<Slot>>>);
@@ -96,6 +104,11 @@ pub struct Yubikey(pub Arc<Mutex<Vec<Slot>>>);
 impl Yubikey {
     fn pin(c: &Card) -> Result<(), api::Error> {
         if c.pin == "right" { Ok(()) } else { Err(error::failed("card/pin", "The PIN is wrong.")) }
+    }
+
+    /// Where the key with this number lies.
+    fn place(n: usize) -> yubikey::Place {
+        yubikey::Place { serial: SERIAL, slot: yubikey::SLOTS.rev().nth(n).unwrap(), key: [0; 32] }
     }
 }
 
@@ -188,20 +201,37 @@ impl Place for Around {
         self.ways.runs.lock().unwrap().push(new);
     }
 
-    fn seal(&self, card: &Card, recovery: &Recovery) -> Result<(), api::Error> {
+    fn seal(&self, card: &Card, recovery: &Recovery) -> Result<yubikey::Place, api::Error> {
         Yubikey::pin(card)?;
-        self.ways.card.0.lock().unwrap().push((recovery.tag(), recovery.seed.clone()));
-        Ok(())
+        let mut keys = self.ways.card.0.lock().unwrap();
+        keys.push((recovery.tag(), recovery.seed.clone()));
+        Ok(Yubikey::place(keys.len() - 1))
     }
 
-    fn unseal(&self, card: &Card, tag: Option<&str>) -> Result<Secret, api::Error> {
+    fn unseal(&self, card: &Card, which: Which<'_>) -> Result<Key, api::Error> {
         Yubikey::pin(card)?;
         let keys = self.ways.card.0.lock().unwrap();
-        let mut fit = keys.iter().filter(|(t, _)| tag.is_none_or(|tag| t == tag));
+        let fits = |n: usize, tag: &str| {
+            let slot = Yubikey::place(n).slot;
+            tag != ERASED
+                && which.tag.is_none_or(|t| t == tag)
+                && which.not.iter().all(|t| t != tag)
+                && which.slot.is_none_or(|s| s == slot)
+        };
+        let mut fit = keys.iter().enumerate().filter(|(n, (tag, _))| fits(*n, tag));
         match (fit.next(), fit.next()) {
-            (Some((_, key)), None) => Ok(key.clone()),
+            (Some((n, (_, seed))), None) => Ok(Key { seed: seed.clone(), place: Some(Yubikey::place(n)) }),
             _ => Err(error::failed("recovery/card", "This YubiKey holds no recovery key, or several.")),
         }
+    }
+
+    fn erase(&self, card: &Card, place: &yubikey::Place, is: &dyn Fn(&[u8; 32]) -> bool) -> Result<(), api::Error> {
+        Yubikey::pin(card)?;
+        let mut keys = self.ways.card.0.lock().unwrap();
+        let n = (0..keys.len()).find(|n| Yubikey::place(*n) == *place).expect("the slot has a key");
+        assert!(is(&keys[n].1), "another key lies there");
+        keys[n].0 = ERASED.into();
+        Ok(())
     }
 
     fn copies(&self) -> Box<dyn Copies> {

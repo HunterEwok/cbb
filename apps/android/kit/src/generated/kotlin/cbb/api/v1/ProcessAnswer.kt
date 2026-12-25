@@ -67,7 +67,9 @@ public class ProcessAnswer(
   )
   public val saved: Boolean? = null,
   /**
-   * need_key: the recovery sheet.
+   * need_key: the recovery sheet. preview: the sheet that the group got when
+   * this recovery key moved it before, to a device that is lost now. Then
+   * the devices that know the lost one follow this one.
    */
   @field:WireField(
     tag = 4,
@@ -77,7 +79,7 @@ public class ProcessAnswer(
   )
   public val sheet: Sheet? = null,
   /**
-   * need_key or show_recovery: a YubiKey.
+   * need_key or show_recovery: a YubiKey. preview: as sheet.
    */
   @field:WireField(
     tag = 5,
@@ -674,6 +676,17 @@ public class ProcessAnswer(
       schemaIndex = 2,
     )
     public val transport: String = "",
+    /**
+     * To open a YubiKey that holds several recovery keys: the slot of the one
+     * that is meant, 0x82 to 0x95. 0 when the person did not have to choose.
+     */
+    @field:WireField(
+      tag = 4,
+      adapter = "com.squareup.wire.ProtoAdapter#UINT32",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 3,
+    )
+    public val slot: Int = 0,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Card, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -689,6 +702,7 @@ public class ProcessAnswer(
       if (pin != other.pin) return false
       if (management != other.management) return false
       if (transport != other.transport) return false
+      if (slot != other.slot) return false
       return true
     }
 
@@ -699,6 +713,7 @@ public class ProcessAnswer(
         result = result * 37 + pin.hashCode()
         result = result * 37 + management.hashCode()
         result = result * 37 + transport.hashCode()
+        result = result * 37 + slot.hashCode()
         super.hashCode = result
       }
       return result
@@ -709,6 +724,7 @@ public class ProcessAnswer(
       result += """pin=${sanitize(pin)}"""
       result += """management=$management"""
       result += """transport=${sanitize(transport)}"""
+      result += """slot=$slot"""
       return result.joinToString(prefix = "Card{", separator = ", ", postfix = "}")
     }
 
@@ -716,8 +732,9 @@ public class ProcessAnswer(
       pin: String = this.pin,
       management: ByteString = this.management,
       transport: String = this.transport,
+      slot: Int = this.slot,
       unknownFields: ByteString = this.unknownFields,
-    ): Card = Card(pin, management, transport, unknownFields)
+    ): Card = Card(pin, management, transport, slot, unknownFields)
 
     public companion object {
       @JvmField
@@ -740,6 +757,9 @@ public class ProcessAnswer(
           if (value.transport != "") {
             size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.transport)
           }
+          if (value.slot != 0) {
+            size += ProtoAdapter.UINT32.encodedSizeWithTag(4, value.slot)
+          }
           return size
         }
 
@@ -753,11 +773,17 @@ public class ProcessAnswer(
           if (value.transport != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 3, value.transport)
           }
+          if (value.slot != 0) {
+            ProtoAdapter.UINT32.encodeWithTag(writer, 4, value.slot)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Card) {
           writer.writeBytes(value.unknownFields)
+          if (value.slot != 0) {
+            ProtoAdapter.UINT32.encodeWithTag(writer, 4, value.slot)
+          }
           if (value.transport != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 3, value.transport)
           }
@@ -773,11 +799,21 @@ public class ProcessAnswer(
           var pin: String = ""
           var management: ByteString = ByteString.EMPTY
           var transport: String = ""
+          var slot: Int = 0
           val unknownFields = reader.forEachTag { tag ->
+            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+              when (tag) {
+                4 -> {
+                  reader.readUnknownField(tag)
+                  return@forEachTag Unit
+                }
+              }
+            }
             when (tag) {
               1 -> pin = ProtoAdapter.STRING.decode(reader)
               2 -> management = ProtoAdapter.BYTES.decode(reader)
               3 -> transport = ProtoAdapter.STRING.decode(reader)
+              4 -> slot = ProtoAdapter.UINT32.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
@@ -785,6 +821,7 @@ public class ProcessAnswer(
             pin = pin,
             management = management,
             transport = transport,
+            slot = slot,
             unknownFields = unknownFields
           )
         }

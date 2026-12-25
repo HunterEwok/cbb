@@ -57,6 +57,53 @@ pub const CIPHERTEXT: usize = 1 + 32 + 16;
 pub const LEN: usize = PREFIX.len() + 1 + POINT + CIPHERTEXT;
 const _: () = assert!(LEN == 119);
 
+/// How long a [`Place`] is in bytes.
+pub const PLACE: usize = 4 + 1 + 32;
+
+/// Where a recovery key is on a YubiKey: what cbb knows it by again before it
+/// erases it. It opens nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Place {
+    /// The serial number of the YubiKey.
+    pub serial: u32,
+    /// The slot, 0x82 to 0x95.
+    pub slot: u8,
+    /// The SHA-256 of the point of the key that the card made there.
+    pub key: [u8; 32],
+}
+
+impl Place {
+    /// The bytes.
+    pub fn bytes(&self) -> [u8; PLACE] {
+        let mut b = [0; PLACE];
+        let whole = self.serial.to_be_bytes().into_iter().chain([self.slot]).chain(self.key);
+        b.iter_mut().zip(whole).for_each(|(to, from)| *to = from);
+        b
+    }
+
+    /// Reads [`Place::bytes`]; None for a slot where cbb puts no recovery key.
+    pub fn read(b: &[u8; PLACE]) -> Option<Place> {
+        let (serial, rest) = b.split_first_chunk()?;
+        let (slot, key) = rest.split_first()?;
+        let slot = Some(*slot).filter(|s| SLOTS.contains(s))?;
+        Some(Place { serial: u32::from_be_bytes(*serial), slot, key: key.try_into().ok()? })
+    }
+}
+
+/// Which recovery key of a YubiKey is meant; the default is the only one there.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Which<'a> {
+    /// The one with this tag.
+    pub tag: Option<&'a str>,
+    /// Another one than those with these tags.
+    pub not: &'a [String],
+    /// The one in this slot, which the person chose.
+    pub slot: Option<u8>,
+}
+
+/// The retired slots of PIV, where a recovery key can be.
+pub const SLOTS: core::ops::RangeInclusive<u8> = 0x82..=0x95;
+
 /// Why a YubiKey's object or key was refused, in the words an app shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reason {

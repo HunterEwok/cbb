@@ -57,6 +57,12 @@ PB_BIND(cbb_api_v1_ProcessAnswer_LeaveOut, cbb_api_v1_ProcessAnswer_LeaveOut, AU
 PB_BIND(cbb_api_v1_ProcessAnswerResult, cbb_api_v1_ProcessAnswerResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_RecoveryErase, cbb_api_v1_RecoveryErase, AUTO)
+
+
+PB_BIND(cbb_api_v1_RecoveryEraseResult, cbb_api_v1_RecoveryEraseResult, AUTO)
+
+
 PB_BIND(cbb_api_v1_ProcessNext, cbb_api_v1_ProcessNext, AUTO)
 
 

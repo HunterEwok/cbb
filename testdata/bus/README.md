@@ -6,8 +6,8 @@
 and either what a reader finds in it or the field it refuses the message for (`refused`). Every
 reader of the messages has to agree with them.
 
-`recognition.json` holds keys, marks and proofs of given secrets (docs/bus.md, "The local secret"),
-and proofs that fit nothing. A program apart from the core made it, in Python with `hmac` and
+`recognition.json` holds the return secrets of given recovery keys, the keys, marks and proofs of given
+secrets (docs/bus.md, "The local secret"), and proofs that fit nothing. A program apart from the core made it, in Python with `hmac` and
 `hashlib` alone. Every secret in it is a counted row of bytes and protects nothing.
 
 ## The test group

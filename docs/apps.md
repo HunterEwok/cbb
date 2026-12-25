@@ -290,6 +290,7 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `root_changed` | `name`, `from` | yes | From the app's state: the main device is now `name`, before it was `from` (NT1). |
 | `device_key_copied` | `device`, `name` | no | Another device uses the key of this one too, as the bus proved ([A key that is copied](bus-group.md#a-key-that-is-copied)): nothing goes to it or comes from it until the main device removes it and adds it again. |
 | `last_recovery_key` | none | no | On the main device, after a move: the used recovery key is still needed, until another phone or computer has the new copy ([Moving the group](bus-owner.md#moving-the-group)). |
+| `former_recovery_key/…` | `name`; `yubikey` and `slot` when it is on a YubiKey | yes | On the main device, after a move: the device `name` has the new copy, so the used recovery key goes ([Moving the group](bus-owner.md#moving-the-group)). Closing the notice says that the person destroyed the sheet. |
 | `recovery_not_saved` | none | yes | On the main device: its group was made and the recovery key not kept (CR5). |
 
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket

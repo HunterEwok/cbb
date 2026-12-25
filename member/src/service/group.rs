@@ -278,6 +278,16 @@ fn fitting<'a, T>(all: &'a [T], target: &str, of: impl Fn(&T) -> (&str, &str)) -
     Ok(fits.pop())
 }
 
+/// The slot of a YubiKey that the person named, as its tools write it; 0
+/// without one.
+fn slot(name: &str) -> Result<u32> {
+    if name.is_empty() {
+        return Ok(0);
+    }
+    let slot = u8::from_str_radix(name, 16).ok().filter(|s| cbb_core::sheet::yubikey::SLOTS.contains(s));
+    slot.map(Into::into).ok_or_else(|| Error::msg(cbb_core::en!("a recovery key is in a slot from 82 to 95")))
+}
+
 /// The list of devices with which this computer can take the group.
 fn moving(version: u64, p: api::process_state::Preview) -> control::Moving {
     let device = |r: api::process_state::preview::Row| {
@@ -285,7 +295,7 @@ fn moving(version: u64, p: api::process_state::Preview) -> control::Moving {
         control::MovingDevice { id: hex(&d.id), name: d.name, out: r.outcome == "out", main: r.main }
     };
     let devices = p.rows.into_iter().map(device).collect();
-    control::Moving { version, devices, made_ms: p.made_ms, from: p.from, older: p.older }
+    control::Moving { version, devices, made_ms: p.made_ms, from: p.from, older: p.older, again: p.again }
 }
 
 impl Service {
@@ -474,7 +484,7 @@ impl Service {
             }
             "saved" => Answer::Saved(true),
             "skip" => Answer::Skip(true),
-            "yubikey" => Answer::Card(Card { pin: typed(), ..Default::default() }),
+            "yubikey" => Answer::Card(Card { pin: typed(), slot: slot(&h.value)?, ..Default::default() }),
             "key" => Answer::Sheet(Sheet { sheet: Some(sheet::Sheet::Text(typed())) }),
             "leave" => {
                 let list = match now()?.state {
@@ -685,6 +695,7 @@ impl Service {
             | op::TAKE_ADMIN
             | op::GROUP_COPY
             | op::LEAVE => self.change(h),
+            op::RECOVERY_ERASE => self.erase_key(h, &m.payload),
             op::NEW => {
                 // A device that may hold no key of a group's hears why first.
                 let may = if self.in_group() { Ok(()) } else { crate::admin::keys_allowed() };
@@ -738,6 +749,14 @@ impl Service {
         }
         const HERE: &str = cbb_core::en!("an action runs on another device; here, do it yourself");
         self.tell_other(h, HERE, Command::Action(command_send::Action { id: h.name.clone() }))
+    }
+
+    /// The recovery key that moved the group here goes from its YubiKey.
+    fn erase_key(&self, h: &Header, pin: &[u8]) -> Result<Message> {
+        let pin = String::from_utf8_lossy(pin).into_owned();
+        let card = Some(api::process_answer::Card { pin, ..Default::default() });
+        self.ask(Op::RecoveryErase(api::RecoveryErase { id: h.value.clone(), card }))?;
+        done()
     }
 
     /// The changes of the group and of its settings.

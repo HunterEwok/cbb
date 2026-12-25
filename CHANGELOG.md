@@ -106,6 +106,15 @@ All notable changes to cbb are documented in this file. The format follows
   out those that do not stay, and keep the new recovery key. The list marks the old main device, a computer
   without a TPM or Secure Enclave asks first whether the keys may lie in a file, and `cbb recovery` says at
   the end when to destroy the used key.
+- A main device that is lost right after a move does not split the group ([docs/bus-owner.md](docs/bus-owner.md),
+  "When the new host is lost too"): with the recovery keys of both moves another device takes the group
+  over, and the devices that went along with the first move follow. `cbb recovery` asks for the second key, or takes
+  it with `-again`.
+- CBB remembers on which YubiKey and in which slot it put a recovery key. After a move the new key goes into another
+  slot, and `cbb recovery -destroy` erases the used one, that slot alone and only while it holds that key, or
+  asks whether the sheet is destroyed. `cbb status` says so once another device has the new copy of the group.
+- A device that slept through a removal and then through a move of the group finds the new main device on the home
+  network again.
 - The phones and computers of a group keep the copy of the group that a move needs
   ([docs/bus-owner.md](docs/bus-owner.md), "The copy of the group"), and no server has one. A change of the
   group is in force at once, also when no other device is on; the main device shows which devices have the newest copy

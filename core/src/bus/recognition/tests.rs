@@ -46,6 +46,11 @@ fn the_shared_examples_hold() {
         return_key: String,
     }
     #[derive(Deserialize)]
+    struct Recovery {
+        recovery: String,
+        return_secret: String,
+    }
+    #[derive(Deserialize)]
     struct Marked {
         name: String,
         port: u16,
@@ -69,6 +74,7 @@ fn the_shared_examples_hold() {
     struct All {
         keys: [Pair; 3],
         r#return: Return,
+        return_secrets: [Recovery; 2],
         marks: Vec<Marked>,
         proofs: Vec<Proof>,
         refused_marks: Vec<Refused>,
@@ -78,6 +84,9 @@ fn the_shared_examples_hold() {
         let s = Zeroizing::new(unhex(&k.secret));
         assert_eq!(*derived(&s, &[b"cbb local mark v1"]), unhex(&k.mark_key), "{}", k.what);
         assert_eq!(*derived(&s, &[b"cbb local proof v1"]), unhex(&k.proof_key), "{}", k.what);
+    }
+    for r in &all.return_secrets {
+        assert_eq!(*return_secret(&unhex(&r.recovery)), unhex(&r.return_secret));
     }
     let r = &all.r#return;
     let own = return_key(&Zeroizing::new(unhex(&r.return_secret)), DeviceId(unhex(&r.device)));
@@ -205,13 +214,13 @@ impl Who {
 }
 
 /// The device whose third mark the host finds at a place.
-fn found(r: &Recognition, marks: &Marks, step: u64) -> Option<DeviceId> {
+fn found(r: &Recognition, marks: &Marks, step: u64) -> Option<Waited> {
     r.away.iter().find(|(_, k)| k.calls(&PLACE, marks, step)).map(|(d, _)| *d)
 }
 
 /// Runs the start of a connection both ways: who goes first at each end, or
 /// None where that end closes.
-fn meet(caller: &Recognition, callee: &Recognition, returns: Option<DeviceId>) -> [Option<First>; 2] {
+fn meet(caller: &Recognition, callee: &Recognition, returns: Option<Waited>) -> [Option<First>; 2] {
     let e = exported(0x77);
     let dial = caller.dial(&e, returns);
     let answered = callee.answer(&dial, &e).or_else(|| {
@@ -353,12 +362,12 @@ fn a_device_that_came_back_is_waited_for_no_more() {
         last = host.next_away(last).map(|(d, _)| d);
         seen.extend(last);
     }
-    assert_eq!(seen, [DEVICE, other, DEVICE]);
+    assert_eq!(seen, [(DEVICE, 0), (other, 0), (DEVICE, 0)]);
     host.is_back(DEVICE);
-    assert_eq!(host.next_away(Some(DEVICE)).map(|(d, _)| d), Some(other));
+    assert_eq!(host.next_away(Some((DEVICE, 0))).map(|(d, _)| d), Some((other, 0)));
     let e = exported(1);
     let dial = Who::Away.state().dial(&e, None);
-    assert_eq!(host.finds(&dial, &e, DEVICE), None);
+    assert_eq!(host.finds(&dial, &e, (DEVICE, 0)), None);
     assert_eq!(Recognition::default().next_away(None).map(|(d, _)| d), None);
 }
 

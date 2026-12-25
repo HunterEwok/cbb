@@ -28,7 +28,7 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::content::{Fetch, Item, Sink, Step};
 use crate::bus::error::Error;
-use crate::bus::group_copy::{Edition, Held, MAX_COPY};
+use crate::bus::group_copy::{Edition, Held, MAX_COPY, NAME};
 use crate::bus::member::{Answer, Event, MAX_AGAIN_MS, Member};
 use crate::bus::message::{Body, CopyNotice, Get, Id, Message, Range, protocol};
 use crate::bus::records::{RecordError, RecordName, Stored};
@@ -157,6 +157,16 @@ impl Member<'_> {
         self.keeping.held = Some(Arc::new(held));
         self.push(Event::Devices);
         Ok(())
+    }
+
+    /// The former recovery key called `name` is gone: the person destroyed the
+    /// sheet, or this device erased it from the YubiKey. False when there is no
+    /// such key here.
+    pub fn recovery_key_gone(&mut self, name: &[u8; NAME]) -> Result<bool, Error> {
+        let Some(held) = self.keeping.held().cloned() else { return Ok(false) };
+        let Some(left) = held.recoveries.gone(name) else { return Ok(false) };
+        self.keep_copy(Held::new(held.edition, held.made_ms, &held.settings, &left, held.group())?)?;
+        Ok(true)
     }
 
     /// The bytes of the copy `edition` came from the host: whether this device

@@ -9,9 +9,10 @@ use std::fmt::Write;
 
 use crate::control::{Device, Media, Status};
 
-/// What comes of a recovery key that moves the group a second time.
+/// What the recovery key that moved the group is needed for until another
+/// device has the new copy.
 pub(crate) fn used_key_again() -> &'static str {
-    tr!("If you use it again before then, the devices that already know this main device have to be added again.")
+    tr!("If this device is lost before then, both recovery keys are needed to take the group over.")
 }
 
 /// The whole status, as Go's writeStatus; now_ms is the wall clock.
@@ -55,8 +56,20 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
             used_key_again()
         );
     }
+    let of = |n: &'_ serde_json::Value, key: &str| n["args"][key].as_str().filter(|s| !s.is_empty()).map(str::to_owned);
+    for n in st.notices.iter().filter(|n| n["kind"] == crate::cli::FORMER_KEY) {
+        let mut line = of(n, "name").map(|d| format!("{} ", tr!("{} has the new copy of the group.", d)));
+        let line = line.get_or_insert_default();
+        line.push_str(tr!(
+            "A recovery key that moved the group here acts for it until you destroy it: sudo cbb recovery -destroy"
+        ));
+        if let Some((card, slot)) = of(n, "yubikey").zip(of(n, "slot")) {
+            let _ = write!(line, "\n{}", tr!("It is on the YubiKey {}, in slot {}.", card, slot));
+        }
+        let _ = writeln!(w, "{line}");
+    }
     for n in st.notices.iter().filter(|n| n["kind"] == "device_key_copied") {
-        let of = |key: &str| n["args"][key].as_str().filter(|s| !s.is_empty());
+        let of = |key: &str| of(n, key);
         let name = of("name").or_else(|| of("device")).unwrap_or_default();
         let _ = writeln!(
             w,
@@ -541,8 +554,17 @@ mod tests {
         };
         let last = of("last_recovery_key");
         assert!(last.contains("Keep the recovery key that moved the group here"), "{last}");
-        assert!(last.contains("have to be added again."), "{last}");
+        assert!(last.contains("both recovery keys are needed"), "{last}");
         assert!(!of("another").contains("recovery key"));
+        let of = |args: serde_json::Value| {
+            let notices = vec![serde_json::json!({ "kind": "former_recovery_key", "args": args })];
+            write_status(&Status { group: "g".into(), notices, ..Default::default() }, &[], 1, "")
+        };
+        let paper = of(serde_json::json!({ "name": "Phone" }));
+        assert!(paper.contains("Phone has the new copy of the group. A recovery key"), "{paper}");
+        assert!(paper.contains("cbb recovery -destroy") && !paper.contains("YubiKey"), "{paper}");
+        let card = of(serde_json::json!({ "yubikey": "11223344", "slot": "95" }));
+        assert!(card.contains("It is on the YubiKey 11223344, in slot 95.") && !card.contains("has the new"), "{card}");
     }
 
     /// Status names each device whose key another one uses too.

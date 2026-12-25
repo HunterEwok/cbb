@@ -68,6 +68,13 @@ fn derived(secret: &[u8; 32], info: &[&[u8]]) -> Secret {
     out
 }
 
+/// The return secret of the host that is made together with the recovery key of
+/// this seed: whoever takes the group over with that key finds the devices that
+/// slept by it.
+pub fn return_secret(recovery: &[u8; 32]) -> Secret {
+    derived(recovery, &[b"cbb local return secret v1"])
+}
+
 /// The return key of `device`, which it shares with the host alone.
 pub fn return_key(secret: &Secret, device: DeviceId) -> Secret {
     derived(secret, &[b"cbb local return v1", &device.0])
@@ -199,6 +206,10 @@ pub enum First {
     Other,
 }
 
+/// A return key that the host tries: its device, and which one of that device it
+/// is. After a move a device has the one of a host before.
+pub type Waited = (DeviceId, u8);
+
 /// What this device recognizes its group by.
 #[derive(Default)]
 pub struct Recognition {
@@ -208,7 +219,7 @@ pub struct Recognition {
     /// The return key of this device.
     own: Option<Keys>,
     /// On the host the return keys of the devices that are not up to date.
-    away: BTreeMap<DeviceId, Keys>,
+    away: BTreeMap<Waited, Keys>,
     /// Counts the changes.
     version: u64,
 }
@@ -228,27 +239,36 @@ impl Recognition {
         [self.current, self.before, self.own] = [current, before, own].map(|s| s.map(Keys::of));
     }
 
-    /// The devices that are not up to date, with their return keys.
+    /// The devices that are not up to date, with their return keys: one device may
+    /// have several.
     pub fn wait_for(&mut self, away: impl Iterator<Item = (DeviceId, Secret)>) {
         self.version = self.version.wrapping_add(1);
         self.away.clear();
-        self.away.extend(away.map(|(d, key)| (d, Keys::of(&key))));
+        for (device, key) in away {
+            // Of a host and the two before it at the most.
+            let n = u8::try_from(self.of(device).count()).unwrap_or(u8::MAX);
+            self.away.insert((device, n), Keys::of(&key));
+        }
     }
 
     /// `device` is up to date.
     pub fn is_back(&mut self, device: DeviceId) {
-        self.away.remove(&device);
+        self.away.retain(|(d, _), _| *d != device);
     }
 
-    /// The next device after `last` that is not up to date, with its keys;
+    fn of(&self, device: DeviceId) -> impl Iterator<Item = &Keys> {
+        self.away.range((device, 0)..=(device, u8::MAX)).map(|(_, keys)| keys)
+    }
+
+    /// The next return key after `last` of a device that is not up to date;
     /// after the last one the first again.
-    pub fn next_away(&self, last: Option<DeviceId>) -> Option<(DeviceId, &Keys)> {
+    pub fn next_away(&self, last: Option<Waited>) -> Option<(Waited, &Keys)> {
         let after = last.map_or(Bound::Unbounded, Bound::Excluded);
         let next = self.away.range((after, Bound::Unbounded)).next().or_else(|| self.away.first_key_value());
         next.map(|(d, keys)| (*d, keys))
     }
 
-    /// How many devices are not up to date.
+    /// How many return keys there are of the devices that are not up to date.
     pub fn away(&self) -> usize {
         self.away.len()
     }
@@ -298,7 +318,7 @@ impl Recognition {
     /// What this device sends first over a connection it made; `returns` is
     /// the device whose third mark the host found: its key goes before the one
     /// of this device.
-    pub fn dial(&self, exported: &Exported, returns: Option<DeviceId>) -> [u8; DIAL] {
+    pub fn dial(&self, exported: &Exported, returns: Option<Waited>) -> [u8; DIAL] {
         let returns = returns.and_then(|d| self.key(d)).or(self.own.as_ref());
         let mut all = [0u8; DIAL];
         let (parts, _) = all.as_chunks_mut::<PROOF>();
@@ -309,8 +329,8 @@ impl Recognition {
     }
 
     /// The return key of a device that is not up to date.
-    pub fn key(&self, device: DeviceId) -> Option<&Keys> {
-        self.away.get(&device)
+    pub fn key(&self, waited: Waited) -> Option<&Keys> {
+        self.away.get(&waited)
     }
 
     /// What this device answers to `dial` of the end that connected, and who
@@ -332,17 +352,17 @@ impl Recognition {
     }
 
     /// The same for the return key of a device that is not up to date: tries
-    /// that of `device`.
-    pub fn finds(&self, dial: &[u8; DIAL], exported: &Exported, device: DeviceId) -> Option<[u8; PROOF]> {
+    /// `waited`.
+    pub fn finds(&self, dial: &[u8; DIAL], exported: &Exported, waited: Waited) -> Option<[u8; PROOF]> {
         let (parts, _) = dial.as_chunks::<PROOF>();
         let returns = parts.last()?;
-        let k = self.key(device)?;
+        let k = self.key(waited)?;
         ct_eq(&k.dial(exported), returns).then(|| k.answer(exported))
     }
 
     /// Who goes first after the `answer` to what [`Recognition::dial`] made;
     /// None when it proves nothing.
-    pub fn answered(&self, answer: &[u8; PROOF], exported: &Exported, returns: Option<DeviceId>) -> Option<First> {
+    pub fn answered(&self, answer: &[u8; PROOF], exported: &Exported, returns: Option<Waited>) -> Option<First> {
         let fits = |keys: Option<&Keys>| keys.is_some_and(|k| ct_eq(&k.answer(exported), answer));
         if fits(self.current.as_ref()) || fits(self.own.as_ref()) {
             return Some(First::This);

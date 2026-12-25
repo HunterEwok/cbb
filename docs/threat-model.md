@@ -127,14 +127,17 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
   device of the group is near, but not which, and gives no copy. The devices that did not meet the host
   since a removal are still recognized by the removed device, and name themselves to it.
 - **A lost host** in a stranger's hands holds the return keys. It recognizes each device that did not
-  meet the new host yet, and that device names itself to it.
+  meet the new host yet, and that device names itself to it. So does whoever has the recovery key, from which the
+  return keys are made.
 - **A lost host** also holds the former secret of the local network, by which the new host recognizes devices
   until each of them has come and a day more, at most 35 days, and for a day after each removal meanwhile. So long it sees that the new host is near, and so does a device
   of the group that is removed after the move. When all have come the new host takes only the present secret.
-- **A used recovery key** opens nothing in the group any more. Together with a copy of the group from before the move
+- **A used recovery key** is the owner key of the group from the move on: whoever has it can sign a change of the
+  group, and only the group's main device should. It opens no copy made after the move. Together with one from before the move
   it still makes a main device of the group as it was then. The devices that know the later group refuse it; one that
-  was off since before the move follows the main device it meets first. So destroy a recovery key once it was
-  used and CBB no longer asks to keep it ([Moving the group](bus-owner.md#moving-the-group)).
+  was off since before the move follows the main device it meets first. So destroy it as soon as
+  CBB says that another device has the new copy; a key on a YubiKey CBB erases itself
+  ([Moving the group](bus-owner.md#moving-the-group)).
 - **A copy of the group may be behind.** The device that takes the group over sees only the copies in its
   reach. When none of the devices there heard of the last removal, the list has the removed device again, and no
   warning says so. After every move look at the list of devices, and remove again whoever does not belong there.

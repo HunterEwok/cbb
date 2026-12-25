@@ -42,12 +42,18 @@ group to another device using your group's **recovery key**—the printed recove
 you saved when you created the group. A device that is in no group can take the group over too, such as a new
 phone: for that, a phone or computer of the group has to be on in the same local network.
 
-The move gives the group a new recovery key: keep it in a safe place. Destroy the used one when
-CBB says that it is no longer needed.
+The move gives the group a new recovery key: keep it in a safe place. Destroy the used one as soon
+as CBB names a device that has the new copy of the group: until then it can still move the group,
+and somebody who finds it could act as your main device. On a computer `sudo cbb recovery -destroy`
+does it: it erases the key from the YubiKey, or asks whether the sheet is destroyed.
 
-After the move look at the list of devices. If it has a device that you removed earlier, remove it again. A device
-that was already off when a device was removed before the move may not find the new main device. After three days it
-says that it has not met its group: leave the group on it, and add it again.
+After the move look at the list of devices. If it has a device that you removed earlier, remove it
+again.
+
+If the new main device is lost too, before CBB named a device with the new copy of the group, you
+need both recovery keys: the one you moved the group with, and the one that this move gave you. Take
+a device that was off or elsewhere during that move, or a new one; `cbb recovery` asks for the
+second key. Devices that the lost main device added have to be added again.
 
 To see which phones and computers have the newest copy of the group, which a move needs, run `cbb group-copy` on a main
 device that is a computer.

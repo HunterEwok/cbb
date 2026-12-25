@@ -164,8 +164,10 @@ the group gets no copy, no name and no key.
 | **A return key** of each device | that device and the host | with the host |
 | **The return secret** | the host | with the host |
 
-- **What they are.** 32 bytes each. The host makes the two secrets at random. A return key is
-  HKDF-SHA256 of the return secret with the info `cbb local return v1` followed by the ID of the device.
+- **What they are.** 32 bytes each. The host makes the local secret at random. The return secret is
+  HKDF-SHA256 of the [recovery key's](bus-owner.md#the-keys-of-the-group-owner) 32 bytes with the info
+  `cbb local return secret v1`; the host makes it when it makes that key, whether or not the person keeps the key.
+  A return key is HKDF-SHA256 of the return secret with the info `cbb local return v1` followed by the ID of the device.
   The local secret and a return key each give two keys by HKDF-SHA256, with the info
   `cbb local mark v1` and `cbb local proof v1`.
 - **The number** of a local secret is the epoch of the group and a count within it. The greater one is
@@ -187,8 +189,10 @@ the group gets no copy, no name and no key.
   come and 24 hours more, at most 35 days (`Times::moved`). A removal meanwhile leaves it in its place, for 24 hours
   at least. The host has that secret from its own records, or
   from the device that gave it [the copy of the group](bus-owner.md#for-a-device-outside-the-group). A device that
-  missed a change before the move too knows an older one: it finds the new host no more, says `not_met` after
-  3 days, and is added again.
+  missed a change before the move too knows an older one. For it the new host makes the return secrets of the hosts
+  before from the recovery keys that the person gave, and erases them with the former local secret. A device that
+  slept through moves to two hosts, of which the later one was not lost, is not found: it says `not_met` after 3 days,
+  and is added again.
 
 ### The proof
 

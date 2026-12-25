@@ -143,9 +143,11 @@ message ProcessAnswer {
     bool confirm = 2;
     // show_recovery: the sheet is saved.
     bool saved = 3;
-    // need_key: the recovery sheet.
+    // need_key: the recovery sheet. preview: the sheet that the group got when
+    // this recovery key moved it before, to a device that is lost now. Then
+    // the devices that know the lost one follow this one.
     Sheet sheet = 4;
-    // need_key or show_recovery: a YubiKey.
+    // need_key or show_recovery: a YubiKey. preview: as sheet.
     Card card = 5;
     // show_recovery: no YubiKey.
     bool skip = 6;
@@ -183,6 +185,9 @@ message ProcessAnswer {
     // How host.transmit reaches the card, as host.card says: "apdu" (the
     // default) or "ccid_bulk".
     string transport = 3;
+    // To open a YubiKey that holds several recovery keys: the slot of the one
+    // that is meant, 0x82 to 0x95. 0 when the person did not have to choose.
+    uint32 slot = 4;
   }
   message LeaveOut {
     repeated bytes devices = 1;
@@ -190,6 +195,19 @@ message ProcessAnswer {
 }
 
 message ProcessAnswerResult {}
+
+// recovery.erase (the main device): the recovery key that moved the group here
+// goes from the YubiKey it is on, as the notice former_recovery_key says. The
+// app asks the person first, since nobody can undo it; then they give the PIN
+// and touch the YubiKey. Another YubiKey, and a slot that holds anything else
+// than that key, stay as they are.
+message RecoveryErase {
+  // The notice.
+  string id = 1;
+  ProcessAnswer.Card card = 2;
+}
+
+message RecoveryEraseResult {}
 
 // process.next: where there is no event stream, wait for a newer state.
 message ProcessNext {
@@ -312,6 +330,9 @@ message ProcessState {
     // This device knows a later state of the group: a device that was
     // removed since may be in the list again.
     bool older = 5;
+    // The person gave the recovery key of the move before, so the change
+    // repeats that move first.
+    bool again = 6;
 
     message Row {
       DeviceRef device = 1;

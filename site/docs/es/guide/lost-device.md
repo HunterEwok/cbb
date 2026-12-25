@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 3a019c98914f -->
+<!-- source: 37fe4011aceb -->
 # Si se pierde o roban un dispositivo
 
 Para cualquiera cuyo teléfono, ordenador u otro dispositivo del grupo se haya perdido o haya sido robado. En esta página quitas el dispositivo perdido, congelas un ordenador administrador robado, mueves el grupo a un nuevo dispositivo principal si has perdido el dispositivo principal y desactivas funciones remotas en tus demás dispositivos.
@@ -30,9 +30,11 @@ La eliminación cuenta de inmediato, aunque no haya ningún otro dispositivo enc
 
 El **dispositivo principal** guarda la clave principal del grupo. Si el dispositivo principal se pierde o se estropea, mueve el grupo a otro dispositivo usando la **clave de recuperación** de tu grupo: la hoja de recuperación impresa o la YubiKey que guardaste cuando creaste el grupo. También puede hacerse cargo del grupo un dispositivo que no esté en ningún grupo, como un teléfono nuevo: para eso, un teléfono o un ordenador del grupo tiene que estar encendido en la misma red local.
 
-El traslado da al grupo una clave de recuperación nueva: guárdala en un lugar seguro. Destruye la usada cuando CBB diga que ya no hace falta.
+El traslado da al grupo una clave de recuperación nueva: guárdala en un lugar seguro. Destruye la usada en cuanto CBB indique un dispositivo que tenga la nueva copia del grupo: hasta entonces todavía puede mover el grupo, y quien la encuentre podría actuar como tu dispositivo principal. En un ordenador lo hace `sudo cbb recovery -destroy`: borra la clave de la YubiKey o pregunta si la hoja está destruida.
 
-Después del traslado, mira la lista de dispositivos. Si aparece un dispositivo que quitaste antes, quítalo otra vez. Un dispositivo que ya estaba apagado cuando se quitó otro dispositivo antes del traslado puede no encontrar el nuevo dispositivo principal. Al cabo de tres días dice que no se ha encontrado con su grupo: abandona el grupo en él y vuelve a añadirlo.
+Después del traslado, mira la lista de dispositivos. Si aparece un dispositivo que quitaste antes, quítalo otra vez.
+
+Si también se pierde el nuevo dispositivo principal antes de que CBB indique un dispositivo con la nueva copia del grupo, necesitas las dos claves de recuperación: la que usaste para mover el grupo y la que te dio ese traslado. Usa un dispositivo que estuviera apagado o en otro lugar durante ese traslado, o uno nuevo; `cbb recovery` pide la segunda clave. Hay que volver a añadir los dispositivos que añadió el dispositivo principal perdido.
 
 Para ver qué teléfonos y ordenadores tienen la copia más reciente del grupo, necesaria para el traslado, ejecuta `cbb group-copy` en el dispositivo principal si es un ordenador.
 

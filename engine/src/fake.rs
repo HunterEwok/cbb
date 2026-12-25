@@ -794,7 +794,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
             if !st.in_group {
                 rows = vec![row(&mac()), row(st.me())];
             }
-            let preview = s::Preview { rows, made_ms: NOW_MS - 3_600_000, from: "Mac".into(), older: false };
+            let preview = s::Preview { rows, made_ms: NOW_MS - 3_600_000, from: "Mac".into(), ..Default::default() };
             let steps = vec![
                 waits(Ps::NeedKey(s::NeedKey {})),
                 waits(Ps::Preview(preview)),
@@ -1059,6 +1059,10 @@ impl Fake {
                 changed = true;
                 R::GroupLifetimes(api::GroupLifetimesResult { copy_ms: st.copy_ttl_ms, secret_ms: st.secret_ttl_ms })
             }
+            Op::RecoveryErase(_) => {
+                st.root()?;
+                return Err(error::refused("notice/unknown", "There is no such notice."));
+            }
             Op::GroupKeyLevel(_) => {
                 st.root()?;
                 R::GroupKeyLevel(api::GroupKeyLevelResult::default())
@@ -1277,6 +1281,7 @@ impl Engine for Fake {
             | Op::GroupLeave(_)
             | Op::GroupLifetimes(_)
             | Op::GroupKeyLevel(_)
+            | Op::RecoveryErase(_)
             | Op::MembersRemove(_)
             | Op::MembersRights(_)
             | Op::MembersSecrets(_)

@@ -10,20 +10,21 @@ mod group;
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{Recovery, create};
-use cbb_core::bus::group_copy::{Held, Opens, Recoveries};
+use cbb_core::bus::group_copy::{Edition, Held, NAME, Opens, Recoveries};
 use cbb_core::bus::local::Local;
 use cbb_core::bus::mark::{self, KeyPlace};
 use cbb_core::bus::member::Waiting;
-use cbb_core::bus::moving::{Means, Moved, Offer, Refused, look, tag};
+use cbb_core::bus::moving::{Key, Means, Moved, Offer, Refused, look, tag};
 use cbb_core::bus::node::{Diagnostics, Parts, Role, Signer as _};
 use cbb_core::bus::owner::{OwnerKey, SEED, Seed};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _, Stored};
 use cbb_core::bus::settings::Settings;
 use cbb_core::bus::transport::Nowhere;
 use cbb_core::sheet::secret;
+use cbb_core::sheet::yubikey::Place;
 use cpb::codec::MessageKind;
 use cpb::device::names::StopReason;
-use group::{Group, HOST, Hand, ONE, OUTSIDE, Owner, Says, TWO};
+use group::{Group, HOST, ONE, OUTSIDE, Owner, Says, TWO};
 use zeroize::Zeroizing;
 
 const OWNER: &[u8] = b"the keys of the group owner, sealed";
@@ -58,8 +59,13 @@ fn kept(records: &MemoryRecords) -> Vec<Stored> {
     records.clone().load().unwrap()
 }
 
+/// A recovery key that was typed from its sheet.
+fn paper(seed: &Seed) -> Key {
+    Key { seed: seed.clone(), place: None }
+}
+
 fn offer(g: &Group<'_>, device: usize, copy: Held, key: &Seed) -> Result<Offer, Error> {
-    look(g.now, means(g, device), &kept(&g.records[device]), copy, key.clone())
+    look(g.now, means(g, device), &kept(&g.records[device]), copy, paper(key))
 }
 
 /// What the owner has after a move.
@@ -70,12 +76,24 @@ struct New {
 
 /// Everything of a move but the last step.
 fn sign(g: &Group<'_>, device: usize, offer: &Offer, without: &[usize]) -> Result<(Moved, New), Error> {
-    let owner = OwnerKey::random().unwrap();
-    let again = OwnerKey::of(owner.private(), owner.public_key()).unwrap();
+    sign_again(g, device, offer, &[], without)
+}
+
+/// The same when lost devices moved the group before and made the recovery keys
+/// `again`.
+fn sign_again(
+    g: &Group<'_>,
+    device: usize,
+    offer: &Offer,
+    again: &[&Seed],
+    without: &[usize],
+) -> Result<(Moved, New), Error> {
     let (recovery, _) = Recovery::random().unwrap();
     let without: Vec<_> = without.iter().map(|d| g.ids[*d]).collect();
     let kept = kept(&g.records[device]);
-    let moved = offer.take(g.now, means(g, device), &kept, Box::new(again), &recovery, &without, "Phone")?;
+    let again: Vec<_> = again.iter().map(|k| paper(k)).collect();
+    let moved = offer.take(g.now, means(g, device), &kept, &again, &recovery, &without, "Phone")?;
+    let owner = OwnerKey::of(moved.owner.private(), moved.owner.public_key()).unwrap();
     Ok((moved, New { owner, recovery }))
 }
 
@@ -87,10 +105,16 @@ fn take(g: &mut Group<'_>, from: usize, device: usize, key: &Seed, without: &[us
 
 /// The same with this copy.
 fn take_copy(g: &mut Group<'_>, copy: Held, device: usize, key: &Seed, without: &[usize]) -> New {
+    take_again(g, copy, device, key, &[], without)
+}
+
+/// The same when lost devices moved the group before and made the recovery keys
+/// `again`.
+fn take_again(g: &mut Group<'_>, copy: Held, device: usize, key: &Seed, again: &[&Seed], without: &[usize]) -> New {
     let on = g.members[device].is_some();
     g.members[device] = None;
     let offer = offer(g, device, copy, key).unwrap();
-    let (moved, new) = sign(g, device, &offer, without).unwrap();
+    let (moved, new) = sign_again(g, device, &offer, again, without).unwrap();
     moved.keep(&mut g.records[device], OWNER).unwrap();
     if on {
         g.start(device).unwrap();
@@ -111,6 +135,12 @@ fn knows(held: &Held, key: &Seed) -> (bool, bool) {
     let name = Opens::of(key).name();
     (held.knows(&name), held.is_used(&name))
 }
+
+/// The former recovery keys in the copy, and where they are.
+fn former(held: &Held) -> Vec<([u8; NAME], Option<Place>)> {
+    held.recoveries.former().iter().map(|f| (f.name, f.place)).collect()
+}
+
 const PRESENT: (bool, bool) = (true, false);
 const USED: (bool, bool) = (true, true);
 
@@ -165,10 +195,11 @@ fn a_member_takes_the_group_and_the_host_becomes_a_member() {
     let new = take(&mut g, HOST, ONE, &key, &[]);
     g.pass(60_000);
     let after = g.member(ONE).standing();
-    assert_eq!(after.group, (before.group.0 + 2, 1));
+    assert_eq!(after.group, (before.group.0 + 1, 1));
     assert!(after.boots > before.boots + 1, "{} starts after {}", after.boots, before.boots);
     together(&mut g, ONE, &ALL);
-    // The new owner key changes the group, and the old ones do not.
+    // The used recovery key is the owner key now, and the one before it is none.
+    assert_eq!(new.owner.seed().unwrap(), key);
     let now = g.now;
     let two = g.ids[TWO];
     let e = g.member(ONE).remove(now, Box::new(Owner::of(before.group.0).signer()), &[two]).unwrap_err();
@@ -304,8 +335,8 @@ fn the_person_sees_the_devices_that_are_signed() {
     assert!(devices.iter().all(|d| !d.name.is_empty()) && !offer.older());
     // Neither this device nor one that is not there goes.
     for id in [g.ids[ONE], DeviceId([9; 32])] {
-        let (recovery, owner) = Recovery::random().unwrap();
-        let taken = offer.take(1, means(&g, ONE), &kept(&g.records[ONE]), Box::new(owner), &recovery, &[id], "");
+        let (recovery, _) = Recovery::random().unwrap();
+        let taken = offer.take(1, means(&g, ONE), &kept(&g.records[ONE]), &[], &recovery, &[id], "");
         assert_eq!(taken.err().unwrap().code(), "devices/unknown");
     }
     let (moved, _) = sign(&g, ONE, &offer, &[TWO, TWO]).unwrap();
@@ -461,8 +492,8 @@ fn a_used_recovery_key_opens_nothing() {
 }
 
 /// The new main device is lost before another device has its copy of the group,
-/// and the used recovery key moves the group once more with an old copy, on a
-/// device that did not hear of the first move. Nothing can stop it. Who heard
+/// and the used recovery key alone moves the group once more with an old copy, on
+/// a device that did not hear of the first move. Nothing can stop it. Who heard
 /// of the first move does not follow, also when the lost one is found; who did
 /// not is in the group again.
 #[test]
@@ -496,6 +527,157 @@ fn a_second_move_with_a_used_key_leaves_out_who_heard_of_the_first() {
     g.pass(60_000);
     together(&mut g, ONE, &[ONE, TWO]);
     together(&mut g, OUTSIDE, &[HOST, OUTSIDE]);
+}
+
+/// The same with both recovery keys: the one that moved the group and the one
+/// that the lost device made. Every device is in one group again, whether it
+/// heard of the first move or not, and the lost one comes back as a member.
+#[test]
+fn a_move_is_repeated_with_both_recovery_keys() {
+    let (mut g, key) = group(&ALL);
+    let old = held(&g, HOST);
+    g.stop(HOST);
+    g.stop(OUTSIDE);
+    let first = take(&mut g, HOST, ONE, &key, &[]);
+    g.pass(60_000);
+    together(&mut g, ONE, &[ONE, TWO]);
+    g.stop(ONE);
+    // Who heard of the first move cannot repeat it with the copy of before.
+    refused(offer(&g, TWO, old.clone(), &key), Refused::Other);
+
+    let again = first.recovery.seed;
+    let before = old.edition.epoch;
+    let second = take_again(&mut g, old, OUTSIDE, &key, &[&again], &[]);
+    g.start(OUTSIDE).unwrap();
+    g.pass(60_000);
+    assert_eq!(g.member(OUTSIDE).standing().group, (before + 2, 1), "one epoch for each change of the owner key");
+    together(&mut g, OUTSIDE, &[TWO, OUTSIDE]);
+    g.start(HOST).unwrap();
+    g.start(ONE).unwrap();
+    g.pass(60_000);
+    together(&mut g, OUTSIDE, &ALL);
+
+    // The key that the lost device made acts for the group now, both are used,
+    // and the next move is with the newest one.
+    assert_eq!(second.owner.seed().unwrap(), again);
+    let copy = held(&g, TWO);
+    let newest = &second.recovery.seed;
+    assert_eq!((knows(&copy, &key), knows(&copy, &again), knows(&copy, newest)), (USED, USED, PRESENT));
+    assert_eq!(former(&copy), [&key, &again].map(|k| (Opens::of(k).name(), None)));
+    take(&mut g, TWO, ONE, newest, &[]);
+    g.pass(60_000);
+    together(&mut g, ONE, &ALL);
+}
+
+/// Two hosts in a row are lost before another device had their copies: the
+/// third makes both moves again and then its own. Every device comes along, the
+/// one that knows of one of them as well as the one that knows of both, and so
+/// do the lost ones when they are found.
+#[test]
+fn a_move_is_repeated_after_two_lost_hosts() {
+    for slept in [false, true] {
+        let (mut g, key) = group(&ALL);
+        let old = held(&g, HOST);
+        g.stop(HOST);
+        g.stop(OUTSIDE);
+        let first = take(&mut g, HOST, ONE, &key, &[]).recovery.seed;
+        g.pass(60_000);
+        together(&mut g, ONE, &[ONE, TWO]);
+        g.stop(ONE);
+        if slept {
+            g.stop(TWO);
+        }
+        let second = take_again(&mut g, old.clone(), OUTSIDE, &key, &[&first], &[]).recovery.seed;
+        g.start(OUTSIDE).unwrap();
+        g.pass(60_000);
+        if !slept {
+            together(&mut g, OUTSIDE, &[TWO, OUTSIDE]);
+        }
+        g.stop(OUTSIDE);
+
+        // A new device, which none of them knows.
+        g.records[HOST] = MemoryRecords::default();
+        let before = old.edition.epoch;
+        let third = take_again(&mut g, old, HOST, &key, &[&first, &second], &[HOST]);
+        g.start(HOST).unwrap();
+        g.ids[HOST] = g.member(HOST).standing().me.unwrap();
+        g.start(HOST).unwrap();
+        if slept {
+            g.start(TWO).unwrap();
+        }
+        g.pass(60_000);
+        assert_eq!(g.member(HOST).standing().group, (before + 3, 1));
+        together(&mut g, HOST, &[HOST, TWO]);
+        g.start(ONE).unwrap();
+        g.start(OUTSIDE).unwrap();
+        g.pass(60_000);
+        together(&mut g, HOST, &ALL);
+        assert_eq!(third.owner.seed().unwrap(), second);
+        let copy = held(&g, TWO);
+        let used = [&key, &first, &second].map(|k| knows(&copy, k));
+        assert_eq!((used, knows(&copy, &third.recovery.seed)), ([USED; 3], PRESENT));
+    }
+}
+
+/// What the lost host changed is in no copy of before: a device that it removed
+/// is in the list again, as one that it let in is not.
+#[test]
+fn a_repeated_move_knows_nothing_of_what_the_lost_host_changed() {
+    let (mut g, key) = group(&ALL);
+    let old = held(&g, HOST);
+    g.stop(HOST);
+    g.stop(OUTSIDE);
+    let first = take(&mut g, HOST, ONE, &key, &[]);
+    let (now, two) = (g.now, g.ids[TWO]);
+    g.member(ONE).remove(now, Box::new(first.owner), &[two]).unwrap();
+    g.pass(60_000);
+    g.stop(ONE);
+    let offer = offer(&g, OUTSIDE, old, &key).unwrap();
+    assert!(offer.devices().iter().any(|l| l.id == two));
+}
+
+/// The recovery key that is on a YubiKey, and the ones before it, until the
+/// person is rid of them.
+#[test]
+fn the_copy_knows_where_the_recovery_keys_are() {
+    let place = |slot| Some(Place { serial: 11, slot, key: [slot; 32] });
+    let [a, b, c] = [1, 2, 3].map(|n| secret(&[n; SEED]));
+    let of = |known: &Recoveries| {
+        let copy = Held::new(Edition { epoch: 1, state: 2 }, 3, &Settings::default(), known, b"the group").unwrap();
+        assert_eq!(Held::read(copy.record()).unwrap(), copy);
+        former(&copy)
+    };
+    let name = |k: &Seed| Opens::of(k).name();
+    let known = Recoveries::new(Some(&a)).on_yubikey(place(0x95));
+    assert_eq!(of(&known), []);
+    // The first one was typed from its sheet, and is on the YubiKey as well.
+    let known = known.moved(&a, None, Some(&b)).on_yubikey(place(0x94));
+    assert_eq!(of(&known), [(name(&a), place(0x95))]);
+    let known = known.moved(&b, None, Some(&c));
+    assert_eq!(of(&known), [(name(&a), place(0x95)), (name(&b), place(0x94))]);
+    let left = known.gone(&name(&a)).unwrap();
+    assert_eq!(of(&left), [(name(&b), place(0x94))]);
+    assert_eq!((left.gone(&name(&a)), left.gone(&name(&c))), (None, None));
+}
+
+/// The host forgets a former key that is gone, at once and for good, and the
+/// next change takes that to the others.
+#[test]
+fn a_former_recovery_key_is_gone() {
+    let (mut g, key) = group(&ALL);
+    let new = take(&mut g, HOST, ONE, &key, &[]);
+    g.pass(60_000);
+    let name = Opens::of(&key).name();
+    assert_eq!((former(&held(&g, ONE)), former(&held(&g, TWO))), (vec![(name, None)], vec![(name, None)]));
+    let m = g.member(ONE);
+    assert_eq!(m.recovery_key_gone(&[7; NAME]), Ok(false));
+    assert_eq!((m.recovery_key_gone(&name), m.recovery_key_gone(&name)), (Ok(true), Ok(false)));
+    assert_eq!(former(&held(&g, ONE)), []);
+    assert_eq!(knows(&held(&g, ONE), &key), USED, "it opens no copy all the same");
+    let (now, out) = (g.now, g.ids[OUTSIDE]);
+    g.member(ONE).remove(now, Box::new(new.owner), &[out]).unwrap();
+    g.pass(60_000);
+    assert_eq!(former(&held(&g, TWO)), []);
 }
 
 /// The host is lost: a member takes the group with the copy that another
@@ -648,8 +830,7 @@ fn a_new_device_without_a_name_takes_nothing() {
     let copy = held(&g, HOST);
     let offer = offer(&g, TWO, copy, &key).unwrap();
     let (recovery, _) = Recovery::random().unwrap();
-    let owner = Box::new(OwnerKey::random().unwrap());
-    let e = offer.take(g.now, means(&g, TWO), &[], owner, &recovery, &[], "").err().unwrap();
+    let e = offer.take(g.now, means(&g, TWO), &[], &[], &recovery, &[], "").err().unwrap();
     assert_eq!(e.code().as_str(), "devices/name");
     assert!(names(&g, TWO).is_empty());
 }
@@ -815,16 +996,17 @@ fn the_write_can_be_tried_again() {
     assert_eq!(kept(&g.records[ONE]), there);
 }
 
-/// The owner does not confirm it, or signs something else.
+/// The person gives the same recovery key twice.
 #[test]
-fn a_move_the_owner_does_not_sign_changes_nothing() {
+fn a_move_with_one_key_twice_changes_nothing() {
     let (mut g, key) = group(&ALL);
     let offer = offer(&g, ONE, held(&g, HOST), &key).unwrap();
-    let (recovery, _) = Recovery::random().unwrap();
     let before = kept(&g.records[ONE]);
-    let hand = Hand::of(group::EPOCH + 9, true);
-    let e = offer.take(g.now, means(&g, ONE), &before, Box::new(hand), &recovery, &[], "").err().unwrap();
-    assert_eq!(e, Error::Unsigned);
+    let (other, _) = Recovery::random().unwrap();
+    for again in [&[&key][..], &[&other.seed, &key], &[&other.seed, &other.seed]] {
+        let e = sign_again(&g, ONE, &offer, again, &[]).err().unwrap();
+        assert_eq!(e.code(), "move/same_key");
+    }
     assert_eq!(kept(&g.records[ONE]), before);
     exchanges(&mut g, &ALL);
 }

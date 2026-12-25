@@ -1845,6 +1845,17 @@ public class ProcessState(
       schemaIndex = 3,
     )
     public val older: Boolean = false,
+    /**
+     * The person gave the recovery key of the move before, so the change
+     * repeats that move first.
+     */
+    @field:WireField(
+      tag = 6,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 4,
+    )
+    public val again: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Preview, Nothing>(ADAPTER, unknownFields) {
     @field:WireField(
@@ -1869,6 +1880,7 @@ public class ProcessState(
       if (made_ms != other.made_ms) return false
       if (from != other.from) return false
       if (older != other.older) return false
+      if (again != other.again) return false
       return true
     }
 
@@ -1880,6 +1892,7 @@ public class ProcessState(
         result = result * 37 + made_ms.hashCode()
         result = result * 37 + from.hashCode()
         result = result * 37 + older.hashCode()
+        result = result * 37 + again.hashCode()
         super.hashCode = result
       }
       return result
@@ -1891,6 +1904,7 @@ public class ProcessState(
       result += """made_ms=$made_ms"""
       result += """from=${sanitize(from)}"""
       result += """older=$older"""
+      result += """again=$again"""
       return result.joinToString(prefix = "Preview{", separator = ", ", postfix = "}")
     }
 
@@ -1899,8 +1913,9 @@ public class ProcessState(
       made_ms: Long = this.made_ms,
       from: String = this.from,
       older: Boolean = this.older,
+      again: Boolean = this.again,
       unknownFields: ByteString = this.unknownFields,
-    ): Preview = Preview(rows, made_ms, from, older, unknownFields)
+    ): Preview = Preview(rows, made_ms, from, older, again, unknownFields)
 
     public companion object {
       @JvmField
@@ -1924,6 +1939,9 @@ public class ProcessState(
           if (value.older != false) {
             size += ProtoAdapter.BOOL.encodedSizeWithTag(5, value.older)
           }
+          if (value.again != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(6, value.again)
+          }
           return size
         }
 
@@ -1938,11 +1956,17 @@ public class ProcessState(
           if (value.older != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.older)
           }
+          if (value.again != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.again)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Preview) {
           writer.writeBytes(value.unknownFields)
+          if (value.again != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.again)
+          }
           if (value.older != false) {
             ProtoAdapter.BOOL.encodeWithTag(writer, 5, value.older)
           }
@@ -1960,10 +1984,11 @@ public class ProcessState(
           var made_ms: Long = 0L
           var from: String = ""
           var older: Boolean = false
+          var again: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                3, 5 -> {
+                3, 5, 6 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -1974,6 +1999,7 @@ public class ProcessState(
               3 -> made_ms = ProtoAdapter.UINT64.decode(reader)
               4 -> from = ProtoAdapter.STRING.decode(reader)
               5 -> older = ProtoAdapter.BOOL.decode(reader)
+              6 -> again = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
@@ -1982,6 +2008,7 @@ public class ProcessState(
             made_ms = made_ms,
             from = from,
             older = older,
+            again = again,
             unknownFields = unknownFields
           )
         }

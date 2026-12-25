@@ -27,7 +27,7 @@ use cbb_engine::cpb::lan::copies;
 use cbb_engine::cpb::moving::Found;
 use cbb_engine::whole::faults::{self, How};
 use cbb_engine::{Engine, error};
-use devices::{Device, File, exchange, let_in, scanned, until};
+use devices::{Device, ERASED, File, SERIAL, exchange, let_in, scanned, until};
 
 const CHANGE: Kind = Kind::ChangeRoot(ChangeRoot { keys_in_file: true });
 
@@ -296,16 +296,181 @@ fn the_key_that_moved_the_group_is_kept_until_another_device_has_the_new_copy() 
     let (process, _) = agreed(&one, &key);
     one.answer(&process, 0, A::Saved(true)).unwrap();
     one.close(&process);
-    let kinds = |d: &Device| {
-        let R::GroupNotices(n) = d.engine.call(Op::GroupNotices(api::GroupNotices {})).unwrap() else { panic!() };
-        n.notices.into_iter().map(|n| n.kind).collect::<Vec<_>>()
-    };
     assert_eq!(kinds(&one), ["last_recovery_key"]);
     host.restart();
     found(&host, &one);
-    until("the former main device has the new copy", &[&host, &one], || kinds(&one).is_empty());
+    until("the former main device has the new copy", &[&host, &one], || kinds(&one) == ["former_recovery_key"]);
     keeps(&one, &host);
-    assert_eq!(kinds(&host), [""; 0]);
+    assert_eq!(kinds(&host), [""; 0], "the main device reminds of it, not the others");
+    let [last] = &notices(&one)[..] else { panic!() };
+    assert!(last.dismissable);
+    let args: Vec<_> = last.args.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    assert_eq!(args, [("name", "Mac")], "it names the device that has the new copy");
+
+    // It came from paper, so the program has nothing to erase.
+    refused(erases(&one, &last.id, "right"), "recovery/no_yubikey");
+    one.engine.call(Op::GroupDismiss(api::GroupDismiss { id: last.id.clone() })).unwrap();
+    assert_eq!(kinds(&one), [""; 0]);
+    one.engine.close();
+    let mut one = one;
+    one.restart();
+    assert_eq!(kinds(&one), [""; 0], "the person said once that the sheet is destroyed");
+}
+
+fn notices(d: &Device) -> Vec<api::Notice> {
+    let R::GroupNotices(n) = d.engine.call(Op::GroupNotices(api::GroupNotices {})).unwrap() else { panic!() };
+    n.notices
+}
+
+fn kinds(d: &Device) -> Vec<String> {
+    notices(d).into_iter().map(|n| n.kind).collect()
+}
+
+/// The person has a recovery key erased from the YubiKey.
+fn erases(d: &Device, id: &str, pin: &str) -> Result<(), api::Error> {
+    let card = Some(Card { pin: pin.into(), ..Default::default() });
+    d.engine.call(Op::RecoveryErase(api::RecoveryErase { id: id.into(), card })).map(drop)
+}
+
+/// The recovery key that moved the group goes from the YubiKey once another
+/// device has the new copy, and not before. The new one beside it stays.
+#[test]
+fn the_key_that_moved_the_group_goes_from_the_yubikey() {
+    let (host, one, key) = two("erase");
+    let tag = cbb_core::bus::moving::tag(&records(&one)).unwrap();
+    one.card.0.lock().unwrap().push((tag, sheet::read(&key).unwrap().secret));
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    one.answer(&process, 0, card("right")).unwrap();
+    one.answer(&process, list(&one, &process).0, A::Confirm(true)).unwrap();
+    one.answer(&process, 0, card("right")).unwrap();
+    one.close(&process);
+    let former = held(&one).recoveries.former()[0];
+    let id = format!("former_recovery_key/{}", cbb_core::bytes::hex(&former.name));
+    assert_eq!(kinds(&one), ["last_recovery_key"]);
+    refused(erases(&one, &id, "right"), "notice/unknown");
+    assert!(one.card.0.lock().unwrap().iter().all(|(tag, _)| tag != ERASED));
+
+    found(&host, &one);
+    until("another device has the new copy", &[&host, &one], || kinds(&one) == ["former_recovery_key"]);
+    let [last] = &notices(&one)[..] else { panic!() };
+    assert_eq!(last.id, id);
+    let arg = |name: &str| last.args[name].clone();
+    assert_eq!((arg("name"), arg("yubikey"), arg("slot")), ("Mac".into(), SERIAL.to_string(), "95".into()));
+    refused(erases(&one, &id, "wrong"), "card/pin");
+    refused(erases(&one, "former_recovery_key/00", "right"), "notice/unknown");
+    assert_eq!(kinds(&one), ["former_recovery_key"], "it lies there still");
+    erases(&one, &id, "right").unwrap();
+    assert_eq!(kinds(&one), [""; 0]);
+    let keys: Vec<_> = one.card.0.lock().unwrap().iter().map(|(tag, _)| tag == ERASED).collect();
+    assert_eq!(keys, [true, false], "the new recovery key stays");
+    refused(erases(&one, &id, "right"), "notice/unknown");
+}
+
+/// The device that took the group is lost before another one had its copy. The
+/// person takes the group on the next device with the first recovery key and the
+/// one that the first move made.
+#[test]
+fn a_group_whose_new_main_device_is_lost_is_taken_with_both_keys() {
+    let (host, one, first) = two("again");
+    let two = Device::new("again", "iPad");
+    joins(&host, &two);
+    keeps(&host, &two);
+    let old = records(&host);
+    finds(&one, &[(&old, 7, "Mac")]);
+    finds(&two, &[(&old, 7, "Mac")]);
+    host.engine.close();
+    let (process, shown) = agreed(&one, &first);
+    one.answer(&process, 0, A::Saved(true)).unwrap();
+    let second = shown.text.join("\n");
+    one.engine.close();
+
+    let (process, _, preview) = self::shown(&two, &first);
+    assert!(!preview.again);
+    refused(two.answer(&process, 0, typed(&first)), "move/same_key");
+    refused(two.answer(&process, 0, typed("nonsense")), "recovery/sheet");
+    assert!(!list(&two, &process).1.again, "a wrong key changes nothing");
+    two.answer(&process, 0, typed(&second)).unwrap();
+    let (version, preview) = list(&two, &process);
+    assert!(preview.again);
+    two.answer(&process, version, A::Confirm(true)).unwrap();
+    two.answer(&process, 0, A::Saved(true)).unwrap();
+    two.close(&process);
+    assert_eq!(two.hello().role(), Role::Root);
+    assert_eq!(held(&two).recoveries.former().len(), 2, "both keys act until they are destroyed");
+
+    // The lost one is found and follows, though it was the main device.
+    let mut one = one;
+    one.restart();
+    found(&one, &two);
+    until("the lost device is a member", &[&one, &two], || one.hello().role() == Role::Member);
+    two.copy("after both");
+    until("the lost device gets a copy", &[&one, &two], || one.came("after both") == 1);
+    until("both keys may go", &[&one, &two], || kinds(&two) == ["former_recovery_key"; 2]);
+}
+
+/// The device that repeated the move is lost too: the next one takes the group
+/// with all three keys, and both lost ones follow when they are found.
+#[test]
+fn a_group_that_lost_two_main_devices_in_a_row_is_taken_with_all_keys() {
+    let (host, one, first) = two("thrice");
+    let two = Device::new("thrice", "iPad");
+    joins(&host, &two);
+    keeps(&host, &two);
+    let old = records(&host);
+    host.engine.close();
+    let new = Device::new("thrice", "Phone");
+    let (mut lost, mut keys) = (vec![one, two], vec![first]);
+    for d in &lost {
+        finds(d, &[(&old, 7, "Mac")]);
+        keys.push(repeats(d, &keys));
+        d.engine.close();
+    }
+    finds(&new, &[(&old, 7, "Mac")]);
+    repeats(&new, &keys);
+    assert_eq!(new.hello().role(), Role::Root);
+    assert_eq!(held(&new).recoveries.former().len(), 3);
+    for d in &mut lost {
+        d.restart();
+        found(d, &new);
+        until("the lost device is a member", &[d, &new], || d.hello().role() == Role::Member);
+    }
+}
+
+/// `d` takes the group with the first key, and repeats the moves that made the
+/// others; the new recovery key.
+fn repeats(d: &Device, keys: &[String]) -> String {
+    let process = shown(d, &keys[0]).0;
+    for key in &keys[1..] {
+        d.answer(&process, 0, typed(key)).unwrap();
+        refused(d.answer(&process, 0, typed(key)), "move/same_key");
+    }
+    let (version, preview) = list(d, &process);
+    assert_eq!(preview.again, keys.len() > 1);
+    d.answer(&process, version, A::Confirm(true)).unwrap();
+    let new = recovery(d, &process).text.join("\n");
+    d.answer(&process, 0, A::Saved(true)).unwrap();
+    d.close(&process);
+    new
+}
+
+/// Both keys of a repeated move lie on one YubiKey.
+#[test]
+fn a_yubikey_gives_the_other_key_for_a_repeated_move() {
+    let (_host, one, first) = two("other-slot");
+    let tag = cbb_core::bus::moving::tag(&records(&one)).unwrap();
+    let (_other, second) = Device::host_and_key("other-slot-key");
+    let (_third, third) = Device::host_and_key("third-slot-key");
+    let seed = |key: &str| sheet::read(key).unwrap().secret;
+    *one.card.0.lock().unwrap() = vec![(tag, seed(&first)), ("2".into(), seed(&second)), ("3".into(), seed(&third))];
+    let (process, _) = one.open_process(CHANGE).unwrap();
+    one.answer(&process, 0, card("right")).unwrap();
+    assert!(!list(&one, &process).1.again);
+    // Two more are on it, so the person names the slot.
+    refused(one.answer(&process, 0, card("right")), "recovery/card");
+    let of = |slot| A::Card(Card { pin: "right".into(), slot, ..Default::default() });
+    refused(one.answer(&process, 0, of(0x95)), "recovery/card");
+    one.answer(&process, 0, of(0x94)).unwrap();
+    assert!(list(&one, &process).1.again);
 }
 
 /// After a start from its disk the new main device still is the owner.
@@ -443,7 +608,7 @@ fn each_step_takes_its_own_answers() {
     };
     all(&[0]);
     one.answer(&process, 0, typed(&key)).unwrap();
-    all(&[1, 2, 3]);
+    all(&[0, 1, 2, 3]);
     one.answer(&process, list(&one, &process).0, A::Confirm(true)).unwrap();
     all(&[4, 6]);
     member(&one);
@@ -965,4 +1130,36 @@ fn a_main_device_that_slept_through_its_removal_hears_of_it() {
     host.restart();
     announced(&one, &host);
     until("the former main device hears that it was removed", &[&one, &host], || !host.hello().in_group);
+}
+
+/// The other way round: a device that was off since before another one was
+/// removed, and while the group moved after that. It knows a secret older than
+/// the new main device takes, which finds it by the recovery key of the group
+/// before, from its sheet as well as from a YubiKey.
+#[test]
+fn a_device_that_slept_through_a_removal_and_a_move_comes_back() {
+    for (tag, on_yubikey) in [("slept-paper", false), ("slept-card", true)] {
+        let (host, key) = Device::host_and_key(tag);
+        let [one, mut tab, old] = ["Pixel", "iPad", "Watch"].map(|n| Device::new(tag, n));
+        for d in [&one, &tab, &old] {
+            joins(&host, d);
+        }
+        tab.engine.close();
+        remove(&host, me(&old)).unwrap();
+        keeps(&host, &one);
+        exchange_two(&host, &one);
+        finds(&one, &[(&records(&host), 7, "Mac")]);
+        let name = cbb_core::bus::moving::tag(&records(&one)).unwrap();
+        one.card.0.lock().unwrap().push((name, sheet::read(&key).unwrap().secret));
+        host.engine.close();
+        let (process, _) = one.open_process(CHANGE).unwrap();
+        one.answer(&process, 0, if on_yubikey { card("right") } else { typed(&key) }).unwrap();
+        one.answer(&process, list(&one, &process).0, A::Confirm(true)).unwrap();
+        one.answer(&process, 0, A::Saved(true)).unwrap();
+        assert_eq!(one.hello().role(), Role::Root);
+
+        tab.restart();
+        announced(&one, &tab);
+        exchange_two(&one, &tab);
+    }
 }

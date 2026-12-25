@@ -234,6 +234,14 @@ impl Member<'_> {
         epoch > 0 && self.known.placed != Some(epoch)
     }
 
+    /// Another device that has a copy of the group from after the last move.
+    pub fn fresh_copy_on(&self) -> Option<DeviceId> {
+        let (epoch, me) = (self.present_copy()?.epoch, self.node.standing().me);
+        let hosted = self.node.hosted()?;
+        let has = |d: &DeviceId| Some(*d) != me && self.copy_of(*d).is_some_and(|e| e.epoch == epoch);
+        hosted.devices.iter().copied().find(has)
+    }
+
     /// Notes that another device has a copy from after the move, or that there
     /// is none to have one.
     pub(super) fn note_placed(&mut self, now: u64) {

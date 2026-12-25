@@ -73,13 +73,14 @@ pub const RIGHT_EACH: &str = "tools.cbb.admin.each";
 
 /// The operations confirmed each time: making a group, leaving it,
 /// recovering its root, making a device an admin
-/// or taking its admin rights back, which devices keep a copy of it,
+/// or taking its admin rights back, which devices keep a copy of it, erasing
+/// a used recovery key,
 /// the settings that decide who may hold the group, and what lets another
 /// device in for good or sends this device's copies elsewhere: admitting a
 /// device here or by an invitation, joining a group, a hub and sync away
 /// from home, taking remote pastes, and pairing a Bluetooth keyboard or a
 /// TV's remote, which type what the group sends.
-pub const EACH_TIME: [&str; 16] = [
+pub const EACH_TIME: [&str; 17] = [
     op::NEW,
     op::LEAVE,
     op::RECOVER,
@@ -87,6 +88,7 @@ pub const EACH_TIME: [&str; 16] = [
     op::MAKE_ADMIN,
     op::TAKE_ADMIN,
     op::GROUP_COPY,
+    op::RECOVERY_ERASE,
     "pair",
     "join",
     "invite",
@@ -352,6 +354,7 @@ pub fn op_prompt(op: &str) -> Option<&'static str> {
         op::MAKE_ADMIN => "CBB: make a device an admin of the group.",
         op::TAKE_ADMIN => "CBB: take a device's admin rights back.",
         op::GROUP_COPY => "CBB: change which devices keep a copy of the group.",
+        op::RECOVERY_ERASE => "CBB: erase a used recovery key from a YubiKey. It cannot be undone.",
         "pair" => "CBB: admit a new device to the group.",
         "join" => "CBB: join this computer to a group.",
         "invite" => "CBB: admit new devices to the group by an invitation.",
