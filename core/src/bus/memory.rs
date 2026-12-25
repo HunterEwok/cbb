@@ -26,9 +26,13 @@ use cpb::device::store::StoreSlot;
 use cpb::device::taken_sessions::TakenSessionSlot;
 use cpb::device::transfers::{QueueSlot, TransferSlot};
 use cpb::device::{Core, Tables};
+use cpb_application_protocols as protocols;
+use cpb_application_protocols::{ApplicationProtocols, DescriptionTexts, MAX_DESCRIPTION_TEXT_LENGTH};
 
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
+use crate::bus::limits::{MESSAGE, STATE, WINDOW};
+use crate::bus::message::ONCE;
 use crate::bus::records::{RecordName, Stored};
 
 /// The one cipher suite of CBB: ML-DSA-65 for the devices, ML-DSA-87 for the
@@ -172,9 +176,9 @@ fn listed(suite: CipherSuite, full: &FullGroupState<'_>) -> Option<Hosted> {
     Some(Hosted { state, devices, names })
 }
 
-/// Packet numbers a core remembers per transfer: a message of any protocol
-/// CBB receives whole fits, so that its packets may come in any order.
-const RECEIVE_WINDOW: u32 = 256;
+/// Packet numbers a core remembers per transfer: whatever of a message or a
+/// content is on its way at once fits, so that its packets may come in any order.
+const RECEIVE_WINDOW: u32 = WINDOW;
 /// Events and records waiting at once.
 const QUEUED_OUTPUTS: u32 = 32;
 /// Log records kept between two polls.
@@ -192,6 +196,27 @@ pub(crate) const KEPT_EPOCHS: u32 = 16;
 const TOLD_EPOCHS: u32 = 64;
 /// Copied keys a core keeps the evidence of.
 const COPIED_KEYS: u32 = 4;
+
+/// What the application protocols of a device have room for in a group of
+/// `devices`. The bus passes over what must not be done twice of a device that it
+/// has no place to remember, so there is one for every device.
+fn protocols_of(devices: u32) -> protocols::Limits {
+    protocols::Limits {
+        max_exchanges: 16,
+        longest_request_sent: MESSAGE,
+        max_outgoing_messages: 48,
+        longest_message_sent: STATE,
+        max_incoming_messages: 24,
+        longest_message_taken: MESSAGE,
+        max_messages_per_sender: 12,
+        max_request_records: 256,
+        max_request_sources: usize::try_from(devices).unwrap_or(usize::MAX).saturating_mul(ONCE),
+        max_remembered_transfers: 0,
+        max_protocols: 8,
+        max_exceptions: 0,
+        max_log_records: 32,
+    }
+}
 
 /// What the core of a device is made with.
 #[derive(Clone, Copy, Debug)]
@@ -228,8 +253,9 @@ impl Plan {
     }
 }
 
-/// The memory of one core.
-pub struct Memory {
+/// The memory of one core. It serves one alone: the names of the application
+/// protocols, which lie in it, live as long.
+pub struct Memory<'m> {
     plan: Plan,
     store: Vec<StoreSlot>,
     events: Vec<EventSlot>,
@@ -244,18 +270,83 @@ pub struct Memory {
     transfers: Vec<TransferSlot>,
     queue: Vec<QueueSlot>,
     bytes: Vec<u8>,
+    protocols: ProtocolMemory<'m>,
+    /// The version of the app, which the bus tells who asks for it.
+    version: String,
+}
+
+/// The memory of the application protocols.
+struct ProtocolMemory<'m> {
+    exchanges: Vec<Option<protocols::Exchange>>,
+    outgoing: Vec<Option<protocols::Outgoing>>,
+    incoming: Vec<Option<protocols::Incoming>>,
+    records: Vec<Option<protocols::RequestRecord>>,
+    sources: Vec<Option<protocols::Source>>,
+    transfers: Vec<Option<protocols::IncomingTransfer>>,
+    protocols: Vec<Option<protocols::ProtocolDefinition<'m>>>,
+    exceptions: Vec<Option<protocols::Exception>>,
+    log: Vec<Option<protocols::LogRecord>>,
+    requests: Vec<u8>,
+    outgoing_messages: Vec<u8>,
+    incoming_messages: Vec<u8>,
+    windows: Vec<u8>,
+}
+
+impl ProtocolMemory<'_> {
+    fn new(limits: protocols::Limits, transfers: u32) -> Option<Self> {
+        let p = limits.plan(transfers, RECEIVE_WINDOW)?;
+        Some(ProtocolMemory {
+            exchanges: slots(p.exchanges),
+            outgoing: slots(p.outgoing),
+            incoming: slots(p.incoming),
+            records: slots(p.records),
+            sources: slots(p.sources),
+            transfers: slots(p.transfers),
+            protocols: slots(p.protocols),
+            exceptions: slots(p.exceptions),
+            log: slots(p.log),
+            requests: alloc::vec![0; p.request_bytes],
+            outgoing_messages: alloc::vec![0; p.outgoing_bytes],
+            incoming_messages: alloc::vec![0; p.incoming_bytes],
+            windows: alloc::vec![0; p.window_bytes],
+        })
+    }
+
+    fn size(&self) -> usize {
+        [
+            size_of_val(self.exchanges.as_slice()),
+            size_of_val(self.outgoing.as_slice()),
+            size_of_val(self.incoming.as_slice()),
+            size_of_val(self.records.as_slice()),
+            size_of_val(self.sources.as_slice()),
+            size_of_val(self.transfers.as_slice()),
+            size_of_val(self.protocols.as_slice()),
+            size_of_val(self.exceptions.as_slice()),
+            size_of_val(self.log.as_slice()),
+            self.requests.len(),
+            self.outgoing_messages.len(),
+            self.incoming_messages.len(),
+            self.windows.len(),
+        ]
+        .into_iter()
+        .fold(0, usize::saturating_add)
+    }
 }
 
 fn slots<T: Default>(n: usize) -> Vec<T> {
     core::iter::repeat_with(T::default).take(n).collect()
 }
 
-impl Memory {
+impl<'m> Memory<'m> {
     /// Memory for a core of `plan`.
-    pub fn new(plan: Plan) -> Result<Memory, Error> {
+    pub fn new(plan: Plan) -> Result<Memory<'m>, Error> {
         let p = plan.config.plan().map_err(|f| Error::failure("size the bus's memory", &f))?;
         let bytes = p.areas.total().map_err(|f| Error::failure("size the bus's memory", &f))?;
+        let room = plan.config.limits();
+        let protocols = ProtocolMemory::new(protocols_of(room.max_peers), room.max_open_transfers)
+            .ok_or(Error::Broken("memory/protocols"))?;
         Ok(Memory {
+            protocols,
             plan,
             store: slots(p.store_slots),
             events: slots(p.event_slots),
@@ -270,7 +361,14 @@ impl Memory {
             transfers: slots(p.transfer_slots),
             queue: slots(p.queue_slots),
             bytes: alloc::vec![0; bytes],
+            version: String::new(),
         })
+    }
+
+    /// What the device says that its app is.
+    pub(crate) fn says(&mut self, version: &str) {
+        let end = version.floor_char_boundary(MAX_DESCRIPTION_TEXT_LENGTH);
+        self.version = version.get(..end).unwrap_or_default().into();
     }
 
     /// How many bytes it takes.
@@ -290,11 +388,16 @@ impl Memory {
             size_of_val(self.queue.as_slice()),
         ]
         .into_iter()
-        .fold(self.bytes.len(), usize::saturating_add)
+        .fold(self.bytes.len().saturating_add(self.protocols.size()), usize::saturating_add)
     }
 
-    /// A new core in this memory.
-    pub(crate) fn core(&mut self) -> Result<Core<'_>, Error> {
+    /// The transfers it holds at once.
+    pub(crate) fn places(&self) -> usize {
+        self.transfers.len()
+    }
+
+    /// A new core in this memory, and the application protocols above it.
+    pub(crate) fn core(&'m mut self) -> Result<(Core<'m>, ApplicationProtocols<'m>), Error> {
         let tables = Tables {
             store: &mut self.store,
             events: &mut self.events,
@@ -310,6 +413,28 @@ impl Memory {
             queue: &mut self.queue,
             bytes: &mut self.bytes,
         };
-        Core::new(self.plan.config, tables).map_err(|f| Error::failure("make the bus's core", &f))
+        let core = Core::new(self.plan.config, tables).map_err(|f| Error::failure("make the bus's core", &f))?;
+        let p = &mut self.protocols;
+        let tables = protocols::Tables {
+            exchanges: &mut p.exchanges,
+            outgoing: &mut p.outgoing,
+            incoming: &mut p.incoming,
+            records: &mut p.records,
+            sources: &mut p.sources,
+            transfers: &mut p.transfers,
+            protocols: &mut p.protocols,
+            exceptions: &mut p.exceptions,
+            log: &mut p.log,
+            requests: &mut p.requests,
+            outgoing_messages: &mut p.outgoing_messages,
+            incoming_messages: &mut p.incoming_messages,
+            windows: &mut p.windows,
+        };
+        let limits = protocols_of(self.plan.config.limits().max_peers);
+        let refused = |refusal| Error::Protocols { doing: "make the application protocols", refusal };
+        let mut protocols = ApplicationProtocols::new(limits, tables, &core).map_err(refused)?;
+        let texts = DescriptionTexts { manufacturer: "", model: "", software_version: &self.version };
+        protocols.set_description_texts(texts).map_err(refused)?;
+        Ok((core, protocols))
     }
 }

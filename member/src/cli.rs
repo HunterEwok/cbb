@@ -66,6 +66,12 @@ pub(crate) fn refusal(why: &str) -> Option<&'static str> {
         w::ACTION_KEY_IN_FILE => tr!("That device runs this quick action only for devices whose keys are in hardware."),
         w::HUB_OFF => tr!("That computer becomes a hub once sync over the internet is turned on there."),
         w::NOT_A_HUB => tr!("That device cannot be a hub."),
+        w::NO_USER => tr!("Nobody is signed in at that computer, and this runs in the session of its user."),
+        w::NO_FILES => tr!("That device does not take files."),
+        w::TOO_LARGE => tr!("That is more than that device takes at once. Send less, or raise it there: cbb config."),
+        w::NO_ROOM => tr!("Files that nobody took yet fill the place for them on that device."),
+        w::SYNC_OFF => tr!("Sync is off on that device. Turn it on there and try again."),
+        w::LATE => tr!("That device got it too late to do it. Try again."),
         w::NO_COMMAND => tr!("That device does not have this command."),
         w::NO_ANSWER => tr!("No answer came. That device may have done it: look before you try again."),
         _ => return None,
@@ -130,10 +136,10 @@ fn status_in_group(g: &Global) -> Result<crate::control::Status> {
 }
 
 /// cbb ttl: shows or sets how long a copy lives in the group: an ordinary
-/// copy and a secret, which every device's copies carry.
+/// copy and a hidden text, which every device's copies carry.
 pub(crate) fn ttl(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        tr!("cbb ttl [copy [secret]]: a copy 1m to 1h, a secret 5s to 1m, - keeps one, as cbb ttl 10m 30s")
+        tr!("cbb ttl [copy [hidden]]: a copy 1m to 1h, a hidden text 5s to 2m, - keeps one, as cbb ttl 10m 30s")
     }
     match args {
         [] => {}
@@ -162,12 +168,12 @@ fn short_duration(ms: i64) -> String {
     s
 }
 
-/// How long a copy and a secret live in the group.
-fn ttl_line(ms: i64, secret_ms: i64) -> String {
+/// How long a copy and a hidden text live in the group.
+fn ttl_line(ms: i64, hidden_ms: i64) -> String {
     tr!(
-        "A copy lives {} in the group and a secret {}: a device that always listens holds it until then, and a phone shows it until then.",
+        "A copy lives {} in the group and a hidden text {}: a device that always listens holds it until then, and a phone shows it until then.",
         short_duration(ms),
-        short_duration(secret_ms)
+        short_duration(hidden_ms)
     )
 }
 
@@ -778,9 +784,9 @@ mod tests {
 
     #[test]
     fn ttl_line_drops_zero_units() {
-        assert!(ttl_line(60_000, 5_000).contains(" 1m in the group and a secret 5s:"));
-        assert!(ttl_line(3_600_000, 60_000).contains(" 1h in the group and a secret 1m:"));
-        assert!(ttl_line(90_000, 30_000).contains(" 1m30s in the group and a secret 30s:"));
+        assert!(ttl_line(60_000, 5_000).contains(" 1m in the group and a hidden text 5s:"));
+        assert!(ttl_line(3_600_000, 60_000).contains(" 1h in the group and a hidden text 1m:"));
+        assert!(ttl_line(90_000, 30_000).contains(" 1m30s in the group and a hidden text 30s:"));
     }
 
     /// The group commands send the service what docs/reference/cli.md
@@ -883,7 +889,7 @@ mod tests {
         refused(hubs(&g, &[]));
         refused(hubs(&g, &a(&["-help"])));
 
-        // cbb ttl [COPY [SECRET]]: values out of their ranges never reach
+        // cbb ttl [COPY [HIDDEN]]: values out of their ranges never reach
         // the service.
         ttl(&g, &a(&["10m", "30s"])).unwrap();
         ttl(&g, &a(&["-", "30s"])).unwrap();
@@ -897,7 +903,7 @@ mod tests {
                 ("status".into(), String::new()),
             ]
         );
-        for args in [&["2h"][..], &["10m", "2m"], &["30s"], &["1m", "1m", "1m"], &["-h"]] {
+        for args in [&["2h"][..], &["10m", "3m"], &["30s"], &["1m", "1m", "1m"], &["-h"]] {
             refused(ttl(&g, &a(args)));
         }
         assert!(take().is_empty(), "a refused ttl asks the service nothing");

@@ -7,69 +7,58 @@
 
 use std::time::Duration;
 
-use cbb_core::error::{Error, Result};
-pub use cbb_core::mailbox::tiers::{BOX_LIFE, DAY, HOUR, KIB, LIST_MAX, MIB, NOTE_MAX, STATE_MAX, Slot, Tier};
+use cbb_core::error::Error;
+pub use cbb_core::mailbox::tiers::{BOX_LIFE, DAY, HOUR, KIB, MIB, PACKETS_MAX, Speed, Tier, UNIT_LIFE};
+use cbb_core::mailbox::unit::{UNIT, UNITS_MAX};
 
 pub const GIB: u64 = 1 << 30;
 
-/// How long a place is kept after its last *put* or *get*, in seconds.
-pub const PLACE_LIFE: u64 = 365 * DAY;
-/// What a place counts for beside its copy: its tokens and its notes.
-pub const PLACE_CHARGE: u64 = 16 * KIB;
-/// What waits for one owner, at most.
+/// What waits for one owner of the units that are not kept, at most.
 pub const WAITING_FOR_ONE: u64 = 2 * MIB;
+/// The most bytes of one request.
+pub const REQUEST_MAX: u64 = UNITS_MAX * UNIT as u64;
+/// What the units of one put count for on the disk at least, all together: the
+/// server remembers them in memory.
+pub const PUT_LEAST: u64 = 4 * KIB;
 /// The most tiers that a server has: the number of a tier on a pass tells
 /// its holders apart from the others.
 pub const MAX_TIERS: usize = 8;
-/// Connections in their handshake or between two requests, in all.
-pub const SETUPS: u64 = 256;
-/// Bodies on their way, in all.
-pub const BODIES: u64 = 512;
 
-/// The two rooms of items, in a mailbox and on the disk.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Room {
-    Copies = 0,
-    Others = 1,
+/// A setting that cannot work, by its name in the settings file.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Wrong {
+    pub tier: Option<u8>,
+    pub name: &'static str,
+    pub why: String,
 }
 
-impl Room {
-    /// The room that the items of a slot take.
-    pub fn of(slot: Slot) -> Room {
-        if slot == Slot::Copy { Room::Copies } else { Room::Others }
-    }
-
-    /// What an item of this size counts for: a small one for more than it
-    /// is, because it takes memory too.
-    pub fn charge(self, size: u64) -> u64 {
-        size.max(match self {
-            Room::Copies => 16 * KIB,
-            Room::Others => KIB,
-        })
+impl From<Wrong> for Error {
+    fn from(w: Wrong) -> Error {
+        let tier = w.tier.map(|n| format!("tier {n}: ")).unwrap_or_default();
+        Error::msg(format!("{tier}{}: {}", w.name, w.why))
     }
 }
 
 /// Refuses a tier that could not work as it says.
-pub fn check_tier(t: &Tier) -> Result<()> {
-    let n = t.number;
-    let wrong = |what: &str| Err(Error::msg(format!("tier {n}: {what}")));
-    if t.item == 0 || t.room == 0 || t.life == 0 || t.message == 0 {
-        return wrong("item, room, life and message must be more than 0");
+pub fn check_tier(t: &Tier) -> Result<(), Wrong> {
+    let wrong = |name, why: String| Err(Wrong { tier: Some(t.number), name, why });
+    if t.packets == 0 || t.packets > PACKETS_MAX {
+        return wrong("packets", format!("it is from 1 to {PACKETS_MAX}"));
     }
-    if Room::Copies.charge(t.item) > t.room {
-        return wrong("the room must hold the largest item");
+    let least = t.most();
+    if t.room < least {
+        return wrong("room", format!("it is {least} at least, for one transfer of {} packets", t.packets));
     }
-    if t.message > WAITING_FOR_ONE {
-        return wrong("a message may have 2 MiB at most");
-    }
-    if t.life > BOX_LIFE {
-        return wrong("an item may live 35 days at most");
-    }
-    if t.rate > 0 && t.burst == 0 {
-        return wrong("a rate needs a burst");
-    }
-    if t.rate > 0 && t.item / t.rate >= Times::PAGE.body.as_secs() {
-        return wrong("the rate is too low for the largest item: a body has 15 minutes");
+    // What is passed on goes in and out.
+    for (s, speed, burst, most) in
+        [(t.kept, "speed", "burst", least), (t.relay, "relay-speed", "relay-burst", 2 * REQUEST_MAX)]
+    {
+        if s.rate > 0 && s.burst == 0 {
+            return wrong(burst, "a speed needs one over 0".into());
+        }
+        if s.rate > 0 && most / s.rate >= Times::PAGE.body.as_secs() {
+            return wrong(speed, "the longest request would take over 15 minutes".into());
+        }
     }
     Ok(())
 }
@@ -77,79 +66,71 @@ pub fn check_tier(t: &Tier) -> Result<()> {
 /// What the whole server may hold, which the settings change.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Totals {
-    /// The room of one mailbox beside `copy`.
-    pub others: u64,
-    /// The disk for copies, and for the other slots.
-    pub disk: [u64; 2],
-    /// The disk for the copies of groups, and the largest of them.
-    pub groups: u64,
-    pub group: u64,
+    /// The disk for the units of all mailboxes.
+    pub disk: u64,
     pub boxes: u64,
-    pub places: u64,
     pub live: u64,
-    /// Bytes of messages that wait.
+    /// Bytes in memory for the owners who are connected.
     pub waiting: u64,
+    /// Connections in their handshake or between two requests.
+    pub handshakes: u64,
+    /// Bodies on their way.
+    pub bodies: u64,
+    /// One of how many parts of what lasts a network, a wide network and a
+    /// provider may have. A hub has no such shares.
+    pub shares: [u64; 3],
+    /// The same of handshakes and bodies, for an address, a network and a wide
+    /// network.
+    pub busy_shares: [u64; 3],
 }
 
 impl Totals {
     pub const HUB: Totals = Totals {
-        others: 8 * MIB,
-        disk: [4 * GIB, 256 * MIB],
-        groups: 256 * MIB,
-        group: 16 * MIB,
+        disk: 4 * GIB,
         boxes: 1024,
-        places: 16,
         live: 1024,
         waiting: 64 * MIB,
+        handshakes: 256,
+        bodies: 512,
+        shares: [64, 16, 4],
+        busy_shares: [16, 8, 2],
     };
-    pub const OTHER: Totals = Totals {
-        others: 8 * MIB,
-        disk: [32 * GIB, 8 * GIB],
-        groups: 8 * GIB,
-        group: 16 * MIB,
-        boxes: 100_000,
-        places: 100_000,
-        live: 16_384,
-        waiting: 512 * MIB,
-    };
+    pub const OTHER: Totals =
+        Totals { disk: 32 * GIB, boxes: 100_000, live: 16_384, waiting: 512 * MIB, ..Totals::HUB };
 
-    /// Refuses totals in which the largest item or message of a tier could
-    /// never pass, for one network's share when there are shares.
-    pub fn check(&self, tiers: &[Tier], shares: bool) -> Result<()> {
-        let part = if shares { 64 } else { 1 };
-        let item = tiers.iter().map(|t| Room::Copies.charge(t.item)).max().unwrap_or(0);
-        let message = tiers.iter().map(|t| t.message).max().unwrap_or(0);
-        let too_small = |what: &str, need: u64| {
-            Err(Error::msg(format!("{what} must be {need} at least: the largest item of a tier would find no room")))
-        };
-        if self.others < STATE_MAX {
-            return too_small("the room beside copies", STATE_MAX);
+    /// Refuses totals in which the longest request could never pass, for one
+    /// network's share when there are shares.
+    pub fn check(&self, tiers: &[Tier], shares: bool) -> Result<(), Wrong> {
+        let wrong = |name, why: String| Err(Wrong { tier: None, name, why });
+        for (name, parts) in [("shares", self.shares), ("busy-shares", self.busy_shares)] {
+            if !parts.is_sorted_by(|a, b| a >= b) {
+                return wrong(name, "each share is as large as the one before it, or larger".into());
+            }
         }
-        if self.disk[0] / part < item {
-            return too_small("the disk for copies", item * part);
-        }
-        if self.disk[1] / part < STATE_MAX {
-            return too_small("the disk for the other slots", STATE_MAX * part);
-        }
-        if self.waiting / part < message {
-            return too_small("the bytes that wait", message * part);
-        }
-        if self.groups / part < self.group + PLACE_CHARGE {
-            return too_small("the disk for the copies of groups", (self.group + PLACE_CHARGE) * part);
-        }
-        if self.boxes < part || self.live < part || self.places < part {
-            return too_small("the mailboxes, the places and the live connections", part);
+        let part = if shares { self.shares[0] } else { 1 };
+        let put = tiers.iter().map(|t| t.most().max(PUT_LEAST)).max().unwrap_or(0);
+        for (name, is, least) in [
+            ("disk", self.disk, put.saturating_mul(part)),
+            ("memory", self.waiting, REQUEST_MAX.saturating_mul(part)),
+            ("mailboxes", self.boxes, part),
+            ("connections", self.live, part),
+            ("handshakes", self.handshakes, self.busy_shares[0]),
+            ("bodies", self.bodies, self.busy_shares[0]),
+        ] {
+            if is < least {
+                return wrong(name, format!("it is {least} at least, or the longest request finds no room in a share"));
+            }
         }
         Ok(())
     }
 }
 
 /// How long the server waits for a client; the tests wait less.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Times {
-    pub handshake: Duration,
-    /// The request line and the headers, all of them.
-    pub head: Duration,
+    /// The TLS handshake, and then the first line and the headers of a
+    /// request, all of them.
+    pub greeting: Duration,
     /// Between two requests.
     pub idle: Duration,
     /// A body moves by `piece` bytes in each `window`, and ends within `body`.
@@ -168,8 +149,7 @@ pub struct Times {
 
 impl Times {
     pub const PAGE: Times = Times {
-        handshake: Duration::from_secs(10),
-        head: Duration::from_secs(10),
+        greeting: Duration::from_secs(10),
         idle: Duration::from_secs(60),
         window: Duration::from_secs(15),
         piece: 64 * KIB,
@@ -200,18 +180,18 @@ mod tests {
             n if n >= KIB && n.is_multiple_of(KIB) => format!("{} KiB", n / KIB),
             n => n.to_string(),
         };
-        let rate = |t: &Tier, n: u64| if t.rate == 0 { "none".to_string() } else { size(n) };
-        for (key, of) in [(1u8, (|t| t.item) as fn(&Tier) -> u64), (2, |t| t.room), (4, |t| t.message)] {
+        let speed = |t: &Tier| [t.kept.rate, t.kept.burst, t.relay.rate, t.relay.burst];
+        let bound = |n: u64| if n == 0 { "none".to_string() } else { size(n) };
+        for (key, of) in [(1u8, (|t| t.packets) as fn(&Tier) -> u64), (2, |t| t.room)] {
             assert_eq!(
                 row(&format!("{key} | the "))[1..],
                 [size(of(&Tier::HUB)), size(of(&Tier::NO_PASS))],
                 "key {key}"
             );
         }
-        assert_eq!(row("5 | bytes")[1..], [rate(&Tier::HUB, 0), rate(&Tier::NO_PASS, Tier::NO_PASS.rate)]);
-        assert_eq!(row("6 | bytes")[1..], [rate(&Tier::HUB, 0), rate(&Tier::NO_PASS, Tier::NO_PASS.burst)]);
-        assert_eq!(row("3 | the longest life")[1..], ["1 hour", "1 hour"]);
-        assert_eq!((Tier::HUB.life, Tier::NO_PASS.life), (HOUR, HOUR));
+        for (key, (hub, other)) in (3..).zip(speed(&Tier::HUB).into_iter().zip(speed(&Tier::NO_PASS))) {
+            assert_eq!(row(&format!("{key} | bytes"))[1..], [bound(hub), bound(other)], "key {key}");
+        }
 
         let (h, o) = (Totals::HUB, Totals::OTHER);
         let comma = |n: u64| {
@@ -220,28 +200,20 @@ mod tests {
         };
         assert_eq!(row("Mailboxes |"), [comma(h.boxes), comma(o.boxes)]);
         assert_eq!(row("Live connections"), [comma(h.live), comma(o.live)]);
-        assert_eq!(row("Messages that wait, in all"), [size(h.waiting), size(o.waiting)]);
-        for (i, t) in [h, o].iter().enumerate() {
-            let disk = &row("Disk for copies")[i];
-            assert_eq!(*disk, format!("{}, {}, {}", size(t.disk[0]), size(t.disk[1]), size(t.groups)));
-        }
-        assert_eq!(row("Copy of a group"), [size(h.group), size(o.group)]);
-        assert_eq!(row("Places for groups"), [comma(h.places), comma(o.places)]);
-        assert_eq!(row("Note beside the copy"), [size(NOTE_MAX)]);
-        assert_eq!((h.others, o.others), (8 * MIB, 8 * MIB));
-        assert_eq!(row("One mailbox: the slots beside"), ["8 MiB"]);
-        assert_eq!(row("Messages that wait for one owner"), [size(WAITING_FOR_ONE)]);
-        for s in [Slot::State, Slot::Card, Slot::Notice] {
-            let (most, life) = s.bounds(&Tier::HUB);
-            let cells = row(&format!("`{}`", s.text()));
-            assert_eq!((cells[1].clone(), life), (size(most), BOX_LIFE), "{}", s.text());
-            assert_eq!(cells[2], "35 days");
-        }
-        assert!(row("**Short**: handshakes").last().unwrap() == &SETUPS.to_string());
-        assert!(row("**Short**: bodies").last().unwrap() == &BODIES.to_string());
+        assert_eq!(row("Units that wait in memory"), [size(h.waiting), size(o.waiting)]);
+        assert_eq!(row("Disk for the units"), [size(h.disk), size(o.disk)]);
+        assert_eq!(row("Units not kept that wait for one owner"), [size(WAITING_FOR_ONE)]);
+        assert_eq!((UNIT_LIFE, BOX_LIFE), (60 * 60, 35 * DAY));
+        assert_eq!(row("Life of a unit"), ["1 second to 1 hour"]);
+        assert_eq!(row("The units of a put count for at least"), [size(PUT_LEAST)]);
+        let parts = |all: &[u64]| all.iter().map(|n| format!("1/{n}")).collect::<Vec<_>>();
+        assert_eq!(row("**Lasting**")[1..4], parts(&o.shares));
+        assert_eq!(row("**Short**")[..3], parts(&o.busy_shares));
+        assert!(row("**Short**: handshakes").last().unwrap() == &h.handshakes.to_string());
+        assert!(row("**Short**: bodies").last().unwrap() == &h.bodies.to_string());
         let t = Times::PAGE;
-        assert_eq!(row("TLS handshake"), [format!("{} s", t.handshake.as_secs())]);
-        assert_eq!(row("Request line and headers"), [format!("8 KiB, all there within {} s", t.head.as_secs())]);
+        assert_eq!(row("TLS handshake"), [format!("{} s", t.greeting.as_secs())]);
+        assert_eq!(row("Request line and headers"), [format!("8 KiB, all there within {} s", t.greeting.as_secs())]);
         assert_eq!(row("Connection between two requests"), [format!("{} s", t.idle.as_secs())]);
         assert_eq!(row("A write that"), [format!("{} s", t.write.as_secs())]);
         let body = &row("Body in each direction")[0];
@@ -258,28 +230,36 @@ mod tests {
     fn settings_that_cannot_work_are_refused() {
         let t = Tier::NO_PASS;
         assert!(check_tier(&t).is_ok() && check_tier(&Tier::HUB).is_ok());
-        for bad in [
-            Tier { item: 0, ..t },
-            Tier { room: 64 * KIB, ..t },
-            Tier { message: 3 * MIB, ..t },
-            Tier { life: BOX_LIFE + 1, ..t },
-            Tier { burst: 0, ..t },
-            Tier { rate: 100, ..t },
+        for (bad, name) in [
+            (Tier { packets: 0, ..t }, "packets"),
+            (Tier { packets: PACKETS_MAX + 1, ..t }, "packets"),
+            (Tier { room: t.most() - 1, ..t }, "room"),
+            (Tier { kept: Speed { burst: 0, ..t.kept }, ..t }, "burst"),
+            (Tier { kept: Speed { rate: t.most() / Times::PAGE.body.as_secs(), ..t.kept }, ..t }, "speed"),
+            (Tier { relay: Speed { burst: 0, ..t.relay }, ..t }, "relay-burst"),
+            (
+                Tier { relay: Speed { rate: 2 * REQUEST_MAX / Times::PAGE.body.as_secs(), ..t.relay }, ..t },
+                "relay-speed",
+            ),
         ] {
-            assert!(check_tier(&bad).is_err(), "{bad:?}");
+            let w = check_tier(&bad).unwrap_err();
+            assert_eq!((w.tier, w.name), (Some(0), name), "{bad:?}");
         }
         let (h, o) = (Totals::HUB, Totals::OTHER);
         assert!(h.check(&[Tier::HUB], false).is_ok() && o.check(&[Tier::HUB], true).is_ok());
-        for bad in [
-            Totals { disk: [GIB, 8 * GIB], ..o },
-            Totals { disk: [32 * GIB, MIB], ..o },
-            Totals { others: KIB, ..o },
-            Totals { waiting: MIB, ..o },
-            Totals { live: 63, ..o },
-            Totals { places: 63, ..o },
-            Totals { groups: GIB, ..o },
+        for (bad, name) in [
+            (Totals { disk: REQUEST_MAX * 64 - 1, ..o }, "disk"),
+            (Totals { waiting: REQUEST_MAX * 64 - 1, ..o }, "memory"),
+            (Totals { live: 63, ..o }, "connections"),
+            (Totals { boxes: 63, ..o }, "mailboxes"),
+            (Totals { handshakes: 15, ..o }, "handshakes"),
+            (Totals { bodies: 15, ..o }, "bodies"),
+            (Totals { shares: [16, 64, 4], ..o }, "shares"),
+            (Totals { busy_shares: [16, 2, 8], ..o }, "busy-shares"),
+            (Totals { shares: [u64::MAX, 1, 1], ..o }, "disk"),
         ] {
-            assert!(bad.check(&[Tier::HUB], true).is_err(), "{bad:?}");
+            let w = bad.check(&[Tier::HUB], true).unwrap_err();
+            assert_eq!((w.tier, w.name), (None, name), "{bad:?}");
         }
     }
 }

@@ -7,7 +7,6 @@
 
 mod boxes;
 mod live;
-mod places;
 mod program;
 mod requests;
 mod times;
@@ -26,13 +25,28 @@ use crate::Log;
 use crate::boxes::Openers;
 use crate::clock::testing::Hand;
 use crate::disk::tests::Folder;
-use crate::limits::{Slot, Tier, Times, Totals};
+use crate::limits::{Tier, Times, Totals};
 use crate::lock;
 use crate::server::{Config, Front, Server};
 use crate::tls::Keys;
 use cbb_core::mailbox::names::{Token, name_of, put_token_of};
+use cbb_core::mailbox::unit::UNIT;
 
 pub const ENTRY: [u8; 32] = [0xe1; 32];
+
+/// Whole units with these bytes: what is missing of the last one is zeros.
+pub fn whole(bytes: &[u8]) -> Vec<u8> {
+    let mut b = bytes.to_vec();
+    b.resize(b.len().next_multiple_of(UNIT), 0);
+    b
+}
+
+/// The bytes of a unit without the zeros after them.
+pub fn plain(unit: &[u8]) -> Vec<u8> {
+    assert_eq!(unit.len(), UNIT);
+    let n = unit.iter().rposition(|b| *b > 0).map_or(0, |at| at + 1);
+    unit[..n].to_vec()
+}
 
 /// Headers as a test names them.
 pub type Headers<'a> = &'a [(&'a str, &'a str)];
@@ -54,8 +68,14 @@ impl Owner {
         format!("/cbb/1/box/{}", hex(&name_of(&self.secret()).0))
     }
 
-    pub fn item(self, slot: Slot, tag: u8) -> String {
-        format!("{}/items/{}/{}", self.path(), slot.text(), hex(&[tag; 16]))
+    pub fn upto(self, number: u64) -> String {
+        format!("{}/units/{number:016x}", self.path())
+    }
+
+    /// The headers of a put, for a test that sends its body in pieces.
+    pub fn put_headers(self, life: u64, size: usize) -> Vec<(&'static str, String)> {
+        let token = format!("Bearer {}", hex(&*self.put_token()));
+        vec![("Authorization", token), ("CBB-Life", life.to_string()), ("Content-Length", size.to_string())]
     }
 }
 
@@ -119,6 +139,11 @@ impl World {
         }
     }
 
+    /// The bytes of the file of units.
+    pub fn units(&self) -> u64 {
+        std::fs::metadata(self.folder.0.join("units")).unwrap().len()
+    }
+
     pub fn start(&self) -> Server {
         Server::start(self.config()).unwrap()
     }
@@ -153,14 +178,16 @@ impl Reply {
         self.cbor().get(key).and_then(Value::as_uint)
     }
 
+    /// What a put says of the owner: whether it is connected.
+    #[track_caller]
+    pub fn connected(self) -> bool {
+        self.ok().number(0) == Some(1)
+    }
+
     #[track_caller]
     pub fn ok(self) -> Reply {
         assert!(self.status < 300, "{} {}", self.status, self.code());
         self
-    }
-
-    pub fn etag(&self) -> String {
-        self.header("etag").unwrap().to_string()
     }
 }
 
@@ -361,32 +388,26 @@ impl Client {
         self.ask(&format!("DELETE {}", o.path()), Some(&o.secret()), &[], &[])
     }
 
-    pub fn put(&mut self, o: Owner, slot: Slot, tag: u8, life: u64, body: &[u8]) -> Reply {
-        self.ask(&format!("PUT {}", o.item(slot, tag)), Some(&o.put_token()), &[("CBB-Life", &life.to_string())], body)
+    /// Keeps units with these bytes, or passes them on if their life is 0.
+    pub fn put(&mut self, o: Owner, life: u64, bytes: &[u8]) -> Reply {
+        self.post(o, life, &whole(bytes))
     }
 
-    pub fn get(&mut self, o: Owner, slot: Slot, tag: u8) -> Reply {
-        self.ask(&format!("GET {}", o.item(slot, tag)), Some(&o.secret()), &[], &[])
+    /// A put with this body.
+    pub fn post(&mut self, o: Owner, life: u64, body: &[u8]) -> Reply {
+        let line = format!("POST {}/units", o.path());
+        self.ask(&line, Some(&o.put_token()), &[("CBB-Life", &life.to_string())], body)
     }
 
-    pub fn delete(&mut self, o: Owner, slot: Slot, tag: u8, etag: &str) -> Reply {
-        self.ask(&format!("DELETE {}", o.item(slot, tag)), Some(&o.secret()), &[("If-Match", etag)], &[])
+    pub fn erase(&mut self, o: Owner, upto: u64) -> Reply {
+        self.ask(&format!("DELETE {}", o.upto(upto)), Some(&o.secret()), &[], &[])
     }
 
-    /// Slot, tag, size, how long it lay and how long it is still kept.
-    pub fn list(&mut self, o: Owner) -> Vec<(String, u8, u64, u64, u64)> {
-        let r = self.ask(&format!("GET {}/items", o.path()), Some(&o.secret()), &[], &[]).ok();
-        let v = r.cbor();
-        let n = |i: &Value<'_>, k| i.get(k).unwrap().as_uint().unwrap();
-        let of = |i: &Value<'_>| {
-            let tag = i.get(1).unwrap().as_bytes().unwrap()[0];
-            (i.get(0).unwrap().as_text().unwrap().to_string(), tag, n(i, 3), n(i, 4), n(i, 5))
-        };
-        v.get(0).unwrap().as_array().unwrap().iter().map(of).collect()
-    }
-
-    pub fn send(&mut self, o: Owner, body: &[u8]) -> Reply {
-        self.ask(&format!("POST {}/live", o.path()), Some(&o.put_token()), &[], body)
+    /// The head of a put, whose body follows with raw.
+    pub fn begin_put(&mut self, o: Owner, life: u64, size: usize) {
+        let all = o.put_headers(life, size);
+        let all: Vec<_> = all.iter().map(|(n, v)| (*n, v.as_str())).collect();
+        self.head(&format!("POST {}/units", o.path()), &all).unwrap();
     }
 
     /// Asks for the live connection; its first frame is not read yet.
@@ -403,8 +424,10 @@ impl Client {
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub enum Frame {
     Ready(u64),
-    Message(Vec<u8>),
-    Kept,
+    /// What a unit holds, with its number if it is kept.
+    Unit(Option<u64>, Vec<u8>),
+    /// Everything that lay there has come.
+    All,
     Ping,
     End(u64),
 }
@@ -426,8 +449,11 @@ impl LiveClient {
                     let key = |k| v.get(k).unwrap();
                     return Some(match key(0).as_uint().unwrap() {
                         1 => Frame::Ready(key(1).as_uint().unwrap()),
-                        2 => Frame::Message(key(1).as_bytes().unwrap().to_vec()),
-                        3 => Frame::Kept,
+                        2 => {
+                            let number = v.get(1).map(|n| n.as_uint().unwrap());
+                            Frame::Unit(number, plain(key(2).as_bytes().unwrap()))
+                        }
+                        3 => Frame::All,
                         4 => Frame::Ping,
                         5 => Frame::End(key(1).as_uint().unwrap()),
                         k => panic!("a frame of kind {k}"),
@@ -456,21 +482,61 @@ impl LiveClient {
         }
     }
 
-    /// The next frame that is no ping.
+    /// The next frame, which is a kept unit.
+    #[track_caller]
+    pub fn kept(&mut self) -> (u64, Vec<u8>) {
+        match self.next() {
+            Some(Frame::Unit(Some(n), b)) => (n, b),
+            f => panic!("no kept unit: {f:?}"),
+        }
+    }
+
+    /// What lay there when the owner came, in its order.
+    #[track_caller]
+    pub fn lies(&mut self) -> Vec<(u64, Vec<u8>)> {
+        let mut all = Vec::new();
+        loop {
+            match self.next() {
+                Some(Frame::Unit(Some(n), b)) => all.push((n, b)),
+                Some(Frame::All) => return all,
+                f => panic!("no kept unit and no end of them: {f:?}"),
+            }
+        }
+    }
+
+    /// The next frame that is no ping. A minute of pings alone fails the
+    /// test: what it waits for never comes.
+    #[track_caller]
     pub fn next(&mut self) -> Option<Frame> {
+        let start = std::time::Instant::now();
         loop {
             match self.any() {
-                Some(Frame::Ping) => {}
+                Some(Frame::Ping) => assert!(start.elapsed() < Duration::from_secs(60), "nothing but pings"),
                 f => return f,
             }
         }
     }
 
+    /// Past the first frame.
     #[track_caller]
-    pub fn ready(mut self) -> LiveClient {
+    pub fn begun(mut self) -> LiveClient {
         assert!(matches!(self.next(), Some(Frame::Ready(_))));
         self
     }
+
+    /// Past what lay there, which is nothing.
+    #[track_caller]
+    pub fn ready(self) -> LiveClient {
+        let mut l = self.begun();
+        assert_eq!(l.lies(), []);
+        l
+    }
+}
+
+/// What an owner who comes now gets, the oldest first.
+#[track_caller]
+pub fn lies(s: &Server, o: Owner) -> Vec<Vec<u8>> {
+    Client::to(s).live(o).begun().lies().into_iter().map(|(_, b)| b).collect()
 }
 
 /// Waits until it holds, however long the machine needs.

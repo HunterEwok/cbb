@@ -179,7 +179,8 @@ making the %s group	إنشاء مجموعة %s
 adding %s to the %s group	إضافة %s إلى مجموعة %s
 net localgroup %s %s /add exited with %s: %s	انتهى net localgroup %s %s /add بالرمز %s: %s
 creating the service	إنشاء الخدمة
-creating the service of the hub's server	إنشاء خدمة خادم المحور
+removing the server of the hub	إزالة خادم المحور
+This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	لم يعد هذا الكمبيوتر محورًا: يعمل المحور على Linux وmacOS وFreeBSD.
 setting the service's path failed with %s	فشل ضبط مسار الخدمة: %s
 setting the port	ضبط المنفذ
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	يُعدّ 100.64.0.0/10 شبكة محلية على هذا الحاسوب (-HomeCgnat on).

@@ -3,15 +3,15 @@
 
 //! Drives the core of the bus on one device: gives it what it asks for
 //! after every input (records first, then messages, events, signatures and
-//! the log), and turns transfers into whole messages.
+//! the log), and has the library of the application protocols turn transfers
+//! into requests and answers.
 //!
-//! A message is one transfer: its bytes in packets of 1,024, the last one
-//! marked. The bus confirms nothing and ends every transfer when the group
-//! changes or a side starts again, so a message can be lost; what has to
-//! arrive is sent again by the layer above ([`crate::bus::member`]). The same
-//! holds for the messages of the bus itself, those that begin a session and
-//! those of the host: the core makes each of them once, so they are kept
-//! here until the device they are for proves to have them.
+//! The bus confirms nothing and ends every transfer when the group changes or
+//! a side starts again, so a request can be lost; the layer above
+//! ([`crate::bus::member`]) says when it goes again. The same holds for the
+//! messages of the bus itself, those that begin a session and those of the
+//! host: the core makes each of them once, so they are kept here until the
+//! device they are for proves to have them.
 
 use alloc::borrow::ToOwned;
 use alloc::boxed::Box;
@@ -20,36 +20,40 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use cpb::codec::{
-    AddressedSessionAnnouncement, Element as _, MAX_PAYLOAD_LENGTH, MessageKind, Reader, SessionAnnouncement,
-};
+use cpb::codec::{AddressedSessionAnnouncement, Element as _, MessageKind, Reader, SessionAnnouncement};
 use cpb::device::Core;
 use cpb::device::events::Event as BusEvent;
+use cpb::device::log::KeyReference;
 use cpb::device::names::{DiagnosticsMode, KeyLocation, LogLevel, RecordKind, Rule, StoreOperation};
 pub use cpb::device::names::{Role, StopReason};
 use cpb::device::peers::PeerLink;
 use cpb::device::session::SIGNING_KEY_DEVICE;
-use cpb::device::transfers::{Direction, TransferId};
 use cpb::device::transmit::Destination;
 use cpb::status::Status;
+use cpb_application_protocols::{ApplicationProtocols, Handled, Outcome, ProtocolDefinition, ProtocolEvent, Refusal};
+pub use cpb_application_protocols::{ErrorCode, ExchangeId, RequestHandle};
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
 use crate::bus::joining::Step;
+use crate::bus::mail::{Mail, Posted};
 use crate::bus::memory::{Hosted, KEPT_EPOCHS, Memory, Plan, Room, SUITE, hosted};
+use crate::bus::message::DESCRIPTION;
 use crate::bus::moving::refused;
 use crate::bus::recognition::Shared;
 use crate::bus::records::{RecordName, Records};
 use crate::bus::transport::{Address, Path, To, Transport, announces};
+use crate::mailbox::{self, tiers::Tier};
 
+pub mod data;
 pub mod joining;
+mod unfinished;
+mod ways;
 
 /// Random bytes given to the bus at a time; it needs 48 for its first seed and
 /// for a key of the group owner.
 const ENTROPY: usize = 64;
-/// A message whose packets stopped coming is given up after this long.
-const STALLED_MS: u64 = 30_000;
 /// A session begins again after this long, and after twice the time when the
 /// try before came to nothing. The first one for the sake of an answer waits
 /// for nothing: the key may sign for some seconds only. A message whose record
@@ -115,6 +119,8 @@ pub struct Parts {
     pub records: Box<dyn Records>,
     /// Its way to the other devices.
     pub transport: Box<dyn Transport>,
+    /// Its way over a server.
+    pub mail: Box<dyn Mail>,
     /// Its key.
     pub key: DeviceKey,
     /// Its log.
@@ -125,7 +131,7 @@ pub struct Parts {
 
 impl Parts {
     /// The memory a core with these parts needs in a group of `room`.
-    pub fn memory(&self, room: Room) -> Result<Memory, Error> {
+    pub fn memory<'m>(&self, room: Room) -> Result<Memory<'m>, Error> {
         let location = match self.key {
             DeviceKey::InRecords => KeyLocation::InLibrary,
             DeviceKey::Outside(_) => KeyLocation::External,
@@ -154,85 +160,101 @@ pub enum Happened {
     Group,
     /// The host suspended this device, or let it go on.
     Suspended(bool),
-    /// A whole message came.
-    Message {
+    /// Another device asks for something. The layer above answers with
+    /// [`Node::reply`] or [`Node::fail`]; until then the request keeps its
+    /// place.
+    Request {
         /// The device that sent it, as the bus proves.
         from: DeviceId,
+        /// By which it is answered.
+        request: RequestHandle,
+        /// Which of its exchanges: a later one has a greater number.
+        exchange: ExchangeId,
         /// Its application protocol.
         protocol: u16,
-        /// Its place among the messages of that device in this session and
-        /// state of the group: one sent later has a higher one.
-        place: u32,
-        /// Its bytes.
-        bytes: Zeroizing<Vec<u8>>,
+        /// Its body.
+        body: Zeroizing<Vec<u8>>,
     },
-    /// A message did not go whole; its token, and why.
-    Unsent(u64, Error),
+    /// Another device says something that needs no answer.
+    Notice {
+        /// The device that sent it, as the bus proves.
+        from: DeviceId,
+        /// Its body.
+        body: Zeroizing<Vec<u8>>,
+    },
+    /// A transfer that carried a content ended before its last packet: one that
+    /// this device sends when it is `mine`.
+    ContentOver {
+        /// The device at its other end.
+        with: DeviceId,
+        /// Its number.
+        transfer: u32,
+        /// Who sent it.
+        mine: bool,
+    },
+    /// What this device asked for ended.
+    Answered {
+        /// The device that was asked.
+        from: DeviceId,
+        /// What [`Node::ask`] gave.
+        exchange: ExchangeId,
+        /// How it ended.
+        answer: Answer,
+    },
+    /// What came of the units with this token for the mailbox of another device.
+    Posted(u64, Posted),
+    /// This device is connected to its own mailbox, at this server, which takes
+    /// so much; None when it is no longer.
+    Mailbox(Option<(mailbox::address::Address, Tier)>),
     /// The device takes no further step in its group.
     Stopped(StopReason),
     /// A new device joins, this one or another.
     Joining(Step),
 }
 
-struct Outgoing {
-    token: u64,
+/// The answer to a request.
+#[derive(Clone, PartialEq, Eq)]
+pub enum Answer {
+    /// It was done; what it gave.
+    Body(Zeroizing<Vec<u8>>),
+    /// It was not.
+    Error {
+        /// Why.
+        code: ErrorCode,
+        /// The words of the other device, for the log only; mostly empty.
+        reason: String,
+    },
+    /// What the device says that its app is.
+    Version(String),
+    /// The answer is none of the protocol: the device may have done it.
+    Nonsense,
+}
+
+impl core::fmt::Debug for Answer {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Answer::Body(b) => f.debug_tuple("Body").field(&b.len()).finish(),
+            Answer::Error { code, .. } => f.debug_tuple("Error").field(code).finish(),
+            Answer::Version(v) => f.debug_tuple("Version").field(v).finish(),
+            Answer::Nonsense => f.write_str("Nonsense"),
+        }
+    }
+}
+
+/// Which way a request goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    /// As any message of the bus: straight, or passed on by a server.
+    Now,
+    /// Nowhere yet: its messages come back, for a mailbox.
+    Held,
+}
+
+/// The messages of the bus of one request, as they are sealed.
+struct Caught {
     to: DeviceId,
-    protocol: u16,
-    bytes: Zeroizing<Vec<u8>>,
-    /// The number of its transfer once it is open, and the packets given.
-    transfer: Option<u32>,
-    given: usize,
-}
-
-impl Outgoing {
-    fn packets(&self) -> usize {
-        self.bytes.len().div_ceil(MAX_PAYLOAD_LENGTH).max(1)
-    }
-}
-
-struct Incoming {
-    id: TransferId,
-    from: DeviceId,
-    protocol: u16,
-    /// The packets it may have: the smaller of what the sender declared and
-    /// what this device takes.
-    limit: usize,
-    /// False for a message longer than this device takes: it is held only
-    /// to give its place back when its packets stop.
-    taken: bool,
-    bytes: Zeroizing<Vec<u8>>,
-    got: Vec<bool>,
-    last: Option<usize>,
-    heard: u64,
-}
-
-impl Incoming {
-    /// Puts packet `number` in its place. False when the packets do not make
-    /// a message: one before the last is short.
-    fn put(&mut self, number: usize, end: bool, payload: &[u8]) -> bool {
-        let Some(place) = number.checked_sub(1).filter(|p| *p < self.limit) else { return false };
-        if end {
-            self.last = Some(number);
-        } else if payload.len() != MAX_PAYLOAD_LENGTH {
-            return false;
-        }
-        let start = place.saturating_mul(MAX_PAYLOAD_LENGTH);
-        let stop = start.saturating_add(payload.len());
-        if self.bytes.len() < stop {
-            self.bytes.resize(stop, 0);
-        }
-        if self.got.len() < number {
-            self.got.resize(number, false);
-        }
-        let (Some(to), Some(got)) = (self.bytes.get_mut(start..stop), self.got.get_mut(place)) else { return false };
-        to.copy_from_slice(payload);
-        *got = true;
-        true
-    }
-
-    fn whole(&self) -> bool {
-        self.last.is_some_and(|n| self.got.len() == n && self.got.iter().all(|g| *g))
-    }
+    way: Way,
+    messages: Vec<Vec<u8>>,
 }
 
 /// What the bus says of this device now.
@@ -296,6 +318,15 @@ fn announced_by(message: &[u8]) -> Option<DeviceId> {
     DeviceId::from_reference(device)
 }
 
+/// Whether `message` is one of `kind`.
+fn is(message: &[u8], kind: MessageKind) -> bool {
+    message.get(2) == Some(&kind.value())
+}
+
+fn reference(device: DeviceId) -> KeyReference {
+    KeyReference::new(&device.0).unwrap_or(KeyReference::NONE)
+}
+
 /// Random bytes, enough for what the bus draws from them at once.
 pub(crate) fn entropy() -> Result<Zeroizing<[u8; ENTROPY]>, Error> {
     let mut entropy = Zeroizing::new([0u8; ENTROPY]);
@@ -345,11 +376,17 @@ struct Left {
 /// The core of the bus on this device, driven.
 pub struct Node<'m> {
     core: Core<'m>,
+    protocols: ApplicationProtocols<'m>,
     parts: Parts,
-    outgoing: VecDeque<Outgoing>,
-    incoming: Vec<Incoming>,
+    ways: ways::Ways,
+    /// The transfers that did not all come yet, and the places there are.
+    unfinished: unfinished::Unfinished,
+    places: usize,
+    /// The messages of the request that is given to the bus now.
+    caught: Option<Caught>,
     happened: VecDeque<Happened>,
-    next_token: u64,
+    /// The packets of contents that came.
+    data: VecDeque<data::Data>,
     /// The first record that failed to be written since the last call.
     record_error: Option<Error>,
     /// The announcement of this session to everybody.
@@ -389,7 +426,8 @@ pub struct Node<'m> {
     /// gets each once more: its sender may say it once in a session only.
     again: Again,
     kept: BTreeMap<DeviceId, Kept>,
-    /// Whether the core was given packets since it had nothing to send.
+    /// Whether the packets that the core has to send are those of the layer
+    /// above: it has nothing else to say.
     fed: bool,
     /// On the host, the group as its record has it.
     hosted: Option<Hosted>,
@@ -421,12 +459,12 @@ impl<'m> Node<'m> {
     /// here: without it the device announces nothing.
     pub fn start(
         now: u64,
-        memory: &'m mut Memory,
+        memory: &'m mut Memory<'m>,
         parts: Parts,
         records: &[(RecordName, Zeroizing<Vec<u8>>)],
-        limits: &[(u16, u32)],
+        protocols: &[ProtocolDefinition<'static>],
     ) -> Result<Node<'m>, Error> {
-        let mut node = Node::load(memory, parts, records, limits)?;
+        let mut node = Node::load(memory, parts, records, protocols)?;
         node.name_outside_key()?;
         node.begin(now)?;
         node.pump(now)?;
@@ -438,8 +476,12 @@ impl<'m> Node<'m> {
     }
 
     /// A device that is in no group: it has no record and gets its key.
-    pub(crate) fn fresh(memory: &'m mut Memory, parts: Parts, limits: &[(u16, u32)]) -> Result<Node<'m>, Error> {
-        let mut node = Node::load(memory, parts, &[], limits)?;
+    pub(crate) fn fresh(
+        memory: &'m mut Memory<'m>,
+        parts: Parts,
+        protocols: &[ProtocolDefinition<'static>],
+    ) -> Result<Node<'m>, Error> {
+        let mut node = Node::load(memory, parts, &[], protocols)?;
         if matches!(node.parts.key, DeviceKey::Outside(_)) {
             node.name_outside_key()?;
             return Ok(node);
@@ -450,17 +492,19 @@ impl<'m> Node<'m> {
 
     /// A new core with the records of the device, which does nothing yet.
     fn load(
-        memory: &'m mut Memory,
+        memory: &'m mut Memory<'m>,
         mut parts: Parts,
         records: &[(RecordName, Zeroizing<Vec<u8>>)],
-        limits: &[(u16, u32)],
+        protocols: &[ProtocolDefinition<'static>],
     ) -> Result<Node<'m>, Error> {
-        let mut core = memory.core()?;
+        let places = memory.places();
+        let (mut core, mut library) = memory.core()?;
         let mode = match parts.diagnostics {
             Diagnostics::Debug => DiagnosticsMode::Debug,
             Diagnostics::Release => DiagnosticsMode::Release,
         };
         core.set_diagnostics_mode(mode.value()).map_err(|s| Error::bus("set the diagnostics", s, None))?;
+        library.set_diagnostics_mode(mode);
         add_entropy(&mut core)?;
         for (name, bytes) in records {
             let RecordName::Bus { kind, index } = *name else { continue };
@@ -471,17 +515,21 @@ impl<'m> Node<'m> {
                 return Err(e);
             }
         }
-        for (protocol, packets) in limits {
-            core.set_receive_limit(*protocol, *packets)
-                .map_err(|s| Error::bus("set a receive limit", s, core.last_error()))?;
+        for definition in protocols {
+            library
+                .define_protocol(&mut core, *definition)
+                .map_err(|refusal| Error::Protocols { doing: "define a protocol", refusal })?;
         }
         Ok(Node {
             core,
+            protocols: library,
             parts,
-            outgoing: VecDeque::new(),
-            incoming: Vec::new(),
+            ways: ways::Ways::default(),
+            unfinished: unfinished::Unfinished::default(),
+            places,
+            caught: None,
             happened: VecDeque::new(),
-            next_token: 0,
+            data: VecDeque::new(),
             record_error: None,
             announced: None,
             announcing: None,
@@ -645,7 +693,7 @@ impl<'m> Node<'m> {
 
     /// What the group in force says of `device`, when the bus has a session of
     /// it.
-    fn session_of(&self, device: DeviceId) -> Option<PeerLink> {
+    pub(super) fn session_of(&self, device: DeviceId) -> Option<PeerLink> {
         let mut peers = (0..self.core.peer_count()).filter_map(|i| self.core.peer(i).ok());
         peers.find(|p| DeviceId::from_reference(p.device.as_bytes()) == Some(device)).map(|p| p.link)
     }
@@ -690,10 +738,14 @@ impl<'m> Node<'m> {
         let kept = self.kept.get(&device);
         let first = kept.into_iter().flat_map(|k| k.line.iter().chain(&k.answer));
         let rest = kept.into_iter().flat_map(|k| &k.rest);
-        for m in self.announced.iter().map(|(_, m)| m).chain(first).chain(rest) {
+        let all = self.announced.iter().map(|(_, m)| m).chain(first).chain(rest);
+        let all: Vec<Vec<u8>> = all.cloned().collect();
+        let straight = self.straight();
+        for m in all {
             // The next repetition is the answer to a failure.
-            let _ = self.parts.transport.send(To::Device(device, None), m);
+            self.go(&straight, To::Device(device, None), &m);
         }
+        self.leave_units();
     }
 
     /// `device` answered under the keys of both sessions, so it has what
@@ -704,8 +756,7 @@ impl<'m> Node<'m> {
 
     /// Keeps a message of the bus itself for [`Node::repeat`].
     fn keep(&mut self, to: To, message: &[u8]) {
-        let kind = message.get(2).copied();
-        let is = |k: MessageKind| kind == Some(k.value());
+        let is = |k: MessageKind| is(message, k);
         // The bus sends a device its own later announcement back when an
         // earlier one comes. That answers nothing.
         let of = announced_by(message);
@@ -718,7 +769,10 @@ impl<'m> Node<'m> {
                 // group changes. Its answers and its keys stay.
                 let session = self.standing().boots;
                 if self.announced.as_ref().is_none_or(|(of, _)| *of != session) {
-                    self.kept.clear();
+                    // What brings a device into this group state belongs to its
+                    // own session, for which the bus makes it once.
+                    self.kept.retain(|_, k| k.line.is_some());
+                    self.kept.values_mut().for_each(|k| (k.answer, k.rest) = (None, VecDeque::new()));
                 }
                 self.announced = Some((session, message.to_owned()));
             }
@@ -764,25 +818,100 @@ impl<'m> Node<'m> {
         self.say(line);
     }
 
-    /// Queues a message for `to`; its token names it in
-    /// [`Happened::Unsent`].
-    pub fn send(&mut self, to: DeviceId, protocol: u16, bytes: Zeroizing<Vec<u8>>) -> u64 {
-        self.next_token = self.next_token.wrapping_add(1);
-        let token = self.next_token;
-        self.outgoing.push_back(Outgoing { token, to, protocol, bytes, transfer: None, given: 0 });
-        token
+    /// Asks `to` for something on `protocol`; the answer has at most `answer`
+    /// packets. [`Happened::Answered`] names what this gives. The messages of the
+    /// bus that carry it come back too, and with [`Way::Held`] they went nowhere.
+    /// An error that [`Error::may_pass`] says to pass is one of this moment.
+    pub fn ask(
+        &mut self,
+        now: u64,
+        to: DeviceId,
+        (protocol, answer): (u16, u32),
+        body: &[u8],
+        way: Way,
+    ) -> Result<(ExchangeId, Vec<Vec<u8>>), Error> {
+        self.catch(now, to, way, |library, core| {
+            library.send_request(core, now, &reference(to), protocol, answer, body)
+        })
     }
 
-    /// When a packet of a message of `from` on `protocol` came last, while
-    /// that message is not whole.
-    pub fn coming(&self, from: DeviceId, protocol: u16) -> Option<u64> {
-        let of = self.incoming.iter().filter(|i| i.from == from && i.protocol == protocol);
-        of.map(|i| i.heard).max()
+    /// Asks `to` what it is, in the words of the bus.
+    pub fn describe(&mut self, now: u64, to: DeviceId) -> Result<(ExchangeId, Vec<Vec<u8>>), Error> {
+        self.catch(now, to, Way::Now, |library, core| {
+            library.request_description(core, now, &reference(to), DESCRIPTION, &[])
+        })
     }
 
-    /// Whether the message with this token did not go whole yet.
-    pub fn waits(&self, token: u64) -> bool {
-        self.outgoing.iter().any(|o| o.token == token)
+    /// Sends what `exchange` asks `to` for once more: the same request in a new
+    /// transfer.
+    pub fn again(&mut self, now: u64, to: DeviceId, exchange: ExchangeId, way: Way) -> Result<Vec<Vec<u8>>, Error> {
+        let sent = self.catch(now, to, way, |library, core| library.repeat_request(core, now, exchange))?;
+        Ok(sent.1)
+    }
+
+    /// Gives `exchange` to the bus, and catches the messages that come of it.
+    fn catch<T>(
+        &mut self,
+        now: u64,
+        to: DeviceId,
+        way: Way,
+        send: impl FnOnce(&mut ApplicationProtocols<'m>, &mut Core<'m>) -> Result<T, Refusal>,
+    ) -> Result<(T, Vec<Vec<u8>>), Error> {
+        self.pump(now)?;
+        self.caught = Some(Caught { to, way, messages: Vec::new() });
+        self.fed = true;
+        let sent = send(&mut self.protocols, &mut self.core);
+        let pumped = self.pump(now);
+        let messages = self.caught.take().map(|c| c.messages).unwrap_or_default();
+        pumped?;
+        let sent = sent.map_err(|refusal| Error::Protocols { doing: "ask a device", refusal })?;
+        Ok((sent, messages))
+    }
+
+    /// Nobody waits for the answer to `exchange` any longer.
+    pub fn stop(&mut self, now: u64, exchange: ExchangeId) {
+        // One that ended by itself is as good.
+        let _ = self.protocols.stop_waiting(&mut self.core, now, exchange);
+    }
+
+    /// Answers a request with `body`. The next [`Node::drive`] sends it.
+    pub fn reply(&mut self, now: u64, request: RequestHandle, body: &[u8]) {
+        self.above("an answer", |library, core| library.send_response(core, now, request, body).map(drop));
+    }
+
+    /// Answers a request with an error. The other device gets `cause` in debug
+    /// mode only, and nobody decides by it.
+    pub fn fail(&mut self, now: u64, request: RequestHandle, code: ErrorCode, cause: &str) {
+        self.above("an error", |library, core| library.send_error(core, now, request, code, cause));
+    }
+
+    /// Sends something of the layer above that nobody waits for here.
+    fn above(
+        &mut self,
+        what: &str,
+        send: impl FnOnce(&mut ApplicationProtocols<'m>, &mut Core<'m>) -> Result<(), Refusal>,
+    ) {
+        // What the bus itself has to say goes first, to be told from it.
+        let own = self.transmit();
+        let sent = send(&mut self.protocols, &mut self.core);
+        let taken = own.and_then(|_| self.transmit_fed());
+        if let Err(refusal) = sent {
+            self.say(&format!("bus: {what} did not go: {refusal:?}"));
+        }
+        if let Err(e) = taken {
+            // The next drive meets it too.
+            self.say(&format!("{e}"));
+        }
+    }
+
+    /// Gives out the packets of the layer above and of the library. They are not
+    /// kept for [`Node::repeat`], where they would take the places of what the bus
+    /// says once: whoever misses one asks again.
+    pub(super) fn transmit_fed(&mut self) -> Result<bool, Error> {
+        let fed = core::mem::replace(&mut self.fed, true);
+        let sent = self.transmit();
+        self.fed = fed;
+        sent
     }
 
     /// The next thing that happened.
@@ -799,8 +928,7 @@ impl<'m> Node<'m> {
     /// when something happened, so that the layer above knows it before the
     /// next message changes the sessions: call it again after
     /// [`Node::happened`] gave all. Returns when to call again at the latest;
-    /// a message that comes or a call of [`Node::send`] is a reason to call
-    /// sooner.
+    /// a message that comes or an answer is a reason to call sooner.
     pub fn drive(&mut self, now: u64) -> Result<Option<u64>, Error> {
         self.signed = false;
         if self.begin_again.is_some_and(|t| t <= now) {
@@ -810,7 +938,9 @@ impl<'m> Node<'m> {
             self.finish_left(now)?;
         }
         self.at_door(now)?;
+        self.mail(now);
         while self.happened.is_empty()
+            && self.data.len() < data::TOGETHER
             && let Some((from, message)) = self.next_message(now)
         {
             if !self.passes(now, from, &message)? {
@@ -845,7 +975,6 @@ impl<'m> Node<'m> {
             self.check("do what is due", r)?;
         }
         self.pump(now)?;
-        self.give_up_stalled(now);
         let answer = self.make_up(now)?;
         if self.finish.is_none() && self.left != Left::default() {
             self.finish_wait = self.finish_wait.saturating_mul(2).clamp(BEGIN_AGAIN_MS, UNBEGUN_MS);
@@ -853,9 +982,8 @@ impl<'m> Node<'m> {
         }
         let bus = self.core.poll_deadline();
         let bus = self.check("ask for the next deadline", bus)?;
-        let stalled = self.incoming.iter().map(|i| self.stalls(i)).min();
         let again = self.again.0.front().map(|(at, ..)| *at);
-        let due = bus.into_iter().chain(stalled).chain(self.begin_again).chain(answer);
+        let due = bus.into_iter().chain(self.ways.due()).chain(self.begin_again).chain(answer);
         Ok(due.chain(again).chain(self.finish).chain(self.joining_due()).min())
     }
 
@@ -918,7 +1046,11 @@ impl<'m> Node<'m> {
                 self.failed.clear();
                 Some((from, message))
             }
-            None => self.parts.transport.receive(),
+            None => match self.next_inside(now) {
+                None if self.ways.first(now) => None,
+                None => self.parts.transport.receive(),
+                came => came,
+            },
         }
     }
 
@@ -1014,16 +1146,30 @@ impl<'m> Node<'m> {
 
     /// Asks the core for everything it has, until it has nothing.
     fn pump(&mut self, now: u64) -> Result<(), Error> {
+        self.forget_unfinished(now)?;
         loop {
-            let mut moved = self.store()?;
-            moved |= self.transmit()?;
-            moved |= self.events(now)?;
-            moved |= self.sign()?;
-            // The packets of the layer above go last, so that the messages
-            // of the bus itself are told from them.
-            if !moved && !self.feed(now) {
+            loop {
+                let mut moved = self.store()?;
+                moved |= self.transmit()?;
+                moved |= self.sign()?;
+                if !moved {
+                    break;
+                }
+            }
+            // The packets of the layer above go last, so that the messages of the
+            // bus itself are told from them.
+            let mut moved = self.events(now)?;
+            self.protocols.advance(&mut self.core, now);
+            moved |= self.transmit_fed()?;
+            self.fed = false;
+            moved |= self.protocol_events();
+            if !moved {
                 break;
             }
+        }
+        self.leave_units();
+        while let Some(l) = self.protocols.poll_log() {
+            self.say(&format!("bus: {l}"));
         }
         while let Ok(Some(l)) = self.core.poll_log() {
             // A step of the bus is told in debug mode only.
@@ -1106,10 +1252,10 @@ impl<'m> Node<'m> {
     fn transmit(&mut self) -> Result<bool, Error> {
         let mut moved = false;
         let mut whole = Vec::new();
+        let straight = self.straight();
         loop {
             let polled = self.core.poll_transmit();
             let Some(p) = polled.map_err(|s| Error::bus("take a message to send", s, None))? else {
-                self.fed = false;
                 return Ok(moved);
             };
             moved = true;
@@ -1137,9 +1283,16 @@ impl<'m> Node<'m> {
             }
             self.names(to, &whole);
             self.keep(to, &whole);
-            if let Err(e) = self.parts.transport.send(to, &whole) {
-                self.say(&format!("bus: a message did not go, code {}", e.code));
+            if self.fed
+                && is(&whole, MessageKind::Packet)
+                && let Some(c) = self.caught.as_mut().filter(|c| matches!(to, To::Device(d, _) if d == c.to))
+            {
+                c.messages.push(whole.clone());
+                if c.way == Way::Held {
+                    continue;
+                }
             }
+            self.go(&straight, to, &whole);
         }
     }
 
@@ -1147,14 +1300,38 @@ impl<'m> Node<'m> {
         let mut moved = false;
         loop {
             let polled = self.core.poll_event();
-            let Some((event, _)) = self.check("take an event", polled)? else { return Ok(moved) };
+            let Some((event, version)) = self.check("take an event", polled)? else { return Ok(moved) };
             moved = true;
-            self.event(now, event)?;
+            // The core lends it until its next call.
+            let name = match event {
+                BusEvent::PeerDisplayName { name, .. } => {
+                    String::from_utf8_lossy(self.core.event_bytes(name)).into_owned()
+                }
+                _ => String::new(),
+            };
+            let payload = match event {
+                BusEvent::PacketAccepted { payload, .. } => Zeroizing::new(self.core.event_bytes(payload).to_vec()),
+                _ => Zeroizing::default(),
+            };
+            self.unfinished.event(now, &event);
+            match self.protocols.handle_event(&mut self.core, now, &event, version) {
+                // The library may have answered.
+                Handled::Taken => {
+                    let caught = self.caught.take();
+                    let sent = self.transmit_fed();
+                    self.caught = caught;
+                    sent?;
+                }
+                Handled::ForApplication => {
+                    self.content_event(&event, payload);
+                    self.event(event, name)?;
+                }
+            }
         }
     }
 
-    fn event(&mut self, now: u64, event: BusEvent) -> Result<(), Error> {
-        let id = |r: &cpb::device::log::KeyReference| DeviceId::from_reference(r.as_bytes());
+    fn event(&mut self, event: BusEvent, name: String) -> Result<(), Error> {
+        let id = |r: &KeyReference| DeviceId::from_reference(r.as_bytes());
         match event {
             BusEvent::Ready => self.happened.push_back(Happened::Ready),
             BusEvent::SessionStarted => {
@@ -1165,8 +1342,7 @@ impl<'m> Node<'m> {
                 let device = id(&device).filter(|d| self.session_of(*d).is_some_and(in_group));
                 self.happened.extend(device.map(Happened::Session));
             }
-            BusEvent::PeerDisplayName { device, name } => {
-                let name = String::from_utf8_lossy(self.core.event_bytes(name)).into_owned();
+            BusEvent::PeerDisplayName { device, .. } => {
                 self.happened.extend(id(&device).map(|d| Happened::Name(d, name)));
             }
             // What it is in the group now is in the standing, also after the
@@ -1181,62 +1357,6 @@ impl<'m> Node<'m> {
                 }
             }
             BusEvent::Stopped { reason } => self.happened.push_back(Happened::Stopped(reason)),
-            BusEvent::TransferOpened { transfer, max_transfer_length, receive_limit, application_protocol } => {
-                let limit = max_transfer_length.min(receive_limit);
-                let (Some(from), Ok(limit)) = (id(&transfer.device), usize::try_from(limit)) else { return Ok(()) };
-                let taken = max_transfer_length <= receive_limit;
-                if !taken {
-                    self.say(&format!(
-                        "bus: {from:?} sent {max_transfer_length} packets of protocol {application_protocol:#06x}, \
-                         this device takes {receive_limit}"
-                    ));
-                }
-                self.incoming.push(Incoming {
-                    id: transfer,
-                    from,
-                    protocol: application_protocol,
-                    limit,
-                    taken,
-                    bytes: Zeroizing::default(),
-                    got: Vec::new(),
-                    last: None,
-                    heard: now,
-                });
-            }
-            BusEvent::PacketAccepted { transfer, packet_number, end_of_transfer, payload } => {
-                let Some(place) = self.incoming.iter().position(|i| i.id == transfer) else { return Ok(()) };
-                let payload = self.core.event_bytes(payload);
-                let Some(i) = self.incoming.get_mut(place) else { return Ok(()) };
-                i.heard = now;
-                if !i.taken {
-                    return Ok(());
-                }
-                let fits = i.put(usize::try_from(packet_number).unwrap_or(usize::MAX), end_of_transfer, payload);
-                if fits && !i.whole() {
-                    return Ok(());
-                }
-                let i = self.incoming.swap_remove(place);
-                if fits {
-                    let (from, protocol, place, bytes) = (i.from, i.protocol, i.id.transfer_number, i.bytes);
-                    self.happened.push_back(Happened::Message { from, protocol, place, bytes });
-                } else {
-                    self.say(&format!("bus: the packets of {:?} make no message", i.from));
-                }
-            }
-            BusEvent::TransferEnded { transfer, reason } => {
-                self.incoming.retain(|i| i.id != transfer);
-                if transfer.direction != Direction::Outgoing {
-                    return Ok(());
-                }
-                let to = id(&transfer.device);
-                let number = Some(transfer.transfer_number);
-                if let Some(at) = self.outgoing.iter().position(|o| o.transfer == number && Some(o.to) == to) {
-                    let token = self.outgoing.remove(at).map(|o| o.token);
-                    let e = Error::bus("send a message", Status::UnknownTransfer, None);
-                    self.say(&format!("bus: a transfer ended, reason {}", reason.value()));
-                    self.happened.extend(token.map(|t| Happened::Unsent(t, e)));
-                }
-            }
             // The standing says it too, until the next start.
             BusEvent::UpdateUnavailable => {
                 self.say(
@@ -1250,9 +1370,12 @@ impl<'m> Node<'m> {
             | BusEvent::ShortCodeWindowClosed { .. } => return self.joining_event(event),
             // The window it was in says how it ended.
             BusEvent::ShortCodeAttemptFailed { .. } => {}
-            // The feed after the events sees the room itself; the rest is in
-            // the standing and the log.
-            BusEvent::TransferWritable { .. }
+            // The transfers were seen to before; the rest is in the standing and
+            // the log.
+            BusEvent::TransferOpened { .. }
+            | BusEvent::PacketAccepted { .. }
+            | BusEvent::TransferEnded { .. }
+            | BusEvent::TransferWritable { .. }
             | BusEvent::KeyRevocationChanged { .. }
             | BusEvent::CopiedKeyEvidence { .. }
             | BusEvent::KeyDropped { .. } => {}
@@ -1361,100 +1484,36 @@ impl<'m> Node<'m> {
         Ok(moved)
     }
 
-    /// Opens transfers for the messages that wait and gives their packets,
-    /// as far as the core has room. A message that cannot go now comes back
-    /// as [`Happened::Unsent`]; one that only waits for room stays.
-    fn feed(&mut self, now: u64) -> bool {
+    /// Takes what the library of the protocols has for this device.
+    fn protocol_events(&mut self) -> bool {
         let mut moved = false;
-        let mut at = 0usize;
-        while let Some(o) = self.outgoing.get_mut(at) {
-            let packets = o.packets();
-            let result = match o.transfer {
-                Some(n) => Ok(n),
-                None => self.core.open_transfer(now, &o.to.0, u32::try_from(packets).unwrap_or(u32::MAX), o.protocol),
+        while let Some(event) = self.protocols.poll_event() {
+            moved = true;
+            let id = |r: &KeyReference| DeviceId::from_reference(r.as_bytes());
+            let happened = match event {
+                ProtocolEvent::Request { request, device, protocol, exchange, body, .. } => id(&device).map(|from| {
+                    let body = Zeroizing::new(body.to_vec());
+                    Happened::Request { from, request, exchange, protocol, body }
+                }),
+                ProtocolEvent::ExchangeEnded { exchange, device, outcome, .. } => id(&device).map(|from| {
+                    let answer = match outcome {
+                        Outcome::Response(body) => Answer::Body(Zeroizing::new(body.to_vec())),
+                        Outcome::Description(d) => Answer::Version(d.texts.software_version.into()),
+                        Outcome::Error { code, diagnostic, .. } => Answer::Error { code, reason: diagnostic.into() },
+                        _ => Answer::Nonsense,
+                    };
+                    Happened::Answered { from, exchange, answer }
+                }),
+                ProtocolEvent::Notification { device, body, .. } => {
+                    id(&device).map(|from| Happened::Notice { from, body: Zeroizing::new(body.to_vec()) })
+                }
+                // No device says it without being asked.
+                ProtocolEvent::Description { .. } => None,
             };
-            let number = match result {
-                Ok(n) => {
-                    moved |= o.transfer.is_none();
-                    o.transfer = Some(n);
-                    n
-                }
-                // No place for another transfer: the rest waits too.
-                Err(Status::Capacity) => return moved,
-                Err(s) => {
-                    let e = Error::bus("open a transfer", s, self.core.last_error());
-                    self.drop_outgoing(at, e);
-                    moved = true;
-                    continue;
-                }
-            };
-            let mut failed = None;
-            for (i, chunk) in packets_of(&o.bytes).enumerate().skip(o.given) {
-                let packet = i.saturating_add(1);
-                let end = packet == packets;
-                let packet = u32::try_from(packet).unwrap_or(u32::MAX);
-                match self.core.send_data(now, &o.to.0, number, packet, end, chunk) {
-                    Ok(()) => {
-                        moved = true;
-                        self.fed = true;
-                        o.given = o.given.saturating_add(1);
-                    }
-                    Err(Status::Blocked) => return moved,
-                    Err(s) => {
-                        failed = Some(s);
-                        break;
-                    }
-                }
-            }
-            match failed {
-                Some(s) => {
-                    let e = Error::bus("send a packet", s, self.core.last_error());
-                    self.drop_outgoing(at, e);
-                    moved = true;
-                }
-                None if o.given == packets => {
-                    self.outgoing.remove(at);
-                }
-                None => at = at.saturating_add(1),
-            }
+            self.happened.extend(happened);
         }
         moved
     }
-
-    fn drop_outgoing(&mut self, at: usize, e: Error) {
-        if let Some(o) = self.outgoing.remove(at) {
-            self.happened.push_back(Happened::Unsent(o.token, e));
-        }
-    }
-
-    /// When a message is given up unless a packet comes. The bus forgets
-    /// every transfer of a sender up to a number, so an older one that still
-    /// moves is waited for.
-    fn stalls(&self, i: &Incoming) -> u64 {
-        let older = self.incoming.iter();
-        let older = older.filter(|o| o.from == i.from && o.id.transfer_number < i.id.transfer_number);
-        older.map(|o| o.heard).fold(i.heard, u64::max).saturating_add(STALLED_MS)
-    }
-
-    /// Forgets the messages whose packets stopped coming, so that they give
-    /// their places back.
-    fn give_up_stalled(&mut self, now: u64) {
-        while let Some(at) = self.incoming.iter().position(|i| self.stalls(i) <= now) {
-            let i = self.incoming.swap_remove(at);
-            let forgotten = self.core.forget_transfers(&i.from.0, i.id.transfer_number);
-            let said = match forgotten {
-                Ok(()) => "its packets stopped coming".to_owned(),
-                Err(s) => format!("its packets stopped coming; {}", s.name()),
-            };
-            self.say(&format!("bus: a message of {:?} is given up: {said}", i.from));
-        }
-    }
-}
-
-/// The payloads of a message: at least one, empty for an empty message.
-fn packets_of(bytes: &[u8]) -> impl Iterator<Item = &[u8]> {
-    let empty: Option<&[u8]> = bytes.is_empty().then_some(&[]);
-    empty.into_iter().chain(bytes.chunks(MAX_PAYLOAD_LENGTH))
 }
 
 #[cfg(test)]

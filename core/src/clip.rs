@@ -15,12 +15,12 @@ use crate::error::{Error, Result};
 pub const MAX_TEXT: usize = 1 << 20;
 
 /// How long a copy is kept at most: an ordinary one's from a minute to an
-/// hour, a secret's from 5 seconds to a minute, a minute by default.
+/// hour, a hidden text's from 5 seconds to 2 minutes, a minute by default.
 pub const MIN_COPY_TTL_MS: u64 = 60_000;
 pub const MAX_COPY_TTL_MS: u64 = 3_600_000;
-pub const MIN_SECRET_TTL_MS: u64 = 5_000;
-pub const MAX_SECRET_TTL_MS: u64 = 60_000;
-pub const DEFAULT_SECRET_TTL_MS: u64 = 60_000;
+pub const MIN_HIDDEN_TTL_MS: u64 = 5_000;
+pub const MAX_HIDDEN_TTL_MS: u64 = 120_000;
+pub const DEFAULT_HIDDEN_TTL_MS: u64 = 60_000;
 
 /// Normal text, a secret, such as a password, or images and files.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]

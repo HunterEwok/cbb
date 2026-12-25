@@ -4,6 +4,7 @@
 //! A group of four devices on the real bus, on a network and a clock of the
 //! test (testdata/bus/README.md).
 
+pub mod lost;
 mod owner;
 
 use std::sync::atomic::AtomicBool;
@@ -11,9 +12,11 @@ use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
-use cbb_core::bus::clip::Times;
+use cbb_core::bus::card::Card;
+use cbb_core::bus::clip::{Content, Times};
 use cbb_core::bus::error::Error;
 use cbb_core::bus::local::{self, Number, Time};
+use cbb_core::bus::mail::{self, Came, Mail, Office};
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Memory, Room, SUITE};
@@ -23,6 +26,7 @@ use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
 use cbb_core::bus::recognition::{Secret, return_key};
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records};
 use cbb_core::bus::transport::{Network, To, Transport};
+use cbb_core::mailbox::names::Name;
 use cpb::codec::{
     Element as Encoded, GroupClosure, OWN_MINOR_VERSION, OwnerKeyUpdate, RefHashInput, RefHashValue, label,
 };
@@ -171,12 +175,21 @@ impl Signer for Element {
     }
 }
 
+/// A text that the person copies.
+pub fn plain(text: &str) -> Content {
+    Content { text: Zeroizing::new(text.into()), ..Content::default() }
+}
+
 /// The epoch of the group.
 pub const EPOCH: u16 = 2;
 
 /// The group: its network, its clock, and what each device keeps.
 pub struct Group<'m> {
     pub net: Network,
+    /// The server that the devices which use the internet have their mailbox at.
+    pub office: Office,
+    /// Each device's way to it, over its starts.
+    posts: [Post; 4],
     pub now: u64,
     /// How far the clock of each device is ahead of `now`.
     pub ahead: [u64; 4],
@@ -201,7 +214,25 @@ pub struct Group<'m> {
     pub desk: Desk,
     /// Memory for the next starts of each device; without any, a start takes
     /// its own.
-    pub spare: [Vec<&'m mut Memory>; 4],
+    pub spare: [Vec<&'m mut Memory<'m>>; 4],
+}
+
+/// The way of a device to the server: none until its mailbox is there.
+#[derive(Clone, Default)]
+struct Post(Arc<Mutex<Option<mail::Desk>>>);
+
+impl Mail for Post {
+    fn post(&mut self, token: u64, to: &Card, life: u64, units: Vec<u8>) {
+        self.0.lock().unwrap().as_mut().unwrap().post(token, to, life, units);
+    }
+
+    fn came(&mut self) -> Option<Came> {
+        self.0.lock().unwrap().as_mut()?.came()
+    }
+
+    fn took(&mut self, number: u64) {
+        self.0.lock().unwrap().as_mut().unwrap().took(number);
+    }
 }
 
 impl<'m> Group<'m> {
@@ -223,6 +254,8 @@ impl<'m> Group<'m> {
         }
         Group {
             net: Network::default(),
+            office: Office::default(),
+            posts: Default::default(),
             now: 1_000,
             ahead: [0; 4],
             ids,
@@ -268,6 +301,7 @@ impl<'m> Group<'m> {
         Parts {
             records: Box::new(self.records[device].clone()),
             transport: Box::new(self.net.join(self.ids[device])),
+            mail: Box::new(self.posts[device].clone()),
             key,
             log: Box::new(move |line| log.lock().unwrap().push(line.to_owned())),
             diagnostics: Diagnostics::Release,
@@ -332,6 +366,41 @@ impl<'m> Group<'m> {
     pub fn time(&self, device: usize) -> Time {
         let now = self.now + self.ahead[device];
         Time { now, wall: Some(1_893_456_000_000 + self.now) }
+    }
+
+    /// The person turns the way over the internet on at a device: its mailbox is
+    /// open.
+    pub fn internet(&mut self, device: usize) {
+        let now = self.now + self.ahead[device];
+        self.member(device).internet(now, true).unwrap();
+        let secret = self.member(device).away().secret().unwrap().clone();
+        *self.posts[device].0.lock().unwrap() = Some(self.office.desk(secret));
+        self.connected(device, true);
+    }
+
+    /// The name of the mailbox of a device.
+    pub fn mailbox(&self, device: usize) -> Name {
+        self.posts[device].0.lock().unwrap().as_ref().expect("it uses the internet").name()
+    }
+
+    /// A device is connected to its mailbox, or not. It stays on.
+    pub fn connected(&self, device: usize, on: bool) {
+        self.office.connect(self.mailbox(device), on);
+    }
+
+    /// A device leaves the network of the others: only its server leads to it,
+    /// and `on` says whether it is connected there or sleeps.
+    pub fn away(&mut self, device: usize, on: bool) {
+        self.path(device, false);
+        self.connected(device, on);
+    }
+
+    /// A new device takes the place of one: it was in no group, and the way
+    /// over the internet is on there.
+    pub fn new_device(&mut self, device: usize) {
+        self.stop(device);
+        self.records[device] = MemoryRecords::default();
+        self.posts[device] = Post::default();
     }
 
     /// Turns a device off.
@@ -458,14 +527,14 @@ impl<'m> Group<'m> {
     /// that one of them closed is there again before that.
     pub fn settle(&mut self) {
         for _ in 0..100 {
-            let before = self.net.sent();
+            let before = (self.net.sent(), self.office.put());
             for ((m, events), ahead) in self.members.iter_mut().zip(&mut self.events).zip(self.ahead) {
                 if let Some(m) = m {
                     m.drive(self.now + ahead).unwrap();
                     events.extend(std::iter::from_fn(|| m.event()));
                 }
             }
-            if self.net.sent() == before && !self.net.connect_again() {
+            if (self.net.sent(), self.office.put()) == before && !self.net.connect_again() {
                 return;
             }
         }
@@ -476,6 +545,7 @@ impl<'m> Group<'m> {
     pub fn pass(&mut self, ms: u64) {
         let end = self.now + ms;
         loop {
+            self.office.time(self.now / 1000);
             self.settle();
             let now = self.now;
             let due = self.members.iter_mut().zip(self.ahead).filter_map(|(m, ahead)| {
@@ -492,6 +562,7 @@ impl<'m> Group<'m> {
             }
         }
         self.now = end;
+        self.office.time(self.now / 1000);
         self.settle();
     }
 
@@ -502,13 +573,13 @@ impl<'m> Group<'m> {
     /// The person copies `text` on a device; nothing is delivered yet.
     pub fn copy(&mut self, device: usize, text: &str) -> Id {
         let now = self.now + self.ahead[device];
-        self.member(device).copy(now, Zeroizing::new(text.into())).unwrap()
+        self.member(device).copy(now, plain(text)).unwrap()
     }
 
-    /// The person copies the secret `text` on a device.
-    pub fn secret_copy(&mut self, device: usize, text: &str) -> Id {
+    /// The person copies `text` on a device and hides it.
+    pub fn hidden_copy(&mut self, device: usize, text: &str) -> Id {
         let now = self.now + self.ahead[device];
-        self.member(device).secret(now, Zeroizing::new(text.into())).unwrap()
+        self.member(device).copy(now, Content { hidden: true, ..plain(text) }).unwrap()
     }
 
     /// The text on the clipboard of a device.
@@ -520,6 +591,17 @@ impl<'m> Group<'m> {
     pub fn arrived(&mut self, device: usize) -> Vec<Id> {
         let events = std::mem::take(&mut self.events[device]);
         events.into_iter().filter_map(|e| if let Event::Arrived(id) = e { Some(id) } else { None }).collect()
+    }
+
+    /// The same, and the other events stay.
+    pub fn arrived_now(&mut self, device: usize) -> Vec<Id> {
+        let mut ids = Vec::new();
+        self.events[device].retain(|e| {
+            let Event::Arrived(id) = e else { return true };
+            ids.push(*id);
+            false
+        });
+        ids
     }
 
     pub fn log(&self, device: usize) -> String {

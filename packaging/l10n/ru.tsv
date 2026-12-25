@@ -179,7 +179,8 @@ making the %s group	создание группы %s
 adding %s to the %s group	добавление %s в группу %s
 net localgroup %s %s /add exited with %s: %s	net localgroup %s %s /add завершился с кодом %s: %s
 creating the service	создание службы
-creating the service of the hub's server	создание службы сервера хаба
+removing the server of the hub	удаление сервера хаба
+This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.	Этот ПК больше не хаб: хаб работает на Linux, macOS и FreeBSD.
 setting the service's path failed with %s	не удалось задать путь службы: %s
 setting the port	настройка порта
 100.64.0.0/10 counts as the local network on this PC (-HomeCgnat on).	На этом ПК 100.64.0.0/10 считается локальной сетью (-HomeCgnat on).

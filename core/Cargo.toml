@@ -45,6 +45,7 @@ crypto-bigint = { version = "0.7.6", default-features = false, features = ["allo
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
 # The bus the core stands on (src/bus.rs), which alone calls it.
 cpb = { workspace = true }
+cpb-application-protocols = { workspace = true }
 der = { version = "0.8", default-features = false, features = ["alloc", "oid"] }
 getrandom = { version = "0.4", default-features = false }
 hkdf = { version = "0.13", default-features = false }

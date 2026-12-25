@@ -54,13 +54,13 @@ leaves your local network until you turn syncing over the internet on.
   (`install.sh --rootless`) runs under your user account, so any program you run can copy its key
   files. Use the standard system install whenever you have `sudo`.
 - **Pause syncing or mute untrusted clipboards.** Turn **Sync** off (`cbb sync off`) on a computer
-  whose desktop clipboard should stay local while remaining connected (manual `cbb copy` and
-  `cbb paste` still work). To prevent a device from sending copies to the group at all, mute it
+  whose desktop clipboard should stay local while remaining connected. Nothing copied there leaves,
+  also not with `cbb copy`. To prevent a device from sending copies to the group at all, mute it
   from any computer of the group (`sudo cbb mute -on DEVICE`).
-- **Mark secrets and shorten secret lifetimes.** Password manager secrets are skipped
-  automatically, and items sent with `cbb copy -secret` stay in memory only and clear when they
-  expire (60 seconds by default). To shorten the group's secret lifetime down to 5 seconds, run
-  `sudo cbb ttl - 15s` on the main device or an admin ([Command reference](../reference/cli.md)).
+- **Hide passwords and shorten their lifetime.** What a password manager marks is skipped
+  automatically, and a text sent with `cbb copy -hidden` is shown on no screen and clears when it
+  expires (60 seconds by default). To shorten that, down to 5 seconds, run for example
+  `sudo cbb ttl - 15s` on the main device ([Command reference](../reference/cli.md)).
 
 ## Restrict remote paste and quick actions
 

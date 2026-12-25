@@ -71,7 +71,9 @@ open class SendActivity : Activity() {
         // A secret is a text: files shared to Send as a secret do not go.
         val streams = if (text == null && !secret) sharedStreams(intent) else emptyList()
         if (streams.isNotEmpty()) {
-            if (app != null && app in model.settings.allowedApps) sendStreams(streams) else askStreams(streams, app)
+            val note = model.sharedMedia()
+            Toast.makeText(this, getString(note.text, *note.args.toTypedArray()), Toast.LENGTH_LONG).show()
+            finish()
             return
         }
         when {
@@ -114,40 +116,6 @@ open class SendActivity : Activity() {
             .setOnDismissListener { if (!answered) finish() }
             .show()
         d.window?.let { shield(it) }
-    }
-
-    /** Asks whether to send the images or files another app handed over. */
-    private fun askStreams(streams: List<Uri>, app: String?) {
-        val model = (application as CBBApp).model
-        var answered = false
-        val name = app?.let { label(it) } ?: getString(R.string.share_unknown_app)
-        val b = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(R.string.share_files_title)
-            .setMessage(getString(R.string.share_files_body, name, streams.size))
-            .setPositiveButton(R.string.share_allow) { _, _ ->
-                answered = true
-                sendStreams(streams)
-            }
-        if (app != null) {
-            b.setNeutralButton(R.string.share_always) { _, _ ->
-                answered = true
-                model.settings.allowedApps = model.settings.allowedApps + app
-                sendStreams(streams)
-            }
-        }
-        val d = b.setNegativeButton(android.R.string.cancel, null)
-            .setOnDismissListener { if (!answered) finish() }
-            .show()
-        d.window?.let { shield(it) }
-    }
-
-    private fun sendStreams(streams: List<Uri>) {
-        val model = (application as CBBApp).model
-        scope.launch {
-            val note = model.sendShared(streams)
-            Toast.makeText(this@SendActivity, getString(note.text, *note.args.toTypedArray()), Toast.LENGTH_LONG).show()
-            finish()
-        }
     }
 
     /**

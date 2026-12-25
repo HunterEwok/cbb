@@ -32,6 +32,9 @@ pub(super) fn error(e: api::Error) -> Error {
             "the group has no other hub, so its devices that connect over the internet stop syncing until a device is a hub again; move the hub to another computer instead (cbb global move DEVICE), or stop it anyway with -yes"
         )
         .into(),
+        "hub/system" => {
+            cbb_core::en!("a Windows computer cannot be a hub: a hub runs on Linux, macOS and FreeBSD").into()
+        }
         "group/already" => cbb_core::en!("this device is in a group already: leave it first (cbb leave)").into(),
         "group/root_leaves" => cbb_core::en!(
             "this device is the group's main device: when it leaves, the group ends for every device; close the group with cbb leave -close"
@@ -87,6 +90,9 @@ pub(super) fn error(e: api::Error) -> Error {
 pub(super) fn other_answer(op: &str) -> Error {
     error(cbb_engine::error::bug("engine/answer", op))
 }
+
+/// Why no paste goes to this device itself.
+pub(super) const PASTE_HERE: &str = cbb_core::en!("remote paste is for another device; this one is where you type");
 
 fn done() -> Result<Message> {
     Ok(control::reply(Header::default(), Vec::new()))
@@ -211,12 +217,12 @@ fn arrangement(v: &Value) -> Result<api::DevicesArrange> {
     Ok(api::DevicesArrange { op: Some(op) })
 }
 
-/// The two lifetimes cbb ttl sets: "COPY [SECRET]", each a duration within
+/// The two lifetimes cbb ttl sets: "COPY [HIDDEN]", each a duration within
 /// its bounds or "-" to keep the group's.
 pub(crate) fn ttl_values(value: &str) -> Result<(Option<u64>, Option<u64>)> {
-    use cbb_core::clip::{MAX_COPY_TTL_MS, MAX_SECRET_TTL_MS, MIN_COPY_TTL_MS, MIN_SECRET_TTL_MS};
+    use cbb_core::clip::{MAX_COPY_TTL_MS, MAX_HIDDEN_TTL_MS, MIN_COPY_TTL_MS, MIN_HIDDEN_TTL_MS};
     const COPY: &str = cbb_core::en!("a copy lives from 1m to 1h, as 5m");
-    const SECRET: &str = cbb_core::en!("a secret lives from 5s to 1m, as 30s");
+    const HIDDEN: &str = cbb_core::en!("a hidden text lives from 5s to 2m, as 30s");
     let one = |v: &str, lo: u64, hi: u64, why: &str| -> Result<Option<u64>> {
         if v == "-" {
             return Ok(None);
@@ -229,10 +235,10 @@ pub(crate) fn ttl_values(value: &str) -> Result<(Option<u64>, Option<u64>)> {
     };
     match value.split_whitespace().collect::<Vec<_>>()[..] {
         [c] => Ok((one(c, MIN_COPY_TTL_MS, MAX_COPY_TTL_MS, COPY)?, None)),
-        [c, s] => {
-            Ok((one(c, MIN_COPY_TTL_MS, MAX_COPY_TTL_MS, COPY)?, one(s, MIN_SECRET_TTL_MS, MAX_SECRET_TTL_MS, SECRET)?))
+        [c, h] => {
+            Ok((one(c, MIN_COPY_TTL_MS, MAX_COPY_TTL_MS, COPY)?, one(h, MIN_HIDDEN_TTL_MS, MAX_HIDDEN_TTL_MS, HIDDEN)?))
         }
-        _ => Err(Error::msg(cbb_core::en!("cbb ttl takes the lifetime of a copy and, after it, of a secret"))),
+        _ => Err(Error::msg(cbb_core::en!("cbb ttl takes the lifetime of a copy and, after it, of a hidden text"))),
     }
 }
 
@@ -276,6 +282,13 @@ impl Service {
         self.engine().call(op).map_err(error)
     }
 
+    /// The other device that `target` names, or `here` as the error for this
+    /// one.
+    pub(super) fn other(&self, target: &str, here: &str) -> Result<Device> {
+        let d = self.find(target)?;
+        if d.this { Err(Error::msg(here)) } else { Ok(d) }
+    }
+
     /// The group's devices this one knows, itself first; none in no group.
     pub(super) fn devices(&self) -> Result<Vec<Device>> {
         match self.ask(Op::DevicesList(api::DevicesList { offline: true }))? {
@@ -305,7 +318,7 @@ impl Service {
     /// The device a person names: by its name (as written first, then in
     /// any case), or by the start of its ID; an error when none or several
     /// fit.
-    fn find(&self, target: &str) -> Result<Device> {
+    pub(super) fn find(&self, target: &str) -> Result<Device> {
         let t = target.trim();
         let all = self.devices()?;
         let fits = fitting(&all, t, |d| (&d.name, &d.id))?;
@@ -334,10 +347,7 @@ impl Service {
     /// Tells the other device that h names to do `command`, or refuses with
     /// `here` when h names this one.
     fn tell_other(&self, h: &Header, here: &str, command: Command) -> Result<Message> {
-        let d = self.find(&h.device)?;
-        if d.this {
-            return Err(Error::msg(here));
-        }
+        let d = self.other(&h.device, here)?;
         named(self.tell(&d, command)?)
     }
 
@@ -482,12 +492,16 @@ impl Service {
 
     /// cbb paste -on.
     fn paste_on(&self, h: &Header, payload: &[u8]) -> Result<Message> {
-        const HERE: &str = cbb_core::en!("remote paste is for another device; this one is where you type");
         let (secret, media) = match h.kind.as_str() {
             "" | "text" => (false, false),
             "secret" => (true, false),
             "media" => (false, true),
-            k => return Err(Error::msg(cbb_core::en!("a paste is a text or a secret, not {}", format!("{:?}", k)))),
+            k => {
+                return Err(Error::msg(cbb_core::en!(
+                    "a paste is a text or a hidden text, not {}",
+                    format!("{:?}", k)
+                )));
+            }
         };
         let typed = match h.method.as_str() {
             "" | "paste" => false,
@@ -495,7 +509,7 @@ impl Service {
             m => return Err(Error::msg(cbb_core::en!("a paste is pasted or typed, not {}", format!("{:?}", m)))),
         };
         if h.device.is_empty() {
-            return Err(Error::msg(HERE));
+            return Err(Error::msg(PASTE_HERE));
         }
         let what = if !media {
             command_send::paste::What::Text(remotepaste::to_paste(&String::from_utf8_lossy(payload))?)
@@ -505,7 +519,7 @@ impl Service {
             command_send::paste::What::Copy(crate::releases::unhex(&h.value).unwrap_or_default())
         };
         let paste = command_send::Paste { what: Some(what), secret, r#type: typed, enter: h.enter };
-        self.tell_other(h, HERE, Command::Paste(paste))
+        self.tell_other(h, PASTE_HERE, Command::Paste(paste))
     }
 
     /// Where this device's sync stands.
@@ -604,6 +618,7 @@ impl Service {
             hub: a.hub.map(|d| if d.name.is_empty() { hex(&d.id) } else { d.name }).unwrap_or_default(),
             address: at.endpoint,
             connected: at.connected,
+            most_text: at.most_text,
             servers: self.engine().hub_hosts().map_err(error)?,
             port: if a.on { self.hub.port().unwrap_or_default() } else { 0 },
             shares_user: a.serving && !self.hub.apart(),
@@ -621,12 +636,15 @@ impl Service {
             "copy" => String::from_utf8(m.payload.clone())
                 .context(cbb_core::en!("the text is not UTF-8"))
                 .and_then(|text| self.send(text, kind_of(&h.kind)?, via_of(&h.via)?).map_err(error))
-                .and_then(|_| done()),
+                // Whether it left this device.
+                .and_then(|_| self.standing(Op::ClipStanding(api::ClipStanding {}))),
             "paste" => self.needs_group().and_then(|()| self.paste()),
             "devices" => {
                 self.devices().map(|devices| control::reply(Header { devices, ..Default::default() }, Vec::new()))
             }
             "view" | "arrange" => self.tiles(h),
+            "files" => self.files_next(),
+            "files_took" => self.files_took(h),
             "muted" => self.standing(Op::ClipStanding(api::ClipStanding {})),
             "sync" => self.sync(h),
             "mute" | "unmute" => self.mute(h),

@@ -1,0 +1,552 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 HunterEwok
+
+//! What this device sends to one other device, from the moment it wants to
+//! until it knows what came of it (docs/bus-exchange.md, "How a thing goes").
+//!
+//! Straight comes first. A device that gives no answer in time, or is not
+//! there, finds the same packets in its mailbox, if the thing is one that may lie
+//! there; a thing without a life is only passed on, to a device that is connected
+//! to its server. Whichever way they come, the bus takes them once. Nothing goes
+//! to a device again that begins a new session later.
+
+use alloc::format;
+use alloc::vec::Vec;
+
+use super::Member;
+use crate::bus::DeviceId;
+use crate::bus::clip::{Goes, goes};
+use crate::bus::command::{End, Order, Outcome, Paste, What as Pastes};
+use crate::bus::error::Error;
+use crate::bus::limits::{
+    ANSWER_MS, COMMAND_MS, INSIDE, LEAVE_MS, LONG_MS, LONG_STEP, MESSAGE, OUTCOME_MS, SESSION_MS, TRIES_MS, room,
+    room_again,
+};
+use crate::bus::local::Number;
+use crate::bus::mail::Posted;
+use crate::bus::message::{Arrived, Copy, Do, Id, List, Made, Offer, Request, Text};
+use crate::bus::node::{Answer, ExchangeId, Way};
+use crate::mailbox::tiers::UNIT_LIFE;
+
+/// How long the answer of a server is waited for.
+const POST_MS: u64 = 30_000;
+/// How long the word of a device that leaves lies in the mailboxes: as long as
+/// a server keeps anything. A person tells the others sooner or later all the
+/// same.
+const LEAVE_LIES_MS: u64 = UNIT_LIFE * 1000;
+
+/// What goes to a device.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum What {
+    /// The question what its clock says.
+    Clock,
+    /// The host's secret for the local networks.
+    Secret(Number),
+    /// The current copy.
+    Copy(Id),
+    /// Files.
+    Offer(Offer),
+    /// How its files arrived.
+    Arrived(Id, Arrived),
+    /// A command. The answer says how it ended.
+    Do(Order),
+    /// The question what it is, in the words of the bus.
+    Version,
+    /// This device leaves the group.
+    Leave,
+}
+
+/// One thing on its way to one device.
+pub(super) struct Sending {
+    pub to: DeviceId,
+    pub what: What,
+    /// When the person or the device wanted it.
+    born: u64,
+    /// When to look at it again, and when to give up.
+    next: u64,
+    until: u64,
+    /// How long it waited for the bus last.
+    paused: u64,
+    /// The request on its way, and when it went first.
+    pub exchange: Option<ExchangeId>,
+    asked: u64,
+    /// How long it is, its messages as the bus sealed them, and in which session
+    /// and group state: they are of use in no other.
+    length: usize,
+    sealed: Vec<Vec<u8>>,
+    seal: (u32, (u16, u32)),
+    /// How much longer the answer to a long one takes.
+    long: u64,
+    tries: usize,
+    /// The units on their way to the mailbox.
+    pub token: Option<u64>,
+    /// It lies in the mailbox, and only the answer is waited for.
+    lies: bool,
+    /// It went somewhere.
+    went: bool,
+    /// The device asks this one for the rest of it.
+    asks_back: bool,
+    /// Who hears the outcome of a command.
+    end: Option<End>,
+}
+
+impl Sending {
+    /// The bus does not take it now.
+    fn pause(&mut self, now: u64) {
+        self.paused = room_again(self.paused);
+        self.next = now.saturating_add(self.paused).min(self.until);
+    }
+}
+
+/// What came of a thing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Fate {
+    /// The device answered.
+    Answer(Answer),
+    /// It lies in the mailbox of the device, or was passed on from there.
+    Lies,
+    /// No answer came. `went` says that the device may have it.
+    Silent {
+        /// Whether it went anywhere.
+        went: bool,
+    },
+    /// There is nothing to send any more: something newer took its place.
+    Gone,
+    /// The only way is over a server, which takes no more than `limit` bytes.
+    TooLong {
+        /// How long it is.
+        length: usize,
+        /// The most that goes there.
+        limit: usize,
+    },
+    /// Files, and the only way is over a server with a limit.
+    NoFiles,
+}
+
+/// The bytes that a request names beside those it has.
+fn beside(r: &Request) -> usize {
+    let long = |t: Option<&Text>| match t {
+        Some(Text::Object(o)) => usize::try_from(o.length).unwrap_or(usize::MAX),
+        _ => 0,
+    };
+    match r {
+        Request::Copy(c) => long(c.text.as_ref()).saturating_add(long(c.html.as_ref())),
+        Request::Do(Do { order: Order::Paste(Paste { what: Pastes::Text(t), .. }), .. }) => long(Some(t)),
+        _ => 0,
+    }
+}
+
+impl Member<'_> {
+    /// `what` goes to `to` from now on.
+    pub(super) fn send(&mut self, now: u64, to: DeviceId, what: What) {
+        let wait = match what {
+            What::Do(_) => COMMAND_MS,
+            What::Arrived(..) => OUTCOME_MS,
+            What::Leave => LEAVE_MS,
+            _ => SESSION_MS,
+        };
+        self.sendings.push(Sending {
+            to,
+            what,
+            born: now,
+            next: now,
+            until: now.saturating_add(wait),
+            paused: 0,
+            exchange: None,
+            asked: 0,
+            length: 0,
+            sealed: Vec::new(),
+            seal: (0, (0, 0)),
+            long: 0,
+            tries: 0,
+            token: None,
+            lies: false,
+            went: false,
+            asks_back: false,
+            end: None,
+        });
+    }
+
+    /// The command `order` goes to `to`; `end` hears the outcome.
+    pub(super) fn send_do(&mut self, now: u64, to: DeviceId, order: Order, end: End) {
+        self.send(now, to, What::Do(order));
+        if let Some(s) = self.sendings.last_mut() {
+            s.end = Some(end);
+        }
+    }
+
+    /// Whether something like `what` is on its way to `to`.
+    pub(super) fn sends(&self, to: DeviceId, what: impl Fn(&What) -> bool) -> bool {
+        self.sendings.iter().any(|s| s.to == to && what(&s.what))
+    }
+
+    /// The way to `to` is another one now: what waits for one or for an answer
+    /// looks again.
+    pub(super) fn wake(&mut self, now: u64, to: DeviceId) {
+        self.sendings.iter_mut().filter(|s| s.to == to && s.token.is_none() && !s.lies).for_each(|s| {
+            (s.next, s.tries, s.paused) = (now, 0, 0);
+        });
+    }
+
+    /// When something of it is due.
+    pub(super) fn sendings_due(&self) -> Option<u64> {
+        self.sendings.iter().map(|s| s.next.min(s.until)).min()
+    }
+
+    /// Does what is due. True when something changed.
+    pub(super) fn send_due(&mut self, now: u64) -> Result<bool, Error> {
+        let mut moved = false;
+        let mut stay = Vec::new();
+        for mut s in core::mem::take(&mut self.sendings) {
+            if s.next.min(s.until) > now {
+                stay.push(s);
+                continue;
+            }
+            moved = true;
+            match self.step(now, &mut s)? {
+                None => stay.push(s),
+                Some(fate) => self.fate(now, s, fate),
+            }
+        }
+        stay.append(&mut self.sendings);
+        self.sendings = stay;
+        Ok(moved)
+    }
+
+    fn step(&mut self, now: u64, s: &mut Sending) -> Result<Option<Fate>, Error> {
+        if s.until <= now {
+            if let Some(x) = s.exchange.take() {
+                self.node.stop(now, x);
+            }
+            return Ok(Some(Fate::Silent { went: s.went }));
+        }
+        s.next = s.until;
+        let Some(o) = self.others.get(&s.to).filter(|o| !o.left) else { return Ok(Some(Fate::Gone)) };
+        // A copy waits for the word of the device whether it takes one.
+        let ready = o.takes.is_some() || !matches!(s.what, What::Copy(_));
+        if s.token.is_some() || s.lies || !o.session || !ready || self.waiting.is_some() {
+            return Ok(None);
+        }
+        let (straight, passed) = (o.near, o.relay);
+        let life = self.life(now, s).filter(|_| self.node.card(s.to).is_some());
+        let Some(x) = s.exchange else {
+            return match life {
+                _ if straight => self.ask(now, s, None),
+                Some(life) => self.ask(now, s, Some(life)),
+                None if passed => self.ask(now, s, None),
+                None => Ok(None),
+            };
+        };
+        let late = s.asked.saturating_add(ANSWER_MS).saturating_add(s.long) <= now;
+        if let Some(life) = life.filter(|_| late || !straight) {
+            if self.fits(s) {
+                return self.leave_there(now, s, x, life);
+            }
+            // What a mailbox does not take whole may go there without its
+            // formatting. The device knows a copy by its ID, should it have it.
+            if matches!(s.what, What::Copy(_)) && (!s.asks_back || !straight) {
+                self.node.stop(now, x);
+                s.exchange = None;
+                return self.ask(now, s, Some(life));
+            }
+        }
+        if (straight || passed) && s.tries < TRIES_MS.len() {
+            match self.node.again(now, s.to, x, Way::Now) {
+                Ok(sealed) => {
+                    s.tries = s.tries.saturating_add(1);
+                    self.sealed(s, sealed);
+                }
+                Err(e) if e.may_pass() => {
+                    s.pause(now);
+                    return Ok(None);
+                }
+                Err(Error::Protocols { .. }) => return Ok(self.lost(now, s)),
+                Err(e) => return Err(e),
+            }
+            self.wait(now, s, life.is_some());
+        }
+        Ok(None)
+    }
+
+    /// The bus has the request of `s` no longer. What must not be done twice may
+    /// have been done; anything else goes anew.
+    fn lost(&self, now: u64, s: &mut Sending) -> Option<Fate> {
+        s.exchange = None;
+        s.pause(now);
+        matches!(s.what, What::Do(_) | What::Offer(_)).then_some(Fate::Silent { went: true })
+    }
+
+    /// Keeps what the bus sealed.
+    fn sealed(&self, s: &mut Sending, sealed: Vec<Vec<u8>>) {
+        let standing = self.node.standing();
+        (s.sealed, s.seal) = (sealed, (standing.boots, standing.group));
+    }
+
+    /// Whether the mailbox of its device takes the request as it went out.
+    fn fits(&self, s: &Sending) -> bool {
+        !s.asks_back && self.node.card(s.to).is_some_and(|c| s.length <= room(c.packets))
+    }
+
+    /// The messages that went out go into the mailbox too, for `life` seconds. In
+    /// another group state the device takes them no longer, and the bus seals the
+    /// same request again.
+    fn leave_there(&mut self, now: u64, s: &mut Sending, x: ExchangeId, life: u64) -> Result<Option<Fate>, Error> {
+        let standing = self.node.standing();
+        if s.seal != (standing.boots, standing.group) || s.sealed.is_empty() {
+            match self.node.again(now, s.to, x, Way::Held) {
+                Ok(sealed) => self.sealed(s, sealed),
+                Err(e) if e.may_pass() => {
+                    s.pause(now);
+                    return Ok(None);
+                }
+                Err(Error::Protocols { .. }) => return Ok(self.lost(now, s)),
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(self.post(now, s, x, life))
+    }
+
+    /// Gives the mailbox what the bus sealed for `x`.
+    fn post(&mut self, now: u64, s: &mut Sending, x: ExchangeId, life: u64) -> Option<Fate> {
+        let limit = self.node.card(s.to).map_or(0, |c| room(c.packets));
+        s.token = self.node.post(s.to, &core::mem::take(&mut s.sealed), life);
+        if !matches!(s.what, What::Do(_)) {
+            // Nobody needs its answer: the server says that the thing is there.
+            self.node.stop(now, x);
+            s.exchange = None;
+        }
+        s.until = s.until.max(now.saturating_add(POST_MS));
+        s.next = s.until;
+        s.token.is_none().then_some(Fate::TooLong { length: s.length, limit })
+    }
+
+    /// When to look at a request that went out.
+    fn wait(&self, now: u64, s: &mut Sending, lies: bool) {
+        // After the last try only the answer is waited for.
+        let wait = TRIES_MS.get(s.tries).map(|t| now.saturating_add(*t).saturating_add(s.long));
+        s.next = wait.unwrap_or(s.until).min(s.until);
+        let post = s.asked.saturating_add(ANSWER_MS).saturating_add(s.long);
+        if lies && post > now {
+            s.next = s.next.min(post);
+        }
+    }
+
+    /// Gives the thing to the bus: on its way, or with `life` in seconds into the
+    /// mailbox.
+    fn ask(&mut self, now: u64, s: &mut Sending, life: Option<u64>) -> Result<Option<Fate>, Error> {
+        let asked = if s.what == What::Version {
+            self.node.describe(now, s.to)
+        } else {
+            let Some(request) = self.request(now, s, life.is_some()) else { return Ok(Some(Fate::Gone)) };
+            let request = match request {
+                Ok(r) => r,
+                Err(fate) => return Ok(Some(fate)),
+            };
+            let body = request.encode();
+            let long = body.len().saturating_add(beside(&request)) / LONG_STEP;
+            s.long = u64::try_from(long).unwrap_or(0).saturating_mul(LONG_MS);
+            (s.length, s.asks_back) = (body.len(), beside(&request) > 0);
+            let way = if life.is_some() { Way::Held } else { Way::Now };
+            self.node.ask(now, s.to, (request.protocol(), request.answer()), &body, way)
+        };
+        let (x, sealed) = match asked {
+            Ok(asked) => asked,
+            Err(e) if e.may_pass() => {
+                s.pause(now);
+                return Ok(None);
+            }
+            Err(e @ Error::Protocols { .. }) => {
+                self.problem(e);
+                return Ok(Some(Fate::Silent { went: s.went }));
+            }
+            Err(e) => return Err(e),
+        };
+        self.sealed(s, sealed);
+        (s.exchange, s.asked, s.tries, s.paused) = (Some(x), now, 0, 0);
+        // The outcome of a command is its answer, and what the device has to ask
+        // for takes as long as that.
+        let slow = s.asks_back || matches!(s.what, What::Do(_));
+        let more = if slow { OUTCOME_MS } else { TRIES_MS.iter().sum() };
+        s.until = now.saturating_add(more).saturating_add(s.long);
+        if let Some(life) = life {
+            return Ok(self.post(now, s, x, life));
+        }
+        s.went = true;
+        let lies = self.life(now, s).is_some() && self.fits(s);
+        self.wait(now, s, lies);
+        Ok(None)
+    }
+
+    /// How long the thing may lie in a mailbox, in seconds; None for one that is
+    /// of no use there.
+    fn life(&self, now: u64, s: &Sending) -> Option<u64> {
+        let ms = match &s.what {
+            What::Copy(id) => {
+                let h = self.clip.held().filter(|h| h.id == *id)?;
+                self.clip.life(h.hidden).saturating_sub(h.age(now))
+            }
+            What::Do(Order::Paste(Paste { what: Pastes::Offer(_), .. })) => return None,
+            What::Do(_) => COMMAND_MS.saturating_sub(now.saturating_sub(s.born)),
+            What::Leave => LEAVE_LIES_MS,
+            What::Clock | What::Secret(_) | What::Offer(_) | What::Arrived(..) | What::Version => return None,
+        };
+        Some(ms / 1000).filter(|s| *s > 0)
+    }
+
+    /// The request of a thing, for a device that takes it straight or, with
+    /// `lies`, from its mailbox; None when there is nothing to send any more.
+    fn request(&self, now: u64, s: &Sending, lies: bool) -> Option<Result<Request, Fate>> {
+        let made = Made { age: now.saturating_sub(s.born), clock: now };
+        let request = match &s.what {
+            What::Clock => Request::Clock,
+            What::Secret(number) => {
+                Request::LocalSecret(self.local.for_device(s.to).filter(|given| given.number == *number)?)
+            }
+            What::Copy(id) => return self.copy_for(now, s.to, *id, lies),
+            What::Offer(_) if !self.files_go(s.to) => return Some(Err(Fate::NoFiles)),
+            What::Offer(o) => Request::Offer(Offer { made, ..o.clone() }),
+            What::Arrived(id, how) => Request::Done(*id, *how),
+            What::Do(order) => Request::Do(Do { made, order: order.clone() }),
+            What::Leave => Request::Leave,
+            What::Version => return None,
+        };
+        // A person's text has the limit of the server; what the devices say to
+        // each other always fits.
+        let length = request.encode().len().saturating_add(beside(&request));
+        let most = self.most(s.to, lies).filter(|most| length > *most);
+        Some(match (&request, most) {
+            (Request::Do(_), Some(limit)) => Err(Fate::TooLong { length, limit }),
+            _ => Ok(request),
+        })
+    }
+
+    /// The most bytes that a thing for `to` may have; None where there is no
+    /// limit: straight, and over a server that takes whole messages as long as
+    /// the bus has them, to a device that can ask for the rest.
+    fn most(&self, to: DeviceId, lies: bool) -> Option<usize> {
+        let straight = self.others.get(&to).is_some_and(|o| o.near);
+        let packets = self.node.card(to).map(|c| c.packets)?;
+        let whole = packets >= u64::from(MESSAGE);
+        ((lies || !straight) && (lies || !whole)).then(|| room(packets))
+    }
+
+    /// Whether files go to `to` now: straight, or over a server without a limit.
+    fn files_go(&self, to: DeviceId) -> bool {
+        self.most(to, false).is_none()
+    }
+
+    /// The current copy for `to`, if it is `id`.
+    fn copy_for(&self, now: u64, to: DeviceId, id: Id, lies: bool) -> Option<Result<Request, Fate>> {
+        let h = self.clip.held().filter(|h| h.id == id && !h.stays())?;
+        let text = h.text.as_ref()?;
+        let takes = self.others.get(&to).and_then(|o| o.takes)?;
+        let copy = |text, html| {
+            let made = Made { age: h.age(now), clock: now };
+            Request::Copy(Copy { id, stamp: h.stamp, made, text, hidden: h.hidden, html })
+        };
+        if h.hidden && !takes.hidden {
+            return Some(Ok(copy(None, None)));
+        }
+        let [long_text, long_html] = self.long_copy;
+        let part = |t: &zeroize::Zeroizing<alloc::string::String>, long: Option<_>| match long {
+            Some(o) => Text::Object(o),
+            None => Text::Here(t.clone()),
+        };
+        let plain = copy(Some(part(text, long_text)), None);
+        let whole = copy(Some(part(text, long_text)), h.html.as_ref().map(|t| part(t, long_html)));
+        let length = |r: &Request| r.encode().len().saturating_add(beside(r));
+        let most = self.most(to, lies);
+        // In a mailbox nothing can be asked for.
+        Some(match goes(length(&whole), length(&plain), most) {
+            Goes::Whole => Ok(whole),
+            Goes::Plain => Ok(plain),
+            Goes::Nothing => Err(Fate::TooLong { length: text.len(), limit: most.unwrap_or(INSIDE) }),
+        })
+    }
+
+    /// The answer to `exchange` came; true when something waited for it.
+    pub(super) fn answered(&mut self, now: u64, exchange: ExchangeId, answer: &Answer) -> bool {
+        let Some(at) = self.sendings.iter().position(|s| s.exchange == Some(exchange)) else { return false };
+        let s = self.sendings.remove(at);
+        self.fate(now, s, Fate::Answer(answer.clone()));
+        true
+    }
+
+    /// What came of the units with this token.
+    pub(super) fn posted(&mut self, now: u64, token: u64, how: Posted) {
+        let Some(at) = self.sendings.iter().position(|s| s.token == Some(token)) else { return };
+        let mut s = self.sendings.remove(at);
+        s.token = None;
+        // The answer of the server may have been lost, and the thing not.
+        s.went |= matches!(how, Posted::Taken { .. } | Posted::Failed);
+        if s.exchange.is_some() && s.went {
+            (s.lies, s.until) = (true, s.asked.saturating_add(OUTCOME_MS).saturating_add(s.long));
+            s.next = s.until;
+            return self.sendings.push(s);
+        }
+        if let Some(x) = s.exchange.take() {
+            self.node.stop(now, x);
+        }
+        let fate = if matches!(how, Posted::Taken { .. }) { Fate::Lies } else { Fate::Silent { went: s.went } };
+        self.fate(now, s, fate);
+    }
+
+    fn fate(&mut self, now: u64, Sending { to, what, asked, end, .. }: Sending, fate: Fate) {
+        if let Fate::Answer(Answer::Error { code, reason }) = &fate {
+            self.node.log(&format!("{to:?} did not take {}: {code:?} {reason}", name(&what)));
+        }
+        match what {
+            What::Clock => self.clock_came(now, to, asked, &fate),
+            What::Secret(number) => self.secret_came(now, to, number, &fate),
+            What::Copy(id) => self.copy_went(id, &fate),
+            What::Offer(o) => self.offer_went(to, o.id, fate),
+            What::Version => self.version_came(now, to, &fate),
+            What::Do(_) => {
+                let outcome = match fate {
+                    Fate::Answer(answer) => Outcome::of(&answer),
+                    Fate::Lies | Fate::Silent { went: true } => Outcome::Unknown,
+                    Fate::TooLong { length, limit } => Outcome::TooLong { length, limit },
+                    Fate::Silent { went: false } | Fate::Gone | Fate::NoFiles => Outcome::Away,
+                };
+                if let Some(end) = end {
+                    end(outcome);
+                }
+            }
+            What::Leave => {
+                let ends = core::mem::take(&mut self.leaves);
+                let (told, rest): (Vec<_>, Vec<_>) = ends.into_iter().partition(|(d, _)| *d == to);
+                self.leaves = rest;
+                let knows = matches!(fate, Fate::Answer(Answer::Body(_)) | Fate::Lies);
+                told.into_iter().for_each(|(_, end)| end(if knows { Outcome::Done } else { Outcome::Away }));
+            }
+            What::Arrived(..) => {}
+        }
+    }
+
+    fn copy_went(&mut self, id: Id, fate: &Fate) {
+        match fate {
+            Fate::Answer(Answer::Body(_)) | Fate::Lies => self.clip.shared(id),
+            Fate::TooLong { length, limit } => self.too_long = Some((*length, *limit)),
+            _ => {}
+        }
+        if !self.sendings.iter().any(|s| s.what == What::Copy(id)) {
+            // Whoever took it before said so.
+            self.clip.lost(id);
+        }
+    }
+}
+
+/// What the log calls it.
+fn name(what: &What) -> &'static str {
+    match what {
+        What::Clock => "a question for its clock",
+        What::Secret(_) => "the local secret",
+        What::Copy(_) => "a copy",
+        What::Offer(o) if matches!(o.list, List::Object(_)) => "many files",
+        What::Offer(_) => "files",
+        What::Arrived(..) => "the word that its files arrived",
+        What::Do(..) => "a command",
+        What::Version => "a question what it is",
+        What::Leave => "the word that this device leaves",
+    }
+}

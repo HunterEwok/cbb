@@ -118,7 +118,7 @@
     <string name="error_admins_full">समूह में 16 एडमिन हैं, इससे ज़्यादा नहीं हो सकते।</string>
     <string name="error_arrangement">टाइलें जैसी थीं वैसी ही रहती हैं: वह बदलाव फ़िट नहीं होता।</string>
     <string name="error_chip">इस फ़ोन की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।</string>
-    <string name="error_clipboard_unreadable">क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट या इमेज कॉपी करें, या फ़ाइलें CBB से साझा करें।</string>
+    <string name="error_clipboard_unreadable">क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट कॉपी करें, या इमेज और फ़ाइलें भेजने के लिए CBB में कोई डिवाइस खोलें।</string>
     <string name="error_command_refused">कंप्यूटर ने मना कर दिया।</string>
     <string name="error_consent">पहले इंटरनेट से सिंक की अनुमति दें।</string>
     <string name="error_copy_unread">यह कॉपी इस फ़ोन के लिए सील नहीं की गई थी, इसलिए इसे यहाँ पढ़ा नहीं जा सकता। उस डिवाइस पर इसे फिर से कॉपी करें।</string>
@@ -134,8 +134,10 @@
     <string name="error_image_too_large">यह छवि 100 MB से बड़ी है, इसलिए कंप्यूटर पर ही रहती है।</string>
     <string name="error_image_unavailable">कंप्यूटरों से छवि नहीं मिल सकी। उसे वहाँ फिर से कॉपी करें, फिर दोबारा कोशिश करें।</string>
     <string name="error_in_group">यह डिवाइस पहले से एक समूह में है।</string>
+    <string name="error_media_one_device">इमेज और फ़ाइलें एक ही डिवाइस पर जाती हैं: CBB में वह डिवाइस खोलें और उन्हें वहीं से भेजें।</string>
     <string name="error_muted">यह डिवाइस म्यूट है: इसकी कॉपियाँ समूह तक नहीं पहुँचतीं।</string>
     <string name="error_nfc_off">NFC बंद है। इसे फ़ोन की सेटिंग्स में चालू करें, फिर दोबारा कोशिश करें।</string>
+    <string name="error_no_files">नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने हब से जाती हैं।</string>
     <string name="error_no_network">इस फ़ोन को उसी लोकल नेटवर्क से जोड़ें जिस पर आपके कंप्यूटर हैं, फिर दोबारा कोशिश करें।</string>
     <string name="error_no_nfc">इस फ़ोन में न NFC है, न ऐसा USB पोर्ट जिसमें YubiKey लगे।</string>
     <string name="error_no_screen">CBB स्क्रीन पर नहीं था, इसलिए वह आपकी फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक नहीं माँग सका। CBB खोलें और फिर से कोशिश करें।</string>
@@ -148,6 +150,7 @@
     <string name="error_not_yet">CBB यह अभी नहीं कर सकता।</string>
     <string name="error_nothing_to_leave">यह फ़ोन किसी समूह में नहीं है, इसलिए छोड़ने को कुछ नहीं है।</string>
     <string name="error_old_key">इस फ़ोन की समूह कुंजी ऐप के पुराने संस्करण ने बनाई थी। इस फ़ोन पर समूह छोड़ें और इसे फिर से सेट करें।</string>
+    <string name="error_over_limit">नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने हब से जाता है।</string>
     <string name="error_paste_refused">डिवाइस ने पेस्ट नहीं किया।</string>
     <string name="error_root_leaves">यह समूह का मुख्य डिवाइस है: समूह छोड़ने के बजाय उसे बंद करें।</string>
     <string name="error_saved_newer">इस समूह को CBB के नए संस्करण ने सहेजा है। इस डिवाइस पर CBB अपडेट करें।</string>
@@ -174,7 +177,6 @@
     <string name="event_taken_over">%1$s समूह को अपने पास ले आया: अब यह समूह का मुख्य डिवाइस है।</string>
     <string name="fetched">कंप्यूटरों से लाया गया।</string>
     <string name="files_saved">डाउनलोड में, CBB फ़ोल्डर में सहेजा गया।</string>
-    <string name="files_sent">कंप्यूटरों पर भेजा गया, जो अब इसे इस फ़ोन से ला रहे हैं।</string>
     <string name="filter_online">ऑनलाइन</string>
     <string name="group">समूह</string>
     <string name="group_closed_done">समूह बंद है। इस डिवाइस को तब तक चालू रखें जब तक बाकी सभी एक बार चालू न हो जाएँ, फिर समूह छोड़ें।</string>
@@ -440,10 +442,14 @@
     <string name="refused_locked">%1$s लॉक है, या उस पर कोई नहीं है। उसे अनलॉक करके फिर से कोशिश करें।</string>
     <string name="refused_no_answer">%1$s से कोई जवाब नहीं आया। हो सकता है यह हो गया हो: फिर से कोशिश करने से पहले देख लें।</string>
     <string name="refused_no_command">%1$s के पास यह कमांड नहीं है।</string>
+    <string name="refused_no_files">%1$s फ़ाइलें नहीं लेता।</string>
+    <string name="refused_no_room">%1$s पर और फ़ाइलों की जगह नहीं है: पहले आई फ़ाइलें अभी ली नहीं गई हैं।</string>
     <string name="refused_no_target">%1$s पर अभी कुछ भी पेस्ट नहीं कर सकता: कोई साइन इन नहीं है, या वहाँ CBB नहीं चल रहा।</string>
     <string name="refused_not_a_hub">%1$s हब नहीं हो सकता।</string>
     <string name="refused_other">%1$s ने इसे मना कर दिया।</string>
     <string name="refused_paste_off">%1$s पर रिमोट पेस्ट बंद है। उसे वहाँ चालू करें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</string>
+    <string name="refused_sync_off">%1$s पर सिंक बंद है। उसे वहाँ चालू करें और फिर कोशिश करें।</string>
+    <string name="refused_too_large">यह उससे ज़्यादा है जितना %1$s एक बार में लेता है। कम भेजें।</string>
     <string name="refused_too_many">%1$s के लिए एक साथ बहुत ज़्यादा। थोड़ा रुककर फिर से कोशिश करें।</string>
     <string name="remove">हटाएँ</string>
     <string name="remove_body">यह अब आपके डिवाइसों के साथ सिंक नहीं करेगा। इसे फिर जोड़ने के लिए, इसका QR कोड फिर से स्कैन करें।</string>
@@ -486,8 +492,6 @@
     <string name="share_ask_switch">बिना पूछे भेजने वाले ऐप</string>
     <string name="share_confirm_body">%1$s ने CBB को %2$d अक्षरों का टेक्स्ट दिया। यह समूह के हर कंप्यूटर पर जाता है।</string>
     <string name="share_confirm_title">यह टेक्स्ट अपने कंप्यूटरों पर भेजें?</string>
-    <string name="share_files_body">%1$s ने CBB को %2$d आइटम दिए। ये समूह के हर कंप्यूटर पर जाते हैं।</string>
-    <string name="share_files_title">अपने कंप्यूटरों पर भेजें?</string>
     <string name="share_forget">हर ऐप से फिर पूछें</string>
     <string name="share_unknown_app">एक ऐप</string>
     <string name="shortcuts_hint">Ctrl+1 से 9 ये हिस्से खोलते हैं, Ctrl+N डिवाइस जोड़ता है, तीर कुंजियाँ डिवाइस चुनती हैं और Esc उसका विवरण बंद करता है।</string>

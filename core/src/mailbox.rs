@@ -5,11 +5,11 @@
 //! (docs/mailbox.md), without I/O. The server (`mailbox/`) and the device's
 //! side share it: a server's address and a hub's link ([`address`]), the
 //! names and tokens that follow from an owner's secret ([`names`]), what a
-//! mailbox holds ([`tiers`]), the codes of the errors ([`code`]) and the
-//! frames of a live connection ([`frames`]).
+//! mailbox holds ([`tiers`]), the codes of the errors ([`code`]) and the frames
+//! of a live connection ([`frames`]).
 //!
-//! The rest is the device's side alone: the requests ([`ask`], and for the
-//! copy of a group [`place`]) and what comes back ([`answer`]). A program that has sockets writes a request as
+//! The rest is the device's side alone: the requests ([`ask`]), how many units
+//! it puts ([`unit`]) and what comes back ([`answer`]). A program that has sockets writes a request as
 //! HTTP/1.1; one whose system speaks HTTP itself, as on a watch, takes its
 //! parts. Neither sends anything before the server's key or certificate is
 //! checked.
@@ -22,5 +22,5 @@ pub mod ask;
 pub mod code;
 pub mod frames;
 pub mod names;
-pub mod place;
 pub mod tiers;
+pub mod unit;

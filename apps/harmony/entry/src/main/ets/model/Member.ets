@@ -667,7 +667,17 @@ export class Member {
     const s = swap.ok.clipButton;
     let sent = false;
     if (s?.sends === true && !own) {
-      sent = png !== undefined ? await this.sendImage(png) : await this.sendText(key, secret === true || concealed);
+      // An image goes to one device, from its page: it stays in the pasteboard.
+      if (png !== undefined) {
+        const f = new Failure(t('error_media_one_device'), 'clip: the pasteboard holds an image');
+        if (quiet === true) {
+          Errors.log(f.details);
+        } else {
+          this.error = Errors.shown(f);
+        }
+        return false;
+      }
+      sent = await this.sendText(key, secret === true || concealed);
     }
     if (s !== null && s !== undefined && has(s.copy)) {
       await this.takeCopy(s.copy as cbb.api.v1.ICopy);
@@ -806,10 +816,14 @@ export class Member {
     this.lastText = '';
   }
 
-  // Makes the group's copy of files (paths in the app's sandbox), up to
-  // MAX_SEND_BYTES together; a lone image goes as clipboard data. It
-  // answers the copy's ID in hex, or the failure to show.
-  private async copyFiles(files: string[], types: string[]): Promise<Result<string>> {
+  // The copy of the files the user picked to paste on another device (paths in
+  // the app's sandbox), up to MAX_SEND_BYTES together, a lone image as
+  // clipboard data. It stays on this phone until the paste command names it:
+  // answers its ID in hex, or the failure to show.
+  async copyForPaste(files: string[], types: string[]): Promise<Result<string>> {
+    if (!this.running) {
+      return Result.failed<string>(new Failure(t('error_not_running'), 'paste: no group'));
+    }
     const parts = partsOf(files, types);
     if (parts instanceof Failure) {
       return Result.failed<string>(parts);
@@ -821,23 +835,17 @@ export class Member {
     return Result.of<string>(hex(sent.ok.clipSendMedia?.copy?.id));
   }
 
-  // Sends to the group what was dropped beside a big screen's tiles, or
-  // what Share left for the app (Share.ets), as the Share menu would: files
-  // from the app's cache, or a text, as a secret when the user chose Send as
-  // a secret. Answers whether it sent.
-  async sendDropped(text: string, files: string[], types: string[], secret?: boolean): Promise<boolean> {
+  // Sends to the group the text that was dropped beside a big screen's tiles,
+  // or that Share left for the app (ShareQueue.ets), as a secret when the user
+  // chose Send as a secret. Files dropped there say that they go to one
+  // device. Answers whether it sent.
+  async sendDropped(text: string, files: number, secret?: boolean): Promise<boolean> {
     if (!this.running || this.muted) {
       return false;
     }
-    if (files.length > 0) {
-      const made = await this.copyFiles(files, types);
-      if (made.ok === undefined) {
-        this.error = Errors.shown(made.failure as Failure);
-        return false;
-      }
-      Errors.log(`clip: sent ${files.length} files`);
-      this.error = '';
-      return true;
+    if (files > 0) {
+      this.error = Errors.shown(new Failure(t('error_media_one_device'), `clip: ${files} files dropped`));
+      return false;
     }
     if (text.length === 0) {
       return false;
@@ -847,15 +855,6 @@ export class Member {
     }
     Errors.log(secret === true ? 'clip: sent a text as a secret' : 'clip: sent a text');
     return true;
-  }
-
-  // The group's copy of the files the user picked to paste on another
-  // device, which the paste command names: its ID in hex.
-  async copyForPaste(files: string[], types: string[]): Promise<Result<string>> {
-    if (!this.running) {
-      return Result.failed<string>(new Failure(t('error_not_running'), 'paste: no group'));
-    }
-    return this.copyFiles(files, types);
   }
 
   // Keeps the group's copies out of the pasteboard for minutes (0 for
@@ -1374,22 +1373,6 @@ export class Member {
     } finally {
       packer.release();
     }
-  }
-
-  // Sends an image the pasteboard held to the group, unless it is too large.
-  private async sendImage(png: ArrayBuffer): Promise<boolean> {
-    if (png.byteLength > MAX_SEND_BYTES) {
-      return false;
-    }
-    const sent = await this.req({ clipSendMedia: { parts: [{ type: 'image/png', data: new Uint8Array(png) }] } },
-      'clip: send image');
-    if (sent.ok === undefined) {
-      this.error = Errors.shown(sent.failure as Failure);
-      return false;
-    }
-    this.error = '';
-    this.last = t('last_image');
-    return true;
   }
 
   // Takes the group's images or files: fetched into the app's folder of

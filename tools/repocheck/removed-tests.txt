@@ -1864,3 +1864,90 @@ engine/tests/fake.rs a_device_shows_its_own_code_and_a_phone_that_scans_it_opens
 engine/tests/fake.rs a_new_device_joins_and_sees_the_fingerprint_to_compare: no person compares fingerprints on the local network; a_new_device_joins_by_an_invitation_and_sees_the_fingerprint_to_compare
 tools/repocheck/decisions_test.go TestCheckDecisions: the repository holds no register of decisions, so nothing checks one
 tools/repocheck/decisions_test.go TestCheckReplacedCites: no file cites a decision by its number any more; TestCheckInternal checks that
+core/src/bus/clip.rs a_copy_made_during_a_meeting_is_left_alone: two devices that meet do not compare their copies any more: each copy goes once, to each device
+core/src/bus/clip.rs a_copy_nobody_took_is_unsent_after_30_seconds: it is known after 7 seconds now; core/src/bus/clip/tests.rs a_copy_nobody_took_is_unsent
+core/src/bus/clip.rs a_copy_that_is_gone_ends_an_older_one_once: nobody tells the others of a copy that is gone: it goes once, to each device
+core/src/bus/clip.rs a_gone_copy_that_is_new_here_takes_the_place_of_an_older_one: nobody tells the others of a copy that is gone: it goes once, to each device
+core/src/bus/clip.rs a_secret_is_offered_by_its_source_alone_and_fills_what_was_known_of_it: a hidden text goes like any other and nobody asks for it; core/src/bus/clip/tests.rs a_hidden_text_can_be_only_known
+core/src/bus/clip.rs a_secret_or_a_gone_copy_that_wins_takes_the_older_one_away: nobody tells the others of a copy that is gone: it goes once, to each device
+core/src/bus/clip.rs a_start_keeps_the_numbers_and_the_ids_and_lets_the_living_copy_come_again: a start keeps no copy; core/src/bus/clip/tests.rs a_start_keeps_older_copies_away_and_not_the_copy
+core/src/bus/clip.rs an_unsent_copy_goes_only_when_the_group_copied_nothing_meanwhile: an unsent copy stays on its device; core/tests/bus.rs a_copy_made_without_a_path_waits_for_it_some_seconds
+core/src/bus/clip.rs both_sides_of_every_meeting_decide_the_same: copies stand in the order of the group's time and not of their ages; core/src/bus/clip/tests.rs an_older_copy_that_comes_late_does_not_replace_a_younger_one and core/tests/bus.rs a_copy_that_comes_late_does_not_return_an_old_clipboard test it
+core/src/bus/clip.rs numbers_and_ids_keep_old_copies_away: copies stand in the order of the group's time and not of their ages; core/src/bus/clip/tests.rs an_older_copy_that_comes_late_does_not_replace_a_younger_one and core/tests/bus.rs a_copy_that_comes_late_does_not_return_an_old_clipboard test it
+core/src/bus/clip.rs the_copy_made_after_the_other_wins_whatever_the_ages_say: copies stand in the order of the group's time and not of their ages; core/src/bus/clip/tests.rs an_older_copy_that_comes_late_does_not_replace_a_younger_one and core/tests/bus.rs a_copy_that_comes_late_does_not_return_an_old_clipboard test it
+core/src/bus/clip.rs the_copy_that_won_a_meeting_is_taken_whatever_its_age: two devices that meet do not compare their copies any more: each copy goes once, to each device
+core/src/bus/clip.rs the_younger_wins_and_of_one_age_the_greater_id: copies stand in the order of the group's time and not of their ages; core/src/bus/clip/tests.rs an_older_copy_that_comes_late_does_not_replace_a_younger_one and core/tests/bus.rs a_copy_that_comes_late_does_not_return_an_old_clipboard test it
+core/src/bus/clip.rs two_copies_of_one_second_that_are_gone_do_not_take_turns: copies stand in the order of the group's time and not of their ages; core/src/bus/clip/tests.rs an_older_copy_that_comes_late_does_not_replace_a_younger_one and core/tests/bus.rs a_copy_that_comes_late_does_not_return_an_old_clipboard test it
+core/src/bus/clip.rs what_arrives_last_is_on_the_clipboard: copies stand in the order of the group's time and not of their ages; core/src/bus/clip/tests.rs an_older_copy_that_comes_late_does_not_replace_a_younger_one and core/tests/bus.rs a_copy_that_comes_late_does_not_return_an_old_clipboard test it
+core/src/bus/command.rs a_device_carries_out_a_few_things_at_once: core/tests/commands.rs a_device_carries_out_only_so_much_at_once tests it between two devices
+core/src/bus/command.rs a_reason_is_cut_at_a_letter: a reason goes as a code of the bus; core/src/bus/message/tests.rs a_word_goes_as_a_code_and_comes_back
+core/src/bus/command.rs a_ticket_is_good_once_for_one_device_and_a_short_while: the bus gives a request once at most, so there are no tickets; core/tests/commands.rs a_command_whose_messages_get_lost_happens_once and a_command_that_comes_late_is_refused
+core/src/bus/command.rs an_answer_nobody_waits_for_ends_nothing: the bus matches answers to requests
+core/src/bus/content.rs what_is_given_at_once_has_a_limit_for_one_device_and_for_all: core/tests/content.rs a_device_gives_only_so_much_at_once tests it between two devices
+core/src/bus/message.rs a_command_is_whole_and_its_text_never_shown: core/src/bus/message/tests.rs every_message_reads_back and a_message_never_shows_what_is_in_it
+core/src/bus/message.rs a_copy_goes_on_the_protocol_with_room_for_it: every copy goes on one protocol; core/src/bus/message/tests.rs a_message_fits_its_protocol
+core/src/bus/message.rs a_copy_of_files_that_cannot_be_saved_is_refused: files go as an offer to one device; core/tests/content.rs a_list_the_others_cannot_save_is_refused
+core/src/bus/message.rs a_copy_of_other_content_is_not_understood_and_not_misread: unknown_fields_are_passed_over_and_unknown_requests_named in core/src/bus/message/tests.rs tests the same now
+core/src/bus/message.rs a_hello_names_its_system_or_is_refused: a_state_names_its_system_or_is_refused in core/src/bus/message/tests.rs tests the same now
+core/src/bus/message.rs a_local_secret_is_whole_and_never_shown: core/src/bus/message/tests.rs every_message_reads_back and a_message_never_shows_what_is_in_it
+core/src/bus/message.rs a_secret_fits_its_protocol_and_is_never_shown: core/src/bus/message/tests.rs every_message_reads_back and a_message_never_shows_what_is_in_it
+core/src/bus/message.rs unknown_fields_are_passed_over_and_unknown_kinds_named: unknown_fields_are_passed_over_and_unknown_requests_named in core/src/bus/message/tests.rs tests the same now
+core/src/mailbox/answer.rs a_head_has_the_id_and_the_time: nothing on the server is asked for by its ID
+core/src/mailbox/ask.rs only_a_message_is_not_asked_twice: every request may be asked twice, for the bus drops what comes again; every_request_of_a_mailbox_may_be_asked_twice
+core/src/mailbox/place.rs a_change_of_a_place_is_written_as_the_page_says: the server keeps no copy of a group
+core/src/mailbox/place.rs an_entry_reads_as_it_is_written: the server keeps no copy of a group
+core/tests/bus.rs a_copy_made_without_a_path_goes_later_only_when_the_group_copied_nothing_new: an unsent copy stays on its device; a_copy_made_without_a_path_waits_for_it_some_seconds
+core/tests/bus.rs a_copy_whose_number_cannot_be_written_does_not_go: copies have no numbers that a start needs; copies_go_and_come_without_a_disk
+core/tests/bus.rs a_device_that_takes_no_secrets_hears_that_there_is_one: a_device_that_takes_no_hidden_texts_hears_that_there_is_one tests the same now
+core/tests/bus.rs a_device_that_was_away_gets_the_groups_copy: a copy goes once; a_device_that_was_away_gets_the_next_copy, and with a server core/tests/away.rs a_device_that_sleeps_finds_the_copy_in_its_mailbox
+core/tests/bus.rs a_long_secret_waits_longer_for_its_answer: every text has one rule; a_long_text_waits_longer_for_its_answer
+core/tests/bus.rs a_message_whose_packets_stop_gives_its_place_back: messages_whose_packets_stop_give_their_place_back tests it with many of them
+core/tests/bus.rs a_secret_made_alone_goes_while_it_lives: an unsent copy stays on its device; a_copy_made_without_a_path_waits_for_it_some_seconds
+core/tests/bus.rs a_secret_reaches_the_others_and_ends_after_a_minute: a_hidden_text_reaches_the_others_and_ends_after_a_minute tests the same now
+core/tests/bus.rs only_its_source_gives_a_secret: a hidden text goes to each device like any other; a_hidden_text_goes_once
+core/tests/bus.rs the_longest_secret_goes_whole_and_a_longer_one_is_refused: the_longest_hidden_text_goes_whole_and_a_longer_one_is_refused tests the same now
+core/tests/bus.rs two_copies_at_almost_the_same_moment_end_with_the_last_that_arrived: the order is that of the making; two_copies_at_almost_the_same_moment_end_with_the_last_that_was_made
+core/tests/commands.rs a_command_whose_messages_get_lost_happens_once_at_most: the bus repeats a request without doing it twice, so it happens for certain; a_command_whose_messages_get_lost_happens_once
+core/tests/content.rs a_long_list_goes_whole: files go to one device; ten_thousand_files_go_at_once and a_list_reads_as_it_was_written
+core/tests/content.rs another_device_gives_what_the_source_no_longer_can: files come from the device that sends them alone; files_are_given_to_nobody_else
+core/tests/content.rs files_are_listed_and_come_when_a_device_asks: files_are_offered_and_come_when_the_device_asks tests the same now
+core/tests/content.rs troubles_on_the_way_cost_only_what_was_on_it: each trouble has its test; only_the_lost_packets_go_again and after_the_end_of_a_transfer_only_the_rest_comes
+core/tests/troubles.rs a_copy_number_that_was_not_written_is_not_said: copies have no numbers; a_copy_that_was_not_noted_does_no_harm_after_a_start
+engine/tests/cpb.rs a_secret_that_does_not_come_is_shown_as_hidden: a hidden text comes with its copy; core/tests/bus.rs a_device_that_takes_no_hidden_texts_hears_that_there_is_one
+engine/tests/cpb.rs files_of_this_device_go_to_the_others: files_of_this_device_go_to_one_device tests the same now
+engine/tests/cpb.rs images_and_files_of_another_device_come_when_the_app_asks: files_of_another_device_wait_for_the_person tests the same now
+engine/tests/mailbox.rs a_get_goes_on_where_it_broke_off: nothing on the server is asked for by its ID: it comes over the open connection
+engine/tests/mailbox.rs a_get_that_broke_off_takes_the_newer_item: nothing on the server is asked for by its ID: it comes over the open connection
+engine/tests/mailbox.rs a_group_moves_to_a_new_host: the server keeps no copy of a group; core/tests/away.rs a_new_phone_takes_the_group_over_the_servers
+engine/tests/mailbox.rs a_message_goes_once: every request may be asked twice; core/tests/away.rs what_comes_both_ways_happens_once
+mailbox/src/command.rs it_says_its_version_and_its_flags: the settings are in a file; it_says_its_version_and_its_words
+mailbox/src/command.rs the_flags_say_what_they_do: the settings are in a file; it_says_its_version_and_its_words
+mailbox/src/disk.rs an_upload_is_whole_or_gone: units lie in the cells of one file; a_failed_write_keeps_no_cell
+mailbox/src/tests/boxes.rs a_dropped_item_stays_dropped: erased_units_are_gone tests the same now
+mailbox/src/tests/boxes.rs a_message_meets_the_mailbox_of_its_end: passed_units_meet_the_mailbox_of_their_end tests the same now
+mailbox/src/tests/boxes.rs a_restart_keeps_what_it_should: units do not outlive a restart; a_restart_keeps_the_mailboxes_alone
+mailbox/src/tests/live.rs messages_pass_to_the_owner: units_pass_to_the_owner tests the same now
+mailbox/src/tests/live.rs nothing_kept_is_missed: nothing_is_missed tests the same now
+mailbox/src/tests/places.rs a_copy_goes_in_and_out: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs a_copy_of_any_length: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs a_full_disk_still_gives_the_copy: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs a_late_copy_hides_nothing: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs a_new_place_needs_its_right: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs a_place_ends_after_its_time: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs a_place_makes_the_next_one: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs a_place_opens_one_mailbox: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs a_restart_keeps_the_places: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs a_server_for_everybody_keeps_places_too: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs a_stop_leaves_the_old_place_or_the_new: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs each_token_of_a_place_has_its_right: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs places_are_bounded: the server keeps no copy of a group any more
+mailbox/src/tests/places.rs the_notes_beside_a_copy: the server keeps no copy of a group any more
+mailbox/src/tests/requests.rs a_long_list_comes_in_parts: there is no list: everything comes over the open connection; mailbox/src/tests/live.rs a_mailbox_full_of_small_things_comes_whole
+mailbox/src/tests/requests.rs an_item_goes_in_and_out: units_go_in_and_out tests the same now
+mailbox/src/tests/requests.rs the_newer_item_stays: no unit takes the place of another; the_server_tells_no_units_apart
+mailbox/src/tests/requests.rs the_rest_of_an_item: there is no list: everything comes over the open connection; mailbox/src/tests/live.rs a_mailbox_full_of_small_things_comes_whole
+mailbox/src/tests/times.rs an_item_that_nobody_reads_is_cut: nobody downloads a single thing any more; units_that_nobody_reads_stay and an_owner_who_does_not_read_is_cut
+member/src/service/media/tests.rs files_copied_here_go_to_the_group_and_into_the_clipboard: files go to one device; files_copied_here_stay_here and files_go_to_one_device
+member/src/service/media/tests.rs images_of_another_device_come_when_a_program_asks: files_of_another_device_wait_until_somebody_saves_them tests the same now
+member/src/service/orders/tests.rs another_device_pastes_the_groups_copy_here: another_device_pastes_images_here tests the same now
+member/tests/cli_commands.rs copy_files: files_go_to_a_device tests the same now

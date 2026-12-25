@@ -18,7 +18,7 @@ use crate::error::{Context, Error, Result};
 use crate::{Global, control, request};
 
 const USAGE: &str = cbb_core::en!(
-    "usage: cbb next paste [-max bytes] | image [-mode auto|lo|hi] [-tape] | speed <baud> <bytes> | speed-in <baud> <bytes> | copy [-secret] <len> <crc32> | check-list <file> | link -to host:port [-port port] [-serve esp-port:local-port] [-zone +hh:mm] [-join code] [-log file] [-trace]"
+    "usage: cbb next paste [-max bytes] | image [-mode auto|lo|hi] [-tape] | speed <baud> <bytes> | speed-in <baud> <bytes> | copy [-hidden] <len> <crc32> | check-list <file> | link -to host:port [-port port] [-serve esp-port:local-port] [-zone +hh:mm] [-join code] [-log file] [-trace]"
 );
 
 /// How long copy waits for the next byte from the Next.
@@ -509,10 +509,10 @@ fn frame(text: &[u8]) -> Vec<u8> {
 }
 
 /// Reads len bytes in the Spectrum character set from standard input, checks
-/// their CRC-32 and sends the text to the group, as a secret with -secret.
+/// their CRC-32 and sends the text to the group, as a hidden one with -hidden.
 fn copy(g: &Global, args: &[String]) -> Result<()> {
-    let (secret, args) = match args {
-        [f, rest @ ..] if crate::flag(f) == Some("secret") => (true, rest),
+    let (hidden, args) = match args {
+        [f, rest @ ..] if crate::flag(f) == Some("hidden") => (true, rest),
         _ => (false, args),
     };
     let [len, crc] = args else { return Err(Error::msg(USAGE)) };
@@ -545,7 +545,7 @@ fn copy(g: &Global, args: &[String]) -> Result<()> {
     }
     let h = control::Header {
         op: "copy".into(),
-        kind: if secret { "secret".into() } else { String::new() },
+        kind: if hidden { "secret".into() } else { String::new() },
         ..Default::default()
     };
     request(g, &control::Message::new(h, from_spectrum(&data).into_bytes()))?;

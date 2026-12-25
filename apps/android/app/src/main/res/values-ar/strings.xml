@@ -118,7 +118,7 @@
     <string name="error_admins_full">في المجموعة 16 مشرفًا، ولا يمكن أن يكون فيها أكثر.</string>
     <string name="error_arrangement">تبقى المربعات كما كانت: ذلك التغيير غير مناسب.</string>
     <string name="error_chip">لم تستجب شريحة الأمان في هذا الهاتف. حاول مرة أخرى.</string>
-    <string name="error_clipboard_unreadable">تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB.</string>
+    <string name="error_clipboard_unreadable">تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا، أو افتح جهازًا في CBB لترسل إليه الصور والملفات.</string>
     <string name="error_command_refused">رفض الحاسوب.</string>
     <string name="error_consent">اسمح بالمزامنة عبر الإنترنت أولًا.</string>
     <string name="error_copy_unread">لم تُختم هذه النسخة لهذا الهاتف، لذا لا يمكن قراءتها هنا. انسخها مرة أخرى على ذلك الجهاز.</string>
@@ -134,8 +134,10 @@
     <string name="error_image_too_large">هذه الصورة أكبر من 100 ميغابايت، لذا تبقى على الحاسوب.</string>
     <string name="error_image_unavailable">تعذّر جلب الصورة من الحواسيب. انسخها هناك مجددًا، ثم حاول مرة أخرى.</string>
     <string name="error_in_group">هذا الجهاز موجود في مجموعة بالفعل.</string>
+    <string name="error_media_one_device">تُرسل الصور والملفات إلى جهاز واحد: افتح الجهاز في CBB وأرسلها من هناك.</string>
     <string name="error_muted">هذا الجهاز مكتوم: لا تصل نُسخه إلى المجموعة.</string>
     <string name="error_nfc_off">NFC متوقف. شغّله في إعدادات الهاتف، ثم حاول مرة أخرى.</string>
+    <string name="error_no_files">لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر محورك الخاص.</string>
     <string name="error_no_network">صِل هذا الهاتف بالشبكة المحلية نفسها التي عليها حواسيبك، ثم حاول مجددًا.</string>
     <string name="error_no_nfc">لا يحتوي هذا الهاتف على NFC ولا على منفذ USB يقبل YubiKey.</string>
     <string name="error_no_screen">لم يكن CBB على الشاشة، فلم يستطع طلب بصمة إصبعك أو وجهك أو قفل الشاشة. افتح CBB وحاول مرة أخرى.</string>
@@ -148,6 +150,7 @@
     <string name="error_not_yet">لا يستطيع CBB فعل ذلك بعد.</string>
     <string name="error_nothing_to_leave">هذا الهاتف ليس في أي مجموعة، لذا لا يوجد ما يُغادَر.</string>
     <string name="error_old_key">أنشأ إصدار أقدم من التطبيق مفتاح المجموعة لهذا الهاتف. غادر المجموعة على هذا الهاتف وأعد إعداده.</string>
+    <string name="error_over_limit">لم يُرسل: هذا النص أكبر مما يمرّره الخادم المجاني. يمكن إرسال نصوص أكبر عبر محورك الخاص.</string>
     <string name="error_paste_refused">لم يلصق الجهاز.</string>
     <string name="error_root_leaves">هذا هو الجهاز الرئيسي للمجموعة: أغلق المجموعة بدلًا من مغادرتها.</string>
     <string name="error_saved_newer">حفظ إصدار أحدث من CBB هذه المجموعة. حدِّث CBB على هذا الجهاز.</string>
@@ -174,7 +177,6 @@
     <string name="event_taken_over">نقل %1$s المجموعة إليه: أصبح الآن الجهاز الرئيسي للمجموعة.</string>
     <string name="fetched">جُلب من الحواسيب.</string>
     <string name="files_saved">حُفظ في التنزيلات، في المجلد CBB.</string>
-    <string name="files_sent">أُرسل إلى الحواسيب، التي تجلبه الآن من هذا الهاتف.</string>
     <string name="filter_online">متصل</string>
     <string name="group">المجموعة</string>
     <string name="group_closed_done">المجموعة مغلقة. أبقِ هذا الجهاز يعمل إلى أن تعمل كل الأجهزة الأخرى مرة، ثم غادر المجموعة.</string>
@@ -440,10 +442,14 @@
     <string name="refused_locked">%1$s مقفل، أو لا أحد يستخدمه. افتح قفله وحاول مرة أخرى.</string>
     <string name="refused_no_answer">لا رد من %1$s. ربما نفّذ الأمر: تحقق قبل المحاولة من جديد.</string>
     <string name="refused_no_command">ليس لدى %1$s هذا الأمر.</string>
+    <string name="refused_no_files">لا يستقبل %1$s الملفات.</string>
+    <string name="refused_no_room">لا توجد مساحة لملفات أخرى على %1$s: الملفات السابقة لم تؤخذ بعد.</string>
     <string name="refused_no_target">لا شيء على %1$s يستطيع اللصق الآن: لم يسجّل أحد الدخول، أو أن CBB لا يعمل هناك.</string>
     <string name="refused_not_a_hub">لا يمكن أن يكون %1$s محورًا.</string>
     <string name="refused_other">رفض %1$s ذلك.</string>
     <string name="refused_paste_off">اللصق عن بُعد متوقف على %1$s. شغّله هناك: الإعدادات، متقدم، لصق من أجهزة أخرى.</string>
+    <string name="refused_sync_off">المزامنة متوقفة على %1$s. شغّلها هناك وحاول مرة أخرى.</string>
+    <string name="refused_too_large">هذا أكثر مما يستقبله %1$s دفعة واحدة. أرسل أقل.</string>
     <string name="refused_too_many">الكثير دفعة واحدة على %1$s. انتظر قليلًا وحاول مرة أخرى.</string>
     <string name="remove">إزالة</string>
     <string name="remove_body">لن يتزامن بعد الآن مع أجهزتك. لإضافته مرة أخرى، امسح رمز QR الخاص به من جديد.</string>
@@ -486,8 +492,6 @@
     <string name="share_ask_switch">تطبيقات ترسل دون سؤال</string>
     <string name="share_confirm_body">سلّم %1$s إلى CBB نصًا من %2$d حرفًا. يذهب إلى كل حاسوب في المجموعة.</string>
     <string name="share_confirm_title">إرسال هذا النص إلى حواسيبك؟</string>
-    <string name="share_files_body">سلّم %1$s إلى CBB ‏%2$d من العناصر. تذهب إلى كل حاسوب في المجموعة.</string>
-    <string name="share_files_title">إرسال إلى حواسيبك؟</string>
     <string name="share_forget">اسأل كل تطبيق من جديد</string>
     <string name="share_unknown_app">تطبيق</string>
     <string name="shortcuts_hint">Ctrl+1 إلى 9 تفتح هذه الأقسام، وCtrl+N يضيف جهازًا، والأسهم تختار جهازًا، وEsc يغلق تفاصيله.</string>

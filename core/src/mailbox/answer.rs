@@ -10,13 +10,12 @@ use alloc::vec::Vec;
 use core::fmt;
 
 use super::code::{Code, Kind};
-use super::names::{Id, Tag, unhex};
-use super::tiers::{Slot, Tier};
+use super::tiers::Tier;
 use crate::cbor::{Value, decode};
 use crate::http;
 
-/// The largest body of an answer that is no item: a list, a tier, an error.
-pub const SMALL: usize = 512 << 10;
+/// The largest body of an answer: the tiers, an error.
+pub const SMALL: usize = 64 << 10;
 /// The most of a server's words that a log or a screen shows.
 const WORDS: usize = 1000;
 
@@ -81,6 +80,14 @@ impl Failure {
         Failure::own("server/unread", Kind::Failed, "The server answered something that cbb does not know.", details)
     }
 
+    /// The thing has more units than the receiver's server takes, so nothing was
+    /// sent.
+    pub fn too_long(units: u64, most: u64) -> Failure {
+        let details = format!("{units} units, and the server takes {most}");
+        let m = "This is too long for the server of the device.";
+        Failure::own("unit/too_long", Kind::Refused, m, &details)
+    }
+
     /// The device's side was told to stop.
     pub fn stopped() -> Failure {
         Failure::own("server/stopped", Kind::Failed, "cbb ended the connection to the server.", "")
@@ -125,12 +132,6 @@ impl Failure {
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Head {
     pub http: http::Head,
-    /// The ID of the item that comes.
-    pub id: Option<Id>,
-    /// How long it lay, in milliseconds.
-    pub lay: Option<u64>,
-    /// The byte of the item with which a part of it begins.
-    pub from: Option<u64>,
     /// After how many seconds to try again.
     retry_after: Option<u32>,
 }
@@ -147,15 +148,8 @@ impl Head {
     /// The head from a system that speaks HTTP itself: the value of a header
     /// by its name.
     pub fn of<'a>(http: http::Head, header: impl Fn(&str) -> Option<&'a str>) -> Head {
-        let id = header("etag").and_then(|v| v.strip_prefix('"')?.strip_suffix('"')).and_then(unhex);
-        let number = |name: &str| header(name).filter(|v| v.bytes().all(|b| b.is_ascii_digit()));
-        Head {
-            http,
-            id: id.map(Id),
-            lay: number("cbb-lay").and_then(|v| v.parse().ok()),
-            from: header("content-range").and_then(|v| v.strip_prefix("bytes ")?.split_once('-')?.0.parse().ok()),
-            retry_after: number("retry-after").and_then(|v| v.parse().ok()),
-        }
+        let retry = header("retry-after").filter(|v| v.bytes().all(|b| b.is_ascii_digit()));
+        Head { http, retry_after: retry.and_then(|v| v.parse().ok()) }
     }
 
     /// Whether the request was done; an error's body reads with
@@ -177,61 +171,6 @@ pub struct About {
     pub entry: bool,
     /// Its tiers, the lowest first.
     pub tiers: Vec<Tier>,
-    /// The largest copy of a group, in bytes.
-    pub group: u64,
-}
-
-/// What a *put* did.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Kept {
-    pub id: Id,
-    /// The owner is connected now, so it needs no push.
-    pub connected: bool,
-}
-
-/// One item that the server keeps.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Item {
-    pub slot: Slot,
-    pub tag: Tag,
-    pub id: Id,
-    /// In bytes.
-    pub size: u64,
-    /// How long it lay, in milliseconds.
-    pub lay: u64,
-    /// How long it is still kept, in milliseconds.
-    pub left: u64,
-}
-
-/// What is kept, the item put last first.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct List {
-    pub items: Vec<Item>,
-    /// There are older ones, which the list shows once some of these are
-    /// dropped.
-    pub more: bool,
-}
-
-/// Something that lies in the place of a group, and its ID.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct Lies {
-    pub id: Id,
-    pub bytes: Vec<u8>,
-}
-
-/// What lies in the place of a group.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct Group {
-    pub copy: Option<Lies>,
-    /// How long the copy lay, in seconds.
-    pub lay: u64,
-    pub began: Option<Lies>,
-    pub used: Option<Lies>,
-}
-
-impl Group {
-    /// The most bytes of the answer around a copy.
-    pub const AROUND: usize = 16 << 10;
 }
 
 /// The value of a body, read by `f`, which gives None for one that lacks
@@ -245,7 +184,7 @@ fn body<T>(b: &[u8], what: &str, f: impl FnOnce(&Value<'_>) -> Option<T>) -> Res
 pub fn about(b: &[u8]) -> Result<About, Failure> {
     body(b, "what the server takes", |v| {
         let tiers = v.get(1)?.as_array()?.iter().map(Tier::decode).collect::<Option<_>>()?;
-        Some(About { entry: v.get(0).and_then(Value::as_uint) == Some(1), tiers, group: v.get(2)?.as_uint()? })
+        Some(About { entry: v.get(0).and_then(Value::as_uint) == Some(1), tiers })
     })
 }
 
@@ -254,57 +193,12 @@ pub fn opened(b: &[u8]) -> Result<Tier, Failure> {
     body(b, "a tier", Tier::decode)
 }
 
-/// The answer to a *put*.
-pub fn kept(b: &[u8]) -> Result<Kept, Failure> {
-    body(b, "what a put did", |v| {
-        let id = Id(v.get(0)?.as_bytes()?.try_into().ok()?);
-        Some(Kept { id, connected: v.get(1).and_then(Value::as_uint) == Some(1) })
-    })
-}
-
-/// The answer to a *get* of the list. An item in a slot that this version
-/// does not know is left out.
-pub fn list(b: &[u8]) -> Result<List, Failure> {
-    body(b, "the list of the items", |v| {
-        let mut items = Vec::new();
-        for i in v.get(0)?.as_array()? {
-            let number = |k| i.get(k).and_then(Value::as_uint);
-            let Some(slot) = Slot::of(i.get(0)?.as_text()?) else { continue };
-            items.push(Item {
-                slot,
-                tag: Tag(i.get(1)?.as_bytes()?.try_into().ok()?),
-                id: Id(i.get(2)?.as_bytes()?.try_into().ok()?),
-                size: number(3)?,
-                lay: number(4)?,
-                left: number(5)?,
-            });
-        }
-        Some(List { items, more: v.get(1).and_then(Value::as_uint) == Some(1) })
-    })
-}
-
-/// The answer to a put of a copy or of a note.
-pub fn changed(b: &[u8]) -> Result<Id, Failure> {
-    kept(b).map(|k| k.id)
-}
-
-/// The answer to a *get* of the place of a group.
-pub fn group(b: &[u8]) -> Result<Group, Failure> {
-    body(b, "the copy of the group", |v| {
-        // One without its ID, or an ID alone, is no answer.
-        let lies = |k: u16, id: u16| match (v.get(k), v.get(id)) {
-            (None, None) => Some(None),
-            (Some(b), Some(id)) => {
-                Some(Some(Lies { id: Id(id.as_bytes()?.try_into().ok()?), bytes: b.as_bytes()?.to_vec() }))
-            }
-            _ => None,
-        };
-        let (copy, began, used) = (lies(0, 1)?, lies(3, 4)?, lies(5, 6)?);
-        let lay = v.get(2).and_then(Value::as_uint);
-        if copy.is_some() != lay.is_some() {
-            return None;
-        }
-        Some(Group { copy, lay: lay.unwrap_or(0), began, used })
+/// The answer to a *put*: whether the owner is connected now, so that it
+/// needs no push.
+pub fn put(b: &[u8]) -> Result<bool, Failure> {
+    body(b, "what a put did", |v| match v {
+        Value::Map(_) => Some(v.get(0).and_then(Value::as_uint) == Some(1)),
+        _ => None,
     })
 }
 
@@ -357,89 +251,41 @@ mod tests {
     }
 
     #[test]
-    fn a_head_has_the_id_and_the_time() {
-        let h = Head::read(
-            b"HTTP/1.1 206 Partial Content\r\nETag: \"0303030303030303030303030303030a\"\r\nCBB-Lay: 12\r\n\
-              Content-Range: bytes 7-7/8\r\nRetry-After: 4\r\nContent-Length: 1\r\n\r\nx",
-        );
-        let h = h.unwrap().unwrap();
-        assert_eq!((h.id.map(|i| i.0[15]), h.lay, h.from, h.done()), (Some(10), Some(12), Some(7), true));
-        assert_eq!(h.failure(b"").wait, Some(4));
-        let h = Head::read(b"HTTP/1.1 404 No\r\nETag: W/\"03\"\r\nCBB-Lay: -1\r\n\r\n").unwrap().unwrap();
-        assert_eq!((h.id, h.lay, h.from, h.done()), (None, None, None, false));
+    fn a_head_says_whether_it_was_done() {
+        let h = Head::read(b"HTTP/1.1 200 OK\r\nRetry-After: 4\r\nContent-Length: 1\r\n\r\nx").unwrap().unwrap();
+        assert_eq!((h.done(), h.failure(b"").wait), (true, Some(4)));
+        let h = Head::read(b"HTTP/1.1 404 No\r\nRetry-After: -1\r\n\r\n").unwrap().unwrap();
+        assert_eq!((h.done(), h.failure(b"").wait), (false, None));
         assert_eq!(Head::read(b"HTTP/1.1 200 OK\r\n").unwrap(), None);
         assert_eq!(Head::read(b"what\r\n\r\n").unwrap_err().code, "server/unread");
     }
 
     #[test]
     fn answers_read_and_what_lacks_something_does_not() {
-        let b = map(3, |e| {
+        let b = map(2, |e| {
             e.uint(0).uint(1).uint(1).array(1);
             Tier::HUB.encode(e);
-            e.uint(2).uint(16);
         });
-        assert_eq!(about(&b).unwrap(), About { entry: true, tiers: [Tier::HUB].into(), group: 16 });
-        let b = map(2, |e| {
-            e.uint(0).bytes(&[4; 16]).uint(1).uint(1);
-        });
-        assert_eq!(kept(&b).unwrap(), Kept { id: Id([4; 16]), connected: true });
+        assert_eq!(about(&b).unwrap(), About { entry: true, tiers: [Tier::HUB].into() });
         let mut e = Encoder::new();
         Tier::NO_PASS.encode(&mut e);
         assert_eq!(opened(&e.finish()).unwrap(), Tier::NO_PASS);
-        let item = |e: &mut Encoder, slot: &str| {
-            e.map(6).uint(0).text(slot).uint(1).bytes(&[1; 16]).uint(2).bytes(&[2; 16]);
-            e.uint(3).uint(3).uint(4).uint(4).uint(5).uint(5);
+        let number = |n| {
+            map(1, |e| {
+                e.uint(0).uint(n);
+            })
         };
-        let b = map(2, |e| {
-            e.uint(0).array(2);
-            item(e, "card");
-            item(e, "later");
-            e.uint(1).uint(1);
-        });
-        let l = list(&b).unwrap();
-        let card = Item { slot: Slot::Card, tag: Tag([1; 16]), id: Id([2; 16]), size: 3, lay: 4, left: 5 };
-        assert_eq!((l.items.as_slice(), l.more), (&[card][..], true));
-        let b = map(5, |e| {
-            e.uint(0)
-                .bytes(b"copy")
-                .uint(1)
-                .bytes(&[1; 16])
-                .uint(2)
-                .uint(9)
-                .uint(5)
-                .bytes(b"used")
-                .uint(6)
-                .bytes(&[2; 16]);
-        });
-        let lies = |b: &[u8], id| Some(Lies { id: Id([id; 16]), bytes: b.to_vec() });
-        let all = Group { copy: lies(b"copy", 1), lay: 9, began: None, used: lies(b"used", 2) };
-        assert_eq!(group(&b).unwrap(), all);
-        assert_eq!(group(&map(0, |_| {})).unwrap(), Group { copy: None, lay: 0, began: None, used: None });
-        for half in [
-            map(1, |e| {
-                e.uint(0).bytes(b"copy");
-            }),
-            map(2, |e| {
-                e.uint(0).bytes(b"copy").uint(1).bytes(&[1; 16]);
-            }),
-            map(1, |e| {
-                e.uint(4).bytes(&[1; 16]);
-            }),
-            map(2, |e| {
-                e.uint(3).bytes(b"began").uint(4).bytes(b"1");
-            }),
-        ] {
-            assert_eq!(group(&half).unwrap_err().code, "server/unread");
-        }
+        assert_eq!([number(1), number(2), map(0, |_| {})].map(|b| put(&b).unwrap()), [true, false, false]);
         let short = map(1, |e| {
             e.uint(0).bytes(b"short");
         });
         for lacks in [&map(0, |_| {})[..], b"\xff", &short] {
-            for code in
-                [about(lacks).err(), kept(lacks).err(), opened(lacks).err(), list(lacks).err(), changed(lacks).err()]
-            {
+            for code in [about(lacks).err(), opened(lacks).err()] {
                 assert_eq!(code.unwrap().code, "server/unread");
             }
+        }
+        for none in [&b"\xff"[..], b"\x01"] {
+            assert_eq!(put(none).unwrap_err().code, "server/unread");
         }
     }
 }

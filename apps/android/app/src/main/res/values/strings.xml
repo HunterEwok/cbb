@@ -120,7 +120,7 @@
     <string name="error_admins_full">The group has 16 admins, and it can have no more.</string>
     <string name="error_arrangement">The tiles stay as they were: that change does not fit.</string>
     <string name="error_chip">This phone\'s security chip did not answer. Try again.</string>
-    <string name="error_clipboard_unreadable">The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</string>
+    <string name="error_clipboard_unreadable">The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</string>
     <string name="error_command_refused">The computer refused.</string>
     <string name="error_consent">Allow sync over the internet first.</string>
     <string name="error_copy_unread">This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.</string>
@@ -136,8 +136,10 @@
     <string name="error_image_too_large">This image is larger than 100 MB, so it stays on the computer.</string>
     <string name="error_image_unavailable">Could not get the image from the computers. Copy it there again, then try again.</string>
     <string name="error_in_group">This device is already in a group.</string>
+    <string name="error_media_one_device">Images and files go to one device: open the device in CBB and send them there.</string>
     <string name="error_muted">This device is muted: its copies do not reach the group.</string>
     <string name="error_nfc_off">NFC is off. Turn it on in the phone\'s settings, then try again.</string>
+    <string name="error_no_files">Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</string>
     <string name="error_no_network">Connect this phone to the same local network as your computers, then try again.</string>
     <string name="error_no_nfc">This phone has neither NFC nor a USB port that takes a YubiKey.</string>
     <string name="error_no_screen">CBB was not on the screen, so it could not ask for your fingerprint, face or screen lock. Open CBB and try again.</string>
@@ -150,6 +152,7 @@
     <string name="error_not_yet">CBB cannot do this yet.</string>
     <string name="error_nothing_to_leave">This phone is in no group, so there is nothing to leave.</string>
     <string name="error_old_key">This phone\'s group key was made by an earlier version of the app. Leave the group on this phone and set it up again.</string>
+    <string name="error_over_limit">Not sent: this text is too large for the free server. More goes through your own hub.</string>
     <string name="error_paste_refused">The device did not paste.</string>
     <string name="error_root_leaves">This is the group\'s main device: close the group instead of leaving it.</string>
     <string name="error_saved_newer">A newer version of CBB saved this group. Update CBB on this device.</string>
@@ -176,7 +179,6 @@
     <string name="event_taken_over">%1$s moved the group to itself: it is the group\'s main device now.</string>
     <string name="fetched">Fetched from the computers.</string>
     <string name="files_saved">Saved in Downloads, in the folder CBB.</string>
-    <string name="files_sent">Sent to the computers, which fetch it from this phone now.</string>
     <string name="filter_online">Online</string>
     <string name="full_name" translatable="false">Connect Beyond Borders</string>
     <string name="group">Group</string>
@@ -443,10 +445,14 @@
     <string name="refused_locked">%1$s is locked, or no one is at it. Unlock it and try again.</string>
     <string name="refused_no_answer">No answer from %1$s. It may have done it: look before you try again.</string>
     <string name="refused_no_command">%1$s does not have this command.</string>
+    <string name="refused_no_files">%1$s does not take files.</string>
+    <string name="refused_no_room">%1$s has no room for more files: those that came before are not taken yet.</string>
     <string name="refused_no_target">Nothing on %1$s can paste now: no one is signed in, or CBB does not run there.</string>
     <string name="refused_not_a_hub">%1$s cannot be a hub.</string>
     <string name="refused_other">%1$s refused it.</string>
     <string name="refused_paste_off">Remote paste is off on %1$s. Turn it on there: Settings, Advanced, Paste from other devices.</string>
+    <string name="refused_sync_off">Sync is off on %1$s. Turn it on there and try again.</string>
+    <string name="refused_too_large">That is more than %1$s takes at once. Send less.</string>
     <string name="refused_too_many">Too many at once for %1$s. Wait a moment and try again.</string>
     <string name="remove">Remove</string>
     <string name="remove_body">It will no longer sync with your devices. To add it again, scan its QR code again.</string>
@@ -489,8 +495,6 @@
     <string name="share_ask_switch">Apps that send without asking</string>
     <string name="share_confirm_body">%1$s handed CBB a text of %2$d characters. It goes to every computer of the group.</string>
     <string name="share_confirm_title">Send this text to your computers?</string>
-    <string name="share_files_body">%1$s handed CBB %2$d items. They go to every computer of the group.</string>
-    <string name="share_files_title">Send to your computers?</string>
     <string name="share_forget">Ask every app again</string>
     <string name="share_unknown_app">An app</string>
     <string name="shortcuts_hint">Ctrl+1 to 9 open these sections, Ctrl+N adds a device, the arrows choose a device and Esc closes its details.</string>

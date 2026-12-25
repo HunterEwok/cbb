@@ -18,7 +18,7 @@ use cbb_core::bus::records::Records as _;
 use cbb_engine::cpb::content::Shelf;
 use cbb_engine::cpb::disk::{Disk, Over, Unopened, Vault, Wrapped};
 use cbb_engine::whole::faults::{self, How};
-use group::{Group, HOST, ONE, TWO};
+use group::{Group, HOST, ONE, TWO, plain};
 use zeroize::Zeroizing;
 
 struct File;
@@ -105,13 +105,13 @@ fn a_power_cut_at_any_step_costs_the_device_nothing() {
     let mut cuts = 0;
     for how in [How::Dies, How::Fails] {
         // Not at every byte: a file cut anywhere is cut.
-        for step in (0..).step_by(97) {
+        for step in (0..).step_by(29) {
             faults::at(step, how);
             let started = start(&mut g, ONE, &dir.0);
             if started.is_ok() {
                 // What the disk refuses while it runs, it says and goes on.
                 let now = g.now;
-                let _ = g.member(ONE).copy(now, Zeroizing::new(format!("cut {step}")));
+                let _ = g.member(ONE).copy(now, plain(&format!("cut {step}")));
             }
             let never = faults::off();
             g.stop(ONE);

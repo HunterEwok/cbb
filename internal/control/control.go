@@ -74,10 +74,13 @@ const (
 	OpAct         = "act"           // service → watcher: run the quick action Name in the watcher's session
 	OpActed       = "acted"         // watcher → service: how the act with Seq ended: Error empty, or why not
 	OpReply       = "reply"         // service → client: the answer to a request
-	OpCopyMedia   = "copy_media"    // client → service: copy images or files, the payload their plain-text alternative; part and data messages follow
+	OpCopyMedia   = "copy_media"    // client → service: copy a text with its formatting, the payload the text; part and data messages follow
 	OpPart        = "part"          // client → service in copy-media, or a reply in paste-media: the next part (Part), its bytes in data messages; Done ends the parts
 	OpData        = "data"          // client → service in copy-media, or a reply in paste-media: the next bytes of the part
-	OpPasteMedia  = "paste_media"   // client → service: ask for the images or files of the member's own clipboard; parts follow
+	OpPasteMedia  = "paste_media"   // client → service: ask for the images or files of the member's own clipboard, or for those of another device with the ID Value; parts follow
+	OpSendMedia   = "send_media"    // client → service: send images or files to Device, as copy-media carries them, which saves them, or with Method pastes them; answered once it has them
+	OpFiles       = "files"         // client → service: the files of another device that wait here the longest, their ID in Value (empty for none) and who sent them in Name; service → watcher: some wait
+	OpFilesTook   = "files_took"    // client → service: the files Value, which paste-media gave, are saved, and the service forgets them
 	OpCopiedMedia = "copied_media"  // watcher → service: the clipboard changed to an image, as copy-media carries it
 	OpConfig      = "config"        // client → service: show the settings, or set the setting Name to Value
 	OpRelease     = "release"       // client → service: the payload a Release in JSON, a signed release cbb update fetched, for the group

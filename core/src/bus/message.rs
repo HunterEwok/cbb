@@ -1,133 +1,159 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! CBB's messages between the devices of a group (docs/bus.md): one map in
-//! the strict CBOR profile per transfer. Every message starts with the
-//! version, the kind, a random ID and, in an answer, the ID of what it
-//! answers. The sender is the device the bus names; a message never states
-//! its own.
+//! CBB's application protocols between the devices of a group (docs/bus-exchange.md,
+//! "Protocols"). All but one are in the form Request and Response of the bus:
+//! the body of a request or a notification is one byte that says which one it is,
+//! and a map in the strict CBOR profile; the answer is such a map alone, or empty
+//! when it says only that the request was done. A field nobody knows is passed
+//! over, a request nobody knows is refused. The sender is the device the bus
+//! names; a message never states its own, and what must not be done twice the bus
+//! gives once.
 
 use alloc::string::{String, ToString};
-use alloc::sync::Arc;
-use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
 
-use crate::bytes::sha256;
-use crate::cbor::{self, Rule, Value};
-use crate::media::{Manifest, Part, is_type};
-use crate::names::{files_ok, is_hidden};
+use cpb_application_protocols::{
+    ErrorCode, Form, Notifications, ProtocolDefinition, RequestMode, RequestModes, RequestResponse,
+};
 use zeroize::Zeroizing;
 
-use crate::bus::DeviceId;
 use crate::bus::away::Hub;
-use crate::bus::command::{MAX_ACTION, MAX_FOR_MS, MAX_PASTE, MAX_REASON, Order, Paste, Set, Switch, What};
+use crate::bus::card::Card;
+use crate::bus::command::{MAX_ACTION, MAX_FOR_MS, MAX_PASTE, Order, Paste, Set, Switch, What};
 use crate::bus::error::Error;
+use crate::bus::group_time::Reading;
+use crate::bus::limits::{CONTENT, INSIDE, LIST, MESSAGE, SHORT, STATE};
 use crate::bus::local::Number;
 use crate::bus::mark::KeyPlace;
 use crate::bus::recognition::Secret;
-use crate::bus::settings::Settings;
+use crate::cbor::{self, Rule, Value};
+use crate::names::is_hidden;
+use crate::refusal;
 use crate::secret::Redacted;
 
-/// The version of the messages.
-pub const VERSION: u64 = 1;
-
-/// The application protocols of the bus CBB uses, from its range for
-/// private use. The bus limits what a device takes by them.
+/// The numbers of the protocols, from the range of the bus for private use.
+/// Those from 0xF000 to 0xF004 had another form and are not given again.
 pub mod protocol {
-    /// State, settings, notices.
-    pub const CONTROL: u16 = 0xF000;
-    /// A copy, with its text and the list of its images or files.
-    pub const COPY: u16 = 0xF001;
-    /// What is too long for the others: a long copy, and ranges of images
-    /// and files.
-    pub const CONTENT: u16 = 0xF002;
-    /// Secrets.
-    pub const SECRET: u16 = 0xF003;
-    /// Remote pastes and quick actions.
-    pub const COMMAND: u16 = 0xF004;
+    /// What a device says of itself, and its clock.
+    pub const STATE: u16 = 0xF010;
+    /// A copy for the clipboards of the group.
+    pub const COPY: u16 = 0xF011;
+    /// The bytes of a content, in transfers of the form that files have over
+    /// the bus.
+    pub const CONTENT: u16 = 0xF012;
+    /// Who gets which content: files, and what is too long for a message.
+    pub const OBJECT: u16 = 0xF013;
+    /// What one device tells another to do.
+    pub const COMMAND: u16 = 0xF014;
+    /// What only the host gives.
+    pub const HOST: u16 = 0xF015;
+    /// Who comes into the group and who leaves it.
+    pub const MEMBER: u16 = 0xF016;
 }
 
-/// What a phone or a computer takes of each protocol, in packets of 1,024
-/// bytes. A protocol that is not here is refused before it arrives.
-pub const LIMITS: [(u16, u32); 5] = [
-    (protocol::CONTROL, 256),
-    (protocol::COPY, 128),
-    (protocol::CONTENT, 3072),
-    (protocol::SECRET, 1025),
-    (protocol::COMMAND, 1025),
+/// The requests of each protocol, the first byte of their body.
+mod which {
+    pub const STATE: u8 = 1;
+    pub const CLOCK: u8 = 2;
+    pub const COPY: u8 = 1;
+    pub const GET: u8 = 1;
+    pub const OFFER: u8 = 2;
+    pub const DONE: u8 = 3;
+    pub const TOOK: u8 = 4;
+    pub const DO: u8 = 1;
+    pub const LOCAL_SECRET: u8 = 1;
+    pub const LEAVE: u8 = 3;
+}
+
+const fn asks(
+    number: u16,
+    private_name: &'static str,
+    [longest_request, longest_response]: [u32; 2],
+    mode: RequestMode,
+    notifications: Notifications,
+) -> ProtocolDefinition<'static> {
+    let modes = RequestModes::All(mode);
+    let form = RequestResponse { longest_request, longest_response, modes, notifications };
+    ProtocolDefinition { number, private_name, form: Form::RequestResponse(form) }
+}
+
+/// What a phone or a computer takes, in packets of the bus: requests and
+/// answers. A protocol that is not here gets no answer.
+pub const PROTOCOLS: [ProtocolDefinition<'static>; 8] = [
+    // What a device is and which protocols it takes, in the words of the bus.
+    ProtocolDefinition::device_description(true, Notifications::NotTaken, DESCRIPTION),
+    asks(protocol::STATE, "tools.cbb.state", [STATE, STATE], RequestMode::Idempotent, Notifications::NotTaken),
+    asks(protocol::COPY, "tools.cbb.copy", [MESSAGE, 1], RequestMode::AtMostOnce, Notifications::NotTaken),
+    ProtocolDefinition {
+        number: protocol::CONTENT,
+        private_name: "tools.cbb.content",
+        form: Form::Other { longest_transfer: CONTENT },
+    },
+    asks(
+        protocol::OBJECT,
+        "tools.cbb.object",
+        [MESSAGE, STATE],
+        RequestMode::AtMostOnce,
+        Notifications::Every { longest: 1 },
+    ),
+    asks(protocol::COMMAND, "tools.cbb.command", [MESSAGE, 1], RequestMode::AtMostOnce, Notifications::NotTaken),
+    asks(protocol::HOST, "tools.cbb.host", [1, 1], RequestMode::Idempotent, Notifications::NotTaken),
+    asks(protocol::MEMBER, "tools.cbb.member", [2, 1], RequestMode::Idempotent, Notifications::NotTaken),
 ];
-/// The longest message that goes as [`protocol::COPY`], in bytes.
-const MAX_SHORT: usize = 128 << 10;
-/// The longest settings of a group that a message carries, in bytes: the rest
-/// of so long a message is its own fields.
-pub const MAX_SETTINGS: usize = MAX_SHORT - 32;
+
+/// The protocols here whose requests the bus gives once each: a device
+/// remembers them for every other one.
+pub const ONCE: usize = 3;
+/// The longest description of a device, in packets.
+pub const DESCRIPTION: u32 = 2;
+
+pub use code::Code;
+
+/// The answers of a device that did not do what it was asked: the codes of the
+/// bus, and those that CBB adds to them.
+pub mod code {
+    pub use cpb_application_protocols::ErrorCode as Code;
+
+    /// It came too late.
+    pub const LATE: Code = Code::new(0x8000);
+    /// The device does not have the content.
+    pub const ABSENT: Code = Code::new(0x8020);
+    /// The content is longer than the device takes.
+    pub const TOO_LARGE: Code = Code::new(0x8021);
+    /// The device has no room for it.
+    pub const NO_ROOM: Code = Code::new(0x8022);
+    /// The exchange is off on the device.
+    pub const OFF: Code = Code::new(0x8023);
+    /// The device has a newer one.
+    pub const OLDER: Code = Code::new(0x8030);
+    /// The clock of the sender is ahead of the group's.
+    pub const AHEAD: Code = Code::new(0x8031);
+}
 
 /// The longest text of a copy, in bytes.
 pub const MAX_TEXT: usize = 1 << 20;
-/// The longest text beside images, in bytes.
-pub const MAX_ALT_TEXT: usize = 256 << 10;
-/// The longest range of an image or a file a device asks for, in bytes.
-pub const MAX_RANGE: usize = 1 << 20;
-/// The longest `hello`, in bytes.
-pub const MAX_HELLO: usize = 4 << 10;
-/// The longest name of a system in a `hello`, in bytes.
+/// The longest formatting of one, in bytes.
+pub const MAX_HTML: usize = 1 << 20;
+/// The longest name of a system, in bytes.
 pub const MAX_OS: usize = 16;
-/// The longest version of a system in a `hello`, in bytes.
+/// The longest version of a system, in bytes.
 pub const MAX_OS_VERSION: usize = 32;
-/// The type of a text.
-pub const TEXT: &str = "text/plain;charset=utf-8";
+/// The longest form of a device, in bytes.
+const MAX_WORD: usize = 64;
 
-/// A random ID, of a message or of a copy.
+/// A random ID, of a copy or an offer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Id(pub [u8; 16]);
 
 impl Id {
     /// A new one.
-    pub fn random() -> Result<Id, crate::bus::error::Error> {
+    pub fn random() -> Result<Id, Error> {
         let mut id = [0; 16];
-        crate::random::fill(&mut id).map_err(|e| crate::bus::error::Error::Random(e.to_string()))?;
+        crate::random::fill(&mut id).map_err(|e| Error::Random(e.to_string()))?;
         Ok(Id(id))
     }
-}
-
-/// What a device says of its last copy.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum State {
-    /// It lives and may be offered.
-    Live,
-    /// A secret: it lives and is never offered.
-    Secret,
-    /// Its lifetime ended.
-    Gone,
-    /// It reached nobody.
-    Unsent,
-}
-
-impl State {
-    const ALL: [State; 4] = [State::Live, State::Secret, State::Gone, State::Unsent];
-
-    fn number(self) -> u64 {
-        match self {
-            State::Live => 0,
-            State::Secret => 1,
-            State::Gone => 2,
-            State::Unsent => 3,
-        }
-    }
-}
-
-/// The last copy of a device, as its `hello` says.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Last {
-    /// The copy.
-    pub id: Id,
-    /// Its age in seconds when the message was made.
-    pub age: u64,
-    /// Its state.
-    pub state: State,
-    /// The group's copy the device had when it made this one.
-    pub after: Option<Id>,
 }
 
 /// What a device takes.
@@ -135,8 +161,10 @@ pub struct Last {
 pub struct Takes {
     /// Copies.
     pub copies: bool,
-    /// Secrets.
-    pub secrets: bool,
+    /// Hidden texts.
+    pub hidden: bool,
+    /// Files, which it saves by itself.
+    pub files: bool,
     /// Commands.
     pub carries: Carries,
 }
@@ -150,22 +178,38 @@ pub struct Carries {
     pub actions: bool,
 }
 
-/// `hello`: what a device is and what its clipboard holds.
+/// The hardware address of a network card.
+pub type Mac = [u8; 6];
+
+/// A content that the receiver asks for: its SHA-256, and its length.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Object {
+    /// The SHA-256 of the whole.
+    pub sha256: [u8; 32],
+    /// Its length in bytes.
+    pub length: u64,
+}
+
+/// `state`: what a device says of itself. The answer to it is the state of the
+/// other one.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Hello {
-    /// The version of its app.
-    pub version: String,
+pub struct State {
+    /// What it takes.
+    pub takes: Takes,
+    /// The number of the group settings it holds; 0 for none.
+    pub settings: u64,
+    /// On the host, those settings, for whoever has older ones.
+    pub kept: Option<Object>,
+    /// It gives no copies of its own, for so many milliseconds more; 0 until
+    /// somebody ends it.
+    pub muted: Option<u64>,
+    /// It is a hub of the group.
+    pub hub: Option<Hub>,
+    /// Where its key is.
+    pub key: KeyPlace,
     /// What it is: "phone", "laptop" and so on, as `Device.form` of the app
     /// API names it.
     pub form: String,
-    /// Its last copy.
-    pub last: Option<Last>,
-    /// The number up to which nothing more of it comes to this receiver.
-    pub number: u64,
-    /// The number of the group settings it holds; 0 for none.
-    pub settings: u64,
-    /// What it takes.
-    pub takes: Takes,
     /// Its system: "linux", "ios" and so on, as `Device.os` of the app API
     /// names it. The one here has passed [`os_ok`].
     pub os: Option<String>,
@@ -174,111 +218,201 @@ pub struct Hello {
     pub os_version: Option<String>,
     /// The hardware address of its network card.
     pub mac: Option<Mac>,
-    /// It gives no copies of its own, for so many seconds more; 0 until
-    /// somebody ends it.
-    pub muted: Option<u64>,
-    /// It is a hub of the group.
-    pub hub: Option<Hub>,
-    /// Where its key is.
-    pub key: KeyPlace,
+    /// Where its mailbox is.
+    pub card: Option<Card>,
 }
 
-/// The hardware address of a network card.
-pub type Mac = [u8; 6];
-
-/// Whether a `hello` may name this system: 1 to 16 lowercase letters and
+/// Whether a device may name this system: 1 to 16 lowercase letters and
 /// digits.
 pub fn os_ok(os: &str) -> bool {
     (1..=MAX_OS).contains(&os.len()) && os.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
 }
 
-/// Whether a `hello` may name this version of a system: 1 to 32 bytes, no
+/// Whether a device may name this version of a system: 1 to 32 bytes, no
 /// hidden character.
 pub fn os_version_ok(version: &str) -> bool {
     (1..=MAX_OS_VERSION).contains(&version.len()) && !version.chars().any(is_hidden)
 }
 
-/// `copy` or `secret`: a copy given to a device.
-#[derive(Clone, PartialEq, Eq)]
-pub struct Copy {
-    /// The copy.
-    pub id: Id,
-    /// The sender's number of it.
-    pub number: u64,
-    /// The device it was copied on.
-    pub source: DeviceId,
-    /// Its age in seconds when the message was made.
-    pub age: u64,
-    /// Whether it is a secret, which only its source gives.
-    pub secret: bool,
-    /// Its text; of images what programs that take none paste, often empty.
-    pub text: Zeroizing<String>,
-    /// Its images or files; None for a text.
-    pub media: Option<Arc<Manifest>>,
+fn word_ok(word: &str) -> bool {
+    word.len() <= MAX_WORD && !word.chars().any(is_hidden)
 }
 
-impl Copy {
-    /// The protocol a message of `length` bytes with this copy goes on.
-    pub fn protocol(&self, length: usize) -> u16 {
-        match () {
-            () if self.secret => protocol::SECRET,
-            () if length > MAX_SHORT => protocol::CONTENT,
-            () => protocol::COPY,
+/// When a thing was made: a message says it so that the receiver knows how old
+/// the thing is, without comparing any dates.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Made {
+    /// The age of the thing when the message was made, in milliseconds.
+    pub age: u64,
+    /// The own clock of the sender at that moment.
+    pub clock: u64,
+}
+
+/// A text of a copy or a paste: in the message, or to be asked for.
+#[derive(Clone, PartialEq, Eq)]
+pub enum Text {
+    /// It is here.
+    Here(Zeroizing<String>),
+    /// The sender gives it: `get`.
+    Object(Object),
+}
+
+impl fmt::Debug for Text {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Text::Here(t) => f.debug_tuple("Here").field(&Redacted(t.len())).finish(),
+            // Its hash says which text it is.
+            Text::Object(o) => f.debug_tuple("Object").field(&Redacted(o.length.try_into().unwrap_or(0))).finish(),
         }
     }
 }
 
-impl fmt::Debug for Copy {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut s = f.debug_struct("Copy");
-        s.field("id", &self.id).field("number", &self.number).field("source", &self.source);
-        s.field("age", &self.age).field("secret", &self.secret).field("text", &Redacted(self.text.len()));
-        // The names of files say what the copy is.
-        s.field("parts", &self.media.as_ref().map_or(0, |m| m.parts.len())).finish()
+impl Text {
+    /// How long it is, in bytes.
+    pub fn length(&self) -> u64 {
+        match self {
+            Text::Here(t) => u64::try_from(t.len()).unwrap_or(u64::MAX),
+            Text::Object(o) => o.length,
+        }
     }
 }
 
-/// `secret-mark`: a secret is the current copy, for a device that takes
-/// none.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SecretMark {
+/// `copy`: what somebody copied, for every clipboard of the group.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Copy {
     /// The copy.
     pub id: Id,
-    /// The sender's number of it.
-    pub number: u64,
-    /// Its age in seconds when the message was made.
-    pub age: u64,
+    /// Its place among the copies of the group: the time of the group when it
+    /// was made.
+    pub stamp: u64,
+    /// When it was made.
+    pub made: Made,
+    /// Its text; None for a hidden one that the receiver does not take.
+    pub text: Option<Text>,
+    /// The person hid it: no screen shows it, and it goes soon.
+    pub hidden: bool,
+    /// The same text with its formatting, as `text/html`.
+    pub html: Option<Text>,
 }
 
-/// `get`: asks for a range of an image or a file.
+/// `get`: asks for a content, from a packet of it on. [`Given`] is the answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Get {
-    /// The SHA-256 of the whole.
-    pub sha256: [u8; 32],
-    /// Where it begins.
-    pub offset: u64,
-    /// How long it is.
-    pub length: u64,
+    /// Which one.
+    pub object: Object,
+    /// How many packets of it the receiver has.
+    pub from: u32,
+    /// The transfer that brought it before, which ends.
+    pub instead: Option<u32>,
 }
 
-/// `range`: what a `get` asked for.
+/// The answer to [`Get`].
 #[derive(Clone, PartialEq, Eq)]
-pub struct Range {
-    /// The SHA-256 of the whole.
-    pub sha256: [u8; 32],
-    /// Where it begins.
-    pub offset: u64,
-    /// The bytes.
-    pub bytes: Zeroizing<Vec<u8>>,
+pub enum Given {
+    /// It comes in the transfer with this number, on [`protocol::CONTENT`]: packet
+    /// n holds the bytes from `(from + n - 1) * 1024`.
+    In(u32),
+    /// It is short: these are its bytes.
+    Here(Zeroizing<Vec<u8>>),
 }
 
-impl fmt::Debug for Range {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Range").field("offset", &self.offset).field("bytes", &Redacted(self.bytes.len())).finish()
+/// `took`: how far a content came. It is a notification, and a later one says
+/// all that an earlier one said.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Took {
+    /// The number of the transfer.
+    pub transfer: u32,
+    /// The receiver is done with every packet up to this one.
+    pub up_to: u32,
+    /// The packets after it that were lost, each row from its first to its last.
+    pub lost: Vec<(u32, u32)>,
+}
+
+/// The most such rows that a receiver names at once.
+pub const ROWS: usize = 32;
+
+/// What files are offered for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Purpose {
+    /// The person sent them to this device, which saves them.
+    Files,
+    /// To be pasted there: a command names the offer.
+    Paste,
+}
+
+impl Purpose {
+    // 2 is for the copy of the group.
+    const ALL: [(Purpose, u64); 2] = [(Purpose::Files, 1), (Purpose::Paste, 3)];
+
+    fn number(self) -> u64 {
+        Purpose::ALL.iter().find(|(p, _)| *p == self).map_or(0, |(_, n)| *n)
     }
 }
 
-/// `local-secret`: what the host gives a device to be recognized by on a
+/// The list of the files of an offer, in the form of [`crate::bus::content`].
+#[derive(Clone, PartialEq, Eq)]
+pub enum List {
+    /// It is here.
+    Here(Vec<u8>),
+    /// The sender gives it: `get`.
+    Object(Object),
+}
+
+impl fmt::Debug for List {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // The names of files say what they are.
+        match self {
+            List::Here(l) => f.debug_tuple("Here").field(&Redacted(l.len())).finish(),
+            List::Object(o) => f.debug_tuple("Object").field(&o.length).finish(),
+        }
+    }
+}
+
+/// `offer`: files for one device, which asks for them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Offer {
+    /// The offer.
+    pub id: Id,
+    /// What they are for.
+    pub purpose: Purpose,
+    /// Which files.
+    pub list: List,
+    /// When the person sent them.
+    pub made: Made,
+}
+
+/// How the files of an offer arrived.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Arrived {
+    /// The device has them all.
+    Saved,
+    /// What came is not what the list says.
+    Damaged,
+    /// The device could not get or save them.
+    Failed,
+    /// Files that came before wait there, and there is no room for more.
+    NoRoom,
+}
+
+impl Arrived {
+    const ALL: [(Arrived, u64); 4] =
+        [(Arrived::Saved, 1), (Arrived::Damaged, 2), (Arrived::Failed, 3), (Arrived::NoRoom, 4)];
+
+    fn number(self) -> u64 {
+        Arrived::ALL.iter().find(|(a, _)| *a == self).map_or(0, |(_, n)| *n)
+    }
+}
+
+/// `do`: a command. The answer says that it was carried out, or why not.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Do {
+    /// When the person gave it.
+    pub made: Made,
+    /// What to do.
+    pub order: Order,
+}
+
+/// `local_secret`: what the host gives a device to be recognized by on a
 /// local network ([`crate::bus::local`]).
 #[derive(Clone, PartialEq, Eq)]
 pub struct LocalSecret {
@@ -296,96 +430,38 @@ impl fmt::Debug for LocalSecret {
     }
 }
 
-/// Why a device refused, in a word.
+/// What one device asks of another.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Refused {
-    /// The word.
-    pub code: String,
-    /// More for the log of the device that asked; empty for none.
-    pub reason: String,
-}
-
-/// What a message says.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Body {
-    /// It arrived.
-    Ok,
-    /// It was refused.
-    Refused(Refused),
-    /// Who a device is; answered with the receiver's own.
-    Hello(Hello),
-    /// A copy or a secret; answered with `ok` or `refused`.
+pub enum Request {
+    /// See [`State`].
+    State(alloc::boxed::Box<State>),
+    /// What the clock of the other device says: [`Reading`].
+    Clock,
+    /// See [`Copy`].
     Copy(Copy),
-    /// There is a secret; answered with `ok` or `refused`.
-    SecretMark(SecretMark),
-    /// Asks for a range of content; answered with `range` or `refused`.
+    /// See [`Get`]; [`Given`] is the answer.
     Get(Get),
-    /// A range of content, an answer.
-    Range(Range),
-    /// The secret of the group for its local networks, from the host;
-    /// answered with `ok`.
+    /// See [`Offer`]. The answer says that the device takes them.
+    Offer(Offer),
+    /// The files of an offer arrived, or did not.
+    Done(Id, Arrived),
+    /// See [`Do`].
+    Do(Do),
+    /// See [`LocalSecret`].
     LocalSecret(LocalSecret),
-    /// The settings of the group, from the host; answered with `ok`.
-    Settings(Settings),
-    /// Turns something off or on; answered with `ok` or `refused`.
-    Set(Set),
-    /// Asks for a ticket for a command; answered with one, or `refused`.
-    Open,
-    /// The ticket, an answer.
-    Ticket(Id),
-    /// A paste or a quick action with its ticket; answered with `ok` once it
-    /// is done, or `refused`.
-    Order(Id, Order),
-    /// The device leaves the group; answered with `ok`.
+    /// The sender leaves the group.
     Leave,
-    /// A kind or a version this device does not know. Only read, never
-    /// written.
-    Unknown,
 }
 
-/// One message.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Message {
-    /// Its ID.
-    pub id: Id,
-    /// The message it answers.
-    pub re: Option<Id>,
-    /// What it says.
-    pub body: Body,
-}
-
-const K_VERSION: u16 = 0;
-const K_KIND: u16 = 1;
-const K_ID: u16 = 2;
-const K_RE: u16 = 3;
-
-const OK: u64 = 1;
-const REFUSED: u64 = 2;
-const HELLO: u64 = 3;
-const COPY: u64 = 4;
-const LOCAL_SECRET: u64 = 5;
-const SECRET: u64 = 6;
-const SECRET_MARK: u64 = 7;
-const GET: u64 = 8;
-const RANGE: u64 = 9;
-const SETTINGS: u64 = 10;
-const SET: u64 = 11;
-const OPEN: u64 = 12;
-const TICKET: u64 = 13;
-const ORDER: u64 = 14;
-const LEAVE: u64 = 15;
-
-/// The commands of an `order`.
-const PASTE: u64 = 1;
-const ACTION: u64 = 2;
-
-/// The rule a message breaks.
+/// Why a request does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Malformed {
-    /// A rule of the CBOR profile.
+    /// The bytes are not in the strict CBOR profile.
     Cbor(Rule),
-    /// A field that is missing or not what it has to be.
+    /// A field is missing or no value of it.
     Field(&'static str),
+    /// A later version asks for something this one does not know.
+    Unknown,
 }
 
 impl From<Rule> for Malformed {
@@ -399,754 +475,462 @@ impl fmt::Display for Malformed {
         match self {
             Malformed::Cbor(r) => write!(f, "{r}"),
             Malformed::Field(name) => f.write_str(name),
+            Malformed::Unknown => f.write_str("not known here"),
         }
     }
 }
 
+impl Malformed {
+    /// The code that the sender gets.
+    pub fn code(self) -> ErrorCode {
+        if self == Malformed::Unknown { ErrorCode::NOT_SUPPORTED } else { ErrorCode::MALFORMED_REQUEST }
+    }
+}
+
 type Fields<'a> = Vec<(u16, Value<'a>)>;
+type Read<T> = Result<T, Malformed>;
 
 fn flag(on: bool) -> Value<'static> {
     Value::Uint(u64::from(on))
 }
 
-fn uint(v: Option<&Value<'_>>, field: &'static str) -> Result<u64, Malformed> {
+fn number(n: u64) -> Value<'static> {
+    Value::Uint(n.min(cbor::MAX_INT))
+}
+
+fn uint(v: Option<&Value<'_>>, field: &'static str) -> Read<u64> {
     v.and_then(Value::as_uint).ok_or(Malformed::Field(field))
 }
 
-fn text(v: Option<&Value<'_>>, field: &'static str) -> Result<String, Malformed> {
-    v.and_then(Value::as_text).map(String::from).ok_or(Malformed::Field(field))
+fn text(v: Option<&Value<'_>>, ok: fn(&str) -> bool, field: &'static str) -> Read<String> {
+    v.and_then(Value::as_text).filter(|t| ok(t)).map(String::from).ok_or(Malformed::Field(field))
 }
 
-fn id(v: &Value<'_>, field: &'static str) -> Result<Id, Malformed> {
-    v.as_bytes().and_then(|b| b.try_into().ok()).map(Id).ok_or(Malformed::Field(field))
-}
-
-fn an_id(v: Option<&Value<'_>>, field: &'static str) -> Result<Id, Malformed> {
-    v.ok_or(Malformed::Field(field)).and_then(|v| id(v, field))
-}
-
-fn a_hash(v: Option<&Value<'_>>, field: &'static str) -> Result<[u8; 32], Malformed> {
+fn bytes<const N: usize>(v: Option<&Value<'_>>, field: &'static str) -> Read<[u8; N]> {
     v.and_then(Value::as_bytes).and_then(|b| b.try_into().ok()).ok_or(Malformed::Field(field))
 }
 
-/// The item of a copy that is `p`: an image by its type, a file or a folder
-/// by its path.
-fn item(p: &Part) -> Value<'_> {
-    let mut m: Fields<'_> = Vec::with_capacity(4);
-    if !p.kind.is_empty() {
-        m.push((0, Value::Text(&p.kind)));
-    }
-    if !p.path.is_empty() {
-        m.push((1, Value::Text(&p.path)));
-    }
-    if p.dir {
-        m.push((4, flag(true)));
-    } else {
-        m.push((2, Value::Uint(u64::try_from(p.size).unwrap_or(0))));
-        m.extend(p.sha256.as_deref().map(|h| (3, Value::Bytes(h))));
-    }
-    Value::Map(m)
-}
-
-fn last_value(l: &Last) -> Value<'_> {
-    let mut m: Fields<'_> =
-        vec![(0, Value::Bytes(&l.id.0)), (1, Value::Uint(l.age)), (2, Value::Uint(l.state.number()))];
-    m.extend(l.after.as_ref().map(|a| (3, Value::Bytes(&a.0))));
-    Value::Map(m)
-}
-
-fn read_last(v: &Value<'_>) -> Result<Last, Malformed> {
-    let state = uint(v.get(2), "hello/last/state")?;
-    Ok(Last {
-        id: an_id(v.get(0), "hello/last/id")?,
-        age: uint(v.get(1), "hello/last/age")?,
-        state: State::ALL.into_iter().find(|s| s.number() == state).ok_or(Malformed::Field("hello/last/state"))?,
-        after: v.get(3).map(|a| id(a, "hello/last/after")).transpose()?,
-    })
-}
-
-impl Message {
-    /// Its bytes. They hold the text of a copy, so they erase themselves.
-    pub fn encode(&self) -> Zeroizing<Vec<u8>> {
-        let kind = match &self.body {
-            Body::Ok | Body::Unknown => OK,
-            Body::Refused(_) => REFUSED,
-            Body::Hello(_) => HELLO,
-            Body::Copy(c) if c.secret => SECRET,
-            Body::Copy(_) => COPY,
-            Body::SecretMark(_) => SECRET_MARK,
-            Body::Get(_) => GET,
-            Body::Range(_) => RANGE,
-            Body::LocalSecret(_) => LOCAL_SECRET,
-            Body::Settings(_) => SETTINGS,
-            Body::Set(_) | Body::Order(_, Order::Set(_)) => SET,
-            Body::Open => OPEN,
-            Body::Ticket(_) => TICKET,
-            Body::Order(..) => ORDER,
-            Body::Leave => LEAVE,
-        };
-        let mut m: Fields<'_> =
-            vec![(K_VERSION, Value::Uint(VERSION)), (K_KIND, Value::Uint(kind)), (K_ID, Value::Bytes(&self.id.0))];
-        m.extend(self.re.as_ref().map(|r| (K_RE, Value::Bytes(&r.0))));
-        let digest;
-        let link;
-        let settings;
-        match &self.body {
-            Body::Ok | Body::Unknown | Body::Open | Body::Leave => {}
-            Body::Refused(r) => {
-                m.push((4, Value::Text(&r.code)));
-                m.extend((!r.reason.is_empty()).then_some((5, Value::Text(&r.reason))));
-            }
-            Body::Hello(h) => {
-                link = h.hub.as_ref().map(|h| h.address.link());
-                m.extend([(4, Value::Text(&h.version)), (5, Value::Text(&h.form))]);
-                m.extend(h.last.as_ref().map(|l| (6, last_value(l))));
-                m.extend([(7, Value::Uint(h.number)), (8, Value::Uint(h.settings))]);
-                let t = &h.takes;
-                let c = &t.carries;
-                let takes = [t.copies, t.secrets, c.paste, c.actions];
-                m.push((9, Value::Map((0..).zip(takes.map(flag)).collect())));
-                m.extend(h.os.as_deref().map(|v| (10, Value::Text(v))));
-                m.extend(h.os_version.as_deref().map(|v| (11, Value::Text(v))));
-                m.extend(h.mac.as_ref().map(|v| (12, Value::Bytes(v))));
-                m.extend(h.muted.map(|s| (13, Value::Uint(s))));
-                m.extend(link.as_deref().map(|l| (14, Value::Text(l))));
-                m.extend(h.hub.as_ref().map(|h| (15, Value::Bytes(h.entry.as_slice()))));
-                m.extend((h.key != KeyPlace::Unknown).then(|| (16, Value::Uint(h.key.number().into()))));
-            }
-            Body::Copy(c) => {
-                digest = sha256(c.text.as_bytes());
-                let size = u64::try_from(c.text.len()).unwrap_or(u64::MAX);
-                let text = || vec![(0, Value::Text(TEXT)), (2, Value::Uint(size)), (3, Value::Bytes(&digest))];
-                let items = match &c.media {
-                    Some(media) => media.parts.iter().map(item).collect(),
-                    None => vec![Value::Map(text())],
-                };
-                m.extend([
-                    (4, Value::Bytes(&c.id.0)),
-                    (5, Value::Uint(c.number)),
-                    (6, Value::Bytes(&c.source.0)),
-                    (7, Value::Uint(c.age)),
-                    (8, Value::Array(items)),
-                    (9, Value::Text(&c.text)),
-                ]);
-            }
-            Body::SecretMark(s) => {
-                m.extend([(4, Value::Bytes(&s.id.0)), (5, Value::Uint(s.number)), (6, Value::Uint(s.age))]);
-            }
-            Body::Get(g) => {
-                m.extend([(4, Value::Bytes(&g.sha256)), (5, Value::Uint(g.offset)), (6, Value::Uint(g.length))]);
-            }
-            Body::Range(p) => {
-                m.extend([(4, Value::Bytes(&p.sha256)), (5, Value::Uint(p.offset)), (6, Value::Bytes(&p.bytes))]);
-            }
-            Body::LocalSecret(s) => m.extend([
-                (4, Value::Uint(s.number.epoch.into())),
-                (5, Value::Uint(s.number.count.into())),
-                (6, Value::Bytes(s.secret.as_slice())),
-                (7, Value::Bytes(s.return_key.as_slice())),
-            ]),
-            Body::Settings(s) => {
-                settings = s.keep();
-                m.push((4, Value::Bytes(&settings)));
-            }
-            Body::Set(s) | Body::Order(_, Order::Set(s)) => {
-                m.extend([(4, Value::Uint(s.switch.number())), (5, flag(s.on)), (6, Value::Uint(s.for_ms))]);
-            }
-            Body::Ticket(t) => m.push((4, Value::Bytes(&t.0))),
-            Body::Order(t, Order::Action(name)) => {
-                m.extend([(4, Value::Bytes(&t.0)), (5, Value::Uint(ACTION)), (6, Value::Text(name))]);
-            }
-            Body::Order(t, Order::Paste(p)) => {
-                m.extend([(4, Value::Bytes(&t.0)), (5, Value::Uint(PASTE))]);
-                m.push(match &p.what {
-                    What::Text(text) => (6, Value::Text(text)),
-                    What::Copy(id) => (7, Value::Bytes(&id.0)),
-                });
-                m.extend([(8, flag(p.secret)), (9, flag(p.typed)), (10, flag(p.enter))]);
-            }
-        }
-        Zeroizing::new(Value::Map(m).encode())
-    }
-
-    /// Reads a message. A field nobody knows is passed over; a kind or a
-    /// version nobody knows is [`Body::Unknown`].
-    pub fn decode(bytes: &[u8]) -> Result<Message, Malformed> {
-        let m = cbor::decode(bytes)?;
-        if m.as_map().is_none() {
-            return Err(Malformed::Field("message/map"));
-        }
-        let version = uint(m.get(K_VERSION), "message/version")?;
-        let kind = uint(m.get(K_KIND), "message/kind")?;
-        let message = an_id(m.get(K_ID), "message/id")?;
-        let re = m.get(K_RE).map(|r| id(r, "message/re")).transpose()?;
-        let body = match kind {
-            _ if version != VERSION => Body::Unknown,
-            OK => Body::Ok,
-            REFUSED => Body::Refused(Refused {
-                code: text(m.get(4), "refused/code")?,
-                reason: optional(m.get(5), |r| r.len() <= MAX_REASON, "refused/reason")?.unwrap_or_default(),
-            }),
-            HELLO if bytes.len() > MAX_HELLO => return Err(Malformed::Field("hello/length")),
-            HELLO => Body::Hello(read_hello(&m)?),
-            COPY | SECRET => match read_copy(&m, kind == SECRET)? {
-                Some(c) => Body::Copy(c),
-                None => Body::Unknown,
-            },
-            SECRET_MARK => Body::SecretMark(SecretMark {
-                id: an_id(m.get(4), "secret-mark/id")?,
-                number: uint(m.get(5), "secret-mark/number")?,
-                age: uint(m.get(6), "secret-mark/age")?,
-            }),
-            LOCAL_SECRET => Body::LocalSecret(read_local_secret(&m)?),
-            SETTINGS => Body::Settings(read_settings(&m)?),
-            SET => match Switch::from_number(uint(m.get(4), "set/switch")?) {
-                Some(switch) => Body::Set(Set {
-                    switch,
-                    on: read_flag(&m, 5, "set/on")?,
-                    for_ms: m
-                        .get(6)
-                        .and_then(Value::as_uint)
-                        .filter(|ms| *ms <= MAX_FOR_MS)
-                        .ok_or(Malformed::Field("set/for"))?,
-                }),
-                None => Body::Unknown,
-            },
-            OPEN => Body::Open,
-            LEAVE => Body::Leave,
-            TICKET => Body::Ticket(an_id(m.get(4), "ticket")?),
-            ORDER => match read_order(&m)? {
-                Some(order) => Body::Order(an_id(m.get(4), "order/ticket")?, order),
-                None => Body::Unknown,
-            },
-            GET => Body::Get(Get {
-                sha256: a_hash(m.get(4), "get/hash")?,
-                offset: uint(m.get(5), "get/offset")?,
-                length: uint(m.get(6), "get/length")?,
-            }),
-            RANGE => Body::Range(Range {
-                sha256: a_hash(m.get(4), "range/hash")?,
-                offset: uint(m.get(5), "range/offset")?,
-                bytes: Zeroizing::new(
-                    m.get(6).and_then(Value::as_bytes).ok_or(Malformed::Field("range/bytes"))?.to_vec(),
-                ),
-            }),
-            _ => Body::Unknown,
-        };
-        Ok(Message { id: message, re, body })
-    }
-}
-
-/// A text that may be absent, and passes `ok` when it is there.
-fn optional(v: Option<&Value<'_>>, ok: fn(&str) -> bool, field: &'static str) -> Result<Option<String>, Malformed> {
-    let read = |v: &Value<'_>| v.as_text().filter(|t| ok(t)).map(String::from).ok_or(Malformed::Field(field));
-    v.map(read).transpose()
-}
-
-fn read_flag(m: &Value<'_>, key: u16, field: &'static str) -> Result<bool, Malformed> {
-    match uint(m.get(key), field)? {
-        0 => Ok(false),
-        1 => Ok(true),
+fn on(v: Option<&Value<'_>>, field: &'static str) -> Read<bool> {
+    match v.map(|v| uint(Some(v), field)).transpose()? {
+        None | Some(0) => Ok(false),
+        Some(1) => Ok(true),
         _ => Err(Malformed::Field(field)),
     }
 }
 
-/// A command; None for one this device does not know.
-fn read_order(m: &Value<'_>) -> Result<Option<Order>, Malformed> {
-    Ok(match uint(m.get(5), "order/command")? {
-        ACTION => {
-            let ok = |n: &str| (1..=MAX_ACTION).contains(&n.len());
-            let name = optional(m.get(6), ok, "order/action")?;
-            Some(Order::Action(name.ok_or(Malformed::Field("order/action"))?))
-        }
-        PASTE => {
-            let what = match (m.get(6), m.get(7)) {
-                (Some(t), None) => {
-                    let text = t.as_text().filter(|t| (1..=MAX_PASTE).contains(&t.len()));
-                    What::Text(Zeroizing::new(text.ok_or(Malformed::Field("order/text"))?.into()))
-                }
-                (None, copy) => What::Copy(an_id(copy, "order/copy")?),
-                _ => return Err(Malformed::Field("order/what")),
-            };
-            let on = |key| read_flag(m, key, "order/how");
-            Some(Order::Paste(Paste { what, secret: on(8)?, typed: on(9)?, enter: on(10)? }))
-        }
-        _ => None,
-    })
-}
-
-fn read_hello(m: &Value<'_>) -> Result<Hello, Malformed> {
-    let takes = m.get(9).filter(|t| t.as_map().is_some()).ok_or(Malformed::Field("hello/takes"))?;
-    let on = |key| takes.get(key).and_then(Value::as_uint) == Some(1);
-    let mac = |v: &Value<'_>| v.as_bytes().and_then(|b| b.try_into().ok()).ok_or(Malformed::Field("hello/mac"));
-    Ok(Hello {
-        version: text(m.get(4), "hello/version")?,
-        form: text(m.get(5), "hello/form")?,
-        last: m.get(6).map(read_last).transpose()?,
-        number: uint(m.get(7), "hello/number")?,
-        settings: uint(m.get(8), "hello/settings")?,
-        takes: Takes { copies: on(0), secrets: on(1), carries: Carries { paste: on(2), actions: on(3) } },
-        os: optional(m.get(10), os_ok, "hello/os")?,
-        os_version: optional(m.get(11), os_version_ok, "hello/os_version")?,
-        mac: m.get(12).map(mac).transpose()?,
-        muted: m.get(13).map(|s| uint(Some(s), "hello/muted")).transpose()?,
-        hub: match (m.get(14), m.get(15)) {
-            (None, None) => None,
-            (link, entry) => Some(Hub::read(link, entry).ok_or(Malformed::Field("hello/hub"))?),
-        },
-        // A place that a later version names is none this one knows.
-        key: match m.get(16) {
-            None => KeyPlace::Unknown,
-            v => u8::try_from(uint(v, "hello/key")?).ok().and_then(KeyPlace::from_number).unwrap_or_default(),
-        },
-    })
-}
-
-/// Those of an earlier version come of nobody: a host that has them does not
-/// start.
-fn read_settings(m: &Value<'_>) -> Result<Settings, Malformed> {
-    let bytes = m.get(4).and_then(Value::as_bytes).ok_or(Malformed::Field("settings"))?;
-    Settings::restore(bytes).map_err(|e| match e {
-        Error::Broken(field) => Malformed::Field(field),
-        _ => Malformed::Field("settings/version"),
-    })
-}
-
-fn read_local_secret(m: &Value<'_>) -> Result<LocalSecret, Malformed> {
-    let secret = |v: Option<&Value<'_>>, field| {
-        let bytes = v.and_then(Value::as_bytes).and_then(|b| b.try_into().ok());
-        bytes.map(Zeroizing::new).ok_or(Malformed::Field(field))
-    };
-    let epoch = uint(m.get(4), "local/epoch")?;
-    let count = uint(m.get(5), "local/count")?;
-    Ok(LocalSecret {
-        number: Number {
-            epoch: epoch.try_into().map_err(|_| Malformed::Field("local/epoch"))?,
-            count: count.try_into().map_err(|_| Malformed::Field("local/count"))?,
-        },
-        secret: secret(m.get(6), "local/secret")?,
-        return_key: secret(m.get(7), "local/return_key")?,
-    })
-}
-
-/// A copy of a text, or of images or files; None for one with content of a
-/// type this device does not know.
-fn read_copy(m: &Value<'_>, secret: bool) -> Result<Option<Copy>, Malformed> {
-    let items = m.get(8).and_then(Value::as_array).ok_or(Malformed::Field("copy/items"))?;
-    let kind = |i: &Value<'_>| i.get(0).and_then(Value::as_text).map(String::from);
-    let inside = m.get(9).and_then(Value::as_text);
-    let media = match items {
-        [text] if kind(text).as_deref() == Some(TEXT) => {
-            let inside = inside.ok_or(Malformed::Field("copy/text"))?;
-            if text.get(2).and_then(Value::as_uint) != u64::try_from(inside.len()).ok()
-                || text.get(3).and_then(Value::as_bytes) != Some(sha256(inside.as_bytes()).as_slice())
-            {
-                return Err(Malformed::Field("copy/text/hash"));
-            }
-            None
-        }
-        // A secret is a text.
-        _ if secret => return Ok(None),
-        items if items.iter().filter_map(kind).any(|k| !is_type(&k)) => return Ok(None),
-        items => Some(Arc::new(read_media(items)?)),
-    };
-    let inside = inside.unwrap_or_default();
-    if inside.len() > if media.is_some() { MAX_ALT_TEXT } else { MAX_TEXT } {
-        return Err(Malformed::Field("copy/text/length"));
+impl Object {
+    fn write(&self) -> Value<'_> {
+        Value::Array([Value::Bytes(&self.sha256), number(self.length)].into())
     }
-    let source = m.get(6).and_then(Value::as_bytes).and_then(DeviceId::from_reference);
-    Ok(Some(Copy {
-        id: an_id(m.get(4), "copy/id")?,
-        number: uint(m.get(5), "copy/number")?,
-        source: source.ok_or(Malformed::Field("copy/source"))?,
-        age: uint(m.get(7), "copy/age")?,
-        secret,
-        text: Zeroizing::new(inside.into()),
-        media,
-    }))
+
+    fn read(v: &Value<'_>, most: usize, field: &'static str) -> Read<Object> {
+        let Some([sha256, length]) = v.as_array() else { return Err(Malformed::Field(field)) };
+        let length = uint(Some(length), field)?;
+        if length == 0 || length > u64::try_from(most).unwrap_or(u64::MAX) {
+            return Err(Malformed::Field(field));
+        }
+        Ok(Object { sha256: bytes(Some(sha256), field)?, length })
+    }
 }
 
-/// The images or files a copy lists, as this device may save them.
-fn read_media(items: &[Value<'_>]) -> Result<Manifest, Malformed> {
-    let part = |i: &Value<'_>| {
-        let dir = i.get(4).and_then(Value::as_uint) == Some(1);
-        let size = i.get(2).map_or(Ok(0), |n| uint(Some(n), "copy/items/size"))?;
-        Ok(Part {
-            kind: i.get(0).and_then(Value::as_text).unwrap_or_default().into(),
-            path: i.get(1).and_then(Value::as_text).unwrap_or_default().into(),
-            dir,
-            size: i64::try_from(size).map_err(|_| Malformed::Field("copy/items/size"))?,
-            sha256: i.get(3).and_then(Value::as_bytes).map(<[u8]>::to_vec),
+/// A text in one of two fields: itself, or what to ask for.
+fn read_text(m: &Value<'_>, [here, object]: [u16; 2], most: usize, field: &'static str) -> Read<Option<Text>> {
+    match (m.get(here), m.get(object)) {
+        (None, None) => Ok(None),
+        (Some(v), None) => {
+            let t = v.as_text().filter(|t| t.len() <= INSIDE).ok_or(Malformed::Field(field))?;
+            Ok(Some(Text::Here(Zeroizing::new(t.into()))))
+        }
+        (None, Some(v)) => Object::read(v, most, field).map(|o| Some(Text::Object(o))),
+        _ => Err(Malformed::Field(field)),
+    }
+}
+
+fn write_text<'a>(m: &mut Fields<'a>, t: Option<&'a Text>, [here, object]: [u16; 2]) {
+    match t {
+        None => {}
+        Some(Text::Here(t)) => m.push((here, Value::Text(t))),
+        Some(Text::Object(o)) => m.push((object, o.write())),
+    }
+}
+
+fn read_made(m: &Value<'_>, [age, clock]: [u16; 2]) -> Read<Made> {
+    Ok(Made { age: uint(m.get(age), "age")?, clock: uint(m.get(clock), "clock")? })
+}
+
+impl State {
+    /// The map, as a request has it after its first byte and as the answer.
+    pub fn encode(&self) -> Zeroizing<Vec<u8>> {
+        let t = &self.takes;
+        let takes = [t.copies, t.hidden, t.carries.paste, t.carries.actions, t.files];
+        let link = self.hub.as_ref().map(|h| h.address.link());
+        let card = self.card.as_ref().map(Card::encode);
+        let mut m: Fields<'_> =
+            Vec::from([(0, Value::Map((0..).zip(takes.map(flag)).collect())), (1, number(self.settings))]);
+        m.extend(self.kept.as_ref().map(|o| (2, o.write())));
+        m.extend(self.muted.map(|ms| (3, number(ms))));
+        if let (Some(link), Some(hub)) = (&link, &self.hub) {
+            m.push((4, Value::Array([Value::Text(link), Value::Bytes(hub.entry.as_slice())].into())));
+        }
+        m.extend((self.key != KeyPlace::Unknown).then(|| (5, Value::Uint(self.key.number().into()))));
+        m.push((6, Value::Text(&self.form)));
+        m.extend(self.os.as_deref().map(|v| (7, Value::Text(v))));
+        m.extend(self.os_version.as_deref().map(|v| (8, Value::Text(v))));
+        m.extend(self.mac.as_ref().map(|v| (9, Value::Bytes(v))));
+        m.extend(card.as_ref().map(|c| (10, Value::Bytes(c))));
+        Zeroizing::new(Value::Map(m).encode())
+    }
+
+    /// Reads that map.
+    pub fn decode(b: &[u8]) -> Read<State> {
+        State::read(&map(b)?)
+    }
+
+    fn read(m: &Value<'_>) -> Read<State> {
+        let takes = m.get(0).filter(|t| t.as_map().is_some()).ok_or(Malformed::Field("state/takes"))?;
+        let on = |key| takes.get(key).and_then(Value::as_uint) == Some(1);
+        let optional = |key, ok, field| m.get(key).map(|v| text(Some(v), ok, field)).transpose();
+        let hub = |v: &Value<'_>| match v.as_array() {
+            Some([link, entry]) => Hub::read(Some(link), Some(entry)).ok_or(Malformed::Field("state/hub")),
+            _ => Err(Malformed::Field("state/hub")),
+        };
+        // A place that a later version names is none this one knows.
+        let place = |v| Read::Ok(u8::try_from(uint(Some(v), "state/key")?).ok().and_then(KeyPlace::from_number));
+        let card = |v: &Value<'_>| v.as_bytes().and_then(Card::read).ok_or(Malformed::Field("state/card"));
+        Ok(State {
+            takes: Takes {
+                copies: on(0),
+                hidden: on(1),
+                files: on(4),
+                carries: Carries { paste: on(2), actions: on(3) },
+            },
+            settings: uint(m.get(1), "state/settings")?,
+            kept: m.get(2).map(|v| Object::read(v, usize::MAX, "state/kept")).transpose()?,
+            muted: m.get(3).map(|v| uint(Some(v), "state/muted")).transpose()?.map(|ms| ms.min(MAX_FOR_MS)),
+            hub: m.get(4).map(hub).transpose()?,
+            key: m.get(5).map(place).transpose()?.flatten().unwrap_or_default(),
+            form: text(m.get(6), word_ok, "state/form")?,
+            os: optional(7, os_ok, "state/os")?,
+            os_version: optional(8, os_version_ok, "state/os_version")?,
+            mac: m.get(9).map(|v| bytes(Some(v), "state/mac")).transpose()?,
+            card: m.get(10).map(card).transpose()?,
         })
-    };
-    let parts = items.iter().map(part).collect::<Result<Vec<Part>, Malformed>>()?;
-    let size = parts.iter().try_fold(0i64, |sum, p| sum.checked_add(p.size));
-    let media = Manifest { size: size.ok_or(Malformed::Field("copy/items/size"))?, parts };
-    if media_ok(&media) { Ok(media) } else { Err(Malformed::Field("copy/items")) }
+    }
 }
 
-/// Whether a copy may have these images or files: every other device can
-/// save them under their names.
-pub fn media_ok(m: &Manifest) -> bool {
-    m.validate().is_ok() && (!m.files() || files_ok(m.parts.iter().map(|p| (p.path.as_str(), p.dir))))
+impl Reading {
+    /// The answer to `clock`.
+    pub fn encode(&self) -> Vec<u8> {
+        let mut m = Vec::from([(0, number(self.clock)), (1, number(self.group)), (2, number(self.error))]);
+        m.extend((!self.sure).then(|| (3, flag(true))));
+        Value::Map(m).encode()
+    }
+
+    /// Reads that answer.
+    pub fn decode(b: &[u8]) -> Read<Reading> {
+        let m = map(b)?;
+        Ok(Reading {
+            clock: uint(m.get(0), "clock/clock")?,
+            group: uint(m.get(1), "clock/group")?,
+            error: uint(m.get(2), "clock/error")?,
+            sure: !on(m.get(3), "clock/unsure")?,
+        })
+    }
+}
+
+impl Given {
+    /// The body of the answer.
+    pub fn encode(&self) -> Zeroizing<Vec<u8>> {
+        let field = match self {
+            Given::In(transfer) => (0, Value::Uint((*transfer).into())),
+            Given::Here(bytes) => (1, Value::Bytes(bytes)),
+        };
+        Zeroizing::new(Value::Map([field].into()).encode())
+    }
+
+    /// Reads that body.
+    pub fn decode(b: &[u8]) -> Read<Given> {
+        let m = map(b)?;
+        match m.get(1) {
+            Some(v) => {
+                let bytes = v.as_bytes().filter(|b| (1..=SHORT).contains(&b.len()));
+                Ok(Given::Here(Zeroizing::new(bytes.ok_or(Malformed::Field("get/bytes"))?.to_vec())))
+            }
+            None => packet(m.get(0), "get/transfer").map(Given::In),
+        }
+    }
+}
+
+fn packet(v: Option<&Value<'_>>, field: &'static str) -> Read<u32> {
+    uint(v, field)?.try_into().map_err(|_| Malformed::Field(field))
+}
+
+impl Took {
+    /// The body of the notification.
+    pub fn encode(&self) -> Zeroizing<Vec<u8>> {
+        let row = |(first, last): &(u32, u32)| {
+            Value::Array([Value::Uint((*first).into()), Value::Uint((*last).into())].into())
+        };
+        let mut m = Vec::from([(0, Value::Uint(self.transfer.into())), (1, Value::Uint(self.up_to.into()))]);
+        m.extend((!self.lost.is_empty()).then(|| (2, Value::Array(self.lost.iter().map(row).collect()))));
+        framed(which::TOOK, &Value::Map(m).encode())
+    }
+
+    /// Reads that body.
+    pub fn decode(body: &[u8]) -> Read<Took> {
+        let Some((&which::TOOK, rest)) = body.split_first() else { return Err(Malformed::Unknown) };
+        let m = map(rest)?;
+        let row = |v: &Value<'_>| {
+            let Some([first, last]) = v.as_array() else { return Err(Malformed::Field("took/lost")) };
+            let row = (packet(Some(first), "took/lost")?, packet(Some(last), "took/lost")?);
+            if (1..=row.1).contains(&row.0) { Ok(row) } else { Err(Malformed::Field("took/lost")) }
+        };
+        let rows = match m.get(2) {
+            Some(v) => v.as_array().filter(|r| r.len() <= ROWS).ok_or(Malformed::Field("took/lost"))?,
+            None => &[],
+        };
+        Ok(Took {
+            transfer: packet(m.get(0), "took/transfer")?,
+            up_to: packet(m.get(1), "took/up_to")?,
+            lost: rows.iter().map(row).collect::<Read<_>>()?,
+        })
+    }
+}
+
+fn map(b: &[u8]) -> Read<Value<'_>> {
+    let m = cbor::decode(b)?;
+    if m.as_map().is_none() { Err(Malformed::Field("map")) } else { Ok(m) }
+}
+
+impl Request {
+    /// Its protocol.
+    pub fn protocol(&self) -> u16 {
+        match self {
+            Request::State(_) | Request::Clock => protocol::STATE,
+            Request::Copy(_) => protocol::COPY,
+            Request::Get(_) | Request::Offer(_) | Request::Done(..) => protocol::OBJECT,
+            Request::Do(_) => protocol::COMMAND,
+            Request::LocalSecret(_) => protocol::HOST,
+            Request::Leave => protocol::MEMBER,
+        }
+    }
+
+    /// The longest answer that it may get, in packets.
+    pub fn answer(&self) -> u32 {
+        match self {
+            Request::State(_) | Request::Get(_) => STATE,
+            _ => 1,
+        }
+    }
+
+    /// Its body. It holds the text of a copy, so it erases itself.
+    pub fn encode(&self) -> Zeroizing<Vec<u8>> {
+        let mut m: Fields<'_> = Vec::new();
+        let first = match self {
+            Request::State(s) => return framed(which::STATE, &s.encode()),
+            Request::Clock => which::CLOCK,
+            Request::Copy(c) => {
+                m.extend([(0, Value::Bytes(&c.id.0)), (1, number(c.stamp)), (2, number(c.made.age))]);
+                write_text(&mut m, c.text.as_ref(), [3, 4]);
+                m.push((5, number(c.made.clock)));
+                m.extend(c.hidden.then(|| (6, flag(true))));
+                write_text(&mut m, c.html.as_ref(), [7, 8]);
+                which::COPY
+            }
+            Request::Get(g) => {
+                m.extend([(0, g.object.write()), (1, Value::Uint(g.from.into()))]);
+                m.extend(g.instead.map(|n| (2, Value::Uint(n.into()))));
+                which::GET
+            }
+            Request::Offer(o) => {
+                m.extend([(0, Value::Bytes(&o.id.0)), (1, number(o.purpose.number()))]);
+                m.push(match &o.list {
+                    List::Here(l) => (2, Value::Bytes(l)),
+                    List::Object(o) => (3, o.write()),
+                });
+                m.extend([(4, number(o.made.age)), (5, number(o.made.clock))]);
+                which::OFFER
+            }
+            Request::Done(id, how) => {
+                m.extend([(0, Value::Bytes(&id.0)), (1, number(how.number()))]);
+                which::DONE
+            }
+            Request::Do(d) => {
+                m.extend([(0, number(d.made.age)), (1, number(d.made.clock))]);
+                write_order(&mut m, &d.order);
+                which::DO
+            }
+            Request::LocalSecret(s) => {
+                m.extend([
+                    (0, Value::Uint(s.number.epoch.into())),
+                    (1, Value::Uint(s.number.count.into())),
+                    (2, Value::Bytes(s.secret.as_slice())),
+                    (3, Value::Bytes(s.return_key.as_slice())),
+                ]);
+                which::LOCAL_SECRET
+            }
+            Request::Leave => which::LEAVE,
+        };
+        framed(first, &Zeroizing::new(Value::Map(m).encode()))
+    }
+
+    /// Reads the body of a request on `protocol`.
+    pub fn decode(on_protocol: u16, body: &[u8]) -> Read<Request> {
+        let (first, rest) = body.split_first().ok_or(Malformed::Field("request"))?;
+        let m = map(rest)?;
+        Ok(match (on_protocol, *first) {
+            (protocol::STATE, which::STATE) => Request::State(State::read(&m)?.into()),
+            (protocol::STATE, which::CLOCK) => Request::Clock,
+            (protocol::COPY, which::COPY) => Request::Copy(read_copy(&m)?),
+            (protocol::OBJECT, which::GET) => Request::Get(Get {
+                object: Object::read(m.get(0).ok_or(Malformed::Field("get/object"))?, usize::MAX, "get/object")?,
+                from: packet(m.get(1), "get/from")?,
+                instead: m.get(2).map(|v| packet(Some(v), "get/instead")).transpose()?,
+            }),
+            (protocol::OBJECT, which::OFFER) => Request::Offer(read_offer(&m)?),
+            (protocol::OBJECT, which::DONE) => {
+                let how = uint(m.get(1), "done/how")?;
+                let how = Arrived::ALL.iter().find(|(_, n)| *n == how).ok_or(Malformed::Field("done/how"))?;
+                Request::Done(Id(bytes(m.get(0), "done/id")?), how.0)
+            }
+            (protocol::COMMAND, which::DO) => Request::Do(Do { made: read_made(&m, [0, 1])?, order: read_order(&m)? }),
+            (protocol::HOST, which::LOCAL_SECRET) => {
+                let part = |key, field| uint(m.get(key), field);
+                Request::LocalSecret(LocalSecret {
+                    number: Number {
+                        epoch: part(0, "local/epoch")?.try_into().map_err(|_| Malformed::Field("local/epoch"))?,
+                        count: part(1, "local/count")?.try_into().map_err(|_| Malformed::Field("local/count"))?,
+                    },
+                    secret: Zeroizing::new(bytes(m.get(2), "local/secret")?),
+                    return_key: Zeroizing::new(bytes(m.get(3), "local/return_key")?),
+                })
+            }
+            (protocol::MEMBER, which::LEAVE) => Request::Leave,
+            _ => return Err(Malformed::Unknown),
+        })
+    }
+}
+
+fn framed(first: u8, map: &[u8]) -> Zeroizing<Vec<u8>> {
+    let mut b = Zeroizing::new(Vec::with_capacity(map.len().saturating_add(1)));
+    b.push(first);
+    b.extend_from_slice(map);
+    b
+}
+
+fn read_copy(m: &Value<'_>) -> Read<Copy> {
+    let c = Copy {
+        id: Id(bytes(m.get(0), "copy/id")?),
+        stamp: uint(m.get(1), "copy/stamp")?,
+        made: read_made(m, [2, 5])?,
+        text: read_text(m, [3, 4], MAX_TEXT, "copy/text")?,
+        hidden: on(m.get(6), "copy/hidden")?,
+        html: read_text(m, [7, 8], MAX_HTML, "copy/html")?,
+    };
+    // A copy without its text says that there is a hidden one, and a hidden one
+    // has no formatting.
+    let whole = if c.hidden { c.html.is_none() } else { c.text.is_some() };
+    if whole { Ok(c) } else { Err(Malformed::Field("copy/text")) }
+}
+
+fn read_offer(m: &Value<'_>) -> Read<Offer> {
+    let purpose = uint(m.get(1), "offer/purpose")?;
+    let purpose = Purpose::ALL.iter().find(|(_, n)| *n == purpose).ok_or(Malformed::Unknown)?.0;
+    let list = match (m.get(2), m.get(3)) {
+        (Some(v), None) => {
+            let list = v.as_bytes().filter(|l| (1..=INSIDE).contains(&l.len()));
+            List::Here(list.ok_or(Malformed::Field("offer/list"))?.to_vec())
+        }
+        (None, Some(v)) => List::Object(Object::read(v, LIST, "offer/list")?),
+        _ => return Err(Malformed::Field("offer/list")),
+    };
+    Ok(Offer { id: Id(bytes(m.get(0), "offer/id")?), purpose, list, made: read_made(m, [4, 5])? })
+}
+
+const PASTE: u64 = 1;
+const ACTION: u64 = 2;
+const SWITCH: u64 = 3;
+
+fn write_order<'a>(m: &mut Fields<'a>, order: &'a Order) {
+    match order {
+        Order::Paste(p) => {
+            m.push((3, Value::Uint(PASTE)));
+            match &p.what {
+                What::Text(Text::Here(t)) => m.push((4, Value::Text(t))),
+                What::Text(Text::Object(o)) => m.push((5, o.write())),
+                What::Offer(id) => m.push((6, Value::Bytes(&id.0))),
+            }
+            let how = [(7, p.hidden), (8, p.typed), (9, p.enter)];
+            m.extend(how.into_iter().filter(|(_, on)| *on).map(|(key, _)| (key, flag(true))));
+        }
+        Order::Action(name) => m.extend([(3, Value::Uint(ACTION)), (4, Value::Text(name))]),
+        Order::Set(s) => {
+            m.extend([(3, Value::Uint(SWITCH)), (4, number(s.switch.number())), (5, flag(s.on))]);
+            m.push((6, number(s.for_ms)));
+        }
+    }
+}
+
+fn read_order(m: &Value<'_>) -> Read<Order> {
+    Ok(match uint(m.get(3), "do/what")? {
+        PASTE => {
+            let what = match (read_text(m, [4, 5], MAX_PASTE, "do/text")?, m.get(6)) {
+                (Some(t), None) => What::Text(t),
+                (None, offer @ Some(_)) => What::Offer(Id(bytes(offer, "do/offer")?)),
+                _ => return Err(Malformed::Field("do/paste")),
+            };
+            let how = |key| on(m.get(key), "do/how");
+            Order::Paste(Paste { what, hidden: how(7)?, typed: how(8)?, enter: how(9)? })
+        }
+        ACTION => Order::Action(text(m.get(4), |n| (1..=MAX_ACTION).contains(&n.len()), "do/action")?),
+        SWITCH => {
+            let for_ms = uint(m.get(6), "do/for")?;
+            if for_ms > MAX_FOR_MS {
+                return Err(Malformed::Field("do/for"));
+            }
+            let switch = Switch::from_number(uint(m.get(4), "do/switch")?).ok_or(Malformed::Unknown)?;
+            Order::Set(Set { switch, on: on(m.get(5), "do/on")?, for_ms })
+        }
+        _ => return Err(Malformed::Unknown),
+    })
+}
+
+/// The codes of the words with which a device refuses a command
+/// ([`crate::refusal`]).
+const WORDS: [(&str, ErrorCode); 22] = [
+    (refusal::LATE, code::LATE),
+    (refusal::PASTE_OFF, ErrorCode::new(0x8001)),
+    (refusal::ENTER_OFF, ErrorCode::new(0x8002)),
+    (refusal::CONSOLE_OFF, ErrorCode::new(0x8003)),
+    (refusal::APP_CLOSED, ErrorCode::new(0x8004)),
+    (refusal::NO_TARGET, ErrorCode::new(0x8005)),
+    (refusal::LOCKED, ErrorCode::new(0x8006)),
+    (refusal::TOO_MANY, ErrorCode::new(0x8008)),
+    (refusal::COPY_MISSING, ErrorCode::new(0x8009)),
+    (refusal::ACTION_OFF, ErrorCode::new(0x800A)),
+    (refusal::ACTION_MISSING, ErrorCode::new(0x800B)),
+    (refusal::ACTION_NOT_FOR_YOU, ErrorCode::new(0x800C)),
+    (refusal::ACTION_KEY_IN_FILE, ErrorCode::new(0x800D)),
+    (refusal::HUB_OFF, ErrorCode::new(0x800E)),
+    (refusal::NOT_A_HUB, ErrorCode::new(0x800F)),
+    (refusal::NO_USER, ErrorCode::new(0x8010)),
+    (refusal::NO_FILES, ErrorCode::new(0x8011)),
+    (refusal::TOO_LARGE, code::TOO_LARGE),
+    (refusal::NO_ROOM, code::NO_ROOM),
+    (refusal::SYNC_OFF, code::OFF),
+    (refusal::BUSY, ErrorCode::BUSY),
+    (refusal::NO_COMMAND, ErrorCode::NOT_SUPPORTED),
+];
+
+/// The code of a word; the one of anything that went wrong for another.
+pub fn code_of(word: &str) -> ErrorCode {
+    WORDS.iter().find(|(w, _)| *w == word).map_or(ErrorCode::EXECUTION_FAILED, |(_, c)| *c)
+}
+
+/// The word of a code; empty for one that has none.
+pub fn word_of(code: ErrorCode) -> &'static str {
+    WORDS.iter().find(|(_, c)| *c == code).map_or("", |(w, _)| w)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn hello() -> Hello {
-        Hello {
-            version: "0.7.0".into(),
-            form: "phone".into(),
-            last: Some(Last { id: Id([7; 16]), age: 12, state: State::Unsent, after: Some(Id([8; 16])) }),
-            number: 40,
-            settings: 0,
-            takes: Takes { copies: true, secrets: false, carries: Carries { paste: false, actions: true } },
-            os: Some("linux".into()),
-            os_version: Some("Debian 13".into()),
-            mac: Some([2, 0, 0, 0, 0, 1]),
-            muted: Some(60),
-            hub: Hub::read(Some(&Value::Text("cbb://hub?addr=a%3A1")), Some(&Value::Bytes(&[3; 32]))),
-            key: KeyPlace::File,
-        }
-    }
-
-    fn copy(text: &str) -> Copy {
-        let text = Zeroizing::new(text.into());
-        Copy { id: Id([1; 16]), number: 3, source: DeviceId([2; 32]), age: 0, secret: false, text, media: None }
-    }
-
-    /// A copy of a folder with a file and an empty one, with a text so long.
-    fn files(text: usize) -> Copy {
-        let file = |path: &str, size, sha256| Part { path: path.into(), size, sha256, ..Part::default() };
-        let parts = vec![
-            Part { path: "Fotos".into(), dir: true, ..Part::default() },
-            file("Fotos/Bär.jpg", 70_000, Some(vec![4; 32])),
-            file("empty", 0, Some(sha256(b"").to_vec())),
-        ];
-        Copy { media: Some(Arc::new(Manifest { size: 70_000, parts })), ..copy(&"x".repeat(text)) }
-    }
-
-    fn secret(text: &str) -> Copy {
-        Copy { secret: true, ..copy(text) }
-    }
-
-    fn local_secret() -> LocalSecret {
-        let (secret, return_key) = (Zeroizing::new([5; 32]), Zeroizing::new([6; 32]));
-        LocalSecret { number: Number { epoch: 2, count: 3 }, secret, return_key }
-    }
-
-    fn paste(what: What) -> Order {
-        Order::Paste(Paste { what, secret: true, typed: false, enter: true })
-    }
-
-    fn message(body: Body) -> Message {
-        Message { id: Id([9; 16]), re: None, body }
-    }
-
-    #[test]
-    fn every_message_reads_back() {
-        let mut empty = hello();
-        empty.last = None;
-        (empty.os, empty.os_version, empty.mac, empty.muted, empty.hub) = (None, None, None, None, None);
-        for (re, body) in [
-            (Some(Id([1; 16])), Body::Ok),
-            (Some(Id([1; 16])), Body::Refused(Refused { code: "older".into(), reason: String::new() })),
-            (None, Body::Hello(hello())),
-            (Some(Id([1; 16])), Body::Hello(empty)),
-            (None, Body::Copy(copy("Grüße, 世界"))),
-            (None, Body::Copy(copy(""))),
-            (None, Body::Copy(copy(&"x".repeat(MAX_TEXT)))),
-            (None, Body::Copy(secret("hunter2"))),
-            (None, Body::Copy(secret(&"x".repeat(MAX_TEXT)))),
-            (None, Body::SecretMark(SecretMark { id: Id([1; 16]), number: 4, age: 2 })),
-            (Some(Id([1; 16])), Body::Refused(Refused { code: String::new(), reason: "why".into() })),
-            (None, Body::Set(Set { switch: Switch::Mute, on: true, for_ms: MAX_FOR_MS })),
-            (None, Body::Open),
-            (None, Body::Leave),
-            (Some(Id([1; 16])), Body::Ticket(Id([2; 16]))),
-            (None, Body::Order(Id([2; 16]), Order::Action("lock".into()))),
-            (None, Body::Order(Id([2; 16]), paste(What::Text(Zeroizing::new("x".repeat(MAX_PASTE)))))),
-            (None, Body::Order(Id([2; 16]), paste(What::Copy(Id([3; 16]))))),
-            (None, Body::LocalSecret(local_secret())),
-            (
-                None,
-                Body::Settings(
-                    Settings { number: 1 << 33, ..Settings::default() }.with_key(DeviceId([3; 32]), KeyPlace::File),
-                ),
-            ),
-            (None, Body::Copy(files(MAX_ALT_TEXT))),
-            (None, Body::Get(Get { sha256: [4; 32], offset: 1 << 40, length: 7 })),
-            (Some(Id([1; 16])), Body::Range(Range { sha256: [4; 32], offset: 7, bytes: Zeroizing::new(vec![5; 9]) })),
-        ] {
-            let m = Message { id: Id([9; 16]), re, body };
-            assert_eq!(Message::decode(&m.encode()), Ok(m));
-        }
-    }
-
-    #[test]
-    fn the_bytes_of_a_message_stay_the_same() {
-        // The map of 4 entries: v 1, kind ok, id, re.
-        let ok = Message { id: Id([0xAA; 16]), re: Some(Id([0xBB; 16])), body: Body::Ok };
-        let mut want = vec![0xA4, 0x00, 0x01, 0x01, 0x01, 0x02, 0x50];
-        want.extend([0xAA; 16]);
-        want.extend([0x03, 0x50]);
-        want.extend([0xBB; 16]);
-        assert_eq!(*ok.encode(), want);
-    }
-
-    /// A message has one encoding: another one of the same fields is no
-    /// message, so that no two readers can take it differently.
-    #[test]
-    fn a_message_in_another_encoding_is_refused() {
-        let id = |out: &mut Vec<u8>| {
-            out.extend([0x02, 0x50]);
-            out.extend([0xAA; 16]);
-        };
-        let whole = |head: &[u8], tail: &[u8]| {
-            let mut m = head.to_vec();
-            id(&mut m);
-            m.extend(tail);
-            m
-        };
-        let good = whole(&[0xA3, 0x00, 0x01, 0x01, 0x01], &[]);
-        assert_eq!(Message::decode(&good).unwrap().body, Body::Ok);
-        let mut unsorted = vec![0xA3];
-        id(&mut unsorted);
-        unsorted.extend([0x00, 0x01, 0x01, 0x01]);
-        for (what, m) in [
-            ("a number in more bytes than it needs", whole(&[0xA3, 0x00, 0x18, 0x01, 0x01, 0x01], &[])),
-            ("a key in more bytes than it needs", whole(&[0xA3, 0x18, 0x00, 0x01, 0x01, 0x01], &[])),
-            ("the count in more bytes than it needs", whole(&[0xB8, 0x03, 0x00, 0x01, 0x01, 0x01], &[])),
-            ("a map without its count", whole(&[0xBF, 0x00, 0x01, 0x01, 0x01], &[0xFF])),
-            ("a key twice", whole(&[0xA4, 0x00, 0x01, 0x01, 0x01, 0x01, 0x03], &[])),
-            ("a byte after the end", whole(&[0xA3, 0x00, 0x01, 0x01, 0x01], &[0x00])),
-            ("keys out of order", unsorted),
-        ] {
-            assert!(Message::decode(&m).is_err(), "{what}");
-        }
-    }
-
-    /// The message with its field `key` replaced or added.
-    fn with(m: &Message, key: u16, v: Value<'_>) -> Vec<u8> {
-        let bytes = m.encode();
-        let Value::Map(mut fields) = cbor::decode(&bytes).unwrap() else { panic!("a map") };
-        fields.retain(|(k, _)| *k != key);
-        fields.push((key, v));
-        Value::Map(fields).encode()
-    }
-
-    #[test]
-    fn unknown_fields_are_passed_over_and_unknown_kinds_named() {
-        let m = message(Body::Hello(hello()));
-        assert_eq!(Message::decode(&with(&m, 900, Value::Uint(1))), Ok(m.clone()));
-        assert_eq!(Message::decode(&with(&m, K_KIND, Value::Uint(900))).unwrap().body, Body::Unknown);
-        assert_eq!(Message::decode(&with(&m, K_VERSION, Value::Uint(2))).unwrap().body, Body::Unknown);
-    }
-
-    /// The system, its version and the network card's address in a `hello`,
-    /// from the examples every reader of the messages shares.
-    #[test]
-    fn a_hello_names_its_system_or_is_refused() {
-        #[derive(serde::Deserialize)]
-        struct Example {
-            what: String,
-            message: String,
-            os: Option<String>,
-            os_version: Option<String>,
-            mac: Option<String>,
-            #[serde(default)]
-            paste: bool,
-            #[serde(default)]
-            actions: bool,
-            hub: Option<String>,
-            #[serde(default)]
-            key: u8,
-            refused: Option<String>,
-        }
-        let examples: Vec<Example> =
-            serde_json::from_str(include_str!("../../../testdata/bus/hello.json")).expect("the examples");
-        for e in examples {
-            let bytes: Vec<u8> = (0..e.message.len())
-                .step_by(2)
-                .map(|i| u8::from_str_radix(&e.message[i..i + 2], 16).unwrap())
-                .collect();
-            let m = match (Message::decode(&bytes), &e.refused) {
-                (Ok(m), None) => m,
-                (Err(rule), Some(want)) => {
-                    assert_eq!(rule.to_string(), *want, "{}", e.what);
-                    continue;
-                }
-                (got, _) => panic!("{}: {got:?}", e.what),
-            };
-            assert_eq!(*m.encode(), bytes, "{}", e.what);
-            let Body::Hello(h) = m.body else { panic!("{}: a hello", e.what) };
-            let mac = h.mac.map(|m| m.map(|b| crate::bytes::hex(&[b])).join(":"));
-            assert_eq!((h.os, h.os_version, mac), (e.os, e.os_version, e.mac), "{}", e.what);
-            assert_eq!(h.takes.carries, Carries { paste: e.paste, actions: e.actions }, "{}", e.what);
-            assert_eq!(h.hub.map(|h| h.address.link()), e.hub, "{}", e.what);
-            assert_eq!(h.key.number(), e.key, "{}", e.what);
-        }
-    }
-
-    #[test]
-    fn a_key_place_nobody_knows_is_unknown() {
-        let m = message(Body::Hello(hello()));
-        let read = |v| match Message::decode(&with(&m, 16, v)).map(|m| m.body) {
-            Ok(Body::Hello(h)) => Ok(h.key),
-            Ok(other) => panic!("{other:?}"),
-            Err(e) => Err(e),
-        };
-        assert_eq!(read(Value::Uint(2)), Ok(KeyPlace::Hardware));
-        assert_eq!(read(Value::Uint(3)), Ok(KeyPlace::Unknown));
-        assert_eq!(read(Value::Uint(258)), Ok(KeyPlace::Unknown), "no number is cut to one that is known");
-        assert_eq!(read(Value::Text("hardware")), Err(Malformed::Field("hello/key")));
-    }
-
-    /// The settings go as the bytes of the record, and only as those.
-    #[test]
-    fn settings_go_as_their_record() {
-        let s = Settings { number: 1 << 33, ..Settings::default() }.with_key(DeviceId([3; 32]), KeyPlace::File);
-        let m = message(Body::Settings(s.clone()));
-        assert_eq!(with(&m, 4, Value::Bytes(&s.keep())), *m.encode());
-        let refused = |v| Message::decode(&with(&m, 4, v)).unwrap_err();
-        assert_eq!(refused(Value::Uint(1)), Malformed::Field("settings"));
-        assert_eq!(refused(Value::Bytes(&[0xA1, 0, 1])), Malformed::Field("settings/version"));
-        let mut other = s.keep();
-        *other.last_mut().unwrap() = 9;
-        assert_eq!(refused(Value::Bytes(&other)), Malformed::Field("settings/marks"));
-        let bytes = m.encode().len() - s.keep().len();
-        assert!(bytes <= MAX_SHORT - MAX_SETTINGS, "the fields around the longest settings: {bytes}");
-        let packets = LIMITS.iter().find(|(p, _)| *p == protocol::CONTROL).unwrap().1;
-        assert!(MAX_SHORT <= usize::try_from(packets).unwrap() * 1024);
-    }
-
-    #[test]
-    fn a_copy_of_other_content_is_not_understood_and_not_misread() {
-        let m = message(Body::Copy(copy("x")));
-        let of = |kind| Value::Map(vec![(0, Value::Text(kind)), (2, Value::Uint(5)), (3, Value::Bytes(&[4; 32]))]);
-        let items = |kinds: &[&'static str]| Value::Array(kinds.iter().map(|k| of(*k)).collect());
-        let read = |m: &Message, items| Message::decode(&with(m, 8, items)).map(|m| m.body);
-        // A kind of a later version, alone or among others, and a secret one.
-        assert_eq!(read(&m, items(&["image/x-later"])), Ok(Body::Unknown));
-        assert_eq!(read(&m, items(&["image/png", "image/x-later"])), Ok(Body::Unknown));
-        assert_eq!(read(&message(Body::Copy(secret("x"))), items(&["image/png"])), Ok(Body::Unknown));
-        let Ok(Body::Copy(c)) = read(&m, items(&["image/png"])) else { panic!("an image is understood") };
-        assert_eq!(c.media.map(|m| m.size), Some(5));
-    }
-
-    #[test]
-    fn a_copy_of_files_that_cannot_be_saved_is_refused() {
-        let m = message(Body::Copy(copy("x")));
-        let file =
-            |path, size, sha| Value::Map(vec![(1, Value::Text(path)), (2, Value::Uint(size)), (3, Value::Bytes(sha))]);
-        let hash: &[u8] = &[4; 32];
-        let long = message(Body::Copy(files(MAX_ALT_TEXT + 1)));
-        assert_eq!(Message::decode(&long.encode()), Err(Malformed::Field("copy/text/length")));
-        for (items, field) in [
-            (vec![file("a", (1 << 62) + 1, hash)], "copy/items"),
-            (vec![file("a", 1 << 62, hash), file("b", 1 << 62, hash)], "copy/items/size"),
-            (vec![file("../a", 1, hash)], "copy/items"),
-            (vec![file("a", 1, hash), file("A", 1, hash)], "copy/items"),
-            (vec![file("a", 1, &[4; 31])], "copy/items"),
-            (vec![], "copy/items"),
-        ] {
-            let got = Message::decode(&with(&m, 8, Value::Array(items)));
-            assert_eq!(got, Err(Malformed::Field(field)));
-        }
-    }
-
-    #[test]
-    fn a_copy_goes_on_the_protocol_with_room_for_it() {
-        let on = |c: Copy| {
-            let length = message(Body::Copy(c.clone())).encode().len();
-            let on = c.protocol(length);
-            let packets = LIMITS.iter().find(|(p, _)| *p == on).unwrap().1;
-            assert!(length <= usize::try_from(packets).unwrap() * 1024);
-            on
-        };
-        assert_eq!(on(copy(&"x".repeat(64 << 10))), protocol::COPY);
-        assert_eq!(on(files(0)), protocol::COPY);
-        assert_eq!(on(copy(&"x".repeat(MAX_TEXT))), protocol::CONTENT);
-        assert_eq!(on(files(MAX_ALT_TEXT)), protocol::CONTENT);
-        assert_eq!(on(secret("x")), protocol::SECRET);
-    }
-
-    #[test]
-    fn a_secret_fits_its_protocol_and_is_never_shown() {
-        let longest = message(Body::Copy(secret(&"x".repeat(MAX_TEXT))));
-        let packets = LIMITS.iter().find(|(p, _)| *p == protocol::SECRET).unwrap().1;
-        assert!(longest.encode().len() <= usize::try_from(packets).unwrap() * 1024);
-        let longer = message(Body::Copy(secret(&"x".repeat(MAX_TEXT + 1))));
-        assert_eq!(Message::decode(&longer.encode()), Err(Malformed::Field("copy/text/length")));
-        for m in [message(Body::Copy(secret("hunter2"))), message(Body::Copy(copy("hunter2")))] {
-            assert!(!format!("{m:?}").contains("hunter2"), "{m:?}");
-        }
-    }
-
-    #[test]
-    fn a_local_secret_is_whole_and_never_shown() {
-        let m = message(Body::LocalSecret(local_secret()));
-        for (key, value, rule) in [
-            (4, Value::Uint(1 << 16), "local/epoch"),
-            (5, Value::Uint(1 << 32), "local/count"),
-            (6, Value::Bytes(&[5; 31]), "local/secret"),
-            (6, Value::Text("x"), "local/secret"),
-            (7, Value::Bytes(&[6; 33]), "local/return_key"),
-        ] {
-            assert_eq!(Message::decode(&with(&m, key, value)), Err(Malformed::Field(rule)));
-        }
-        let shown = format!("{m:?}");
-        assert!(!shown.contains("5, 5") && !shown.contains("6, 6"), "{shown}");
-    }
-
-    #[test]
-    fn a_command_is_whole_and_its_text_never_shown() {
-        let text = |t: &str| message(Body::Order(Id([2; 16]), paste(What::Text(Zeroizing::new(t.into())))));
-        let m = text("hunter2");
-        assert!(!format!("{m:?}").contains("hunter2"), "{m:?}");
-        let packets = LIMITS.iter().find(|(p, _)| *p == protocol::COMMAND).unwrap().1;
-        assert!(text(&"x".repeat(MAX_PASTE)).encode().len() <= usize::try_from(packets).unwrap() * 1024);
-        let rule = |bytes: &[u8]| Message::decode(bytes).map(|m| m.body);
-        for (key, value, field) in [
-            (6, Value::Text(""), "order/text"),
-            (7, Value::Bytes(&[3; 16]), "order/what"),
-            (8, Value::Uint(2), "order/how"),
-            (4, Value::Uint(1), "order/ticket"),
-        ] {
-            assert_eq!(rule(&with(&m, key, value)), Err(Malformed::Field(field)));
-        }
-        assert_eq!(rule(&text(&"x".repeat(MAX_PASTE + 1)).encode()), Err(Malformed::Field("order/text")));
-        assert_eq!(rule(&with(&m, 5, Value::Uint(9))), Ok(Body::Unknown), "a command of a later version");
-        let action = message(Body::Order(Id([2; 16]), Order::Action("x".repeat(MAX_ACTION + 1))));
-        assert_eq!(rule(&action.encode()), Err(Malformed::Field("order/action")));
-        let set = message(Body::Set(Set { switch: Switch::Mute, on: true, for_ms: 0 }));
-        assert_eq!(rule(&with(&set, 4, Value::Uint(99))), Ok(Body::Unknown), "a switch of a later version");
-        assert_eq!(rule(&with(&set, 6, Value::Uint(MAX_FOR_MS + 1))), Err(Malformed::Field("set/for")));
-        assert_eq!(rule(&with(&set, 5, Value::Uint(2))), Err(Malformed::Field("set/on")));
-    }
-
-    #[test]
-    fn broken_messages_are_refused() {
-        let m = message(Body::Copy(copy("x")));
-        for (key, value, rule) in [
-            (9, Value::Text("y"), "copy/text/hash"),
-            (4, Value::Bytes(&[1; 15]), "copy/id"),
-            (6, Value::Bytes(&[1; 31]), "copy/source"),
-            (K_ID, Value::Uint(1), "message/id"),
-        ] {
-            assert_eq!(Message::decode(&with(&m, key, value)), Err(Malformed::Field(rule)));
-        }
-        let long = "x".repeat(MAX_TEXT + 1);
-        assert_eq!(
-            Message::decode(&message(Body::Copy(copy(&long))).encode()),
-            Err(Malformed::Field("copy/text/length"))
-        );
-        let mut wide = hello();
-        wide.version = "x".repeat(MAX_HELLO);
-        assert_eq!(Message::decode(&message(Body::Hello(wide)).encode()), Err(Malformed::Field("hello/length")));
-        assert!(Message::decode(&[]).is_err());
-        assert!(Message::decode(&[0x01]).is_err());
-    }
-}
+mod tests;

@@ -24,6 +24,8 @@ use cbb_api::v1::{self as api, event, process_state::State as Ps, request::Op, r
 use cbb_api::v1::{engine_hello_result::Role, group_snapshot_result::Stop};
 
 use crate::error::{self, Details};
+use cbb_core::refusal;
+
 use crate::{Answer, Engine, Events, capability};
 
 /// The fake clock: every time the fake answers is measured from here.
@@ -492,8 +494,7 @@ impl Fake {
             }
         }
         if !self.device_answers() {
-            return Err(error::refused("command/refused", "The device refused it.")
-                .details("the device's person turned hubs off".to_string()));
+            return Err(error::command_refused(refusal::HUB_OFF, "the device's person turned hubs off"));
         }
         let mut st = self.lock();
         let i = st.other(&a.device)?;
@@ -894,8 +895,7 @@ impl Fake {
     fn command(&self, c: api::CommandSend) -> Answer {
         use api::command_send::Command as C;
         if !self.device_answers() {
-            return Err(error::refused("command/refused", "The device refused it.")
-                .details("the device's person turned this off".to_string()));
+            return Err(error::command_refused(refusal::PASTE_OFF, "the device's person turned this off"));
         }
         let st = self.lock();
         let command = c.command.ok_or_else(|| error::refused("api/args", "Say which command to send."))?;
@@ -935,6 +935,14 @@ impl Fake {
                         ..p
                     })
                     .collect();
+                // To a device it goes there alone, and nothing changes here.
+                if !m.device.is_empty() {
+                    let i = st.other(&m.device)?;
+                    if !st.devices[i].online {
+                        return Err(error::command_not_done("the device is offline"));
+                    }
+                    return Ok(R::ClipSendMedia(api::ClipSendMediaResult { copy: None }));
+                }
                 R::ClipSendMedia(api::ClipSendMediaResult { copy: Some(st.copy(api::CopyKind::Media, m.text, parts)) })
             }
             Op::ClipCurrent(_) => R::ClipCurrent(api::ClipCurrentResult { copy: st.current.clone() }),
@@ -966,6 +974,8 @@ impl Fake {
                 R::Standing(standing)
             }
             Op::ClipStanding(_) => R::Standing(st.standing.clone()),
+            Op::ClipFiles(_) => R::ClipFiles(api::ClipFilesResult::default()),
+            Op::ClipFilesTook(_) => return Err(error::refused("clip/gone", "These files are no longer here.")),
             _ => return Err(error::bug("engine/route", "not a clipboard operation")),
         })
     }
@@ -1215,7 +1225,9 @@ impl Engine for Fake {
             | Op::ClipOpened(_)
             | Op::ClipTook(_)
             | Op::ClipSync(_)
-            | Op::ClipStanding(_)) => self.clip(op),
+            | Op::ClipStanding(_)
+            | Op::ClipFiles(_)
+            | Op::ClipFilesTook(_)) => self.clip(op),
             op @ (Op::DevicesList(_) | Op::DevicesView(_) | Op::DevicesDisplayName(_) | Op::DevicesWhy(_)) => {
                 self.devices(op)
             }

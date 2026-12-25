@@ -565,23 +565,11 @@ class AppModel(private val app: Context) {
     }
 
     /**
-     * Sends the images or files another app shared, which the computers
-     * fetch from this phone; with the app perhaps just started for it, it
-     * waits up to waitMS for a computer to connect. Returns what it says.
+     * Images or files that were shared with the app, or dropped beside its
+     * tiles, without a device to go to: they go to one device, from its page.
+     * Returns what it says.
      */
-    suspend fun sendShared(uris: List<android.net.Uri>, waitMS: Long = 5_000): Note {
-        val deadline = System.currentTimeMillis() + waitMS
-        while (group.hasGroup && System.currentTimeMillis() < deadline && !withContext(Dispatchers.IO) { group.online }) delay(250)
-        message = try {
-            withContext(Dispatchers.IO) { group.sendShared(Files.read(app, uris)) }
-            Note(R.string.files_sent)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        return message!!
-    }
+    fun sharedMedia(): Note = describe(LiveGroup.Failure(LiveGroup.Failure.Kind.MEDIA_ONE_DEVICE)).also { message = it }
 
     /** Updates the devices and which of them are online. */
     suspend fun refresh() {
@@ -1248,9 +1236,9 @@ class AppModel(private val app: Context) {
             "enter_off" -> R.string.refused_enter_off
             "console_off" -> R.string.refused_console_off
             "app_closed" -> R.string.refused_app_closed
-            "no_target" -> R.string.refused_no_target
+            "no_target", "no_user" -> R.string.refused_no_target
             "locked" -> R.string.refused_locked
-            "busy" -> R.string.refused_busy
+            "busy", "late" -> R.string.refused_busy
             "too_many" -> R.string.refused_too_many
             "copy_missing" -> R.string.refused_copy_missing
             "action_off" -> R.string.refused_action_off
@@ -1259,6 +1247,10 @@ class AppModel(private val app: Context) {
             "action_key_in_file" -> R.string.refused_action_key_in_file
             "hub_off" -> R.string.refused_hub_off
             "not_a_hub" -> R.string.refused_not_a_hub
+            "no_files" -> R.string.refused_no_files
+            "too_large" -> R.string.refused_too_large
+            "no_room" -> R.string.refused_no_room
+            "sync_off" -> R.string.refused_sync_off
             "no_command" -> R.string.refused_no_command
             "no_answer" -> R.string.refused_no_answer
             else -> R.string.refused_other
@@ -1316,6 +1308,7 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.NO_GROUP -> R.string.error_nothing_to_leave
                 LiveGroup.Failure.Kind.HUB_UNREACHABLE -> R.string.error_hub_unreachable
                 LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_root
+                LiveGroup.Failure.Kind.MEDIA_ONE_DEVICE -> R.string.error_media_one_device
             }
             is RecoveryCard.Failure -> when (e.kind) {
                 RecoveryCard.Kind.WRONG_PIN -> R.string.error_yubikey_wrong_pin
@@ -1348,6 +1341,8 @@ class AppModel(private val app: Context) {
                 // "Not built"): never as another device's refusal.
                 e.code == "bus/not_built" || e.code == "engine/not_written" -> R.string.error_not_yet
                 e.code == "clip/too_long" -> R.string.error_too_long
+                e.code == "clip/over_limit" -> R.string.error_over_limit
+                e.code == "clip/no_files" -> R.string.error_no_files
                 e.code == "records/newer" -> R.string.error_saved_newer
                 e.code == "records/older" -> R.string.why_group_older_t
                 e.code == "records/key_lost" -> R.string.why_key_lost_t

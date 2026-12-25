@@ -195,6 +195,10 @@ pub struct Endpoint {
     /// show by its address.
     #[prost(bool, tag = "9")]
     pub project: bool,
+    /// The longest text that goes over it, in bytes; 0 where there is no such
+    /// limit, or nobody knows yet.
+    #[prost(uint64, tag = "10")]
+    pub most_text: u64,
 }
 /// away.status
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -291,7 +295,7 @@ pub struct Copy {
     /// secret.
     #[prost(string, tag = "5")]
     pub text: ::prost::alloc::string::String,
-    /// Images and files; absent for text.
+    /// Images and files; for text its formatting, one part of type text/html.
     #[prost(message, repeated, tag = "6")]
     pub media: ::prost::alloc::vec::Vec<MediaPart>,
     /// Not sealed to this device, so it cannot read it: its text is empty and
@@ -336,18 +340,55 @@ pub struct ClipSendResult {
     #[prost(message, optional, tag = "1")]
     pub copy: ::core::option::Option<Copy>,
 }
-/// clip.send_media: send images and files.
+/// clip.send_media: images and files. Without a device they are the copy of
+/// this device alone, which goes to one device with command.send; a text with
+/// its formatting goes to the group. With one they go to that device, which
+/// saves them, and the answer comes once it has them all or says why not, as
+/// for command.send.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ClipSendMedia {
     #[prost(string, tag = "1")]
     pub text: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "2")]
     pub parts: ::prost::alloc::vec::Vec<MediaPart>,
+    #[prost(bytes = "vec", tag = "3")]
+    pub device: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ClipSendMediaResult {
+    /// Absent when they went to a device.
     #[prost(message, optional, tag = "1")]
     pub copy: ::core::option::Option<Copy>,
+}
+/// Files that another device sent to this one and that wait here until the
+/// person has them.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Files {
+    /// Names them for clip.media and clip.files_took.
+    #[prost(bytes = "vec", tag = "1")]
+    pub id: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag = "2")]
+    pub origin: ::core::option::Option<DeviceRef>,
+    #[prost(message, repeated, tag = "3")]
+    pub parts: ::prost::alloc::vec::Vec<MediaPart>,
+    /// When they came, in milliseconds since 1970.
+    #[prost(uint64, tag = "4")]
+    pub time_ms: u64,
+}
+/// clip.files: the files that wait here, the oldest first.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ClipFiles {}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ClipFilesResult {
+    #[prost(message, repeated, tag = "1")]
+    pub files: ::prost::alloc::vec::Vec<Files>,
+}
+/// clip.files_took: the person has these files, and this device keeps them no
+/// longer.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ClipFilesTook {
+    #[prost(bytes = "vec", tag = "1")]
+    pub id: ::prost::alloc::vec::Vec<u8>,
 }
 /// clip.current: the group's current copy.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -359,9 +400,11 @@ pub struct ClipCurrentResult {
     #[prost(message, optional, tag = "1")]
     pub copy: ::core::option::Option<Copy>,
 }
-/// clip.media: fetch the parts of a media copy into a new directory.
+/// clip.media: the parts of a media copy, or files that wait here, into a new
+/// directory.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ClipMedia {
+    /// The copy, or Files.id.
     #[prost(bytes = "vec", tag = "1")]
     pub copy: ::prost::alloc::vec::Vec<u8>,
     /// A new directory on this device.
@@ -509,7 +552,7 @@ pub mod command_send {
             /// At most 4096 bytes.
             #[prost(string, tag = "1")]
             Text(::prost::alloc::string::String),
-            /// Paste the group's current copy (text, secret or media).
+            /// Paste the current copy of the sender (text, hidden text or media).
             #[prost(bytes, tag = "2")]
             Copy(::prost::alloc::vec::Vec<u8>),
         }
@@ -3173,7 +3216,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3215,6 +3258,10 @@ pub mod request {
         ClipSync(super::ClipSync),
         #[prost(message, tag = "28")]
         ClipStanding(super::ClipStanding),
+        #[prost(message, tag = "29")]
+        ClipFiles(super::ClipFiles),
+        #[prost(message, tag = "30")]
+        ClipFilesTook(super::ClipFilesTook),
         #[prost(message, tag = "40")]
         DevicesList(super::DevicesList),
         #[prost(message, tag = "41")]
@@ -3384,7 +3431,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 83, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 83, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3416,6 +3463,8 @@ pub mod response {
         ClipButton(super::ClipButtonResult),
         #[prost(message, tag = "25")]
         Standing(super::Standing),
+        #[prost(message, tag = "26")]
+        ClipFiles(super::ClipFilesResult),
         #[prost(message, tag = "40")]
         DevicesList(super::DevicesListResult),
         #[prost(message, tag = "41")]
@@ -3520,19 +3569,12 @@ pub mod response {
 pub struct Event {
     #[prost(
         oneof = "event::Event",
-        tags = "20, 21, 22, 60, 61, 62, 63, 64, 110, 130, 1, 2"
+        tags = "20, 21, 23, 60, 61, 62, 63, 64, 110, 130, 1, 2"
     )]
     pub event: ::core::option::Option<event::Event>,
 }
 /// Nested message and enum types in `Event`.
 pub mod event {
-    #[derive(Clone, PartialEq, ::prost::Message)]
-    pub struct SecretUndelivered {
-        #[prost(bytes = "vec", tag = "1")]
-        pub copy: ::prost::alloc::vec::Vec<u8>,
-        #[prost(message, repeated, tag = "2")]
-        pub devices: ::prost::alloc::vec::Vec<super::DeviceRef>,
-    }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct RootChanged {
         #[prost(message, optional, tag = "1")]
@@ -3566,9 +3608,9 @@ pub mod event {
         /// turned its own sync off).
         #[prost(message, tag = "21")]
         ClipStanding(super::Standing),
-        /// Core cpb: a large secret did not reach some readers.
-        #[prost(message, tag = "22")]
-        ClipSecretUndelivered(SecretUndelivered),
+        /// Files of another device are here whole.
+        #[prost(message, tag = "23")]
+        ClipFilesArrived(super::Files),
         #[prost(message, tag = "60")]
         GroupChanged(super::GroupSnapshotResult),
         #[prost(message, tag = "61")]

@@ -3,7 +3,9 @@
 
 //! The device's mailbox at a hub of its group (docs/bus-group.md, "The
 //! hub"): it stays open at one hub while this device uses the way over the
-//! internet, and moves on to the next one when that hub does not answer.
+//! internet, and moves on to the next one when that hub does not answer. The
+//! core gets from here what comes out of it, and gives what goes into those of
+//! the others.
 
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
@@ -11,11 +13,16 @@ use std::time::{Duration, Instant};
 use cbb_api::v1::{self as api, command_send, response::Result as R};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::away::{Away, Hub};
+use cbb_core::bus::card::Card;
+use cbb_core::bus::limits;
+use cbb_core::bus::mail::{self, Came};
 use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::ask::Owner;
 use cbb_core::mailbox::names::Token;
-use cbb_core::mailbox::place::Entry;
+use cbb_core::mailbox::tiers::Tier;
 
+use super::posts::Posts;
+use super::running::Waker;
 use super::{Command, Cpb, args, bus_error, lock};
 use crate::error::{self, not_written};
 use crate::mailbox::{Keeper, News, Start, api_error};
@@ -23,8 +30,6 @@ use crate::{Answer, Log};
 
 /// How long a hub may be out of reach before the next one gets its turn.
 const PATIENCE: Duration = Duration::from_secs(60);
-/// The largest message that this device takes over a mailbox, in bytes.
-const MESSAGE: usize = 256 << 10;
 
 /// What the group says of the way over the internet.
 #[derive(Clone, Default)]
@@ -47,6 +52,11 @@ impl Want {
 struct At {
     hub: DeviceId,
     address: Address,
+    /// The same for the other devices.
+    says: Address,
+    owner: Owner,
+    /// What the server takes, as it said at the last opening.
+    tier: Option<Tier>,
     /// The entry that the next opening shows.
     entry: Arc<Mutex<Token>>,
     /// None when the system gave no thread for it.
@@ -79,12 +89,15 @@ pub struct Link {
     /// `host:port` of the hub.
     pub address: String,
     pub connected: bool,
+    /// The longest text that goes over the server; 0 without a limit.
+    pub most_text: u64,
     /// Why the last connection ended, or none came about.
     pub error: Option<api::Error>,
 }
 
 struct Shared {
     state: Mutex<State>,
+    posts: Posts,
     /// The app has something new to show.
     changed: Box<dyn Fn() + Send + Sync>,
     log: Log,
@@ -102,7 +115,7 @@ impl Mail {
     }
 
     fn with(changed: Box<dyn Fn() + Send + Sync>, log: Log, patience: Duration) -> Mail {
-        Mail(Arc::new(Shared { state: Mutex::default(), changed, log, patience }))
+        Mail(Arc::new(Shared { state: Mutex::default(), posts: Posts::new(log.clone()), changed, log, patience }))
     }
 
     /// The switch, the hubs or the entry changed.
@@ -125,6 +138,21 @@ impl Mail {
     /// This device leaves the network, or is back on it.
     pub fn quiet(&self, quiet: bool) {
         self.settle(|s| s.quiet = quiet);
+        if quiet {
+            self.0.posts.cut();
+        }
+    }
+
+    /// The way over the servers for the core of a group that begins to run;
+    /// `waker` has it look what came.
+    pub fn carrier(&self, waker: Waker) -> Box<dyn mail::Mail> {
+        self.0.posts.begin(waker);
+        // What is open already is news to this core.
+        let s = lock(&self.0.state);
+        if let Some((says, tier)) = s.at.as_ref().filter(|at| at.connected).and_then(|at| Some((&at.says, at.tier?))) {
+            self.0.posts.tell(Came::Open(says.clone(), tier));
+        }
+        Box::new(Carrier(self.0.clone()))
     }
 
     /// The end, with the connection.
@@ -135,6 +163,7 @@ impl Mail {
             s.at.take()
         };
         drop(at);
+        self.0.posts.cut();
     }
 
     pub fn link(&self) -> Link {
@@ -145,6 +174,10 @@ impl Mail {
             hub: Some(at.hub),
             address: hub.map_or_else(String::new, |(_, h)| h.address.to_string()),
             connected: at.connected,
+            most_text: at
+                .tier
+                .filter(|t| t.packets < u64::from(limits::MESSAGE))
+                .map_or(0, |t| limits::room(t.packets) as u64),
             error: at.error.clone(),
         }
     }
@@ -157,6 +190,24 @@ impl Mail {
         };
         end(old);
         (self.0.changed)();
+    }
+}
+
+/// What the core of the group speaks to.
+struct Carrier(Arc<Shared>);
+
+impl mail::Mail for Carrier {
+    fn post(&mut self, token: u64, to: &Card, life: u64, units: Vec<u8>) {
+        let at = lock(&self.0.state).nearest(&to.address);
+        self.0.posts.post(at, token, to, life, units);
+    }
+
+    fn came(&mut self) -> Option<Came> {
+        self.0.posts.next()
+    }
+
+    fn took(&mut self, number: u64) {
+        self.0.erase(number);
     }
 }
 
@@ -175,6 +226,13 @@ impl State {
         let own = self.want.hubs.first().is_some_and(|(d, _)| *d == hub).then_some(self.own.as_ref()).flatten();
         own.unwrap_or(&says.address).clone()
     }
+
+    /// The server at `address`, where this device reaches it: its own one is
+    /// here.
+    fn nearest(&self, address: &Address) -> Address {
+        let here = self.want.hubs.iter().find(|(_, h)| h.address == *address);
+        here.map_or_else(|| address.clone(), |(d, h)| self.address(*d, h))
+    }
 }
 
 impl Shared {
@@ -182,12 +240,12 @@ impl Shared {
     /// Returns the one that is over.
     fn settle(self: &Arc<Self>, s: &mut State) -> Option<At> {
         if s.quiet || s.want.secret.is_none() {
-            return s.at.take();
+            return self.over(s);
         }
         let now = s.at.as_ref().and_then(|at| s.want.hubs.iter().find(|(d, _)| *d == at.hub));
-        let now = now.map(|(d, h)| (s.address(*d, h), h.entry.clone()));
-        if let Some((at, (address, entry))) = s.at.as_ref().zip(now)
-            && at.address == address
+        let now = now.map(|(d, h)| (s.address(*d, h), h.address.clone(), h.entry.clone()));
+        if let Some((at, (address, says, entry))) = s.at.as_ref().zip(now)
+            && (&at.address, &at.says) == (&address, &says)
         {
             let new = core::mem::replace(&mut *lock(&at.entry), entry.clone()) != entry;
             // A mailbox that is open stays so with the old entry.
@@ -196,8 +254,17 @@ impl Shared {
             }
             return None;
         }
-        let old = s.at.take();
+        let old = self.over(s);
         s.at = s.want.hubs.first().cloned().and_then(|(d, h)| self.open(s, d, &h));
+        old
+    }
+
+    /// The mailbox that was open is over.
+    fn over(&self, s: &mut State) -> Option<At> {
+        let old = s.at.take();
+        if old.as_ref().is_some_and(|at| at.connected) {
+            self.posts.tell(Came::Closed);
+        }
         old
     }
 
@@ -205,15 +272,14 @@ impl Shared {
         let secret = s.want.secret.clone()?;
         s.opened = s.opened.wrapping_add(1);
         let number = s.opened;
-        let address = s.address(hub, says);
+        let (address, owner) = (s.address(hub, says), Owner::new(secret));
         let entry = Arc::new(Mutex::new(says.entry.clone()));
         let shows = entry.clone();
         let me: Weak<Shared> = Arc::downgrade(self);
         let start = Start {
             server: address.clone(),
-            owner: Owner::new(secret),
-            entry: Box::new(move || Some(Entry::Group(lock(&shows).clone()))),
-            message: MESSAGE,
+            owner: owner.clone(),
+            entry: Box::new(move || Some(lock(&shows).clone())),
             hear: Box::new(move |n| {
                 if let Some(me) = me.upgrade() {
                     me.hear(number, n);
@@ -226,7 +292,9 @@ impl Shared {
             Err(e) => (None, Some(error::bug("engine/thread", e.to_string()))),
         };
         (self.log)(&cbb_core::said!("the mailbox of this device is at the hub {hub:?}"));
-        Some(At { hub, address, entry, keeper, number, connected: false, error, since: Some(Instant::now()) })
+        let (says, since) = (says.address.clone(), Some(Instant::now()));
+        let tier = None;
+        Some(At { hub, address, says, owner, tier, entry, keeper, number, connected: false, error, since })
     }
 
     /// News of the opening `number`, on its keeper's thread.
@@ -235,22 +303,39 @@ impl Shared {
             let mut s = lock(&self.state);
             let Some(at) = s.at.as_mut().filter(|at| at.number == number) else { return };
             match news {
+                News::Open(tier) => return at.tier = Some(tier),
                 News::Here => {
                     (at.connected, at.error, at.since) = (true, None, None);
+                    // The mailbox was opened just before.
+                    if let Some(tier) = at.tier {
+                        self.posts.tell(Came::Open(at.says.clone(), tier));
+                    }
                     None
                 }
+                News::Unit(number, unit) => return self.posts.tell(Came::Unit(number, unit)),
+                News::All => return self.posts.tell(Came::All),
                 News::Gone(f) => {
-                    (at.connected, at.error) = (false, Some(api_error(&f)));
+                    if core::mem::take(&mut at.connected) {
+                        self.posts.tell(Came::Closed);
+                    }
+                    at.error = Some(api_error(&f));
                     let since = *at.since.get_or_insert_with(Instant::now);
                     let hub = at.hub;
                     if since.elapsed() < self.patience { None } else { self.next(&mut s, hub) }
                 }
-                // Nothing comes over a mailbox yet.
-                News::Open(_) | News::Message(_) | News::Kept => return,
             }
         };
         end(old);
         (self.changed)();
+    }
+
+    /// The server erases what this device has, up to this number.
+    fn erase(&self, number: u64) {
+        let at = lock(&self.state).at.as_ref().map(|at| (at.address.clone(), at.owner.clone()));
+        // Without one it comes once more, and is erased then.
+        if let Some((at, owner)) = at {
+            self.posts.erase(at, owner, number);
+        }
     }
 
     /// The turn of the hub after `hub`, when there is another one.
@@ -258,7 +343,7 @@ impl Shared {
         let at = s.want.hubs.iter().position(|(d, _)| *d == hub)?;
         let next = s.want.hubs.iter().cycle().nth(at.wrapping_add(1)).filter(|(d, _)| *d != hub).cloned();
         let (d, h) = next?;
-        let old = s.at.take();
+        let old = self.over(s);
         s.at = self.open(s, d, &h);
         old
     }
@@ -277,7 +362,14 @@ impl Cpb {
         let (error, detail) = said(s.place.hub_error());
         let relay = hub.is_some().then(|| {
             let (error, detail) = said(link.error);
-            api::Endpoint { endpoint: link.address, connected: link.connected, error, detail, ..Default::default() }
+            api::Endpoint {
+                endpoint: link.address,
+                connected: link.connected,
+                most_text: link.most_text,
+                error,
+                detail,
+                ..Default::default()
+            }
         });
         Ok(R::Away(api::Away { on, hub, relay, serving, error, detail, ..Default::default() }))
     }

@@ -26,7 +26,7 @@ typedef struct _cbb_api_v1_CommandSend_Paste {
     union {
         /* At most 4096 bytes. */
         char *text;
-        /* Paste the group's current copy (text, secret or media). */
+        /* Paste the current copy of the sender (text, hidden text or media). */
         pb_bytes_array_t *copy;
     } what;
     bool secret;

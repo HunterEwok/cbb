@@ -151,7 +151,7 @@ so are the texts a person or a server reads (a link, a pin).
 | Item | Value | Source |
 |------|-------|--------|
 | Device ID | the bus's, in text as 32 lowercase hex characters | [On the bus](bus.md) |
-| Copy ID | 16 random bytes per copy | [On the bus](bus.md#messages) |
+| Copy ID | 16 random bytes per copy | [On the bus](bus-exchange.md#protocols) |
 
 ### Names of devices and files
 
@@ -187,13 +187,13 @@ Release 0.6: [its protocol, section 3](https://github.com/HunterEwok/cbb/blob/v0
 ## 4. Member protocol
 
 The [bus](bus.md) carries what passes between two devices and proves who they are; CBB's messages
-on it are in [On the bus](bus.md#messages).
+on it are in [On the bus](bus-exchange.md#protocols).
 Release 0.6: [its protocol, section 4](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#4-member-protocol).
 
 ## 5. Sync semantics
 
 Which copy is the newest, how it passes on and how long it lives: [On the
-bus](bus.md#the-current-copy).
+bus](bus-exchange.md#which-copy-is-current).
 Release 0.6: [its protocol, section 5](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md#5-sync-semantics).
 
 ## 6. Pairing a computer
@@ -884,7 +884,7 @@ Release 0.6: [its protocol, section 18](https://github.com/HunterEwok/cbb/blob/v
 Every name this document uses, in one place. A new name gets a row here in the same change that
 brings it in; an old name never gets a new meaning, and a receiver ignores a name it does not know
 unless its section says it refuses it. The names between devices are on
-[On the bus](bus.md#messages).
+[On the bus](bus-exchange.md#protocols).
 
 ### Labels and domain separation
 
@@ -917,7 +917,7 @@ unless its section says it refuses it. The names between devices are on
 The threats, the defences and their code are in the [threat model](threat-model.md); this
 section lists what an implementation must not get wrong, by section.
 
-- **Who sent it** is what the bus says, never an address or a name ([On the bus](bus.md#messages)).
+- **Who sent it** is what the bus says, never an address or a name ([On the bus](bus-exchange.md#protocols)).
 - **Secrets** never go to disk, a log or a notification, and expire 60 s after the copy.
 - **Remote paste and quick actions** (section 8) type into and act on a device. Their switches are
   set only on the device itself; control characters are removed; nothing is typed on a lock or login

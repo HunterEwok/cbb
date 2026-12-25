@@ -392,6 +392,12 @@ impl Device {
         self.engine.call(Op::ClipSend(api::ClipSend { text: text.into(), secret: false })).unwrap();
     }
 
+    /// How often this device found a copy of another one to be older than its
+    /// own: their clocks agree to some milliseconds only.
+    pub fn older(&self) -> usize {
+        self.lines.lock().unwrap().iter().filter(|l| l.ends_with("is older than the one here")).count()
+    }
+
     /// How often the copy `text` came.
     pub fn came(&self, text: &str) -> usize {
         self.events.lock().unwrap().iter().filter(|e| matches!(e, E::ClipArrived(c) if c.text == text)).count()

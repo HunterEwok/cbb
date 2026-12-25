@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Images and files on the command line, as the Go cbb's (cmd/cbb,
-//! internal/mediafile): cbb copy FILE... sends files and folders, or with
-//! -type one image or HTML, cbb paste -o DIR saves what the clipboard
-//! holds, and cbb paste -on pastes on another device. The files are read
-//! and written as the user who runs cbb; their bytes go over the control
-//! socket, and the service keeps them in its cache.
+//! Images and files on the command line: cbb send -on DEVICE sends files and
+//! folders to a device, cbb paste -o DIR saves those that came here, or else
+//! what the clipboard holds, cbb paste -on pastes on another device, and cbb
+//! copy -type html sends a text with its formatting to the group. The files
+//! are read and written as the user who runs cbb; their bytes go over the
+//! control socket.
 
 use std::fs::File;
 use std::io::{IsTerminal, Read, Write};
@@ -26,20 +26,11 @@ const MAX_TEXT: usize = 1 << 20;
 /// The most text a paste typed key by key takes, as Go's MaxTypeText.
 const MAX_TYPE_TEXT: usize = 4 << 10;
 
+/// The type of a text's formatting.
+const HTML: &str = "text/html";
+
 /// How many bytes of a file go in one data message.
 const CHUNK: usize = 1 << 20;
-
-/// The clipboard data type that -type names: png, jpeg, gif or html, or
-/// the type itself, as Go's mediaType.
-fn media_type(t: &str) -> Result<&'static str> {
-    Ok(match t.to_lowercase().as_str() {
-        "png" | "image/png" => "image/png",
-        "jpeg" | "jpg" | "image/jpeg" => "image/jpeg",
-        "gif" | "image/gif" => "image/gif",
-        "html" | "text/html" => "text/html",
-        _ => return Err(usage(tr!("-type is png, jpeg, gif or html, not {}", format!("{:?}", t)))),
-    })
-}
 
 /// A part to send, with the file it comes from; None for a folder.
 type Sent = (Part, Option<PathBuf>);
@@ -141,45 +132,69 @@ fn collect(paths: &[String]) -> Result<(Vec<Sent>, usize)> {
     Ok((c.parts, c.skipped))
 }
 
-/// cbb copy FILE...: sends the files at paths, or with typ the one file as
-/// an image or HTML, with text as its plain text, as Go's copyMedia.
-pub(crate) fn copy(g: &Global, paths: &[String], typ: &str, text: &str) -> Result<()> {
-    let parts = if !typ.is_empty() {
-        let [path] = paths else { return Err(usage(tr!("copy -type takes one file"))) };
-        let t = media_type(typ)?;
-        let info = std::fs::metadata(path).context(tr!("cannot read {}", path))?;
-        if !info.is_file() {
-            return Err(Error::msg(tr!("{} is not a file", path)));
+/// The file at path as clipboard data of the type `kind`.
+fn data_of(path: &str, kind: &str) -> Result<Vec<Sent>> {
+    let info = std::fs::metadata(path).context(tr!("cannot read {}", path))?;
+    if !info.is_file() {
+        return Err(Error::msg(tr!("{} is not a file", path)));
+    }
+    Ok(vec![(Part { kind: kind.into(), size: info.len() as i64, ..Default::default() }, Some(PathBuf::from(path)))])
+}
+
+/// The files and folders at paths, and a word about what is left out.
+fn files_of(paths: &[String]) -> Result<Vec<Sent>> {
+    let (parts, skipped) = collect(paths)?;
+    if skipped > 0 {
+        eprintln!("{}", tr!("cbb: left out {} links and special files; only files and folders are sent", skipped));
+    }
+    Ok(parts)
+}
+
+/// cbb copy -type html: sends the formatting in the file at path to the
+/// group, with text as its plain text.
+pub(crate) fn copy_html(g: &Global, path: &str, text: &str) -> Result<Message> {
+    upload(g, Header { op: "copy_media".into(), ..Default::default() }, &data_of(path, HTML)?, text)
+}
+
+/// cbb send -on DEVICE FILE...: sends files and folders to a device, which
+/// saves them, and waits until it has them.
+pub(crate) fn send_to(g: &Global, args: &[String]) -> Result<()> {
+    const USE: &str = "cbb send -on DEVICE FILE...";
+    let (mut on, mut files) = (String::new(), Vec::new());
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match flag(a) {
+            Some("on") => on = it.next().cloned().ok_or_else(|| usage(USE))?,
+            Some(_) => return Err(usage(USE)),
+            None => files.push(a.clone()),
         }
-        vec![(Part { kind: t.into(), size: info.len() as i64, ..Default::default() }, Some(PathBuf::from(path)))]
-    } else {
-        let (parts, skipped) = collect(paths)?;
-        if skipped > 0 {
-            eprintln!(
-                "{}",
-                tr!("cbb: left out {} links and special files; only files and folders are copied", skipped)
-            );
-        }
-        parts
-    };
+    }
+    if on.is_empty() || files.is_empty() {
+        return Err(usage(USE));
+    }
+    let h = Header { op: "send_media".into(), device: on, ..Default::default() };
+    let m = upload(g, h, &files_of(&files)?, "")?;
+    println!("{}", tr!("Delivered to {}.", m.header.name));
+    Ok(())
+}
+
+/// Sends the request h with the parts and text, and returns its answer.
+fn upload(g: &Global, mut h: Header, parts: &[Sent], text: &str) -> Result<Message> {
     let total: i64 = parts.iter().map(|(p, _)| p.size).sum();
     if total > MAX_MEDIA {
-        return Err(Error::msg(tr!("the copy is {}; CBB carries at most 1 GiB", size_text(total))));
+        return Err(Error::msg(tr!("the files are {}; CBB carries at most 1 GiB", size_text(total))));
     }
-    let mut h = Header { op: "copy_media".into(), ..Default::default() };
     let conn = open(g, &mut h, &[])?;
     let mut w = conn.try_clone().context(tr!("cannot reach the service"))?;
     let mut r = Reader::new(conn);
-    if let Err(e) = send(&mut w, h, &parts, text) {
-        // The service may have refused the copy midway and said why.
+    if let Err(e) = send(&mut w, h, parts, text) {
+        // The service may have refused them midway and said why.
         if let Ok(Some(m)) = r.read() {
             check(m)?;
         }
         return Err(e);
     }
-    check(r.read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?)?;
-    println!("{}", tr!("Copied {} to the group.", describe(&parts, total)));
-    Ok(())
+    check(r.read()?.ok_or_else(|| Error::msg(tr!("the service closed the connection")))?)
 }
 
 /// Sends the request h with text as the copy's plain-text alternative,
@@ -225,34 +240,28 @@ fn read_full(f: &mut File, buf: &mut [u8]) -> std::io::Result<usize> {
     Ok(n)
 }
 
-/// What a copy holds: an image, a file, or so many files and folders, and
-/// its size, as Go's describe.
-fn describe(parts: &[Sent], total: i64) -> String {
-    let (mut files, mut dirs) = (0, 0);
-    for (p, _) in parts {
-        if !p.kind.is_empty() {
-            return format!("the {} ({})", p.kind, size_text(total));
-        }
-        if p.dir {
-            dirs += 1;
-        } else {
-            files += 1;
-        }
-    }
-    match (dirs, files) {
-        (0, 1) => format!("{} ({})", parts[0].0.path, size_text(total)),
-        (0, _) => format!("{files} files ({})", size_text(total)),
-        _ => tr!("{} files in {} folders ({})", files, dirs, size_text(total)),
-    }
-}
-
-/// cbb paste -o DIR: saves the clipboard's images or files in dir, as Go's
-/// pasteMedia and mediafile.Save.
+/// cbb paste -o DIR: saves the files that other devices sent here in dir, one
+/// lot after the other, and with none the images or files of the clipboard.
 pub(crate) fn paste_to(g: &Global, dir: &str) -> Result<()> {
     if !Path::new(dir).is_dir() {
         return Err(Error::msg(tr!("{} is not a folder", dir)));
     }
-    let mut h = Header { op: "paste_media".into(), ..Default::default() };
+    let named = |op: &str, value: String| Header { op: op.into(), value, ..Default::default() };
+    let mut saved = false;
+    loop {
+        let next = request(g, &Message::new(named("files", String::new()), Vec::new()))?.header;
+        if next.value.is_empty() {
+            break;
+        }
+        save_to(g, dir, named("paste_media", next.value.clone()))?;
+        request(g, &Message::new(named("files_took", next.value), Vec::new()))?;
+        saved = true;
+    }
+    if saved { Ok(()) } else { save_to(g, dir, named("paste_media", String::new())) }
+}
+
+/// Saves in dir what the service answers to h, and prints where it is.
+fn save_to(g: &Global, dir: &str, mut h: Header) -> Result<()> {
     let conn = open(g, &mut h, &[])?;
     let mut w = conn.try_clone().context(tr!("cannot reach the service"))?;
     control::write(&mut w, &Message::new(h, Vec::new()))?;
@@ -283,13 +292,15 @@ fn next(r: &mut Reader<crate::sys::UnixStream>) -> Result<Message> {
 
 /// Writes the parts the service sends into dir until its last answer: files
 /// and folders by their names, an image as image.png, image.jpg or
-/// image.gif, HTML as clipboard.html. It never replaces a file, writes
-/// only into dir and the folders it made there, and makes nothing
-/// executable; made lists what it made, for the caller to remove on a
-/// failure. It returns the copy's top names.
+/// image.gif, HTML as clipboard.html. It never replaces a file: what has
+/// the name of one that is there gets a number. It writes only into dir and
+/// the folders it made there, and makes nothing executable; made lists what
+/// it made, for the caller to remove on a failure. It returns where the top
+/// names are.
 fn save(r: &mut Reader<crate::sys::UnixStream>, dir: &Path, made: &mut Vec<PathBuf>) -> Result<Vec<PathBuf>> {
     let mut top = Vec::new();
-    let mut folders = std::collections::BTreeSet::new();
+    // The folders of the copy, and the name in dir that each top one got.
+    let mut folders = std::collections::BTreeMap::new();
     loop {
         let m = next(r)?;
         if m.header.done {
@@ -297,19 +308,23 @@ fn save(r: &mut Reader<crate::sys::UnixStream>, dir: &Path, made: &mut Vec<PathB
         }
         let p = m.header.part.ok_or_else(|| Error::msg(tr!("the service sent bytes without their part")))?;
         let name = saved_name(&p)?;
-        if let Some((parent, _)) = name.rsplit_once('/')
-            && !folders.contains(parent)
-        {
-            return Err(Error::msg(tr!("the copy puts {} in a folder it does not hold", name)));
-        }
-        let target = name.split('/').fold(dir.to_path_buf(), |t, n| t.join(n));
-        if !name.contains('/') {
-            top.push(target.clone());
-        }
+        let target = match name.rsplit_once('/') {
+            Some((parent, own)) => {
+                let parent: &PathBuf = folders
+                    .get(parent)
+                    .ok_or_else(|| Error::msg(tr!("the copy puts {} in a folder it does not hold", name)))?;
+                parent.join(own)
+            }
+            None => {
+                let target = free_name(dir, &name);
+                top.push(target.clone());
+                target
+            }
+        };
         if p.dir {
             std::fs::create_dir(&target).context(tr!("cannot make {}", target.display()))?;
-            made.push(target);
-            folders.insert(name);
+            made.push(target.clone());
+            folders.insert(name, target);
             continue;
         }
         let mut o = std::fs::OpenOptions::new();
@@ -335,6 +350,19 @@ fn save(r: &mut Reader<crate::sys::UnixStream>, dir: &Path, made: &mut Vec<PathB
     }
 }
 
+/// Where name goes in dir: under itself, or when that is taken with a number
+/// before its ending, as "photo (2).png".
+fn free_name(dir: &Path, name: &str) -> PathBuf {
+    let taken = |at: &Path| at.symlink_metadata().is_ok();
+    let (stem, ending) = match name.rfind('.') {
+        Some(dot) if dot > 0 => name.split_at(dot),
+        _ => (name, ""),
+    };
+    let numbered = (2..).map(|n: u32| dir.join(format!("{stem} ({n}){ending}")));
+    let mut names = std::iter::once(dir.join(name)).chain(numbered);
+    names.find(|at| !taken(at)).unwrap_or_else(|| dir.join(name))
+}
+
 /// Where a part goes in the folder: its path, checked again, with the
 /// device names of Windows renamed, or a name for its type, as Go's
 /// mediafile.SavedName.
@@ -347,7 +375,7 @@ fn saved_name(p: &Part) -> Result<String> {
         "image/png" => "image.png".into(),
         "image/jpeg" => "image.jpg".into(),
         "image/gif" => "image.gif".into(),
-        "text/html" => "clipboard.html".into(),
+        HTML => "clipboard.html".into(),
         t => return Err(Error::msg(tr!("the clipboard holds {}, which this cbb does not know", t))),
     })
 }
@@ -357,9 +385,9 @@ fn saved_name(p: &Part) -> Result<String> {
 /// files, or -copy, images or files instead, as Go's cmdPasteOn.
 pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        "cbb paste -on DEVICE [-type] [-enter] [-secret] < text\n       cbb paste -on DEVICE [-enter] [-image] FILE...\n       cbb paste -on DEVICE [-enter] -copy"
+        "cbb paste -on DEVICE [-type] [-enter] [-hidden] < text\n       cbb paste -on DEVICE [-enter] [-image] FILE...\n       cbb paste -on DEVICE [-enter] -copy"
     }
-    let (mut on, mut typed, mut enter, mut secret, mut image, mut current) =
+    let (mut on, mut typed, mut enter, mut hidden, mut image, mut current) =
         (String::new(), false, false, false, false, false);
     let mut files = Vec::new();
     let mut it = args.iter();
@@ -368,7 +396,7 @@ pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
             Some("on") => on = it.next().cloned().ok_or_else(|| usage(use_text()))?,
             Some("type") => typed = true,
             Some("enter") => enter = true,
-            Some("secret") => secret = true,
+            Some("hidden") => hidden = true,
             Some("image") => image = true,
             Some("copy") => current = true,
             Some(_) => return Err(usage(use_text())),
@@ -379,7 +407,7 @@ pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
         }
     }
     let media = !files.is_empty() || current || image;
-    if on.is_empty() || media && (typed || secret) || current && !files.is_empty() || image && files.len() != 1 {
+    if on.is_empty() || media && (typed || hidden) || current && !files.is_empty() || image && files.len() != 1 {
         return Err(usage(use_text()));
     }
     let mut h = Header {
@@ -391,28 +419,33 @@ pub(crate) fn paste_on(g: &Global, args: &[String]) -> Result<()> {
         ..Default::default()
     };
     if media {
-        if !files.is_empty() {
-            let mut typ = "";
-            if image {
+        if files.is_empty() {
+            // What was copied on this device.
+            h.kind = "media".into();
+            request(g, &Message::new(h, Vec::new()))?;
+        } else {
+            h.op = "send_media".into();
+            let parts = if image {
                 let ext =
                     Path::new(&files[0]).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-                typ = match ext.as_str() {
-                    "png" => "png",
-                    "jpg" | "jpeg" => "jpeg",
+                let kind = match ext.as_str() {
+                    "png" => "image/png",
+                    "jpg" | "jpeg" => "image/jpeg",
                     _ => return Err(Error::msg(tr!("-image takes a .png or .jpg file, not {}", files[0]))),
                 };
-            }
-            copy(g, &files, typ, "")?;
+                data_of(&files[0], kind)?
+            } else {
+                files_of(&files)?
+            };
+            upload(g, h, &parts, "")?;
         }
-        h.kind = "media".into();
-        request(g, &Message::new(h, Vec::new()))?;
         println!("{}", tr!("Pasted on {}.", on));
         return Ok(());
     }
     if typed {
         h.method = "type".into();
     }
-    if secret {
+    if hidden {
         h.kind = "secret".into();
     }
     let text = if std::io::stdin().is_terminal() {
@@ -465,26 +498,18 @@ mod tests {
             ]
         );
         assert_eq!(skipped, 0);
-        assert_eq!(describe(&parts, 6), "3 files in 2 folders (6 bytes)");
         assert!(collect(&[args[1].clone(), args[1].clone()]).is_err(), "the same name twice");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
     fn types_and_names() {
-        assert_eq!(media_type("JPG").unwrap(), "image/jpeg");
-        assert!(media_type("bmp").is_err());
         let p = |kind: &str, path: &str| Part { kind: kind.into(), path: path.into(), ..Default::default() };
         assert_eq!(saved_name(&p("image/png", "")).unwrap(), "image.png");
         assert_eq!(saved_name(&p("", "com0.txt")).unwrap(), "com0_.txt");
         assert!(saved_name(&p("", "CON.txt")).is_err());
         assert!(saved_name(&p("", "../x")).is_err());
         assert!(saved_name(&p("image/bmp", "")).is_err());
-        // Every type -type names, and the names of what each saves as.
-        for (t, want) in [("png", "image/png"), ("gif", "image/gif"), ("HTML", "text/html"), ("image/gif", "image/gif")]
-        {
-            assert_eq!(media_type(t).unwrap(), want);
-        }
         for (kind, want) in [("image/jpeg", "image.jpg"), ("image/gif", "image.gif"), ("text/html", "clipboard.html")] {
             assert_eq!(saved_name(&p(kind, "")).unwrap(), want);
         }
@@ -493,8 +518,7 @@ mod tests {
     /// A copy holds at most MAX_PARTS parts, MAX_PATHS bytes of names
     /// together and MAX_PATH bytes in one path (docs/protocol.md,
     /// section 1), as Go's mediafile.Collect checks; a name with bytes that
-    /// are no UTF-8 reads them as "_"; the description of one file names
-    /// it, of several counts them.
+    /// are no UTF-8 reads them as "_".
     #[test]
     fn a_copy_keeps_to_the_manifests_limits() {
         let part = |path: String| Part { path, ..Default::default() };
@@ -524,10 +548,6 @@ mod tests {
             use std::os::unix::ffi::OsStrExt;
             assert_eq!(os_name(std::ffi::OsStr::from_bytes(b"caf\xff.txt")), "caf_.txt");
         }
-        let one = vec![(Part { path: "a.pdf".into(), size: 3, ..Default::default() }, None)];
-        assert_eq!(describe(&one, 3), "a.pdf (3 bytes)");
-        let two = vec![one[0].clone(), (Part { path: "b.pdf".into(), size: 2, ..Default::default() }, None)];
-        assert_eq!(describe(&two, 5), "2 files (5 bytes)");
     }
 
     /// Saves what `parts` sends into dir, as cbb paste -o does.
@@ -562,9 +582,16 @@ mod tests {
         assert_eq!(top, [dir.join("trip")]);
         assert_eq!(std::fs::read(dir.join("trip/a.txt")).unwrap(), b"xx");
         // A folder that was there takes nothing, nor does one the copy does
-        // not hold.
+        // not hold; what has the name of one that is there gets a number.
         assert!(saved(&dir, vec![p("mine/a", false, 1)]).is_err());
         assert!(saved(&dir, vec![p("mine/d", true, 0)]).is_err());
+        let again = || saved(&dir, vec![p("trip", true, 0), p("trip/a.txt", false, 1)]).unwrap();
+        assert_eq!((again(), again()), (vec![dir.join("trip (2)")], vec![dir.join("trip (3)")]));
+        assert_eq!(std::fs::read(dir.join("trip/a.txt")).unwrap(), b"xx");
+        assert_eq!(std::fs::read(dir.join("trip (2)/a.txt")).unwrap(), b"x");
+        let one = || saved(&dir, vec![p("a.tar.gz", false, 1)]).unwrap();
+        assert_eq!((one(), one()), (vec![dir.join("a.tar.gz")], vec![dir.join("a.tar (2).gz")]));
+        assert_eq!(free_name(&dir, ".x"), dir.join(".x"));
         assert!(saved(&dir, vec![p("none/a", false, 1)]).is_err());
         assert_eq!(std::fs::read_dir(dir.join("mine")).unwrap().count(), 0);
         std::fs::remove_dir_all(&dir).unwrap();

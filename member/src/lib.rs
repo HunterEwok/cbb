@@ -38,8 +38,13 @@ pub mod fuzzing;
 mod global_cli;
 mod group_cli;
 mod helper;
+#[cfg(not(windows))]
+mod hub;
+#[cfg(windows)]
+#[path = "hub/nowhere.rs"]
 mod hub;
 mod hubport;
+#[cfg(not(windows))]
 mod hubserver;
 mod install;
 mod interfaces;
@@ -108,8 +113,9 @@ Start
   leave                Leave the group
 
 Every day
-  copy [FILE...]       Send standard input, or files, to the group
-  paste [-o DIR]       Print the group's text, or save its files in DIR
+  copy                 Send standard input to the group
+  send                 Send files to a device
+  paste [-o DIR]       Print the clipboard's text, or save files in DIR
   watch                Print every text the group sends here
   sync [on|off]        Pause or resume syncing on this device
   status               Show this device, its group and the group's devices
@@ -136,8 +142,8 @@ fn help_advanced() -> &'static str {
   admin <name or ID>      Make a phone or a computer an admin (on the main device).
   keys [proven|hardware]  Show or set which keys may be the main device or an admin (on the
                           main device; hardware by default).
-  ttl [copy [secret]]     Show or set how long a copy lives in the group: an ordinary
-                          copy 1m to 1h (5m by default), a secret 5s to 1m (1m by
+  ttl [copy [hidden]]     Show or set how long a copy lives in the group: an ordinary
+                          copy 1m to 1h (5m by default), a hidden text 5s to 2m (1m by
                           default); every device's copies then carry it; - keeps a
                           value as it is.
   recovery [-yubikey] [-leave <name or ID>]...
@@ -159,9 +165,11 @@ Remote control
                           Keep a device's copies from the group for a while, or until
                           cbb unmute -on ends it.
   unmute -on DEVICE       End a device's mute.
-  paste -on DEVICE [-type] [-enter] [-secret]
+  paste -on DEVICE [-type] [-enter] [-hidden]
                           Put standard input, or this clipboard, where the focus is on
                           another device that allows remote paste.
+  paste -on DEVICE [-enter] [-image] FILE...
+                          Paste files there, or with -image one image.
   paste-receive [on [-enter] [-console] [-no-lock-check] | off]
                           Show, or turn on or off, remote paste on this device;
                           off -on DEVICE or off -all turns it off elsewhere.
@@ -199,14 +207,17 @@ Start
                           keep the settings; then it can join this group or another one.
 
 Every day
-  copy [-secret]          Send standard input to the group.
-  copy [-text TEXT] FILE...
-                          Send files and folders to the group; -type png|jpeg|gif|html FILE
-                          sends one image or HTML as clipboard data.
-  paste [-terminal [-lines] [-secret]]
+  copy [-hidden]          Send standard input to the group; -hidden for a password or the
+                          like, which lives shorter and is never shown.
+  copy -type html -text TEXT FILE
+                          Send TEXT with the formatting in FILE to the group.
+  send -on DEVICE FILE... Send files and folders to a device, which saves them; both
+                          devices must be connected.
+  paste [-terminal [-lines] [-hidden]]
                           Print this member's clipboard text; -terminal makes it
                           safe to paste into a terminal.
-  paste -o DIR            Save the clipboard's images or files in the folder DIR.
+  paste -o DIR            Save the files that other devices sent here in the folder DIR,
+                          or with none the clipboard's images or files.
   watch [-0]              Print every text the group sends here, one per line
                           (with -0, each followed by a zero byte).
   sync [on | off [-for DURATION]]
@@ -249,8 +260,8 @@ Rarely needed
   network                 Take the network this computer is on now as one where the group
                           is: it publishes itself and takes connections only on those.
   config [max-copy|max-copy-away SIZE]
-                          Show or set the largest copy of images and files this device
-                          sends or fetches, on the local network and over the internet.
+                          Show or set the most images and files this device sends or
+                          takes at once, on the local network and over the internet.
   update -auto [on|off]   Show, or turn on or off, daily automatic updates.
   update -mirror [URL|default]
                           Show or set where updates come from: GitHub, then dl.cbb.tools,
@@ -381,6 +392,7 @@ pub fn main() {
                 "remote" => devices_cli::remote(&g, rest),
                 "next" => std::process::exit(next::run(&g, rest)),
                 "service" => cmd_service(&g, rest),
+                #[cfg(not(windows))]
                 hub::COMMAND => match hubserver::command(rest) {
                     Ok(status) => std::process::exit(status),
                     Err(e) => Err(e),
@@ -388,6 +400,7 @@ pub fn main() {
                 "agent" if rest.is_empty() => agent::run(&g.socket),
                 "agent" => Err(Error::msg(tr!("cbb agent takes no arguments"))),
                 "copy" => cmd_copy(&g, rest),
+                "send" => media_cli::send_to(&g, rest),
                 "paste" => cmd_paste(&g, rest),
                 "status" => cmd_status(&g, rest),
                 "leave" => group_cli::leave(&g, rest),
@@ -701,13 +714,18 @@ impl std::error::Error for Detail {}
 
 fn cmd_copy(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
-        "cbb copy [-secret] < text\n       cbb copy [-text TEXT] [-type png|jpeg|gif|html] FILE..."
+        "cbb copy [-hidden] < text\n       cbb copy -type html -text TEXT FILE"
     }
-    let (mut secret, mut typ, mut alt, mut files) = (false, String::new(), String::new(), Vec::new());
+    let (mut hidden, mut typ, mut alt, mut files) = (false, String::new(), String::new(), Vec::new());
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
-            Some("secret") => secret = true,
+            Some("hidden") => hidden = true,
+            // An image goes the way of a file.
+            Some("image") => {
+                files.extend(it.by_ref().cloned());
+                return Err(Error::msg(to_one_device(&files)));
+            }
             Some("type") => typ = it.next().cloned().ok_or_else(|| cli::usage(use_text()))?,
             Some("text") => alt = it.next().cloned().ok_or_else(|| cli::usage(use_text()))?,
             Some(_) => return Err(cli::usage(use_text())),
@@ -717,14 +735,16 @@ fn cmd_copy(g: &Global, args: &[String]) -> Result<()> {
             }
         }
     }
-    if !files.is_empty() {
-        if secret {
-            return Err(cli::usage(tr!("-secret is for a text, not for files")));
-        }
-        return media_cli::copy(g, &files, &typ, &alt);
-    }
     if !typ.is_empty() || !alt.is_empty() {
-        return Err(cli::usage(tr!("-type and -text go with FILE")));
+        return match files.as_slice() {
+            [file] if !hidden && typ.eq_ignore_ascii_case("html") && !alt.is_empty() => {
+                media_cli::copy_html(g, file, &alt).map(|m| copied(&m))
+            }
+            _ => Err(cli::usage(use_text())),
+        };
+    }
+    if !files.is_empty() {
+        return Err(Error::msg(to_one_device(&files)));
     }
     let mut text = Vec::new();
     std::io::stdin()
@@ -733,43 +753,58 @@ fn cmd_copy(g: &Global, args: &[String]) -> Result<()> {
         .context(tr!("cannot read standard input"))?;
     let h = control::Header {
         op: "copy".into(),
-        kind: if secret { "secret".into() } else { String::new() },
+        kind: if hidden { "secret".into() } else { String::new() },
         ..Default::default()
     };
-    request(g, &control::Message::new(h, text))?;
-    Ok(())
+    request(g, &control::Message::new(h, text)).map(|m| copied(&m))
+}
+
+/// Why cbb copy takes no files.
+fn to_one_device(files: &[String]) -> String {
+    let files = if files.is_empty() { "FILE".to_owned() } else { files.join(" ") };
+    tr!("only a text goes to every device; send files to one device: cbb send -on DEVICE {}", files)
+}
+
+/// Says that a copy went nowhere, when the person turned that off.
+fn copied(answer: &control::Message) {
+    let Some(s) = &answer.header.standing else { return };
+    if s.sync_off {
+        println!("{}", tr!("Sync is off: the copy stayed on this device."));
+    } else if s.muted {
+        println!("{}", tr!("This device is muted: the copy stayed on it."));
+    }
 }
 
 fn cmd_paste(g: &Global, args: &[String]) -> Result<()> {
     if args.iter().any(|a| flag(a) == Some("on")) {
         return media_cli::paste_on(g, args);
     }
-    let (mut terminal, mut lines, mut secret, mut out) = (false, false, false, None);
+    let (mut terminal, mut lines, mut hidden, mut out) = (false, false, false, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
             Some("terminal") => terminal = true,
             Some("lines") => lines = true,
-            Some("secret") => secret = true,
+            Some("hidden") => hidden = true,
             Some("o") => out = Some(it.next().cloned().ok_or_else(|| cli::usage("-o takes a folder"))?),
-            _ => return Err(cli::usage("cbb paste [-terminal [-lines] [-secret]] | -o DIR | -on DEVICE ...")),
+            _ => return Err(cli::usage("cbb paste [-terminal [-lines] [-hidden]] | -o DIR | -on DEVICE ...")),
         }
     }
     if let Some(dir) = out {
-        if terminal || lines || secret {
-            return Err(cli::usage(tr!("-o saves images or files; -terminal, -lines and -secret are for a text")));
+        if terminal || lines || hidden {
+            return Err(cli::usage(tr!("-o saves images or files; -terminal, -lines and -hidden are for a text")));
         }
         return media_cli::paste_to(g, &dir);
     }
-    if (lines || secret) && !terminal {
-        return Err(cli::usage(tr!("-lines and -secret go with -terminal")));
+    if (lines || hidden) && !terminal {
+        return Err(cli::usage(tr!("-lines and -hidden go with -terminal")));
     }
     let m =
         request(g, &control::Message::new(control::Header { op: "paste".into(), ..Default::default() }, Vec::new()))?;
     let mut out = m.payload;
     if terminal {
-        if m.header.kind == "secret" && !secret {
-            return Err(Error::msg(tr!("the clipboard holds a secret; add -secret to paste it")));
+        if m.header.kind == "secret" && !hidden {
+            return Err(Error::msg(tr!("the clipboard holds a hidden text; add -hidden to paste it")));
         }
         let (text, dropped) = terminal_text(&String::from_utf8_lossy(&out), lines);
         if dropped > 0 {

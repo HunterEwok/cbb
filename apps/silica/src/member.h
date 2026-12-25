@@ -159,11 +159,12 @@ public:
     // Sends a text shared to the app, as a copy of this phone; as a secret
     // when the user chose Send as a secret in the share menu.
     Q_INVOKABLE void sendText(const QString &text, bool secret = false);
-    // Sends images or files shared to the app (absolute paths), up to
-    // maxSendBytes together.
-    Q_INVOKABLE void sendFiles(const QStringList &paths);
-    // Makes a copy of images or files for a remote paste, as sendFiles
-    // would send them, and returns its ID in hex, or none with failure set.
+    // Images or files that were shared with the app, without a device to go
+    // to: it says that they go to one device, from its page.
+    Q_INVOKABLE void shareFiles(int count) { refuseMedia(QStringLiteral("%1 files shared").arg(count)); }
+    // Makes a copy of images or files (absolute paths) for a remote paste, up
+    // to maxSendBytes together, which stays on this phone until the command
+    // names it. Returns its ID in hex, or none with failure set.
     QString copyFiles(const QStringList &paths, Failure *failure);
 
     // Keeps the group's copies out of the clipboard for minutes (0 for
@@ -229,7 +230,8 @@ private:
     // the engine it took it.
     void take(const cbb_api_v1_Copy &copy);
     void took(const QByteArray &id);
-    void sendImage(const QByteArray &png);
+    // Images and files are not for the whole group.
+    void refuseMedia(const QString &what);
     // Sends a text the clipboard held, as the opening decided.
     void sendBoardText(const QString &text, bool secret = false);
     // Sends images or files as one copy, up to maxSendBytes together, and

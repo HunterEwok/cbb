@@ -25,6 +25,9 @@ typedef struct _cbb_api_v1_Endpoint {
     /* The project's own server (cbb.tools), which the apps name rather than
  show by its address. */
     bool project;
+    /* The longest text that goes over it, in bytes; 0 where there is no such
+ limit, or nobody knows yet. */
+    uint64_t most_text;
 } cbb_api_v1_Endpoint;
 
 typedef struct _cbb_api_v1_Away {
@@ -128,7 +131,7 @@ extern "C" {
 
 /* Initializer values for message structs */
 #define cbb_api_v1_Away_init_default             {0, false, cbb_api_v1_DeviceRef_init_default, 0, false, cbb_api_v1_DeviceRef_init_default, false, cbb_api_v1_Endpoint_init_default, false, cbb_api_v1_Endpoint_init_default, 0, NULL, NULL, 0, 0, 0, 0, 0}
-#define cbb_api_v1_Endpoint_init_default         {NULL, 0, 0, 0, 0, 0, NULL, NULL, 0}
+#define cbb_api_v1_Endpoint_init_default         {NULL, 0, 0, 0, 0, 0, NULL, NULL, 0, 0}
 #define cbb_api_v1_AwayStatus_init_default       {0}
 #define cbb_api_v1_AwaySet_init_default          {0, 0}
 #define cbb_api_v1_AwayRelays_init_default       {0, NULL, 0}
@@ -137,7 +140,7 @@ extern "C" {
 #define cbb_api_v1_AwayServe_init_default        {NULL, 0, 0, NULL, 0, NULL, NULL, 0, 0, 0, 0, 0, 0, 0, 0}
 #define cbb_api_v1_NetworkHome_init_default      {0}
 #define cbb_api_v1_Away_init_zero                {0, false, cbb_api_v1_DeviceRef_init_zero, 0, false, cbb_api_v1_DeviceRef_init_zero, false, cbb_api_v1_Endpoint_init_zero, false, cbb_api_v1_Endpoint_init_zero, 0, NULL, NULL, 0, 0, 0, 0, 0}
-#define cbb_api_v1_Endpoint_init_zero            {NULL, 0, 0, 0, 0, 0, NULL, NULL, 0}
+#define cbb_api_v1_Endpoint_init_zero            {NULL, 0, 0, 0, 0, 0, NULL, NULL, 0, 0}
 #define cbb_api_v1_AwayStatus_init_zero          {0}
 #define cbb_api_v1_AwaySet_init_zero             {0, 0}
 #define cbb_api_v1_AwayRelays_init_zero          {0, NULL, 0}
@@ -156,6 +159,7 @@ extern "C" {
 #define cbb_api_v1_Endpoint_error_tag            7
 #define cbb_api_v1_Endpoint_detail_tag           8
 #define cbb_api_v1_Endpoint_project_tag          9
+#define cbb_api_v1_Endpoint_most_text_tag        10
 #define cbb_api_v1_Away_on_tag                   1
 #define cbb_api_v1_Away_hub_tag                  2
 #define cbb_api_v1_Away_standby_tag              3
@@ -223,7 +227,8 @@ X(a, STATIC,   SINGULAR, UINT64,   seen_ms,           5) \
 X(a, STATIC,   SINGULAR, BOOL,     entries_stale,     6) \
 X(a, POINTER,  SINGULAR, STRING,   error,             7) \
 X(a, POINTER,  SINGULAR, STRING,   detail,            8) \
-X(a, STATIC,   SINGULAR, BOOL,     project,           9)
+X(a, STATIC,   SINGULAR, BOOL,     project,           9) \
+X(a, STATIC,   SINGULAR, UINT64,   most_text,        10)
 #define cbb_api_v1_Endpoint_CALLBACK NULL
 #define cbb_api_v1_Endpoint_DEFAULT NULL
 

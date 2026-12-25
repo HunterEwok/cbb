@@ -187,7 +187,10 @@ type Config struct {
 	// Files is the folder the received files of a FileBoard are kept in,
 	// a folder for each copy; "" takes no files.
 	Files string
-	Logf  func(format string, args ...any)
+	// Downloads is the folder that takes the files which other devices send
+	// to this one; "" leaves them at the service.
+	Downloads string
+	Logf      func(format string, args ...any)
 
 	// Tests' hooks: wait, if set, takes time.After's place before the
 	// next try, and after time.AfterFunc's for a secret's expiry, so that
@@ -384,7 +387,7 @@ func session(ctx context.Context, cfg Config, exp *expiry, cp *copies) error {
 	if cfg.Board != nil {
 		go func() { errc <- watch(ctx, cfg.Socket, cfg.Board, send, cfg.Logf) }()
 	}
-	go func() { errc <- apply(ctx, cfg.Socket, cfg.Board, tgt, cfg.Actor, c, send, exp, cp, cfg.Logf) }()
+	go func() { errc <- apply(ctx, cfg, tgt, c, send, exp, cp) }()
 	err = <-errc
 	cancel()
 	return err
@@ -456,8 +459,10 @@ func watch(ctx context.Context, socket string, b Board, send func(*control.Messa
 // sets the expiry of a secret; it hands remote pastes to the target, one
 // at a time, and answers each. An image is fetched on the side, and
 // written only if no newer write came meanwhile.
-func apply(ctx context.Context, socket string, b Board, tgt Target, act Actor, c *control.Client, send func(*control.Message) error, exp *expiry, cp *copies, logf func(string, ...any)) error {
+func apply(ctx context.Context, cfg Config, tgt Target, c *control.Client, send func(*control.Message) error, exp *expiry, cp *copies) error {
+	socket, b, act, logf := cfg.Socket, cfg.Board, cfg.Actor, cfg.Logf
 	var last uint64
+	filesWait := startSaver(ctx, socket, cfg.Downloads, logf)
 	var mu sync.Mutex // orders the writes: a copy's with the newer ones
 	stopMedia := func() {}
 	defer func() { stopMedia() }()
@@ -482,6 +487,10 @@ func apply(ctx context.Context, socket string, b Board, tgt Target, act Actor, c
 			if err := send(injected(ctx, tgt, m, logf)); err != nil {
 				return err
 			}
+			continue
+		}
+		if m.Op == control.OpFiles {
+			filesWait()
 			continue
 		}
 		if m.Op == control.OpAct {

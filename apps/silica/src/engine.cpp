@@ -141,6 +141,10 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "CBB cannot do this yet.");
     if (code == QLatin1String("clip/too_long"))
         return QCoreApplication::translate("Errors", "This text is too long.");
+    if (code == QLatin1String("clip/over_limit"))
+        return QCoreApplication::translate("Errors", "Not sent: this text is too large for the free server. More goes through your own hub.");
+    if (code == QLatin1String("clip/no_files"))
+        return QCoreApplication::translate("Errors", "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.");
     if (code == QLatin1String("records/newer"))
         return QCoreApplication::translate("Errors", "A newer version of CBB saved this group. Update CBB on this device.");
     if (code == QLatin1String("records/older"))

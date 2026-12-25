@@ -2,17 +2,20 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The settings of the group the bus has no place for: how long a copy and a
-//! secret live, and a [mark](crate::bus::mark) for each device. The person
-//! changes them on the host, the host gives them to every device, and nobody
-//! else may (docs/bus-group.md, "The settings of the group").
+//! hidden text live, a [mark](crate::bus::mark) for each device, and where its
+//! mailbox is ([`crate::bus::card`]). The host keeps them, every device asks it
+//! for them, and nobody else gives any (docs/bus-group.md, "The settings of the group").
 
 use alloc::vec::Vec;
 
+use zeroize::Zeroizing;
+
 use crate::bus::DeviceId;
+use crate::bus::card::Card;
 use crate::bus::error::Error;
 use crate::bus::mark::{KeyPlace, MARK, Mark, Says};
 use crate::cbor::{self, Value};
-use crate::clip::{MAX_COPY_TTL_MS, MAX_SECRET_TTL_MS, MIN_COPY_TTL_MS, MIN_SECRET_TTL_MS};
+use crate::clip::{MAX_COPY_TTL_MS, MAX_HIDDEN_TTL_MS, MIN_COPY_TTL_MS, MIN_HIDDEN_TTL_MS};
 
 /// The most admins of a group.
 pub const MAX_ADMINS: usize = 16;
@@ -20,10 +23,13 @@ pub const MAX_ADMINS: usize = 16;
 pub const MAX_DEVICES: usize = 65_535;
 /// How long a copy lives in a group whose owner said nothing else.
 pub const DEFAULT_COPY_MS: u64 = 300_000;
-/// How long a secret does.
-pub const DEFAULT_SECRET_MS: u64 = 60_000;
+/// How long a hidden text does.
+pub const DEFAULT_HIDDEN_MS: u64 = 60_000;
 /// The version of the record.
-const VERSION: u64 = 2;
+const VERSION: u64 = 3;
+/// The longest settings, in bytes: room for the marks of every device a group
+/// may have. The mailboxes take what is left.
+pub const LONGEST: usize = 16 << 20;
 
 /// The settings of a group.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -35,16 +41,24 @@ pub struct Settings {
     pub number: u64,
     /// How long a copy lives, in milliseconds.
     pub copy_ms: u64,
-    /// How long a secret lives, in milliseconds.
-    pub secret_ms: u64,
+    /// How long a hidden text lives, in milliseconds.
+    pub hidden_ms: u64,
     /// What the host notes of the devices: each device once, by its ID, and
     /// none of which nothing is noted.
     pub marks: Vec<Mark>,
+    /// The mailboxes of the devices that have one, each device once, by its ID.
+    pub cards: Vec<(DeviceId, Card)>,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { number: 0, copy_ms: DEFAULT_COPY_MS, secret_ms: DEFAULT_SECRET_MS, marks: Vec::new() }
+        Settings {
+            number: 0,
+            copy_ms: DEFAULT_COPY_MS,
+            hidden_ms: DEFAULT_HIDDEN_MS,
+            marks: Vec::new(),
+            cards: Vec::new(),
+        }
     }
 }
 
@@ -54,23 +68,26 @@ const fn first(epoch: u16) -> u64 {
 
 impl Settings {
     /// The settings as bytes, the same ones for the same settings: the record,
-    /// and what a message carries.
-    pub fn keep(&self) -> Vec<u8> {
+    /// and what the others ask for. The cards in them are secret.
+    pub fn keep(&self) -> Zeroizing<Vec<u8>> {
         let mut marks = Vec::with_capacity(self.marks.len().saturating_mul(MARK));
         self.marks.iter().for_each(|m| m.write(&mut marks));
-        Value::Map(Vec::from([
+        let cards: Vec<_> = self.cards.iter().map(|(d, c)| (d, c.encode())).collect();
+        let cards = cards.iter().map(|(d, c)| Value::Array(Vec::from([Value::Bytes(&d.0), Value::Bytes(c)])));
+        let map = Value::Map(Vec::from([
             (0, Value::Uint(VERSION)),
             (4, Value::Uint(self.number)),
             (5, Value::Uint(self.copy_ms)),
-            (6, Value::Uint(self.secret_ms)),
+            (6, Value::Uint(self.hidden_ms)),
             (7, Value::Bytes(&marks)),
-        ]))
-        .encode()
+            (9, Value::Array(cards.collect())),
+        ]));
+        Zeroizing::new(map.encode())
     }
 
     /// The settings that [`Settings::keep`] wrote, and no other bytes.
     pub fn restore(bytes: &[u8]) -> Result<Settings, Error> {
-        if bytes.len() > Settings::longest(MAX_DEVICES) {
+        if bytes.len() > LONGEST {
             return Err(Error::Broken("settings/length"));
         }
         let v = cbor::decode(bytes).map_err(|_| Error::Broken("settings/cbor"))?;
@@ -83,32 +100,49 @@ impl Settings {
         let marks = v.get(7).and_then(Value::as_bytes).ok_or(Error::Broken("settings/marks"))?;
         let (marks, rest) = marks.as_chunks::<MARK>();
         let marks: Option<Vec<Mark>> = marks.iter().map(Mark::read).collect();
+        let card = |v: &Value<'_>| {
+            let Some([Value::Bytes(d), Value::Bytes(c)]) = v.as_array() else { return None };
+            Some((DeviceId::from_reference(d)?, Card::read(c)?))
+        };
+        let cards = v.get(9).and_then(Value::as_array).ok_or(Error::Broken("settings/cards"))?;
+        let cards: Option<Vec<(DeviceId, Card)>> = cards.iter().map(card).collect();
         let s = Settings {
             number: uint(4).ok_or(Error::Broken("settings/number"))?,
             copy_ms: uint(5).filter(|ms| copy_ok(*ms)).ok_or(Error::Broken("settings/copy"))?,
-            secret_ms: uint(6).filter(|ms| secret_ok(*ms)).ok_or(Error::Broken("settings/secret"))?,
+            hidden_ms: uint(6).filter(|ms| hidden_ok(*ms)).ok_or(Error::Broken("settings/hidden"))?,
             marks: marks.filter(|_| rest.is_empty()).ok_or(Error::Broken("settings/marks"))?,
+            cards: cards.ok_or(Error::Broken("settings/cards"))?,
         };
         let in_order = s.marks.is_sorted_by(|a, b| a.device < b.device) && !s.marks.iter().any(Mark::is_empty);
         if !in_order || s.admins().count() > MAX_ADMINS {
             return Err(Error::Broken("settings/marks"));
         }
-        if s.keep() != bytes {
+        if !s.cards.is_sorted_by(|a, b| a.0 < b.0) {
+            return Err(Error::Broken("settings/cards"));
+        }
+        if s.keep().as_slice() != bytes {
             return Err(Error::Broken("settings/form"));
         }
         Ok(s)
     }
 
-    /// The length of the longest settings of a group of `devices`, in bytes.
-    pub const fn longest(devices: usize) -> usize {
-        // The other fields, and the head of the marks.
-        const REST: usize = 29;
-        devices.saturating_mul(MARK).saturating_add(REST)
+    /// The mailbox of `device`, as the host has it.
+    pub fn card(&self, device: DeviceId) -> Option<&Card> {
+        let at = self.cards.binary_search_by_key(&device, |(d, _)| *d).ok()?;
+        self.cards.get(at).map(|(_, c)| c)
     }
 
-    /// The length of the longest settings with as many marks as these.
-    pub(crate) const fn length(&self) -> usize {
-        Settings::longest(self.marks.len())
+    /// The settings after `device` said where its mailbox is, or that it has
+    /// none; None when there is no room for one more.
+    pub fn with_card(&self, device: DeviceId, card: Option<&Card>) -> Option<Settings> {
+        let mut s = self.clone();
+        match (s.cards.binary_search_by_key(&device, |(d, _)| *d), card) {
+            (Ok(at), Some(card)) => s.cards.iter_mut().skip(at).take(1).for_each(|(_, c)| c.clone_from(card)),
+            (Ok(at), None) => drop(s.cards.remove(at)),
+            (Err(at), Some(card)) => s.cards.insert(at, (device, card.clone())),
+            (Err(_), None) => {}
+        }
+        (s.keep().len() <= LONGEST).then_some(s)
     }
 
     /// The mark of `device`; None when nothing is noted of it.
@@ -155,14 +189,15 @@ impl Settings {
     pub fn hosted(&self, epoch: u16, devices: &[DeviceId], me: DeviceId, says: Says) -> Option<Settings> {
         let mut s = self.with(me, |m| (m.admin, m.says) = (false, says));
         s.marks.retain(|m| devices.contains(&m.device));
+        s.cards.retain(|(d, _)| devices.contains(d));
         let next = self.number.saturating_add(1);
         s.number = if self.number < first(epoch) { first(epoch) } else { next };
-        (self.number < first(epoch) || s.marks != self.marks).then_some(s)
+        (self.number < first(epoch) || s.marks != self.marks || s.cards != self.cards).then_some(s)
     }
 
     /// The settings after the person changed the lifetimes; None keeps one, 0
     /// is the default.
-    pub fn with_lifetimes(&self, copy_ms: Option<u64>, secret_ms: Option<u64>) -> Result<Settings, Error> {
+    pub fn with_lifetimes(&self, copy_ms: Option<u64>, hidden_ms: Option<u64>) -> Result<Settings, Error> {
         let or = |ms: Option<u64>, kept, default| match ms {
             None => kept,
             Some(0) => default,
@@ -170,12 +205,12 @@ impl Settings {
         };
         let mut s = self.clone();
         s.copy_ms = or(copy_ms, self.copy_ms, DEFAULT_COPY_MS);
-        s.secret_ms = or(secret_ms, self.secret_ms, DEFAULT_SECRET_MS);
+        s.hidden_ms = or(hidden_ms, self.hidden_ms, DEFAULT_HIDDEN_MS);
         if !copy_ok(s.copy_ms) {
             return Err(lifetime("A copy lives from 1 minute to 1 hour."));
         }
-        if !secret_ok(s.secret_ms) {
-            return Err(lifetime("A secret lives from 5 seconds to 1 minute."));
+        if !hidden_ok(s.hidden_ms) {
+            return Err(lifetime("A hidden text lives from 5 seconds to 2 minutes."));
         }
         Ok(s)
     }
@@ -210,8 +245,8 @@ fn copy_ok(ms: u64) -> bool {
     (MIN_COPY_TTL_MS..=MAX_COPY_TTL_MS).contains(&ms)
 }
 
-fn secret_ok(ms: u64) -> bool {
-    (MIN_SECRET_TTL_MS..=MAX_SECRET_TTL_MS).contains(&ms)
+fn hidden_ok(ms: u64) -> bool {
+    (MIN_HIDDEN_TTL_MS..=MAX_HIDDEN_TTL_MS).contains(&ms)
 }
 
 fn lifetime(message: &'static str) -> Error {
@@ -223,7 +258,9 @@ mod tests {
     use alloc::vec;
 
     use super::*;
+    use crate::bus::card::tests::card;
     use crate::bus::mark::DeviceKind;
+    use crate::mailbox::address::Address;
 
     const fn device(n: u8) -> DeviceId {
         DeviceId([n; 32])
@@ -233,7 +270,7 @@ mod tests {
     const PC: Says = Says { key: KeyPlace::File, kind: DeviceKind::Computer };
 
     fn marked() -> Settings {
-        let s = Settings { number: 7, copy_ms: 60_000, secret_ms: 5_000, ..Settings::default() };
+        let s = Settings { number: 7, copy_ms: 60_000, hidden_ms: 5_000, ..Settings::default() };
         s.with_says(device(2), PHONE).with_admin(device(2), true).unwrap().with_says(device(1), PC)
     }
 
@@ -249,9 +286,9 @@ mod tests {
     /// The bytes themselves, which every version of the record has to write.
     #[test]
     fn the_bytes_stay() {
-        let mut bytes = vec![0xa5, 0, 2, 4, 7, 5, 0x19, 0xea, 0x60, 6, 0x19, 0x13, 0x88, 7, 0x58, 70];
-        bytes.extend([&[1; 32][..], &[0, 1, 1], &[2; 32], &[1, 2, 2]].concat());
-        assert_eq!(marked().keep(), bytes);
+        let mut bytes = vec![0xa6, 0, 3, 4, 7, 5, 0x19, 0xea, 0x60, 6, 0x19, 0x13, 0x88, 7, 0x58, 70];
+        bytes.extend([&[1; 32][..], &[0, 1, 1], &[2; 32], &[1, 2, 2], &[9, 0x80]].concat());
+        assert_eq!(*marked().keep(), bytes);
     }
 
     #[test]
@@ -260,23 +297,25 @@ mod tests {
         let s = Settings::default;
         assert_eq!(broken(Settings { copy_ms: 59_999, ..s() }), Error::Broken("settings/copy"));
         assert_eq!(broken(Settings { copy_ms: 3_600_001, ..s() }), Error::Broken("settings/copy"));
-        assert_eq!(broken(Settings { secret_ms: 4_999, ..s() }), Error::Broken("settings/secret"));
-        assert_eq!(broken(Settings { secret_ms: 60_001, ..s() }), Error::Broken("settings/secret"));
+        assert_eq!(broken(Settings { hidden_ms: 4_999, ..s() }), Error::Broken("settings/hidden"));
+        assert_eq!(broken(Settings { hidden_ms: 120_001, ..s() }), Error::Broken("settings/hidden"));
         assert_eq!(Settings::restore(b"\xff").unwrap_err(), Error::Broken("settings/cbor"));
         let one = |key, value| {
             let of = [(0, Value::Uint(VERSION)), (4, Value::Uint(1)), (5, Value::Uint(60_000))];
             let mut m = Vec::from(of);
-            m.extend([(6, Value::Uint(5_000)), (7, Value::Bytes(&[]))]);
+            m.extend([(6, Value::Uint(5_000)), (7, Value::Bytes(&[])), (9, Value::Array(Vec::new()))]);
             m.retain(|(k, _)| *k != key);
             m.push((key, value));
+            m.sort_by_key(|(k, _)| *k);
             Settings::restore(&Value::Map(m).encode()).unwrap_err()
         };
-        assert_eq!(one(0, Value::Uint(3)), Error::Broken("settings/version"));
-        assert_eq!(one(0, Value::Uint(1)), Error::Older);
+        assert_eq!(one(0, Value::Uint(4)), Error::Broken("settings/version"));
+        assert_eq!(one(0, Value::Uint(2)), Error::Older);
         assert_eq!(one(4, Value::Text("1")), Error::Broken("settings/number"));
         assert_eq!(one(7, Value::Bytes(&[1; 34])), Error::Broken("settings/marks"), "half a mark");
-        assert_eq!(one(8, Value::Uint(1)), Error::Broken("settings/form"), "a field nobody knows");
-        let long = vec![0; Settings::longest(MAX_DEVICES) + 1];
+        assert_eq!(one(9, Value::Uint(1)), Error::Broken("settings/cards"));
+        assert_eq!(one(10, Value::Uint(1)), Error::Broken("settings/form"), "a field nobody knows");
+        let long = vec![0; LONGEST + 1];
         assert_eq!(Settings::restore(&long).unwrap_err(), Error::Broken("settings/length"));
     }
 
@@ -298,27 +337,58 @@ mod tests {
         assert!(read(&admins[..16]).is_ok());
         for (at, wrong) in [(32, 2), (33, 3), (34, 5)] {
             let mut bytes = marked().keep();
-            let first = bytes.len() - 2 * MARK;
+            let first = bytes.len() - 2 - 2 * MARK;
             bytes[first + at] = wrong;
             assert_eq!(Settings::restore(&bytes), refused, "byte {at}");
         }
     }
 
-    /// A mark has one length whatever it says, so settings that change with
-    /// nobody joining stay within the length that joining looked at.
+    /// The mailboxes are in the order of their devices, each once, and change
+    /// nothing else. Without room for one more, the settings stay as they are.
     #[test]
-    fn no_settings_are_longer_than_the_longest() {
+    fn each_device_has_one_mailbox() {
+        let (a, b) = (card(1, 64), card(2, 128));
+        let s = marked().with_card(device(2), Some(&b)).unwrap().with_card(device(1), Some(&a)).unwrap();
+        assert_eq!((s.card(device(1)), s.card(device(2)), s.card(device(3))), (Some(&a), Some(&b), None));
+        assert_eq!(Settings { cards: Vec::new(), ..s.clone() }, marked());
+        assert_eq!(Settings::restore(&s.keep()).unwrap(), s);
+        let moved = s.with_card(device(1), Some(&b)).unwrap();
+        assert_eq!((moved.card(device(1)), moved.cards.len()), (Some(&b), 2));
+        let one = s.with_card(device(1), None).unwrap();
+        assert_eq!((one.card(device(1)), one.with_card(device(1), None)), (None, Some(one.clone())));
+        let refused = Err(Error::Broken("settings/cards"));
+        for cards in [[s.cards[1].clone(), s.cards[0].clone()], [s.cards[0].clone(), s.cards[0].clone()]] {
+            assert_eq!(Settings::restore(&Settings { cards: cards.into(), ..s.clone() }.keep()), refused);
+        }
+        let left = s.hosted(2, &[device(2), device(9)], device(9), PC).unwrap();
+        assert_eq!(left.cards, s.cards[1..], "a device that left has none");
+    }
+
+    /// The marks of every device a group may have fit, whatever they say, and
+    /// leave room for thousands of mailboxes.
+    #[test]
+    fn the_marks_of_a_full_group_fit() {
         let mut s = Settings { number: cbor::MAX_INT, copy_ms: 3_600_000, ..Settings::default() };
         for n in 0..u32::try_from(MAX_DEVICES).unwrap() {
             let mut id = [0; 32];
             id[..4].copy_from_slice(&n.to_be_bytes());
             s.marks.push(Mark { device: DeviceId(id), admin: n < 16, says: PHONE });
         }
-        assert_eq!(s.keep().len(), Settings::longest(MAX_DEVICES));
         assert_eq!(Settings::restore(&s.keep()).unwrap(), s, "a full group reads");
+        let mailbox = Settings { cards: Vec::from([(device(1), card(1, 64))]), ..Settings::default() }.keep().len();
+        assert!((LONGEST - s.keep().len()) / mailbox > 40_000, "{mailbox} bytes");
+        let long = Vec::from_iter((0..60_000u32).map(|n| {
+            let mut id = [0; 32];
+            id[..4].copy_from_slice(&n.to_be_bytes());
+            let address = Address::typed(&alloc::format!("{}.example.org:8765", "x".repeat(60))).unwrap();
+            (DeviceId(id), Card { address, ..card(1, 64) })
+        }));
+        s.cards = long;
+        assert!(s.keep().len() > LONGEST);
+        assert_eq!(s.with_card(device(255), Some(&card(1, 64))), None, "there is no room for one more");
+        s.cards = Vec::new();
         s.marks.truncate(3);
         let length = s.keep().len();
-        assert!(length <= Settings::longest(3));
         let first = s.marks[0].device;
         for changed in [s.with_key(first, KeyPlace::File), s.with_admin(first, false).unwrap(), s.with_says(first, PC)]
         {
@@ -348,10 +418,10 @@ mod tests {
         let s = Settings::default();
         let code = |r: Result<Settings, Error>| r.unwrap_err().code();
         let changed = s.with_lifetimes(Some(600_000), None).unwrap();
-        assert_eq!((changed.copy_ms, changed.secret_ms), (600_000, DEFAULT_SECRET_MS));
+        assert_eq!((changed.copy_ms, changed.hidden_ms), (600_000, DEFAULT_HIDDEN_MS));
         assert_eq!(changed.with_lifetimes(Some(0), Some(0)).unwrap(), s);
         assert_eq!(code(s.with_lifetimes(Some(10), None)), "group/lifetime");
-        assert_eq!(code(s.with_lifetimes(None, Some(61_000))), "group/lifetime");
+        assert_eq!(code(s.with_lifetimes(None, Some(121_000))), "group/lifetime");
         let mut full = s.clone();
         for n in 0..16 {
             full = full.with_admin(device(n), true).unwrap();

@@ -21,11 +21,12 @@ use cbb_core::bus::command::{Order, Outcome, Set, Switch};
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Waiting};
 use cbb_core::bus::memory::Room;
-use cbb_core::bus::message::Carries;
+use cbb_core::bus::message::{Arrived, Carries, Purpose};
 use cbb_core::bus::node::{Signer as _, StopReason};
 use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 use cbb_core::mailbox::address::Address as Where;
+use cbb_core::media::Manifest;
 use cbb_engine::cpb::content::Shelf;
 use cbb_engine::cpb::disk::{Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::owner::Safe;
@@ -42,7 +43,8 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// The program around the engine: it keeps the arrangement, answers one
 /// operation of its own, and carries out the quick action `lock` and pastes.
 /// The third says how forgetting the group ends, the fourth is its hub, the
-/// fifth why the last group is over, the last what keeps the owner's keys.
+/// fifth why the last group is over, the sixth what keeps the owner's keys, the
+/// last where files of the others wait, and the most bytes of them.
 #[derive(Clone, Default)]
 struct Around(
     Arc<Mutex<Option<Vec<u8>>>>,
@@ -51,6 +53,7 @@ struct Around(
     Arc<Mutex<AsHub>>,
     Arc<Mutex<Option<Over>>>,
     Arc<Mutex<Option<Chip>>>,
+    Arc<Mutex<Option<(PathBuf, u64)>>>,
 );
 
 /// Keeps each key as it is, counts how often one is asked back, and may
@@ -121,6 +124,14 @@ impl Place for Around {
         };
         self.1.lock().unwrap().push((from.clone(), command));
         result
+    }
+
+    fn received(&self) -> Option<PathBuf> {
+        self.6.lock().unwrap().as_ref().map(|r| r.0.clone())
+    }
+
+    fn most(&self) -> (u64, u64) {
+        self.6.lock().unwrap().as_ref().map_or((0, 0), |r| (r.1, r.1))
     }
 
     fn serves(&self) -> bool {
@@ -336,8 +347,9 @@ impl App {
         let asked = std::thread::spawn(move || call(&d, op));
         self.until("the answer", |a| {
             for e in std::mem::take(&mut a.group.events[other]) {
-                if let Event::Order { from, id, .. } = e {
-                    a.group.member(other).ordered(from, id, outcome.clone()).unwrap();
+                if let Event::Order { request, .. } = e {
+                    let now = a.group.now;
+                    a.group.member(other).ordered(now, request, outcome).unwrap();
                 }
             }
             asked.is_finished().then_some(())
@@ -437,12 +449,6 @@ impl App {
 
 fn press(board: &str) -> Op {
     Op::ClipButton(api::ClipButton { board: board.into() })
-}
-
-/// The copy of another device that the app got last.
-fn arrived(a: &mut App) -> Option<api::Copy> {
-    let events = a.events.lock().unwrap();
-    events.iter().rev().find_map(|e| if let E::ClipArrived(c) = e { Some(c.clone()) } else { None })
 }
 
 fn send(text: &str) -> Op {
@@ -548,7 +554,7 @@ fn a_secret_is_shown_as_one() {
     assert_eq!(a.button(press("from the app")), api::ClipButtonResult::default());
 
     a.group.now += 1_000;
-    let id = a.group.secret_copy(TWO, "from the laptop");
+    let id = a.group.hidden_copy(TWO, "from the laptop");
     let came = a.until("the secret arrives as an event", |a| {
         a.events.lock().unwrap().iter().find_map(|e| if let E::ClipArrived(c) = e { Some(c.clone()) } else { None })
     });
@@ -557,34 +563,12 @@ fn a_secret_is_shown_as_one() {
     assert_eq!(came.ttl_ms, 60_000);
 }
 
-/// The source of a secret is gone when the phone comes: the others say that
-/// there is one and give it not, and it never goes into the clipboard.
-#[test]
-fn a_secret_that_does_not_come_is_shown_as_hidden() {
-    let mut a = App::start(ONE, &[HOST, TWO]);
-    a.group.path(ONE, false);
-    a.group.secret_copy(TWO, "not for the phone");
-    a.until("the host has it", |a| (a.group.shown(HOST).as_deref() == Some("not for the phone")).then_some(()));
-    a.group.path(TWO, false);
-    a.group.now += 10_000;
-    a.group.path(ONE, true);
-    let current = |a: &App| {
-        let Ok(R::ClipCurrent(now)) = a.call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!("no copy") };
-        now.copy
-    };
-    let known = a.until("the phone knows of it", |a| current(a));
-    assert_eq!((known.text.as_str(), known.kind(), known.unread), ("", api::CopyKind::SecretHidden, true));
-    assert_eq!(known.ttl_ms, 50_000, "what is left of its minute");
-    let b = a.button(press("on the phone"));
-    assert!(b.sends && b.copy.is_none(), "{b:?}");
-}
-
 fn part(kind: &str, path: &str, data: &[u8]) -> api::MediaPart {
     api::MediaPart { r#type: kind.into(), path: path.into(), data: data.to_vec(), ..Default::default() }
 }
 
 fn send_media(text: &str, parts: Vec<api::MediaPart>) -> Op {
-    Op::ClipSendMedia(api::ClipSendMedia { text: text.into(), parts })
+    Op::ClipSendMedia(api::ClipSendMedia { text: text.into(), parts, ..Default::default() })
 }
 
 fn fetch(copy: &api::Copy, into: &File, max: u64) -> Op {
@@ -601,58 +585,107 @@ fn picture(length: usize) -> Vec<u8> {
     (0..length as u32).map(|n| (n.wrapping_mul(2_654_435_761) >> 13) as u8).collect()
 }
 
-/// Images and files that came from another device: the app gets the list,
-/// and the bytes when it asks for them.
-#[test]
-fn images_and_files_of_another_device_come_when_the_app_asks() {
-    let mut a = App::start(ONE, &[HOST, TWO]);
-    a.meet(2);
-    let at = folder();
-    let shelf = Shelf::new(at.to_path_buf());
-    a.group.member(TWO).gives(Box::new(shelf.clone()));
-    let png = picture((5 << 20) + 1234);
-    let mut copied = shelf.outgoing(u64::MAX).unwrap();
-    copied.part("image/png", "").unwrap();
-    png.chunks(100_000).for_each(|c| copied.write(c).unwrap());
-    let now = a.group.now;
-    let list = shelf.put(copied).unwrap();
-    a.group.member(TWO).media(now, String::from("a cat").into(), list).unwrap();
-    let copy = a.until("the picture", arrived);
-    assert_eq!((copy.kind(), copy.text.as_str(), copy.unread), (api::CopyKind::Media, "a cat", false));
-    assert_eq!(
-        (copy.media.len(), copy.media[0].size, copy.media[0].r#type.as_str()),
-        (1, png.len() as u64, "image/png")
-    );
-    let key = format!("\0image:{}", cbb_core::bytes::hex(&cbb_core::bytes::sha256(&png)));
-    let s = a.button(press("on the phone"));
-    assert!(s.sends && s.copy.is_some_and(|c| c.id == copy.id));
-    assert_eq!(a.button(press(&key)), Default::default(), "the clipboard has it");
-
-    let out = folder();
-    let e = a.call(fetch(&copy, &out.join("small"), 1 << 20)).unwrap_err();
-    assert_eq!((e.code.as_str(), e.kind()), ("clip/too_large", api::error::Kind::Refused));
-    assert!(e.details.contains("5244114"), "{e:?}");
-    let parts = saved(a.wait(fetch(&copy, &out.join("a/b"), 0)));
-    assert!(std::fs::read(&parts[0].1).unwrap() == png);
-    // It is here now, so nobody is needed.
-    a.group.members[TWO] = None;
-    let again = saved(a.call(fetch(&copy, &out.join("again"), 0)));
-    assert!(std::fs::read(&again[0].1).unwrap() == png);
-    let e = a.call(fetch(&copy, &out.join("again"), 0)).unwrap_err();
-    assert_eq!(e.code, "clip/files", "the folder is not new: {e:?}");
-    a.call(Op::ClipTook(api::ClipTook { copy: copy.id.clone() })).unwrap();
-
-    // A text has none, and a copy that is over is not to be had.
-    a.group.copy(HOST, "a text");
-    a.until("the text", |a| arrived(a).filter(|c| c.text == "a text"));
-    assert!(!a.button(press(&key)).sends, "the phone took it");
-    let Ok(R::ClipCurrent(now)) = a.call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!("no copy") };
-    assert_eq!(a.code(fetch(&now.copy.unwrap(), &out.join("none"), 0)), "clip/no_media");
-    assert_eq!(a.code(fetch(&copy, &out.join("over"), 0)), "clip/gone");
+/// The device `other` offers `media` to the app, for a paste or to save.
+fn offers(a: &mut App, other: usize, pastes: bool, media: &Manifest) -> Arc<Mutex<Option<Outcome>>> {
+    let ended = Arc::new(Mutex::new(None));
+    let (end, now, me) = (ended.clone(), a.group.now, a.group.ids[a.me]);
+    let end = Box::new(move |o| *end.lock().unwrap() = Some(o));
+    let m = a.group.member(other);
+    if pastes { m.paste_files(now, me, media, true, end) } else { m.send_files(now, me, media, end) }.unwrap();
+    ended
 }
 
+/// Files that another device sends wait for the person, and go when the person
+/// has them. A device that saves none, or none so large, says so.
 #[test]
-fn files_of_this_device_go_to_the_others() {
+fn files_of_another_device_wait_for_the_person() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    a.meet(2);
+    let (at, out) = (folder(), folder());
+    let there = folder();
+    let shelf = Shelf::new(there.to_path_buf());
+    a.group.member(TWO).gives(Box::new(shelf.clone()));
+    let png = picture((5 << 20) + 1234);
+    let mut picked = shelf.outgoing(u64::MAX).unwrap();
+    picked.part("", "Trip/cat.png").unwrap();
+    png.chunks(100_000).for_each(|c| picked.write(c).unwrap());
+    let media = shelf.put(picked).unwrap();
+
+    let refused = |a: &mut App, pastes| {
+        let e = offers(a, TWO, pastes, &media);
+        let Outcome::Refused { word, .. } = a.until("the refusal", |_| e.lock().unwrap().clone()) else { panic!() };
+        word
+    };
+    assert_eq!(refused(&mut a, false), "no_files");
+    *a.around.6.lock().unwrap() = Some((at.join("waits"), png.len() as u64 - 1));
+    a.engine.carries_changed();
+    assert_eq!(refused(&mut a, false), "too_large");
+    *a.around.6.lock().unwrap() = Some((at.join("waits"), png.len() as u64));
+    a.engine.carries_changed();
+
+    let ended = offers(&mut a, TWO, false, &media);
+    a.until("the files", |_| (*ended.lock().unwrap() == Some(Outcome::Done)).then_some(()));
+    let listed = |a: &App| match a.call(Op::ClipFiles(api::ClipFiles {})) {
+        Ok(R::ClipFiles(f)) => f.files,
+        r => panic!("{r:?}"),
+    };
+    let all = listed(&a);
+    let origin = Some(api::DeviceRef { id: a.id(TWO), name: format!("device {TWO}") });
+    assert_eq!((all.len(), &all[0].origin, all[0].parts.len()), (1, &origin, 1));
+    assert_eq!((all[0].parts[0].path.as_str(), all[0].parts[0].size), ("Trip/cat.png", png.len() as u64));
+    let told = |e: &E| matches!(e, E::ClipFilesArrived(f) if *f == all[0]);
+    assert!(a.events.lock().unwrap().iter().any(told), "the app hears of them");
+    let current = a.call(Op::ClipCurrent(api::ClipCurrent {}));
+    assert_eq!(current, Ok(R::ClipCurrent(api::ClipCurrentResult { copy: None })), "they are no copy");
+
+    // They are here, so nobody is needed.
+    a.group.stop(TWO);
+    let save = |into: &str, max| {
+        Op::ClipMedia(api::ClipMedia { copy: all[0].id.clone(), into: out.join(into).display().to_string(), max })
+    };
+    let e = a.call(save("small", 1 << 20)).unwrap_err();
+    assert_eq!((e.code.as_str(), e.kind()), ("clip/too_large", api::error::Kind::Refused));
+    assert!(e.details.contains("5244114"), "{e:?}");
+    let parts = saved(a.call(save("a/b", 0)));
+    assert!(std::fs::read(&parts[0].1).unwrap() == png);
+    assert_eq!(a.code(save("a/b", 0)), "clip/files", "the folder is not new");
+    let took = Op::ClipFilesTook(api::ClipFilesTook { id: all[0].id.clone() });
+    a.call(took.clone()).unwrap();
+    assert_eq!(listed(&a), []);
+    assert_eq!((a.code(took), a.code(save("late", 0))), ("clip/gone".into(), "clip/gone".into()));
+}
+
+/// Files for a paste come before the paste, which the program around does with
+/// their ID.
+#[test]
+fn files_of_another_device_are_pasted() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    *a.around.6.lock().unwrap() = Some((PathBuf::new(), 1 << 20));
+    a.engine.carries_changed();
+    a.meet(2);
+    let (at, out) = (folder(), folder());
+    let shelf = Shelf::new(at.to_path_buf());
+    a.group.member(TWO).gives(Box::new(shelf.clone()));
+    let png = picture(70_000);
+    let mut picked = shelf.outgoing(u64::MAX).unwrap();
+    picked.part("image/png", "").unwrap();
+    picked.write(&png).unwrap();
+    let media = shelf.put(picked).unwrap();
+    let ended = offers(&mut a, TWO, true, &media);
+    a.until("the paste", |_| (*ended.lock().unwrap() == Some(Outcome::Done)).then_some(()));
+    let (_, command) = a.around.1.lock().unwrap().last().cloned().unwrap();
+    let Command::Paste(p) = command else { panic!("{command:?}") };
+    let Some(api::command_send::paste::What::Copy(id)) = p.what else { panic!("{p:?}") };
+    assert!(p.enter && a.engine.offered(&id));
+    let into = out.join("in").display().to_string();
+    let parts = saved(a.call(Op::ClipMedia(api::ClipMedia { copy: id, into, max: 0 })));
+    assert!(std::fs::read(&parts[0].1).unwrap() == png);
+}
+
+/// Images and files that the app copies stay here; the ones that it sends to a
+/// device go there, and the answer says how that ended.
+#[test]
+fn files_of_this_device_go_to_one_device() {
     let mut a = App::start(ONE, &[HOST, TWO]);
     a.meet(2);
     let at = folder();
@@ -660,7 +693,8 @@ fn files_of_this_device_go_to_the_others() {
     std::fs::write(at.join("photo"), &long).unwrap();
     let file = api::MediaPart { file: at.join("photo").display().to_string(), ..part("", "Trip/Ba\u{308}r?.jpg", b"") };
     let dir = api::MediaPart { dir: true, ..part("", "Trip", b"") };
-    let sent = a.call(send_media("", vec![dir, file, part("", "empty.txt", b""), part("", "same.jpg", &long)]));
+    let parts = vec![dir, file, part("", "empty.txt", b""), part("", "same.jpg", &long)];
+    let sent = a.call(send_media("", parts.clone()));
     let Ok(R::ClipSendMedia(sent)) = sent else { panic!("{sent:?}") };
     let copy = sent.copy.unwrap();
     let names: Vec<_> = copy.media.iter().map(|p| (p.path.as_str(), p.dir, p.size)).collect();
@@ -668,9 +702,14 @@ fn files_of_this_device_go_to_the_others() {
     let want =
         [("Trip", true, 0), ("Trip/B\u{e4}r_.jpg", false, size), ("empty.txt", false, 0), ("same.jpg", false, size)];
     assert_eq!((copy.kind(), names), (api::CopyKind::Files, want.to_vec()));
-    a.until("it reaches the host", |a| a.group.member(HOST).current()?.media.clone());
+    // The copy is here already, and saved under its names.
+    let mine = saved(a.call(fetch(&copy, &at.join("saved"), 0)));
+    assert_eq!(mine.len(), 4);
+    assert!(std::fs::read(&mine[1].1).unwrap() == long && std::fs::read(&mine[2].1).unwrap().is_empty());
+    let b = a.button(press("on the phone"));
+    assert!(b.sends && b.copy.is_some_and(|c| c.id == copy.id), "files are for saving, whatever the clipboard has");
+    a.call(Op::ClipTook(api::ClipTook { copy: copy.id })).unwrap();
 
-    // Another device asks for it.
     #[derive(Clone, Default)]
     struct Got(Arc<Mutex<(Vec<u8>, bool)>>);
     impl cbb_core::bus::content::Sink for Got {
@@ -683,21 +722,40 @@ fn files_of_this_device_go_to_the_others() {
             self.0.lock().unwrap().1 = true;
         }
     }
-    let got = Got::default();
-    let (now, source) = (a.group.now, a.group.ids[ONE]);
-    let item = cbb_core::bus::content::Item { sha256: cbb_core::bytes::sha256(&long), size };
-    a.group.member(HOST).fetch(now, source, vec![item], Box::new(got.clone()));
-    a.until("the host has the photo", |_| got.0.lock().unwrap().1.then_some(()));
-    assert!(got.0.lock().unwrap().0 == long);
-
-    // The phone's own copy is here already, and saved under its names.
-    let parts = saved(a.call(fetch(&copy, &at.join("saved"), 0)));
-    assert_eq!(parts.len(), 4);
-    assert!(std::fs::read(&parts[1].1).unwrap() == long && std::fs::read(&parts[2].1).unwrap().is_empty());
-    let b = a.button(press("on the phone"));
-    assert!(b.sends && b.copy.is_some_and(|c| c.id == copy.id), "files are for saving, whatever the clipboard has");
-    // What it sent from its clipboard stays its own after files.
-    a.call(Op::ClipTook(api::ClipTook { copy: copy.id })).unwrap();
+    let to = |a: &App, device: usize| {
+        Op::ClipSendMedia(api::ClipSendMedia { parts: parts.clone(), device: a.id(device), ..Default::default() })
+    };
+    let now = a.group.now;
+    a.group.member(HOST).takes_files(now, true);
+    for (how, answer) in [(Arrived::Saved, Ok(())), (Arrived::NoRoom, Err("command/no_room"))] {
+        let (d, op) = (a.d.clone(), to(&a, HOST));
+        let asked = std::thread::spawn(move || call(&d, op));
+        let (id, media) = a.until("the offer", |a| {
+            a.group.events[HOST].drain(..).find_map(|e| match e {
+                Event::Offer { id, media, purpose: Purpose::Files, .. } => Some((id, media)),
+                _ => None,
+            })
+        });
+        assert!(media.parts.iter().map(|p| p.path.as_str()).eq(want.iter().map(|w| w.0)));
+        let (got, source) = (Got::default(), a.group.ids[ONE]);
+        let item = cbb_core::bus::content::Item { sha256: cbb_core::bytes::sha256(&long), size };
+        a.group.member(HOST).fetch(now, source, vec![item], Box::new(got.clone()));
+        a.until("the host has the photo", |_| got.0.lock().unwrap().1.then_some(()));
+        assert!(got.0.lock().unwrap().0 == long);
+        assert!(!asked.is_finished(), "the host has not said yet that it saved them");
+        a.group.member(HOST).arrived(now, source, id, how).unwrap();
+        a.until("the answer", |_| asked.is_finished().then_some(()));
+        let ended = asked.join().unwrap();
+        match answer {
+            Ok(()) => assert_eq!(ended, Ok(R::ClipSendMedia(api::ClipSendMediaResult { copy: None }))),
+            Err(code) => assert_eq!(ended.unwrap_err().code, code),
+        }
+    }
+    // The other takes none, and one that is unknown is not asked.
+    let op = to(&a, TWO);
+    assert_eq!(a.wait(op).unwrap_err().code, "command/no_files");
+    let nobody = api::ClipSendMedia { parts: parts.clone(), device: vec![9; 32], ..Default::default() };
+    assert_eq!(a.code(Op::ClipSendMedia(nobody)), "devices/unknown");
 }
 
 #[test]
@@ -714,7 +772,6 @@ fn images_and_files_that_cannot_go_say_why() {
     ] {
         assert_eq!(a.code(send_media("", parts)), code);
     }
-    assert_eq!(a.code(send_media(&"x".repeat(300_000), vec![part("image/png", "", b"x")])), "clip/too_long");
 }
 
 #[test]
@@ -1210,13 +1267,10 @@ fn a_command_of_the_app_is_carried_out_and_its_end_comes_back() {
         Ok(R::State(s)) => s.devices.iter().any(|d| d.id == two).then_some(()),
         r => panic!("{r:?}"),
     });
+    // The reason in words stays in the log of the device that refused.
     let ends = [
-        (
-            Outcome::Refused { word: "locked".into(), reason: "nobody is here".into() },
-            "command/locked",
-            "nobody is here",
-        ),
-        (Outcome::Refused { word: String::new(), reason: "not now".into() }, "command/refused", "not now"),
+        (Outcome::Refused { word: "locked".into(), reason: "nobody is here".into() }, "command/locked", ""),
+        (Outcome::Refused { word: String::new(), reason: "not now".into() }, "command/refused", "code 0x0007"),
     ];
     let both = [a.d.clone(), a.untold()];
     for d in &both {
@@ -1260,10 +1314,12 @@ fn a_command_of_another_device_is_carried_out() {
     let (from, command) = a.around.1.lock().unwrap().last().cloned().unwrap();
     assert_eq!((from.device.id, from.host, from.kind), (a.id(HOST), true, api::DeviceKind::Computer));
     assert_eq!(command, action("lock"));
-    let missing = Outcome::Refused { word: "action_missing".into(), reason: "no such action".into() };
+    // The reason stays in the log of the device that refused.
+    let missing = Outcome::refused("action_missing");
     assert_eq!(ask(&mut a, act("dance")), missing);
     let Outcome::Refused { word, reason } = ask(&mut a, act("break")) else { panic!("it broke") };
-    assert!(word.is_empty() && reason.contains("it broke"), "{word}: {reason}");
+    assert_eq!((word.as_str(), reason.as_str()), ("", "code 0x0007"));
+    assert!(a.lines.lock().unwrap().iter().any(|l| l.contains("it broke")));
     let turn = |switch, on| Order::Set(Set { switch, on, for_ms: 0 });
     assert_eq!(ask(&mut a, turn(Switch::Paste, false)), Outcome::refused("no_command"));
     assert_eq!(ask(&mut a, turn(Switch::Actions, true)), Outcome::refused("no_command"));

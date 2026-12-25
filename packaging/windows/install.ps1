@@ -10,8 +10,7 @@
 # them to PATH, with the tray app cbb-desktop.exe when the archive has it
 # (started with every sign-in and now, in the Start menu as CBB), makes the cbb local group and adds the signed-in
 # user to it, creates the cbb service, which runs as the virtual
-# account NT SERVICE\cbb with only the privilege it needs, and the service
-# cbb-hub, the server of a hub, as NT SERVICE\cbb-hub with ProgramData\cbb-hub,
+# account NT SERVICE\cbb with only the privilege it needs,
 # keeps its data in ProgramData\cbb where only the service and
 # administrators may reach it, starts the agent with every sign-in and now,
 # and registers the uninstaller under Settings, Apps. -Port moves the member
@@ -164,6 +163,17 @@ foreach ($svc in @($name, $hubName)) {
 		Stop-Service -Name $svc -Force
 	}
 }
+# A hub runs on Linux, macOS and FreeBSD: the server of one here goes, with
+# the mailboxes that nobody reaches any more. Only where the service is, as
+# then the folder let in nobody but it and the administrators.
+if (Get-Service -Name $hubName -ErrorAction SilentlyContinue) {
+	$step = T 'removing the server of the hub'
+	if (Test-Path -LiteralPath $hubDir) {
+		Remove-Item -Recurse -Force -LiteralPath $hubDir
+	}
+	exe sc.exe @('delete', $hubName) | Out-Null
+	Write-Host (T 'This PC is no hub any more: a hub runs on Linux, macOS and FreeBSD.')
+}
 # The agents of every session and any cbb still running keep the files open.
 # Stopping a process takes a moment, and an agent the last install started
 # may still be starting, so each try stops what runs, waits for it to exit,
@@ -260,36 +270,25 @@ if ($r.Code -ne 0 -and $r.Out -notmatch '1378') {
 }
 
 $step = T 'creating the service'
-# makeService makes the service $svc, or sets right the one that is there, with
-# a virtual account: an account of the service's own, with no password and
-# no rights beyond what is granted to it here.
-function makeService {
-	param([string]$svc, [string]$path, [string]$title, [string]$description)
-	if (-not (Get-Service -Name $svc -ErrorAction SilentlyContinue)) {
-		New-Service -Name $svc -BinaryPathName $path -DisplayName $title -StartupType Automatic -Description $description | Out-Null
-	}
-	# The path and the display name through CIM, as Windows PowerShell 5.1 drops the quotes inside
-	# an argument that it passes to sc.exe.
-	$change = Get-CimInstance -ClassName Win32_Service -Filter "Name='$svc'" |
-		Invoke-CimMethod -MethodName Change -Arguments @{ PathName = $path; DisplayName = $title }
-	if ($change.ReturnValue -ne 0) {
-		throw (T 'setting the service''s path failed with %s' ($change.ReturnValue))
-	}
-	exe sc.exe @('config', $svc, 'start=', 'auto', 'obj=', "NT SERVICE\$svc") | Out-Null
-	exe sc.exe @('sidtype', $svc, 'unrestricted') | Out-Null
-	exe sc.exe @('privs', $svc, 'SeChangeNotifyPrivilege') | Out-Null
-	exe sc.exe @('failure', $svc, 'reset=', '86400', 'actions=', 'restart/5000/restart/5000/restart/60000') | Out-Null
-	exe sc.exe @('failureflag', $svc, '1') | Out-Null
+# With a virtual account: an account of the service's own, with no password
+# and no rights beyond what is granted to it here.
+$path = "`"$cbb`" service"
+$description = 'Shares the clipboard with the other devices on the local network.'
+if (-not (Get-Service -Name $name -ErrorAction SilentlyContinue)) {
+	New-Service -Name $name -BinaryPathName $path -DisplayName 'CBB' -StartupType Automatic -Description $description | Out-Null
 }
-$hubSocket = Join-Path $hubDir 'run\hub.sock'
-makeService -svc $name -path "`"$cbb`" service -hub-socket `"$hubSocket`"" -title 'CBB' `
-	-description 'Shares the clipboard with the other devices on the local network.'
-# The server of a hub, which strangers reach from the internet, as a service
-# of its own: its account reads nothing of the service's. It answers that
-# service only, and does nothing on a PC that is no hub.
-$step = T 'creating the service of the hub''s server'
-$hubPath = "`"$cbb`" hub-server -for `"NT SERVICE\$name`" -socket `"$hubSocket`" -dir `"$(Join-Path $hubDir 'data')`" -log `"$(Join-Path $hubDir 'logs\server.log')`""
-makeService -svc $hubName -path $hubPath -title 'CBB hub server' -description 'Keeps the mailboxes of the group while this PC is a hub.'
+# The path and the display name through CIM, as Windows PowerShell 5.1 drops the quotes inside
+# an argument that it passes to sc.exe.
+$change = Get-CimInstance -ClassName Win32_Service -Filter "Name='$name'" |
+	Invoke-CimMethod -MethodName Change -Arguments @{ PathName = $path; DisplayName = 'CBB' }
+if ($change.ReturnValue -ne 0) {
+	throw (T 'setting the service''s path failed with %s' ($change.ReturnValue))
+}
+exe sc.exe @('config', $name, 'start=', 'auto', 'obj=', "NT SERVICE\$name") | Out-Null
+exe sc.exe @('sidtype', $name, 'unrestricted') | Out-Null
+exe sc.exe @('privs', $name, 'SeChangeNotifyPrivilege') | Out-Null
+exe sc.exe @('failure', $name, 'reset=', '86400', 'actions=', 'restart/5000/restart/5000/restart/60000') | Out-Null
+exe sc.exe @('failureflag', $name, '1') | Out-Null
 
 # The settings: the ones given, else the ones kept from before, else the
 # defaults (port 8764, 100.64.0.0/10 over the internet). The service
@@ -422,21 +421,12 @@ function dataFolder {
 # The service makes run\ itself, with the list that lets the group reach the
 # control socket.
 dataFolder -dir $dataDir -account "NT SERVICE\$name" -folders @('state', 'logs')
-dataFolder -dir $hubDir -account "NT SERVICE\$hubName" -folders @('data', 'logs')
-# The socket of the hub's server: Windows checks a client's right to write
-# the socket file when it connects, and the file takes its access list from
-# this folder, which adds the service, for the files in it only.
-$acl = narrowed "NT SERVICE\$hubName"
-$acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule((sid "NT SERVICE\$name"), 'Read,Write', 'ObjectInherit', 'InheritOnly', 'Allow')))
-putFolder (Join-Path $hubDir 'run') $acl
 
 $step = T 'allowing cbb in Windows Firewall'
 # Every rule carries the group cbb, so these lines and
-# uninstall.ps1 remove exactly the rules added here. The outbound rule and
-# the hub's port (cbb-hub) stay as cbb global left them, but for a port that
-# a hub of 0.6 took its clients on, over UDP.
-$ours = @(Get-NetFirewallRule -Group $name -ErrorAction SilentlyContinue | Where-Object { [string]$_.Direction -eq 'Inbound' -and
-	($_.Name -ne "$name-hub" -or [string]($_ | Get-NetFirewallPortFilter).Protocol -ne 'TCP') })
+# uninstall.ps1 remove exactly the rules added here. The outbound rule stays
+# as cbb global left it.
+$ours = @(Get-NetFirewallRule -Group $name -ErrorAction SilentlyContinue | Where-Object { [string]$_.Direction -eq 'Inbound' -or $_.Name -eq "$hubName-closed" })
 $ours | Remove-NetFirewallRule
 $on = @(Get-NetFirewallProfile | Where-Object { [string]$_.Enabled -eq 'True' } | ForEach-Object { $_.Name })
 # With -HomeCgnat on, 100.64.0.0/10 is the local network too.
@@ -529,17 +519,10 @@ if (-not $rule -or -not $granted) {
 		-Direction Outbound -Action Block -Program $cbb -Service $name -RemoteAddress $outside -Profile Any `
 		-Description 'The CBB service reaches only the local network and its group''s servers; cbb global changes this rule.' | Out-Null
 }
-# The server of a hub answers, and connects to nobody: Windows Firewall lets
-# the answers to a connection out by itself.
-Get-NetFirewallRule -Name "$hubName-closed" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-New-NetFirewallRule -Name "$hubName-closed" -Group $name -DisplayName 'CBB hub server: connects to nobody' `
-	-Direction Outbound -Action Block -Program $cbb -Service $hubName -Profile Any `
-	-Description 'The server of a CBB hub only answers the devices that connect to it.' | Out-Null
 # Whatever the rule allowed before (another -HomeCgnat), cbb global allow
 # writes it for what the service asks for, once the service answers.
 
 $step = T 'starting the service'
-Start-Service -Name $hubName
 Start-Service -Name $name
 
 $step = T 'starting the agent with every sign-in'

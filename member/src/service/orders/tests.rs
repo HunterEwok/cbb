@@ -18,6 +18,7 @@ fn sender(n: u8) -> Commander {
         device: api::DeviceRef { id: vec![n; 32], name: "phone".into() },
         host: false,
         kind: api::DeviceKind::Phone,
+        relay: false,
     }
 }
 
@@ -100,24 +101,25 @@ fn a_quick_action_runs_in_the_session_of_an_agent() {
 
     assert_eq!(act("nothing").0, refusal(reasons::ACTION_MISSING));
     assert_eq!(act("off").0, refusal(reasons::ACTION_OFF));
-    assert!(act("backup").1.contains("nobody is signed in"));
+    let (code, reason) = act("backup");
+    assert!(code == refusal(reasons::NO_USER) && reason.contains("nobody is signed in"), "{code}: {reason}");
     // An agent whose user nobody knows is at no screen.
     let _unknown = w.agent(None, 1);
     let (code, reason) = act("backup");
-    assert!(code == "command/refused" && reason.contains("not signed in at the screen"), "{code}: {reason}");
+    assert!(code == refusal(reasons::NO_USER) && reason.contains("not signed in at the screen"), "{code}: {reason}");
 
     // An agent that cannot take more is passed over: with no other, the
     // agent is busy.
     let full = w.agent(Some(0), 0);
     let (code, reason) = act("backup");
-    assert!(code == "command/failed" && reason.contains("busy"), "{code}: {reason}");
+    assert!(code == "command/refused" && reason.contains("busy"), "{code}: {reason}");
     drop(full);
     w.clear_watchers();
 
     // Two agents that fail say so once.
     let a = answers(w.agent(Some(0), 1), "failed", "no display");
     let b = answers(w.agent(Some(0), 1), "failed", "no display");
-    assert_eq!(act("backup"), ("command/failed".into(), "no display".into()));
+    assert_eq!(act("backup"), ("command/refused".into(), "no display".into()));
     w.clear_watchers();
     assert_eq!(a.join().unwrap(), [("backup".to_string(), cmd.clone())]);
     assert_eq!(b.join().unwrap().len(), 1);
@@ -199,7 +201,7 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
     // A target that hangs up failed; one that cannot take more is busy.
     let gone = pastes(w.watcher(TMUX, Some(0), 1), "", None, "");
     let (code, reason) = send(paste("hi"));
-    assert!(code == "command/failed" && reason.contains("closed"), "{code}: {reason}");
+    assert!(code == "command/refused" && reason.contains("closed"), "{code}: {reason}");
     w.clear_watchers();
     gone.join().unwrap();
     let _full = w.watcher(TMUX, Some(0), 0);
@@ -220,7 +222,7 @@ fn a_remote_paste_goes_to_the_targets_in_their_order() {
 /// (docs/reference/cli.md, cbb paste-receive; docs/reference/errors.md,
 /// "Refused commands"): off, Enter not allowed, too many from one device; a
 /// paste that is let through reaches a target, and the paste log keeps
-/// every one but a secret.
+/// every one but a hidden one.
 #[test]
 fn a_paste_passes_this_devices_switches_first() {
     let w = World::alone("paste");
@@ -237,16 +239,17 @@ fn a_paste_passes_this_devices_switches_first() {
     assert_eq!(send(3, paste("hello")).0, refusal(reasons::TOO_MANY));
     assert_eq!(send(4, Paste { secret: true, ..paste("hello") }), Default::default());
 
-    // The log keeps the pastes but the secret, each as it ended.
+    // The log keeps the pastes but the hidden one, each as it ended.
     let entries = remotepaste::read_log(&w.dir).unwrap();
     let kept: Vec<_> = entries.iter().map(|e| (e.result.as_str(), e.reason.is_empty())).collect();
     assert_eq!(kept, [("refused", false), ("refused", false), ("done", true), ("refused", false)]);
     assert!(entries.iter().all(|e| e.len == 5 && e.method == "paste" && e.name == "phone"));
     assert_eq!(entries[0].by, "01".repeat(32));
 
-    // Settings that do not read fail the paste rather than refuse it.
+    // Settings that do not read stop the paste, and the sender hears why.
     std::fs::write(w.dir.join("paste-receive"), b"{").unwrap();
-    assert_eq!(send(5, paste("hello")).0, "command/failed");
+    let (code, reason) = send(5, paste("hello"));
+    assert!(code == "command/refused" && reason.contains("paste-receive"), "{code}: {reason}");
     w.clear_watchers();
     let kinds: Vec<String> = tmux.join().unwrap().into_iter().map(|h| h.3).collect();
     assert_eq!(kinds, ["text", "secret"]);
@@ -282,54 +285,44 @@ fn another_device_turns_the_switches_off() {
     assert_eq!(end(tell(Command::Attest(Default::default()))).0, "engine/unavailable");
 }
 
-/// The group's copy, pasted by another device's command: images and files go
-/// to a desktop whose clipboard takes them, a text as any other, and a copy
-/// that is not here is refused.
+/// Images that another device pastes here: they come before the command, and go
+/// to a desktop whose clipboard takes them. What it did not send first is
+/// refused.
 #[test]
-fn another_device_pastes_the_groups_copy_here() {
+fn another_device_pastes_images_here() {
     use super::super::world::{HOST, ONE, TWO};
     use cbb_core::bus::command::{self, Order, Outcome};
     use cbb_core::bus::message::Id;
-    use cbb_engine::cpb::content::Shelf;
-    let mut w = World::with("paste-copy", ONE, &[HOST, TWO]);
-    let tell = |w: &mut World, id: Id| {
-        // One device may paste once a second.
-        *w.svc.pastes.lock().unwrap() = Default::default();
-        let what = command::What::Copy(id);
-        w.told(TWO, Order::Paste(command::Paste { what, secret: false, typed: false, enter: false }))
-    };
+    let mut w = World::with("paste-images", ONE, &[HOST, TWO]);
     let word = |o: Outcome| if let Outcome::Refused { word, .. } = o { word } else { format!("{o:?}") };
-    w.group.now += 1_000;
-    let text = w.group.copy(TWO, "from the laptop");
-    assert_eq!(word(tell(&mut w, text)), reasons::PASTE_OFF);
     let on = Header { op: "paste_receive".into(), name: "on".into(), ..Default::default() };
     w.ask(on).unwrap();
-    // The device hears that pastes are taken now.
-    let tmux = pastes(w.watcher(TMUX, Some(0), 1), "done", Some(""), "");
-    w.until("the paste is taken", |w| (tell(w, text) == Outcome::Done).then_some(()));
-    w.clear_watchers();
-    let got = tmux.join().unwrap();
-    assert_eq!((got[0].0.as_str(), got[0].3.as_str(), got[0].4.as_str()), ("from the laptop", "text", "device 2"));
-
-    let shelf = Shelf::new(w.dir.join("two"));
-    std::fs::create_dir_all(w.dir.join("two")).unwrap();
-    w.group.member(TWO).gives(Box::new(shelf.clone()));
+    let shelf = w.shelf(TWO);
     let mut o = shelf.outgoing(u64::MAX).unwrap();
     o.part("image/png", "").unwrap();
     o.write(b"a dog's picture").unwrap();
-    let list = shelf.put(o).unwrap();
-    w.group.now += 2_000;
-    let now = w.group.now;
-    let dog = w.group.member(TWO).media(now, String::from("a dog").into(), list).unwrap();
-    assert_eq!(word(tell(&mut w, dog)), reasons::NO_TARGET, "no session at all");
+    let dog = shelf.put(o).unwrap();
+    let paste = |w: &mut World| {
+        // One device may paste once a second.
+        *w.svc.pastes.lock().unwrap() = Default::default();
+        w.given(TWO, |m, now, me, end| m.paste_files(now, me, &dog, false, end).unwrap())
+    };
+    w.until("the device hears that pastes are taken now", |w| (word(paste(w)) == reasons::NO_TARGET).then_some(()));
     let images = media::Forms { images: true, ..Default::default() };
     let desk = pastes(w.watcher(DESKTOP, Some(0), 2), "done", Some(""), "");
-    assert_eq!(word(tell(&mut w, dog)), reasons::NO_TARGET, "its clipboard takes text only");
+    assert_eq!(word(paste(&mut w)), reasons::NO_TARGET, "its clipboard takes text only");
     w.svc.watchers.lock().unwrap()[0].takes = images;
-    assert_eq!(tell(&mut w, dog), Outcome::Done);
+    assert_eq!(paste(&mut w), Outcome::Done);
     w.clear_watchers();
     let got = desk.join().unwrap();
-    assert_eq!((got.len(), got[0].0.clone(), got[0].3.as_str(), got[0].5), (1, hex(&dog.0), "media", true));
-    assert!(w.said("device 2 pasted the group's copy"));
-    assert_eq!(word(tell(&mut w, Id([9; 16]))), reasons::COPY_MISSING);
+    assert_eq!((got.len(), got[0].3.as_str(), got[0].4.as_str(), got[0].5), (1, "media", "device 2", true));
+    assert!(w.said("device 2 pasted images or files here"));
+    let mut wire = Vec::new();
+    w.svc.paste_media(&mut wire, &got[0].0).unwrap();
+    assert!(wire.windows(15).any(|b| b == b"a dog's picture"), "the desktop gets them by their ID");
+
+    *w.svc.pastes.lock().unwrap() = Default::default();
+    let what = command::What::Offer(Id([9; 16]));
+    let other = Order::Paste(command::Paste { what, hidden: false, typed: false, enter: false });
+    assert_eq!(word(w.told(TWO, other)), reasons::COPY_MISSING);
 }

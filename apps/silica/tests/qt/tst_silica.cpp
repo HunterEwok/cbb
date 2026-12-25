@@ -364,6 +364,10 @@ private slots:
         }
         const QList<QPair<QString, QString>> own = {
             {QStringLiteral("clip/too_long"), QStringLiteral("This text is too long.")},
+            {QStringLiteral("clip/over_limit"),
+             QStringLiteral("Not sent: this text is too large for the free server. More goes through your own hub.")},
+            {QStringLiteral("clip/no_files"),
+             QStringLiteral("Not sent: images and files do not go through the free server. They go inside one network or through your own hub.")},
             {QStringLiteral("records/newer"), QStringLiteral("A newer version of CBB saved this group. Update CBB on this device.")},
             {QStringLiteral("commands/not_done"), QStringLiteral("The device is not connected. Try again when it shows as connected.")},
             {QStringLiteral("records/key_lost"), QStringLiteral("This device's security chip does not have the key to its group.")},

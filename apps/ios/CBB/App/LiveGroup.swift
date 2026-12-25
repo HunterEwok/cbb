@@ -1536,20 +1536,10 @@ final class LiveGroup: GroupController {
         guard !waiting.isEmpty, inGroup, await connected() else { return }
         for (folder, item) in waiting {
             do {
-                if let text = item.text {
-                    var s = Cbb_Api_V1_ClipSend()
-                    s.text = text
-                    s.secret = item.secret ?? false
-                    try await call(.clipSend(s))
-                } else {
-                    let parts: [Cbb_Api_V1_MediaPart] = try item.parts.map { p in
-                        var m = Cbb_Api_V1_MediaPart()
-                        m.data = try Data(contentsOf: folder.appendingPathComponent(p.file))
-                        if let path = p.path { m.path = path } else { m.type = p.type ?? "application/octet-stream" }
-                        return m
-                    }
-                    if !parts.isEmpty { _ = try await sendMedia(parts) }
-                }
+                var s = Cbb_Api_V1_ClipSend()
+                s.text = item.text
+                s.secret = item.secret ?? false
+                try await call(.clipSend(s))
                 ShareQueue.remove(folder)
             } catch {
                 syncLog.error("sending what was shared: \(String(reflecting: error), privacy: .public)")
@@ -1866,6 +1856,8 @@ final class LiveGroup: GroupController {
         var b = Cbb_Api_V1_ClipButton()
         b.board = board.key ?? ""
         let s = try await decide(.clipButton(b), "clip.button")
+        // An image goes to one device, from its page: it stays in the clipboard.
+        if s.sends, board.own == nil, board.image != nil { throw PendingGroup.Failure.mediaToOneDevice }
         var sent: AppModel.SyncResult?
         if s.sends, board.own == nil { sent = try await send(board) }
         guard s.hasCopy else {
@@ -1879,18 +1871,12 @@ final class LiveGroup: GroupController {
         return got
     }
 
-    /// Sends what the clipboard held to the group.
-    /// Text goes without a connection: the member keeps it as the group's
-    /// copy and hands it to each peer as its connection opens. An image
-    /// waits for a computer, which fetches it from the phone.
+    /// Sends the text that the clipboard held to the group. It goes without a
+    /// connection: the member keeps it as the group's copy and hands it to each
+    /// peer as its connection opens.
     private func send(_ board: AppModel.Board) async throws -> AppModel.SyncResult {
         try notMuted()
-        if let image = board.image {
-            guard await connected() else { throw PendingGroup.Failure.noComputers }
-            var p = Cbb_Api_V1_MediaPart()
-            (p.type, p.data) = (image.type, image.data)
-            _ = try await sendMedia([p])
-        } else if let t = board.text {
+        if let t = board.text {
             var s = Cbb_Api_V1_ClipSend()
             (s.text, s.secret) = (t, board.secret)
             try await call(.clipSend(s))
@@ -1898,8 +1884,8 @@ final class LiveGroup: GroupController {
         return .sent(to: devices.filter { $0.online && !$0.isSelf }.map(\.name).sorted())
     }
 
-    /// Sends images or files: the computers fetch them from this phone.
-    /// Answers the copy as sent.
+    /// A copy of images or files, which stays on this phone until a paste
+    /// command names it.
     private func sendMedia(_ parts: [Cbb_Api_V1_MediaPart]) async throws -> Cbb_Api_V1_Copy {
         var m = Cbb_Api_V1_ClipSendMedia()
         m.parts = parts

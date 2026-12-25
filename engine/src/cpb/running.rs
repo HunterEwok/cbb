@@ -18,6 +18,7 @@ use cbb_api::v1 as api;
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::group::Meet;
 use cbb_core::bus::local::Time;
+use cbb_core::bus::mail::NoMail;
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::Room;
@@ -107,7 +108,7 @@ pub(super) fn diagnostics() -> Diagnostics {
 /// What the core of a device has around it. Its key is among its records.
 pub(super) fn parts(records: Box<dyn Records>, transport: Box<dyn Transport>, log: Log) -> Parts {
     let log = Box::new(move |l: &str| log(l));
-    Parts { records, transport, key: DeviceKey::InRecords, log, diagnostics: diagnostics() }
+    Parts { records, transport, mail: Box::new(NoMail), key: DeviceKey::InRecords, log, diagnostics: diagnostics() }
 }
 
 impl Start {

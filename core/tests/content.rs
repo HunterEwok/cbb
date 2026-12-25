@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Images and files between the devices of the test group: a copy lists them,
-//! and a device that wants them asks for one range after another.
+//! Images and files between the devices of the test group: a device offers them
+//! to one other device, which asks for them, and each comes in one transfer.
 
 #[allow(dead_code, reason = "the tests of bus.rs use the rest of it")]
 mod group;
@@ -10,15 +10,19 @@ mod group;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use cbb_core::bus::content::{Contents, Item, Sink};
+use cbb_core::bus::clip::Content;
+use cbb_core::bus::command::{End, Order, Outcome, Paste, What};
+use cbb_core::bus::content::{Contents, Item, Sink, read_list, write_list};
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::member::Event;
-use cbb_core::bus::message::{Id, MAX_ALT_TEXT};
+use cbb_core::bus::message::{Arrived, Id, Purpose};
 use cbb_core::bus::records::RecordError;
 use cbb_core::bus::switch::Off;
 use cbb_core::bytes::sha256;
+use cbb_core::mailbox::tiers::Tier;
 use cbb_core::media::{Manifest, Part};
-use group::{Group, HOST, ONE, TWO};
+use cbb_core::refusal::{NO_FILES, NO_ROOM, SYNC_OFF, TOO_LARGE};
+use group::{Group, HOST, ONE, OUTSIDE, TWO, plain};
 use zeroize::Zeroizing;
 
 /// What a device has to give, by its SHA-256, and how often it was asked.
@@ -90,6 +94,21 @@ fn bytes(length: usize, seed: u32) -> Vec<u8> {
     (0..length).map(|_| next()).collect()
 }
 
+type Ends = Arc<Mutex<Vec<Outcome>>>;
+
+/// How something ended, once at most.
+fn ends(e: &Ends) -> Option<Outcome> {
+    let all = e.lock().unwrap();
+    assert!(all.len() < 2, "it ends once: {all:?}");
+    all.first().cloned()
+}
+
+fn end() -> (Ends, End) {
+    let ends = Ends::default();
+    let hears = ends.clone();
+    (ends, Box::new(move |o| hears.lock().unwrap().push(o)))
+}
+
 struct Folder {
     g: Group<'static>,
     shelves: [Shelf; 4],
@@ -100,11 +119,18 @@ struct Folder {
 impl Folder {
     /// The group, with files of these lengths on the device ONE.
     fn new(lengths: &[usize]) -> Folder {
-        let mut g = Group::with(&[HOST, ONE, TWO]);
+        Folder::of(Group::with(&[HOST, ONE, TWO]), lengths)
+    }
+
+    /// The same in this group.
+    fn of(mut g: Group<'static>, lengths: &[usize]) -> Folder {
         let shelves: [Shelf; 4] = Default::default();
         for d in [HOST, ONE, TWO] {
+            let now = g.now;
             g.member(d).gives(Box::new(shelves[d].clone()));
+            g.member(d).takes_files(now, true);
         }
+        g.settle();
         let files: Vec<Vec<u8>> = lengths.iter().zip(1..).map(|(l, seed)| bytes(*l, seed)).collect();
         let part = |(i, f): (usize, &Vec<u8>)| Part {
             path: format!("a folder/file {i}"),
@@ -124,10 +150,30 @@ impl Folder {
         shelf.extend(self.files.iter().map(|f| (sha256(f), f.clone())));
     }
 
-    fn copy(&mut self) -> Id {
+    /// ONE sends the files to `to`.
+    fn send(&mut self, to: usize) -> (Id, Ends) {
         self.has(ONE);
-        let now = self.g.now;
-        self.g.member(ONE).media(now, Zeroizing::default(), self.media.clone()).unwrap()
+        let (ends, end) = end();
+        let (now, to, media) = (self.g.now, self.g.ids[to], self.media.clone());
+        (self.g.member(ONE).send_files(now, to, &media, end).unwrap(), ends)
+    }
+
+    /// The offers that came to `device` since the last look.
+    fn offers(&mut self, device: usize) -> Vec<(Id, Purpose, Arc<Manifest>)> {
+        let source = self.g.ids[ONE];
+        let offer = |e| match e {
+            Event::Offer { from, id, purpose, media } => {
+                assert_eq!(from, source);
+                Some((id, purpose, media))
+            }
+            _ => None,
+        };
+        std::mem::take(&mut self.g.events[device]).into_iter().filter_map(offer).collect()
+    }
+
+    fn says(&mut self, device: usize, id: Id, how: Arrived) {
+        let (now, source) = (self.g.now, self.g.ids[ONE]);
+        self.g.member(device).arrived(now, source, id, how).unwrap();
     }
 
     /// The device asks for all files.
@@ -159,34 +205,177 @@ impl Folder {
 }
 
 #[test]
-fn files_are_listed_and_come_when_a_device_asks() {
-    let mut f = Folder::new(&[3 << 20, 1, 255 << 10, (255 << 10) + 1, 300]);
-    let id = f.copy();
+fn files_are_offered_and_come_when_the_device_asks() {
+    let mut f = Folder::new(&[3 << 20, 1, 63 << 10, (63 << 10) + 1, 300]);
+    let (id, e) = f.send(TWO);
     f.g.settle();
-    assert_eq!(f.g.arrived(TWO), [id]);
-    let held = f.g.member(TWO).current().unwrap().clone();
-    assert_eq!((held.media.as_ref(), held.text.as_ref().map(|t| t.len())), (Some(&f.media), Some(0)));
-    let shown = format!("{held:?}");
-    assert!(shown.contains("parts: 6") && !shown.contains("file 0"), "no name of a file is printed: {shown}");
-    assert_eq!(f.asked(ONE), 0, "the content comes only when asked for");
+    assert_eq!(f.offers(TWO), [(id, Purpose::Files, f.media.clone())]);
+    assert_eq!(f.offers(HOST), [], "they are for one device");
+    assert_eq!((f.asked(ONE), ends(&e)), (0, None), "the content comes only when asked for");
 
     let basket = f.fetch(TWO, Basket::default());
     f.g.settle();
     f.whole(&basket);
-    assert_eq!((f.asked(ONE), f.asked(HOST)), (13 + 1 + 1 + 2 + 1, 0));
+    // It reads 64 KiB at a time, and the last packet of a file on its own.
+    assert!((52..=60).contains(&f.asked(ONE)), "{}", f.asked(ONE));
+    assert_eq!(f.asked(HOST), 0);
+    assert_eq!(ends(&e), None, "nobody said yet that they are saved");
+    f.says(TWO, id, Arrived::Saved);
+    f.g.settle();
+    assert_eq!(ends(&e), Some(Outcome::Done));
 
-    // After its lifetime nothing of it is left in the core.
-    f.g.pass(300_000);
-    assert!(f.g.member(TWO).current().unwrap().media.is_none());
+    // Once it ended, nothing of it is given any more, and nothing at any time to
+    // a device that it is not for.
+    let asked = f.asked(ONE);
+    for d in [TWO, HOST] {
+        let basket = f.fetch(d, Basket::default());
+        f.g.settle();
+        assert_eq!(basket.code(), "clip/away", "device {d}");
+    }
+    assert_eq!(f.asked(ONE), asked);
 }
 
-/// Ten thousand small files do not wait for each other.
+/// The one that they are for gets them; another device that knows their
+/// SHA-256 does not, while the offer lives.
+#[test]
+fn files_are_given_to_nobody_else() {
+    let mut f = Folder::new(&[300]);
+    f.send(TWO);
+    f.g.settle();
+    let basket = f.fetch(HOST, Basket::default());
+    f.g.settle();
+    assert_eq!((basket.code().as_str(), f.asked(ONE)), ("clip/away", 0));
+    let basket = f.fetch(TWO, Basket::default());
+    f.g.settle();
+    f.whole(&basket);
+}
+
+/// How the files arrived there is what the person hears.
+#[test]
+fn the_sender_hears_how_the_files_arrived() {
+    let other = |word: &str, reason: &str| Outcome::Refused { word: word.into(), reason: reason.into() };
+    for (how, ended) in [
+        (Arrived::Damaged, other("", "the files did not come whole")),
+        (Arrived::Failed, other("", "the device could not get or save the files")),
+        (Arrived::NoRoom, other(NO_ROOM, "")),
+    ] {
+        let mut f = Folder::new(&[300]);
+        let (id, e) = f.send(TWO);
+        f.g.settle();
+        f.says(TWO, id, how);
+        f.g.settle();
+        assert_eq!(ends(&e), Some(ended));
+    }
+    // The first words get lost, so they go again. A device that says nothing is
+    // waited for a minute from the last part.
+    let mut f = Folder::new(&[300]);
+    let (id, e) = f.send(TWO);
+    f.g.settle();
+    f.g.net.lose(2);
+    f.says(TWO, id, Arrived::Saved);
+    f.g.pass(5_000);
+    assert_eq!(ends(&e), Some(Outcome::Done));
+    let (_, e) = f.send(TWO);
+    f.g.settle();
+    f.g.pass(50_000);
+    let basket = f.fetch(TWO, Basket::default());
+    f.g.pass(59_000);
+    f.whole(&basket);
+    assert_eq!(ends(&e), None);
+    f.g.pass(2_000);
+    assert_eq!(ends(&e), Some(Outcome::Unknown));
+}
+
+/// A device that does not save files, has its exchange off, or takes no so
+/// large ones, refuses with the reason. One that is not there is not reached.
+#[test]
+fn a_device_that_takes_no_files_says_why() {
+    let word = |e: &Ends| match ends(e) {
+        Some(Outcome::Refused { word, .. }) => word,
+        other => panic!("{other:?}"),
+    };
+    let mut f = Folder::new(&[300, 800]);
+    let now = f.g.now;
+    f.g.member(TWO).most_files(1_099, 0);
+    let (_, large) = f.send(TWO);
+    f.g.settle();
+    f.g.member(TWO).most_files(1_100, 0);
+    let (_, fits) = f.send(TWO);
+    f.g.settle();
+    assert_eq!((word(&large).as_str(), ends(&fits), f.offers(TWO).len()), (TOO_LARGE, None, 1));
+    f.g.member(TWO).takes_files(now, false);
+    let (_, none) = f.send(TWO);
+    f.g.settle();
+    assert_eq!(word(&none), NO_FILES);
+    f.g.member(TWO).takes_files(now, true);
+    f.g.member(TWO).turn(now, Some(Off::default())).unwrap();
+    let (_, off) = f.send(TWO);
+    f.g.settle();
+    assert_eq!((word(&off).as_str(), f.offers(TWO).len()), (SYNC_OFF, 0));
+    f.g.stop(HOST);
+    let (_, away) = f.send(HOST);
+    f.g.pass(8_000);
+    assert_eq!(ends(&away), Some(Outcome::Away));
+}
+
+/// An image or files that a person copies stay on the device.
+#[test]
+fn a_copy_of_files_goes_to_nobody() {
+    let mut f = Folder::new(&[300]);
+    let now = f.g.now;
+    f.g.copy(HOST, "a text");
+    f.g.settle();
+    f.g.now += 1_000;
+    let copy = Content { media: Some(f.media.clone()), ..plain("file 0") };
+    f.g.member(ONE).copy(now + 1_000, copy).unwrap();
+    f.g.pass(60_000);
+    assert_eq!(f.g.shown(TWO).as_deref(), Some("a text"));
+    let now = f.g.now;
+    assert!(!f.g.member(ONE).unsent(now), "nobody missed it");
+    let held = format!("{:?}", f.g.member(ONE).current().unwrap());
+    assert!(held.contains("parts: 2") && !held.contains("file 0"), "no name of a file is printed: {held}");
+    f.g.pass(300_000);
+    assert!(f.g.member(ONE).current().unwrap().media.is_none(), "after its lifetime it is gone");
+}
+
+/// The files of a paste come first. The command follows once they are there, and
+/// its answer says how the paste ended.
+#[test]
+fn files_are_pasted_once_they_are_there() {
+    let mut f = Folder::new(&[300, 100 << 10]);
+    f.has(ONE);
+    let (e, end) = end();
+    let (now, two, media) = (f.g.now, f.g.ids[TWO], f.media.clone());
+    // It is no file sent to this device: one that saves none pastes it.
+    f.g.member(TWO).takes_files(now, false);
+    f.g.settle();
+    let id = f.g.member(ONE).paste_files(now, two, &media, true, end).unwrap();
+    f.g.settle();
+    assert_eq!(f.offers(TWO), [(id, Purpose::Paste, media)]);
+    let basket = f.fetch(TWO, Basket::default());
+    // They take longer than a command may be under way.
+    f.g.pass(20_000);
+    f.whole(&basket);
+    assert!(!f.g.events[TWO].iter().any(|e| matches!(e, Event::Order { .. })), "nobody said that they are there");
+    f.says(TWO, id, Arrived::Saved);
+    f.g.settle();
+    let events = std::mem::take(&mut f.g.events[TWO]);
+    let [Event::Order { request, order, .. }] = events.as_slice() else { panic!("{events:?}") };
+    assert_eq!(*order, Order::Paste(Paste { what: What::Offer(id), hidden: false, typed: false, enter: true }));
+    assert_eq!(ends(&e), None);
+    let now = f.g.now;
+    f.g.member(TWO).ordered(now, *request, &Outcome::Done).unwrap();
+    f.g.settle();
+    assert_eq!(ends(&e), Some(Outcome::Done));
+}
+
+/// Many small files do not wait for each other.
 #[test]
 fn many_small_files_come_together() {
-    let mut f = Folder::new(&[40; 900]);
-    f.copy();
+    let mut f = Folder::new(&[40; 700]);
+    f.send(TWO);
     f.g.settle();
-    assert_eq!(f.g.member(TWO).current().unwrap().media.as_ref(), Some(&f.media));
+    assert_eq!(f.offers(TWO)[0].2, f.media);
     let basket = f.fetch(TWO, Basket::default());
     f.g.settle();
     f.whole(&basket);
@@ -196,104 +385,253 @@ fn many_small_files_come_together() {
 #[test]
 fn a_device_gives_only_so_much_at_once() {
     let mut f = Folder::new(&[40; 100]);
-    f.copy();
+    f.send(TWO);
     f.g.settle();
     let baskets: Vec<Basket> = (0..6).map(|_| f.fetch(TWO, Basket::default())).collect();
-    f.g.pass(100_000);
+    f.g.pass(50_000);
     baskets.iter().for_each(|b| f.whole(b));
-    // Nothing has no ranges, so a device that asks for one is refused.
-    f.files = vec![Vec::new()];
-    f.has(ONE);
-    let basket = f.fetch(TWO, Basket::default());
-    f.g.settle();
-    assert_eq!(basket.code(), "clip/away");
 }
 
-/// A list too long for a short message goes on the protocol of the content.
+/// The longest list there is, of 10,000 files with long names, comes whole; one
+/// more is refused where it is sent.
 #[test]
-fn a_long_list_goes_whole() {
-    let mut f = Folder::new(&[0; 9_000]);
+fn ten_thousand_files_go_at_once() {
+    let mut f = Folder::new(&[0; 9_999]);
     let mut media = (*f.media).clone();
     for p in &mut media.parts {
-        p.path = p.path.replacen("a folder", &"x".repeat(150), 1);
+        p.path = p.path.replacen("a folder", &"x".repeat(100), 1);
     }
     f.media = Arc::new(media);
-    let id = f.copy();
+    let (id, e) = f.send(HOST);
     f.g.settle();
-    assert_eq!(f.g.arrived(HOST), [id]);
-    assert_eq!(f.g.member(HOST).current().unwrap().media.as_ref(), Some(&f.media));
+    assert_eq!(f.offers(HOST), [(id, Purpose::Files, f.media.clone())]);
+    assert_eq!(ends(&e), None);
+    let mut media = (*f.media).clone();
+    media.parts.push(Part { path: "one more".into(), sha256: Some(sha256(b"").to_vec()), ..Default::default() });
+    let (now, to, (_, end)) = (f.g.now, f.g.ids[HOST], end());
+    let e = f.g.member(ONE).send_files(now, to, &media, end).unwrap_err();
+    assert_eq!((e.code().as_str(), e.kind()), ("clip/names", Kind::Refused));
+}
+
+/// A list names each file in a document of its own; whatever else comes is no
+/// list, and what no device can save is none either.
+#[test]
+fn a_list_reads_as_it_was_written() {
+    let f = Folder::new(&[10, 0, 300]);
+    let list = write_list(&f.media).unwrap();
+    assert_eq!(read_list(&list).as_ref(), Some(&*f.media));
+    for at in 0..list.len() {
+        let mut other = list.clone();
+        other[at] ^= 0x41;
+        // It reads as another list, or not at all.
+        assert_ne!(read_list(&other).as_ref(), Some(&*f.media), "byte {at}");
+        assert_eq!(read_list(&list[..at]), None, "{at} bytes");
+    }
 }
 
 #[test]
-fn another_device_gives_what_the_source_no_longer_can() {
+fn a_source_that_goes_is_waited_for() {
     let mut f = Folder::new(&[600 << 10, 5_000]);
-    f.copy();
+    f.send(TWO);
     f.g.settle();
     f.g.path(ONE, false);
     f.g.settle();
-    // The host has the list alone, and says so. The source may come back.
+    let basket = f.fetch(TWO, Basket::default());
+    f.g.pass(10_000);
+    f.g.path(ONE, true);
+    f.g.pass(1_000);
+    f.whole(&basket);
+    // For so long and no longer.
+    f.g.path(ONE, false);
+    f.g.settle();
     let basket = f.fetch(TWO, Basket::default());
     f.g.pass(29_000);
     assert_eq!(basket.ended(), None);
     f.g.pass(2_000);
     let e = basket.ended().unwrap().unwrap_err();
     assert_eq!((e.code().as_str(), e.kind()), ("clip/away", Kind::Failed));
+}
 
-    f.has(HOST);
-    let basket = f.fetch(TWO, Basket::default());
+/// Lost packets go again in the same transfer, and nothing else does.
+#[test]
+fn only_the_lost_packets_go_again() {
+    let mut f = Folder::new(&[12 << 20]);
+    f.send(TWO);
     f.g.settle();
-    f.whole(&basket);
-    assert!(f.asked(HOST) >= 4);
-
-    // The source comes back while it is waited for.
-    f.shelves[HOST].0.lock().unwrap().clear();
     let basket = f.fetch(TWO, Basket::default());
-    f.g.pass(10_000);
+    let before = f.g.net.sent();
+    for lost in [1, 7, 40] {
+        f.steps();
+        assert_eq!(basket.ended(), None);
+        f.g.net.lose(lost);
+        f.steps();
+        f.g.net.lose(0);
+    }
+    f.g.pass(5_000);
+    f.whole(&basket);
+    let sent = f.g.net.sent() - before;
+    // 12,288 packets of the file, a word on every 64, what was lost, and the few
+    // messages around it. The bus has two messages for each such word.
+    assert!((12_288..12_288 + 2 * 192 + 48 + 200).contains(&sent), "{sent} messages");
+}
+
+/// After the end of a transfer the next one brings only what is missing: the
+/// group changes, the source goes and comes, or it begins again.
+#[test]
+fn after_the_end_of_a_transfer_only_the_rest_comes() {
+    let mut f = Folder::new(&[12 << 20]);
+    f.send(TWO);
+    f.g.settle();
+    let basket = f.fetch(TWO, Basket::default());
+    f.steps();
+    let came = basket.length();
+    assert!(came > 0 && basket.ended().is_none(), "{came}");
+    f.g.path(ONE, false);
+    f.g.pass(5_000);
+    assert_eq!(basket.ended(), None);
+    let (asked, came) = (f.asked(ONE), basket.length());
+    assert!(came < 12 << 20);
     f.g.path(ONE, true);
-    f.g.pass(1_000);
+    f.g.pass(6_000);
+    f.whole(&basket);
+    let rest = ((12 << 20) - came).div_ceil(64 << 10);
+    assert!(f.asked(ONE) - asked <= rest + 2, "{} reads for {rest} times 64 KiB", f.asked(ONE) - asked);
+}
+
+/// The group owner removes another device while a file goes: the transfers of
+/// the group before are over, and the file comes whole all the same.
+#[test]
+fn a_file_outlives_a_change_of_the_group() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.change_owner_key(1);
+    g.start(HOST).unwrap();
+    g.pass(60_000);
+    let mut f = Folder::of(g, &[12 << 20]);
+    let (id, e) = f.send(TWO);
+    f.g.settle();
+    let basket = f.fetch(TWO, Basket::default());
+    f.steps();
+    let (asked, came) = (f.asked(ONE), basket.length());
+    assert!(came > 0 && basket.ended().is_none(), "{came}");
+    f.g.remove(OUTSIDE).unwrap();
+    f.g.pass(20_000);
+    assert!(!f.g.listed(OUTSIDE));
+    f.whole(&basket);
+    let rest = ((12 << 20) - came).div_ceil(64 << 10);
+    assert!(f.asked(ONE) - asked <= rest + 9, "{} reads for {rest} times 64 KiB", f.asked(ONE) - asked);
+    f.says(TWO, id, Arrived::Saved);
+    f.g.settle();
+    assert_eq!(ends(&e), Some(Outcome::Done));
+}
+
+/// The device that sends begins again: it offers nothing any more, and the
+/// other one hears soon that the files do not come.
+#[test]
+fn a_source_that_begins_again_gives_nothing() {
+    let mut f = Folder::new(&[12 << 20]);
+    f.send(TWO);
+    f.g.settle();
+    let basket = f.fetch(TWO, Basket::default());
+    f.steps();
+    assert_eq!(basket.ended(), None);
+    f.g.start(ONE).unwrap();
+    let (now, shelf) = (f.g.now, f.shelves[ONE].clone());
+    f.g.member(ONE).gives(Box::new(shelf));
+    f.g.member(ONE).takes_files(now, true);
+    f.g.pass(15_000);
+    assert_eq!(basket.code(), "clip/away");
+}
+
+/// The devices are in different networks.
+fn over_servers(f: &mut Folder, tier: Tier) {
+    f.g.office.takes(tier);
+    for d in [HOST, ONE, TWO] {
+        f.g.internet(d);
+    }
+    f.g.pass(5_000);
+    for d in [HOST, ONE, TWO] {
+        f.g.away(d, true);
+    }
+    f.g.pass(180_000);
+}
+
+/// A server without a limit passes files on and keeps nothing of them.
+#[test]
+fn files_go_over_a_server_without_a_limit() {
+    let mut f = Folder::new(&[3 << 20, 300]);
+    over_servers(&mut f, Tier::HUB);
+    let (id, e) = f.send(TWO);
+    f.g.settle();
+    assert_eq!(f.offers(TWO).len(), 1, "{}", f.g.log(ONE));
+    let (_, kept) = f.g.office.put();
+    let basket = f.fetch(TWO, Basket::default());
+    f.g.pass(20_000);
+    f.whole(&basket);
+    f.says(TWO, id, Arrived::Saved);
+    f.g.settle();
+    assert_eq!((ends(&e), f.g.office.put().1), (Some(Outcome::Done), kept));
+}
+
+/// A server with a limit takes no files, and the person hears so at once.
+#[test]
+fn files_do_not_go_over_a_server_with_a_limit() {
+    let mut f = Folder::new(&[300]);
+    over_servers(&mut f, Tier::NO_PASS);
+    f.has(ONE);
+    let (e, end) = end();
+    let (now, two, media) = (f.g.now, f.g.ids[TWO], f.media.clone());
+    let sent = f.g.member(ONE).send_files(now, two, &media, end);
+    f.g.settle();
+    match (sent, ends(&e)) {
+        (Err(Error::NoFiles), None) | (Ok(_), Some(Outcome::NoFiles)) => {}
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(f.offers(TWO), []);
+}
+
+/// A device leaves home while a file comes, and its server has a limit: nothing
+/// of the file goes there, and the rest comes once it is home again.
+#[test]
+fn a_file_waits_for_a_way_that_takes_files() {
+    let mut f = Folder::new(&[12 << 20]);
+    for d in [HOST, ONE, TWO] {
+        f.g.internet(d);
+    }
+    f.g.pass(5_000);
+    f.send(TWO);
+    f.g.settle();
+    let basket = f.fetch(TWO, Basket::default());
+    f.steps();
+    f.g.away(TWO, true);
+    let units = f.g.office.units();
+    f.g.pass(15_000);
+    assert_eq!(basket.ended(), None, "{}", f.g.log(TWO));
+    // The announcements of all, and no file: 12 MiB are 12,288 packets.
+    assert!(f.g.office.units() - units < 400, "{} units", f.g.office.units() - units);
+    f.g.path(TWO, true);
+    f.g.pass(10_000);
     f.whole(&basket);
 }
 
-/// Loss, a source that goes and comes, one that starts again: what came stays,
-/// and the rest is asked for again.
+/// A long file does not hold up what else goes between the two.
 #[test]
-fn troubles_on_the_way_cost_only_what_was_on_it() {
+fn other_things_go_beside_a_long_file() {
     let mut f = Folder::new(&[12 << 20]);
-    f.copy();
+    f.send(TWO);
     f.g.settle();
     let basket = f.fetch(TWO, Basket::default());
-    let mut before = 0;
-    for lost in [1, 40, 300] {
-        f.steps();
-        let came = basket.length();
-        assert!(came > before && basket.ended().is_none(), "{lost}: {came} after {before}");
-        before = came;
-        // Then nothing more comes until it is asked for again.
-        f.g.net.lose(lost);
-        f.g.settle();
-        f.g.net.lose(0);
-        assert_eq!(basket.ended(), None, "{lost}");
-        f.g.now += 5_000;
-    }
-    f.g.pass(6_000);
-    f.whole(&basket);
-
-    let basket = f.fetch(TWO, Basket::default());
     f.steps();
-    let before = basket.length();
-    assert!(before > 0 && basket.ended().is_none(), "it began: {before}");
-    f.g.start(ONE).unwrap();
-    f.g.member(ONE).gives(Box::new(f.shelves[ONE].clone()));
-    let asked = f.asked(ONE);
-    f.g.pass(10_000);
+    f.g.copy(ONE, "beside it");
+    f.steps();
+    assert_eq!((f.g.shown(TWO).as_deref(), basket.ended()), (Some("beside it"), None));
+    f.g.settle();
     f.whole(&basket);
-    assert!(f.asked(ONE) - asked < 49, "what came is not asked for again");
 }
 
 #[test]
 fn what_is_not_the_file_is_not_taken() {
     let mut f = Folder::new(&[600 << 10]);
-    f.copy();
+    f.send(TWO);
     f.g.settle();
     let sum = sha256(&f.files[0]);
     // The bytes are others, of the same length.
@@ -301,8 +639,13 @@ fn what_is_not_the_file_is_not_taken() {
     let basket = f.fetch(TWO, Basket::default());
     f.g.settle();
     assert_eq!(basket.code(), "clip/damaged");
-    // Too few: the device does not have it.
+    // Too few.
     f.shelves[ONE].0.lock().unwrap().insert(sum, bytes(1_000, 77));
+    let basket = f.fetch(TWO, Basket::default());
+    f.g.settle();
+    assert_eq!(basket.code(), "clip/away");
+    // It is gone.
+    let whole = f.shelves[ONE].0.lock().unwrap().remove(&sum).unwrap();
     let basket = f.fetch(TWO, Basket::default());
     f.g.settle();
     assert_eq!(basket.code(), "clip/away");
@@ -310,7 +653,7 @@ fn what_is_not_the_file_is_not_taken() {
     f.shelves[ONE].0.lock().unwrap().insert(sum, Vec::new());
     let basket = f.fetch(TWO, Basket::default());
     f.g.settle();
-    assert_eq!(basket.code(), "clip/away");
+    assert_eq!((basket.code().as_str(), whole.len()), ("clip/away", 1_000));
     assert!(f.g.log(ONE).contains("clip/keep") && f.g.log(ONE).contains("read, code 5"), "{}", f.g.log(ONE));
     // This device has no room for it.
     f.has(ONE);
@@ -319,12 +662,11 @@ fn what_is_not_the_file_is_not_taken() {
     assert_eq!(basket.code(), "clip/keep");
 }
 
-/// A device with its exchange off gives nothing, and one that stays silent is
-/// given up after three times.
+/// A device that is there and stays silent is given up after three times.
 #[test]
 fn a_source_that_does_not_answer_is_not_waited_for_for_ever() {
     let mut f = Folder::new(&[300 << 10]);
-    f.copy();
+    f.send(TWO);
     f.g.settle();
     let basket = f.fetch(TWO, Basket::default());
     f.g.members[ONE] = None;
@@ -332,29 +674,18 @@ fn a_source_that_does_not_answer_is_not_waited_for_for_ever() {
     assert_eq!(basket.ended(), None);
     f.g.pass(2_000);
     assert_eq!(basket.code(), "clip/away");
-
-    let mut f = Folder::new(&[300 << 10]);
-    f.copy();
-    f.g.settle();
-    let now = f.g.now;
-    let basket = f.fetch(TWO, Basket::default());
-    f.g.member(TWO).drive(now).unwrap();
-    f.g.member(ONE).turn(now, Some(Off::default())).unwrap();
-    f.g.pass(31_000);
-    assert_eq!(basket.code(), "clip/away");
 }
 
 #[test]
 fn a_list_the_others_cannot_save_is_refused() {
     let mut f = Folder::new(&[10]);
-    let now = f.g.now;
+    let (now, two) = (f.g.now, f.g.ids[TWO]);
     let image = |kind: &str| Part {
         kind: kind.into(),
         size: 10,
         sha256: Some(sha256(&f.files[0]).to_vec()),
         ..Default::default()
     };
-    let png = Arc::new(Manifest { size: 10, parts: vec![image("image/png")] });
     let bad = [
         Manifest { size: 10, parts: vec![image("image/x-other")] },
         Manifest { size: 11, parts: vec![image("image/png")] },
@@ -363,15 +694,13 @@ fn a_list_the_others_cannot_save_is_refused() {
         Manifest::default(),
     ];
     for media in bad {
-        let e = f.g.member(ONE).media(now, Zeroizing::default(), Arc::new(media)).unwrap_err();
+        let e = f.g.member(ONE).send_files(now, two, &media, end().1).unwrap_err();
         assert_eq!((e.code().as_str(), e.kind()), ("clip/names", Kind::Refused));
+        let copy = Content { media: Some(Arc::new(media)), ..plain("") };
+        assert_eq!(f.g.member(ONE).copy(now, copy).unwrap_err().code(), "clip/names");
     }
-    let long = Zeroizing::new("x".repeat(MAX_ALT_TEXT + 1));
-    assert_eq!(f.g.member(ONE).media(now, long, png.clone()).unwrap_err().code(), "clip/too_long");
-    let text = Zeroizing::new("what it shows".to_owned());
-    f.g.member(ONE).media(now, text.clone(), png.clone()).unwrap();
+    let png = Manifest { size: 10, parts: vec![image("image/png")] };
+    f.g.member(ONE).send_files(now, two, &png, end().1).unwrap();
     f.g.settle();
-    let held = f.g.member(HOST).current().unwrap();
-    assert_eq!((held.text.as_ref(), held.media.as_ref()), (Some(&text), Some(&png)));
-    assert!(f.g.events[HOST].iter().any(|e| matches!(e, Event::Arrived(_))));
+    assert_eq!(*f.offers(TWO)[0].2, png);
 }

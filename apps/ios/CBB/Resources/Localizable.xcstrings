@@ -323,6 +323,52 @@
         }
       }
     },
+    "%@ does not take files.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستقبل %@ الملفات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no acepta archivos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ לא מקבל קבצים."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ फ़ाइलें नहीं लेता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ не принимает файлы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haipokei faili."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 不接收文件。"
+          }
+        }
+      }
+    },
     "%@ has no quick action turned on. Its user turns them on there, with sudo cbb action enable.": {
       "localizations": {
         "ar": {
@@ -365,6 +411,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 没有开启任何快捷操作。由它的用户在那里用 sudo cbb action enable 开启。"
+          }
+        }
+      }
+    },
+    "%@ has no room for more files: those that came before are not taken yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مساحة لملفات أخرى على %@: الملفات السابقة لم تؤخذ بعد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no tiene sitio para más archivos: los que llegaron antes aún no se han recogido."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין ב־%@ מקום לקבצים נוספים: אלה שהגיעו קודם עדיין לא נלקחו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर और फ़ाइलों की जगह नहीं है: पहले आई फ़ाइलें अभी ली नहीं गई हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ нет места для новых файлов: прежние ещё не забрали."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ haina nafasi ya faili zaidi: zilizofika awali bado hazijachukuliwa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有空间存放更多文件：之前收到的文件尚未取走。"
           }
         }
       }
@@ -6582,6 +6674,52 @@
         }
       }
     },
+    "Images and files go to one device: open the device in CBB and send them there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُرسل الصور والملفات إلى جهاز واحد: افتح الجهاز في CBB وأرسلها من هناك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las imágenes y los archivos van a un solo dispositivo: abre el dispositivo en CBB y envíalos desde ahí."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "תמונות וקבצים נשלחים למכשיר אחד: פתחו את המכשיר ב-CBB ושלחו אותם משם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इमेज और फ़ाइलें एक ही डिवाइस पर जाती हैं: CBB में वह डिवाइस खोलें और उन्हें वहीं से भेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Картинки и файлы отправляются на одно устройство: откройте его в CBB и отправьте оттуда."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picha na faili hutumwa kwenye kifaa kimoja: fungua kifaa hicho katika CBB na uzitume kutoka hapo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片和文件只发送到一台设备：请在 CBB 中打开该设备并从那里发送。"
+          }
+        }
+      }
+    },
     "Insert your YubiKey or hold it to the phone.": {
       "localizations": {
         "ar": {
@@ -10948,6 +11086,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "普通磁贴"
+          }
+        }
+      }
+    },
+    "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر محورك الخاص."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de tu propio hub."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשלח: תמונות וקבצים לא עוברים דרך השרת החינמי. הם עוברים בתוך רשת אחת או דרך הרכזת שלכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने हब से जाती हैं।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой хаб."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haikutumwa: picha na faili hazipiti kwenye seva ya bure. Hupitia ndani ya mtandao mmoja au kitovu chako mwenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发送：图片和文件不通过免费服务器传输。它们可在同一网络内或通过您自己的中心节点传输。"
+          }
+        }
+      }
+    },
+    "Not sent: this text is too large for the free server. More goes through your own hub.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُرسل: هذا النص أكبر مما يمرّره الخادم المجاني. يمكن إرسال نصوص أكبر عبر محورك الخاص."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envió: este texto es demasiado grande para el servidor gratuito. A través de tu propio hub caben textos mayores."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשלח: הטקסט הזה גדול מדי לשרת החינמי. טקסט גדול יותר עובר דרך הרכזת שלכם."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने हब से जाता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не отправлено: этот текст слишком велик для бесплатного сервера. Больше можно через свой хаб."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haikutumwa: maandishi haya ni makubwa mno kwa seva ya bure. Makubwa zaidi hupitia kitovu chako mwenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的中心节点传输。"
           }
         }
       }
@@ -16932,6 +17162,52 @@
         }
       }
     },
+    "Sync is off on %@. Turn it on there and try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المزامنة متوقفة على %@. شغّلها هناك وحاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización está desactivada en %@. Actívala allí e inténtalo de nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הסנכרון כבוי ב־%@. הפעילו אותו שם ונסו שוב."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ पर सिंक बंद है। उसे वहाँ चालू करें और फिर कोशिश करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ выключена синхронизация. Включите её там и повторите попытку."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usawazishaji umezimwa kwenye %@. Uwashe huko kisha ujaribu tena."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上的同步已关闭。请在那里打开后重试。"
+          }
+        }
+      }
+    },
     "Sync is off on this device until %@.": {
       "localizations": {
         "ar": {
@@ -17668,6 +17944,52 @@
         }
       }
     },
+    "That is more than %@ takes at once. Send less.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا أكثر مما يستقبله %@ دفعة واحدة. أرسل أقل."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es más de lo que %@ acepta de una vez. Envía menos."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "זה יותר ממה ש־%@ מקבל בבת אחת. שלחו פחות."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह उससे ज़्यादा है जितना %@ एक बार में लेता है। कम भेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это больше, чем %@ принимает за один раз. Отправьте меньше."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hii ni zaidi ya kile %@ hupokea kwa mara moja. Tuma kidogo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这超过了 %@ 一次可接收的大小。请减少发送量。"
+          }
+        }
+      }
+    },
     "The YubiKey did not answer as expected. Hold it still to the phone and try again.": {
       "localizations": {
         "ar": {
@@ -17990,48 +18312,48 @@
         }
       }
     },
-    "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.": {
+    "The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB."
+            "value": "تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا، أو افتح جهازًا في CBB لترسل إليه الصور والملفات."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB."
+            "value": "El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto, o abre un dispositivo en CBB para enviarle imágenes y archivos."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט או תמונה, או שתפו קבצים עם CBB."
+            "value": "בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט, או פתחו מכשיר ב-CBB כדי לשלוח אליו תמונות וקבצים."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट या इमेज कॉपी करें, या फ़ाइलें CBB से साझा करें।"
+            "value": "क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट कॉपी करें, या इमेज और फ़ाइलें भेजने के लिए CBB में कोई डिवाइस खोलें।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться»."
+            "value": "В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст, а картинки и файлы отправьте со страницы устройства в CBB."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB."
+            "value": "Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi, au fungua kifaa katika CBB ili ukitumie picha na faili."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。"
+            "value": "剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字；要发送图片和文件，请在 CBB 中打开目标设备。"
           }
         }
       }

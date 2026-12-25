@@ -269,10 +269,7 @@ pub fn sync_line(st: &Status) -> String {
     }
     let until =
         if st.sync_until_ms != 0 { crate::cli::local_minute(st.sync_until_ms) } else { "cbb sync on".to_string() };
-    tr!(
-        "Sync is off until {}: this clipboard is this device's own; cbb paste prints the group's text, and cbb copy sends to the group.",
-        until
-    )
+    tr!("Sync is off until {}: copies here stay on this device, and the group's copies do not come here.", until)
 }
 
 /// The way over the internet: whether it is on, through which hub, and what
@@ -289,6 +286,23 @@ pub fn away_text(st: &Status) -> String {
         _ => tr!("Sync over the internet: on, but the hub {} ({}) is not connected.", a.hub, a.address),
     };
     w.push('\n');
+    if a.connected && !a.serving {
+        let _ = match a.most_text {
+            0 => writeln!(
+                w,
+                "  {}",
+                tr!("A text for a device that is offline waits for it there until its time is over.")
+            ),
+            most => writeln!(
+                w,
+                "  {}",
+                tr!(
+                    "A text for a device that is offline waits for it there until its time is over; it may have up to {} KB.",
+                    most.div_ceil(1024)
+                )
+            ),
+        };
+    }
     let shares = match (a.shares_user, a.closed) {
         (false, _) => None,
         (true, true) => Some(tr!(

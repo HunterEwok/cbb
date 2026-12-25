@@ -127,27 +127,6 @@ impl Account {
     }
 }
 
-/// An account of the system, by its SID.
-#[cfg(windows)]
-#[derive(Debug)]
-pub struct Account(String);
-
-#[cfg(windows)]
-impl Account {
-    pub fn named(name: &str) -> crate::error::Result<Account> {
-        let none = || crate::error::Error::msg(cbb_core::en!("no user {}", format!("{:?}", name)));
-        crate::sys::account_sid(name).map(Account).ok_or_else(none)
-    }
-
-    /// Whether the process at the other end of s runs as this account.
-    /// Windows does not let one service look at the process of another; then
-    /// the access list of the socket's folder has decided already, which the
-    /// system asks at each connection.
-    pub fn is_at(&self, s: &UnixStream) -> bool {
-        s.peer_pid().is_some_and(|pid| win::sid_of(Some(pid)).is_none_or(|sid| sid == self.0))
-    }
-}
-
 /// Root and the service's own user, which take every target.
 #[cfg(unix)]
 pub fn privileged(uid: Who) -> bool {

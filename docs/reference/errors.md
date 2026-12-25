@@ -71,12 +71,26 @@ API a refusal is the error `command/<word>` ([the app API](../api.md)).
 | `action_key_in_file` | The device runs the action only for devices whose keys are in hardware. | Send it from such a device. |
 | `hub_off` | Sync over the internet is off on the computer; its Hub setting is on now. | It becomes a hub once its user turns **Internet** on there. |
 | `not_a_hub` | The device cannot be a hub: a phone, a watch, or a light device. | Pick a computer. |
+| `sync_off` | The exchange is off on the device, so it takes no files. | Turn sync on there. |
+| `no_files` | The device saves no files that others send, such as a phone. | Pick a computer. |
+| `too_large` | The files are over the limit of the device. | Send less, or raise its `cbb config max-copy`. |
+| `no_room` | The disk of the device has no room for the files. | Free some space there. |
+| `no_user` | Nobody is signed in on the device, and what was asked runs for its user. | Sign in there. |
+| `late` | The command came more than 10 seconds after it was sent, so the device did nothing. | Send it again. |
 | `no_command` | The device does not have this command (an older version, or a phone). | Update it, or send the command to a computer. |
 | `no_answer` | No answer came. The sender's own word: the device may have done it. | Look at the device before you try again. |
 
 A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_closed`, `hub_off`,
 `action_off`, `action_key_in_file`) stays on the refusing computer for an hour as a notice
 ([apps](../apps.md#refused-commands)); every other one tells only the sender.
+
+### What does not go
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `clip/over_limit` | A device sleeps, and its mailbox takes no text of this length: 64 KB on the project's server. The devices that are connected have it. | Open CBB on that device, or run a hub of your own. |
+| `clip/no_files` | Files for a device that is reached only over a server with a limit. | Put both on one network, or run a hub of your own. |
+| `hub/system` | A hub needs Linux, macOS or FreeBSD. | Make such a computer the hub. |
 
 ### Exit codes
 

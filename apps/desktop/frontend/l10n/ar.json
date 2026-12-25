@@ -182,6 +182,8 @@
   "No permission to use the service: add your user to the cbb group and log in again.": "لا إذن باستخدام الخدمة: أضف مستخدمك إلى المجموعة cbb وسجّل الدخول مرة أخرى.",
   "No permission to use the service: add your user to the cbb group and sign in again.": "لا إذن باستخدام الخدمة: أضف مستخدمك إلى المجموعة cbb وسجّل الدخول مرة أخرى.",
   "Not authorized to run cbb as the administrator.": "غير مصرّح بتشغيل cbb كمسؤول.",
+  "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": "لم يُرسل: لا تمر الصور والملفات عبر الخادم المجاني. يمكن إرسالها داخل شبكة واحدة أو عبر محورك الخاص.",
+  "Not sent: this text is too large for the free server. More goes through your own hub.": "لم يُرسل: هذا النص أكبر مما يمرّره الخادم المجاني. يمكن إرسال نصوص أكبر عبر محورك الخاص.",
   "Not this one": "ليس هذا",
   "OK": "حسنًا",
   "Off": "متوقف",

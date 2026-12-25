@@ -533,6 +533,14 @@
         <translation>%1 不接受回车或换行。请只发送一行，或在那台设备上允许回车：设置 &gt; 高级 &gt; 从其他设备粘贴。</translation>
     </message>
     <message>
+        <source>%1 does not take files.</source>
+        <translation>%1 不接收文件。</translation>
+    </message>
+    <message>
+        <source>%1 has no room for more files: those that came before are not taken yet.</source>
+        <translation>%1 没有空间存放更多文件：之前收到的文件尚未取走。</translation>
+    </message>
+    <message>
         <source>%1 has no such quick action.</source>
         <translation>%1 上没有这个快捷操作。</translation>
     </message>
@@ -593,6 +601,14 @@
         <translation>没有设备及时加入。请重新添加设备。</translation>
     </message>
     <message>
+        <source>Not sent: images and files do not go through the free server. They go inside one network or through your own hub.</source>
+        <translation>未发送：图片和文件不通过免费服务器传输。它们可在同一网络内或通过您自己的中心节点传输。</translation>
+    </message>
+    <message>
+        <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
+        <translation>未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的中心节点传输。</translation>
+    </message>
+    <message>
         <source>Nothing on %1 can paste now: no one is signed in, or CBB does not run there.</source>
         <translation>%1 现在无法粘贴：没有人登录，或那里没有运行 CBB。</translation>
     </message>
@@ -639,6 +655,14 @@
     <message>
         <source>Something went wrong. Try again.</source>
         <translation>出了点问题。请重试。</translation>
+    </message>
+    <message>
+        <source>Sync is off on %1. Turn it on there and try again.</source>
+        <translation>%1 上的同步已关闭。请在那里打开后重试。</translation>
+    </message>
+    <message>
+        <source>That is more than %1 takes at once. Send less.</source>
+        <translation>这超过了 %1 一次可接收的大小。请减少发送量。</translation>
     </message>
     <message>
         <source>The YubiKey did not answer as expected. Plug it in again and try again.</source>
@@ -1489,8 +1513,12 @@
         <translation>一张图片</translation>
     </message>
     <message>
-        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</source>
-        <translation>剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字或图片，文件请通过“分享”发给 CBB。</translation>
+        <source>Images and files go to one device: open the device in CBB and send them there.</source>
+        <translation>图片和文件只发送到一台设备：请在 CBB 中打开该设备并从那里发送。</translation>
+    </message>
+    <message>
+        <source>The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text, or open a device in CBB to send it images and files.</source>
+        <translation>剪贴板里的内容 CBB 不会从剪贴板发送，因此保持原样。请复制文字；要发送图片和文件，请在 CBB 中打开目标设备。</translation>
     </message>
     <message>
         <source>The files are too large: up to 50 MB go together.</source>

@@ -12,14 +12,19 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
 
+use hkdf::Hkdf;
+use sha2::Sha256;
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
+use crate::bus::card::Card;
 use crate::bus::error::Error;
 use crate::bus::local::DAY_MS;
 use crate::cbor::{self, Value};
 use crate::mailbox::address::Address;
+use crate::mailbox::ask::Owner;
 use crate::mailbox::names::{Token, hash};
+use crate::mailbox::tiers::Tier;
 
 /// The most hubs that a device knows. For one more it forgets the one that it
 /// heard of the longest ago.
@@ -56,6 +61,15 @@ fn token(v: &Value<'_>) -> Option<Token> {
     v.as_bytes().and_then(|b| b.try_into().ok()).map(Zeroizing::new)
 }
 
+/// The key under which the others wrap what they put into the mailbox of the
+/// owner of `secret`.
+fn wrapper(secret: &Token) -> Token {
+    let mut key = Zeroizing::new([0; 32]);
+    // It fails for more than 255 hashes only.
+    let _ = Hkdf::<Sha256>::new(None, secret.as_slice()).expand(b"cbb mailbox card", key.as_mut_slice());
+    key
+}
+
 fn random() -> Result<Token, Error> {
     let mut t = Zeroizing::new([0; 32]);
     crate::random::fill(t.as_mut_slice()).map_err(|e| Error::Random(e.to_string()))?;
@@ -88,6 +102,8 @@ struct Serves {
 pub struct Away {
     on: bool,
     secret: Option<Token>,
+    /// Where its mailbox was last, as the others hear of it.
+    card: Option<Card>,
     hubs: BTreeMap<DeviceId, Known>,
     serves: Option<Serves>,
 }
@@ -107,6 +123,8 @@ impl Away {
             let hub = Hub::read(h.get(1), h.get(2)).ok_or_else(broken)?;
             a.hubs.insert(device, Known { hub, heard: h.get(3).and_then(Value::as_uint).ok_or_else(broken)? });
         }
+        let card = |c: &Value<'_>| c.as_bytes().and_then(Card::read);
+        a.card = v.get(4).map(|c| card(c).ok_or_else(broken)).transpose()?;
         Ok(a)
     }
 
@@ -124,6 +142,8 @@ impl Away {
             ])
         });
         m.push((3, Value::Array(hubs.collect())));
+        let card = self.card.as_ref().map(Card::encode);
+        m.extend(card.as_ref().map(|c| (4, Value::Bytes(c))));
         Zeroizing::new(Value::Map(m).encode())
     }
 
@@ -144,6 +164,34 @@ impl Away {
     /// The secret of this device's mailbox, while it uses this way.
     pub fn secret(&self) -> Option<&Token> {
         self.secret.as_ref().filter(|_| self.on)
+    }
+
+    /// The mailbox of this device, while it uses this way: where it was open
+    /// last. The others put things there also while it sleeps.
+    pub fn card(&self) -> Option<&Card> {
+        self.card.as_ref().filter(|_| self.on)
+    }
+
+    /// The mailbox is open at `address`, and takes what `tier` says. False when
+    /// the card says so already.
+    pub fn opened(&mut self, address: &Address, tier: &Tier) -> bool {
+        let Some(secret) = self.secret() else { return false };
+        let putter = Owner::new(secret.clone()).putter(tier);
+        let number = self.card.as_ref().map_or(0, |c| c.number);
+        let card = Card {
+            number,
+            address: address.clone(),
+            name: putter.name,
+            token: putter.token,
+            packets: putter.packets,
+            key: wrapper(secret),
+            push: self.card.as_ref().map(|c| c.push.clone()).unwrap_or_default(),
+        };
+        if self.card.as_ref() == Some(&card) {
+            return false;
+        }
+        self.card = Some(Card { number: number.saturating_add(1), ..card });
+        true
     }
 
     /// The hubs of the others that this device knows, by their devices.

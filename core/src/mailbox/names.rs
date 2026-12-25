@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! The names, tags, IDs and tokens of the format: lower-case hexadecimal of
+//! The names and tokens of the format: lower-case hexadecimal of
 //! a fixed length, and what follows from an owner's secret (docs/mailbox.md,
-//! "Who may do what"), and the slots of a mailbox.
+//! "Who may do what").
 
 use core::fmt;
 
@@ -16,18 +16,6 @@ use crate::secret::ct_eq;
 /// A mailbox's name.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Name(pub [u8; 32]);
-
-/// A sender's tag in one mailbox.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct Tag(pub [u8; 16]);
-
-/// The ID of an item.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct Id(pub [u8; 16]);
-
-/// The place of a group's copy.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct Place(pub [u8; 32]);
 
 /// A token or an entry as a request shows it; it is wiped when it goes.
 pub type Token = Zeroizing<[u8; 32]>;
@@ -42,7 +30,7 @@ macro_rules! hidden {
         }
     )*};
 }
-hidden!(Name Tag Id Place);
+hidden!(Name);
 
 /// The N bytes of their one spelling: 2N lower-case hexadecimal digits.
 pub fn unhex<const N: usize>(s: &str) -> Option<[u8; N]> {
@@ -119,7 +107,6 @@ mod tests {
 
     #[test]
     fn no_name_is_written() {
-        let text = format!("{:?} {:?} {:?} {:?}", Name([0xab; 32]), Tag([0xab; 16]), Id([0xab; 16]), Place([0xab; 32]));
-        assert_eq!(text, "Name(..) Tag(..) Id(..) Place(..)");
+        assert_eq!(format!("{:?}", Name([0xab; 32])), "Name(..)");
     }
 }

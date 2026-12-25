@@ -4,27 +4,26 @@
 //! The mailboxes without a network: time, the disk, and what happens at the
 //! same moment.
 
-use std::io::Read;
 use std::sync::atomic::Ordering;
 
 use proptest::prelude::*;
 
 use super::*;
-use crate::boxes::{Boxes, Settings, Wish};
+use crate::boxes::{Boxes, Settings};
 use crate::budget::Source;
 use crate::disk::Disk;
 use crate::fail::{Code, Result};
 use crate::gate::{Gate, What};
-use crate::limits::{BOX_LIFE, HOUR, KIB};
-use cbb_core::mailbox::names::{Id, Name, Tag};
-use cbb_core::mailbox::place::Entry;
+use crate::limits::{BOX_LIFE, HOUR, KIB, PUT_LEAST, Speed};
+use crate::live::Given;
+use cbb_core::mailbox::names::Name;
 
 const A: Source = Source::Unknown;
 
 fn try_open(w: &World) -> cbb_core::error::Result<Boxes> {
     let gate = Gate::new(&w.totals, matches!(w.openers, Openers::Anyone));
-    let set = Settings { openers: w.openers, tiers: w.tiers.clone(), others: w.totals.others, group: w.totals.group };
-    Boxes::open(Disk::open(&w.folder.0)?, gate, w.clock.clone(), set, w.log())
+    let set = Settings { openers: w.openers, tiers: w.tiers.clone() };
+    Boxes::open(Disk::open(&w.folder.0)?, gate, w.clock.clone(), set, &w.log())
 }
 
 fn boxes(w: &World) -> Boxes {
@@ -36,25 +35,45 @@ fn name(o: Owner) -> Name {
 }
 
 fn open(b: &Boxes, o: Owner) -> Result<Tier> {
-    b.open_box(&name(o), &o.secret(), Some(&Entry::Group(Token::new(ENTRY))), A)
+    b.open_box(&name(o), &o.secret(), Some(&Token::new(ENTRY)), A)
 }
 
-fn wish(slot: Slot, tag: u8, size: u64, life: u64) -> Wish {
-    Wish { slot, tag: Tag([tag; 16]), size, life }
+fn begin(b: &Boxes, o: Owner, life: u64, units: u64) -> Result<crate::boxes::Put<'_>> {
+    b.put(&name(o), &o.put_token(), units, life, A, b.now())
 }
 
-fn put(b: &Boxes, o: Owner, slot: Slot, tag: u8, life: u64, body: &[u8]) -> Result<Id> {
-    let n = body.len() as u64;
-    let mut p = b.put(&name(o), &o.put_token(), wish(slot, tag, n, life), A, b.arrive())?;
-    p.write(body)?;
-    Ok(p.done()?.0)
+/// A put of one unit with these bytes.
+fn put(b: &Boxes, o: Owner, life: u64, bytes: &[u8]) -> Result<()> {
+    begin(b, o, life, 1)?.unit(&unit(bytes))
 }
 
-fn get(b: &Boxes, o: Owner, slot: Slot, tag: u8) -> Result<Vec<u8>> {
-    let (i, _) = b.item(&name(o), &o.secret(), slot, &Tag([tag; 16]))?;
-    let mut out = Vec::new();
-    b.read(&name(o), slot, &Tag([tag; 16]), &i.id, 0)?.read_to_end(&mut out).unwrap();
-    Ok(out)
+fn unit(bytes: &[u8]) -> [u8; UNIT] {
+    whole(bytes).try_into().unwrap()
+}
+
+/// The numbers of what lies there; None for a mailbox that is not open.
+fn units(b: &Boxes, o: Owner) -> Option<Vec<u64>> {
+    b.lies(&name(o))
+}
+
+/// The bytes of a unit, as its owner's connection gets them.
+fn get(b: &Boxes, o: Owner, n: u64) -> Option<Vec<u8>> {
+    match b.give(&name(o), n, n, A).map_err(|(_, f)| f).unwrap() {
+        Given::Unit(number, bytes, ..) => {
+            assert_eq!(number, n);
+            Some(plain(&bytes))
+        }
+        Given::Nothing => None,
+        Given::Unread(_) | Given::Later(_) => panic!("it is not given"),
+    }
+}
+
+fn bodies(b: &Boxes, o: Owner) -> Option<Vec<Vec<u8>>> {
+    Some(units(b, o)?.iter().map(|n| get(b, o, *n).unwrap()).collect())
+}
+
+fn erase(b: &Boxes, o: Owner, upto: u64) -> Result<()> {
+    b.erase(&name(o), &o.secret(), upto)
 }
 
 fn code<T>(r: Result<T>) -> Option<Code> {
@@ -62,7 +81,7 @@ fn code<T>(r: Result<T>) -> Option<Code> {
 }
 
 fn count(b: &Boxes, o: Owner) -> usize {
-    b.list(&name(o), &o.secret()).unwrap().0.len()
+    units(b, o).unwrap().len()
 }
 
 const ME: Owner = Owner(1);
@@ -72,20 +91,19 @@ fn a_mailbox_ends_after_its_time() {
     let w = World::hub();
     let b = boxes(&w);
     open(&b, ME).unwrap();
-    put(&b, ME, Slot::State, 1, BOX_LIFE, b"state").unwrap();
-    put(&b, ME, Slot::Copy, 1, HOUR, b"copy").unwrap();
     w.clock.pass(BOX_LIFE * 1000 - 1);
-    assert_eq!(count(&b, ME), 1, "it was put later than the mailbox was opened, by nothing");
     open(&b, ME).unwrap();
     w.clock.pass(BOX_LIFE * 1000 - 1);
-    assert_eq!(count(&b, ME), 0);
+    put(&b, ME, HOUR, b"copy").unwrap();
+    assert_eq!(count(&b, ME), 1);
     w.clock.pass(1);
-    assert_eq!(code(b.list(&name(ME), &ME.secret())), Some(Code::Closed));
-    assert_eq!(code(put(&b, ME, Slot::State, 1, 60, b"x")), Some(Code::Refused));
+    assert_eq!(code(erase(&b, ME, 0)), Some(Code::Closed));
+    assert_eq!(code(put(&b, ME, HOUR, b"x")), Some(Code::Refused));
     b.expire().unwrap();
     assert_eq!(b.counts(), [0; 3]);
     let left = w.folder.files();
-    assert!(left.iter().all(|f| f.ends_with("lock") || f.ends_with("clock")), "{left:?}");
+    assert!(left.iter().all(|f| ["lock", "clock", "units"].iter().any(|n| f.ends_with(n))), "{left:?}");
+    assert_eq!(w.units(), 0);
 }
 
 /// An owner who comes back before anybody looked opens a new mailbox, with
@@ -95,8 +113,9 @@ fn an_old_mailbox_does_not_come_back() {
     let w = World::hub();
     let b = boxes(&w);
     open(&b, ME).unwrap();
-    put(&b, ME, Slot::State, 1, BOX_LIFE, b"state").unwrap();
-    w.clock.pass(BOX_LIFE * 1000);
+    w.clock.pass(BOX_LIFE * 1000 - 1);
+    put(&b, ME, HOUR, b"copy").unwrap();
+    w.clock.pass(1);
     open(&b, ME).unwrap();
     assert_eq!((count(&b, ME), b.counts()), (0, [1, 0, 0]));
 }
@@ -108,75 +127,220 @@ fn a_life_counts_from_the_puts_first_line() {
     let w = World::hub();
     let b = boxes(&w);
     open(&b, ME).unwrap();
-    let begin = |life| {
-        let mut p = b.put(&name(ME), &ME.put_token(), wish(Slot::Copy, 1, 1, life), A, b.arrive()).unwrap();
-        p.write(b"x").unwrap();
+    let slow = |life| {
+        let mut p = begin(&b, ME, life, 1).unwrap();
         w.clock.pass(10_000);
-        p.done()
+        p.unit(&unit(b"x"))
     };
-    assert_eq!(code(begin(10)), Some(Code::Over));
-    begin(11).unwrap();
-    let (_, _, i) = b.list(&name(ME), &ME.secret()).unwrap().0[0];
-    assert_eq!((b.now() - i.arrived, i.until - b.now()), (10_000, 1000));
+    assert_eq!(code(slow(10)), Some(Code::Over));
+    assert_eq!((b.counts()[1], b.disk().cells().0), (0, 0));
+    slow(11).unwrap();
+    let n = units(&b, ME).unwrap()[0];
+    w.clock.pass(999);
+    assert_eq!(get(&b, ME, n), Some(b"x".to_vec()));
     // Its life ends before anybody deletes it.
-    w.clock.pass(1000);
-    assert_eq!(code(get(&b, ME, Slot::Copy, 1)), Some(Code::NoItem));
-    assert_eq!(code(b.drop_item(&name(ME), &ME.secret(), Slot::Copy, &Tag([1; 16]), &i.id)), Some(Code::NoItem));
+    w.clock.pass(1);
+    assert_eq!((get(&b, ME, n), count(&b, ME)), (None, 0));
     assert!(b.counts()[1] > 0);
     b.expire().unwrap();
-    assert_eq!(b.counts()[1], 0);
-    assert!(!w.folder.files().iter().any(|f| f.contains("copies")));
+    assert_eq!((b.counts()[1], w.units()), (0, 0));
+}
+
+/// Units with different lives go each at its own time, whatever stands around
+/// them, and the others keep their order.
+#[test]
+fn each_unit_goes_at_its_time() {
+    let w = World::hub();
+    let b = boxes(&w);
+    open(&b, ME).unwrap();
+    for (n, life) in [(1, 30), (2, 10), (3, 20), (4, 10), (5, 40)] {
+        put(&b, ME, life, &[n]).unwrap();
+    }
+    for left in [&[1, 3, 5][..], &[1, 5], &[5], &[]] {
+        w.clock.pass(10_000);
+        b.expire().unwrap();
+        assert_eq!(bodies(&b, ME).unwrap().concat(), left);
+        assert_eq!((b.counts()[1], b.disk().cells().0), (PUT_LEAST * left.len() as u64, left.len()));
+    }
+    assert_eq!(b.counts(), [1, 0, 0]);
 }
 
 /// Across a restart the date tells how long the server was away; if the date
-/// went back, the stop counts nothing, and nothing gets younger.
+/// went back, the stop counts nothing, and no mailbox gets younger.
 #[test]
 fn time_goes_on_across_a_restart() {
     let w = World::hub();
     let b = boxes(&w);
     open(&b, ME).unwrap();
+    let opened = b.now();
     w.clock.pass(5000);
-    put(&b, ME, Slot::Card, 1, 60, b"card").unwrap();
     b.save_clock().unwrap();
-    let lay = |b: &Boxes| b.now() - b.list(&name(ME), &ME.secret()).unwrap().0[0].2.arrived;
     drop(b);
     w.clock.pass(7000);
     let b = boxes(&w);
-    assert_eq!(lay(&b), 7000);
+    assert_eq!(b.now() - opened, 12_000);
     // The date is an hour behind at the next start.
     b.save_clock().unwrap();
     drop(b);
     w.clock.set_date(-3_600_000);
     let b = boxes(&w);
-    assert_eq!(lay(&b), 7000);
+    assert_eq!(b.now() - opened, 12_000);
     w.clock.pass(1000);
-    assert_eq!(lay(&b), 8000);
-    drop(b);
-    // A server that never wrote its clock starts at its newest item.
-    std::fs::remove_file(w.folder.0.join("clock")).unwrap();
-    assert_eq!(lay(&boxes(&w)), 0);
+    assert_eq!(b.now() - opened, 13_000);
+    w.clock.pass(BOX_LIFE * 1000 - 13_001);
+    assert!(units(&b, ME).is_some());
+    w.clock.pass(1);
+    assert!(units(&b, ME).is_none());
 }
 
-/// Mailboxes, items and the order of the puts outlive a restart; copies do
-/// not.
+/// Mailboxes outlive a restart, and units do not. No number comes a second
+/// time, so an owner who erases what came before the restart erases nothing
+/// that came after it.
 #[test]
-fn a_restart_keeps_what_it_should() {
+fn a_restart_keeps_the_mailboxes_alone() {
     let w = World::hub();
     let b = boxes(&w);
     open(&b, ME).unwrap();
-    for (slot, tag) in [(Slot::Copy, 1), (Slot::State, 1), (Slot::Card, 2), (Slot::Notice, 3)] {
-        put(&b, ME, slot, tag, 60, slot.text().as_bytes()).unwrap();
+    for (n, life) in [(1, 1), (2, 60), (3, HOUR)] {
+        put(&b, ME, life, &[n]).unwrap();
     }
-    let order = |b: &Boxes| b.list(&name(ME), &ME.secret()).unwrap().0.iter().map(|i| i.0).collect::<Vec<_>>();
-    assert_eq!(order(&b), [Slot::Notice, Slot::Card, Slot::State, Slot::Copy]);
+    assert_eq!(bodies(&b, ME).unwrap().concat(), [1, 2, 3]);
+    let last = units(&b, ME).unwrap()[2];
     drop(b);
+    assert_eq!(w.units(), 3 * UNIT as u64);
+    w.clock.pass(1);
     let b = boxes(&w);
-    assert_eq!(order(&b), [Slot::Notice, Slot::Card, Slot::State]);
-    assert_eq!(get(&b, ME, Slot::State, 1).unwrap(), b"state");
-    assert_eq!(b.counts(), [1, 3 * KIB, 0]);
-    put(&b, ME, Slot::State, 1, 60, b"newer").unwrap();
-    assert_eq!(get(&b, ME, Slot::State, 1).unwrap(), b"newer");
-    assert_eq!(order(&b), [Slot::State, Slot::Notice, Slot::Card]);
+    assert_eq!((count(&b, ME), b.counts(), w.units()), (0, [1, 0, 0], 0));
+    put(&b, ME, HOUR, &[4]).unwrap();
+    erase(&b, ME, last).unwrap();
+    assert_eq!(bodies(&b, ME).unwrap().concat(), [4]);
+    // The same after a closing.
+    let last = units(&b, ME).unwrap()[0];
+    b.close_box(&name(ME), &ME.secret()).unwrap();
+    w.clock.pass(1);
+    open(&b, ME).unwrap();
+    put(&b, ME, HOUR, &[5]).unwrap();
+    erase(&b, ME, last).unwrap();
+    assert_eq!(bodies(&b, ME).unwrap().concat(), [5]);
+}
+
+/// The room takes what it holds, with what is on its way in, and what goes
+/// gives its part back.
+#[test]
+fn a_room_comes_out_even() {
+    let mut w = World::hub();
+    w.tiers = vec![Tier { room: 8 * UNIT as u64, packets: 4, ..Tier::HUB }];
+    let b = boxes(&w);
+    open(&b, ME).unwrap();
+    for round in 0..2 {
+        let mut puts: Vec<_> = (0..4).map(|_| begin(&b, ME, HOUR, 2).unwrap()).collect();
+        assert_eq!(code(begin(&b, ME, HOUR, 1)), Some(Code::BoxFull), "{round}");
+        // One breaks off, and one that comes instead has its room.
+        drop(puts.pop());
+        puts.push(begin(&b, ME, HOUR, 2).unwrap());
+        for mut p in puts {
+            p.unit(&unit(b"x")).unwrap();
+            p.unit(&unit(b"y")).unwrap();
+            assert_eq!(code(p.unit(&unit(b"z"))), Some(Code::Malformed), "one more than was said");
+        }
+        assert_eq!(code(begin(&b, ME, HOUR, 1)), Some(Code::BoxFull), "{round}");
+        assert_eq!((count(&b, ME), w.units()), (8, 8 * UNIT as u64));
+        erase(&b, ME, u64::MAX).unwrap();
+        assert_eq!((count(&b, ME), b.counts()[1], w.units()), (0, 0, 0));
+    }
+}
+
+/// A put that breaks off leaves what came of it, and gives back the room of the
+/// rest. The sender puts it all again.
+#[test]
+fn what_came_of_a_broken_put_stays() {
+    let mut w = World::hub();
+    w.tiers = vec![Tier { room: 8 * UNIT as u64, packets: 4, ..Tier::HUB }];
+    let b = boxes(&w);
+    open(&b, ME).unwrap();
+    let mut p = begin(&b, ME, HOUR, 5).unwrap();
+    [b"1", b"2"].iter().for_each(|n| p.unit(&unit(*n)).unwrap());
+    assert_eq!(code(begin(&b, ME, HOUR, 4)), Some(Code::BoxFull));
+    drop(p);
+    assert_eq!(bodies(&b, ME).unwrap().concat(), b"12");
+    let mut p = begin(&b, ME, HOUR, 6).unwrap();
+    (0..6).for_each(|_| p.unit(&unit(b"3")).unwrap());
+    drop(p);
+    assert_eq!(count(&b, ME), 8);
+    erase(&b, ME, u64::MAX).unwrap();
+    assert_eq!(b.counts(), [1, 0, 0]);
+}
+
+/// Erasing takes everything up to the number that it names, and once is as good
+/// as twice.
+#[test]
+fn erased_units_are_gone() {
+    let w = World::hub();
+    let b = boxes(&w);
+    w.clock.pass(1000);
+    open(&b, ME).unwrap();
+    for n in 1..=5 {
+        put(&b, ME, HOUR, &[n]).unwrap();
+    }
+    let all = units(&b, ME).unwrap();
+    assert!(all.is_sorted_by(|a, b| a < b));
+    erase(&b, ME, all[0] - 1).unwrap();
+    assert_eq!(count(&b, ME), 5, "there is nothing before the first one");
+    for _ in 0..2 {
+        erase(&b, ME, all[2]).unwrap();
+        assert_eq!((get(&b, ME, all[2]), bodies(&b, ME).unwrap().concat()), (None, vec![4, 5]));
+    }
+    assert_eq!(code(b.erase(&name(ME), &ME.put_token(), all[4])), Some(Code::Refused));
+    assert_eq!(code(b.erase(&name(ME), &Owner(2).secret(), all[4])), Some(Code::Refused));
+    open(&b, Owner(2)).unwrap();
+    erase(&b, Owner(2), all[4]).unwrap();
+    assert_eq!(count(&b, ME), 2, "they are not in that mailbox");
+    // Their cells take the next ones, which nobody else finds there.
+    put(&b, Owner(2), HOUR, b"new").unwrap();
+    assert_eq!((b.disk().cells(), bodies(&b, ME).unwrap().concat()), ((3, 5), vec![4, 5]));
+}
+
+/// Without memory for its bytes a unit waits; it does not go.
+#[test]
+fn a_unit_waits_for_memory() {
+    let mut w = World::hub();
+    w.totals.waiting = 256 * KIB;
+    let gate = Gate::new(&w.totals, false);
+    let set = Settings { openers: w.openers, tiers: w.tiers.clone() };
+    let b = Boxes::open(Disk::open(&w.folder.0).unwrap(), gate.clone(), w.clock.clone(), set, &w.log()).unwrap();
+    open(&b, ME).unwrap();
+    put(&b, ME, 60, &[7; 1000]).unwrap();
+    let held = gate.take(What::Waiting, A, 256 * KIB - UNIT as u64 + 1).unwrap();
+    let give = || b.give(&name(ME), 0, u64::MAX, A);
+    assert!(matches!(give(), Ok(Given::Later(d)) if d == Duration::from_secs(1)));
+    drop(held);
+    let given = give();
+    assert!(matches!(&given, Ok(Given::Unit(_, b, ..)) if plain(b) == [7; 1000]));
+    assert_eq!(gate.held(What::Waiting), UNIT as u64);
+    drop(given);
+    assert_eq!(gate.held(What::Waiting), 0);
+}
+
+/// A unit goes while its bytes are read, and its cell is another mailbox's at
+/// once: the owner does not get what is not theirs.
+#[test]
+fn nobody_reads_the_cell_of_another() {
+    let w = World::hub();
+    let b = Arc::new(boxes(&w));
+    open(&b, ME).unwrap();
+    open(&b, Owner(2)).unwrap();
+    for n in 1..=2 {
+        put(&b, ME, HOUR, &[n]).unwrap();
+    }
+    let first = units(&b, ME).unwrap()[0];
+    let c = b.clone();
+    b.disk().at_step(0, move || {
+        erase(&c, ME, first).unwrap();
+        put(&c, Owner(2), HOUR, b"theirs").unwrap();
+    });
+    let Ok(Given::Unit(n, bytes, ..)) = b.give(&name(ME), 0, u64::MAX, A) else { panic!("no unit") };
+    assert!(n > first && plain(&bytes) == [2]);
+    assert_eq!(bodies(&b, Owner(2)).unwrap(), [b"theirs"]);
 }
 
 /// A tier that the settings do not have any more is the lowest there is.
@@ -186,10 +350,10 @@ fn the_tier_is_that_of_the_settings_now() {
     let b = boxes(&w);
     open(&b, ME).unwrap();
     drop(b);
-    w.tiers = vec![Tier { number: 4, item: 7, ..Tier::NO_PASS }];
+    w.tiers = vec![Tier { number: 4, packets: 1, ..Tier::NO_PASS }];
     let b = boxes(&w);
-    assert_eq!(code(put(&b, ME, Slot::Copy, 1, 60, b"12345678")), Some(Code::TooLarge));
-    put(&b, ME, Slot::Copy, 1, 60, b"1234567").unwrap();
+    assert_eq!(code(begin(&b, ME, 60, 6)), Some(Code::TooLarge));
+    drop(begin(&b, ME, 60, 5).unwrap());
     assert_eq!(code(open(&b, ME)), Some(Code::Pass));
 }
 
@@ -212,46 +376,31 @@ fn a_put_ends_with_its_mailbox() {
     let w = World::hub();
     let b = boxes(&w);
     open(&b, ME).unwrap();
-    let begin = || b.put(&name(ME), &ME.put_token(), wish(Slot::Card, 1, 1, 60), A, b.arrive()).unwrap();
-    let mut p = begin();
-    p.write(b"x").unwrap();
+    let mut p = begin(&b, ME, HOUR, 2).unwrap();
+    p.unit(&unit(b"x")).unwrap();
     b.close_box(&name(ME), &ME.secret()).unwrap();
     open(&b, ME).unwrap();
-    let mut other = begin();
-    assert_eq!(code(p.done()), Some(Code::Refused));
-    other.write(b"y").unwrap();
-    other.done().unwrap();
-    assert_eq!(get(&b, ME, Slot::Card, 1).unwrap(), b"y");
+    let mut other = begin(&b, ME, HOUR, 1).unwrap();
+    assert_eq!(code(p.unit(&unit(b"x"))), Some(Code::Refused));
+    drop(p);
+    other.unit(&unit(b"y")).unwrap();
+    drop(other);
+    assert_eq!((bodies(&b, ME).unwrap(), b.counts()[1]), (vec![b"y".to_vec()], PUT_LEAST));
+    assert_eq!(b.disk().cells().0, 1);
 }
 
-/// An item that was dropped does not come back with an older put.
+/// Units that are passed on come to a mailbox that closed meanwhile.
 #[test]
-fn a_dropped_item_stays_dropped() {
+fn passed_units_meet_the_mailbox_of_their_end() {
     let w = World::hub();
     let b = boxes(&w);
     open(&b, ME).unwrap();
-    let mut old = b.put(&name(ME), &ME.put_token(), wish(Slot::Card, 1, 1, 60), A, b.arrive()).unwrap();
-    old.write(b"x").unwrap();
-    let id = put(&b, ME, Slot::Card, 1, 60, b"new").unwrap();
-    b.drop_item(&name(ME), &ME.secret(), Slot::Card, &Tag([1; 16]), &id).unwrap();
-    assert_eq!(code(old.done()), Some(Code::Older));
-    assert_eq!((count(&b, ME), b.counts()[1]), (0, 0));
-    drop(b);
-    assert_eq!(count(&boxes(&w), ME), 0);
-}
-
-/// Another server may give the message to a mailbox that closed meanwhile.
-#[test]
-fn a_message_meets_the_mailbox_of_its_end() {
-    let w = World::hub();
-    let b = boxes(&w);
-    open(&b, ME).unwrap();
-    assert_eq!(code(b.may_send(&name(ME), &ME.put_token(), 1).map(|_| ())), Some(Code::Away));
+    assert_eq!(code(b.may_pass(&name(ME), &ME.put_token(), 1).map(|_| ())), Some(Code::Away));
     let gate = Gate::new(&w.totals, false);
     let held = |n| gate.take(What::Waiting, A, n).unwrap();
-    assert_eq!(code(b.send(&name(ME), &ME.put_token(), vec![1], held(1))), Some(Code::Away));
+    assert_eq!(code(b.pass(&name(ME), &ME.put_token(), vec![1], held(1))), Some(Code::Away));
     b.close_box(&name(ME), &ME.secret()).unwrap();
-    assert_eq!(code(b.send(&name(ME), &ME.put_token(), vec![1], held(1))), Some(Code::Refused));
+    assert_eq!(code(b.pass(&name(ME), &ME.put_token(), vec![1], held(1))), Some(Code::Refused));
     assert_eq!(gate.held(What::Waiting), 0);
 }
 
@@ -265,7 +414,7 @@ fn a_mailbox_that_cannot_go_is_closed() {
     w.clock.pass(BOX_LIFE * 1000);
     b.disk().steps.store(0, Ordering::SeqCst);
     assert_eq!(code(b.expire()), Some(Code::Broken));
-    assert_eq!(code(b.list(&name(ME), &ME.secret())), Some(Code::Closed));
+    assert_eq!(code(erase(&b, ME, 0)), Some(Code::Closed));
     b.expire().unwrap();
     b.disk().steps.store(i64::MAX, Ordering::SeqCst);
     assert_eq!(b.counts()[0], 1);
@@ -278,67 +427,64 @@ fn a_mailbox_that_cannot_go_is_closed() {
 #[derive(Clone, Debug)]
 enum Do {
     Open,
-    Put(Slot, u8, Vec<u8>),
-    Drop(Slot, u8),
+    /// The life and the bytes.
+    Put(u64, Vec<u8>),
+    /// Everything up to the unit at this place, if there is one.
+    Erase(usize),
     Close,
 }
 
 fn some_do() -> impl Strategy<Value = Do> {
-    let slot = prop_oneof![Just(Slot::Copy), Just(Slot::State), Just(Slot::Card)];
-    let bytes = proptest::collection::vec(any::<u8>(), 1..40);
+    let life = prop_oneof![Just(600), Just(HOUR)];
+    let bytes = proptest::collection::vec(1u8.., 1..40);
     prop_oneof![
         1 => Just(Do::Open),
-        6 => (slot.clone(), 0u8..3, bytes).prop_map(|(s, t, b)| Do::Put(s, t, b)),
-        2 => (slot, 0u8..3).prop_map(|(s, t)| Do::Drop(s, t)),
+        6 => (life, bytes).prop_map(|(life, b)| Do::Put(life, b)),
+        2 => (0usize..5).prop_map(Do::Erase),
         1 => Just(Do::Close),
     ]
 }
 
-/// The items beside copies; None for a mailbox that is not open.
-type Kept = Option<std::collections::BTreeMap<(Slot, u8), Vec<u8>>>;
+/// The units with their lives; None for a mailbox that is not open.
+type Lies = Option<Vec<(u64, Vec<u8>)>>;
 
 fn does(b: &Boxes, d: &Do) -> bool {
     match d {
         Do::Open => open(b, ME).is_ok(),
-        Do::Put(s, t, body) => put(b, ME, *s, *t, 600, body).is_ok(),
-        Do::Drop(s, t) => {
-            let i = b.item(&name(ME), &ME.secret(), *s, &Tag([*t; 16]));
-            i.and_then(|(i, _)| b.drop_item(&name(ME), &ME.secret(), *s, &Tag([*t; 16]), &i.id)).is_ok()
+        Do::Put(life, body) => put(b, ME, *life, body).is_ok(),
+        Do::Erase(n) => {
+            let upto = units(b, ME).and_then(|all| all.get(*n).copied());
+            upto.is_none_or(|n| erase(b, ME, n).is_ok())
         }
         Do::Close => b.close_box(&name(ME), &ME.secret()).is_ok(),
     }
 }
 
-fn after(k: &Kept, d: &Do) -> Kept {
+fn after(k: &Lies, d: &Do) -> Lies {
     let mut k = k.clone();
-    match d {
-        Do::Open => drop(k.get_or_insert_default()),
-        Do::Close => k = None,
-        Do::Put(s, t, b) => drop(k.as_mut().map(|m| m.insert((*s, *t), b.clone()))),
-        Do::Drop(s, t) => drop(k.as_mut().map(|m| m.remove(&(*s, *t)))),
+    match (d, &mut k) {
+        (Do::Open, k) => drop(k.get_or_insert_default()),
+        (Do::Close, k) => *k = None,
+        (Do::Put(life, b), Some(k)) => k.push((*life, b.clone())),
+        (Do::Erase(n), Some(k)) if *n < k.len() => drop(k.drain(..=*n)),
+        _ => {}
     }
-    k.map(|m| m.into_iter().filter(|((s, _), _)| *s != Slot::Copy).collect())
-}
-
-fn kept(b: &Boxes) -> Kept {
-    let (all, _) = b.list(&name(ME), &ME.secret()).ok()?;
-    let of = |(s, t, _): &(Slot, Tag, crate::disk::Item)| ((*s, t.0[0]), get(b, ME, *s, t.0[0]).unwrap());
-    Some(all.iter().map(of).collect())
+    k
 }
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(48))]
 
-    /// The machine stops at any step of any change: afterwards the change is
-    /// there whole or not at all, everything before it is there, and nothing
-    /// else is on the disk.
+    /// The machine stops at any step of any change: until then everything is
+    /// there, afterwards the mailbox is open or closed as before the change or
+    /// after it, and nothing else is on the disk.
     #[test]
     fn a_stop_leaves_the_old_or_the_new(all in proptest::collection::vec(some_do(), 1..12), at in 0i64..80) {
         let w = World::hub();
         let b = boxes(&w);
         prop_assert!(open(&b, ME).is_ok());
         b.disk().steps.store(at, Ordering::SeqCst);
-        let mut before: Kept = Some(Default::default());
+        let mut before: Lies = Some(Vec::new());
         let mut maybe = None;
         for d in &all {
             let done = does(&b, d);
@@ -349,62 +495,97 @@ proptest! {
             }
             if done {
                 before = next;
+                // The next step may be the one at which the machine stops.
+                let lies = units(&b, ME).map(|all| all.len());
+                prop_assert_eq!(lies, before.as_ref().map(Vec::len));
             }
         }
         drop(b);
         let b = boxes(&w);
-        let now = kept(&b);
-        prop_assert!(now == before || Some(&now) == maybe.as_ref(), "{:?} is neither {:?} nor {:?}", now, before, maybe);
-        let items = now.as_ref().map_or(0, |m| m.len());
-        prop_assert_eq!(b.counts(), [u64::from(now.is_some()), items as u64 * KIB, 0]);
-        let files = w.folder.files().iter().filter(|f| f.contains("boxes")).count();
-        prop_assert_eq!(files, items + usize::from(now.is_some()));
+        let now = bodies(&b, ME);
+        let either = now.is_some() == before.is_some() || maybe.as_ref().is_some_and(|m| now.is_some() == m.is_some());
+        prop_assert!(either, "{:?} is neither {:?} nor {:?}", now, before, maybe);
+        prop_assert!(now.as_ref().is_none_or(Vec::is_empty));
+        prop_assert_eq!(b.counts(), [u64::from(now.is_some()), 0, 0]);
+        let files = w.folder.files();
+        prop_assert_eq!(files.iter().filter(|f| f.contains("boxes")).count(), usize::from(now.is_some()));
+        prop_assert_eq!(w.units(), 0);
         // It works on.
-        prop_assert!(open(&b, ME).is_ok() && put(&b, ME, Slot::State, 1, 60, b"on").is_ok());
+        prop_assert!(open(&b, ME).is_ok() && put(&b, ME, HOUR, b"on").is_ok());
     }
 }
 
-/// Many at once on one mailbox: the counts come out even, and the item that
-/// arrived last is the one that stays.
+/// A unit counts for the speed of what lies in the mailbox on its way in and on
+/// its way out. What is only passed on has its own.
+#[test]
+fn a_unit_counts_in_and_out() {
+    let mut w = World::hub();
+    let slow = |burst| Speed { rate: UNIT as u64, burst };
+    w.tiers = vec![Tier { kept: slow(2 * UNIT as u64), relay: slow(1), ..Tier::HUB }];
+    let b = boxes(&w);
+    open(&b, ME).unwrap();
+    let now = || crate::clock::Clock::boot(&*w.clock);
+    let mut p = begin(&b, ME, 60, 1).unwrap();
+    assert!(p.meter().pass(UNIT as u64, now()).is_zero());
+    p.unit(&unit(b"x")).unwrap();
+    let wait = || match b.give(&name(ME), 0, u64::MAX, A) {
+        Ok(Given::Unit(_, _, _, wait)) => wait,
+        _ => panic!("no unit"),
+    };
+    assert_eq!([wait(), wait()], [Duration::ZERO, Duration::from_secs(1)]);
+    let gate = Gate::new(&w.totals, false);
+    let lives = crate::live::Lives::start(1, Times::PAGE, &w.log()).unwrap();
+    b.attach(&name(ME), &ME.secret(), A, &lives.queue()).unwrap();
+    let relay = b.may_pass(&name(ME), &ME.put_token(), UNIT as u64).unwrap();
+    assert_eq!(relay.pass(UNIT as u64 + 1, now()), Duration::from_secs(1));
+    drop((gate, lives.stop()));
+}
+
+/// Many at once on one mailbox: nothing is lost, nothing comes back, and the
+/// counts come out even.
 #[test]
 fn many_at_once_leave_the_counts_even() {
     let w = World::hub();
     let b = boxes(&w);
-    open(&b, ME).unwrap();
-    let last = Mutex::new((0, Vec::new()));
+    let all = [1, 2, 3, 4].map(Owner);
+    all.iter().for_each(|o| {
+        open(&b, *o).unwrap();
+    });
     std::thread::scope(|s| {
         for t in 0..4u8 {
-            let (b, last) = (&b, &last);
+            let b = &b;
             s.spawn(move || {
-                for n in 0..60u8 {
-                    let at = b.arrive();
-                    let body = [t, n];
-                    let p = b.put(&name(ME), &ME.put_token(), wish(Slot::Card, 1, 2, 60), A, at);
-                    let mut p = p.unwrap();
-                    p.write(&body).unwrap();
-                    match p.done() {
-                        Ok(_) => {
-                            let mut l = lock(last);
-                            if at.order > l.0 {
-                                *l = (at.order, body.to_vec());
-                            }
-                        }
-                        Err(f) => assert_eq!(f.code, Code::Older),
+                for n in 1..=60u8 {
+                    let (o, body) = (all[usize::from((t + n) % 4)], [t + 1, n]);
+                    let mut p = begin(b, o, if n % 2 == 0 { 60 } else { HOUR }, 2).unwrap();
+                    p.unit(&unit(&body)).unwrap();
+                    // Half of them break off.
+                    if n % 4 < 2 {
+                        p.unit(&unit(&body)).unwrap();
                     }
-                    let _ = put(b, ME, Slot::Notice, t, 60, b"n");
-                    let _ = get(b, ME, Slot::Notice, (t + 1) % 4);
-                    let i = b.item(&name(ME), &ME.secret(), Slot::Notice, &Tag([t; 16])).unwrap().0;
-                    b.drop_item(&name(ME), &ME.secret(), Slot::Notice, &Tag([t; 16]), &i.id).unwrap();
+                    drop(p);
+                    let lies = units(b, o).unwrap();
+                    // Each cell has what was written there, and no other bytes.
+                    let got = lies.iter().filter_map(|n| get(b, o, *n));
+                    got.for_each(|b| assert!(b.len() == 2 && (1..=4).contains(&b[0]) && b[1] <= 60, "{b:?}"));
+                    if n % 3 == 0 {
+                        erase(b, o, lies.last().copied().unwrap_or(0)).unwrap();
+                        assert!(lies.iter().all(|n| get(b, o, *n).is_none()));
+                    }
                     b.expire().unwrap();
                 }
             });
         }
     });
-    assert_eq!(get(&b, ME, Slot::Card, 1).unwrap(), lock(&last).1);
-    assert_eq!(b.counts(), [1, KIB, 0]);
-    assert_eq!(w.folder.files().iter().filter(|f| f.contains("card-")).count(), 1);
-    b.close_box(&name(ME), &ME.secret()).unwrap();
-    assert_eq!(b.counts(), [0; 3]);
+    let left: usize = all.iter().map(|o| count(&b, *o)).sum();
+    assert_eq!(b.disk().cells().0, left);
+    all.iter().for_each(|o| erase(&b, *o, u64::MAX).unwrap());
+    assert_eq!((b.counts(), w.units()), ([4, 0, 0], 0));
+    // All the room is free again.
+    let whole = Tier::HUB.room / Tier::HUB.most();
+    let puts: Vec<_> = (0..whole).map(|_| begin(&b, ME, 60, 132).unwrap()).collect();
+    assert_eq!(code(begin(&b, ME, 60, 132)), Some(Code::BoxFull));
+    drop(puts);
 }
 
 /// Two owners' devices open the same mailbox at the same moment.
@@ -434,10 +615,11 @@ fn a_disk_that_does_not_read_stops_the_start() {
     let b = boxes(&w);
     open(&b, ME).unwrap();
     drop(b);
-    // A folder in place of a file fails to be read, for root too.
-    let meta = w.folder.files().into_iter().find(|f| f.ends_with("meta")).unwrap();
+    // A link to itself fails to be read, for root too.
+    let meta = w.folder.files().into_iter().find(|f| f.contains("boxes")).unwrap();
     std::fs::remove_file(&meta).unwrap();
-    std::fs::create_dir(&meta).unwrap();
+    std::os::unix::fs::symlink(&meta, &meta).unwrap();
     let e = try_open(&w).err().unwrap();
     assert!(e.message().contains("cannot read the mailboxes"), "{}", e.message());
+    assert!(std::path::Path::new(&meta).is_symlink(), "it stays as it lies");
 }

@@ -37,6 +37,7 @@ use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
 use crate::bus::group::{Recovery, mark_tag};
 use crate::bus::local;
+use crate::bus::mail::NoMail;
 use crate::bus::memory::{Hosted, Memory, Room, copied, devices, next_owner, owners};
 use crate::bus::node::{DeviceKey, Diagnostics, Log, Node, Parts, Signer};
 use crate::bus::owner::{OwnerKey, SEED};
@@ -162,20 +163,21 @@ pub fn tag(kept: &[Stored]) -> Option<String> {
 }
 
 /// A core aside, on a copy of the records.
-struct Bench {
-    memory: Memory,
+struct Bench<'m> {
+    memory: Memory<'m>,
     parts: Parts,
     records: Aside,
 }
 
-impl Bench {
+impl<'m> Bench<'m> {
     /// `kept` are the records of this device, none when it is in no group.
-    fn new(means: Means, kept: &[Stored], copy: &Copy) -> Result<Bench, Error> {
+    fn new(means: Means, kept: &[Stored], copy: &Copy) -> Result<Bench<'m>, Error> {
         let records = Aside::of(kept);
         let mut log = means.log;
         let parts = Parts {
             records: Box::new(records.clone()),
             transport: Box::new(Nowhere),
+            mail: Box::new(NoMail),
             key: means.key,
             log: Box::new(move |line| log(&format!("move: {line}"))),
             diagnostics: means.diagnostics,
@@ -190,7 +192,7 @@ impl Bench {
 /// state this device was in before.
 fn begin<'m>(
     now: u64,
-    memory: &'m mut Memory,
+    memory: &'m mut Memory<'m>,
     parts: Parts,
     kept: &[Stored],
     copy: &Copy,
@@ -357,7 +359,7 @@ impl Offer {
         let secrets = local::inherited(mine(RecordName::Local), &self.copy.returns)?;
         set.retain(|(name, _)| !matches!(name, RecordName::Local | RecordName::Settings | RecordName::Devices));
         set.push((RecordName::Local, secrets));
-        set.push((RecordName::Settings, Zeroizing::new(settings)));
+        set.push((RecordName::Settings, settings));
         Ok(Moved { closure, set, from: sorted(kept.to_vec()) })
     }
 }

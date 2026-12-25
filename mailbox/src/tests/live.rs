@@ -5,43 +5,92 @@
 
 use super::*;
 use crate::gate::What;
-use crate::limits::KIB;
+use crate::limits::{KIB, REQUEST_MAX, WAITING_FOR_ONE};
 
-fn message(n: u8) -> Frame {
-    Frame::Message(vec![n; 3])
+fn passed(n: u8) -> Frame {
+    Frame::Unit(None, vec![n; 3])
 }
 
+/// Units that are not kept pass to an owner who is there, and to nobody else.
 #[test]
-fn messages_pass_to_the_owner() {
+fn units_pass_to_the_owner() {
     let w = World::hub();
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     c.open(me).ok();
-    assert_eq!(c.send(me, &[1; 3]).code(), "mailbox/away");
+    assert_eq!(c.put(me, 0, &[1; 3]).code(), "mailbox/away");
     let mut c = Client::to(&s);
     let mut l = Client::to(&s).live(me);
-    assert_eq!(l.any(), Some(Frame::Ready(30)));
+    assert_eq!((l.any(), l.any()), (Some(Frame::Ready(30)), Some(Frame::All)));
     for n in 1..=5 {
-        assert_eq!(c.send(me, &[n; 3]).status, 204);
+        assert!(c.put(me, 0, &[n; 3]).connected());
     }
     for n in 1..=5 {
-        assert_eq!(l.next(), Some(message(n)));
+        assert_eq!(l.next(), Some(passed(n)));
     }
-    // The sender learns that the owner is there and needs no push.
-    assert_eq!(c.put(me, Slot::Card, 1, 60, b"card").ok().number(1), Some(1));
-    assert_eq!(l.next(), Some(Frame::Kept));
-    let most = vec![9; 256 << 10];
-    c.send(me, &most).ok();
-    assert_eq!(l.next(), Some(Frame::Message(most)));
+    c.put(me, 0, &vec![9; REQUEST_MAX as usize]).ok();
+    for _ in 0..REQUEST_MAX as usize / UNIT {
+        assert_eq!(l.next(), Some(Frame::Unit(None, vec![9; UNIT])));
+    }
+    assert_eq!(s.counts()[1], 0);
     c.close(me).ok();
     assert_eq!((l.next(), l.next()), (Some(Frame::End(2)), None));
     until("nothing waits", || s.gate().held(What::Waiting) == 0);
 }
 
-/// What is put after ready makes a kept, and what was put before is in the
-/// list, so nothing is missed, in whatever order it happens.
+/// Whoever comes gets everything that lies there, the oldest first, then the
+/// word that this is all, then what is put, at once. It all stays until the
+/// owner erases it.
 #[test]
-fn nothing_kept_is_missed() {
+fn an_owner_gets_what_lies_and_what_comes() {
+    let w = World::hub();
+    let s = w.start();
+    let (me, mut c) = (Owner(1), Client::to(&s));
+    c.open(me).ok();
+    let largest = vec![5; Tier::HUB.most() as usize];
+    for (life, body) in [(60, &b"one"[..]), (600, b"two"), (3600, &largest)] {
+        assert!(!c.put(me, life, body).connected());
+    }
+    let mut l = Client::to(&s).live(me).begun();
+    let all = l.lies();
+    assert!(all.iter().map(|i| i.1.as_slice()).eq([&b"one"[..], b"two"].into_iter().chain(largest.chunks(UNIT))));
+    // The sender learns that the owner is there and needs no push.
+    assert!(c.put(me, 3600, b"four").connected());
+    let four = l.kept();
+    assert_eq!(four.1, b"four");
+    assert_eq!(c.erase(me, all[1].0).status, 204);
+    // A new connection gets it all again, but for what was erased.
+    let mut l = Client::to(&s).live(me).begun();
+    let again = l.lies();
+    assert!(again.iter().eq(all[2..].iter().chain([&four])));
+    for n in [again[1].0, four.0, four.0, u64::MAX] {
+        assert_eq!(c.erase(me, n).status, 204);
+    }
+    assert_eq!((lies(&s, me).len(), s.counts()[1]), (0, 0));
+    until("nothing waits", || s.gate().held(What::Waiting) == 0);
+}
+
+/// Without memory for what waits the owner gets a unit later, and the put is
+/// done all the same.
+#[test]
+fn a_unit_without_memory_comes_later() {
+    let mut w = World::hub();
+    w.totals.waiting = 256 * KIB;
+    let s = w.start();
+    let (me, mut c) = (Owner(1), Client::to(&s));
+    c.open(me).ok();
+    let mut l = Client::to(&s).live(me).ready();
+    let held = s.gate().take(What::Waiting, crate::budget::Source::Unknown, 256 * KIB).unwrap();
+    assert!(c.put(me, 60, b"one").connected());
+    assert_eq!(Client::to(&s).put(me, 0, b"two").code(), "server/full");
+    drop(held);
+    assert_eq!(l.kept().1, b"one");
+}
+
+/// Puts and connections in any order: each unit comes, once on each
+/// connection, and before those that its sender put after it.
+#[test]
+fn nothing_is_missed() {
     let w = World::hub();
     let s = w.start();
     let me = Owner(1);
@@ -49,19 +98,59 @@ fn nothing_kept_is_missed() {
     std::thread::scope(|scope| {
         let putter = scope.spawn(|| {
             let mut c = Client::to(&s);
-            for tag in 0..60 {
-                c.put(me, Slot::Notice, tag, 60, b"notice").ok();
+            for n in 0..60 {
+                c.put(me, if n % 2 == 0 { 60 } else { 3600 }, &[n + 1]).ok();
             }
         });
-        let mut c = Client::to(&s);
-        let mut l = Client::to(&s).live(me).ready();
-        let mut seen = c.list(me).len();
-        while seen < 60 {
-            assert_eq!(l.next(), Some(Frame::Kept));
-            seen = c.list(me).len();
+        for _ in 0..5 {
+            let mut l = Client::to(&s).live(me).begun();
+            let mut seen: Vec<u8> = l.lies().iter().map(|i| i.1[0]).collect();
+            let some = (seen.len() + 7).min(60);
+            while seen.len() < some {
+                seen.push(l.kept().1[0]);
+            }
+            assert!(seen.iter().copied().eq(1..=some as u8), "{seen:?}");
         }
         putter.join().unwrap();
     });
+}
+
+/// However many units a sender leaves, the owner gets them all, though only a
+/// few of them fit into memory at a time.
+#[test]
+fn a_mailbox_full_of_small_things_comes_whole() {
+    let mut w = World::hub();
+    w.totals.waiting = 256 * KIB;
+    let s = w.start();
+    let (me, mut c) = (Owner(1), Client::to(&s));
+    c.open(me).ok();
+    for n in 0..3000u32 {
+        // Work has a price: the address has earned it by the next request.
+        w.clock.pass(20);
+        c.put(me, 3600, &n.to_be_bytes()).ok();
+    }
+    assert!(lies(&s, me).into_iter().eq((0..3000u32).map(|n| plain(&whole(&n.to_be_bytes())))));
+}
+
+/// A unit that the disk does not give any more keeps nobody from the next
+/// one, and the log says it.
+#[test]
+fn a_spoiled_unit_holds_nothing_up() {
+    let w = World::hub();
+    let s = w.start();
+    let (me, mut c) = (Owner(1), Client::to(&s));
+    c.open(me).ok();
+    for body in [&b"one"[..], b"two", b"three"] {
+        c.put(me, 60, body).ok();
+    }
+    // The place of the first is free for the fourth, and that of the third goes.
+    let first = s.boxes().lies(&name_of(&me.secret())).unwrap()[0];
+    c.erase(me, first).ok();
+    c.put(me, 60, b"four").ok();
+    let file = std::fs::OpenOptions::new().write(true).open(w.folder.0.join("units")).unwrap();
+    file.set_len(2 * UNIT as u64).unwrap();
+    assert_eq!(lies(&s, me), [&b"two"[..], b"four"]);
+    until("the log says it", || lock(&w.said).iter().any(|l| l.contains("cannot read a unit")));
 }
 
 /// One connection for a mailbox: the new one takes the place of the old.
@@ -75,8 +164,8 @@ fn one_live_for_a_mailbox() {
     let mut new = Client::to(&s).live(me).ready();
     assert_eq!((old.next(), old.next()), (Some(Frame::End(1)), None));
     assert_eq!(s.counts()[2], 1);
-    Client::to(&s).send(me, &[7; 3]).ok();
-    assert_eq!(new.next(), Some(message(7)));
+    Client::to(&s).put(me, 0, &[7; 3]).ok();
+    assert_eq!(new.next(), Some(passed(7)));
 }
 
 #[test]
@@ -113,8 +202,8 @@ fn a_stranger_ends_no_live() {
         }
     }
     Client::to(&s).live(thief).ready();
-    Client::to(&s).send(me, &[4; 3]).ok();
-    assert_eq!(l.next(), Some(message(4)));
+    Client::to(&s).put(me, 0, &[4; 3]).ok();
+    assert_eq!(l.next(), Some(passed(4)));
 }
 
 /// After a byte from the owner nothing stays but the mailbox.
@@ -128,7 +217,7 @@ fn a_byte_from_the_owner_ends_live() {
     l.c.raw(b"x").unwrap();
     assert_eq!(l.next(), None);
     until("it is forgotten", || s.counts()[2] == 0);
-    assert_eq!(Client::to(&s).send(me, &[1; 3]).code(), "mailbox/away");
+    assert_eq!(Client::to(&s).put(me, 0, &[1; 3]).code(), "mailbox/away");
     // The same for one that comes with the request.
     let mut c = Client::to(&s);
     let t = hex(&*me.secret());
@@ -148,7 +237,7 @@ fn a_dropped_live_leaves_only_the_mailbox() {
     c.open(me).ok();
     for _ in 0..10 {
         let l = Client::to(&s).live(me).ready();
-        c.send(me, &[1; 3]).ok();
+        c.put(me, 0, &[1; 3]).ok();
         drop(l);
         until("it is forgotten", || s.counts()[2] == 0 && s.gate().held(What::Waiting) == 0);
     }
@@ -157,33 +246,70 @@ fn a_dropped_live_leaves_only_the_mailbox() {
 }
 
 /// What waits for an owner who does not read is bounded, for that owner and
-/// in all; then messages are dropped, and the sender knows.
+/// in all; then more is dropped, and the sender knows.
 #[test]
 fn a_slow_owner_gets_no_more_than_waits() {
-    let mut w = World::hub();
-    w.tiers = vec![Tier { message: 1024 * KIB, ..Tier::HUB }];
+    let w = World::hub();
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
     let mut l = Client::to(&s).live(me).ready();
-    let big = vec![3; 1 << 20];
+    let big = vec![3; REQUEST_MAX as usize];
     let mut taken = 0;
     let r = loop {
-        let r = Client::to(&s).send(me, &big);
-        if r.status != 204 {
+        let r = Client::to(&s).put(me, 0, &big);
+        if r.status != 200 {
             break r;
         }
         taken += 1;
-        assert!(taken < 100, "it waits without an end");
+        assert!(taken < 700, "it waits without an end");
     };
     assert_eq!((r.status, r.code(), r.number(4)), (429, "mailbox/busy", Some(1)));
     assert!(s.gate().held(What::Waiting) <= 2 << 20);
-    for _ in 0..taken {
-        assert_eq!(l.next(), Some(Frame::Message(big.clone())));
+    for _ in 0..taken * big.len() / UNIT {
+        assert_eq!(l.next(), Some(Frame::Unit(None, vec![3; UNIT])));
     }
     until("nothing waits", || s.gate().held(What::Waiting) == 0);
-    Client::to(&s).send(me, &[1; 3]).ok();
-    assert_eq!(l.next(), Some(message(1)));
+    Client::to(&s).put(me, 0, &[1; 3]).ok();
+    assert_eq!(l.next(), Some(passed(1)));
+}
+
+/// A server without a bound of speed or size passes one transfer after
+/// another, for as long as they come: together far more than ever waits.
+#[test]
+fn a_row_of_transfers_passes() {
+    let w = World::hub();
+    let s = w.start();
+    let me = Owner(1);
+    Client::to(&s).open(me).ok();
+    let mut l = Client::to(&s).live(me).ready();
+    let (units, row) = (REQUEST_MAX as usize / UNIT, 60usize);
+    assert!((row * units * UNIT) as u64 > 4 * WAITING_FOR_ONE);
+    // Each unit names its transfer and its place in it.
+    let body = |n: usize| -> Vec<u8> { (0..units).flat_map(|at| whole(&[n as u8 + 1, at as u8 + 1])).collect() };
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let mut c = Client::to(&s);
+            for n in 0..row {
+                // An owner who reads slowly holds its senders back.
+                loop {
+                    let r = c.post(me, 0, &body(n));
+                    if r.status == 200 {
+                        break;
+                    }
+                    assert_eq!(r.code(), "mailbox/busy");
+                    c = Client::to(&s);
+                }
+            }
+        });
+        for n in 0..row {
+            for at in 0..units {
+                assert_eq!(l.next(), Some(Frame::Unit(None, vec![n as u8 + 1, at as u8 + 1])));
+            }
+        }
+    });
+    assert_eq!(s.counts()[1], 0);
+    until("nothing waits", || s.gate().held(What::Waiting) == 0);
 }
 
 /// A client that takes its time holds nobody else up.
@@ -193,23 +319,22 @@ fn a_slow_client_holds_nobody_up() {
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     c.open(me).ok();
-    let token = format!("Bearer {}", hex(&*me.put_token()));
     let mut slow: Vec<Client> = (0..8).map(|_| Client::to(&s)).collect();
-    for (i, c) in slow.iter_mut().enumerate() {
-        let line = format!("PUT {}", me.item(Slot::State, i as u8));
-        let headers = [("Authorization", token.as_str()), ("CBB-Life", "60"), ("Content-Length", "2")];
-        c.head(&line, &headers).unwrap();
-        c.raw(b"a").unwrap();
+    for c in &mut slow {
+        c.begin_put(me, 60, UNIT);
+        c.raw(&[1; 700]).unwrap();
     }
     until("they all began", || s.gate().held(What::Bodies) == 8);
     let _lazy = Client::to(&s).live(me).ready();
-    c.put(me, Slot::Card, 1, 60, b"card").ok();
-    assert_eq!(c.get(me, Slot::Card, 1).body, b"card");
+    c.put(me, 3600, b"card").ok();
+    assert_eq!(lies(&s, me), [b"card"]);
     for c in &mut slow {
-        c.raw(b"b").unwrap();
+        c.raw(&[1; UNIT - 700]).unwrap();
         assert_eq!(c.reply().unwrap().status, 200);
     }
-    assert_eq!(c.list(me).len(), 9);
+    // They were whole after the card.
+    let all = lies(&s, me);
+    assert_eq!((all.len(), all[0].as_slice()), (9, &b"card"[..]));
 }
 
 #[test]

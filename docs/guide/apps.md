@@ -209,7 +209,7 @@ Turn on **Advanced settings** to access:
 - **Why it does not sync:** Explains in plain words why this device is not syncing and what to do
   next (on iPhone and iPad it is on **Home** instead, while something is wrong).
 - **Group** (on the main device only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by
-  default), **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Require
+  default), **Secret lifetime** (5 seconds to 2 minutes; 60 seconds by default), and **Require
   attestation** ([Keys and attestation](keys.md#require-attestation)).
 - **Lab** (Android, Aurora OS, and HarmonyOS): Experimental features such as the Bluetooth
   keyboard ([The lab](lab.md)).

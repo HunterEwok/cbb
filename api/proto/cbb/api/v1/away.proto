@@ -46,6 +46,9 @@ message Endpoint {
   // The project's own server (cbb.tools), which the apps name rather than
   // show by its address.
   bool project = 9;
+  // The longest text that goes over it, in bytes; 0 where there is no such
+  // limit, or nobody knows yet.
+  uint64 most_text = 10;
 }
 
 // away.status

@@ -20,7 +20,7 @@ pub use uds_windows::{UnixListener, UnixStream};
 #[cfg(windows)]
 mod acl_windows;
 #[cfg(windows)]
-pub use acl_windows::{account_sid, listen as listen_windows};
+pub use acl_windows::listen as listen_windows;
 #[cfg(windows)]
 pub mod service_windows;
 

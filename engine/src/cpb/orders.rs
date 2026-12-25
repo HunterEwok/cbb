@@ -6,32 +6,35 @@
 //! the engine carries them out.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::mpsc::channel;
 use std::sync::{Arc, Weak};
-use std::time::Duration;
 
-use cbb_api::v1::{self as api, command_send as c, response::Result as R};
+use cbb_api::v1::{self as api, command_send as c};
 use cbb_core::bus::DeviceId;
-use cbb_core::bus::command::{self, Order, Outcome, Set, Switch, What};
+use cbb_core::bus::command::{self, End, Order, Outcome, Set, Switch, What};
+use cbb_core::bus::error::Error as BusError;
 use cbb_core::bus::mark::DeviceKind;
 use cbb_core::bus::member::Member;
-use cbb_core::bus::message::Id;
+use cbb_core::bus::message::{Id, Text};
+use cbb_core::bus::node::RequestHandle;
 use cbb_core::bus::switch::Off;
 use cbb_core::refusal::{self, NO_ANSWER, NO_COMMAND};
 use cbb_core::remotepaste::to_paste;
 use zeroize::Zeroizing;
 
-use super::{Command, Commander, Inner, args, bus_error, show};
+use super::{Command, Commander, Inner, args, bus_error, done, show};
 use crate::Answer;
 use crate::error::{self, not_written, panic_text};
 
-/// How much longer than the core the engine waits for an outcome: the core
-/// always says one, unless the group stops meanwhile.
-const GRACE: Duration = Duration::from_secs(5);
+/// What the app asks of another device.
+enum Asks {
+    Order(Order),
+    /// To paste the current copy, when it is still this one.
+    Copy(Id, c::Paste),
+}
 
 /// The app's command as the core sends it.
-fn order(command: Command) -> Result<Order, api::Error> {
-    let set = |switch, on, for_ms| Ok(Order::Set(Set { switch, on, for_ms }));
+fn asks(command: Command) -> Result<Asks, api::Error> {
+    let set = |switch, on, for_ms| Ok(Asks::Order(Order::Set(Set { switch, on, for_ms })));
     match command {
         Command::Mute(m) => set(Switch::Mute, true, time(m.for_ms)?),
         Command::Unmute(_) => set(Switch::Mute, false, 0),
@@ -40,20 +43,37 @@ fn order(command: Command) -> Result<Order, api::Error> {
         Command::PasteOff(_) => set(Switch::Paste, false, 0),
         Command::ActionsOff(_) => set(Switch::Actions, false, 0),
         Command::AwayOff(_) => set(Switch::Internet, false, 0),
-        Command::Action(a) if (1..=command::MAX_ACTION).contains(&a.id.len()) => Ok(Order::Action(a.id)),
+        Command::Action(a) if (1..=command::MAX_ACTION).contains(&a.id.len()) => Ok(Asks::Order(Order::Action(a.id))),
         Command::Action(_) => Err(args("This is no name of a quick action.")),
-        Command::Paste(p) => {
-            let what = match p.what.ok_or_else(|| args("Say what to paste."))? {
-                c::paste::What::Text(t) => What::Text(text(Zeroizing::new(t))?),
-                c::paste::What::Copy(id) => {
-                    What::Copy(Id(id.try_into().map_err(|_| args("This is no ID of a copy."))?))
-                }
-            };
-            Ok(Order::Paste(command::Paste { what, secret: p.secret, typed: p.r#type, enter: p.enter }))
-        }
+        Command::Paste(mut p) => match p.what.take().ok_or_else(|| args("Say what to paste."))? {
+            c::paste::What::Text(t) => Ok(Asks::Order(paste(Zeroizing::new(t), &p)?)),
+            c::paste::What::Copy(id) => {
+                Ok(Asks::Copy(Id(id.try_into().map_err(|_| args("This is no ID of a copy."))?), p))
+            }
+        },
         Command::Attest(_) => Err(not_written("the proof that a device's key is in its hardware")),
         Command::Relay(r) => set(Switch::Hub, r.on, 0),
     }
+}
+
+fn paste(t: Zeroizing<String>, p: &c::Paste) -> Result<Order, api::Error> {
+    let what = What::Text(Text::Here(text(t)?));
+    Ok(Order::Paste(command::Paste { what, hidden: p.secret, typed: p.r#type, enter: p.enter }))
+}
+
+/// Pastes the current copy of this device on another one: a text goes with the
+/// command, and images or files before it.
+fn paste_copy(m: &mut Member<'_>, now: u64, to: DeviceId, id: Id, mut p: c::Paste, end: End) -> Result<(), api::Error> {
+    let gone = || error::refused("clip/gone", "This copy is no longer the group's current copy.");
+    let h = m.shown(now).filter(|h| h.id == id).ok_or_else(gone)?;
+    if let Some(media) = h.media.clone() {
+        let sent = m.paste_files(now, to, &media, p.enter, end).map(drop);
+        return sent.map_err(|e| bus_error(&e));
+    }
+    p.secret |= h.hidden;
+    // Of a hidden text that is not here the device only knows that there is one.
+    let order = paste(h.text.clone().ok_or_else(gone)?, &p)?;
+    m.command(now, to, order, end).map_err(|e| bus_error(&e))
 }
 
 /// How long a switch stays off, 0 until somebody turns it back.
@@ -86,10 +106,12 @@ fn asked(order: Order) -> Option<Command> {
         Order::Action(id) => Command::Action(c::Action { id }),
         Order::Paste(p) => {
             let what = match p.what {
-                What::Text(t) => c::paste::What::Text(t.to_string()),
-                What::Copy(id) => c::paste::What::Copy(id.0.to_vec()),
+                What::Text(Text::Here(t)) => c::paste::What::Text(t.to_string()),
+                // The core has every text whole before it gives the order.
+                What::Text(Text::Object(_)) => return None,
+                What::Offer(id) => c::paste::What::Copy(id.0.to_vec()),
             };
-            Command::Paste(c::Paste { what: Some(what), secret: p.secret, r#type: p.typed, enter: p.enter })
+            Command::Paste(c::Paste { what: Some(what), secret: p.hidden, r#type: p.typed, enter: p.enter })
         }
     })
 }
@@ -108,9 +130,11 @@ fn ended(r: Result<(), api::Error>) -> Outcome {
 }
 
 /// What the app hears of how its command ended.
-fn answer(o: Outcome) -> Answer {
+pub(super) fn ended_as(o: Outcome) -> Result<(), api::Error> {
     Err(match o {
-        Outcome::Done => return Ok(R::Done(api::Done {})),
+        Outcome::Done => return Ok(()),
+        Outcome::TooLong { length, limit } => bus_error(&BusError::OverLimit { length, limit }),
+        Outcome::NoFiles => bus_error(&BusError::NoFiles),
         Outcome::Refused { word, reason } if refusal::ALL.contains(&word.as_str()) => {
             error::command_refused(&word, &reason)
         }
@@ -128,28 +152,35 @@ impl super::Cpb {
     pub(super) fn command(&self, send: api::CommandSend) -> Answer {
         let s = &self.inner;
         s.group()?;
-        let order = order(send.command.ok_or_else(|| args("Say which command to send."))?)?;
-        let unknown = || error::refused("devices/unknown", "There is no such device in the group.");
-        let to = DeviceId::from_reference(&send.device).ok_or_else(unknown)?;
-        let (near, me) = s.ask(move |m, _, _| {
-            let met = m.devices().iter().find(|d| d.peer.id == to).map(|d| d.near);
-            (met, m.standing().me == Some(to))
-        })?;
-        match near {
-            _ if me => {
-                s.here(order)?;
-                return answer(Outcome::Done);
-            }
-            None => return Err(unknown()),
-            Some(false) => return Err(error::command_not_done("the device is offline")),
-            Some(true) => {}
+        let asks = asks(send.command.ok_or_else(|| args("Say which command to send."))?)?;
+        let me = s.ask(|m, _, _| m.standing().me)?;
+        if me.is_some() && DeviceId::from_reference(&send.device) == me {
+            let Asks::Order(order) = asks else { return Err(args("This command is for another device.")) };
+            s.here(order)?;
+            return done();
         }
-        let (tell, told) = channel();
-        let end = Box::new(move |o| drop(tell.send(o)));
-        s.ask(move |m, now, _| m.command(now, to, order, end))?.map_err(|e| bus_error(&e))?;
-        let waits = Duration::from_millis(command::WAIT_MS).saturating_add(GRACE);
-        // A group that stopped says nothing any more, and may have sent it.
-        answer(told.recv_timeout(waits).unwrap_or(Outcome::Unknown))
+        let to = self.reached(&send.device, true)?;
+        self.waits(move |m, now, end| match asks {
+            Asks::Order(order) => m.command(now, to, order, end).map_err(|e| bus_error(&e)),
+            Asks::Copy(id, p) => paste_copy(m, now, to, id, p, end),
+        })?;
+        done()
+    }
+
+    /// The other device with this ID, when something goes to it now, or with
+    /// `waits` into its mailbox.
+    pub(super) fn reached(&self, device: &[u8], waits: bool) -> Result<DeviceId, api::Error> {
+        let unknown = || error::refused("devices/unknown", "There is no such device in the group.");
+        let to = DeviceId::from_reference(device).ok_or_else(unknown)?;
+        let reached = self.inner.ask(move |m, _, _| {
+            let met = m.devices().into_iter().find(|d| d.peer.id == to);
+            met.map(|d| d.near || waits && d.mailbox)
+        })?;
+        match reached {
+            None => Err(unknown()),
+            Some(false) => Err(error::command_not_done("the device is offline")),
+            Some(true) => Ok(to),
+        }
     }
 }
 
@@ -178,12 +209,13 @@ impl Inner {
     /// Another device asks for something: the program around does it on a
     /// thread of its own, and the device hears how it ended. It runs on the
     /// group's thread.
-    pub(super) fn asked(self: &Arc<Self>, m: &Member<'_>, from: DeviceId, id: Id, order: Order) {
+    pub(super) fn asked(self: &Arc<Self>, m: &Member<'_>, from: DeviceId, request: RequestHandle, order: Order) {
         let met = m.devices();
         let met = met.iter().find(|d| d.peer.id == from);
         let from = Commander {
             device: self.names(m).device(from),
             host: met.is_some_and(|d| d.peer.host),
+            relay: met.is_some_and(|d| d.relay),
             kind: met
                 .and_then(|d| d.about.as_ref())
                 .map_or(api::DeviceKind::Unspecified, |a| show::kind(DeviceKind::of(&a.form))),
@@ -191,22 +223,19 @@ impl Inner {
         let engine: Weak<Inner> = Arc::downgrade(self);
         let run = move || {
             let Some(me) = engine.upgrade() else { return };
-            let done = match asked(order) {
+            let how = match asked(order) {
                 None => Outcome::refused(NO_COMMAND),
                 Some(c) => ended(
                     catch_unwind(AssertUnwindSafe(|| me.place.command(&from, c)))
                         .unwrap_or_else(|panic| Err(error::bug("engine/panic", panic_text(&panic)))),
                 ),
             };
-            if let Outcome::Refused { word, reason } = &done {
+            if let Outcome::Refused { word, reason } = &how {
                 let name = &from.device.name;
                 (me.setup.log)(&cbb_core::said!("a command of {name} was not carried out: {word}: {reason}"));
             }
-            let to = DeviceId::from_reference(&from.device.id);
-            if let Some(to) = to {
-                // A group that stopped meanwhile answers nobody.
-                drop(me.ask(move |m, _, _| m.ordered(to, id, done)));
-            }
+            // A group that stopped meanwhile answers nobody.
+            drop(me.ask(move |m, now, _| m.ordered(now, request, &how)));
         };
         if let Err(e) = std::thread::Builder::new().name("cbb-order".into()).spawn(run) {
             // The device that asked hears nothing and says so to its person.
@@ -220,6 +249,13 @@ mod tests {
     use super::*;
     use crate::error::Details;
 
+    fn order(command: Command) -> Order {
+        match asks(command) {
+            Ok(Asks::Order(o)) => o,
+            _ => panic!("it is an order"),
+        }
+    }
+
     #[test]
     fn a_command_goes_there_and_comes_out_the_same() {
         let paste = |what| c::Paste { what: Some(what), secret: true, r#type: true, enter: false };
@@ -231,17 +267,20 @@ mod tests {
             Command::Relay(c::Relay { on: false }),
             Command::Action(c::Action { id: "lock".into() }),
             Command::Paste(paste(c::paste::What::Text("ls".into()))),
-            Command::Paste(paste(c::paste::What::Copy(vec![7; 16]))),
         ] {
-            assert_eq!(asked(order(command.clone()).unwrap()), Some(command));
+            assert_eq!(asked(order(command.clone())), Some(command));
         }
+        let Ok(Asks::Copy(Id(id), _)) = asks(Command::Paste(paste(c::paste::What::Copy(vec![7; 16])))) else {
+            panic!("a copy of this device goes as what it holds")
+        };
+        assert_eq!(id, [7; 16]);
         // Nobody turns something of another device on, but its exchange and the hub.
         assert_eq!(asked(Order::Set(Set { switch: Switch::Paste, on: true, for_ms: 0 })), None);
     }
 
     #[test]
     fn a_command_that_cannot_go_says_why() {
-        let code = |c| order(c).unwrap_err().code;
+        let code = |c| asks(c).err().expect("it cannot go").code;
         let paste = |what| Command::Paste(c::Paste { what, ..Default::default() });
         let text = |t: &str| paste(Some(c::paste::What::Text(t.into())));
         assert_eq!(code(paste(None)), "api/args");
@@ -262,15 +301,16 @@ mod tests {
         assert_eq!(ended(Err(error::unavailable("x"))), Outcome::refused(NO_COMMAND));
         let failed = ended(Err(error::failed("a/b", "No.").details("why")));
         assert_eq!(failed, refused("", "a/b: No. (why)"));
-        assert_eq!(answer(Outcome::Done), Ok(R::Done(api::Done {})));
+        assert_eq!(ended_as(Outcome::Done), Ok(()));
         for (o, code, details) in [
             (refused("locked", "nobody"), "command/locked", "nobody"),
             (refused("of_later", "x"), "command/refused", "of_later: x"),
             (refused("", "x"), "command/refused", "x"),
+            (Outcome::NoFiles, "clip/no_files", "the only way to the device is a server with a limit"),
             (Outcome::Away, "commands/not_done", "the device did not answer"),
             (Outcome::Unknown, "command/no_answer", "no answer came"),
         ] {
-            let e = answer(o).unwrap_err();
+            let e = ended_as(o).unwrap_err();
             assert_eq!((e.code.as_str(), e.details.as_str()), (code, details));
         }
     }

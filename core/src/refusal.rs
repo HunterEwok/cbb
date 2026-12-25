@@ -40,13 +40,26 @@ pub const ACTION_KEY_IN_FILE: &str = "action_key_in_file";
 pub const HUB_OFF: &str = "hub_off";
 /// The group's records do not make the device a hub yet.
 pub const NOT_A_HUB: &str = "not_a_hub";
+/// Nobody is signed in on the device, and what was asked runs for its user.
+pub const NO_USER: &str = "no_user";
+/// The device saves no files that others send.
+pub const NO_FILES: &str = "no_files";
+/// The files are larger than the device takes.
+pub const TOO_LARGE: &str = "too_large";
+/// Files that came before still wait on the device, and there is no room for
+/// more.
+pub const NO_ROOM: &str = "no_room";
+/// The exchange is off on the device.
+pub const SYNC_OFF: &str = "sync_off";
 /// The device has no such command.
 pub const NO_COMMAND: &str = "no_command";
+/// It came too late: the device does nothing that was asked of it so long ago.
+pub const LATE: &str = "late";
 /// No answer came: the device may have done it. The sender's own word, which
 /// no device sends.
 pub const NO_ANSWER: &str = "no_answer";
 /// Every word; a receiver takes another as none.
-pub const ALL: [&str; 17] = [
+pub const ALL: [&str; 23] = [
     PASTE_OFF,
     ENTER_OFF,
     CONSOLE_OFF,
@@ -62,7 +75,13 @@ pub const ALL: [&str; 17] = [
     ACTION_KEY_IN_FILE,
     HUB_OFF,
     NOT_A_HUB,
+    NO_USER,
+    NO_FILES,
+    TOO_LARGE,
+    NO_ROOM,
+    SYNC_OFF,
     NO_COMMAND,
+    LATE,
     NO_ANSWER,
 ];
 /// The words the device's own user can lift there, which its app
@@ -99,7 +118,13 @@ pub fn advice(word: &str) -> Option<&'static str> {
         ACTION_KEY_IN_FILE => "That device runs this quick action only for devices whose keys are in hardware.",
         HUB_OFF => "That computer becomes a hub once Internet is turned on there.",
         NOT_A_HUB => "That device cannot be a hub.",
+        NO_USER => "Nobody is signed in on that device, so it did nothing. Sign in there, then try again.",
+        NO_FILES => "That device does not save files from other devices.",
+        TOO_LARGE => "The files are larger than that device takes. Its user raises the limit there.",
+        NO_ROOM => "That device still keeps files that came before. Save them there first, then try again.",
+        SYNC_OFF => "Sync is off on that device. Turn it on there, then try again.",
         NO_COMMAND => "That device does not have this command.",
+        LATE => "It took too long to reach that device, so nothing was done there. Try again.",
         NO_ANSWER => "No answer came. That device may have done it: look before you try again.",
         _ => return None,
     })

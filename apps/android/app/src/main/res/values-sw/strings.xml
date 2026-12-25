@@ -118,7 +118,7 @@
     <string name="error_admins_full">Kikundi kina wasimamizi 16, na hakiwezi kuwa na zaidi.</string>
     <string name="error_arrangement">Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.</string>
     <string name="error_chip">Chipu ya usalama ya simu hii haikujibu. Jaribu tena.</string>
-    <string name="error_clipboard_unreadable">Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.</string>
+    <string name="error_clipboard_unreadable">Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi, au fungua kifaa katika CBB ili ukitumie picha na faili.</string>
     <string name="error_command_refused">Kompyuta ilikataa.</string>
     <string name="error_consent">Kwanza ruhusu usawazishaji kupitia intaneti.</string>
     <string name="error_copy_unread">Nakala hii haikufungwa kwa ajili ya simu hii, kwa hivyo haiwezi kusomwa hapa. Inakili tena kwenye kifaa hicho.</string>
@@ -134,8 +134,10 @@
     <string name="error_image_too_large">Picha hii ni kubwa kuliko MB 100, kwa hivyo inabaki kwenye kompyuta.</string>
     <string name="error_image_unavailable">Haikuweza kupata picha kutoka kwa kompyuta. Inakili huko tena, kisha ujaribu tena.</string>
     <string name="error_in_group">Kifaa hiki tayari kimo kwenye kikundi.</string>
+    <string name="error_media_one_device">Picha na faili hutumwa kwenye kifaa kimoja: fungua kifaa hicho katika CBB na uzitume kutoka hapo.</string>
     <string name="error_muted">Kifaa hiki kimenyamazishwa: nakala zake hazifiki kwa kikundi.</string>
     <string name="error_nfc_off">NFC imezimwa. Iwashe katika mipangilio ya simu, kisha ujaribu tena.</string>
+    <string name="error_no_files">Haikutumwa: picha na faili hazipiti kwenye seva ya bure. Hupitia ndani ya mtandao mmoja au kitovu chako mwenyewe.</string>
     <string name="error_no_network">Unganisha simu hii kwenye mtandao wa karibu sawa na kompyuta zako, kisha ujaribu tena.</string>
     <string name="error_no_nfc">Simu hii haina NFC wala mlango wa USB unaopokea YubiKey.</string>
     <string name="error_no_screen">CBB haikuwa kwenye skrini, kwa hiyo haikuweza kuomba alama ya kidole, uso au kufuli ya skrini. Fungua CBB ujaribu tena.</string>
@@ -148,6 +150,7 @@
     <string name="error_not_yet">CBB bado haiwezi kufanya hivi.</string>
     <string name="error_nothing_to_leave">Simu hii haiko kwenye kikundi chochote, kwa hivyo hakuna cha kuondoka.</string>
     <string name="error_old_key">Ufunguo wa kikundi wa simu hii uliundwa na toleo la awali la programu. Ondoka kwenye kikundi kwenye simu hii na uiweke upya.</string>
+    <string name="error_over_limit">Haikutumwa: maandishi haya ni makubwa mno kwa seva ya bure. Makubwa zaidi hupitia kitovu chako mwenyewe.</string>
     <string name="error_paste_refused">Kifaa hakikubandika.</string>
     <string name="error_root_leaves">Hiki ni kifaa kikuu cha kikundi: badala ya kuondoka, funga kikundi.</string>
     <string name="error_saved_newer">Toleo jipya zaidi la CBB lilihifadhi kikundi hiki. Sasisha CBB kwenye kifaa hiki.</string>
@@ -174,7 +177,6 @@
     <string name="event_taken_over">%1$s kimehamishia kikundi kwake: sasa ndicho kifaa kikuu cha kikundi.</string>
     <string name="fetched">Imeletwa kutoka kwa kompyuta.</string>
     <string name="files_saved">Imehifadhiwa katika Vipakuliwa, kwenye folda CBB.</string>
-    <string name="files_sent">Imetumwa kwenye kompyuta, ambazo zinaileta kutoka simu hii sasa.</string>
     <string name="filter_online">Mtandaoni</string>
     <string name="group">Kikundi</string>
     <string name="group_closed_done">Kikundi kimefungwa. Acha kifaa hiki kikiwa kimewashwa hadi vingine vyote viwashwe, kisha ondoka kwenye kikundi.</string>
@@ -440,10 +442,14 @@
     <string name="refused_locked">%1$s imefungwa, au hakuna mtu kwake. Ifungue kisha jaribu tena.</string>
     <string name="refused_no_answer">Hakuna jibu kutoka %1$s. Huenda ilifanya hivyo: angalia kabla ya kujaribu tena.</string>
     <string name="refused_no_command">%1$s haina amri hii.</string>
+    <string name="refused_no_files">%1$s haipokei faili.</string>
+    <string name="refused_no_room">%1$s haina nafasi ya faili zaidi: zilizofika awali bado hazijachukuliwa.</string>
     <string name="refused_no_target">Hakuna kitu kwenye %1$s kinachoweza kubandika sasa: hakuna aliyeingia, au CBB haifanyi kazi huko.</string>
     <string name="refused_not_a_hub">%1$s haiwezi kuwa kitovu.</string>
     <string name="refused_other">%1$s imekataa.</string>
     <string name="refused_paste_off">Kubandika kwa mbali kumezimwa kwenye %1$s. Kuwashe huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</string>
+    <string name="refused_sync_off">Usawazishaji umezimwa kwenye %1$s. Uwashe huko kisha ujaribu tena.</string>
+    <string name="refused_too_large">Hii ni zaidi ya kile %1$s hupokea kwa mara moja. Tuma kidogo.</string>
     <string name="refused_too_many">Ni vingi mno kwa mara moja kwa %1$s. Subiri kidogo kisha jaribu tena.</string>
     <string name="remove">Ondoa</string>
     <string name="remove_body">Hakitasawazisha tena na vifaa vyako. Ili kukiongeza tena, changanua msimbo wake wa QR tena.</string>
@@ -486,8 +492,6 @@
     <string name="share_ask_switch">Programu zinazotuma bila kuuliza</string>
     <string name="share_confirm_body">%1$s kimeipa CBB maandishi ya herufi %2$d. Yanaenda kwa kila kompyuta ya kikundi.</string>
     <string name="share_confirm_title">Utume maandishi haya kwenye kompyuta zako?</string>
-    <string name="share_files_body">%1$s kimeipa CBB vipengee %2$d. Vinaenda kwa kila kompyuta ya kikundi.</string>
-    <string name="share_files_title">Utume kwenye kompyuta zako?</string>
     <string name="share_forget">Uliza kila programu tena</string>
     <string name="share_unknown_app">Programu</string>
     <string name="shortcuts_hint">Ctrl+1 hadi 9 hufungua sehemu hizi, Ctrl+N huongeza kifaa, mishale huchagua kifaa na Esc hufunga maelezo yake.</string>

@@ -16,6 +16,7 @@ use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self, Came, Meet};
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::local::Time;
+use cbb_core::bus::mail::NoMail;
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Memory, Plan, Room};
@@ -28,6 +29,7 @@ use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, StopReason};
 
 use super::{DAY, Failure, MINUTE, RESTLESS, Random, SECOND, watch::Watch, watch::holds};
+use crate::group::plain;
 
 const HOST: usize = 0;
 /// The devices of a run at most, its host among them; the last ones join when
@@ -113,7 +115,7 @@ struct House<'m> {
     net: Network,
     owner: OwnerKey,
     devices: Vec<Device<'m>>,
-    spare: Vec<&'m mut Memory>,
+    spare: Vec<&'m mut Memory<'m>>,
     /// The messages on their way, by when they arrive, from the device to the
     /// device. They go as over connections: in order, and all of them until one
     /// breaks.
@@ -158,7 +160,7 @@ fn place(port: usize) -> Vec<SocketAddr> {
 }
 
 impl<'m> House<'m> {
-    fn new(number: u64, close: bool, spare: Vec<&'m mut Memory>) -> House<'m> {
+    fn new(number: u64, close: bool, spare: Vec<&'m mut Memory<'m>>) -> House<'m> {
         let mut random = Random(number.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
         let owner = OwnerKey::random().unwrap();
         let net = Network::default();
@@ -203,6 +205,7 @@ impl<'m> House<'m> {
         Parts {
             records: Box::new(records.clone()),
             transport,
+            mail: Box::new(NoMail),
             key: DeviceKey::InRecords,
             log: Box::new(move |l| log.lock().unwrap().push(format!("{name}: {l}"))),
             diagnostics: Diagnostics::Release,
@@ -430,7 +433,7 @@ impl<'m> House<'m> {
         let (now, text) = (self.now, self.watch.text(self.copies));
         self.tell(format!("{} copies number {}", self.devices[d].name, self.copies));
         if let Some(m) = &mut self.devices[d].member {
-            match m.copy(now, text.clone().into()) {
+            match m.copy(now, plain(&text)) {
                 Err(e) if e.kind() != Kind::Refused => self.excuse(d, &e)?,
                 _ => {}
             }

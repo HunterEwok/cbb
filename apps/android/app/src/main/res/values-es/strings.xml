@@ -118,7 +118,7 @@
     <string name="error_admins_full">El grupo tiene 16 administradores y no puede tener más.</string>
     <string name="error_arrangement">Los mosaicos se quedan como estaban: ese cambio no encaja.</string>
     <string name="error_chip">El chip de seguridad de este teléfono no respondió. Inténtalo de nuevo.</string>
-    <string name="error_clipboard_unreadable">El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.</string>
+    <string name="error_clipboard_unreadable">El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto, o abre un dispositivo en CBB para enviarle imágenes y archivos.</string>
     <string name="error_command_refused">El ordenador lo rechazó.</string>
     <string name="error_consent">Primero permite la sincronización por internet.</string>
     <string name="error_copy_unread">Esta copia no se selló para este teléfono, así que no se puede leer aquí. Vuelve a copiarla en ese dispositivo.</string>
@@ -134,8 +134,10 @@
     <string name="error_image_too_large">Esta imagen ocupa más de 100 MB, así que se queda en el ordenador.</string>
     <string name="error_image_unavailable">No se pudo obtener la imagen de los ordenadores. Cópiala allí de nuevo y vuelve a intentarlo.</string>
     <string name="error_in_group">Este dispositivo ya está en un grupo.</string>
+    <string name="error_media_one_device">Las imágenes y los archivos van a un solo dispositivo: abre el dispositivo en CBB y envíalos desde ahí.</string>
     <string name="error_muted">Este dispositivo está silenciado: sus copias no llegan al grupo.</string>
     <string name="error_nfc_off">El NFC está desactivado. Actívalo en los ajustes del teléfono y vuelve a intentarlo.</string>
+    <string name="error_no_files">No se envió: las imágenes y los archivos no pasan por el servidor gratuito. Van dentro de una misma red o a través de tu propio hub.</string>
     <string name="error_no_network">Conecta este teléfono a la misma red local que tus ordenadores y vuelve a intentarlo.</string>
     <string name="error_no_nfc">Este teléfono no tiene NFC ni un puerto USB que admita una YubiKey.</string>
     <string name="error_no_screen">CBB no estaba en pantalla, así que no pudo pedir tu huella, tu cara o el bloqueo de pantalla. Abre CBB y vuelve a intentarlo.</string>
@@ -148,6 +150,7 @@
     <string name="error_not_yet">CBB todavía no puede hacer esto.</string>
     <string name="error_nothing_to_leave">Este teléfono no está en ningún grupo, así que no hay nada que abandonar.</string>
     <string name="error_old_key">La clave de grupo de este teléfono la creó una versión anterior de la app. Abandona el grupo en este teléfono y vuelve a configurarlo.</string>
+    <string name="error_over_limit">No se envió: este texto es demasiado grande para el servidor gratuito. A través de tu propio hub caben textos mayores.</string>
     <string name="error_paste_refused">El dispositivo no pegó.</string>
     <string name="error_root_leaves">Este es el dispositivo principal del grupo: en vez de abandonarlo, cierra el grupo.</string>
     <string name="error_saved_newer">Una versión más nueva de CBB guardó este grupo. Actualiza CBB en este dispositivo.</string>
@@ -174,7 +177,6 @@
     <string name="event_taken_over">%1$s movió el grupo a sí mismo: ahora es el dispositivo principal del grupo.</string>
     <string name="fetched">Obtenido de los ordenadores.</string>
     <string name="files_saved">Guardado en Descargas, en la carpeta CBB.</string>
-    <string name="files_sent">Enviado a los ordenadores, que lo obtienen ahora de este teléfono.</string>
     <string name="filter_online">En línea</string>
     <string name="group">Grupo</string>
     <string name="group_closed_done">El grupo está cerrado. Deja este dispositivo encendido hasta que todos los demás hayan estado encendidos y después abandona el grupo.</string>
@@ -440,10 +442,14 @@
     <string name="refused_locked">%1$s está bloqueado o no hay nadie en él. Desbloquéalo e inténtalo de nuevo.</string>
     <string name="refused_no_answer">%1$s no respondió. Puede que lo haya hecho: compruébalo antes de volver a intentarlo.</string>
     <string name="refused_no_command">%1$s no tiene este comando.</string>
+    <string name="refused_no_files">%1$s no acepta archivos.</string>
+    <string name="refused_no_room">%1$s no tiene sitio para más archivos: los que llegaron antes aún no se han recogido.</string>
     <string name="refused_no_target">En %1$s nada puede pegar ahora: nadie ha iniciado sesión o CBB no se está ejecutando allí.</string>
     <string name="refused_not_a_hub">%1$s no puede ser un hub.</string>
     <string name="refused_other">%1$s lo rechazó.</string>
     <string name="refused_paste_off">El pegado remoto está desactivado en %1$s. Actívalo allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</string>
+    <string name="refused_sync_off">La sincronización está desactivada en %1$s. Actívala allí e inténtalo de nuevo.</string>
+    <string name="refused_too_large">Es más de lo que %1$s acepta de una vez. Envía menos.</string>
     <string name="refused_too_many">Demasiado a la vez para %1$s. Espera un momento e inténtalo de nuevo.</string>
     <string name="remove">Quitar</string>
     <string name="remove_body">Ya no se sincronizará con tus dispositivos. Para añadirlo de nuevo, vuelve a escanear su código QR.</string>
@@ -486,8 +492,6 @@
     <string name="share_ask_switch">Apps que envían sin preguntar</string>
     <string name="share_confirm_body">%1$s pasó a CBB un texto de %2$d caracteres. Va a todos los ordenadores del grupo.</string>
     <string name="share_confirm_title">¿Enviar este texto a tus ordenadores?</string>
-    <string name="share_files_body">%1$s pasó a CBB %2$d elementos. Van a todos los ordenadores del grupo.</string>
-    <string name="share_files_title">¿Enviar a tus ordenadores?</string>
     <string name="share_forget">Volver a preguntar a cada app</string>
     <string name="share_unknown_app">Una app</string>
     <string name="shortcuts_hint">Ctrl+1 a 9 abren estas secciones, Ctrl+N añade un dispositivo, las flechas eligen un dispositivo y Esc cierra sus detalles.</string>

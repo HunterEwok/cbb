@@ -31,7 +31,7 @@ use crate::files;
 /// The command of `cbb` that is the server; only the service runs it.
 pub const COMMAND: &str = "hub-server";
 /// The port of a hub that has no other one.
-pub const PORT: u16 = cbb_mailbox::command::PORT;
+pub const PORT: u16 = cbb_mailbox::settings::PORT;
 
 /// The setting and the folder of the server, in the state folder.
 const FILE: &str = "hub.json";
@@ -48,8 +48,8 @@ const FAREWELL: Duration = Duration::from_secs(10);
 const MOST: usize = 64 << 10;
 
 /// What a second process gets of the service's environment: whether it says
-/// the details of its errors, and what Windows needs to start a program.
-const KEPT_ENV: [&str; 3] = ["CBB_DEBUG", "SYSTEMROOT", "WINDIR"];
+/// the details of its errors.
+const DEBUG: &str = "CBB_DEBUG";
 
 /// The person's setting.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -182,6 +182,9 @@ fn no_address() -> api::Error {
 }
 
 impl Hub {
+    /// Whether this system runs a hub's server.
+    pub const RUNS: bool = true;
+
     pub fn new(state_dir: &Path, runs: Runs, log: Log, tell: Tell) -> Hub {
         let (settings, broken) = match load(state_dir) {
             Ok(s) => (s, None),
@@ -319,10 +322,14 @@ impl Hub {
         if let Some(erase) = &self.0.runs.erase {
             erase()?;
         }
-        match std::fs::remove_dir_all(self.0.dir.join(FOLDER)) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
-            _ => Ok(()),
+        let folder = self.0.dir.join(FOLDER);
+        match cbb_mailbox::beside::empty(&folder) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
         }
+        // It stays when the person's settings of the server are in it.
+        let _ = std::fs::remove_dir(&folder);
+        Ok(())
     }
 }
 
@@ -610,13 +617,7 @@ fn beside() -> Run {
     Box::new(|| {
         let mut c = Command::new(std::env::current_exe()?);
         c.arg(COMMAND).env_clear().stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        c.envs(KEPT_ENV.iter().filter_map(|k| std::env::var_os(k).map(|v| (*k, v))));
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            // CREATE_NO_WINDOW
-            c.creation_flags(0x0800_0000);
-        }
+        c.envs(std::env::var_os(DEBUG).map(|v| (DEBUG, v)));
         let mut child = c.spawn()?;
         let gone = || std::io::Error::other("the server has no pipes");
         let input = Box::new(child.stdin.take().ok_or_else(gone)?);
@@ -669,5 +670,8 @@ fn is_public(a: Ipv4Addr) -> bool {
         || special([224, 0, 0, 0], 3))
 }
 
+#[cfg(test)]
+#[path = "hub/nowhere.rs"]
+mod nowhere;
 #[cfg(test)]
 mod tests;

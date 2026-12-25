@@ -469,11 +469,11 @@ static QString refusal(const QString &why, const QString &name)
         return tr("Only a text console is open on %1, and pasting into consoles is off there.").arg(d);
     if (why == QLatin1String("app_closed"))
         return tr("Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy & Security, Accessibility.").arg(d);
-    if (why == QLatin1String("no_target"))
+    if (why == QLatin1String("no_target") || why == QLatin1String("no_user"))
         return tr("Nothing on %1 can paste now: no one is signed in, or CBB does not run there.").arg(d);
     if (why == QLatin1String("locked"))
         return tr("%1 is locked, or no one is at it. Unlock it and try again.").arg(d);
-    if (why == QLatin1String("busy"))
+    if (why == QLatin1String("busy") || why == QLatin1String("late"))
         return tr("%1 did not answer in time. Try again.").arg(d);
     if (why == QLatin1String("too_many"))
         return tr("Too many at once for %1. Wait a moment and try again.").arg(d);
@@ -491,6 +491,14 @@ static QString refusal(const QString &why, const QString &name)
         return tr("%1 becomes a hub once Internet is turned on there.").arg(d);
     if (why == QLatin1String("not_a_hub"))
         return tr("%1 cannot be a hub.").arg(d);
+    if (why == QLatin1String("no_files"))
+        return tr("%1 does not take files.").arg(d);
+    if (why == QLatin1String("too_large"))
+        return tr("That is more than %1 takes at once. Send less.").arg(d);
+    if (why == QLatin1String("no_room"))
+        return tr("%1 has no room for more files: those that came before are not taken yet.").arg(d);
+    if (why == QLatin1String("sync_off"))
+        return tr("Sync is off on %1. Turn it on there and try again.").arg(d);
     if (why == QLatin1String("no_command"))
         return tr("%1 does not have this command.").arg(d);
     if (why == QLatin1String("no_answer"))

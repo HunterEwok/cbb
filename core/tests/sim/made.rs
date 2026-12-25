@@ -9,10 +9,11 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
-use cbb_core::bus::clip::Times;
+use cbb_core::bus::clip::{Content, Times};
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{Made, create};
 use cbb_core::bus::local::Time;
+use cbb_core::bus::mail::NoMail;
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
@@ -23,7 +24,7 @@ use cbb_core::random::testing::Repeats;
 use cpb::device::names::{Role, StopReason};
 
 use super::{DAY, Failure, MINUTE, RESTLESS, Random, watch::Watch};
-use crate::group::{Group, HOST, ONE, Says};
+use crate::group::{Group, HOST, ONE, Says, plain};
 
 /// The host on the network of a run, and somebody who hears and says
 /// everything there.
@@ -164,6 +165,7 @@ impl Alone {
         Parts {
             records: Box::new(self.records.clone()),
             transport,
+            mail: Box::new(NoMail),
             key,
             log: Box::new(move |line| log.lock().unwrap().push(line.to_owned())),
             diagnostics: Diagnostics::Release,
@@ -365,9 +367,9 @@ impl Alone {
 
     fn copy(&mut self, host: &mut Member<'_>) -> Result<(), String> {
         self.copies += 1;
-        let (text, secret) = (zeroize::Zeroizing::new(self.watch.text(self.copies)), self.random.of(25));
-        self.tell(format!("the host copies number {}, secret: {secret}", self.copies));
-        let done = if secret { host.secret(self.now, text) } else { host.copy(self.now, text) };
+        let (text, hidden) = (self.watch.text(self.copies), self.random.of(25));
+        self.tell(format!("the host copies number {}, hidden: {hidden}", self.copies));
+        let done = host.copy(self.now, Content { hidden, ..plain(&text) });
         self.did(done.map(drop))
     }
 
@@ -436,7 +438,7 @@ impl Alone {
         }
         self.copies += 1;
         let text = self.watch.text(self.copies);
-        host.copy(self.now, text.clone().into()).map_err(|e| format!("no last copy: {e:?}"))?;
+        host.copy(self.now, plain(&text)).map_err(|e| format!("no last copy: {e:?}"))?;
         self.pass(host, 1_000)?;
         match host.shown(self.now) {
             Some(_) => Ok(()),

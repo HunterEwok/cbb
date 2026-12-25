@@ -9,6 +9,7 @@ use std::sync::mpsc::{Receiver, channel};
 use super::*;
 use crate::beside::{How, run};
 use crate::frames;
+use crate::settings::FILE;
 use cbb_core::cbor::Encoder;
 
 /// The service's side of the two pipes.
@@ -24,7 +25,7 @@ fn beside(state_every: Duration, folder: Option<PathBuf>) -> Service {
     let (from, output) = std::io::pipe().unwrap();
     let w = World::hub();
     let (clock, log) = (w.clock.clone(), w.log());
-    let how = How { times: w.times, state_every, debug: true, clock, log, folder, confine: false };
+    let how = How { times: Some(w.times), state_every, debug: true, clock, log, folder, confine: false };
     let (tx, status) = channel();
     std::thread::spawn(move || tx.send(run(input, output, how)));
     Service { to: Some(to), from, status, said: w.said.clone() }
@@ -32,7 +33,6 @@ fn beside(state_every: Duration, folder: Option<PathBuf>) -> Service {
 
 fn start(e: &mut Encoder, f: &Folder) {
     e.uint(1).text("127.0.0.1:0").uint(2).text(&f.0.display().to_string());
-    e.uint(3).map(2).uint(0).map(2).uint(0).uint(0).uint(1).uint(5000).uint(4).uint(1);
     e.uint(4).bytes(&sha256(&ENTRY));
 }
 
@@ -47,7 +47,7 @@ impl Service {
 
     fn started(f: &Folder, state_every: Duration) -> (Service, u16, [u8; 32]) {
         let mut s = beside(state_every, None);
-        s.say(&frames::of(1, 4, |e| {
+        s.say(&frames::of(1, 3, |e| {
             start(e, f);
             e
         }));
@@ -74,10 +74,13 @@ fn client(port: u16, key: [u8; 32]) -> Client {
 #[test]
 fn a_service_runs_its_server() {
     let f = Folder::new();
+    // The person's numbers of this hub.
+    std::fs::create_dir_all(&f.0).unwrap();
+    std::fs::write(f.0.join(FILE), "mailboxes = 1\n[tier 0]\npackets = 100\n").unwrap();
     let (mut s, port, key) = Service::started(&f, Duration::from_secs(600));
     let tier = client(port, key).open(Owner(1)).ok();
-    assert_eq!((tier.number(1), tier.number(2)), (Some(5000), Some(Tier::HUB.room)));
-    assert_eq!(client(port, key).open(Owner(2)).code(), "server/full", "one mailbox, as start says");
+    assert_eq!((tier.number(1), tier.number(2)), (Some(100), Some(Tier::HUB.room)));
+    assert_eq!(client(port, key).open(Owner(2)).code(), "server/full", "one mailbox, as the file says");
     // A frame of another version is skipped.
     s.say(&frames::of(99, 0, |e| e));
     s.say(&frames::of(2, 1, |e| e.uint(1).bytes(&sha256(&[9; 32]))));
@@ -91,7 +94,7 @@ fn a_service_runs_its_server() {
     // It has the same key and mailbox the next time.
     let (mut s, port, again) = Service::started(&f, Duration::from_millis(1));
     assert_eq!(again, key);
-    assert_eq!(client(port, key).list(Owner(1)), []);
+    assert_eq!(client(port, key).live(Owner(1)).begun().lies(), []);
     assert_eq!(s.hear(), [0xa4, 0, 5, 1, 1, 2, 0, 3, 0]);
 }
 
@@ -144,6 +147,13 @@ fn a_server_that_cannot_run_says_why() {
         failed(frames::of(2, 1, |e| e.uint(1).bytes(&[0; 32]))),
         (bad.clone(), "the first frame is not start".into())
     );
+    // Nor does it go on with other numbers than the person's.
+    std::fs::create_dir_all(&f.0).unwrap();
+    std::fs::write(f.0.join(FILE), "mailboxes = 1\npackets = 9\n").unwrap();
+    let (code, why) = of(&|e| hash_after(e.uint(1).text("[::1]:0").uint(2).text(&dir)), 3);
+    assert_eq!(code, "server/settings");
+    assert!(why.ends_with("cbb-mailbox.conf, line 2: there is no setting packets"), "{why}");
+    std::fs::remove_file(f.0.join(FILE)).unwrap();
     assert_eq!(failed(frames::frame(vec![0xff])).0, bad);
     assert_eq!(failed(vec![0xff; 4]).0, bad);
     // A later frame that cannot be right ends it too.
@@ -169,7 +179,7 @@ fn a_server_with_a_folder_of_its_own() {
     let named = Folder::new();
     let far = Duration::from_secs(600);
     let mut s = beside(far, Some(f.0.clone()));
-    s.say(&frames::of(1, 4, |e| {
+    s.say(&frames::of(1, 3, |e| {
         start(e, &named);
         e
     }));
@@ -178,11 +188,14 @@ fn a_server_with_a_folder_of_its_own() {
     drop(s.to.take());
     assert_eq!(s.status.recv().unwrap(), 0);
 
+    // The settings are not the group's, and stay.
+    std::fs::write(f.0.join(FILE), "mailboxes = 9").unwrap();
     let mut s = beside(far, Some(f.0.clone()));
     s.say(&frames::of(7, 0, |e| e));
     assert_eq!(s.hear(), [0xa1, 0, 8]);
     assert_eq!(s.status.recv().unwrap(), 0);
-    assert_eq!(std::fs::read_dir(&f.0).unwrap().count(), 0);
+    let left: Vec<_> = std::fs::read_dir(&f.0).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(left, [FILE]);
 
     // One that cannot be emptied says so; a second process of the service
     // empties nothing.

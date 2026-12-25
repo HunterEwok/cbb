@@ -253,7 +253,7 @@ export class AppModel {
     this.sendingQueued = true;
     try {
       for (const q of queuedShares(this.dir)) {
-        if (!(await this.member.sendDropped(q.shared.text, q.shared.files, q.shared.types, q.shared.secret))) {
+        if (!(await this.member.sendDropped(q.shared.text, 0, q.shared.secret))) {
           break;
         }
         dropShare(q);
@@ -971,6 +971,8 @@ export function refusal(why: string, device: string): string {
   const d = device.length > 0 ? device : t('refused_device');
   const known = ['paste_off', 'enter_off', 'console_off', 'app_closed', 'no_target', 'locked', 'busy', 'too_many',
     'copy_missing', 'action_off', 'action_missing', 'action_not_for_you', 'action_key_in_file',
-    'hub_off', 'not_a_hub', 'no_command', 'no_answer'];
-  return t(known.includes(why) ? `refused_${why}` : 'refused_other', d);
+    'hub_off', 'not_a_hub', 'no_files', 'too_large', 'no_room', 'sync_off', 'no_command', 'no_answer'];
+  // What has the words of another one.
+  const word = why === 'no_user' ? 'no_target' : why === 'late' ? 'busy' : why;
+  return t(known.includes(word) ? `refused_${word}` : 'refused_other', d);
 }

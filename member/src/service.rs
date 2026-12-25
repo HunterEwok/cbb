@@ -93,6 +93,8 @@ enum ToWatcher {
     Write(WriteReq),
     Inject(Inject),
     Act(Act),
+    /// Files of another device wait here for the user's downloads.
+    Files,
 }
 
 /// A quick action for an agent to run in the user's session: a preset by
@@ -328,6 +330,10 @@ pub fn run(cfg: Config) -> Result<()> {
         std::thread::spawn(move || accept_control(ln, move |conn| svc.serve(conn, admin)));
     }
 
+    {
+        let svc = svc.clone();
+        std::thread::spawn(move || svc.keep_offering());
+    }
     {
         // A panic before this start: sent by itself when the user allowed
         // always, else asked about by the apps (status `bug`).
@@ -819,10 +825,10 @@ impl Service {
             self.watch(m, r, out);
             return;
         }
-        if m.header.op == "copy_media" || m.header.op == "copied_media" {
+        if matches!(m.header.op.as_str(), "copy_media" | "copied_media" | "send_media") {
             let mut sends = true;
-            let answer = match self.copy_media(&m, &mut r, &mut sends) {
-                Ok(()) => control::reply(Header::default(), Vec::new()),
+            let answer = match self.take_media(&m, &mut r, &mut sends) {
+                Ok(answer) => answer,
                 Err(e) => {
                     (self.log)(&cbb_core::said!("cbb: {}: {}", m.header.op, e.for_log()));
                     // What the client still sends is read before the answer,
@@ -962,6 +968,7 @@ impl Service {
                 if !h.name.is_empty() {
                     let l = copies::Limits::set(&self.state_dir, &h.name, &h.value)?;
                     *self.limits.lock().unwrap() = l;
+                    self.carries_changed();
                     (self.log)(&cbb_core::said!(
                         "cbb: the largest copy is {} on the local network and {} over the internet now",
                         copies::size_text(l.home),
@@ -1058,7 +1065,8 @@ impl Service {
         // the system does not name, or a console helper that is not root,
         // never takes one.
         let mut act = m.header.act;
-        let uid = if target.is_empty() && !act { None } else { peer::uid(&out) };
+        let takes = media::Forms { images: m.header.images, files: m.header.files, html: m.header.html };
+        let uid = if target.is_empty() && !act && !takes.files { None } else { peer::uid(&out) };
         let keyboard = target == CONSOLE || target == NEXT;
         if !target.is_empty() && (uid.is_none() || keyboard && !uid.is_some_and(peer::privileged)) {
             (self.log)(&cbb_core::said!(
@@ -1083,7 +1091,6 @@ impl Service {
             );
             act = false;
         }
-        let takes = media::Forms { images: m.header.images, files: m.header.files, html: m.header.html };
         let board = !m.header.paste_only && target != TMUX && !keyboard;
         // A write decided while no watcher was connected, if the member's
         // own text is still that, goes to this watcher in place of the
@@ -1164,6 +1171,9 @@ impl Service {
                                 Vec::new(),
                             )
                         }
+                        ToWatcher::Files => {
+                            Message::new(Header { op: "files".into(), ..Default::default() }, Vec::new())
+                        }
                     };
                     if control::write(&mut out, &m).is_err() {
                         // The paste waiting, if any, hears that the
@@ -1173,6 +1183,9 @@ impl Service {
                     }
                 }
             });
+        }
+        if board && takes.files && !self.engine().files().is_empty() {
+            self.offer_files();
         }
         while let Ok(Some(m)) = r.read() {
             if m.header.op == "injected" || m.header.op == "acted" {
@@ -1367,7 +1380,7 @@ mod tests {
             paste_takers(unknown.clone(), false, fake_screen).unwrap().into_iter().map(|x| x.2).collect();
         assert_eq!(got, [4]);
         let why = paste_takers(unknown.clone(), true, fake_screen).unwrap_err();
-        assert!(why.contains("takes no secret pastes"), "{why}");
+        assert!(why.contains("takes no hidden pastes"), "{why}");
 
         let mut screen = unknown;
         screen.push(t(DESKTOP, Some(AT_SCREEN), 5));

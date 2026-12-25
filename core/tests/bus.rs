@@ -9,12 +9,15 @@ mod group;
 
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::away::Hub;
+use cbb_core::bus::clip::Content;
+use cbb_core::bus::content::object;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{Came, Missing};
 use cbb_core::bus::mark::{DeviceKind, KeyPlace, Says};
 use cbb_core::bus::member::{About, Event, Member, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
-use cbb_core::bus::message::{Carries, MAX_TEXT};
+use cbb_core::bus::message::{Carries, Given, MAX_TEXT, PROTOCOLS, Request, State, Takes};
+use cbb_core::bus::node::{Happened, Node, Way};
 use cbb_core::bus::records::{RecordError, RecordName, Records};
 use cbb_core::bus::settings::Settings;
 use cbb_core::bus::switch::Off;
@@ -22,7 +25,8 @@ use cbb_core::bus::transport::{Address as Place, Path, SendError, To, Transport}
 use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::names::hash;
 use cpb::device::names::{KeyLocation, Role, StopReason};
-use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO};
+use cpb_application_protocols::ErrorCode;
+use group::{EPOCH, Group, HOST, ONE, OUTSIDE, TWO, plain};
 
 /// A device whose system has a name or a version no `hello` may hold meets
 /// the others all the same: it leaves the two out.
@@ -38,6 +42,23 @@ fn a_name_too_long_for_the_others_is_left_out() {
         let met = g.member(d).devices();
         assert!(met.iter().any(|m| m.near && m.about.as_ref() == Some(&left)), "{met:?}");
     }
+}
+
+/// The others learn the version of the program from the description the bus
+/// keeps of a device: also the new one, after an update.
+#[test]
+fn an_update_shows_its_version_to_the_others() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    let one = g.ids[ONE];
+    let shows = |g: &mut Group, d: usize| {
+        let of = g.member(d).devices().into_iter().find(|m| m.peer.id == one).unwrap();
+        of.about.expect("it said what it is").version
+    };
+    assert_eq!([HOST, TWO].map(|d| shows(&mut g, d)), ["0.7.0", "0.7.0"]);
+    g.about.version = "0.7.1-rc.2".into();
+    g.start(ONE).unwrap();
+    g.pass(60_000);
+    assert_eq!([HOST, TWO].map(|d| shows(&mut g, d)), ["0.7.1-rc.2", "0.7.1-rc.2"], "{}", g.log(HOST));
 }
 
 #[test]
@@ -95,8 +116,8 @@ fn a_device_whose_key_is_held_outside_takes_part() {
         assert_eq!(g.shown(d).as_deref(), Some("signed outside"));
     }
     let secret = g.records[OUTSIDE].secret();
-    let kept = [RecordName::Bus { kind: 2, index: 0 }, RecordName::Local];
-    assert_eq!(secret, kept, "its records hold the random seed, the local secret and no key");
+    let kept = [RecordName::Bus { kind: 2, index: 0 }, RecordName::Settings, RecordName::Local];
+    assert_eq!(secret, kept, "its records hold the random seed, the mailboxes, the local secret and no key");
 }
 
 #[test]
@@ -107,7 +128,7 @@ fn the_longest_text_goes_whole_and_a_longer_one_is_refused() {
     g.settle();
     assert_eq!(g.shown(TWO), Some(long.clone()));
     let now = g.now;
-    let e = g.member(ONE).copy(now, (long + "x").into()).unwrap_err();
+    let e = g.member(ONE).copy(now, plain(&(long + "x"))).unwrap_err();
     assert_eq!((e.code().as_str(), e.kind()), ("clip/too_long", Kind::Refused));
     assert_eq!(e.details(), "1048577 bytes, at most 1048576");
 }
@@ -127,7 +148,9 @@ fn packets_that_come_in_the_opposite_order_or_not_at_all_do_no_harm() {
     assert_eq!(g.arrived(TWO), [id]);
 
     g.arrived(HOST);
-    for lost in 1..12 {
+    // A copy goes four times; two devices and two packets, so the last one has
+    // not been sent yet when nine are lost.
+    for lost in 1..=8 {
         let text = format!("without {lost} messages");
         g.net.lose(lost);
         let id = g.copy(ONE, &text);
@@ -140,29 +163,29 @@ fn packets_that_come_in_the_opposite_order_or_not_at_all_do_no_harm() {
     }
 }
 
+/// Two people copy at once. Whatever comes first, every device ends with the
+/// copy that was made last by the time of the group.
 #[test]
-fn two_copies_at_almost_the_same_moment_end_with_the_last_that_arrived() {
-    let mut g = Group::with(&[HOST, ONE, TWO]);
-    g.net.hold();
-    let one = g.copy(ONE, "one");
-    g.now += 40;
-    let two = g.copy(TWO, "two");
-    g.net.release(false);
-    g.settle();
-    // Each of the two has the other's; the rest has what came last.
-    assert_eq!((g.shown(ONE).as_deref(), g.shown(TWO).as_deref()), (Some("two"), Some("one")));
-    assert_eq!(g.shown(HOST).as_deref(), Some("two"));
-    assert_eq!(g.arrived(HOST), [one, two]);
-    // It stays so, and the next copy ends it.
-    g.pass(100_000);
-    assert_eq!((g.shown(ONE).as_deref(), g.shown(TWO).as_deref()), (Some("two"), Some("one")));
-    g.copy(HOST, "three");
-    g.settle();
-    assert!([HOST, ONE, TWO].into_iter().all(|d| g.shown(d).as_deref() == Some("three")));
+fn two_copies_at_almost_the_same_moment_end_with_the_last_that_was_made() {
+    for backwards in [false, true] {
+        let mut g = Group::with(&[HOST, ONE, TWO]);
+        g.net.hold();
+        let one = g.copy(ONE, "one");
+        g.now += 40;
+        let two = g.copy(TWO, "two");
+        g.net.release(backwards);
+        g.pass(100_000);
+        for d in [HOST, ONE, TWO] {
+            assert_eq!(g.shown(d).as_deref(), Some("two"), "device {d}, backwards: {backwards}");
+        }
+        assert!(g.arrived(HOST).ends_with(&[two]));
+        assert!(!g.arrived(TWO).contains(&one), "the older one takes no place");
+    }
 }
 
-/// No two clocks are compared: a device whose clock runs a year ahead
-/// neither keeps its copy the newest nor ends another's before its time.
+/// The devices order the copies by the time of the group: one whose clock runs
+/// a year ahead neither keeps its copy the newest nor ends another's before its
+/// time.
 #[test]
 fn a_clock_far_ahead_wins_nothing() {
     let mut g = Group::new();
@@ -182,17 +205,6 @@ fn a_clock_far_ahead_wins_nothing() {
     g.pass(60_000);
     for d in [HOST, ONE, TWO] {
         assert_eq!(g.shown(d).as_deref(), Some("the last"), "device {d}");
-    }
-    // A copy made without a path, before the group's newer one.
-    g.path(ONE, false);
-    g.copy(ONE, "ahead and alone");
-    g.pass(1_000);
-    g.copy(TWO, "newer");
-    g.pass(40_000);
-    g.path(ONE, true);
-    g.pass(60_000);
-    for d in [HOST, ONE, TWO] {
-        assert_eq!(g.shown(d).as_deref(), Some("newer"), "device {d}");
     }
     g.pass(300_000);
     for d in [HOST, ONE, TWO] {
@@ -234,61 +246,50 @@ fn an_answer_that_is_lost_brings_the_copy_again_and_it_is_taken_once() {
     assert_eq!(g.arrived(HOST), [id]);
 }
 
+/// A copy goes out once: whoever is not there and has no mailbox does not get
+/// it, and hears of the next one.
 #[test]
-fn a_device_that_was_away_gets_the_groups_copy() {
+fn a_device_that_was_away_gets_the_next_copy() {
     let mut g = Group::with(&[HOST, ONE]);
     g.copy(ONE, "while two was off");
-    g.settle();
     g.pass(100_000);
     g.start(TWO).unwrap();
+    g.pass(60_000);
+    assert_eq!((g.shown(TWO), g.arrived(TWO)), (None, Vec::new()));
+    let next = g.copy(ONE, "with everybody there");
     g.settle();
-    assert_eq!(g.shown(TWO).as_deref(), Some("while two was off"));
-    assert_eq!(g.arrived(TWO).len(), 1);
-    // It took the age with it: it ends with the others' and not later.
-    g.pass(199_000);
-    assert!(g.shown(TWO).is_some());
-    g.pass(2_000);
-    for d in [HOST, ONE, TWO] {
-        assert_eq!(g.shown(d), None, "device {d}");
-    }
+    assert_eq!(g.shown(TWO).as_deref(), Some("with everybody there"));
+    assert_eq!(g.arrived(TWO), [next]);
 }
 
+/// A copy waits some seconds for a path, a hidden one as well: a laptop was
+/// opened and its network comes. After that it goes to nobody, and the person
+/// hears so.
 #[test]
-fn a_copy_made_without_a_path_goes_later_only_when_the_group_copied_nothing_new() {
-    // The group copied nothing: the copy goes, though it is unsent.
-    let mut g = Group::with(&[HOST, ONE, TWO]);
-    g.copy(HOST, "before");
-    g.settle();
-    g.path(ONE, false);
-    g.settle();
-    g.copy(ONE, "made alone");
-    g.pass(60_000);
-    let now = g.now;
-    assert!(g.member(ONE).unsent(now));
-    g.path(ONE, true);
-    g.settle();
-    for d in [HOST, TWO] {
-        assert_eq!(g.shown(d).as_deref(), Some("made alone"));
-    }
-    assert!(!g.member(ONE).unsent(now));
-
-    // The group copied something: that stays, though it is older.
-    g.path(ONE, false);
-    g.settle();
-    g.copy(TWO, "the group's");
-    g.settle();
-    g.now += 10_000;
-    g.copy(ONE, "too late");
-    g.pass(60_000);
-    g.path(ONE, true);
-    g.settle();
-    for d in [HOST, ONE, TWO] {
-        assert_eq!(g.shown(d).as_deref(), Some("the group's"), "device {d}");
+fn a_copy_made_without_a_path_waits_for_it_some_seconds() {
+    for hidden in [false, true] {
+        for (alone, comes) in [(6_000, true), (8_000, false)] {
+            let mut g = Group::with(&[HOST, ONE, TWO]);
+            g.path(ONE, false);
+            g.settle();
+            let _ = if hidden { g.hidden_copy(ONE, "made alone") } else { g.copy(ONE, "made alone") };
+            g.pass(alone);
+            let now = g.now;
+            assert_eq!(g.member(ONE).unsent(now), !comes, "after {alone} ms");
+            g.path(ONE, true);
+            g.pass(30_000);
+            for d in [HOST, TWO] {
+                let text = comes.then_some("made alone");
+                assert_eq!(g.shown(d).as_deref(), text, "device {d} after {alone} ms, hidden: {hidden}");
+            }
+            let now = g.now;
+            assert_eq!(g.member(ONE).unsent(now), !comes, "it goes to nobody later");
+        }
     }
 }
 
 /// Nobody sends a copy to a device whose exchange is off, nor the mark of a
-/// secret, and it does not have to refuse one.
+/// hidden text, and it does not have to refuse one.
 #[test]
 fn a_device_whose_exchange_is_off_is_sent_no_copy() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
@@ -296,14 +297,14 @@ fn a_device_whose_exchange_is_off_is_sent_no_copy() {
     g.member(ONE).turn(now, Some(Off::default())).unwrap();
     g.pass(1_000);
     g.net.hold();
-    for secret in [false, true] {
+    for hidden in [false, true] {
         g.now += 1_000;
-        let _ = if secret { g.secret_copy(TWO, "a secret") } else { g.copy(TWO, "a text") };
+        let _ = if hidden { g.hidden_copy(TWO, "a hidden text") } else { g.copy(TWO, "a text") };
         let now = g.now;
         g.member(TWO).drive(now).unwrap();
         let sent = g.net.take_held();
-        assert!(sent.iter().any(|m| m.to == g.ids[HOST]), "secret: {secret}");
-        assert!(sent.iter().all(|m| m.to != g.ids[ONE]), "secret: {secret}");
+        assert!(sent.iter().any(|m| m.to == g.ids[HOST]), "hidden: {hidden}");
+        assert!(sent.iter().all(|m| m.to != g.ids[ONE]), "hidden: {hidden}");
     }
 }
 
@@ -370,7 +371,10 @@ fn an_exchange_that_is_off_for_a_while_turns_on_by_itself() {
     g.pass(2_000);
     g.settle();
     assert_eq!(g.member(ONE).off(), None);
-    assert_eq!(g.shown(ONE).as_deref(), Some("meanwhile"), "the group's copy comes then");
+    assert_eq!(g.shown(ONE), None, "what the group copied meanwhile does not come");
+    g.copy(HOST, "after it");
+    g.settle();
+    assert_eq!(g.shown(ONE).as_deref(), Some("after it"));
     g.start(ONE).unwrap();
     assert_eq!(g.member(ONE).off(), None, "it stays on");
 
@@ -404,36 +408,27 @@ fn a_device_that_starts_again_exchanges_and_brings_nothing_old_back() {
     g.now += 1_000;
     g.copy(ONE, "current");
     g.settle();
-    g.arrived(TWO);
     g.start(TWO).unwrap();
     assert_eq!(g.member(TWO).standing().boots, 2);
-    g.settle();
-    assert_eq!(g.shown(TWO).as_deref(), Some("current"), "the group gives it back");
-    // The sender's numbers go on after its own start.
-    g.start(ONE).unwrap();
-    g.settle();
-    assert_eq!(g.shown(ONE).as_deref(), Some("current"));
-    g.now += 1_000;
-    g.copy(ONE, "after the start");
-    g.settle();
-    for d in [HOST, TWO] {
-        assert_eq!(g.shown(d).as_deref(), Some("after the start"), "device {d}");
-    }
-    // The host starts again too.
-    g.start(HOST).unwrap();
-    g.settle();
-    g.pass(1_000);
-    g.copy(TWO, "with the host back");
-    g.settle();
-    for d in [HOST, ONE] {
-        assert_eq!(g.shown(d).as_deref(), Some("with the host back"), "device {d}");
+    g.pass(60_000);
+    assert_eq!(g.shown(TWO), None, "a copy goes once, and no record holds its text");
+    // The order of the copies goes on over the start of any device.
+    for (starts, from) in [(ONE, ONE), (HOST, TWO), (TWO, HOST)] {
+        g.start(starts).unwrap();
+        g.pass(1_000);
+        let text = format!("after the start of {starts}");
+        g.copy(from, &text);
+        g.settle();
+        for d in [HOST, ONE, TWO] {
+            assert_eq!(g.shown(d).as_deref(), Some(text.as_str()), "device {d}");
+        }
     }
 }
 
 #[test]
 fn without_the_host_nothing_goes_and_the_reason_shows() {
     let mut g = Group::with(&[ONE, TWO]);
-    g.copy(ONE, "waits");
+    g.copy(ONE, "too early");
     g.pass(20_000);
     for d in [ONE, TWO] {
         assert_eq!(g.member(d).waiting(), Some(Waiting::Host));
@@ -446,8 +441,11 @@ fn without_the_host_nothing_goes_and_the_reason_shows() {
         assert_eq!(g.member(d).waiting(), None);
         assert!(g.events[d].contains(&Event::Standing));
     }
+    assert_eq!((g.shown(HOST), g.shown(TWO)), (None, None), "nobody waited for it that long");
+    g.copy(ONE, "with the host");
+    g.settle();
     for d in [HOST, TWO] {
-        assert_eq!(g.shown(d).as_deref(), Some("waits"), "device {d}");
+        assert_eq!(g.shown(d).as_deref(), Some("with the host"), "device {d}");
     }
     // Once begun, the exchange goes on without the host.
     g.stop(HOST);
@@ -580,25 +578,24 @@ fn a_start_whose_record_cannot_be_written_announces_nothing_and_says_why() {
     assert_eq!(g.shown(HOST).as_deref(), Some("it works again"));
 }
 
+/// The record of the copies only keeps an old one from coming back after a
+/// start. A full disk does not stop the exchange, and the app hears of it.
 #[test]
-fn a_copy_whose_number_cannot_be_written_does_not_go() {
+fn copies_go_and_come_without_a_disk() {
     let mut g = Group::with(&[HOST, ONE]);
-    g.copy(ONE, "before");
     g.settle();
+    g.events[ONE].clear();
     g.records[ONE].fail(Some(5));
-    let now = g.now;
-    let sent = g.net.sent();
-    let e = g.member(ONE).copy(now, String::from("lost").into()).unwrap_err();
-    assert_eq!(e.details(), "record of the copies: write, code 5");
+    g.copy(ONE, "goes");
     g.settle();
-    assert_eq!(g.net.sent(), sent);
-    assert_eq!(g.shown(ONE).as_deref(), Some("before"));
-    // A copy that comes is taken all the same; the app hears of the record.
+    assert_eq!(g.shown(HOST).as_deref(), Some("goes"));
+    let told = |e: &Event| matches!(e, Event::Problem(Error::Record { name: RecordName::Copies, .. }));
+    assert_eq!(g.events[ONE].iter().filter(|e| told(e)).count(), 1);
     g.now += 1_000;
     g.copy(HOST, "comes");
     g.settle();
     assert_eq!(g.shown(ONE).as_deref(), Some("comes"));
-    assert!(g.events[ONE].iter().any(|e| matches!(e, Event::Problem(Error::Record { .. }))));
+    assert_eq!(g.events[ONE].iter().filter(|e| told(e)).count(), 2);
 }
 
 #[test]
@@ -617,7 +614,7 @@ fn a_record_of_the_bus_that_does_not_read_is_named() {
 fn a_record_of_the_copies_that_does_not_read_is_named() {
     // What breaks, and the map that breaks it.
     let cases: [(&str, &[u8]); 3] =
-        [("copies/cbor", b"nonsense"), ("copies/version", &[0xA1, 0, 2]), ("copies/number", &[0xA1, 0, 1])];
+        [("copies/cbor", b"nonsense"), ("copies/version", &[0xA1, 0, 3]), ("copies/last", &[0xA1, 0, 2])];
     for (rule, bytes) in cases {
         let mut g = Group::new();
         g.records[ONE].clone().write(RecordName::Copies, false, bytes).unwrap();
@@ -682,7 +679,7 @@ fn only_the_host_lets_a_device_in() {
 fn the_records_with_keys_and_seeds_are_kept_apart() {
     let g = Group::with(&[HOST, ONE]);
     let bus = |kind| RecordName::Bus { kind, index: 0 };
-    let secret = [bus(1), bus(2), RecordName::Local];
+    let secret = [bus(1), bus(2), RecordName::Settings, RecordName::Local];
     assert_eq!(g.records[ONE].secret(), secret);
 }
 
@@ -700,25 +697,25 @@ fn nothing_of_a_copy_is_in_the_log() {
     }
 }
 
-/// Whether the device knows that the current copy is a secret it does not
+/// Whether the device knows that the current copy is a hidden text it does not
 /// have.
-fn knows_of_a_secret(g: &mut Group, device: usize) -> bool {
+fn knows_of_a_hidden_text(g: &mut Group, device: usize) -> bool {
     let now = g.now;
-    g.member(device).shown(now).is_some_and(|h| h.secret && h.text.is_none())
+    g.member(device).shown(now).is_some_and(|h| h.hidden && h.text.is_none())
 }
 
 #[test]
-fn a_secret_reaches_the_others_and_ends_after_a_minute() {
+fn a_hidden_text_reaches_the_others_and_ends_after_a_minute() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
     g.copy(HOST, "before");
     g.settle();
     g.arrived(TWO);
-    let id = g.secret_copy(ONE, "hunter2");
+    let id = g.hidden_copy(ONE, "hunter2");
     g.settle();
     for d in [HOST, ONE, TWO] {
         assert_eq!(g.shown(d).as_deref(), Some("hunter2"), "device {d}");
         let h = g.member(d).current().unwrap();
-        assert_eq!((h.secret, h.source), (true, g.ids[ONE]));
+        assert_eq!((h.hidden, h.source), (true, g.ids[ONE]));
     }
     assert_eq!(g.arrived(TWO), [id]);
     g.pass(59_000);
@@ -740,62 +737,53 @@ fn a_secret_reaches_the_others_and_ends_after_a_minute() {
     assert_eq!(g.shown(ONE).as_deref(), Some("after"));
 }
 
-/// Nobody passes a secret on: a device that comes while its source is away
-/// hears only that there is one, and gets it from the source itself.
+/// Nobody passes a hidden text on: a device that comes later hears nothing of
+/// it, from its source or anybody else.
 #[test]
-fn only_its_source_gives_a_secret() {
+fn a_hidden_text_goes_once() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
     g.copy(HOST, "before");
     g.settle();
-    g.path(TWO, false);
-    g.settle();
-    g.now += 1_000;
-    g.secret_copy(ONE, "hunter2");
-    g.settle();
-    g.path(ONE, false);
-    g.settle();
     g.arrived(TWO);
-    g.path(TWO, true);
-    g.settle();
+    g.path(TWO, false);
+    g.pass(1_000);
+    g.hidden_copy(ONE, "hunter2");
+    g.pass(10_000);
     assert_eq!(g.shown(HOST).as_deref(), Some("hunter2"));
-    assert_eq!(g.shown(TWO), None, "the copy before the secret is over");
-    assert!(knows_of_a_secret(&mut g, TWO));
-    assert!(g.arrived(TWO).is_empty());
-    g.now += 5_000;
-    g.path(ONE, true);
-    g.settle();
-    assert_eq!(g.shown(TWO).as_deref(), Some("hunter2"));
-    assert_eq!(g.arrived(TWO).len(), 1);
-    // It has the age it had, not a new minute.
-    g.pass(55_000);
-    assert_eq!(g.shown(TWO), None);
+    g.path(TWO, true);
+    g.pass(10_000);
+    assert_eq!(g.shown(TWO).as_deref(), Some("before"));
+    assert!(g.arrived(TWO).is_empty() && !knows_of_a_hidden_text(&mut g, TWO));
 }
 
 #[test]
-fn a_device_that_takes_no_secrets_hears_that_there_is_one() {
+fn a_device_that_takes_no_hidden_texts_hears_that_there_is_one() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
     let now = g.now;
-    g.member(TWO).takes_secrets(now, false);
+    g.member(TWO).takes_hidden(now, false);
     g.settle();
     g.copy(HOST, "before");
     g.settle();
     g.arrived(TWO);
-    let id = g.secret_copy(ONE, "hunter2");
+    let id = g.hidden_copy(ONE, "hunter2");
     g.settle();
     assert_eq!(g.shown(HOST).as_deref(), Some("hunter2"));
-    assert!(knows_of_a_secret(&mut g, TWO));
+    assert!(knows_of_a_hidden_text(&mut g, TWO));
     assert_eq!((g.shown(TWO), g.arrived(TWO)), (None, vec![id]));
     // A meeting does not bring it either.
     g.path(TWO, false);
     g.settle();
     g.path(TWO, true);
     g.pass(10_000);
-    assert!(knows_of_a_secret(&mut g, TWO));
-    // Told to, it takes the one that lives.
+    assert!(knows_of_a_hidden_text(&mut g, TWO));
+    // Told to, it takes the next one.
     let now = g.now;
-    g.member(TWO).takes_secrets(now, true);
+    g.member(TWO).takes_hidden(now, true);
     g.settle();
-    assert_eq!(g.shown(TWO).as_deref(), Some("hunter2"));
+    assert_eq!(g.shown(TWO), None);
+    g.hidden_copy(ONE, "hunter3");
+    g.settle();
+    assert_eq!(g.shown(TWO).as_deref(), Some("hunter3"));
 }
 
 /// The others know what a device carries out for them, and hear each change,
@@ -942,47 +930,32 @@ fn a_hub_that_says_nothing_is_forgotten() {
 }
 
 #[test]
-fn a_secret_made_alone_goes_while_it_lives() {
-    for (alone, comes) in [(50_000, true), (61_000, false)] {
-        let mut g = Group::with(&[HOST, ONE, TWO]);
-        g.path(ONE, false);
-        g.settle();
-        g.secret_copy(ONE, "hunter2");
-        g.pass(alone);
-        g.path(ONE, true);
-        g.settle();
-        for d in [HOST, TWO] {
-            assert_eq!(g.shown(d).is_some(), comes, "device {d} after {alone} ms");
-        }
-    }
-}
-
-#[test]
-fn the_longest_secret_goes_whole_and_a_longer_one_is_refused() {
+fn the_longest_hidden_text_goes_whole_and_a_longer_one_is_refused() {
     let mut g = Group::with(&[HOST, ONE]);
     let long = "é".repeat(MAX_TEXT / 2);
-    g.secret_copy(ONE, &long);
+    g.hidden_copy(ONE, &long);
     g.settle();
     assert!(g.shown(HOST) == Some(long.clone()));
     let now = g.now;
-    let e = g.member(ONE).secret(now, (long + "x").into()).unwrap_err();
+    let e = g.member(ONE).copy(now, Content { hidden: true, ..plain(&(long + "x")) }).unwrap_err();
     assert_eq!((e.code().as_str(), e.details().as_str()), ("clip/too_long", "1048577 bytes, at most 1048576"));
 }
 
-/// A slow way gets a long secret once, not again while it is on its way.
+/// A slow way gets the word of a long text once, not again while its parts are
+/// on their way.
 #[test]
-fn a_long_secret_waits_longer_for_its_answer() {
+fn a_long_text_waits_longer_for_its_answer() {
     let mut g = Group::with(&[HOST, ONE]);
     g.net.hold();
-    g.secret_copy(ONE, &"x".repeat(MAX_TEXT));
+    let long = "x".repeat(MAX_TEXT);
+    g.copy(ONE, &long);
     g.settle();
     let sent = g.net.sent();
-    assert!(sent > 1_024);
-    g.pass(20_000);
-    assert!(g.net.sent() < sent + 20, "{} after {sent}", g.net.sent());
+    g.pass(15_000);
+    assert_eq!(g.net.sent(), sent);
     g.net.release(false);
     g.settle();
-    assert!(g.shown(HOST).is_some());
+    assert!(g.shown(HOST) == Some(long));
 }
 
 #[test]
@@ -995,24 +968,30 @@ fn devices_at_rest_send_nothing() {
     assert_eq!(g.net.sent(), sent);
 }
 
+/// Messages whose last packets never come take no room for long, however many
+/// they are.
 #[test]
-fn a_message_whose_packets_stop_gives_its_place_back() {
+fn messages_whose_packets_stop_give_their_place_back() {
     let mut g = Group::with(&[HOST, ONE]);
     let long = "0123456789abcdef".repeat(2_000);
-    let now = g.now;
-    g.net.hold();
-    g.copy(ONE, &long);
-    g.net.release(false);
-    g.net.lose(1);
-    g.member(HOST).drive(now).unwrap();
-    // The setup packet and most of the text came, the rest never does.
-    g.net.hold();
-    g.copy(ONE, &long);
-    g.net.drop_held(5);
-    g.net.release(false);
+    for _ in 0..12 {
+        g.net.hold();
+        g.copy(ONE, &long);
+        g.net.drop_held(5);
+        g.net.release(false);
+        let now = g.now;
+        g.member(HOST).drive(now).unwrap();
+        g.path(ONE, false);
+        g.pass(8_000);
+        g.path(ONE, true);
+        g.pass(1_000);
+        assert_eq!(g.shown(HOST), None);
+    }
+    g.copy(ONE, "short");
     g.settle();
-    g.pass(40_000);
-    assert!(g.log(HOST).contains("its packets stopped coming"), "{}", g.log(HOST));
+    assert_eq!(g.shown(HOST).as_deref(), Some("short"));
+    g.copy(ONE, &long);
+    g.settle();
     assert_eq!(g.shown(HOST), Some(long));
 }
 
@@ -1023,7 +1002,9 @@ fn the_exchange_goes_on_when_the_sessions_end() {
         g.pass(3_600_000);
         let text = format!("hour {hour}");
         g.copy(ONE, &text);
-        g.settle();
+        // Some sessions ended this very moment: what went out with their keys
+        // goes again.
+        g.pass(3_000);
         for d in [HOST, TWO] {
             assert_eq!(g.shown(d).as_deref(), Some(text.as_str()), "device {d}");
         }
@@ -1128,7 +1109,7 @@ fn any_order_of_troubles_ends_with_the_last_copy_everywhere() {
                     g.copy(d, &format!("{seed} {step}"));
                 }
                 1 => {
-                    g.secret_copy(d, &format!("secret {seed} {step}"));
+                    g.hidden_copy(d, &format!("hidden {seed} {step}"));
                 }
                 2 => g.path(d, next(2) == 0),
                 3 => g.start(d).unwrap(),
@@ -1281,7 +1262,7 @@ fn the_settings_of_the_host_hold_everywhere() {
     g.pass(30_000);
     let held = settings(&mut g, &[HOST, ONE, TWO]);
     assert!(held.iter().all(|s| *s == held[0]) && held[0].is_admin(one), "{held:?}");
-    assert_eq!((held[0].copy_ms, held[0].secret_ms), (60_000, 5_000));
+    assert_eq!((held[0].copy_ms, held[0].hidden_ms), (60_000, 5_000));
     assert!(g.events[ONE].contains(&Event::Settings));
     g.copy(ONE, "short");
     g.pass(59_000);
@@ -1436,4 +1417,62 @@ fn settings_come_from_the_host_alone() {
     g.settle();
     let held = settings(&mut g, &[HOST, ONE, TWO]);
     assert!(held.iter().all(|s| *s == held[0] && s.copy_ms == 300_000), "{held:?}");
+}
+
+/// A member whose program offers settings all the same, newer than those of the
+/// host, is not even asked for them.
+#[test]
+fn settings_that_a_member_offers_are_not_taken() {
+    let mut g = Group::with(&[HOST, TWO]);
+    let before = settings(&mut g, &[HOST, TWO]);
+    let mut parts = g.parts(ONE);
+    let records = parts.records.load().unwrap();
+    let memory = Box::leak(Box::new(parts.memory(Room::group(4)).unwrap()));
+    g.net.set(g.ids[ONE], true);
+    let mut one = Node::start(g.now, memory, parts, &records, &PROTOCOLS).unwrap();
+    let number = before[0].number + 1000;
+    let mine = Settings { number, copy_ms: 3_600_000, ..before[0].clone() }.keep();
+    let state = State {
+        takes: Takes::default(),
+        settings: number,
+        kept: Some(object(&mine)),
+        muted: None,
+        hub: None,
+        key: KeyPlace::File,
+        form: String::new(),
+        os: None,
+        os_version: None,
+        mac: None,
+        card: None,
+    };
+    let state = Request::State(state.into());
+    let (mut told, mut answered, mut asked) = (Vec::new(), 0, 0);
+    for _ in 0..40 {
+        g.settle();
+        one.drive(g.now).unwrap();
+        for to in [HOST, TWO] {
+            let on = (state.protocol(), state.answer());
+            if !told.contains(&to) && one.ask(g.now, g.ids[to], on, &state.encode(), Way::Now).is_ok() {
+                told.push(to);
+            }
+        }
+        while let Some(h) = one.happened() {
+            match h {
+                Happened::Answered { .. } => answered += 1,
+                Happened::Request { request, protocol, body, .. } => match Request::decode(protocol, &body) {
+                    Ok(Request::Get(_)) => {
+                        asked += 1;
+                        one.reply(g.now, request, &Given::Here(mine.clone()).encode());
+                    }
+                    _ => one.fail(g.now, request, ErrorCode::BUSY, ""),
+                },
+                _ => {}
+            }
+        }
+        one.drive(g.now).unwrap();
+        g.pass(100);
+    }
+    assert_eq!((told.len(), answered, asked), (2, 2, 0), "both heard it, and nobody asks");
+    let held = settings(&mut g, &[HOST, TWO]);
+    assert!(held.iter().all(|s| s.number < number && s.copy_ms == before[0].copy_ms), "{held:?}");
 }
