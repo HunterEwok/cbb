@@ -492,7 +492,7 @@ All notable changes to cbb are documented in this file. The format follows
   desktop apps and updates that keep the group.
 - Tools move to newer releases: zig 0.17.1 and cargo-zigbuild 0.24.1, which link `cbb` for
   FreeBSD, Windows and the routers; grpcio-tools 1.85.4 for the iPhone and Aurora API code;
-  swift-crypto 5.3.0; embassy-sync 0.9 in the ESP32 firmware; reuse 6.3.0, typos 1.52.2 and
+  swift-crypto 5.4.0; embassy-sync 0.9 in the ESP32 firmware; reuse 6.3.0, typos 1.52.2 and
   zizmor 1.33.1; CodeQL's actions 4.39.5.
 - On Linux the service lets the programs of a user in the socket's group use the app API, as
   the socket's own rules say; the limit is in the threat model.
@@ -555,12 +555,13 @@ All notable changes to cbb are documented in this file. The format follows
   with an empty Gradle cache.
 - Dependencies: rustls 0.23.49, sha2 0.11.3, slh-dsa 0.2.0 (the version the bus pins), hpke
   0.15.3, ml-kem 0.3.8, crypto-bigint 0.7.12, getrandom 0.4.4, serde 1.0.230, libc 0.2.192,
-  mdns-sd 0.23.0, if-addrs 0.16.0, socket2 0.6.7, windows 0.101.0 and windows-sys 0.101.0 (Rust);
-  Gradle 9.9.4, Compose BOM 2026.12.00, Firebase BOM 35.3.0, Roborazzi 1.82.0 and org.json
-  20261213 for the Android apps; swift-protobuf 1.43.0, whose generator writes the iPhone kit's
-  API types again; protobuf 7.37.0 and grpcio-tools 1.86.1 for the API generators; cryptography
-  51.0.1 for the format's test vectors; cargo-zigbuild 0.25.0, typos 1.53.0, CodeQL's actions
-  4.39.7, Gradle's wrapper validation 6.5.0 and freebsd-vm 1.6.1.
+  mdns-sd 0.23.1, x509-cert 0.3.2, if-addrs 0.16.0, socket2 0.6.7, windows 0.101.0 and
+  windows-sys 0.101.0 (Rust); Gradle 9.9.4, AndroidX Core 1.20.0, Compose BOM 2026.12.00,
+  Firebase BOM 35.3.0, Roborazzi 1.82.0 and org.json 20261213 for the Android apps;
+  swift-protobuf 1.44.0, whose generator writes the iPhone kit's API types again; protobuf 7.37.0
+  and grpcio-tools 1.86.1 for the API generators; cryptography 51.0.1 for the format's test
+  vectors; cargo-zigbuild 0.25.0, typos 1.53.0, CodeQL's actions 4.39.7, Gradle's wrapper
+  validation 6.5.0 and freebsd-vm 1.6.1.
 - The Android app logs every failure it used to drop without a word: Bluetooth keyboard, NFC
   and USB YubiKey, network search, sync mode, keys and the engine's calls.
 - CI and the release fetch the Android builds' Maven Central dependencies from Google's mirror of
