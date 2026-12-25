@@ -154,13 +154,20 @@ func roles(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 				if err := succeeds(ctx, m2, "cbb sync", "", c.says); err != nil {
 					return err
 				}
-				if err := listsAs(ctx, g.members, m2.Name, " "+c.word+" ", false, timeout); err != nil {
+				if err := listsAs(ctx, []*Device{root, admin, m1}, m2.Name, " "+c.word+" ", false, timeout); err != nil {
 					return err
 				}
 			}
 			return nil
 		})
 	}
+	r.Case(p+"M5-own-row", func() error {
+		err := succeeds(ctx, m1, "cbb sync -on "+m2.Name+" off", "", "Sync is off")
+		if err == nil {
+			err = listsAs(ctx, []*Device{m2}, m2.Name, " off ", false, timeout)
+		}
+		return errors.Join(err, succeeds(ctx, m1, "cbb sync -on "+m2.Name+" on", "", "Sync is on"))
+	})
 	fails(ctx, r, p+"M5-not-this-device", m1, errorCase{cmd: "cbb sync -on " + m1.Name + " off", want: []string{"-on names this device"}})
 	r.Case(p+"M5-stopped-target", func() error {
 		if err := f.stop(ctx, m2); err != nil {
@@ -358,19 +365,7 @@ func leaving(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}) != nil {
 		return
 	}
-	r.Case(p+"rights-go-settings-stay", func() error {
-		if err := succeeds(ctx, d, "cbb config", "", "50 MiB"); err != nil {
-			return err
-		}
-		out, err := Run(ctx, d, "cbb action; cbb paste-receive", "")
-		if err != nil {
-			return err
-		}
-		if !regexp.MustCompile(`(?m)^restart +off`).MatchString(out) || !strings.Contains(out, "Remote paste is off") {
-			return fmt.Errorf("%s left the group, and its actions or remote paste are still on: %q", d.Name, out)
-		}
-		return nil
-	})
+	r.Case(p+"settings-stay", func() error { return succeeds(ctx, d, "cbb config", "", "50 MiB") })
 	r.Case(p+"gone-for-the-others", func() error { return listsAs(ctx, []*Device{m}, d.Name, "", true, timeout) })
 	r.Case(p+"main-keeps-it-listed", func() error {
 		row, err := statusRow(ctx, root, d.Name)
@@ -398,14 +393,26 @@ func leaving(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if _, err := pairOne(ctx, root, d); err != nil {
 			return err
 		}
+		// What the group's devices might do here did not outlive the group.
+		out, err := Run(ctx, d, "cbb action; cbb paste-receive", "")
+		if err != nil {
+			return err
+		}
+		if !regexp.MustCompile(`(?m)^restart +off`).MatchString(out) || !strings.Contains(out, "Remote paste is off") {
+			return fmt.Errorf("%s left the group and joined again, and its actions or remote paste are still on: %q", d.Name, out)
+		}
 		if err := setMode(ctx, d, "shared"); err != nil {
 			return err
 		}
 		return syncs(ctx, g, d, m, "from the device that left and came back", timeout)
 	})
 	r.Case(p+"main-alone-leaves", func() error {
+		// Several names are one change of the group.
+		if err := succeeds(ctx, root, "cbb remove "+m.Name+" "+d.Name+" "+away.Name, "", "Removed "); err != nil {
+			return err
+		}
 		for _, x := range []*Device{m, d, away} {
-			if err := succeeds(ctx, root, "cbb remove "+x.Name, "", "Removed "); err != nil {
+			if err := overFor(ctx, x, wasRemoved, timeout); err != nil {
 				return err
 			}
 		}
@@ -535,8 +542,8 @@ func closing(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		}
 		time.Sleep(quiet)
-		if err := isInGroup(ctx, never, g.tag); err != nil {
-			return fmt.Errorf("nobody was there to tell it, and yet: %w", err)
+		if err := succeeds(ctx, never, "cbb status", "", "(Linux, member), group"); err != nil {
+			return fmt.Errorf("nobody was there to tell it that the group is closed, and yet: %w", err)
 		}
 		if err := succeeds(ctx, never, "cbb leave -yes", "", "Left the group"); err != nil {
 			return err

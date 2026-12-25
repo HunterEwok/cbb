@@ -91,11 +91,12 @@ func syncModes(ctx context.Context, r *Report, g *benchGroup, timeout time.Durat
 			})
 		}
 		if m.mode == "own" {
-			// In own, cbb paste prints the group's text: the other's copy.
+			// With sync off nothing of the group comes here: cbb paste
+			// prints the last copy that the device has, its own.
 			r.Case(prefix+"own/paste", func() error {
 				out, err := Run(ctx, hub, cbbCmd(hub)+" paste", "")
-				if err == nil && strings.TrimRight(out, "\r\n") != seen(text("own-in"), other, hub) {
-					err = fmt.Errorf("cbb paste on %s printed %s, not the group's text", hub.Name, describe(out))
+				if err == nil && strings.TrimRight(out, "\r\n") != text("own-out") {
+					err = fmt.Errorf("cbb paste on %s printed %s, not its own last copy", hub.Name, describe(out))
 				}
 				return err
 			})

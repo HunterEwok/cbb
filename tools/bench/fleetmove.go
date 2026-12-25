@@ -20,7 +20,8 @@ var (
 	leavesRE  = regexp.MustCompile(`(?m)^Leaves the group: (.*)\r?\n`)
 	takeRE    = regexp.MustCompile(`Make this computer the group's main device, with these devices\? \[y/N\] `)
 	goWithRE  = regexp.MustCompile(`Move the group here without a kept recovery key\? \[y/N\] `)
-	mainNowRE = regexp.MustCompile(`This computer is the group's main device now\. .*destroy it, and keep the new one\.`)
+	mainNowRE = regexp.MustCompile(`This computer is the group's main device now\. Keep the new recovery key\.`)
+	devicesRE = regexp.MustCompile(`(?m)^Devices in the group: (.*)\r?\n`)
 )
 
 const (
@@ -28,6 +29,12 @@ const (
 	mainOnce  = "this is the group's main device already"
 	mainMark  = " (the main device)"
 	oldKeyRan = "was used"
+	// Which it says of the used recovery key: whether another device has the
+	// group's new copy by then.
+	destroyIt  = "The recovery key you used opens nothing any more: destroy it."
+	keepItToo  = "Keep the recovery key you used as well"
+	noCopyYet  = "has the new copy of the group yet"
+	lookAtThem = "Look at them once more"
 )
 
 // startMove runs cbb recovery on d as a person does, up to its question whether
@@ -40,11 +47,11 @@ func startMove(ctx context.Context, d *Device, sheet string, leave ...string) (t
 	if t, err = startTalk(ctx, d, cmd); err != nil {
 		return nil, "", "", err
 	}
-	defer func() {
+	defer func(t *talk) {
 		if err != nil {
 			t.stop()
 		}
-	}()
+	}(t)
 	if _, err = t.see(inFileRE, joinTime); err != nil {
 		return nil, "", "", err
 	}
@@ -65,6 +72,25 @@ func startMove(ctx context.Context, d *Device, sheet string, leave ...string) (t
 		return nil, "", "", t.failed(errors.New("it does not say from when the copy of the group is"))
 	}
 	return t, last(staysRE), last(leavesRE), nil
+}
+
+// afterMove checks what cbb recovery says at its end: what to do with the used
+// recovery key, and which devices the group has now, to look at once more.
+func afterMove(shown, usedKey string, stay ...*Device) error {
+	for _, want := range []string{usedKey, lookAtThem} {
+		if !strings.Contains(shown, want) {
+			return fmt.Errorf("after the move it does not say %q", want)
+		}
+	}
+	m := devicesRE.FindStringSubmatch(shown)
+	if m == nil {
+		return errors.New("after the move it does not list the devices")
+	}
+	names := make([]string, len(stay))
+	for i, d := range stay {
+		names[i] = d.Name
+	}
+	return lists(strings.TrimSpace(m[1]), names...)
 }
 
 // lists checks that a line of names from startMove has these and no others.
@@ -235,6 +261,9 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		if !strings.Contains(t.shown(), guard) {
 			return t.failed(errors.New("it does not warn that the group's keys are in a file"))
+		}
+		if err := afterMove(t.shown(), destroyIt, taker, admin, m, late); err != nil {
+			return t.failed(err)
 		}
 		live := []*Device{taker, admin, m}
 		return errors.Join(listsAs(ctx, live, taker.Name, "root", false, timeout), listsAs(ctx, live, root.Name, "", true, timeout))
@@ -436,5 +465,93 @@ func strangerTakesOver(ctx context.Context, r *Report, f *Fleet, timeout time.Du
 			return err
 		}
 		return errors.Join(syncs(ctx, g, d, late, "from the device that took the group over", timeout), syncs(ctx, g, m, d, "to the device that took the group over", timeout))
+	})
+}
+
+// behindCopy (G26): the main device removes a device while every other one is
+// off, and is lost before any of them has the group's copy with that change. The
+// group moves with the list of before: cbb shows it and asks the person to look at
+// it, and the removed device, which is in it again, is removed once more. The used
+// recovery key is kept until another device has the new copy.
+func behindCopy(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	const p = "fleet/G26-behind/"
+	g := fleetGroup(ctx, r, f, "fleet/G26-behind", 4)
+	if g == nil || len(g.members) < 4 {
+		return
+	}
+	root, taker, m, gone := g.members[0], g.members[1], g.members[2], g.members[3]
+	if r.Do(p+"lost-with-a-change", func() error {
+		if err := errors.Join(f.stop(ctx, taker), f.stop(ctx, m), f.stop(ctx, gone)); err != nil {
+			return err
+		}
+		// Nobody else has to be there for a change of the group.
+		if err := succeeds(ctx, root, "cbb remove "+gone.Name, "", "Removed "); err != nil {
+			return err
+		}
+		if err := listsAs(ctx, []*Device{root}, gone.Name, "", true, timeout); err != nil {
+			return err
+		}
+		return errors.Join(f.stop(ctx, root), f.start(ctx, taker))
+	}) != nil {
+		return
+	}
+	if r.Do(p+"moves", func() error {
+		t, stays, _, err := startMove(ctx, taker, g.sheet, root.Name)
+		if err != nil {
+			return err
+		}
+		defer t.stop()
+		if err := lists(stays, taker.Name, m.Name, gone.Name); err != nil {
+			return t.failed(err)
+		}
+		if err := t.say("y"); err != nil {
+			return err
+		}
+		if _, err := t.see(keptRE, joinTime); err != nil {
+			return err
+		}
+		g.sheet = sheetOf(t.shown())
+		if err := t.say("y"); err != nil {
+			return err
+		}
+		if _, err := t.see(mainNowRE, joinTime); err != nil {
+			return err
+		}
+		if err := t.end(joinTime); err != nil {
+			return err
+		}
+		if err := afterMove(t.shown(), keepItToo, taker, m, gone); err != nil {
+			return t.failed(err)
+		}
+		return succeeds(ctx, taker, "cbb status", "", noCopyYet)
+	}) != nil {
+		return
+	}
+	if r.Do(p+"all-follow", func() error {
+		if err := errors.Join(f.start(ctx, m), f.start(ctx, gone)); err != nil {
+			return err
+		}
+		live := []*Device{taker, m, gone}
+		if err := errors.Join(listsAs(ctx, live, taker.Name, "root", false, time.Minute), listsAs(ctx, live, gone.Name, "", false, timeout)); err != nil {
+			return err
+		}
+		return eventually(ctx, time.Minute, func() error {
+			out, err := Run(ctx, taker, "cbb status", "")
+			if err == nil && strings.Contains(out, noCopyYet) {
+				err = fmt.Errorf("%s still says that no other device has the group's new copy", taker.Name)
+			}
+			return err
+		})
+	}) != nil {
+		return
+	}
+	r.Case(p+"removed-again", func() error {
+		if err := succeeds(ctx, taker, "cbb remove "+gone.Name, "", "Removed "); err != nil {
+			return err
+		}
+		if err := errors.Join(overFor(ctx, gone, wasRemoved, timeout), listsAs(ctx, []*Device{taker, m}, gone.Name, "", true, timeout)); err != nil {
+			return err
+		}
+		return syncs(ctx, g, taker, m, "after the removal was done again", timeout)
 	})
 }

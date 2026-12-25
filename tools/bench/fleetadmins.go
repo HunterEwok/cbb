@@ -13,10 +13,9 @@ import (
 	"time"
 )
 
-// offline (G25): only the main device tells of a removal. A device that was off
-// meanwhile lists the removed one until it meets the main device; a removed one
-// that was off reaches nobody who knows, and erases the group once it meets the
-// main device.
+// offline (G25): only the main device tells of a removal. A removed device that
+// was off reaches nobody without it, neither one that knows nor one that was off
+// as well, and erases the group once it meets the main device.
 func offline(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G25-offline/"
 	g := fleetGroup(ctx, r, f, "fleet/G25-offline", 4)
@@ -37,38 +36,31 @@ func offline(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	}
 	r.Case(p+"removed-reaches-nobody", func() error {
 		// Without the main device nobody tells it, and it goes on as a member.
-		if err := f.stop(ctx, root); err != nil {
+		if err := errors.Join(f.stop(ctx, root), f.start(ctx, gone), f.start(ctx, late)); err != nil {
 			return err
 		}
-		if err := f.start(ctx, gone); err != nil {
-			return err
-		}
-		if err := isInGroup(ctx, gone, g.tag); err != nil {
+		if err := eventually(ctx, timeout, func() error { return succeeds(ctx, gone, "cbb status", "", "(Linux, member), group") }); err != nil {
 			return err
 		}
 		from, to := "cbb-bench "+g.run+" from a removed device", "cbb-bench "+g.run+" past a removed device"
 		if err := Copy(ctx, gone, from); err != nil {
 			return err
 		}
-		if err := staysAway(ctx, m, from); err != nil {
+		if err := errors.Join(staysAway(ctx, m, from), hasNot(ctx, late, from)); err != nil {
 			return err
 		}
-		if err := Copy(ctx, m, to); err != nil {
-			return err
+		for _, d := range []*Device{m, late} {
+			if err := Copy(ctx, d, to+" by "+d.Name); err != nil {
+				return err
+			}
+			if err := staysAway(ctx, gone, to+" by "+d.Name); err != nil {
+				return err
+			}
 		}
-		if err := staysAway(ctx, gone, to); err != nil {
-			return err
-		}
-		return f.stop(ctx, gone)
+		return nil
 	})
-	r.Case(p+"late-hears-from-the-main-device", func() error {
-		if err := f.start(ctx, late); err != nil {
-			return err
-		}
-		if err := listsAs(ctx, []*Device{late}, gone.Name, "", false, timeout); err != nil {
-			return err
-		}
-		if err := f.start(ctx, root); err != nil {
+	r.Case(p+"main-device-tells", func() error {
+		if err := errors.Join(f.stop(ctx, gone), f.start(ctx, root)); err != nil {
 			return err
 		}
 		if err := listsAs(ctx, []*Device{late}, gone.Name, "", true, time.Minute); err != nil {
@@ -288,12 +280,28 @@ func stolenState(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 		}
 		return succeeds(ctx, m1, "cbb sync", "", "Sync is off")
 	})
-	// The owner's own computer, back on, learns the same.
+	// The owner's own computer, back on, sees that its key is copied: the bus
+	// stops there for good, and the person leaves the group on it.
 	r.Case(p+"own-computer", func() error {
 		if err := f.start(ctx, admin); err != nil {
 			return err
 		}
-		return overFor(ctx, admin, wasRemoved, time.Minute)
+		if err := eventually(ctx, time.Minute, func() error {
+			return succeeds(ctx, admin, "cbb status", "", "Why it does not sync: ")
+		}); err != nil {
+			return err
+		}
+		text := "cbb-bench " + g.run + " past the computer whose key is copied"
+		if err := Copy(ctx, root, text); err != nil {
+			return err
+		}
+		if err := errors.Join(arrives(ctx, m2, text, timeout), staysAway(ctx, admin, text)); err != nil {
+			return err
+		}
+		if err := succeeds(ctx, admin, "cbb leave -yes", "", "Left the group"); err != nil {
+			return err
+		}
+		return errors.Join(inNoGroup(ctx, admin), keepsNothing(ctx, admin))
 	})
 }
 

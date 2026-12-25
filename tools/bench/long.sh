@@ -79,18 +79,27 @@ work() {
 	go build -o "$out/bin/bench" ./tools/bench
 	echo "$(date -u +%FT%TZ) built, starting"
 	status=0
+	began=$(date +%s)
 	if [ "$1" = soak ]; then
 		export SOAK_NAME="$name" SOAK_DIR="$out/stand" SOAK_PROFILE="$2" SOAK_FOR="$3"
 		sh tools/soak/soak.sh run "$out/bin" || true
 		sh tools/soak/soak.sh stop >/dev/null
 		grep -q 'soak verdict PASS' "$out/stand.log" || status=1
+		# A stand that ended early proves nothing of the hours it did not run.
+		took=$(($(date +%s) - began))
+		if [ "$took" -lt "$3" ]; then
+			echo "it ran $((took / 60)) of $(($3 / 60)) minutes"
+			status=1
+		fi
 	else
 		"$out/bin/bench" -cbb "$out/bin/cbb" -report "$out/report" "$@" &
 		echo $! >"$out/worker"
 		wait $! || status=$?
 	fi
 	trap - EXIT
-	if [ "$status" = 0 ]; then
+	if [ -f "$out/stopped" ]; then
+		echo "RESULT STOPPED: $name did not run to its end, log $out/log.txt"
+	elif [ "$status" = 0 ]; then
 		echo "RESULT PASS: $name, log $out/log.txt"
 	else
 		echo "RESULT FAIL: $name ended with $status, log $out/log.txt"
@@ -158,6 +167,7 @@ stop)
 		echo "long.sh: $2 does not run" >&2
 		exit 1
 	}
+	: >"$runs/$2/stopped"
 	if [ -f "$runs/$2/stand/soak.pid" ]; then
 		kill "$(cat "$runs/$2/stand/soak.pid")"
 	elif [ -f "$runs/$2/worker" ]; then

@@ -43,6 +43,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"G46-closing", func() { closing(ctx, r, f, timeout) }},
 		{"G26-recovery", func() { recovery(ctx, r, f, timeout) }},
 		{"G26-back", func() { movesBack(ctx, r, f, timeout) }},
+		{"G26-behind", func() { behindCopy(ctx, r, f, timeout) }},
 		{"G26-stranger", func() { strangerTakesOver(ctx, r, f, timeout) }},
 		{"G42-rejoin", func() { rejoin(ctx, r, f, timeout) }},
 		{"G43-two-groups", func() { sideBySide(ctx, r, f, timeout) }},
