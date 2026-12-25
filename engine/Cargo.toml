@@ -71,5 +71,13 @@ name = "create"
 required-features = ["cpb", "faults"]
 
 [[test]]
+name = "joining"
+required-features = ["cpb"]
+
+[[test]]
+name = "moving"
+required-features = ["cpb", "faults"]
+
+[[test]]
 name = "disk"
 required-features = ["cpb", "faults"]

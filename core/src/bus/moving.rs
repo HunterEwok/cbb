@@ -35,9 +35,9 @@ use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
-use crate::bus::group::Recovery;
+use crate::bus::group::{Recovery, mark_tag};
 use crate::bus::local;
-use crate::bus::memory::{Hosted, Memory, Room, copied, devices};
+use crate::bus::memory::{Hosted, Memory, Room, copied, devices, next_owner, owners};
 use crate::bus::node::{DeviceKey, Diagnostics, Log, Node, Parts, Signer};
 use crate::bus::owner::{OwnerKey, SEED};
 use crate::bus::recognition::Secret;
@@ -120,6 +120,29 @@ impl Copy {
             settings: of(RecordName::Settings).map_or(Ok(Settings::default()), |b| Settings::restore(b))?,
         })
     }
+
+    /// The owner keys of the group up to this copy.
+    pub fn owners(&self) -> Owners {
+        let (present, past) = owners(&self.group).unwrap_or_default();
+        Owners { present, past }
+    }
+}
+
+/// The owner keys of a group up to one copy of it.
+#[derive(Default)]
+pub struct Owners {
+    present: Vec<u8>,
+    /// Those before it, as far back as the copy goes.
+    past: Vec<Vec<u8>>,
+}
+
+impl Owners {
+    /// Whether the group in a copy with the owner keys `earlier` is this one
+    /// before the recovery key of that copy was used: whoever takes the group
+    /// from there with it divides the group.
+    pub fn come_after(&self, earlier: &Owners) -> bool {
+        self.present != earlier.present && self.past.contains(&earlier.present)
+    }
 }
 
 /// What the core aside is given.
@@ -130,6 +153,12 @@ pub struct Means {
     pub log: Log,
     /// How much it says.
     pub diagnostics: Diagnostics,
+}
+
+/// How a YubiKey names the recovery key of the group that `kept`, the records
+/// of a device of it, are of ([`Recovery::tag`]); None without a group.
+pub fn tag(kept: &[Stored]) -> Option<String> {
+    next_owner(kept).map(|mark| mark_tag(&mark))
 }
 
 /// A core aside, on a copy of the records.

@@ -940,6 +940,17 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     /// person's yes writes over it, so screens ask for that first.
     public var waiting: Bool = false
 
+    /// When the main device made the copy of the group that has these
+    /// devices, in Unix milliseconds; 0 when nobody knows.
+    public var madeMs: UInt64 = 0
+
+    /// The name of the place that had the copy.
+    public var from: String = String()
+
+    /// This device knows a later state of the group: a device that was
+    /// removed since may be in the list again.
+    public var older: Bool = false
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public nonisolated struct Row: Sendable {
@@ -2627,7 +2638,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.TouchCard: SwiftProtobuf.Message, 
 
 nonisolated extension Cbb_Api_V1_ProcessState.Preview: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".Preview"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rows\0\u{1}waiting\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}rows\0\u{1}waiting\0\u{3}made_ms\0\u{1}from\0\u{1}older\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2637,6 +2648,9 @@ nonisolated extension Cbb_Api_V1_ProcessState.Preview: SwiftProtobuf.Message, Sw
       switch fieldNumber {
       case 1: try { try decoder.decodeRepeatedMessageField(value: &self.rows) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.waiting) }()
+      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.madeMs) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.from) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.older) }()
       default: break
       }
     }
@@ -2649,12 +2663,24 @@ nonisolated extension Cbb_Api_V1_ProcessState.Preview: SwiftProtobuf.Message, Sw
     if self.waiting != false {
       try visitor.visitSingularBoolField(value: self.waiting, fieldNumber: 2)
     }
+    if self.madeMs != 0 {
+      try visitor.visitSingularUInt64Field(value: self.madeMs, fieldNumber: 3)
+    }
+    if !self.from.isEmpty {
+      try visitor.visitSingularStringField(value: self.from, fieldNumber: 4)
+    }
+    if self.older != false {
+      try visitor.visitSingularBoolField(value: self.older, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessState.Preview, rhs: Cbb_Api_V1_ProcessState.Preview) -> Bool {
     if lhs.rows != rhs.rows {return false}
     if lhs.waiting != rhs.waiting {return false}
+    if lhs.madeMs != rhs.madeMs {return false}
+    if lhs.from != rhs.from {return false}
+    if lhs.older != rhs.older {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

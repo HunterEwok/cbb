@@ -93,14 +93,18 @@ pub struct Start {
     pub owner: Option<Safe>,
 }
 
-/// What the core of a device has around it. Its key is among its records.
-pub(super) fn parts(records: Box<dyn Records>, transport: Box<dyn Transport>, log: Log) -> Parts {
-    let diagnostics = match crate::error_mode(api::ErrorMode::Unspecified) {
+/// How much the core of a device says in the log.
+pub(super) fn diagnostics() -> Diagnostics {
+    match crate::error_mode(api::ErrorMode::Unspecified) {
         api::ErrorMode::Debug => Diagnostics::Debug,
         _ => Diagnostics::Release,
-    };
+    }
+}
+
+/// What the core of a device has around it. Its key is among its records.
+pub(super) fn parts(records: Box<dyn Records>, transport: Box<dyn Transport>, log: Log) -> Parts {
     let log = Box::new(move |l: &str| log(l));
-    Parts { records, transport, key: DeviceKey::InRecords, log, diagnostics }
+    Parts { records, transport, key: DeviceKey::InRecords, log, diagnostics: diagnostics() }
 }
 
 impl Start {

@@ -49,19 +49,38 @@ pub struct Open {
     pub closure: Zeroizing<Vec<u8>>,
 }
 
-impl Safe {
-    /// Closes the keys of a new group.
-    pub fn new(vault: &dyn Vault, private: &[u8], public: &[u8], closure: &[u8]) -> Result<Safe, api::Error> {
+/// What a [`Safe`] closes with. The vault may ask the person for it, so it is
+/// there before the keys are.
+pub struct Lock {
+    key: StoreKey,
+    how: How,
+}
+
+impl Lock {
+    pub fn new(vault: &dyn Vault) -> Result<Lock, api::Error> {
         let key = StoreKey::random().map_err(|e| bus_error(&e))?;
-        let seal = |name, bytes: &[u8]| key.seal(name, bytes).map_err(|e| bus_error(&e));
+        let how = How::of(&key, vault)?;
+        Ok(Lock { key, how })
+    }
+
+    /// Closes the keys of the group owner.
+    pub fn close(self, private: &[u8], public: &[u8], closure: &[u8]) -> Result<Safe, api::Error> {
+        let seal = |name, bytes: &[u8]| self.key.seal(name, bytes).map_err(|e| bus_error(&e));
         Ok(Safe {
             version: VERSION,
             unkept: false,
             private: seal(PRIVATE, private)?,
             public: seal(PUBLIC, public)?,
             closure: seal(CLOSURE, closure)?,
-            key: How::of(&key, vault)?,
+            key: self.how,
         })
+    }
+}
+
+impl Safe {
+    /// Closes the keys of a new group.
+    pub fn new(vault: &dyn Vault, private: &[u8], public: &[u8], closure: &[u8]) -> Result<Safe, api::Error> {
+        Lock::new(vault)?.close(private, public, closure)
     }
 
     /// What the record holds.

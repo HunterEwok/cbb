@@ -972,14 +972,46 @@ fn copy() {
 fn making() -> Handler {
     group_then("", |s| {
         let made = |h: Value| {
-            let (h, _) = done(h);
+            let (mut h, _) = done(h);
+            h["name"] = json!("sheet");
             vec![(h, json!({"sheet": SHEET, "qr": "CBBR1XYZ"}).to_string().into_bytes())]
         };
         match (s.op(), s.h["name"].as_str()) {
-            ("new", _) => made(json!({"code": "c0de"})),
+            ("new", _) | (_, Some("show")) => made(json!({"code": "c0de"})),
             (_, Some("close")) => vec![done(json!({}))],
             (_, Some("yubikey")) if s.payload != b"123456" => vec![(json!({"error": "wrong PIN"}), Vec::new())],
             _ => vec![done(status(json!({"group": "g1"})))],
+        }
+    })
+}
+
+/// The service while this computer takes a group over: each answer of the
+/// person brings the next step.
+fn taking() -> Handler {
+    use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+    let agreed = AtomicBool::new(false);
+    group_then("", move |s| {
+        let asks = |name: &str, payload: Value| {
+            let payload = if payload.is_null() { Vec::new() } else { payload.to_string().into_bytes() };
+            vec![(done(json!({"code": "c0de", "name": name})).0, payload)]
+        };
+        let refuses = |why: &str| vec![(json!({"error": why}), Vec::new())];
+        let list = |version: u64, out: bool| {
+            let devices = json!([{"id": "d1", "name": "desk"}, {"id": "d2", "name": "Old Mac", "out": out}]);
+            asks("list", json!({"version": version, "devices": devices, "from": "Old Mac", "older": !out}))
+        };
+        match (s.op(), s.s("name")) {
+            ("recover", _) => asks("key", Value::Null),
+            (_, "key") if s.payload != b"ABCD EFGH IJKL" => refuses("that is not the group's recovery key"),
+            (_, "yubikey") if s.payload != b"123456" => refuses("wrong PIN"),
+            (_, "leave") => list(2, true),
+            (_, "key" | "yubikey" | "show") if !agreed.load(Relaxed) => list(1, false),
+            (_, "yes" | "show") => {
+                agreed.store(true, Relaxed);
+                asks("sheet", json!({"sheet": SHEET, "qr": "CBBR1XYZ"}))
+            }
+            (_, "close") => vec![done(json!({}))],
+            _ => vec![done(status(json!({"group": "g1", "keys_in": "file"})))],
         }
     })
 }
@@ -1004,7 +1036,7 @@ fn new_group() {
         (&["new", "-yes"], "", 0, "group g1", &["saved"]),
         (&["new", "-yubikey"], "123456\n", 0, "on the YubiKey", &["yubikey"]),
         // The card did not take it: the sheet is there still.
-        (&["new", "-yubikey"], "000000\ny\n", 0, "group g1", &["yubikey", "saved"]),
+        (&["new", "-yubikey"], "000000\ny\n", 0, "group g1", &["yubikey", "show", "saved"]),
     ] {
         let r = run_with(&dir, args, typed, making(), &[]);
         want(&format!("{args:?} {typed:?}"), &r, code, out, "");
@@ -2857,79 +2889,73 @@ fn update_auto_in_a_rootless_install() {
 }
 
 /// cbb recovery (docs/reference/cli.md, `cbb recovery`): the recovery key,
-/// or with -yubikey the PIN, comes from standard input as a secret, with
-/// the devices -leave names; none typed is a usage error; the service's
-/// done makes this device the root, and an answer without it says so.
+/// or with -yubikey the PIN, comes from standard input as a secret. The
+/// person's yes names the list they saw, and the group is here once they
+/// kept the new recovery key.
 #[test]
 fn recovery_takes_the_key_from_standard_input() {
-    run_cases(
-        "recovery",
-        vec![
-            Case {
-                name: "the sheet's key",
-                args: &["recovery", "-leave", "Old Mac"],
-                stdin: "ABCD EFGH IJKL\n",
-                sent: Some((
-                    "recover",
-                    Some(|s| {
-                        s.s("kind") == "secret"
-                            && s.s("name").is_empty()
-                            && s.h["leave"] == json!(["Old Mac"])
-                            && s.payload == b"ABCD EFGH IJKL"
-                    }),
-                )),
-                stdout: "This device is the group's root now",
-                ..Case::default()
-            },
-            Case {
-                name: "a YubiKey's PIN",
-                args: &["recovery", "-yubikey"],
-                stdin: "123456\n",
-                sent: Some(("recover", Some(|s| s.s("name") == "yubikey" && s.payload == b"123456"))),
-                stdout: "This device is the group's root now",
-                ..Case::default()
-            },
-            Case {
-                name: "no key",
-                args: &["recovery"],
-                stdin: "\n",
-                code: 2,
-                stderr: "no recovery key was typed",
-                ..Case::default()
-            },
-            Case {
-                name: "no PIN",
-                args: &["recovery", "-yubikey"],
-                stdin: "",
-                code: 2,
-                stderr: "no PIN was typed",
-                ..Case::default()
-            },
-            Case {
-                name: "a PIN too long",
-                args: &["recovery", "-yubikey"],
-                stdin: leak("1".repeat(65)),
-                code: 1,
-                stderr: "longer than 64 characters",
-                ..Case::default()
-            },
-            Case {
-                name: "refused",
-                args: &["recovery"],
-                stdin: "ABCD\n",
-                answer: err("that is not the group's recovery key"),
-                sent: Some(("recover", None)),
-                code: 1,
-                stderr: "not the group's recovery key",
-                ..Case::default()
-            },
-        ],
-    );
-    // An answer that is not done: the device is not the root.
-    let dir = tempdir("recovery-not-done");
-    let handler: Handler = Arc::new(|_: &Sent| vec![(json!({}), Vec::new())]);
-    let r = run_with(&dir, &["recovery"], "ABCD\n", handler, &[]);
+    let dir = tempdir("recovery");
+    let root = "This computer is the group's root now";
+    const KEY: &str = "ABCD EFGH IJKL\n";
+    let list = "The copy of the group: Old Mac\nThe group has changed since this copy was made";
+    for (args, typed, code, out, err, did) in [
+        (&["-leave", "Old Mac"][..], "y\ny\n", 0, root, "", &["key", "leave", "yes", "saved"][..]),
+        (&["-yes"], "", 0, root, "", &["key", "yes", "saved"]),
+        (&[], "y\nn\ny\n", 0, root, "", &["key", "yes", "skip"]),
+        (&[], "y\nn\nn\n", 1, "Nothing changed.", "", &["key", "yes", "close"]),
+        (&[], "n\n", 1, "Nothing changed.", "", &["key", "close"]),
+        (&[], "", 1, list, "", &["key", "close"]),
+    ] {
+        let args = [&["recovery"], args].concat();
+        let r = run_with(&dir, &args, &format!("{KEY}{typed}"), taking(), &[]);
+        want(&format!("{args:?} {typed:?}"), &r, code, out, err);
+        assert_eq!(answers(&r), did, "{args:?} {typed:?}");
+        assert_eq!(r.stdout.contains("EEEE FFFF GGGG HHHH"), did.contains(&"yes"), "{:?}", r.stdout);
+        assert_eq!(r.stdout.contains("root key is a file here"), code == 0, "{:?}", r.stdout);
+        for (name, seq) in [("yes", if args.contains(&"-leave") { 2 } else { 1 }), ("key", 0)] {
+            assert!(r.sent.iter().filter(|s| s.s("name") == name).all(|s| s.i("seq") == seq), "{:?}", r.sent);
+        }
+        let leave: Vec<_> = r.sent.iter().flat_map(|s| s.list("leave")).collect();
+        assert_eq!(leave.is_empty(), !args.contains(&"-leave"), "{leave:?}");
+    }
+    for (args, typed, code, out, err, did) in [
+        (&["-yubikey"][..], "123456\ny\n123456\n", 0, root, "", &["yubikey", "yes", "yubikey"][..]),
+        // The card did not take the new key: the sheet is there still.
+        (
+            &["-yubikey"],
+            "123456\ny\n000000\ny\n",
+            0,
+            root,
+            "The recovery key is not on the YubiKey: wrong PIN",
+            &["yubikey", "yes", "yubikey", "show", "saved"],
+        ),
+        (&["-yubikey"], "000000\n", 1, "", "wrong PIN", &["yubikey", "close"]),
+        (&[], "ABCD\n", 1, "", "not the group's recovery key", &["key", "close"]),
+        (&[], "\n", 2, "", "no recovery key was typed", &["close"]),
+        (&["-yubikey"], "", 2, "", "no PIN was typed", &["close"]),
+        (&["-yubikey"], leak("1".repeat(65)), 1, "", "longer than 64 characters", &["close"]),
+    ] {
+        let args = [&["recovery"], args].concat();
+        let r = run_with(&dir, &args, typed, taking(), &[]);
+        want(&format!("{args:?} {typed:?}"), &r, code, out, err);
+        assert_eq!(answers(&r), did, "{args:?} {typed:?}");
+    }
+    // An answer without a group: this computer is not the root.
+    let unsure = group_then("", |s| match (s.op(), s.s("name")) {
+        ("recover", _) => vec![(json!({"code": "c0de", "name": "key"}), Vec::new())],
+        (_, "key") => {
+            let list = json!({"version": 1, "devices": [{"id": "d1", "name": "desk"}]});
+            vec![(json!({"code": "c0de", "name": "list"}), list.to_string().into_bytes())]
+        }
+        _ => vec![(json!({}), Vec::new())],
+    });
+    let r = run_with(&dir, &["recovery", "-yes"], KEY, unsure, &[]);
     want("not done", &r, 1, "", "the service did not make this device the group's root");
+    assert!(!r.stdout.contains("root now"), "{:?}", r.stdout);
+    // CBB cannot do it: nobody is asked for a key.
+    let r = run_in(&dir, &["recovery"], KEY, json!({"error": "CBB cannot do this yet."}), b"");
+    want("refused at once", &r, 1, "", "CBB cannot do this yet.");
+    assert_eq!(ops(&r).iter().filter(|o| **o != "status").count(), 1, "{:?}", ops(&r));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -3041,34 +3067,22 @@ fn usage_and_refusals() {
 }
 
 /// What cbb asks only a person at a terminal (docs/reference/cli.md): cbb
-/// recovery names who stays and who leaves and asks before the key is
-/// typed, with a prompt for the key or the YubiKey's PIN; cbb keyboard
+/// recovery prompts for the key or the YubiKey's PIN, and once more after a
+/// typing error, and names who stays and who leaves; cbb keyboard
 /// pair waits for a device to ask and lets it on a yes; cbb remote code
 /// asks for the TV's code.
 #[test]
 fn at_a_terminal() {
     let dir = tempdir("tty");
-    let group = || {
-        handler(|s| match s.op() {
-            "devices" => vec![done(json!({"devices": [
-                {"name": "desk", "id": "d1", "self": true},
-                {"name": "Old Mac", "id": "d2"},
-            ]}))],
-            _ => vec![done(json!({}))],
-        })
-    };
-    let r = run_tty(&dir, &["recovery", "-leave", "old mac"], "y\nABCD EFGH IJKL\n", group());
-    want("recovery", &r, 0, "This device is the group's root now", "Type the recovery key from the sheet");
+    let r = run_tty(&dir, &["recovery", "-leave", "old mac"], "ABCD\nABCD EFGH IJKL\ny\ny\n", taking());
+    want("recovery", &r, 0, "This computer is the group's root now", "Type the recovery key from the sheet");
     for part in ["Stays in the group: desk", "Leaves the group: Old Mac", "with these devices? [y/N]"] {
         assert!(r.stdout.contains(part), "{part}: {:?}", r.stdout);
     }
-    let sent = r.sent.iter().find(|s| s.op() == "recover").expect("a recover");
-    assert_eq!(sent.payload, b"ABCD EFGH IJKL");
-    let r = run_tty(&dir, &["recovery"], "n\n", group());
-    want("recovery declined", &r, 1, "Nothing changed.", "");
-    assert!(!r.sent.iter().any(|s| s.op() == "recover"), "{:?}", ops(&r));
-    let r = run_tty(&dir, &["recovery", "-yubikey"], "yes\n123456\n", group());
-    want("recovery with a YubiKey", &r, 0, "This device is the group's root now", "Plug in the YubiKey");
+    assert!(r.stderr.contains("not the group's recovery key"), "a typing error: {:?}", r.stderr);
+    assert_eq!(answers(&r), ["key", "key", "leave", "yes", "saved"]);
+    let r = run_tty(&dir, &["recovery", "-yubikey"], "123456\nyes\n123456\n", taking());
+    want("recovery with a YubiKey", &r, 0, "This computer is the group's root now", "Plug in the YubiKey");
     assert!(r.stderr.contains("Touch the YubiKey when it blinks."), "{:?}", r.stderr);
 
     let until = || {

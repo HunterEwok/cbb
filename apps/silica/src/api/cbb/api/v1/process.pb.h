@@ -295,6 +295,14 @@ typedef struct _cbb_api_v1_ProcessState_Preview {
     /* An earlier change of the main device whose records never came; the
  person's yes writes over it, so screens ask for that first. */
     bool waiting;
+    /* When the main device made the copy of the group that has these
+ devices, in Unix milliseconds; 0 when nobody knows. */
+    uint64_t made_ms;
+    /* The name of the place that had the copy. */
+    char *from;
+    /* This device knows a later state of the group: a device that was
+ removed since may be in the list again. */
+    bool older;
 } cbb_api_v1_ProcessState_Preview;
 
 typedef struct _cbb_api_v1_ProcessState_Preview_Row {
@@ -391,7 +399,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowRecovery_init_default {0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_ProcessState_NeedKey_init_default {0}
 #define cbb_api_v1_ProcessState_TouchCard_init_default {0}
-#define cbb_api_v1_ProcessState_Preview_init_default {0, NULL, 0}
+#define cbb_api_v1_ProcessState_Preview_init_default {0, NULL, 0, 0, NULL, 0}
 #define cbb_api_v1_ProcessState_Preview_Row_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, NULL}
 #define cbb_api_v1_ProcessState_Done_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, false, cbb_api_v1_DeviceRef_init_default, 0}
 #define cbb_api_v1_ProcessState_Failed_init_default {false, cbb_api_v1_Error_init_default, 0}
@@ -428,7 +436,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowRecovery_init_zero {0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_ProcessState_NeedKey_init_zero {0}
 #define cbb_api_v1_ProcessState_TouchCard_init_zero {0}
-#define cbb_api_v1_ProcessState_Preview_init_zero {0, NULL, 0}
+#define cbb_api_v1_ProcessState_Preview_init_zero {0, NULL, 0, 0, NULL, 0}
 #define cbb_api_v1_ProcessState_Preview_Row_init_zero {false, cbb_api_v1_DeviceRef_init_zero, NULL, NULL}
 #define cbb_api_v1_ProcessState_Done_init_zero   {false, cbb_api_v1_DeviceRef_init_zero, NULL, false, cbb_api_v1_DeviceRef_init_zero, 0}
 #define cbb_api_v1_ProcessState_Failed_init_zero {false, cbb_api_v1_Error_init_zero, 0}
@@ -503,6 +511,9 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowRecovery_modules_tag 3
 #define cbb_api_v1_ProcessState_Preview_rows_tag 1
 #define cbb_api_v1_ProcessState_Preview_waiting_tag 2
+#define cbb_api_v1_ProcessState_Preview_made_ms_tag 3
+#define cbb_api_v1_ProcessState_Preview_from_tag 4
+#define cbb_api_v1_ProcessState_Preview_older_tag 5
 #define cbb_api_v1_ProcessState_Preview_Row_device_tag 1
 #define cbb_api_v1_ProcessState_Preview_Row_os_tag 2
 #define cbb_api_v1_ProcessState_Preview_Row_outcome_tag 3
@@ -782,7 +793,10 @@ X(a, POINTER,  REPEATED, STRING,   modules,           3)
 
 #define cbb_api_v1_ProcessState_Preview_FIELDLIST(X, a) \
 X(a, POINTER,  REPEATED, MESSAGE,  rows,              1) \
-X(a, STATIC,   SINGULAR, BOOL,     waiting,           2)
+X(a, STATIC,   SINGULAR, BOOL,     waiting,           2) \
+X(a, STATIC,   SINGULAR, UINT64,   made_ms,           3) \
+X(a, POINTER,  SINGULAR, STRING,   from,              4) \
+X(a, STATIC,   SINGULAR, BOOL,     older,             5)
 #define cbb_api_v1_ProcessState_Preview_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Preview_DEFAULT NULL
 #define cbb_api_v1_ProcessState_Preview_rows_MSGTYPE cbb_api_v1_ProcessState_Preview_Row

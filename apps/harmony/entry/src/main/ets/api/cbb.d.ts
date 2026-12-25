@@ -4330,12 +4330,18 @@ export namespace cbb {
                 interface IPreview {
                     rows?: (cbb.api.v1.ProcessState.Preview.IRow[]|null);
                     waiting?: (boolean|null);
+                    madeMs?: (number|null);
+                    from?: (string|null);
+                    older?: (boolean|null);
                 }
 
                 class Preview implements IPreview {
                     constructor(properties?: cbb.api.v1.ProcessState.IPreview);
                     public rows: cbb.api.v1.ProcessState.Preview.IRow[];
                     public waiting: boolean;
+                    public madeMs: number;
+                    public from: string;
+                    public older: boolean;
                     public static create(properties?: cbb.api.v1.ProcessState.IPreview): cbb.api.v1.ProcessState.Preview;
                     public static encode(message: cbb.api.v1.ProcessState.IPreview, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Preview;

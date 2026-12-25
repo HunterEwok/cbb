@@ -24,9 +24,13 @@ pub struct Reach {
 
 impl Reach {
     pub fn new(networks: Arc<Networks>) -> Reach {
-        let cgnat = crate::settings::get("CBB_HOME_CGNAT").is_some_and(|on| on.trim() == "1");
-        Reach { home: Home { cgnat }, networks }
+        Reach { home: home(), networks }
     }
+}
+
+/// The addresses that count as a local network here (CBB_HOME_CGNAT).
+pub fn home() -> Home {
+    Home { cgnat: crate::settings::get("CBB_HOME_CGNAT").is_some_and(|on| on.trim() == "1") }
 }
 
 impl Gate for Reach {

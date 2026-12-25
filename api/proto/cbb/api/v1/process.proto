@@ -298,6 +298,14 @@ message ProcessState {
     // An earlier change of the main device whose records never came; the
     // person's yes writes over it, so screens ask for that first.
     bool waiting = 2;
+    // When the main device made the copy of the group that has these
+    // devices, in Unix milliseconds; 0 when nobody knows.
+    uint64 made_ms = 3;
+    // The name of the place that had the copy.
+    string from = 4;
+    // This device knows a later state of the group: a device that was
+    // removed since may be in the list again.
+    bool older = 5;
 
     message Row {
       DeviceRef device = 1;

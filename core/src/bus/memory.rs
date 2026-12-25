@@ -102,6 +102,24 @@ pub fn devices(records: &[Stored]) -> u32 {
     records.iter().filter_map(count).max().unwrap_or(0).into()
 }
 
+/// The start of the hash by which the group of a device with these `records`
+/// names its next owner key ([`crate::bus::group::Recovery::mark`]).
+pub(crate) fn next_owner(records: &[Stored]) -> Option<[u8; 16]> {
+    let Plan { config, .. } = Plan::new(Room::group(LEAST), KeyLocation::InLibrary).ok()?;
+    let start = |(name, bytes): &Stored| {
+        let RecordName::Bus { kind, .. } = name else { return None };
+        let group = if *kind == RecordKind::FullGroupState.value() {
+            decode_full_group_state(bytes, &config).ok()?.1.group_state.group
+        } else if *kind == RecordKind::GroupState.value() {
+            decode_group_state(bytes, &config).ok()?.state.group
+        } else {
+            return None;
+        };
+        group.next_owner_key_hash.first_chunk().copied()
+    };
+    records.iter().find_map(start)
+}
+
 /// The devices of a group in one of its states.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Hosted {
@@ -129,6 +147,14 @@ pub(crate) fn hosted(name: RecordName, bytes: &[u8]) -> Option<Hosted> {
 pub(crate) fn copied(copy: &[u8]) -> Option<Hosted> {
     let copy = GroupCopy::read(&mut Reader::new(copy), SUITE).ok()?;
     listed(copy.cipher_suite, &copy.full_group_state)
+}
+
+/// The owner key of the group in a copy of it, and those that others took the
+/// place of on the way there; None when it does not read.
+pub(crate) fn owners(copy: &[u8]) -> Option<(Vec<u8>, Vec<Vec<u8>>)> {
+    let copy = GroupCopy::read(&mut Reader::new(copy), SUITE).ok()?;
+    let past = copy.owner_key_updates.iter().map(|u| Some(u.ok()?.group.owner_key.to_vec())).collect::<Option<_>>()?;
+    Some((copy.full_group_state.group_state.group.owner_key.to_vec(), past))
 }
 
 fn listed(suite: CipherSuite, full: &FullGroupState<'_>) -> Option<Hosted> {

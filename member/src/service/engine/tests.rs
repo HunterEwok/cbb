@@ -149,6 +149,97 @@ fn a_computer_makes_a_group() {
     cbb_engine::Engine::close(svc.engine());
 }
 
+/// The copies of a group that a test has.
+struct Given(Vec<cbb_core::bus::records::Stored>);
+
+impl cbb_engine::cpb::moving::Copies for Given {
+    fn find(&self, _: &[u8; 32]) -> Result<Vec<cbb_engine::cpb::moving::Found>, api::Error> {
+        let copy = cbb_core::bus::moving::Copy::of(&self.0).unwrap();
+        Ok(vec![cbb_engine::cpb::moving::Found { copy, made_ms: 5, from: "desk".into() }])
+    }
+}
+
+/// cbb recovery: a computer in no group takes over the group of a lost one, with
+/// the devices and the new recovery key that its user saw.
+#[test]
+fn a_computer_takes_a_group_over() {
+    let lost = Dir::empty("lost");
+    let (svc, _) = lost.start();
+    let made = ask(&svc, "", "").unwrap();
+    ask(&svc, "saved", &made.header.code).unwrap();
+    let device = svc.status().unwrap().device;
+    *svc.lan.lock().unwrap() = None;
+    svc.leave_network();
+    cbb_engine::Engine::close(svc.engine());
+    let hardware = Hardware { enclave: None, tpm: crate::tpm::tests::none(), off: false, log: Arc::new(|_| {}) };
+    let copy = {
+        use cbb_core::bus::records::Records as _;
+        Disk::open(&lost.0, &hardware).unwrap().unwrap().load().unwrap()
+    };
+
+    let dir = Dir::empty("takes");
+    let (svc, _) = dir.start();
+    let call = |h: Header, payload: &str| {
+        let said = svc.group_request(&Message::new(h, payload.as_bytes().to_vec())).expect("a request about the group");
+        said.map_err(|e| {
+            let code = e.find::<control::EngineError>().map(|e| e.0.code.clone());
+            code.unwrap_or_else(|| e.message().to_owned())
+        })
+    };
+    let begins = || Header { op: control::op::RECOVER.into(), ..Default::default() };
+    assert_eq!(call(begins(), "").err().unwrap(), "bus/not_built", "nothing brings a copy here");
+    *svc.copies.lock().unwrap() = Some(Box::new(Given(copy)));
+    let begun = call(begins(), "").unwrap().header;
+    assert_eq!(begun.name, "key");
+    let says = |name: &str| Header {
+        op: control::op::RECOVERY_KEY.into(),
+        name: name.into(),
+        code: begun.code.clone(),
+        ..Default::default()
+    };
+    assert_eq!(call(says("key"), "AAAA").err().unwrap(), "recovery/sheet");
+    let sheet = |m: &Message| {
+        let v: serde_json::Value = serde_json::from_slice(&m.payload).unwrap();
+        v["sheet"].as_str().unwrap().to_owned()
+    };
+    let list = |m: Message| {
+        assert_eq!(m.header.name, "list");
+        serde_json::from_slice::<control::Moving>(&m.payload).unwrap()
+    };
+    let shown = list(call(says("key"), &sheet(&made)).unwrap());
+    assert_eq!((shown.made_ms, shown.from.as_str(), shown.older), (5, "desk", false));
+    let rows = |l: &control::Moving| l.devices.iter().map(|d| (d.id.clone(), d.out)).collect::<Vec<_>>();
+    assert_eq!(rows(&shown), [(device.clone(), false), (String::new(), false)]);
+
+    // Both are "desk", so the lost one goes by its ID.
+    let leaves = |who: &str| Header { leave: vec![who.into()], ..says("leave") };
+    assert!(call(leaves("desk"), "").err().unwrap().contains(&device));
+    assert!(call(leaves("laptop"), "").err().unwrap().contains("laptop"));
+    let last = list(call(leaves(&device[..8]), "").unwrap());
+    assert_eq!(rows(&last), [(device, true), (String::new(), false)]);
+    let yes = |version| Header { seq: version, ..says("yes") };
+    assert_eq!(call(yes(shown.version), "").err().unwrap(), "process/stale");
+    assert_eq!(list(call(says("show"), "").unwrap()), last);
+    let new = call(yes(last.version), "").unwrap();
+    assert_eq!(new.header.name, "sheet");
+    assert_ne!(sheet(&new), sheet(&made));
+    assert!(!svc.in_group());
+    let st = call(says("saved"), "").unwrap().header.status.unwrap();
+    assert_eq!(st.device, svc.status().unwrap().device);
+    assert_eq!(call(says("show"), "").err().unwrap(), "process/unknown");
+    let devices = svc.devices().unwrap();
+    assert!(matches!(&devices[..], [d] if d.this && d.root), "{devices:?}");
+    assert!(svc.networks.strange().is_empty(), "the networks here are the group's");
+    *svc.lan.lock().unwrap() = None;
+    svc.leave_network();
+    cbb_engine::Engine::close(svc.engine());
+
+    let (svc, _) = dir.start();
+    assert_eq!(svc.status().unwrap().device, st.device);
+    assert!(svc.devices().unwrap()[0].root);
+    cbb_engine::Engine::close(svc.engine());
+}
+
 #[test]
 fn a_group_nobody_wants_leaves_nothing() {
     let dir = Dir::empty("unwanted");

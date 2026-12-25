@@ -37,8 +37,8 @@ use crate::sheet::yubikey::TAG_LEN;
 pub enum Missing {
     /// The group owner cannot give a device another name.
     Rename,
-    /// The core moves a group to another host with the recovery key
-    /// ([`crate::bus::moving`]); the service and the apps do not yet.
+    /// A group moves to another host with the recovery key and its copy
+    /// ([`crate::bus::moving`]), and nothing brings the copy there yet.
     Move,
 }
 
@@ -50,7 +50,7 @@ impl Missing {
     pub fn error(self) -> Error {
         let (doing, cause) = match self {
             Missing::Rename => ("rename a device", "the bus has no function for it"),
-            Missing::Move => ("move the group to this device", "the core has it, the service and the apps do not yet"),
+            Missing::Move => ("move the group to this device", "no other device has a copy of the group yet"),
         };
         Error::Bus { doing, status: Status::NotBuilt, cause: cause.into() }
     }
@@ -79,8 +79,12 @@ impl Recovery {
     /// half of [`Recovery::mark`] in hex. Phones and computers find each
     /// other's key by it.
     pub fn tag(&self) -> String {
-        hex(&self.mark[..TAG_LEN / 2])
+        mark_tag(&self.mark)
     }
+}
+
+pub(crate) fn mark_tag(mark: &[u8; 16]) -> String {
+    hex(&mark[..TAG_LEN / 2])
 }
 
 /// A new group, whose records are written.

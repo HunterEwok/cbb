@@ -89,7 +89,9 @@ All notable changes to cbb are documented in this file. The format follows
 - The core moves the group to another device with the recovery key and the copy of the group
   ([docs/bus-owner.md](docs/bus-owner.md), "Moving the group"): that device becomes the main one with a
   new recovery key, the main device before it becomes an ordinary one, and a power cut leaves the group as it was or
-  moved. `cbb` and the apps do not offer it yet.
+  moved. The engine and `cbb recovery` lead the person through it: they see the devices of the group, take
+  out those that do not stay, and keep the new recovery key. Nothing brings the copy to another device yet,
+  so it answers "CBB cannot do this yet.".
 - A device joins the group again ([docs/bus-joining.md](docs/bus-joining.md)), in every app and with
   `cbb pair`: the new device shows a QR code and eight digits, the main device scans the code or takes the
   digits, or shows a code of its own for a new device with a camera, and the person there confirms the
@@ -599,6 +601,9 @@ All notable changes to cbb are documented in this file. The format follows
   `watch_sign`, which served the admin key ([docs/api.md](docs/api.md)).
 
 ### Fixed
+- With `CBB_HOME_CGNAT=1` a computer makes a group, joins one and announces itself in a network of
+  `100.64.0.0/10` too. It took and made connections there, but said "this device is on no local
+  network".
 - What another device did not do is always an error with a code, whatever the command and whenever it
   goes. A refusal could come back as a success with a status when the app sent the command before it
   was told of the device. A command to a device that is not connected says so in every app; the watch
