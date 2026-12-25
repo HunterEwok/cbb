@@ -3,8 +3,9 @@
 # Copyright (C) 2026 HunterEwok
 
 """The whole check of this branch on one computer with many processors, with the
-lowest priority: the tests, then the bugs of planted.py, each of which the tests
-must notice, then the long simulations. It prints what runs and writes a result.
+lowest priority, all at once: the tests, the bugs of planted.py, each of which the
+tests must notice, and the long simulations, which take what the others leave. It
+uses three quarters of the processors, prints what runs and writes a result.
 
     check/run.py              start, or watch what runs already
     check/run.py stop         stop it
@@ -36,8 +37,9 @@ TREE = WORK / "tree"
 LOGS = WORK / "logs"
 LOG, PID, RESULT = WORK / "log.txt", WORK / "pid", WORK / "result.txt"
 CPUS = sorted(os.sched_getaffinity(0))
+CPUS = CPUS[: max(1, len(CPUS) * 3 // 4)]
 SAY_EVERY = 10
-NEEDS_GB = 70
+NEEDS_GB = 80
 BUG_WORKERS = max(1, min(4, len(CPUS) // 6))
 PART = 8
 
@@ -52,6 +54,9 @@ LONG = [
 ]
 
 SAID = threading.Lock()
+# The lines of the result: about the whole, the tests, the bugs, the simulations, the end.
+WHOLE, TESTS, BUGS, RUNS, END = range(5)
+LINES = [[], [], [], [], []]
 
 
 def say(text):
@@ -59,10 +64,11 @@ def say(text):
         print(time.strftime("%H:%M:%S"), text, flush=True)
 
 
-def result(text):
+def result(text, part=WHOLE):
     say(text)
-    with SAID, RESULT.open("a") as f:
-        f.write(text + "\n")
+    with SAID:
+        LINES[part].append(text + "\n")
+        RESULT.write_text("".join(line for lines in LINES for line in lines))
 
 
 def long(seconds):
@@ -70,7 +76,8 @@ def long(seconds):
 
 
 def environment(target, **more):
-    env = dict(os.environ, CARGO_TARGET_DIR=str(target), CARGO_TERM_COLOR="never", CARGO_INCREMENTAL="0")
+    env = dict(os.environ, CARGO_TARGET_DIR=str(target), CARGO_TERM_COLOR="never", CARGO_INCREMENTAL="0",
+               CARGO_PROFILE_DEV_DEBUG="0")
     env.update({k: str(v) for k, v in more.items()})
     return env
 
@@ -80,8 +87,10 @@ def environment(target, **more):
 
 
 class Step:
-    def __init__(self, name, command, needs=(), after=(), env=None, check=None):
+    def __init__(self, name, command, needs=(), after=(), env=None, check=None, target=None):
         self.name, self.command, self.needs, self.after = name, command, needs, after
+        # One of its own, so that cargo does not wait for another step.
+        self.target = target
         self.env, self.check = env or {}, check
         self.log = LOGS / (re.sub(r"\W+", "-", name) + ".txt")
         self.state = "waits"
@@ -129,14 +138,18 @@ def tests():
     ffi = target / "debug/libcbb_ffi.a"
     test = "cargo test --locked --no-fail-fast "
     rust, go = ("cargo", "cc"), ("go",)
+
+    def own(name):
+        return WORK / f"target-{name}"
+
     return [
-        Step("core", test + "-p cbb-core --all-features", rust),
-        Step("core, records of full size", test + "-p cbb-core --features std,tls,web records", rust, ["core"],
-             {"CBB_FULL_SIZE": 1}),
-        Step("engine", test + "-p cbb-engine --features cpb,faults", rust),
-        Step("cbb", test + "-p cbb-member", rust),
+        Step("core", test + "-p cbb-core --all-features", rust, target=own("core")),
+        Step("core, records of full size", test + "-p cbb-core --features std,tls,web records", rust, (),
+             {"CBB_FULL_SIZE": 1}, target=own("records")),
+        Step("engine", test + "-p cbb-engine --features cpb,faults", rust, target=own("engine")),
+        Step("cbb", test + "-p cbb-member", rust, target=own("cbb")),
         Step("the rest of Rust", test + "--workspace --exclude cbb-core --exclude cbb-engine --exclude cbb-member",
-             rust),
+             rust, target=own("rest")),
         Step("build of the service", "cargo build --locked --release -p cbb-member --features testhooks && "
              'CGO_ENABLED=0 go build -tags testhooks -o "$CARGO_TARGET_DIR/release/cbb-helper" ./cmd/cbb-helper',
              rust + go),
@@ -149,8 +162,7 @@ def tests():
              {"CBB_FFI_LIB": ffi, "TMPDIR": WORK / "tmp-harmony"}),
         Step("Aurora", "sh apps/silica/tests/qt/run.sh", ("c++", "pkg-config"), ["build for the phones' tests"],
              {"CBB_FFI_LIB": ffi, "TMPDIR": WORK / "tmp-aurora"}, "pkg-config --exists Qt5Core Qt5Gui Qt5Test"),
-        Step("Android, shared code", ANDROID + "./gradlew --console=plain -p kit test --continue", (),
-             ["build for the phones' tests"]),
+        Step("Android, shared code", ANDROID + "./gradlew --console=plain -p kit test --continue"),
         Step("Android, app", ANDROID + "./gradlew --console=plain :app:testFullDebugUnitTest "
              ":app:testFdroidDebugUnitTest :shared:testDebugUnitTest --continue", (), ["Android, shared code"]),
     ]
@@ -200,25 +212,27 @@ def run_step(step):
     (WORK / "out").mkdir(exist_ok=True)
     if "TMPDIR" in step.env:
         Path(step.env["TMPDIR"]).mkdir(exist_ok=True)
-    env = environment(TREE / "target", OUT=WORK / "out", **step.env)
+    env = environment(step.target or TREE / "target", OUT=WORK / "out", **step.env)
     with step.log.open("w") as out:
         step.code = subprocess.run(["bash", "-c", step.command], cwd=TREE, env=env, stdout=out, stderr=out,
                                    stdin=subprocess.DEVNULL, check=False).returncode
+    if step.target:
+        shutil.rmtree(step.target, ignore_errors=True)
     text = step.log.read_text(errors="replace")
     took = long(time.time() - start)
     if step.code == 77 and (why := re.findall(r"^MISSING .+$", text, re.M)):
         step.state = "not run"
-        return result(f"  NOT RUN  {step.name}: {why[-1].lower()}")
+        return result(f"  NOT RUN  {step.name}: {why[-1].lower()}", TESTS)
     step.state = "ok" if step.code == 0 else "failed"
     note = "".join(f"; {n}" for n in re.findall(r"^NOTE (.+)$", text, re.M))
     head = "  ok      " if step.code == 0 else "  FAILED  "
-    result(f"{head} {step.name}: {counted(text) or 'done'} ({took}){note}")
+    result(f"{head} {step.name}: {counted(text) or 'done'} ({took}){note}", TESTS)
     if step.code:
         names = broken(text)
         for line in names[:40]:
-            result(f"             {line[:240]}")
+            result(f"             {line[:240]}", TESTS)
         if len(names) > 40:
-            result(f"             and {len(names) - 40} more, see {step.log}")
+            result(f"             and {len(names) - 40} more, see {step.log}", TESTS)
         shown = "".join(sections(text)[:12]) or "\n".join(text.splitlines()[-25:])
         with (WORK / "failures.txt").open("a") as f:
             f.write(f"\n######## {step.name} (exit {step.code})\n{shown}\n")
@@ -243,7 +257,7 @@ def run_tests(only):
             wanted |= {a for s in steps if s.name in wanted for a in s.after if "build" in a}
         steps = [s for s in steps if s.name in wanted]
     names = {s.name: s for s in steps}
-    result(f"TESTS, {len(steps)} steps")
+    result(f"TESTS, {len(steps)} steps", TESTS)
     going, said = {}, time.time()
     while any(s.state in ("waits", "runs") for s in steps):
         for s in steps:
@@ -252,10 +266,10 @@ def run_tests(only):
                 continue
             if lost := [b.name for b in before if "build" in b.name and b.state != "ok"]:
                 s.state = "not run"
-                result(f"  NOT RUN  {s.name}: {lost[0]} did not work")
+                result(f"  NOT RUN  {s.name}: {lost[0]} did not work", TESTS)
             elif gone := missing(s):
                 s.state = "not run"
-                result(f"  NOT RUN  {s.name}: this computer has no {', '.join(gone)}")
+                result(f"  NOT RUN  {s.name}: this computer has no {', '.join(gone)}", TESTS)
             else:
                 s.state = "runs"
                 say(f"starts: {s.name}")
@@ -289,7 +303,7 @@ def bug(tree, target, number, planted):
         after = after.replace(old, new)
     start = time.time()
     cargo = ["cargo", "test", "--locked", "--no-fail-fast", *args]
-    more = {"CARGO_PROFILE_DEV_DEBUG": 0, "CARGO_BUILD_JOBS": max(2, len(CPUS) // BUG_WORKERS), **env}
+    more = {"CARGO_BUILD_JOBS": max(2, len(CPUS) // BUG_WORKERS), **env}
     if "--release" in args:
         more |= {"CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS": "true", "CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS": "true"}
     try:
@@ -303,9 +317,9 @@ def bug(tree, target, number, planted):
             out.flush()
             try:
                 ran = subprocess.run(cargo, cwd=tree, env=environment(target, **more), stdout=out, stderr=out,
-                                     stdin=subprocess.DEVNULL, timeout=1200, check=False).returncode
+                                     stdin=subprocess.DEVNULL, timeout=3600, check=False).returncode
             except subprocess.TimeoutExpired:
-                return f"  caught     {name}: the tests hang ({long(time.time() - start)})"
+                return f"  {'caught ' if file else 'FAILED '}    {name}: the tests hang ({long(time.time() - start)})"
     finally:
         if file:
             path.write_text(before)
@@ -326,7 +340,7 @@ def run_bugs(only):
     chosen = [(90 + n, p) for n, p in enumerate(UNPLANTED) if any(p[1] == c[1][1] for c in chosen)] + chosen
     for one in chosen:
         todo.put(one)
-    result(f"PLANTED BUGS, {len(chosen)} steps, {BUG_WORKERS} at a time")
+    result(f"PLANTED BUGS, {len(chosen)} steps, {BUG_WORKERS} at a time", BUGS)
     running = {}
 
     def worker(slot):
@@ -345,7 +359,7 @@ def run_bugs(only):
             except Exception as e:  # one bug must not end the others
                 verdict = f"  NOT RUN    {planted[0]}: {e!r}"
             done.append(verdict)
-            result(verdict)
+            result(verdict, BUGS)
 
     workers = [threading.Thread(target=worker, args=(n,)) for n in range(BUG_WORKERS)]
     for w in workers:
@@ -382,19 +396,18 @@ def build_simulation():
 
 
 class Part:
-    """A few runs in one process on one processor."""
+    """A few runs in one process, which runs when a processor has nothing else."""
 
     def __init__(self, program, test, env, first, runs, slot):
         self.first, self.runs, self.slot, self.start = first, runs, slot, time.time()
         self.path = WORK / f"part-{slot}.txt"
-        cpu = CPUS[slot]
         with self.path.open("w") as out:
             self.process = subprocess.Popen(
                 [program, test, "--nocapture"], cwd=TREE / "core", env=dict(os.environ, **env), stdout=out, stderr=out,
-                stdin=subprocess.DEVNULL, preexec_fn=lambda: os.sched_setaffinity(0, {cpu}))
+                stdin=subprocess.DEVNULL, preexec_fn=lambda: os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0)))
 
     def over(self):
-        if time.time() - self.start > 3600:
+        if time.time() - self.start > 4 * 3600:
             self.process.kill()
         return self.process.poll() is not None
 
@@ -430,17 +443,17 @@ def simulate(label, program, parts):
             say(f"{label}: {done} of {count} runs, {len(failed)} failed, about {left} more")
         time.sleep(0.1)
     result(f"  {'FAILED ' if failed else 'ok     '}  {label}: {count} runs, {len(failed)} failed "
-           f"({long(time.time() - start)})")
+           f"({long(time.time() - start)})", RUNS)
     for number, why in sorted(failed)[:20]:
-        result(f"             run {number}: {why[:400]}")
+        result(f"             run {number}: {why[:400]}", RUNS)
     return len(failed)
 
 
 def run_simulations():
-    result("SIMULATIONS")
+    result("SIMULATIONS", RUNS)
     program = build_simulation()
     if not program:
-        result(f"  FAILED   the simulation does not build, see {LOGS / 'simulation-build.txt'}")
+        result(f"  FAILED   the simulation does not build, see {LOGS / 'simulation-build.txt'}", RUNS)
         return 1
     single = [("devices_that" if name.endswith("JOINED") else "a_group_that_moves", {name: str(n)}, n, 1)
               for name, n in SINGLE]
@@ -462,6 +475,7 @@ def unpack(tree):
 
 def work(only):
     os.nice(19)
+    os.sched_setaffinity(0, CPUS)
     begun = time.time()
     for old in (RESULT, WORK / "failures.txt"):
         old.unlink(missing_ok=True)
@@ -478,14 +492,30 @@ def work(only):
     names = [s.name for s in tests()]
     is_step = [o for o in only if o in names]
     is_bug = [o for o in only if re.fullmatch(r"[a-z]+ \d+", o)]
-    counts = []
+    counts = {}
+
+    def beside(part, words, function, *args):
+        def whole():
+            try:
+                counts[part] = f"{function(*args)} {words}"
+            except Exception as e:  # what broke here must not end the others
+                counts[part] = f"STOPPED before the end, {words}: {e!r}"
+                result(f"  FAILED   {counts[part]}", part)
+
+        threads.append(threading.Thread(target=whole))
+        threads[-1].start()
+
+    threads = []
     if not only or "tests" in only or is_step:
-        counts.append(f"{run_tests(is_step)} steps of the tests failed")
+        beside(TESTS, "steps of the tests failed", run_tests, is_step)
     if not only or "bugs" in only or is_bug:
-        counts.append(f"{run_bugs(is_bug)} planted bugs not caught")
+        beside(BUGS, "planted bugs not caught", run_bugs, is_bug)
     if not only or "simulations" in only:
-        counts.append(f"{run_simulations()} simulations failed")
-    result(f"DONE in {long(time.time() - begun)}: {', '.join(counts) or 'no step has this name'}")
+        beside(RUNS, "simulations failed", run_simulations)
+    for t in threads:
+        t.join()
+    said = ", ".join(counts[n] for n in sorted(counts)) or "no step has this name"
+    result(f"DONE in {long(time.time() - begun)}: {said}", END)
 
 
 def running():
