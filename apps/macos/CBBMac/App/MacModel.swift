@@ -56,6 +56,8 @@ final class MacModel: ObservableObject {
     /// The window asks before Internet turns on; the menu bar's item sets it
     /// and opens the window.
     @Published var askingAway = false
+    /// The question whether this Mac may keep a new group's keys in a file.
+    @Published var askingKeysInFile = false
     /// The person said yes to Internet once on this Mac (HM8): later it
     /// turns on without the question.
     @AppStorage("InternetConsented") var internetConsented = false
@@ -354,12 +356,22 @@ final class MacModel: ObservableObject {
     }
 
     /// Begins a new group with this Mac as its main device: the window shows
-    /// the recovery sheet (NewGroupSheet) until sheetKept made the group.
-    func createGroup() async {
+    /// the recovery sheet (NewGroupSheet) until sheetKept made the group. A
+    /// Mac without hardware for the group's keys keeps them in a file, only
+    /// with the person's yes (askingKeysInFile), which is `keysInFile` here.
+    func createGroup(keysInFile: Bool = false) async {
         await act { [self] in
             var c = Cbb_Api_V1_ProcessOpen()
-            c.kind = .createGroup(.init())
-            let opened = try await engine.ask(.processOpen(c), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+            var group = Cbb_Api_V1_ProcessOpen.CreateGroup()
+            group.keysInFile = keysInFile
+            c.kind = .createGroup(group)
+            let opened: Cbb_Api_V1_ProcessOpenResult
+            do {
+                opened = try await engine.ask(.processOpen(c), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
+            } catch let f as ApiFailure where f.code == "group/keys_in_file" && !keysInFile {
+                askingKeysInFile = true
+                return ""
+            }
             processes[.newGroup] = opened.process
             if case let .showRecovery(r)? = opened.state.state {
                 newSheet = NewSheet(lines: r.text, qr: r.qr)
@@ -507,8 +519,7 @@ final class MacModel: ObservableObject {
         await change(.membersRemove(r), done: String(localized: "Removed from the group."))
     }
 
-    /// Makes a device an admin, on the main device; never one whose key is
-    /// in a file, which offers no such action.
+    /// Makes a device an admin, on the main device.
     func makeAdmin(_ id: String) async {
         guard !waiting.contains(id) else { return }
         guard let device = Data(hex: id) else { return }
@@ -1101,6 +1112,7 @@ final class MacModel: ObservableObject {
         if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.") }
         if let text = joiningText(f.code) { return text }
         if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.") }
+        if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.") }
         if f.code.hasPrefix("rights/") { return String(localized: "Only an admin can do this.") }
         if f.code == "group/refused" { return String(localized: "The group does not allow this now.") }
         // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
@@ -1110,8 +1122,10 @@ final class MacModel: ObservableObject {
         case "clip/too_long": return String(localized: "This text is too long.")
         case "process/unknown": return String(localized: "This was not finished. Start it again.")
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
+        case "records/older": return String(localized: "An earlier version of CBB made this group.")
         case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.")
         case "group/already": return String(localized: "This device is already in a group.")
+        case "group/settings_full": return String(localized: "The group has no room for another device.")
         case "group/closed": return String(localized: "The group is closed.")
         case "group/unfinished": return String(localized: "The change is not saved yet. CBB will finish it by itself.")
         case "group/none": return String(localized: "This device is in no group.")

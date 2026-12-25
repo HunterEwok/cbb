@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9f8dbb353992 -->
+<!-- source: 98ebb423f0aa -->
 # Funguo na uthibitisho
 
 Kwa yeyote anayetaka kuelewa kila kifaa kinahifadhi wapi funguo zake za kriptografia, jinsi vifaa vinavyothibitisha kuwa funguo zao ziko kwenye maunzi ya usalama, na lini **kuhitaji uthibitisho** katika kikundi chake. Kwa vipimo kamili vya mtandao, tazama [Itifaki](../protocol.md), sehemu ya 17, na [Kriptografia](../cryptography.md).

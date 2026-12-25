@@ -14,7 +14,7 @@ use cbb_api::v1::engine_hello_result::Role;
 use cbb_api::v1::process_answer::{Answer as A, Card};
 use cbb_api::v1::process_open::{AddDevice, CreateGroup, Join, Kind, join};
 use cbb_api::v1::process_state::{ShowCode, State};
-use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
+use cbb_api::v1::{self as api, DeviceKind, KeyLevel, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::member::About;
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Unopened, Vault, Wrapped};
@@ -263,7 +263,8 @@ impl Device {
     /// The same, and the recovery key as its sheet has it.
     pub fn host_and_key(tag: &str) -> (Device, String) {
         let d = Device::new(tag, "Mac");
-        let (process, state) = d.open_process(Kind::CreateGroup(CreateGroup { name: String::new() })).unwrap();
+        let (process, state) =
+            d.open_process(Kind::CreateGroup(CreateGroup { name: String::new(), keys_in_file: true })).unwrap();
         let State::ShowRecovery(r) = state else { panic!("{state:?}") };
         d.answer(&process, 1, A::Saved(true)).unwrap();
         (d, r.text.join("\n"))
@@ -277,7 +278,7 @@ impl Device {
         let setup = Setup {
             place: "inapp",
             name: name.into(),
-            about: About { version: "0.7.0".into(), os: "macos".into(), ..Default::default() },
+            about: About { version: "0.7.0".into(), os: "macos".into(), form: "laptop".into(), ..Default::default() },
             events: Arc::new(move |e: api::Event| events.lock().unwrap().extend(e.event)),
             log,
         };
@@ -336,9 +337,13 @@ impl Device {
         }
     }
 
-    /// The question about a new device: its version and the name.
+    /// The question about a new device: its version and the name. It says
+    /// where the device has its key, and what it is.
     pub fn asked(&self, process: &str) -> (u64, String) {
-        self.follow(process, "question", |s| if let State::Confirm(c) = s { Some(c.name.clone()) } else { None })
+        let asks = |s: &State| if let State::Confirm(c) = s { Some(c.clone()) } else { None };
+        let (version, c) = self.follow(process, "question", asks);
+        assert_eq!((c.key(), c.kind()), (KeyLevel::KeyFiles, DeviceKind::Computer), "{c:?}");
+        (version, c.name)
     }
 
     pub fn done(&self, process: &str) -> api::process_state::Done {
@@ -371,6 +376,13 @@ impl Device {
         let mut names: Vec<String> = l.devices.into_iter().map(|d| d.name).collect();
         names.sort();
         names
+    }
+
+    /// Where the devices it knows have their keys, and what they are.
+    fn keys(&self) -> Vec<(KeyLevel, DeviceKind)> {
+        let list = self.engine.call(Op::DevicesList(api::DevicesList { offline: true }));
+        let Ok(R::DevicesList(l)) = list else { panic!("{list:?}") };
+        l.devices.iter().map(|d| (d.key(), d.kind())).collect()
     }
 
     pub fn copy(&self, text: &str) {
@@ -422,6 +434,9 @@ pub fn let_in((host, adds): (&Device, &str), (new, joins): (&Device, &str)) {
 pub fn exchange(host: &Device, new: &Device, tag: &str) {
     let all = [host, new];
     until("they see each other", &all, || host.online() == ["Mac", new.name] && new.online() == ["Mac", new.name]);
+    for d in all {
+        assert_eq!(d.keys(), [(KeyLevel::KeyFiles, DeviceKind::Computer); 2], "{}", d.name);
+    }
     let (from, to) = (format!("{tag} from the host"), format!("{tag} from the new device"));
     host.copy(&from);
     until("the copy of the host", &all, || new.came(&from) == 1);

@@ -360,6 +360,10 @@
         <translation>समूह में</translation>
     </message>
     <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>इसकी कुंजियाँ फ़ाइल में हैं: जो भी वह फ़ाइल कॉपी करता है, वह इस एडमिन की तरह काम कर सकता है।</translation>
+    </message>
+    <message>
         <source>MAC address</source>
         <translation>MAC पता</translation>
     </message>
@@ -561,6 +565,10 @@
         <translation>पहले इंटरनेट से सिंक की अनुमति दें।</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>इस समूह को CBB के पुराने संस्करण ने बनाया है।</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB यह अभी नहीं कर सकता।</translation>
     </message>
@@ -671,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>समूह अभी इसकी अनुमति नहीं देता।</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>समूह में 16 एडमिन हैं, इससे ज़्यादा नहीं हो सकते।</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>समूह में एक और डिवाइस के लिए जगह नहीं है।</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -1116,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>मुख्य डिवाइस का कोड</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>डिवाइस अपने बारे में कहता है: %1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1967,6 +1987,10 @@
         <translation>और</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>इस समूह को CBB के पुराने संस्करण ने बनाया है।</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>एक त्रुटि ने इस डिवाइस पर समूह को रोक दिया।</translation>
     </message>
@@ -2009,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>यहाँ समूह छोड़ें और इस डिवाइस को फिर से जोड़ें।</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>सभी डिवाइसों पर समूह छोड़ें, फिर नया समूह बनाएँ।</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2158,6 +2186,10 @@
         <translation>कंप्यूटर</translation>
     </message>
     <message>
+        <source>Key location unknown</source>
+        <translation>कुंजियों की जगह अज्ञात</translation>
+    </message>
+    <message>
         <source>Keys in a file</source>
         <translation>कुंजियाँ फ़ाइल में</translation>
     </message>
@@ -2168,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>कुंजियाँ प्रमाणित हार्डवेयर में</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>प्रकार अज्ञात</translation>
     </message>
     <message>
         <source>Main device</source>

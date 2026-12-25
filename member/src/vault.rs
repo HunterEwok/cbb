@@ -15,8 +15,24 @@ use zeroize::Zeroizing;
 use crate::sekey::{self, Enclave};
 use crate::tpm::{self, Log, Tpm, Unsealed};
 
-/// `off` keeps a new key in a file, not in the hardware.
+/// `off` keeps a new key in a file, not in the hardware. Only a build for
+/// development or for tests obeys it ([`OBEYS`]): a release keeps its keys in
+/// the hardware wherever there is any.
 const HARDWARE_ENV: &str = "CBB_TPM";
+const OBEYS: bool = cfg!(debug_assertions) || crate::testbuild::HOOKS;
+
+/// Whether a new key goes into a file for the value of [`HARDWARE_ENV`], in a
+/// build that `obeys` it or not.
+fn turned_off(value: Option<&std::ffi::OsStr>, obeys: bool, log: &Log) -> bool {
+    let off = value.is_some_and(|v| v == "off");
+    if off && !obeys {
+        log(&cbb_core::said!(
+            "cbb: {}=off is ignored\n  details: only a debug build keeps a new key in a file where there is hardware for it",
+            HARDWARE_ENV
+        ));
+    }
+    off && obeys
+}
 
 /// The key as the hardware sealed it, in `key.json`.
 #[derive(Serialize, Deserialize)]
@@ -39,7 +55,7 @@ pub struct Hardware {
 
 impl Hardware {
     pub fn here(log: Log) -> Hardware {
-        let off = std::env::var_os(HARDWARE_ENV).is_some_and(|v| v == "off");
+        let off = turned_off(std::env::var_os(HARDWARE_ENV).as_deref(), OBEYS, &log);
         Hardware { enclave: sekey::HERE, tpm: Tpm::here(log.clone()), off, log }
     }
 
@@ -73,7 +89,7 @@ impl Vault for Hardware {
                 Ok(Some(Wrapped { by: by.into(), key }))
             }
             Err(why) => {
-                (self.log)(&cbb_core::said!("cbb: the key of the group's records lies in a file: {}", why));
+                (self.log)(&cbb_core::said!("cbb: this computer keeps a key of the group in a file: {}", why));
                 Ok(None)
             }
         }

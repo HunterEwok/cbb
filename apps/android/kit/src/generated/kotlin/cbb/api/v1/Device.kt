@@ -162,6 +162,10 @@ public class Device(
     schemaIndex = 14,
   )
   public val standing: Standing? = null,
+  /**
+   * Where it said its key is when it was admitted; unspecified when it said
+   * nothing. It is its own word: nothing proves it.
+   */
   @field:WireField(
     tag = 17,
     adapter = "cbb.api.v1.KeyLevel#ADAPTER",

@@ -93,6 +93,11 @@ const kinds = {
   server: "Server", router: "Router", console: "Game console", watch: "Watch", retro: "Retro computer", other: "Device",
 };
 
+// Where a device's keys are, by the word the service has for it.
+const keyWords = {
+  file: "Keys in a file", rootless: "Keys in a file", hardware: "Keys in hardware", proven: "Keys in proven hardware",
+};
+
 // can says whether d is a member with the capability c: admin, dials or hub.
 export const can = (d, c) => d.role === "member" && (d.caps ?? []).includes(c);
 
@@ -827,8 +832,8 @@ function renderDetail() {
   pane.hidden = false;
   const kind = kindOf(d);
   // One line in sight; the rest under More.
-  const keys = { file: "Keys in a file", rootless: "Keys in a file", hardware: "Keys in hardware", proven: "Keys in proven hardware" }[d.store];
-  const summary = [systemWithVersion(d), d.version && "CBB " + d.version, keys && t(keys)].filter(Boolean).join(" · ");
+  const keys = keyWords[d.store] ?? "Key location unknown";
+  const summary = [systemWithVersion(d), d.version && "CBB " + d.version, t(keys)].filter(Boolean).join(" · ");
   const lines = [[t("Type"), t(kinds[kind])]];
   if (d.mac) lines.push([t("MAC address"), d.mac, true]);
   else if (kind === "phone" || kind === "tablet") lines.push([t("MAC address"), t("hidden by the system")]);
@@ -1012,9 +1017,12 @@ async function deviceAction(action) {
       await leave();
       break;
     case "admin": {
-      // A key in a file is never an admin's, so its device offers no such
-      // action.
-      const text = d.role === "phone"
+      // An admin with its keys in a file is weaker: the person learns it
+      // before the yes. Of a device that did not say, nothing is claimed.
+      const text = d.store === "file"
+        ? t("It can then add and remove devices.") + " " + t("Its keys are in a file: whoever copies that file can act as this admin.")
+        : !d.store ? t("It can then add and remove devices.")
+        : d.role === "phone"
         ? t("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
         : t("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.");
       if (await ask(t("Make %s an admin?", d.name), text, t("Make it an admin"))) await waitAct(d, "MakeAdmin", d.id);
@@ -1188,6 +1196,7 @@ function whyTitle(r) {
     case "key_lost": return t("This device's security chip does not have the key to its group.");
     case "alone": return t("Connected, but no other device of the group is online.");
     case "muted": return r.until_ms ? t("This device is muted until %s: its copies do not reach the group.", date) : t("This device is muted: its copies do not reach the group.");
+    case "group_older": return t("An earlier version of CBB made this group.");
     case "newer": return t("The group has records of a newer version.");
     case "devices_offline": return t("Offline: %s.", names);
     case "devices_sync_off": return t("Sync is off on: %s.", names);
@@ -1218,6 +1227,7 @@ function whyAction(r) {
     case "alone": return t("Turn on another device of the group.");
     case "muted": return t("Unmute it from a trusted device of the group.");
     case "nothing_here": return t("Ask the group's owner to restore its rights.");
+    case "group_older": return t("Leave the group on every device, then make a new one.");
     case "newer": return t("Update CBB on this device.");
     default: return "";
   }
@@ -1320,6 +1330,8 @@ async function pairing(id, may) {
   await refresh();
 }
 
+const saidKinds = { computer: "Computer", phone: "Phone", watch: "Watch", board: "Board" };
+
 // showPairing shows where the process p stands in the dialog id.
 function showPairing(id, p) {
   const at = (part) => $(`${id}-${part}`);
@@ -1332,6 +1344,9 @@ function showPairing(id, p) {
   }[p.state];
   at("say").hidden = !says;
   at("say").textContent = says ?? "";
+  // What the new device says about itself, which nothing checks.
+  at("device").hidden = p.state !== "confirm";
+  if (p.state === "confirm") at("device").textContent = t("The device says: %s · %s", t(saidKinds[p.kind] ?? "Kind unknown"), t(keyWords[p.store] ?? "Key location unknown"));
   at("say").className = p.state === "confirm" ? "" : "dim";
   at("code").hidden = p.state !== "show";
   if (p.state === "show") {
@@ -1473,7 +1488,14 @@ async function newGroup() {
   render();
   let sheet = {};
   try {
-    sheet = (await call("CreateGroup")) ?? {};
+    sheet = (await call("CreateGroup", false)) ?? {};
+    // This computer has no hardware for the group's keys: a file only with
+    // the person's word.
+    if (sheet.needs_file) {
+      await refresh();
+      if (!await ask(t("Keep the group's keys in a file?"), t("This computer has no hardware that keeps them. Whoever copies that file can act as the group's main device. A group made on a phone keeps its keys in the phone's hardware."), t("Create a group"))) return;
+      sheet = (await call("CreateGroup", true)) ?? {};
+    }
   } catch (e) {
     console.error("CreateGroup", e);
   }

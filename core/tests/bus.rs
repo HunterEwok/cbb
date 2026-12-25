@@ -11,6 +11,7 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::away::Hub;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{Came, Missing};
+use cbb_core::bus::mark::{DeviceKind, KeyPlace, Says};
 use cbb_core::bus::member::{About, Event, Member, Met, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::message::{Carries, MAX_TEXT};
@@ -1298,6 +1299,73 @@ fn the_settings_of_the_host_hold_everywhere() {
     g.member(HOST).set_admin(now, one, true).unwrap();
     g.pass(60_000);
     assert_eq!((settings(&mut g, &[HOST]), g.net.sent()), (held[..1].to_vec(), sent));
+}
+
+/// The host takes the word of a device that its key is in a file, and no word
+/// that it is in the hardware: nothing proves it.
+#[test]
+fn a_device_says_for_the_worse_where_its_key_is() {
+    let mut g = Group::with(&[HOST, TWO]);
+    let one = g.ids[ONE];
+    let says = |g: &mut Group| [HOST, TWO].map(|d| g.member(d).settings().says(one));
+    let lines = |g: &Group, what: &str| {
+        let log = g.logs[HOST].lock().unwrap();
+        log.iter().filter(|l| l.contains(what) && l.contains(&format!("{one:?}"))).count()
+    };
+    assert_eq!(says(&mut g), [Says::default(); 2], "it came before the host noted such things");
+    g.start(ONE).unwrap();
+    g.settle();
+    assert_eq!(says(&mut g), [Says::default(); 2], "no word makes it a key in the hardware");
+    assert_eq!(lines(&g, "of itself"), 1);
+
+    g.about.key = KeyPlace::File;
+    g.start(ONE).unwrap();
+    g.settle();
+    let file = Says { key: KeyPlace::File, kind: DeviceKind::Unknown };
+    assert_eq!(says(&mut g), [file; 2], "{:?}", g.logs[HOST].lock().unwrap());
+    assert_eq!(lines(&g, "is in a file from now on"), 1);
+
+    g.about.key = KeyPlace::Hardware;
+    g.about.form = "watch".into();
+    let said = lines(&g, "of itself");
+    for _ in 0..3 {
+        g.start(ONE).unwrap();
+        g.settle();
+        g.pass(120_000);
+    }
+    assert_eq!(says(&mut g), [file; 2]);
+    assert_eq!(lines(&g, "of itself"), said, "the log has it once");
+    assert_eq!(lines(&g, "is in a file from now on"), 1);
+}
+
+/// A word about the key that the host could not write is taken at the next
+/// meeting.
+#[test]
+fn a_key_in_a_file_is_noted_once_the_disk_takes_it() {
+    let mut g = Group::with(&[HOST]);
+    let one = g.ids[ONE];
+    g.about.key = KeyPlace::File;
+    g.records[HOST].fail(Some(28));
+    g.start(ONE).unwrap();
+    g.settle();
+    assert_eq!(g.member(HOST).settings().mark(one), None);
+    g.records[HOST].fail(None);
+    g.start(ONE).unwrap();
+    g.settle();
+    assert_eq!(g.member(HOST).settings().says(one).key, KeyPlace::File);
+}
+
+/// A device whose settings are those of an earlier version does not start, and
+/// says why.
+#[test]
+fn settings_of_an_earlier_version_are_named() {
+    let mut g = Group::new();
+    // The map of five fields that version 1 wrote.
+    let older = [0xA5, 0, 1, 4, 1, 5, 0x19, 0xEA, 0x60, 6, 0x19, 0x13, 0x88, 7, 0x80];
+    g.records[ONE].write(RecordName::Settings, false, &older).unwrap();
+    let e = g.start(ONE).unwrap_err();
+    assert_eq!((e.code().as_str(), e.kind()), ("records/older", Kind::Refused), "{e}");
+    assert!(e.details().contains("version"), "{}", e.details());
 }
 
 /// A lifetime made shorter ends a copy that is older.

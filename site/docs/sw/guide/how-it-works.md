@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: cfb3a38b0ed1 -->
+<!-- source: 6d891d89c6a5 -->
 # Jinsi inavyofanya kazi
 
 Kwa yeyote anayetaka kuelewa kinachotokea kwa nakala zake na jinsi Connect Beyond Borders inavyounganisha vifaa vyake. Connect Beyond Borders hushiriki ubao mmoja wa kunakili kati ya vifaa vyako mwenyewe bila akaunti, huduma ya wingu, wala seva kuu.

@@ -124,7 +124,7 @@ final class CBBMacTests: XCTestCase {
     /// sync") has words of its own.
     func testWhyWords() {
         let codes = [
-            "alone", "away_off", "behind", "broken", "clock_off", "devices_muted", "devices_offline", "devices_sync_off", "group_closed", "host_silent",
+            "alone", "away_off", "behind", "broken", "clock_off", "devices_muted", "devices_offline", "devices_sync_off", "group_closed", "group_older", "host_silent",
             "key_lost", "muted", "new_network", "newer", "no_hub", "no_proof", "not_in_group", "not_met", "nothing_here", "removed",
             "stopped", "sync_off", "update",
         ]
@@ -231,6 +231,9 @@ final class CBBMacTests: XCTestCase {
             "commands/not_done": String(localized: "The device is not connected. Try again when it shows as connected."),
             "clip/too_long": String(localized: "This text is too long."),
             "records/newer": String(localized: "A newer version of CBB saved this group. Update CBB on this device."),
+            "records/older": String(localized: "An earlier version of CBB made this group."),
+            "group/settings_full": String(localized: "The group has no room for another device."),
+            "rights/admins": String(localized: "The group has 16 admins, and it can have no more."),
             "records/key_lost": String(localized: "This device's security chip does not have the key to its group."),
             "group/already": String(localized: "This device is already in a group."),
             "group/closed": String(localized: "The group is closed."),

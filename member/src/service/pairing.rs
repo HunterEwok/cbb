@@ -189,6 +189,15 @@ fn stands(process: String, state: Option<api::ProcessState>) -> Result<Message> 
             "show"
         }
         Some(State::Confirm(c)) => {
+            p.kind = match api::DeviceKind::try_from(c.kind) {
+                Ok(api::DeviceKind::Computer) => "computer",
+                Ok(api::DeviceKind::Phone) => "phone",
+                Ok(api::DeviceKind::Watch) => "watch",
+                Ok(api::DeviceKind::Small) => "board",
+                _ => "",
+            }
+            .into();
+            p.store = super::group::store(c.key).into();
             p.name = c.name;
             "confirm"
         }

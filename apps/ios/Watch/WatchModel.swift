@@ -344,6 +344,8 @@ final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var windowJoined = false
     /// The device that came, until the person answers.
     @Published private(set) var windowAsks: String?
+    /// What that device says about itself.
+    @Published private(set) var windowSays = DeviceSays(kind: .unspecified, key: .unspecified)
     /// Whether the Add a device screen is still open: a window the phone
     /// opens after it closed is closed at once.
     private var windowWanted = false
@@ -457,7 +459,11 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// What the phone tells without asking: the end of the window.
     fileprivate func told(_ message: [String: Any]) {
-        if let name = message[WatchState.windowAskKey] as? String { windowAsks = name }
+        if let name = message[WatchState.windowAskKey] as? String {
+            windowAsks = name
+            windowSays = DeviceSays(kind: (message[WatchState.windowKindKey] as? Int).flatMap(Cbb_Api_V1_DeviceKind.init) ?? .unspecified,
+                                    key: (message[WatchState.windowLevelKey] as? Int).flatMap(Cbb_Api_V1_KeyLevel.init) ?? .unspecified)
+        }
         guard let name = message[WatchState.windowEndKey] as? String else { return }
         (window, windowAsks, opening) = (nil, nil, false)
         if name.isEmpty {

@@ -6,24 +6,52 @@ beside copies. The kinds of the messages and their protocols are in [On the bus]
 
 ## The settings of the group
 
-How long a copy and a secret live, and which devices are admins (`core/src/bus/settings.rs`). The
-person changes them on the host, the host gives them to every device, and nobody else may.
+How long a copy and a secret live, and what the host notes of the devices (`core/src/bus/settings.rs`).
+The person changes them on the host, the host gives them to every device, and nobody else may.
 
 | Field | Holds |
 |---|---|
 | 4 | The number of the settings: the epoch of the group in the upper 32 bits, the count of changes below. The greater one is newer, so those of a new host are newer than all before it. |
 | 5 | How long a copy lives, in milliseconds: 1 minute to 1 hour, 5 minutes by default. |
 | 6 | How long a secret lives: 5 seconds to 1 minute, 1 minute by default. |
-| 7 | The IDs of the admins, 16 at most. |
+| 7 | [The marks of the devices](#the-marks-of-the-devices), one after another. |
 
 - **Giving them out.** Each `hello` has the number of the settings its sender has. The host sends
   `settings` to a device with a lesser one, again until the answer comes, and to every connected
   device when they change. The answer `older` says that the device has newer ones.
-- **At the host** the first settings of an epoch are its own, and a device that is out of the group is no
-  admin any more.
-- **The record** `settings` keeps them. Until the host gave any, the defaults hold.
+- **At the host** the first settings of an epoch are its own, and the mark of a device that is out of the
+  group goes.
+- **The record** `settings` keeps them. Until the host gave any, the defaults hold. The record and the
+  message have the same bytes, field 0 with the version of the form before them, and the same settings
+  always have the same bytes: `Settings::keep` alone writes them, and `Settings::restore` refuses
+  everything that it would write another way. A record of an earlier form is not read
+  (`records/older`): the group stops, says so, and the person leaves it and makes a new one.
+- **How many devices.** The settings go in one message, so a group has 3,743 devices at most: the host opens
+  no joining, and lets nobody in, once the marks of one more device would not fit
+  (`group/settings_full`). Every mark has one length, so settings that fit still fit after any change.
 - **An admin** has no right of its own on the bus: only the host changes the group. The apps show who is
-  one.
+  one. A group has 16 at most (`rights/admins`).
+
+### The marks of the devices
+
+A mark is what the host notes of one device beside what the bus knows (`core/src/bus/mark.rs`), in 35
+bytes. They stand in the order of the IDs, and a device of which nothing is noted has none.
+
+| Bytes | Hold |
+|---|---|
+| 32 | The ID of the device. |
+| 1 | 1 for an admin. |
+| 1 | Where it keeps its key: 1 in a file, 2 in its hardware, 0 it did not say. |
+| 1 | What it is: 1 a computer, 2 a phone or tablet, 3 a watch, 4 a small device, 0 it did not say. |
+
+- **The last two are the device's own word**, [said at the door](bus-joining.md#the-door) before the person
+  decides. The person sees them with the question whether to add the device, then on its page. Nothing
+  proves them, so a changed program can say anything ([Threat model](threat-model.md)).
+- **The place of the key changes only for the worse.** `hello` says it too. When it says "in a file" the host
+  notes that. When it says "in hardware" of a key that is noted otherwise, the mark stays and the log has a
+  line: a key does not move from a file into the hardware.
+- **The kind never changes.** A `hello` that says another one leaves a line in the log.
+- **A device that did not say** shows as unknown, never as one with its key in hardware.
 
 ## Commands
 

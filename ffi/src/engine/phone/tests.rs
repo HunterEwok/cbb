@@ -380,6 +380,27 @@ fn an_app_that_keeps_its_keys_in_files_makes_no_group() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// An emulator has no hardware, so its debug build may make a group; that
+/// group does not say that its key is in hardware, though the system keeps the
+/// key of the folder.
+#[test]
+fn a_debug_build_on_an_emulator_makes_a_group_with_its_key_in_a_file() {
+    let d = dir("emulator");
+    let phone: &Phone = Box::leak(Box::default());
+    for (keys_in_file, says) in [(true, api::KeyLevel::KeyFiles), (false, api::KeyLevel::KeyHardware)] {
+        let cfg = api::EngineConfig { keys_in_file, emulator: keys_in_file, no_mdns: true, ..config(&d) };
+        assert!(!cfg.folder_key.is_empty());
+        let mut c = phone.open(&cfg);
+        assert!(c.hello().capabilities.iter().any(|c| c == "group.create"));
+        let (process, _) = create(&mut c).unwrap();
+        c.ok(answer(&process, api::process_answer::Answer::Saved(true)));
+        let R::DevicesList(l) = c.ok(Op::DevicesList(Default::default())) else { panic!() };
+        assert_eq!(l.devices[0].key(), says);
+        c.done();
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+}
+
 #[test]
 fn an_app_with_a_key_for_a_group_may_make_one() {
     let d = dir("may");

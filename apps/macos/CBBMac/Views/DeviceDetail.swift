@@ -56,7 +56,12 @@ struct DeviceDetail: View {
         .confirmationDialog(Text("Make \(device?.name ?? "") an admin?"), isPresented: $promoting) {
             Button { Task { await model.makeAdmin(id) } } label: { Text("Make it an admin") }
         } message: {
-            if device?.role == .phone {
+            if device?.key == .keyFiles {
+                // The person learns it before the yes: such an admin is weaker.
+                Text("It can then add and remove devices.") + Text(verbatim: " ") + Text("Its keys are in a file: whoever copies that file can act as this admin.")
+            } else if device?.key == .unspecified {
+                Text("It can then add and remove devices.")
+            } else if device?.role == .phone {
                 Text("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
             } else {
                 Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
@@ -125,13 +130,13 @@ struct DeviceDetail: View {
         }
     }
 
-    /// Where the device's keys are, as the group's records say.
-    static func keys(_ d: Device) -> String? {
+    /// Where the device's keys are, as the device said when it joined.
+    static func keys(_ d: Device) -> String {
         switch d.key {
         case .keyFiles: String(localized: "Keys in a file")
         case .keyHardware: String(localized: "Keys in hardware")
         case .keyProven: String(localized: "Keys in proven hardware")
-        default: nil
+        default: String(localized: "Key location unknown")
         }
     }
 

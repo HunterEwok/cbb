@@ -1272,6 +1272,24 @@ public class ProcessState(
       schemaIndex = 3,
     )
     public val accepted_by: DeviceRef? = null,
+    /**
+     * Where the new device says its key is, and what it says it is. It is
+     * its own word, and unspecified when it says none.
+     */
+    @field:WireField(
+      tag = 5,
+      adapter = "cbb.api.v1.KeyLevel#ADAPTER",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 4,
+    )
+    public val key: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED,
+    @field:WireField(
+      tag = 6,
+      adapter = "cbb.api.v1.DeviceKind#ADAPTER",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 5,
+    )
+    public val kind: DeviceKind = DeviceKind.DEVICE_KIND_UNSPECIFIED,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Confirm, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -1288,6 +1306,8 @@ public class ProcessState(
       if (os != other.os) return false
       if (fingerprint != other.fingerprint) return false
       if (accepted_by != other.accepted_by) return false
+      if (key != other.key) return false
+      if (kind != other.kind) return false
       return true
     }
 
@@ -1299,6 +1319,8 @@ public class ProcessState(
         result = result * 37 + os.hashCode()
         result = result * 37 + fingerprint.hashCode()
         result = result * 37 + (accepted_by?.hashCode() ?: 0)
+        result = result * 37 + key.hashCode()
+        result = result * 37 + kind.hashCode()
         super.hashCode = result
       }
       return result
@@ -1310,6 +1332,8 @@ public class ProcessState(
       result += """os=${sanitize(os)}"""
       result += """fingerprint=${sanitize(fingerprint)}"""
       if (accepted_by != null) result += """accepted_by=$accepted_by"""
+      result += """key=$key"""
+      result += """kind=$kind"""
       return result.joinToString(prefix = "Confirm{", separator = ", ", postfix = "}")
     }
 
@@ -1318,8 +1342,10 @@ public class ProcessState(
       os: String = this.os,
       fingerprint: String = this.fingerprint,
       accepted_by: DeviceRef? = this.accepted_by,
+      key: KeyLevel = this.key,
+      kind: DeviceKind = this.kind,
       unknownFields: ByteString = this.unknownFields,
-    ): Confirm = Confirm(name, os, fingerprint, accepted_by, unknownFields)
+    ): Confirm = Confirm(name, os, fingerprint, accepted_by, key, kind, unknownFields)
 
     public companion object {
       @JvmField
@@ -1345,6 +1371,12 @@ public class ProcessState(
           if (value.accepted_by != null) {
             size += DeviceRef.ADAPTER.encodedSizeWithTag(4, value.accepted_by)
           }
+          if (value.key != cbb.api.v1.KeyLevel.KEY_LEVEL_UNSPECIFIED) {
+            size += KeyLevel.ADAPTER.encodedSizeWithTag(5, value.key)
+          }
+          if (value.kind != cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED) {
+            size += DeviceKind.ADAPTER.encodedSizeWithTag(6, value.kind)
+          }
           return size
         }
 
@@ -1361,11 +1393,23 @@ public class ProcessState(
           if (value.accepted_by != null) {
             DeviceRef.ADAPTER.encodeWithTag(writer, 4, value.accepted_by)
           }
+          if (value.key != cbb.api.v1.KeyLevel.KEY_LEVEL_UNSPECIFIED) {
+            KeyLevel.ADAPTER.encodeWithTag(writer, 5, value.key)
+          }
+          if (value.kind != cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED) {
+            DeviceKind.ADAPTER.encodeWithTag(writer, 6, value.kind)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Confirm) {
           writer.writeBytes(value.unknownFields)
+          if (value.kind != cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED) {
+            DeviceKind.ADAPTER.encodeWithTag(writer, 6, value.kind)
+          }
+          if (value.key != cbb.api.v1.KeyLevel.KEY_LEVEL_UNSPECIFIED) {
+            KeyLevel.ADAPTER.encodeWithTag(writer, 5, value.key)
+          }
           if (value.accepted_by != null) {
             DeviceRef.ADAPTER.encodeWithTag(writer, 4, value.accepted_by)
           }
@@ -1385,12 +1429,32 @@ public class ProcessState(
           var os: String = ""
           var fingerprint: String = ""
           var accepted_by: DeviceRef? = null
+          var key: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED
+          var kind: DeviceKind = DeviceKind.DEVICE_KIND_UNSPECIFIED
           val unknownFields = reader.forEachTag { tag ->
+            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+              when (tag) {
+                5, 6 -> {
+                  reader.readUnknownField(tag)
+                  return@forEachTag Unit
+                }
+              }
+            }
             when (tag) {
               1 -> name = ProtoAdapter.STRING.decode(reader)
               2 -> os = ProtoAdapter.STRING.decode(reader)
               3 -> fingerprint = ProtoAdapter.STRING.decode(reader)
               4 -> accepted_by = decodeMessageOrMerge(DeviceRef.ADAPTER, reader, accepted_by)
+              5 -> try {
+                key = KeyLevel.ADAPTER.decode(reader)
+              } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
+                reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
+              }
+              6 -> try {
+                kind = DeviceKind.ADAPTER.decode(reader)
+              } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
+                reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
+              }
               else -> reader.readUnknownField(tag)
             }
           }
@@ -1399,6 +1463,8 @@ public class ProcessState(
             os = os,
             fingerprint = fingerprint,
             accepted_by = accepted_by,
+            key = key,
+            kind = kind,
             unknownFields = unknownFields
           )
         }

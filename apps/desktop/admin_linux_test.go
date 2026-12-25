@@ -94,6 +94,9 @@ func TestRunAsUser(t *testing.T) {
 	if err := runAsUser(fake("exit 77"), nil, "", false); !errors.Is(err, errNeedsAdmin) {
 		t.Fatalf("an action for the administrator: %v", err)
 	}
+	if err := runAsUser(fake("exit 79"), nil, "", false); !errors.Is(err, errNeedsFile) {
+		t.Errorf("exit 79: %v", err)
+	}
 	if err := runAsUser(fake("exit 78"), nil, "", false); !errors.Is(err, errKeysGone) {
 		t.Fatalf("a group that cannot be closed: %v", err)
 	}

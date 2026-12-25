@@ -116,14 +116,16 @@ private fun Header(model: AppModel, d: LiveGroup.Device, close: (() -> Unit)?) {
                 )
                 for (b in badges(d)) Badge(stringResource(b))
             }
-            val keys = when (d.keys) {
-                "file" -> stringResource(R.string.device_keys_file)
-                "hardware" -> stringResource(R.string.device_keys_hardware)
-                "proven" -> stringResource(R.string.device_keys_proven)
-                else -> null
-            }
+            val keys = stringResource(
+                when (d.keys) {
+                    "file" -> R.string.device_keys_file
+                    "hardware" -> R.string.device_keys_hardware
+                    "proven" -> R.string.device_keys_proven
+                    else -> R.string.device_keys_unknown
+                },
+            )
             val line = listOfNotNull(d.systemWithVersion, d.device?.version?.let { "CBB $it" }, keys).joinToString(" · ")
-            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = palette.textDim)
+            Text(line, style = MaterialTheme.typography.bodySmall, color = palette.textDim)
         }
         if (model.isAdmin) DeviceMenu(model, d)
         if (close != null) IconText("✕", stringResource(R.string.close), onClick = close)
@@ -206,12 +208,10 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
     if (promoting) {
         Confirm(
             title = stringResource(R.string.make_admin_title, d.name),
-            body = if (d.role == "phone") {
-                stringResource(R.string.make_admin_phone_body)
-            } else {
-                // A key in a file is never an admin's: no such device
-                // offers the action.
-                stringResource(R.string.make_admin_hardware_body)
+            body = when {
+                d.keys == "file" -> stringResource(R.string.make_admin_phone_body) + " " + stringResource(R.string.make_admin_file_body)
+                d.role == "phone" || d.keys == null -> stringResource(R.string.make_admin_phone_body)
+                else -> stringResource(R.string.make_admin_hardware_body)
             },
             action = stringResource(R.string.make_admin),
             dismiss = { promoting = false },
@@ -373,7 +373,7 @@ private fun Summary(d: LiveGroup.Device) {
     }
 }
 
-/** A rootless install is never an admin or a hub, so its role says so. */
+/** A rootless install is never a hub, so its role says so. */
 private fun roleTitle(role: String, rootless: Boolean) = when (role) {
     "phone" -> R.string.role_phone
     "watch" -> R.string.kind_watch

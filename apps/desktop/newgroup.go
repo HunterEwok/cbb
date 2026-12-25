@@ -21,6 +21,9 @@ import (
 type NewGroup struct {
 	Lines []string `json:"lines,omitempty"`
 	Image string   `json:"image,omitempty"`
+	// NeedsFile is that nothing is made yet: this computer has no hardware
+	// that keeps the group's keys, so the person decides about a file.
+	NeedsFile bool `json:"needs_file,omitempty"`
 }
 
 // recoverySheet is what the service answers about the recovery key
@@ -35,11 +38,21 @@ type recoverySheet struct {
 // nothing here keeps: cbb writes the code of the group being made into a
 // file, and with that code the service shows the key. The group is there
 // once the window says what the person did with the key (FinishGroup).
-func (d *Desk) CreateGroup() NewGroup {
+// keysInFile is the person's yes to keep the group's keys in a file, without
+// which a computer that has no hardware for them makes no group.
+func (d *Desk) CreateGroup(keysInFile bool) NewGroup {
 	var made NewGroup
 	details := d.showDetails()
 	d.act(func() (string, error) {
-		code, err := appCode([]string{"new", "-app"}, details)
+		args := []string{"new", "-app"}
+		if keysInFile {
+			args = []string{"new", "-keys-in-file", "-app"}
+		}
+		code, err := appCode(args, details)
+		if errors.Is(err, errNeedsFile) && !keysInFile {
+			made.NeedsFile = true
+			return "", nil
+		}
 		if err != nil {
 			return "", err
 		}

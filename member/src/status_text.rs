@@ -124,6 +124,14 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
                 )
             )
         }
+        "group_older" => {
+            let cause = if crate::error::show_details() { format!(" ({})", r.detail) } else { String::new() };
+            format!(
+                "{}{cause} {}",
+                tr!("An earlier version of CBB made this group."),
+                tr!("Leave the group on every device, then make a new one.")
+            )
+        }
         "sync_off" if r.until_ms > 0 => format!(
             "{} {}",
             tr!("Sync is off on this device until {}.", crate::cli::local_minute(r.until_ms)),
@@ -406,14 +414,15 @@ fn table<const N: usize>(w: &mut String, rows: &[[String; N]]) {
     }
 }
 
-/// Where a device's keys live, as Go's keys.
+/// Where a device's keys live, as Go's keys: one that did not say is never
+/// shown as one with its keys in hardware.
 fn keys(d: &Device) -> &'static str {
     match d.store.as_str() {
         "proven" => tr!("proven hardware"),
         "hardware" => "hardware",
         "file" => "in a file",
         "rootless" => tr!("in a file, rootless"),
-        _ => "",
+        _ => tr!("unknown"),
     }
 }
 
@@ -469,7 +478,7 @@ mod tests {
             .flat_map(|l| l.split(" |").next().unwrap().split(", "))
             .map(|c| c.trim_matches('`'))
             .collect();
-        assert_eq!(codes.len(), 23, "{codes:?}");
+        assert_eq!(codes.len(), 24, "{codes:?}");
         let mut once = codes.clone();
         once.sort_unstable();
         once.dedup();
@@ -685,7 +694,7 @@ mod tests {
         assert!(admin.contains("just now"), "{w}");
         assert!(line("away").contains("5 min ago"), "{w}");
         assert!(line("gone").contains("3 days ago"), "{w}");
-        assert!(line("never").contains("not seen here"), "{w}");
+        assert!(line("never").contains("not seen here") && line("never").contains(" unknown "), "{w}");
     }
 
     /// The key level the group's root set is said under the device's line.

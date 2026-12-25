@@ -30,10 +30,11 @@ use crate::bus::error::Error;
 use crate::bus::group::Meet;
 use crate::bus::joining::{self, Link};
 use crate::bus::local::{DAY_MS, Local, Number, Time};
+use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bus::memory::Memory;
 use crate::bus::message::{
-    self, Body, Carries, Copy, Get, Hello, Id, LIMITS, Last, LocalSecret, MAX_ALT_TEXT, MAX_RANGE, MAX_TEXT, Mac,
-    Message, Range, Refused, SecretMark, Takes, protocol,
+    self, Body, Carries, Copy, Get, Hello, Id, LIMITS, Last, LocalSecret, MAX_ALT_TEXT, MAX_RANGE, MAX_SETTINGS,
+    MAX_TEXT, Mac, Message, Range, Refused, SecretMark, Takes, protocol,
 };
 use crate::bus::node::joining::Shown;
 use crate::bus::node::{Happened, Node, Parts, Peer, Standing};
@@ -73,6 +74,15 @@ pub struct About {
     /// The hardware address of its network card. A computer on Linux names
     /// it, nothing else does.
     pub mac: Option<Mac>,
+    /// Where it keeps its key.
+    pub key: KeyPlace,
+}
+
+impl About {
+    /// What the host notes of it.
+    pub fn says(&self) -> Says {
+        Says { key: self.key, kind: DeviceKind::of(&self.form) }
+    }
 }
 
 /// Another device, as this one knows it.
@@ -227,6 +237,8 @@ struct Other {
     left: bool,
     /// The place of the last `hello` of it that counted.
     said: u32,
+    /// On the host, the log says that its word is not what the settings have.
+    differs: bool,
 }
 
 /// A device that has no images and files to give.
@@ -256,6 +268,8 @@ pub struct Member<'m> {
     fetches: Vec<Fetch>,
     local: Local,
     settings: Settings,
+    /// The longest settings that go to the others, in bytes.
+    settings_room: usize,
     /// The records of the host that this device has or may have, the one that
     /// goes first at the end.
     hosting: Vec<RecordName>,
@@ -330,7 +344,7 @@ impl<'m> Member<'m> {
             Meet::Link(line) => (Some(Link::read(line)?), Vec::new()),
         };
         let mut node = Node::fresh(memory, parts, &LIMITS)?;
-        let shown = node.join(time.now, link, name, addrs)?;
+        let shown = node.join(time.now, link, name, about.says(), addrs)?;
         let mut member = Member::around(node, Local::restore(None, None)?, about, times)?;
         member.begin(time)?;
         Ok((member, shown))
@@ -370,6 +384,7 @@ impl<'m> Member<'m> {
             fetches: Vec::new(),
             local,
             settings: Settings::default(),
+            settings_room: MAX_SETTINGS,
             hosting: Vec::new(),
             listed,
             signed: None,
@@ -443,6 +458,11 @@ impl<'m> Member<'m> {
         self.local.given()
     }
 
+    /// What this device says of itself.
+    pub fn about(&self) -> &About {
+        &self.about
+    }
+
     /// The settings of the group, as this device has them.
     pub fn settings(&self) -> &Settings {
         &self.settings
@@ -481,10 +501,77 @@ impl<'m> Member<'m> {
     fn apply(&mut self, s: Settings) -> Result<(), Error> {
         let name = RecordName::Settings;
         self.node.records().write(name, false, &s.keep()).map_err(|error| Error::Record { name, error })?;
+        if s.length() > self.settings_room {
+            let length = s.length();
+            self.node.log(&format!("the settings may have {length} bytes, too many for a message: nobody gets them"));
+        }
         self.clip.lifetimes(s.copy_ms, s.secret_ms);
         self.settings = s;
         self.events.push_back(Event::Settings);
         Ok(())
+    }
+
+    /// Whether the settings of the group have room for the marks of one more
+    /// device, so that settings that no message carries never come to be.
+    pub(super) fn check_room(&mut self) -> Result<(), Error> {
+        let devices = self.node.hosted().map_or(0, |h| h.devices.len());
+        let length = Settings::longest(devices.saturating_add(1));
+        if length <= self.settings_room {
+            return Ok(());
+        }
+        self.node.log(&format!(
+            "no room for another device: the settings of {devices} and one more may have {length} bytes, at most {}",
+            self.settings_room
+        ));
+        let message = "The settings of the group have no room for another device.";
+        Err(Error::Rule { code: "group/settings_full", message })
+    }
+
+    /// Settings of more than so many bytes go to nobody. For a test, which has
+    /// no group of thousands.
+    #[doc(hidden)]
+    pub fn set_settings_room(&mut self, bytes: usize) {
+        self.settings_room = bytes;
+    }
+
+    /// Notes what `device`, which the person admits now, said of itself at the
+    /// door, before the change of the group is signed: a power cut then loses
+    /// none of it. Gives the settings of before.
+    pub(super) fn note(&mut self, device: DeviceId) -> Result<Settings, Error> {
+        let before = self.settings.clone();
+        let says = self.node.said_by(device);
+        let number = before.number.saturating_add(1);
+        self.apply(Settings { number, ..before.with_says(device, says) })?;
+        Ok(before)
+    }
+
+    /// Takes back what [`Member::note`] did, for a device that is not in the
+    /// group after all. Nobody got those settings yet.
+    pub(super) fn forget(&mut self, before: Settings) {
+        if let Err(e) = self.apply(before) {
+            self.problem(e);
+        }
+    }
+
+    /// The host heard `device` say what it is. That its key is in a file
+    /// changes the mark; nothing else does, as nothing proves it.
+    fn compare(&mut self, device: DeviceId, says: Says) -> Result<(), Error> {
+        let noted = self.settings.says(device);
+        if self.node.standing().role != Role::Host || !self.node.has(device) {
+            return Ok(());
+        }
+        let key = says.key != KeyPlace::Unknown && says.key != noted.key;
+        let kind = says.kind != DeviceKind::Unknown && says.kind != noted.kind;
+        let first = self.others.get_mut(&device).is_some_and(|o| !core::mem::replace(&mut o.differs, key || kind));
+        if first && (key || kind) {
+            self.node.log(&format!("{device:?} says {says:?} of itself, the settings have {noted:?}"));
+        }
+        let to = self.settings.with_key(device, says.key);
+        if to == self.settings {
+            return Ok(());
+        }
+        self.node.log(&format!("the key of {device:?} is in a file from now on"));
+        self.apply(Settings { number: self.settings.number.saturating_add(1), ..to })
     }
 
     /// The number of the secret this device is recognized by on a local
@@ -1001,11 +1088,11 @@ impl<'m> Member<'m> {
         if standing.role == Role::Host {
             let hosted = self.node.hosted().filter(|h| self.local.state() != Some(h.state)).cloned();
             if let Some(h) = hosted {
-                if let Some(s) = self.settings.hosted(h.state.0, &h.devices) {
+                let me = standing.me.ok_or(Error::Broken("device/key"))?;
+                if let Some(s) = self.settings.hosted(h.state.0, &h.devices, me, self.about.says()) {
                     self.apply(s)?;
                 }
-                let others: Vec<DeviceId> = h.devices.into_iter().filter(|d| Some(*d) != standing.me).collect();
-                let me = standing.me.ok_or(Error::Broken("device/key"))?;
+                let others: Vec<DeviceId> = h.devices.into_iter().filter(|d| *d != me).collect();
                 changed = self.local.hosts(t, me, h.state, &others, self.node.records())?;
                 if changed {
                     let n = self.local.number().unwrap_or_default();
@@ -1459,6 +1546,7 @@ impl<'m> Member<'m> {
                 mine
             }
         };
+        let mut says = Says::default();
         if let Some(o) = self.others.get_mut(&from) {
             // On the way a later one overtook it, and what that said holds.
             if place < o.said {
@@ -1484,11 +1572,17 @@ impl<'m> Member<'m> {
                 os: h.os.unwrap_or_default(),
                 os_version: h.os_version.unwrap_or_default(),
                 mac: h.mac,
+                key: h.key,
             });
+            says = about.as_ref().map(About::says).unwrap_or_default();
             if o.about != about || switched {
                 o.about = about;
                 self.events.push_back(Event::Devices);
             }
+        }
+        if let Err(e) = self.compare(from, says) {
+            // The next meeting tries it again.
+            self.problem(e);
         }
         self.hub_came(now, from, h.hub);
         // The clipboard of a device whose exchange is off is its own.
@@ -1554,6 +1648,7 @@ impl<'m> Member<'m> {
             mac: self.about.mac,
             muted,
             hub: self.away.says().cloned(),
+            key: self.about.key,
         };
         let m = Message { id, re, body: Body::Hello(hello) };
         self.node.send(to, protocol::CONTROL, m.encode());
@@ -1625,7 +1720,7 @@ impl<'m> Member<'m> {
         let number = self.settings.number;
         let host = self.node.standing().role == Role::Host;
         let Some(o) = self.others.get_mut(&to) else { return Ok(false) };
-        if !host || o.settings.is_none_or(|has| has >= number) {
+        if !host || o.settings.is_none_or(|has| has >= number) || self.settings.length() > self.settings_room {
             o.setting = None;
             return Ok(false);
         }

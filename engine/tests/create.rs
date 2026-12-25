@@ -26,9 +26,9 @@ use cbb_engine::{Answer, Engine, Log, error};
 use zeroize::Zeroizing;
 
 /// Keeps each key as it is, and counts how often one is asked back. It may be
-/// off, or have a person who says no.
+/// off, have a person who says no, or not be there at all.
 #[derive(Clone, Default)]
-struct Chip(Arc<AtomicUsize>, Arc<AtomicBool>, Arc<AtomicBool>);
+struct Chip(Arc<AtomicUsize>, Arc<AtomicBool>, Arc<AtomicBool>, Arc<AtomicBool>);
 
 impl Vault for Chip {
     fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
@@ -37,6 +37,9 @@ impl Vault for Chip {
         }
         if self.2.load(Ordering::Relaxed) {
             return Err(Unopened::Declined);
+        }
+        if self.3.load(Ordering::Relaxed) {
+            return Ok(None);
         }
         Ok(Some(Wrapped { by: "chip".into(), key: key.to_vec() }))
     }
@@ -60,6 +63,8 @@ struct Around {
     card: Arc<Mutex<Option<Seals>>>,
     /// How often a group came to run.
     runs: Arc<AtomicUsize>,
+    /// Whether the owner of the device allowed keys in a file beforehand.
+    in_file: Arc<AtomicBool>,
 }
 
 fn start(disk: Disk, log: &Log) -> Result<Start, api::Error> {
@@ -103,6 +108,10 @@ impl Place for Around {
         Ok(Box::new(self.owner.clone()))
     }
 
+    fn keys_in_file(&self) -> bool {
+        self.in_file.load(Ordering::Relaxed)
+    }
+
     fn start(&self, disk: Disk) -> Result<Start, api::Error> {
         start(disk, &self.log)
     }
@@ -126,6 +135,7 @@ struct Device {
     lines: Arc<Mutex<Vec<String>>>,
     card: Arc<Mutex<Option<Seals>>>,
     runs: Arc<AtomicUsize>,
+    in_file: Arc<AtomicBool>,
 }
 
 impl Drop for Device {
@@ -142,9 +152,9 @@ impl Device {
         let dir = std::env::temp_dir().join(format!("cbb-engine-create-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let (chip, owner, events, lines, card, runs) = Default::default();
-        let engine = Device::open(&dir, (&chip, &owner), &events, &lines, &card, &runs);
-        Device { engine, dir, chip, owner, events, lines, card, runs }
+        let (chip, owner, events, lines, card, runs, in_file) = Default::default();
+        let engine = Device::open(&dir, (&chip, &owner), &events, &lines, &card, (&runs, &in_file));
+        Device { engine, dir, chip, owner, events, lines, card, runs, in_file }
     }
 
     fn open(
@@ -153,7 +163,7 @@ impl Device {
         events: &Arc<Mutex<Vec<E>>>,
         lines: &Arc<Mutex<Vec<String>>>,
         card: &Arc<Mutex<Option<Seals>>>,
-        runs: &Arc<AtomicUsize>,
+        (runs, in_file): (&Arc<AtomicUsize>, &Arc<AtomicBool>),
     ) -> Arc<Cpb> {
         let (events, lines) = (events.clone(), lines.clone());
         let log: Log = Arc::new(move |l: &str| lines.lock().unwrap().push(l.to_owned()));
@@ -165,6 +175,7 @@ impl Device {
             log: log.clone(),
             card: card.clone(),
             runs: runs.clone(),
+            in_file: in_file.clone(),
         };
         let setup = Setup {
             place: "inapp",
@@ -180,12 +191,17 @@ impl Device {
     fn restart(&mut self) {
         self.engine.close();
         faults::off();
-        self.engine =
-            Device::open(&self.dir, (&self.chip, &self.owner), &self.events, &self.lines, &self.card, &self.runs);
+        let (vaults, place) = ((&self.chip, &self.owner), (&self.runs, &self.in_file));
+        self.engine = Device::open(&self.dir, vaults, &self.events, &self.lines, &self.card, place);
     }
 
     fn create(&self) -> Result<(String, ShowRecovery), api::Error> {
-        let kind = Some(Kind::CreateGroup(CreateGroup { name: "Mac".into() }));
+        self.create_with(false)
+    }
+
+    /// `keys_in_file`: the person agreed to that.
+    fn create_with(&self, keys_in_file: bool) -> Result<(String, ShowRecovery), api::Error> {
+        let kind = Some(Kind::CreateGroup(CreateGroup { name: "Mac".into(), keys_in_file }));
         let R::ProcessOpen(p) = self.engine.call(Op::ProcessOpen(api::ProcessOpen { kind, ..Default::default() }))?
         else {
             panic!()
@@ -226,8 +242,8 @@ impl Device {
         n.notices.into_iter().map(|n| n.kind).collect()
     }
 
-    /// The device hosts a group of its own.
-    fn hosts(&self) {
+    /// The device hosts a group of its own; where its key is comes back.
+    fn hosts(&self) -> api::KeyLevel {
         let hello = self.engine.hello(&api::EngineHello::default());
         assert!(hello.in_group);
         assert_eq!(hello.role(), Role::Root, "{:?}", self.lines);
@@ -236,6 +252,7 @@ impl Device {
         };
         let [me] = l.devices.as_slice() else { panic!("{l:?}") };
         assert!(me.self_ && me.root && me.name == "Mac", "{me:?}");
+        me.key()
     }
 }
 
@@ -283,6 +300,36 @@ fn a_group_stays_once_its_recovery_key_is_kept() {
     assert!(!text.contains(line.lines().next().unwrap()) && !text.contains("ShowRecovery"), "{text}");
     let ends = d.events.lock().unwrap().iter().filter(|e| matches!(e, E::Process(_))).count();
     assert_eq!(ends, 1, "everybody hears that it ended");
+}
+
+#[test]
+fn keys_lie_in_a_file_only_if_the_person_agrees() {
+    let mut d = Device::new("in-a-file");
+    let hardware = |d: &Device, there: bool| [&d.chip, &d.owner].map(|c| c.3.store(!there, Ordering::Relaxed));
+    hardware(&d, false);
+    let e = d.create().unwrap_err();
+    assert_eq!((e.code.as_str(), e.kind()), ("group/keys_in_file", api::error::Kind::Refused), "{e:?}");
+    assert!(d.files().is_empty() && !d.in_group(), "nothing is on the disk before the person agreed");
+
+    let (process, _) = d.create_with(true).unwrap();
+    d.answer(&process, A::Saved(true)).unwrap();
+    assert_eq!(d.hosts(), api::KeyLevel::KeyFiles);
+    d.restart();
+    assert_eq!(d.hosts(), api::KeyLevel::KeyFiles);
+
+    // The owner of a container said so before anybody asked.
+    let d = Device::new("allowed");
+    hardware(&d, false);
+    d.in_file.store(true, Ordering::Relaxed);
+    let (process, _) = d.create().unwrap();
+    d.answer(&process, A::Saved(true)).unwrap();
+    assert_eq!(d.hosts(), api::KeyLevel::KeyFiles);
+
+    // Who agreed has the hardware all the same, where there is any.
+    let d = Device::new("agreed");
+    let (process, _) = d.create_with(true).unwrap();
+    d.answer(&process, A::Saved(true)).unwrap();
+    assert_eq!(d.hosts(), api::KeyLevel::KeyHardware);
 }
 
 #[test]
@@ -444,7 +491,7 @@ fn a_group_whose_keys_nothing_keeps_is_not_made() {
         chip.1.store(true, Ordering::Relaxed);
         let e = d.create().unwrap_err();
         assert_eq!((e.code.as_str(), e.details.as_str()), ("records/key", "the chip is off"));
-        assert_eq!(d.files(), ["lock"]);
+        assert!(d.files().iter().all(|f| f == "lock"), "no record stays: {:?}", d.files());
         chip.1.store(false, Ordering::Relaxed);
     }
     d.owner.2.store(true, Ordering::Relaxed);

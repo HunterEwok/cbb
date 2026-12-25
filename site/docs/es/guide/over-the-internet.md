@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 1b8a5f370540 -->
+<!-- source: dd90be96a03e -->
 # Por internet
 
 Para cualquiera que quiera que sus dispositivos sigan sincronizando fuera de su red local. En esta página configuras un ordenador de la red local como **hub**, activas la sincronización por internet en tus demás dispositivos, configuras opcionalmente un **reenviador** o un **relé ciego** e invitas dispositivos que no están en la red local.

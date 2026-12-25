@@ -135,6 +135,12 @@ pub trait Place: Send + Sync {
         Err(error::unavailable("a new group"))
     }
 
+    /// Whether the person allowed the keys of a group in a file on this device
+    /// before anything asked them, as the owner of a container does.
+    fn keys_in_file(&self) -> bool {
+        false
+    }
+
     /// What the group on `disk` starts with.
     fn start(&self, _disk: Disk) -> Result<Start, api::Error> {
         Err(error::unavailable("a new group"))

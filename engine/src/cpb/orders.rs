@@ -13,6 +13,7 @@ use std::time::Duration;
 use cbb_api::v1::{self as api, command_send as c, response::Result as R};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::command::{self, Order, Outcome, Set, Switch, What};
+use cbb_core::bus::mark::DeviceKind;
 use cbb_core::bus::member::Member;
 use cbb_core::bus::message::Id;
 use cbb_core::bus::switch::Off;
@@ -183,7 +184,9 @@ impl Inner {
         let from = Commander {
             device: self.names(m).device(from),
             host: met.is_some_and(|d| d.peer.host),
-            kind: met.and_then(|d| d.about.as_ref()).map_or(api::DeviceKind::Unspecified, |a| show::kind(&a.form)),
+            kind: met
+                .and_then(|d| d.about.as_ref())
+                .map_or(api::DeviceKind::Unspecified, |a| show::kind(DeviceKind::of(&a.form))),
         };
         let engine: Weak<Inner> = Arc::downgrade(self);
         let run = move || {

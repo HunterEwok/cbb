@@ -53,7 +53,7 @@ func until(t *testing.T, s *testService, code, state string) joining {
 // exchange copies.
 func TestPair(t *testing.T) {
 	host := startAlone(t, "desk")
-	if out, code := host.run(t, "", "new", "-yes"); code != 0 {
+	if out, code := host.run(t, "", "new", "-yes", "-keys-in-file"); code != 0 {
 		t.Fatalf("cbb new exited with %d: %s", code, out)
 	}
 	laptop := startAlone(t, "laptop")

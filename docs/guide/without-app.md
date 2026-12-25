@@ -8,7 +8,7 @@ local network, and set up a second admin.
 ![A Linux computer holds the group and adds the Mac and Windows by eight digits](../images/without-app.svg)
 
 A computer that creates a group becomes its **main device** (called *root* in command-line tools). A [rootless Linux install](install.md#without-sudo-rootless) can never be the main
-device or an admin, and a Docker container requires `CBB_KEYS_IN_FILE=yes` in its environment
+device, and a Docker container requires `CBB_KEYS_IN_FILE=yes` in its environment
 before holding group keys.
 
 ## 1. Create the group on a computer
@@ -27,8 +27,8 @@ Pick a computer that is on regularly (Linux, macOS, Windows, or FreeBSD) and
    Print or write it down and store it separately from your devices.
 
 **Result:** This computer becomes the group's main device. On a Mac with Apple silicon or a T2
-chip, or a Linux or Windows PC with a TPM 2.0, its keys live in security hardware; otherwise they
-live in protected files, which `cbb new` warns about (see [Keys and attestation](keys.md)).
+chip, or a Linux or Windows PC with a TPM 2.0, its keys live in security hardware. Without either, they
+live in protected files, and only after you agreed to that (see [Keys and attestation](keys.md)).
 Nothing keeps a copy of the recovery sheet—it is the only way to move the group if this computer
 is lost.
 
@@ -67,8 +67,8 @@ the main device.
    sudo cbb admin NAME
    ```
 
-   Only a computer whose keys live in a TPM 2.0 or Secure Enclave can be an admin; one whose keys
-   live in files can still be a hub ([Keys and attestation](keys.md#admins-and-attestation)).
+   A computer whose keys live in files can be an admin too, but whoever copies those files can act as
+   this admin ([Keys and attestation](keys.md#admins-and-attestation)).
 
 **Result:** `cbb status` lists the second computer as an admin, and it can run `sudo cbb pair` and
 `sudo cbb remove NAME` for ordinary members.

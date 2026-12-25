@@ -367,6 +367,9 @@ private slots:
             {QStringLiteral("records/newer"), QStringLiteral("A newer version of CBB saved this group. Update CBB on this device.")},
             {QStringLiteral("commands/not_done"), QStringLiteral("The device is not connected. Try again when it shows as connected.")},
             {QStringLiteral("records/key_lost"), QStringLiteral("This device's security chip does not have the key to its group.")},
+            {QStringLiteral("records/older"), QStringLiteral("An earlier version of CBB made this group.")},
+            {QStringLiteral("group/settings_full"), QStringLiteral("The group has no room for another device.")},
+            {QStringLiteral("rights/admins"), QStringLiteral("The group has 16 admins, and it can have no more.")},
             {QStringLiteral("records/key"), QStringLiteral("This phone's security chip did not answer. Try again.")},
             {QStringLiteral("owner/declined"), QStringLiteral("You did not confirm it, so nothing changed.")},
             {QStringLiteral("group/keys"), QStringLiteral("This device keeps its keys in a file, so it cannot make a group.")},
@@ -431,6 +434,8 @@ private slots:
         m = Api::device(d);
         QCOMPARE(m.value(QStringLiteral("role")).toString(), QStringLiteral("member"));
         QCOMPARE(m.value(QStringLiteral("store")).toString(), QStringLiteral("file"));
+        d.key = cbb_api_v1_KeyLevel_KEY_LEVEL_UNSPECIFIED;
+        QCOMPARE(Api::device(d).value(QStringLiteral("store")).toString(), QString()); // it did not say: nothing is claimed
 
         cbb_api_v1_Why w = cbb_api_v1_Why_init_zero;
         w.code = a.str(QStringLiteral("muted"));
@@ -735,6 +740,8 @@ private slots:
         j.begin(e, true, QStringLiteral("12345678"));
         QCOMPARE(j.error(), QString());
         QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Asks, 2000);
+        QCOMPARE(j.kind(), QStringLiteral("phone"));
+        QCOMPARE(j.store(), QStringLiteral("hardware"));
         QCOMPARE(j.name(), QStringLiteral("Pixel"));
         // No PIN: the question stays, with the reason.
         j.refused({QStringLiteral("no PIN"), QStringLiteral("test")});

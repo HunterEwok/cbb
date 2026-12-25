@@ -75,9 +75,11 @@ struct DeviceDetailView: View {
             } label: { Text("Make it an admin") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            // A key in a file is never an admin's: no such device
-            // offers the action.
-            device?.role == "phone"
+            // An admin with its keys in a file is weaker: the person learns it
+            // before the yes.
+            device?.keys == "file"
+                ? Text("It can then add and remove devices.") + Text(verbatim: " ") + Text("Its keys are in a file: whoever copies that file can act as this admin.")
+                : device?.role == "phone" || device?.keys == nil
                 ? Text("It can then add and remove devices.")
                 : Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
         }
@@ -180,13 +182,13 @@ struct DeviceDetailView: View {
         }
     }
 
-    /// Where the device's keys are, as the group's records say.
-    static func keys(_ d: AppModel.Computer) -> String? {
+    /// Where the device's keys are, as the device said when it joined.
+    static func keys(_ d: AppModel.Computer) -> String {
         switch d.keys {
         case "file": String(localized: "Keys in a file", bundle: .app)
         case "hardware": String(localized: "Keys in hardware", bundle: .app)
         case "proven": String(localized: "Keys in proven hardware", bundle: .app)
-        default: nil
+        default: String(localized: "Key location unknown", bundle: .app)
         }
     }
 

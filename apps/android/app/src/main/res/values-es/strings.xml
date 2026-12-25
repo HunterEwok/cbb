@@ -111,9 +111,11 @@
     <string name="device_keys_file">Claves en un archivo</string>
     <string name="device_keys_hardware">Claves en hardware</string>
     <string name="device_keys_proven">Claves en hardware verificado</string>
+    <string name="device_keys_unknown">Ubicación de las claves desconocida</string>
     <string name="devices">Dispositivos</string>
     <string name="dont_show_again">No volver a mostrar</string>
     <string name="error_action_refused">El dispositivo no ejecutó la acción.</string>
+    <string name="error_admins_full">El grupo tiene 16 administradores y no puede tener más.</string>
     <string name="error_arrangement">Los mosaicos se quedan como estaban: ese cambio no encaja.</string>
     <string name="error_chip">El chip de seguridad de este teléfono no respondió. Inténtalo de nuevo.</string>
     <string name="error_clipboard_unreadable">El portapapeles contiene algo que CBB no envía desde el portapapeles, así que se dejó como estaba. Copia un texto o una imagen, o comparte los archivos con CBB.</string>
@@ -123,9 +125,9 @@
     <string name="error_details_body">Los mensajes de error muestran el error debajo, para averiguar qué falló. Toca la versión siete veces para ver este interruptor.</string>
     <string name="error_details_switch">Mostrar detalles de los errores</string>
     <string name="error_device_not_connected">El dispositivo no está conectado. Inténtalo de nuevo cuando aparezca como conectado.</string>
-    <string name="error_file_key">Este dispositivo guarda sus claves en un archivo, así que no puede ser administrador. Sí puede ser un hub.</string>
     <string name="error_generic">Algo salió mal. Vuelve a intentarlo.</string>
     <string name="error_group_closed">El grupo está cerrado.</string>
+    <string name="error_group_full">En el grupo no cabe otro dispositivo.</string>
     <string name="error_group_keys">Este dispositivo guarda sus claves en un archivo, así que no puede crear un grupo.</string>
     <string name="error_group_refused">El grupo no lo permite ahora.</string>
     <string name="error_hub_unreachable">El hub del grupo no respondió. Comprueba que la invitación sigue siendo válida y que el hub está encendido, y vuelve a intentarlo.</string>
@@ -148,7 +150,6 @@
     <string name="error_old_key">La clave de grupo de este teléfono la creó una versión anterior de la app. Abandona el grupo en este teléfono y vuelve a configurarlo.</string>
     <string name="error_paste_refused">El dispositivo no pegó.</string>
     <string name="error_root_leaves">Este es el dispositivo principal del grupo: en vez de abandonarlo, cierra el grupo.</string>
-    <string name="error_rootless">Este ordenador está instalado sin root, así que cualquiera de sus programas puede leer sus claves. Nunca puede ser administrador.</string>
     <string name="error_saved_newer">Una versión más nueva de CBB guardó este grupo. Actualiza CBB en este dispositivo.</string>
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>
     <string name="error_too_long">Este texto es demasiado largo.</string>
@@ -237,6 +238,7 @@
     <string name="join_own_code">Este es el código de un dispositivo nuevo. Escanéalo con un dispositivo que ya esté en el grupo.</string>
     <string name="join_qr_label">Código QR para unirse al grupo</string>
     <string name="join_refused">La persona en el dispositivo principal no admitió este dispositivo.</string>
+    <string name="join_says">El dispositivo dice: %1$s · %2$s</string>
     <string name="join_title">Unirse a un grupo</string>
     <string name="join_tried">El código fue incorrecto demasiadas veces. Añade el dispositivo otra vez.</string>
     <string name="join_tv">Unirse al grupo de un teléfono</string>
@@ -285,6 +287,7 @@
     <string name="kind_server">Servidor</string>
     <string name="kind_tablet">Tableta</string>
     <string name="kind_tv">Televisor</string>
+    <string name="kind_unknown">Tipo desconocido</string>
     <string name="kind_watch">Reloj</string>
     <string name="lab">Laboratorio</string>
     <string name="language">Idioma</string>
@@ -311,6 +314,7 @@
     <string name="made_admin">Ahora es administrador: añade y quita dispositivos con cbb pair y cbb remove.</string>
     <string name="made_hub">Ahora es un hub.</string>
     <string name="make_admin">Hacerlo administrador</string>
+    <string name="make_admin_file_body">Sus claves están en un archivo: quien copie ese archivo puede actuar como este administrador.</string>
     <string name="make_admin_hardware_body">Entonces podrá añadir y quitar dispositivos con cbb pair y cbb remove. Sus claves están en su hardware, que nunca las deja salir.</string>
     <string name="make_admin_phone_body">Así podrá añadir y quitar dispositivos.</string>
     <string name="make_admin_title">¿Hacer administrador a %1$s?</string>
@@ -576,6 +580,8 @@
     <string name="why_devices_sync_off_t">La sincronización está desactivada en: %1$s.</string>
     <string name="why_group_closed_d">Los dispositivos que estaban apagados lo sabrán por este dispositivo. Cuando todos hayan estado encendidos, abandona el grupo aquí.</string>
     <string name="why_group_closed_t">El grupo se cerró.</string>
+    <string name="why_group_older_d">Sal del grupo en todos los dispositivos y crea uno nuevo.</string>
+    <string name="why_group_older_t">Una versión anterior de CBB creó este grupo.</string>
     <string name="why_host_silent_d">Enciéndelo y conéctalo a esta red.</string>
     <string name="why_host_silent_t">El dispositivo principal del grupo, %1$s, no responde.</string>
     <string name="why_key_lost_d">Sal del grupo en este dispositivo y vuelve a unirte.</string>

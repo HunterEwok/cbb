@@ -229,11 +229,14 @@ struct WatchState: Codable, Equatable {
     /// its phone add a device with its own key: the watch has no
     /// camera and cannot listen, so it shows the phone's code. The phone
     /// answers with windowKey, a Window, or refusedKey; it tells the name of
-    /// the device that came with windowAskKey, which windowYesKey lets in,
-    /// and the end with windowEndKey, the name of the device that joined, or
+    /// the device that came with windowAskKey, and what that device says it is
+    /// and where its key is, the numbers of the API's DeviceKind and
+    /// KeyLevel, with windowKindKey and windowLevelKey; windowYesKey lets it
+    /// in. It tells the end with windowEndKey, the name of the device that joined, or
     /// empty with refusedKey, why not. closeWindowKey gives it up.
     static let windowKey = "window", closeWindowKey = "close-window", windowEndKey = "window-end"
     static let windowAskKey = "window-ask", windowYesKey = "window-yes"
+    static let windowKindKey = "window-kind", windowLevelKey = "window-level"
     static let addDevice = "add_device"
 
     struct Window: Codable, Equatable {

@@ -348,6 +348,10 @@ struct WatchAddView: View {
             VStack(spacing: 8) {
                 if let name = model.windowAsks {
                     Text("Add \(name)?").multilineTextAlignment(.center)
+                    model.windowSays
+                        .font(.caption2)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(palette.textDim)
                     Button { model.letIn() } label: { Text("Add") }
                     Button(role: .cancel) { dismiss() } label: { Text("Cancel") }
                 } else if let w = model.window, !model.opening {

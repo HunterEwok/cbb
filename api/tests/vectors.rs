@@ -223,6 +223,8 @@ fn cases() -> Vec<(&'static str, Case)> {
                     os: "android".into(),
                     fingerprint: String::new(),
                     accepted_by: Some(dev(1, "Mac")),
+                    key: api::KeyLevel::KeyFiles as i32,
+                    kind: api::DeviceKind::Phone as i32,
                 })),
             })),
         ),

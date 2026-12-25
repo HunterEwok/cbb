@@ -130,6 +130,8 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "This is not a CBB invitation.");
     if (code == QLatin1String("rights/not_root"))
         return QCoreApplication::translate("Errors", "Only the group's main device can do this.");
+    if (code == QLatin1String("rights/admins"))
+        return QCoreApplication::translate("Errors", "The group has 16 admins, and it can have no more.");
     if (code.startsWith(QLatin1String("rights/")))
         return QCoreApplication::translate("Errors", "Only an admin can do this.");
     if (code == QLatin1String("group/refused"))
@@ -141,6 +143,10 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "This text is too long.");
     if (code == QLatin1String("records/newer"))
         return QCoreApplication::translate("Errors", "A newer version of CBB saved this group. Update CBB on this device.");
+    if (code == QLatin1String("records/older"))
+        return QCoreApplication::translate("Errors", "An earlier version of CBB made this group.");
+    if (code == QLatin1String("group/settings_full"))
+        return QCoreApplication::translate("Errors", "The group has no room for another device.");
     if (code == QLatin1String("records/key_lost"))
         return QCoreApplication::translate("Errors", "This device's security chip does not have the key to its group.");
     if (code == QLatin1String("records/key"))
@@ -185,6 +191,16 @@ Failure failure(const cbb_api_v1_Error &e)
     return Failure{ownText(text(e.code), k, english + QLatin1Char(' ') + more), details, text(e.code), more};
 }
 
+QString keyPlace(cbb_api_v1_KeyLevel key)
+{
+    switch (key) {
+    case cbb_api_v1_KeyLevel_KEY_FILES: return QStringLiteral("file");
+    case cbb_api_v1_KeyLevel_KEY_HARDWARE: return QStringLiteral("hardware");
+    case cbb_api_v1_KeyLevel_KEY_PROVEN: return QStringLiteral("proven");
+    default: return QString();
+    }
+}
+
 QVariantMap device(const cbb_api_v1_Device &d)
 {
     QString role = QStringLiteral("member");
@@ -194,13 +210,7 @@ QVariantMap device(const cbb_api_v1_Device &d)
     case cbb_api_v1_DeviceKind_SMALL: role = QStringLiteral("leaf"); break;
     default: break;
     }
-    QString store = QStringLiteral("file");
-    if (d.rootless)
-        store = QStringLiteral("rootless");
-    else if (d.key == cbb_api_v1_KeyLevel_KEY_PROVEN)
-        store = QStringLiteral("proven");
-    else if (d.key == cbb_api_v1_KeyLevel_KEY_HARDWARE)
-        store = QStringLiteral("hardware");
+    const QString store = d.rootless ? QStringLiteral("rootless") : keyPlace(d.key);
     const QString display = text(d.display_name);
     // What this phone may do to it now, as the engine says (Device.actions).
     QStringList may;

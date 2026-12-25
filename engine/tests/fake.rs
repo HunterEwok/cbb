@@ -120,7 +120,10 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
 
     // The recovery sheet comes first, and there is no group until the person
     // kept it (process.proto, CreateGroup).
-    let p = app.open(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() }));
+    let p = app.open(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup {
+        name: "Home".into(),
+        ..Default::default()
+    }));
     let s = p.state.clone().unwrap();
     let Some(Ps::ShowRecovery(sheet)) = &s.state else { panic!("{s:?}") };
     assert_eq!(sheet.text.len(), 4);
@@ -138,7 +141,10 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
     assert_eq!(h.role, role(Role::Root));
     let again = app.call(Op::ProcessOpen(api::ProcessOpen {
         replaces: String::new(),
-        kind: Some(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() })),
+        kind: Some(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup {
+            name: "Home".into(),
+            ..Default::default()
+        })),
     }));
     assert_eq!(again.unwrap_err().code, "group/already");
     // An ended process keeps its last state until the app lets it go.

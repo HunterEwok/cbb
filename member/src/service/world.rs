@@ -7,6 +7,7 @@
 
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::command::{Order, Outcome};
+use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::Event;
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::Signer as _;
@@ -47,6 +48,7 @@ fn start(group: &Group, me: usize, content: PathBuf) -> Start {
         lan: None,
         content,
         owner: (me == HOST).then(|| keys(group)),
+        key: KeyPlace::File,
     }
 }
 

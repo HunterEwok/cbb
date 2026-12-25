@@ -65,8 +65,8 @@ fn a_mac_keeps_the_key_in_a_file_and_says_why() {
     let without = Hardware { enclave: Some(none), off: false, ..off };
     assert_eq!(without.wrap(&[7; 32]).unwrap(), None);
     let lines = lines.lock().unwrap();
-    assert!(lines[0].ends_with("lies in a file: CBB_TPM=off"));
-    assert!(lines[1].ends_with("lies in a file: this Mac has no Secure Enclave"), "{lines:?}");
+    assert!(lines[0].ends_with("a key of the group in a file: CBB_TPM=off"));
+    assert!(lines[1].ends_with("a key of the group in a file: this Mac has no Secure Enclave"), "{lines:?}");
 }
 
 #[test]
@@ -139,8 +139,11 @@ fn a_computer_without_hardware_keeps_the_key_in_a_file_and_says_why() {
     let (f, said) = hardware(with(|| Err(NoWay::Denied("/dev/tpmrm0: permission denied".into()))));
     assert_eq!(f.wrap(&[7; 32]).unwrap(), None);
     let (lines, said) = (lines.lock().unwrap(), said.lock().unwrap());
-    assert!(lines[0].ends_with("lies in a file: no TPM to use: /dev/tpmrm0: not found"), "{lines:?}");
-    assert!(said[0].ends_with("lies in a file: no TPM to use: /dev/tpmrm0: permission denied"), "{said:?}");
+    assert!(lines[0].ends_with("a key of the group in a file: no TPM to use: /dev/tpmrm0: not found"), "{lines:?}");
+    assert!(
+        said[0].ends_with("a key of the group in a file: no TPM to use: /dev/tpmrm0: permission denied"),
+        "{said:?}"
+    );
 }
 
 #[test]
@@ -178,4 +181,21 @@ fn time_machine_leaves_the_folder_out() {
     let _ = std::fs::remove_dir_all(&dir);
     assert!(out.status.success(), "{out:?}");
     assert!(String::from_utf8_lossy(&says.stdout).contains("[Excluded]"), "{says:?}");
+}
+
+/// A release keeps its keys in the hardware whatever the variable says, and
+/// tells the log so.
+#[test]
+fn only_a_debug_build_turns_the_hardware_off() {
+    let lines = Arc::new(Mutex::new(Vec::<String>::new()));
+    let l = lines.clone();
+    let log: Log = Arc::new(move |s| l.lock().unwrap().push(s.into()));
+    let off = |value: Option<&str>, obeys| turned_off(value.map(std::ffi::OsStr::new), obeys, &log);
+    assert!(off(Some("off"), true));
+    assert!(!off(Some("on"), true) && !off(None, true) && !off(None, false) && !off(Some("on"), false));
+    assert!(lines.lock().unwrap().is_empty());
+    assert!(!off(Some("off"), false));
+    let lines = lines.lock().unwrap();
+    assert!(lines.len() == 1 && lines[0].starts_with("cbb: CBB_TPM=off is ignored\n"), "{lines:?}");
+    assert_eq!(OBEYS, cfg!(debug_assertions) || cfg!(any(feature = "testhooks", feature = "benchtime")));
 }

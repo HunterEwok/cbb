@@ -134,6 +134,10 @@ what this device can do.
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
 | `move/…`, `recovery/sheet` | About [moving the group](bus-owner.md#moving-the-group). |
 | `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |
+| `group/keys_in_file` | `create_group` without `keys_in_file` on a computer with no hardware for the keys: the client asks the person and opens it again ([The keys of the group owner](bus-owner.md)). |
+| `group/settings_full` | No room for [the mark](bus-group.md#the-marks-of-the-devices) of one more device: `add_device`, or the answer that lets it in. |
+| `rights/admins` | The group has 16 admins already. |
+| `records/older` | An earlier version of CBB made the group: it is left on every device and made anew. |
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 
@@ -269,8 +273,8 @@ with `joiner` or `digits` looks for the new device (`connecting`), and with neit
 A new process may name the one that it takes the place of (`replaces`): the engine ends that one first.
 One that ended already is `process/unknown`, and the app then opens a process of its own.
 The one that another took the place of, whoever began that, ends `closed` with the reason `replaced`.
-Then the main device is in `confirm` with the name of the device, and the new one in `sent_to_root`, until the person
-answers.
+Then the main device is in `confirm` with the name of the device and with what it says of itself, its `kind`
+and where its `key` is; a client shows both as the device's own word. The new one is in `sent_to_root` until the person answers.
 
 - **Wrong digits** put the main device in `failed` with `join/wrong_digits` and `retry`; the person types the
   new ones in another process. The new device stays in `show_code` with `digits_error`, and the

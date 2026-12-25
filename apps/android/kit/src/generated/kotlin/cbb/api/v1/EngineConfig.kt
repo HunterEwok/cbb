@@ -147,6 +147,17 @@ public class EngineConfig(
     schemaIndex = 11,
   )
   public val folder_key: ByteString = ByteString.EMPTY,
+  /**
+   * With keys_in_file: a debug build on an emulator, which may make a group
+   * all the same.
+   */
+  @field:WireField(
+    tag = 15,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    label = WireField.Label.OMIT_IDENTITY,
+    schemaIndex = 12,
+  )
+  public val emulator: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<EngineConfig, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -194,6 +205,7 @@ public class EngineConfig(
     if (fake != other.fake) return false
     if (keys_in_file != other.keys_in_file) return false
     if (folder_key != other.folder_key) return false
+    if (emulator != other.emulator) return false
     return true
   }
 
@@ -213,6 +225,7 @@ public class EngineConfig(
       result = result * 37 + (fake?.hashCode() ?: 0)
       result = result * 37 + keys_in_file.hashCode()
       result = result * 37 + folder_key.hashCode()
+      result = result * 37 + emulator.hashCode()
       super.hashCode = result
     }
     return result
@@ -232,6 +245,7 @@ public class EngineConfig(
     if (fake != null) result += """fake=$fake"""
     result += """keys_in_file=$keys_in_file"""
     result += """folder_key=$folder_key"""
+    result += """emulator=$emulator"""
     return result.joinToString(prefix = "EngineConfig{", separator = ", ", postfix = "}")
   }
 
@@ -248,8 +262,9 @@ public class EngineConfig(
     fake: Fake? = this.fake,
     keys_in_file: Boolean = this.keys_in_file,
     folder_key: ByteString = this.folder_key,
+    emulator: Boolean = this.emulator,
     unknownFields: ByteString = this.unknownFields,
-  ): EngineConfig = EngineConfig(dir, name, os, os_version, version, errors, host, peers, no_mdns, fake, keys_in_file, folder_key, unknownFields)
+  ): EngineConfig = EngineConfig(dir, name, os, os_version, version, errors, host, peers, no_mdns, fake, keys_in_file, folder_key, emulator, unknownFields)
 
   public companion object {
     @JvmField
@@ -295,6 +310,9 @@ public class EngineConfig(
         if (value.folder_key != okio.ByteString.EMPTY) {
           size += ProtoAdapter.BYTES.encodedSizeWithTag(14, value.folder_key)
         }
+        if (value.emulator != false) {
+          size += ProtoAdapter.BOOL.encodedSizeWithTag(15, value.emulator)
+        }
         return size
       }
 
@@ -331,11 +349,17 @@ public class EngineConfig(
         if (value.folder_key != okio.ByteString.EMPTY) {
           ProtoAdapter.BYTES.encodeWithTag(writer, 14, value.folder_key)
         }
+        if (value.emulator != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 15, value.emulator)
+        }
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: EngineConfig) {
         writer.writeBytes(value.unknownFields)
+        if (value.emulator != false) {
+          ProtoAdapter.BOOL.encodeWithTag(writer, 15, value.emulator)
+        }
         if (value.folder_key != okio.ByteString.EMPTY) {
           ProtoAdapter.BYTES.encodeWithTag(writer, 14, value.folder_key)
         }
@@ -383,10 +407,11 @@ public class EngineConfig(
         var fake: Fake? = null
         var keys_in_file: Boolean = false
         var folder_key: ByteString = ByteString.EMPTY
+        var emulator: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              6, 11, 13 -> {
+              6, 11, 13, 15 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -409,6 +434,7 @@ public class EngineConfig(
             12 -> fake = decodeMessageOrMerge(Fake.ADAPTER, reader, fake)
             13 -> keys_in_file = ProtoAdapter.BOOL.decode(reader)
             14 -> folder_key = ProtoAdapter.BYTES.decode(reader)
+            15 -> emulator = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -425,6 +451,7 @@ public class EngineConfig(
           fake = fake,
           keys_in_file = keys_in_file,
           folder_key = folder_key,
+          emulator = emulator,
           unknownFields = unknownFields
         )
       }

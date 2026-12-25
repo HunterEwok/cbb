@@ -360,6 +360,10 @@
         <translation>在群组中</translation>
     </message>
     <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>它的密钥在文件中：任何复制该文件的人都能以这位管理员的身份行事。</translation>
+    </message>
+    <message>
         <source>MAC address</source>
         <translation>MAC 地址</translation>
     </message>
@@ -561,6 +565,10 @@
         <translation>请先允许通过互联网同步。</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>此群组由较早版本的 CBB 创建。</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB 目前还无法执行此操作。</translation>
     </message>
@@ -671,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>群组目前不允许此操作。</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>群组已有 16 名管理员，不能再多了。</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>群组已无法再容纳其他设备。</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -1116,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>主设备的代码</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>该设备自称：%1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1967,6 +1987,10 @@
         <translation>另外</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>此群组由较早版本的 CBB 创建。</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>一个错误使此设备上的群组停止。</translation>
     </message>
@@ -2009,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>请在此处退出群组，然后重新添加此设备。</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>在所有设备上退出群组，然后创建新群组。</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2158,6 +2186,10 @@
         <translation>电脑</translation>
     </message>
     <message>
+        <source>Key location unknown</source>
+        <translation>密钥位置未知</translation>
+    </message>
+    <message>
         <source>Keys in a file</source>
         <translation>密钥在文件中</translation>
     </message>
@@ -2168,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>经认证的硬件密钥</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>类型未知</translation>
     </message>
     <message>
         <source>Main device</source>

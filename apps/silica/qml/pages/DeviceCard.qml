@@ -172,6 +172,19 @@ Item {
                 truncationMode: TruncationMode.Fade
             }
 
+            // An admin with its keys in a file is weaker: the person reads it
+            // before they make the device one, and while it is one.
+            Label {
+                textFormat: Text.PlainText
+                visible: page.device.store === "file" && (page.device.admin === true || (page.device.may || []).indexOf("make_admin") >= 0)
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Its keys are in a file: whoever copies that file can act as this admin.")
+            }
+
             // The house (docs/apps.md, Devices): this phone's sync, or for an
             // admin another device's, through a mode command it signs.
             TextSwitch {

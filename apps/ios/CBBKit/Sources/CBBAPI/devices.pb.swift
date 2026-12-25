@@ -137,7 +137,7 @@ public nonisolated enum Cbb_Api_V1_KeyLevel: SwiftProtobuf.Enum, Swift.CaseItera
   /// In a file.
   case keyFiles // = 1
 
-  /// In a hardware key store the device claims.
+  /// In hardware, as the device says.
   case keyHardware // = 2
 
   /// In hardware, proven by the platform's attestation.
@@ -273,6 +273,8 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
   /// Clears the value of `standing`. Subsequent reads from it will return its default value.
   public mutating func clearStanding() {_uniqueStorage()._standing = nil}
 
+  /// Where it said its key is when it was admitted; unspecified when it said
+  /// nothing. It is its own word: nothing proves it.
   public var key: Cbb_Api_V1_KeyLevel {
     get {_storage._key}
     set {_uniqueStorage()._key = newValue}

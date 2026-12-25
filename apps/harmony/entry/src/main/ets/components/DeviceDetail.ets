@@ -3,15 +3,14 @@
 
 // A device's details (docs/apps.md, Devices), the page Device and, on a big
 // screen, the pane beside Home's devices: its sync, and for an admin its
-// changes and commands: paste on it, rename, mute, make an admin (the root,
-// for a phone or a computer with its keys in hardware), make an admin
-// computer a hub (never a phone), hand the group over (the root), take the
+// changes and commands: paste on it, rename, mute, make an admin (the root),
+// make an admin computer a hub (never a phone), hand the group over (the root), take the
 // group over (an admin, from a lost root), remove. A removal by the root is
 // final, so the page asks first and says so.
 
 import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
-import { keys, kind, line, mark, nameOf, role, status } from '../common/Devices';
+import { adminAsk, keys, kind, line, mark, nameOf, role, status } from '../common/Devices';
 import { app } from '../model/AppModel';
 import { Device as DeviceInfo } from '../model/Member';
 
@@ -173,8 +172,7 @@ export struct DeviceDetail {
               }
               if (((this.device() as DeviceInfo).may ?? []).includes('make_admin')) {
                 this.action(t('device_make_admin'), false, () => {
-                  const phone = (this.device() as DeviceInfo).role === 'phone';
-                  this.confirm(t(phone ? 'device_make_admin_phone_confirm' : 'device_make_admin_confirm'), t('device_make_admin'), () => {
+                  this.confirm(adminAsk(this.device() as DeviceInfo), t('device_make_admin'), () => {
                     app.manage('make_admin', this.deviceId);
                   });
                 })

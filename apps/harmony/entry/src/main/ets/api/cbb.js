@@ -8572,6 +8572,7 @@ EngineConfig.prototype.noMdns = false;
 EngineConfig.prototype.fake = null;
 EngineConfig.prototype.keysInFile = false;
 EngineConfig.prototype.folderKey = $util.newBuffer([]);
+EngineConfig.prototype.emulator = false;
 
 EngineConfig.create = function create(properties) {
 return new EngineConfig(properties);
@@ -8610,6 +8611,8 @@ if (message.keysInFile != null && Object.hasOwnProperty.call(message, "keysInFil
 writer.uint32(104).bool(message.keysInFile);
 if (message.folderKey != null && Object.hasOwnProperty.call(message, "folderKey"))
 writer.uint32(114).bytes(message.folderKey);
+if (message.emulator != null && Object.hasOwnProperty.call(message, "emulator"))
+writer.uint32(120).bool(message.emulator);
 return writer;
 };
 
@@ -8686,6 +8689,10 @@ break;
 }
 case 14: {
 message.folderKey = reader.bytes();
+break;
+}
+case 15: {
+message.emulator = reader.bool();
 break;
 }
 default:
@@ -19681,6 +19688,7 @@ this[keys[i]] = properties[keys[i]];
 }
 
 CreateGroup.prototype.name = "";
+CreateGroup.prototype.keysInFile = false;
 
 CreateGroup.create = function create(properties) {
 return new CreateGroup(properties);
@@ -19695,6 +19703,8 @@ if (q > $util.recursionLimit)
 throw Error("max depth exceeded");
 if (message.name != null && Object.hasOwnProperty.call(message, "name"))
 writer.uint32(10).string(message.name);
+if (message.keysInFile != null && Object.hasOwnProperty.call(message, "keysInFile"))
+writer.uint32(16).bool(message.keysInFile);
 return writer;
 };
 
@@ -19723,6 +19733,10 @@ break;
 switch (tag >>> 3) {
 case 1: {
 message.name = reader.string();
+break;
+}
+case 2: {
+message.keysInFile = reader.bool();
 break;
 }
 default:
@@ -21501,6 +21515,8 @@ Confirm.prototype.name = "";
 Confirm.prototype.os = "";
 Confirm.prototype.fingerprint = "";
 Confirm.prototype.acceptedBy = null;
+Confirm.prototype.key = 0;
+Confirm.prototype.kind = 0;
 
 Confirm.create = function create(properties) {
 return new Confirm(properties);
@@ -21521,6 +21537,10 @@ if (message.fingerprint != null && Object.hasOwnProperty.call(message, "fingerpr
 writer.uint32(26).string(message.fingerprint);
 if (message.acceptedBy != null && Object.hasOwnProperty.call(message, "acceptedBy"))
 $root.cbb.api.v1.DeviceRef.encode(message.acceptedBy, writer.uint32(34).fork(), q + 1).ldelim();
+if (message.key != null && Object.hasOwnProperty.call(message, "key"))
+writer.uint32(40).int32(message.key);
+if (message.kind != null && Object.hasOwnProperty.call(message, "kind"))
+writer.uint32(48).int32(message.kind);
 return writer;
 };
 
@@ -21561,6 +21581,14 @@ break;
 }
 case 4: {
 message.acceptedBy = $root.cbb.api.v1.DeviceRef.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 5: {
+message.key = reader.int32();
+break;
+}
+case 6: {
+message.kind = reader.int32();
 break;
 }
 default:

@@ -800,7 +800,7 @@ device sends another its proof yet ([On the bus](bus.md#not-built)).
   installer lets the service do so): an ECC P-256 signing key under the TPM's ECC storage root key
   (the TCG template, made again each time), fixed to that TPM and its parent, used without a
   password. The program keeps the key's TPM blob, its public and private parts, which loads only in
-  that TPM. `CBB_TPM=off` makes new keys in a file.
+  that TPM.
 - **Keys in the Secure Enclave.** On a Mac with a Secure Enclave (Apple silicon, or an Intel Mac with
   the T2 chip) it makes a P-256 signing key there that no keychain keeps, usable after the Mac's first
   unlock since it started and without the user's presence, so that a LaunchDaemon signs from boot on.

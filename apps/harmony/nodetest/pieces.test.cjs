@@ -200,7 +200,7 @@ describe('the words for a device', () => {
     assert.strictEqual(D.can(dev({}), 'hub'), false);
     assert.strictEqual(D.can(dev({ role: 'phone', caps: ['hub'] }), 'hub'), false, 'only a member');
     assert.deepStrictEqual(['file', 'hardware', 'proven', undefined].map((k) => D.keys(dev({ keys: k }))),
-      ['device_keys_file', 'device_keys_hardware', 'device_keys_proven', '']);
+      ['device_keys_file', 'device_keys_hardware', 'device_keys_proven', 'device_keys_unknown']);
   });
 
   it('its mark, role and status, the first that holds', () => {
@@ -225,6 +225,17 @@ describe('the words for a device', () => {
     assert.strictEqual(D.nameOf(dev({})), 'Mac');
     assert.strictEqual(D.nameOf(dev({ name: '' })), 'abababab', 'the start of its ID');
   });
+
+  it('claims no more about a device than it said', () => {
+    const K = cbb.api.v1.DeviceKind;
+    assert.deepStrictEqual([K.COMPUTER, K.PHONE, K.WATCH, K.SMALL, K.DEVICE_KIND_UNSPECIFIED, 99].map((k) => D.saidKind(k)),
+      ['device_kind_computer', 'device_kind_phone', 'device_kind_watch', 'device_kind_board', 'kind_unknown', 'kind_unknown']);
+    assert.deepStrictEqual(['file', 'hardware', 'proven', '', undefined].map((k) => D.keyPlace(k)),
+      ['device_keys_file', 'device_keys_hardware', 'device_keys_proven', 'device_keys_unknown', 'device_keys_unknown']);
+    assert.strictEqual(D.adminAsk(dev({ role: 'phone', keys: 'file' })), 'device_make_admin_phone_confirm device_make_admin_file_confirm');
+    assert.strictEqual(D.adminAsk(dev({ role: 'phone', keys: 'hardware' })), 'device_make_admin_phone_confirm');
+    assert.strictEqual(D.adminAsk(dev({ role: 'member', keys: '' })), 'device_make_admin_confirm');
+  });
 });
 
 describe('why it does not sync', () => {
@@ -236,6 +247,8 @@ describe('why it does not sync', () => {
     assert.strictEqual(whyTitle({ code: 'host_silent' }), 'why_host_silent_t|');
     assert.strictEqual(whyTitle({ code: 'behind' }), 'why_behind_t');
     assert.strictEqual(whyAction({ code: 'behind' }), 'why_behind_d');
+    assert.strictEqual(whyTitle({ code: 'group_older' }), 'why_group_older_t');
+    assert.strictEqual(whyAction({ code: 'group_older' }), 'why_group_older_d');
     assert.strictEqual(whyTitle({ code: 'sync_off' }), 'why_sync_off_t');
     const until = 1800000000000;
     assert.strictEqual(whyTitle({ code: 'muted', until_ms: until }), `why_muted_until_t|${new Date(until).toLocaleString()}`);

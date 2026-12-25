@@ -105,6 +105,10 @@ impl Place for Around {
         Ok(Box::new(crate::vault::Hardware::here(s.log.clone())))
     }
 
+    fn keys_in_file(&self) -> bool {
+        crate::admin::keys_in_file()
+    }
+
     fn reached(&self, lan: &Lan) -> Vec<SocketAddr> {
         self.0.upgrade().map(|s| s.reached(lan)).unwrap_or_default()
     }

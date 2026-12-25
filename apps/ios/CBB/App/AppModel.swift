@@ -313,15 +313,10 @@ final class AppModel: ObservableObject {
         var admin = false
         /// The phone that holds the group's root.
         var isRoot = false
-        /// Its keys sit in a file, as its hello or else its record says: a
-        /// thief with it can copy them.
-        var keysInFile = false
-        /// Where its keys are, as the group's records say: "file",
-        /// "hardware" or "proven"; nil when unknown.
+        /// Where its keys are, as the device said when it joined: "file",
+        /// which a thief with the device can copy, "hardware" or "proven";
+        /// nil when unknown.
         var keys: String?
-        /// It is a rootless install, as its hello or else its record says:
-        /// never an admin or a hub.
-        var rootless = false
         /// What its hello says about its device, while it is connected.
         var device: Member.DeviceInfo?
         /// Its sync mode, as its hello says, while it is connected.
@@ -2015,12 +2010,8 @@ final class AppModel: ObservableObject {
                 return String(localized: "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.", bundle: .app)
             case .notConnected: return String(localized: "The computer is not connected to this phone. Try again when it shows online.", bundle: .app)
             case .muted: return String(localized: "This device is muted: its copies do not reach the group.", bundle: .app)
-            case .rootless:
-                return String(localized: "This computer is installed without root, so any of its programs can read its keys. It can never be an admin.", bundle: .app)
             case .belowKeyLevel:
                 return String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
-            case .fileKey:
-                return String(localized: "This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.", bundle: .app)
             case .rootLeaves:
                 return String(localized: "This is the group's main device: close the group instead of leaving it.", bundle: .app)
             default: break
@@ -2056,6 +2047,7 @@ final class AppModel: ObservableObject {
         if let f = error as? Engine.Failure {
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
+            if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
             if f.code == "group/refused" {
                 // An admin action the group's rules do not allow now: said
@@ -2071,6 +2063,7 @@ final class AppModel: ObservableObject {
             case "commands/not_done": return String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app)
             case "clip/too_long": return String(localized: "This text is too long.", bundle: .app)
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
+            case "records/older": return String(localized: "An earlier version of CBB made this group.", bundle: .app)
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)
             case "join/not_code": return String(localized: "This is not a code of CBB.", bundle: .app)
             case "join/newer": return String(localized: "This code is of a newer version of CBB. Update CBB on this device.", bundle: .app)
@@ -2094,6 +2087,7 @@ final class AppModel: ObservableObject {
             case "owner/declined": return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
             case "group/keys": return String(localized: "This device keeps its keys in a file, so it cannot make a group.", bundle: .app)
             case "group/already": return String(localized: "This device is already in a group.", bundle: .app)
+            case "group/settings_full": return String(localized: "The group has no room for another device.", bundle: .app)
             case "group/closed": return String(localized: "The group is closed.", bundle: .app)
             case "group/unfinished": return String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app)
             case "group/none": return String(localized: "This device is in no group.", bundle: .app)

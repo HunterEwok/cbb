@@ -360,6 +360,10 @@
         <translation>בקבוצה</translation>
     </message>
     <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>המפתחות שלו בקובץ: מי שמעתיק את הקובץ הזה יכול לפעול כמנהל הזה.</translation>
+    </message>
+    <message>
         <source>MAC address</source>
         <translation>כתובת MAC</translation>
     </message>
@@ -561,6 +565,10 @@
         <translation>אשרו קודם סנכרון דרך האינטרנט.</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>גרסה קודמת של CBB יצרה את הקבוצה הזו.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB עדיין לא יכול לעשות זאת.</translation>
     </message>
@@ -671,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>הקבוצה לא מאפשרת זאת כרגע.</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>בקבוצה יש 16 מנהלים, ואי אפשר להוסיף עוד.</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>אין בקבוצה מקום למכשיר נוסף.</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -1116,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>הקוד של המכשיר הראשי</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>המכשיר אומר על עצמו: %1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1967,6 +1987,10 @@
         <translation>עוד</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>גרסה קודמת של CBB יצרה את הקבוצה הזו.</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>שגיאה עצרה את הקבוצה במכשיר הזה.</translation>
     </message>
@@ -2009,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>עזבו כאן את הקבוצה והוסיפו את המכשיר הזה מחדש.</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>צאו מהקבוצה בכל המכשירים, ואז צרו חדשה.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2158,6 +2186,10 @@
         <translation>מחשב</translation>
     </message>
     <message>
+        <source>Key location unknown</source>
+        <translation>מיקום המפתחות לא ידוע</translation>
+    </message>
+    <message>
         <source>Keys in a file</source>
         <translation>מפתחות בקובץ</translation>
     </message>
@@ -2168,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>מפתחות בחומרה מאומתת</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>סוג לא ידוע</translation>
     </message>
     <message>
         <source>Main device</source>

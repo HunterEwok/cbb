@@ -148,8 +148,9 @@ If your phone is the main device or an admin, a device's page lets you:
   ([Quick actions](quick-actions.md)).
 - **Make it an admin** (main device only): Let another phone or computer add and remove devices.
   Macs with Apple silicon or a T2 chip keep their keys in the Secure Enclave, and Linux and
-  Windows PCs with a TPM keep them in the TPM. A computer that keeps its keys in a file is never
-  an admin; it can still be a hub ([Keys and attestation](keys.md#admins-and-attestation)).
+  Windows PCs with a TPM keep them in the TPM. Whoever copies the keys of a device that keeps them in a
+  file can act as this admin, and the app says so first
+  ([Keys and attestation](keys.md#admins-and-attestation)).
 - **Make it a hub:** Turn an admin computer into a hub for syncing over the internet (a phone is
   never a hub).
 - **Remove:** Remove a device from the group immediately.

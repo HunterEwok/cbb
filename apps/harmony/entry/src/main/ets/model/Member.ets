@@ -66,7 +66,7 @@ export interface Device {
   mac?: string;
   // It is muted, as its standing says.
   muted?: boolean;
-  // Where its keys are, as the group's records say: "file", "hardware" or
+  // Where its keys are, as it said when it joined: "file", "hardware" or
   // "proven"; "" when unknown.
   keys?: string;
   // A hub of the group, as this phone knows.
@@ -152,7 +152,7 @@ export function deviceOf(d: cbb.api.v1.IDevice): Device {
 }
 
 // Where a device's keys are, as Device.keys names it.
-function keysOf(k: cbb.api.v1.KeyLevel | null | undefined): string {
+export function keysOf(k: cbb.api.v1.KeyLevel | null | undefined): string {
   switch (k) {
     case cbb.api.v1.KeyLevel.KEY_FILES:
       return 'file';

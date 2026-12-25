@@ -490,6 +490,7 @@ that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet*
 | `key_lost` | `stop` | `value`, `detail` | The security chip does not have the key to this device's records: the disk or the app's data came from another device, or the chip was erased. Leave and join again; a computer whose disk was moved gets its group back with the disk in its former place. |
 | `alone` | `stop` | `detail` | Connected to the hub, but no other group device is online. |
 | `muted` | `warn` | `until_ms` | This device is muted; local copies do not reach the group. |
+| `group_older` | `stop` | — | An earlier version of CBB made this group, and this one does not read its settings: leave it on every device, then make a new one. |
 | `newer` | `warn` or `stop` | `value` | Group holds records or settings from a newer version (`stop` when `update_needed` is set). |
 | `devices_offline` | `info` | `devices` | Listed peers are offline (shown only while at least one peer is connected). |
 | `devices_sync_off` | `info` | `devices` | Listed peers have sync turned off. |

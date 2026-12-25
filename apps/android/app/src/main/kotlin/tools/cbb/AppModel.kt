@@ -1341,6 +1341,7 @@ class AppModel(private val app: Context) {
                 e.code == "commands/not_done" -> R.string.error_device_not_connected
                 e.code == "join/not_invite" -> R.string.invitation_not_one
                 e.code == "rights/not_root" -> R.string.error_not_root
+                e.code == "rights/admins" -> R.string.error_admins_full
                 e.code.startsWith("rights/") -> R.string.error_not_admin
                 e.code == "group/refused" -> R.string.error_group_refused
                 // Not built on the bus, or not written in CBB (docs/bus.md,
@@ -1348,6 +1349,7 @@ class AppModel(private val app: Context) {
                 e.code == "bus/not_built" || e.code == "engine/not_written" -> R.string.error_not_yet
                 e.code == "clip/too_long" -> R.string.error_too_long
                 e.code == "records/newer" -> R.string.error_saved_newer
+                e.code == "records/older" -> R.string.why_group_older_t
                 e.code == "records/key_lost" -> R.string.why_key_lost_t
                 e.code == "process/unknown" || e.code == "process/closed" -> R.string.error_not_finished
                 e.code in JOINING -> JOINING.getValue(e.code)
@@ -1355,6 +1357,7 @@ class AppModel(private val app: Context) {
                 e.code == "owner/declined" -> R.string.error_not_authenticated
                 e.code == "group/already" -> R.string.error_in_group
                 e.code == "group/keys" -> R.string.error_group_keys
+                e.code == "group/settings_full" -> R.string.error_group_full
                 e.code == "group/closed" -> R.string.error_group_closed
                 e.code == "group/unfinished" -> R.string.error_unfinished
                 e.code == "group/none" -> R.string.why_not_in_group_t
@@ -1364,9 +1367,7 @@ class AppModel(private val app: Context) {
                 e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unavailable_here
                 else -> R.string.error_generic
             }
-            is LiveGroup.FileKey -> R.string.error_file_key
             is LiveGroup.BelowKeyLevel -> R.string.key_level_own_key
-            is LiveGroup.Rootless -> R.string.error_rootless
             is Keys.NoScreenLock -> R.string.error_no_screen_lock
             is Keys.OldKey -> R.string.error_old_key
             is Authenticator.Cancelled -> R.string.error_not_authenticated

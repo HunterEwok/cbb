@@ -11,6 +11,7 @@ package cbb.api.v1;
 import "cbb/api/v1/away.proto";
 import "cbb/api/v1/commands.proto";
 import "cbb/api/v1/common.proto";
+import "cbb/api/v1/devices.proto";
 import "cbb/api/v1/group.proto";
 
 // process.open
@@ -95,6 +96,10 @@ message ProcessOpen {
   // group.
   message CreateGroup {
     string name = 1;
+    // The person agreed that the keys of the group lie in a file. Without
+    // it, a computer that has no hardware for them refuses with
+    // group/keys_in_file, and the app asks.
+    bool keys_in_file = 2;
   }
 
   // Make this device the main device with the recovery key. On a device
@@ -273,6 +278,10 @@ message ProcessState {
     // on the local network).
     string fingerprint = 3;
     DeviceRef accepted_by = 4;
+    // Where the new device says its key is, and what it says it is. It is
+    // its own word, and unspecified when it says none.
+    KeyLevel key = 5;
+    DeviceKind kind = 6;
   }
 
   // Of a join: the main device knows this one, and the person there decides

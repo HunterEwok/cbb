@@ -2577,6 +2577,52 @@
         }
       }
     },
+    "An earlier version of CBB made this group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنشأ إصدار أقدم من CBB هذه المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una versión anterior de CBB creó este grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "גרסה קודמת של CBB יצרה את הקבוצה הזו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस समूह को CBB के पुराने संस्करण ने बनाया है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эту группу создала более ранняя версия CBB."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toleo la awali la CBB liliunda kikundi hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此群组由较早版本的 CBB 创建。"
+          }
+        }
+      }
+    },
     "An error stopped the group on this device.": {
       "localizations": {
         "ar": {
@@ -7318,6 +7364,52 @@
         }
       }
     },
+    "Its keys are in a file: whoever copies that file can act as this admin.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفاتيحه في ملف: من ينسخ ذلك الملف يستطيع التصرف كهذا المشرف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus claves están en un archivo: quien copie ese archivo puede actuar como este administrador."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המפתחות שלו בקובץ: מי שמעתיק את הקובץ הזה יכול לפעול כמנהל הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसकी कुंजियाँ फ़ाइल में हैं: जो भी वह फ़ाइल कॉपी करता है, वह इस एडमिन की तरह काम कर सकता है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Его ключи лежат в файле: кто скопирует этот файл, сможет действовать как этот администратор."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funguo zake ziko kwenye faili: yeyote anayenakili faili hiyo anaweza kufanya kazi kama msimamizi huyu."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它的密钥在文件中：任何复制该文件的人都能以这位管理员的身份行事。"
+          }
+        }
+      }
+    },
     "Join": {
       "localizations": {
         "ar": {
@@ -7594,6 +7686,52 @@
         }
       }
     },
+    "Key location unknown": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مكان المفاتيح غير معروف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubicación de las claves desconocida"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מיקום המפתחות לא ידוע"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुंजियों की जगह अज्ञात"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Где ключи, неизвестно"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahali pa funguo hapajulikani"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥位置未知"
+          }
+        }
+      }
+    },
     "Keys in a file": {
       "localizations": {
         "ar": {
@@ -7728,6 +7866,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "经认证的硬件密钥"
+          }
+        }
+      }
+    },
+    "Kind unknown": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النوع غير معروف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipo desconocido"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "סוג לא ידוע"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रकार अज्ञात"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вид неизвестен"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aina haijulikani"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类型未知"
           }
         }
       }
@@ -8050,6 +8234,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "请在此处退出群组，然后重新添加此设备。"
+          }
+        }
+      }
+    },
+    "Leave the group on every device, then make a new one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غادر المجموعة على كل الأجهزة، ثم أنشئ مجموعة جديدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sal del grupo en todos los dispositivos y crea uno nuevo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "צאו מהקבוצה בכל המכשירים, ואז צרו חדשה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सभी डिवाइसों पर समूह छोड़ें, फिर नया समूह बनाएँ।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйдите из группы на всех устройствах и создайте новую."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ondoka kwenye kikundi kwenye vifaa vyote, kisha unda kipya."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在所有设备上退出群组，然后创建新群组。"
           }
         }
       }
@@ -18312,6 +18542,52 @@
         }
       }
     },
+    "The device says: %@ · %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يقول الجهاز عن نفسه: %@ · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo dice: %@ · %@"
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "המכשיר אומר על עצמו: %@ · %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिवाइस अपने बारे में कहता है: %@ · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройство говорит о себе: %@ · %@"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kifaa kinasema: %@ · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该设备自称：%@ · %@"
+          }
+        }
+      }
+    },
     "The device that makes the group holds its main key: best one that is always with you, such as your phone.": {
       "localizations": {
         "ar": {
@@ -18496,6 +18772,52 @@
         }
       }
     },
+    "The group has 16 admins, and it can have no more.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في المجموعة 16 مشرفًا، ولا يمكن أن يكون فيها أكثر."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo tiene 16 administradores y no puede tener más."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "בקבוצה יש 16 מנהלים, ואי אפשר להוסיף עוד."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह में 16 एडमिन हैं, इससे ज़्यादा नहीं हो सकते।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В группе 16 администраторов, больше быть не может."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kina wasimamizi 16, na hakiwezi kuwa na zaidi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组已有 16 名管理员，不能再多了。"
+          }
+        }
+      }
+    },
     "The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.": {
       "localizations": {
         "ar": {
@@ -18538,6 +18860,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "群组没有其他中心节点：你通过互联网连接的设备会停止同步，直到某台设备再次成为中心节点。要让它们继续同步，请先让另一台电脑成为中心节点。"
+          }
+        }
+      }
+    },
+    "The group has no room for another device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا مكان في المجموعة لجهاز آخر."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el grupo no cabe otro dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אין בקבוצה מקום למכשיר נוסף."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह में एक और डिवाइस के लिए जगह नहीं है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В группе нет места для ещё одного устройства."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi hakina nafasi ya kifaa kingine."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组已无法再容纳其他设备。"
           }
         }
       }
@@ -20888,52 +21256,6 @@
         }
       }
     },
-    "This computer is installed without root, so any of its programs can read its keys. It can never be an admin.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ثُبّت CBB على هذا الحاسوب دون root، لذا يمكن لأي من برامجه قراءة مفاتيحه. لا يمكن أن يكون مشرفًا أبدًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este ordenador está instalado sin root, así que cualquiera de sus programas puede leer sus claves. Nunca puede ser administrador."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המחשב הזה מותקן ללא root, ולכן כל אחת מהתוכנות שלו יכולה לקרוא את המפתחות שלו. הוא לעולם לא יכול להיות מנהל."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह कंप्यूटर बिना रूट के इंस्टॉल है, इसलिए इसका कोई भी प्रोग्राम इसकी कुंजियाँ पढ़ सकता है। यह कभी एडमिन नहीं बन सकता।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Этот компьютер установлен без root, поэтому его ключи может прочитать любая его программа. Он никогда не станет администратором."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kompyuta hii imesakinishwa bila root, kwa hivyo programu yake yoyote inaweza kusoma funguo zake. Haiwezi kamwe kuwa msimamizi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台电脑以无 root 方式安装，因此它的任何程序都能读取它的密钥。它永远不能成为管理员。"
-          }
-        }
-      }
-    },
     "This copy was not sealed to this phone, so it cannot be read here. Copy it again on that device.": {
       "localizations": {
         "ar": {
@@ -21344,52 +21666,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备未连接到其他设备可以访问它的本地网络。请将其连接到另一台设备所在的网络。"
-          }
-        }
-      }
-    },
-    "This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكن أن يكون مشرفًا. لكن يمكن أن يكون مركزًا."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este dispositivo guarda sus claves en un archivo, así que no puede ser administrador. Sí puede ser un hub."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אינו יכול להיות מנהל. הוא עדיין יכול להיות רכזת."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "यह डिवाइस अपनी कुंजियाँ एक फ़ाइल में रखता है, इसलिए एडमिन नहीं हो सकता। यह फिर भी हब हो सकता है।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Это устройство хранит ключи в файле, поэтому не может быть администратором. Хабом оно быть может."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuwa msimamizi. Bado kinaweza kuwa kitovu."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此设备将密钥保存在文件中，因此不能成为管理员，但仍可以作为中枢。"
           }
         }
       }

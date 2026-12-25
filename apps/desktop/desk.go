@@ -640,12 +640,18 @@ func (d *Desk) engineText(details string) string {
 		return d.T("This was not finished. Start it again.")
 	case "records/newer":
 		return d.T("A newer version of CBB saved this group. Update CBB on this device.")
+	case "records/older":
+		return d.T("An earlier version of CBB made this group.")
 	case "records/key_lost":
 		return d.T("This device's security chip does not have the key to its group.")
 	case "group/already":
 		return d.T("This device is already in a group.")
 	case "group/root_leaves":
 		return d.T("This is the group's main device: close the group instead of leaving it.")
+	case "group/settings_full":
+		return d.T("The group has no room for another device.")
+	case "rights/admins":
+		return d.T("The group has 16 admins, and it can have no more.")
 	case "group/closed":
 		return d.T("The group is closed.")
 	case "group/unfinished":

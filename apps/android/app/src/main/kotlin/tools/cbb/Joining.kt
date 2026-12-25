@@ -3,6 +3,7 @@
 
 package tools.cbb
 
+import cbb.api.v1.KeyLevel
 import cbb.api.v1.ProcessAnswer
 import cbb.api.v1.ProcessClose
 import cbb.api.v1.ProcessNext
@@ -35,8 +36,12 @@ internal data class Joining(val step: Step = Step.Begins, val qr: String = "", v
         /** It looks for the other device. */
         data object Looks : Step
 
-        /** The person decides about the device of this name. */
-        data class Asks(val name: String) : Step
+        /** The person decides about the device of this name, which says of itself where its [key] is and what [kind] of device it is. */
+        data class Asks(
+            val name: String,
+            val key: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED,
+            val kind: cbb.api.v1.DeviceKind = cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED,
+        ) : Step
 
         /** The device of this name gets all it needs. */
         data class Adds(val name: String) : Step
@@ -60,7 +65,7 @@ internal data class Joining(val step: Step = Step.Begins, val qr: String = "", v
             s.starting?.let { return Joining(Step.Looks) }
             s.connecting?.let { return Joining(if (it.name.isEmpty()) Step.Looks else Step.Adds(it.name)) }
             s.show_code?.let { return Joining(Step.Shows, it.qr, it.digits, it.expires_ms, it.digits_error?.let(Engine::Failure)) }
-            s.confirm?.let { return Joining(Step.Asks(it.name)) }
+            s.confirm?.let { return Joining(Step.Asks(it.name, it.key, it.kind)) }
             s.sent_to_root?.let { return Joining(Step.Waits) }
             s.failed?.let { return Joining(if (it.retry) Step.Failed else Step.Over, why = Engine.Failure(it.error ?: cbb.api.v1.Error())) }
             s.done?.let { return Joining(Step.Done(it.device?.name.orEmpty())) }
@@ -192,19 +197,19 @@ internal class JoiningRun(private val ask: suspend (Request) -> Response, privat
             Act.Digits -> says(ProcessAnswer(digits = true))
             is Act.Answers -> {
                 // It is to the question the person saw.
-                val asked = (at.step as? Joining.Step.Asks)?.name
+                val asked = at.step as? Joining.Step.Asks
                 if (a.version != version || asked == null) return
-                if (a.yes) at = Joining(Joining.Step.Adds(asked))
+                if (a.yes) at = Joining(Joining.Step.Adds(asked.name))
                 try {
                     says(ProcessAnswer(confirm = a.yes))
                 } catch (e: CancellationException) {
-                    at = Joining(Joining.Step.Asks(asked))
+                    at = Joining(asked)
                     throw e
                 } catch (e: Exception) {
                     // The person did not confirm it to the system: the
                     // question stays, and they may answer again.
                     if (!a.yes) throw e
-                    at = Joining(Joining.Step.Asks(asked), why = e)
+                    at = Joining(asked, why = e)
                 }
             }
         }

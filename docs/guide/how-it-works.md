@@ -171,7 +171,7 @@ You can choose between two kinds of hub:
 
 - **A hub that reads the copies**: Your main device (if it is a computer) or an admin computer.
   Your devices seal copies to it like to any other reading device, so its keys must be in
-  hardware, as every admin's ([Keys and attestation](keys.md#admins-and-attestation)).
+  hardware ([Keys and attestation](keys.md#admins-and-attestation)).
 - **A hub that only passes copies on**: An ordinary computer or small board (such as a Raspberry
   Pi or a NAS) that your main device chooses. Your devices seal copies end to end past it, so
   it reads none, makes no copies of its own, and needs no hardware security chip.
