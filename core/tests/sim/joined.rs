@@ -16,6 +16,7 @@ use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self, Came, Meet};
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::local::Time;
+use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::node::joining::Shown;
@@ -66,10 +67,19 @@ enum Is {
     Gone,
 }
 
+/// What device `d` is: each of the kinds and places in turn, the host a
+/// computer with its key in a file.
+fn about(d: usize) -> About {
+    let form = ["laptop", "phone", "watch", "board", ""][d % 5].into();
+    let key = [KeyPlace::File, KeyPlace::Hardware][d % 2];
+    About { form, key, ..About::default() }
+}
+
 struct Device<'m> {
     name: String,
     member: Option<Member<'m>>,
     records: MemoryRecords,
+    about: About,
     id: DeviceId,
     is: Is,
     shown: Shown,
@@ -210,12 +220,13 @@ impl<'m> House<'m> {
         let id = {
             let memory = self.spare.pop().unwrap();
             let p = self.parts(&records, Box::new(Nowhere), "host");
-            Member::start(self.time(), memory, p, About::default(), Times::default()).unwrap().standing().me.unwrap()
+            Member::start(self.time(), memory, p, about(0), Times::default()).unwrap().standing().me.unwrap()
         };
         self.devices.push(Device {
             name: "host".into(),
             member: None,
             records,
+            about: about(0),
             id,
             is: Is::In,
             shown: nothing(),
@@ -331,11 +342,21 @@ impl<'m> House<'m> {
         self.tell(format!("{name} joins by the code of the host: {by_host}"));
         let parts = self.parts(&records, Box::new(self.net.join_new()), &name);
         let meet = link.as_ref().map_or_else(|| Meet::Show(place(d)), |l| Meet::Link(l));
-        let begun = Member::join(self.time(), memory, parts, About::default(), Times::default(), &name, meet);
+        let begun = Member::join(self.time(), memory, parts, about(d), Times::default(), &name, meet);
         let (member, shown) = begun.map_err(|e| format!("{name} does not begin to join: {e:?}"))?;
         let id = member.standing().me.unwrap();
         let due = Some(self.now);
-        self.devices.push(Device { name, member: Some(member), records, id, is: Is::New, shown, due, removed: false });
+        self.devices.push(Device {
+            name,
+            member: Some(member),
+            records,
+            about: about(d),
+            id,
+            is: Is::New,
+            shown,
+            due,
+            removed: false,
+        });
         self.drive_all()?;
         Ok(Some(d))
     }
@@ -472,6 +493,7 @@ impl<'m> House<'m> {
             name: "a stranger".into(),
             member: None,
             records,
+            about: about(0),
             id: nobody(at),
             is: Is::Gone,
             shown: nothing(),
@@ -524,7 +546,7 @@ impl<'m> House<'m> {
         let place = self.net.join(id);
         self.net.set(id, true);
         let parts = self.parts(&records, Box::new(place), &self.devices[d].name);
-        match Member::start(self.time(), memory, parts, About::default(), Times::default()) {
+        match Member::start(self.time(), memory, parts, self.devices[d].about.clone(), Times::default()) {
             Ok(m) => (self.devices[d].member, self.devices[d].due) = (Some(m), Some(self.now)),
             Err(e) if self.full && d == HOST => {
                 self.net.set(id, false);
@@ -627,12 +649,17 @@ impl<'m> House<'m> {
 
     fn at_host(&mut self, step: Step) -> Result<(), String> {
         match step {
-            Step::Asks { device, name } => {
+            Step::Asks { device, name, says } => {
                 if self.asked.is_some() {
                     return Err("the host asks about two devices at once".into());
                 }
                 if !self.devices.iter().any(|d| d.id == device && d.is == Is::New) {
                     return Err("the host asks about a device that does not join".into());
+                }
+                // The word goes right before the answer, over one connection.
+                let is = self.devices[self.who(device)].about.says();
+                if says != is {
+                    return Err(format!("the host heard of a new device that it is {says:?}, not {is:?}"));
                 }
                 self.did.asked += 1;
                 self.asked = Some((device, name));
@@ -807,6 +834,16 @@ impl<'m> House<'m> {
             }
         }
         inside.push(HOST);
+        // What each one said of itself stayed through all of it.
+        for d in &inside {
+            let device = &self.devices[*d];
+            let settings = device.member.as_ref().unwrap().settings();
+            if let Some(o) =
+                inside.iter().find(|o| settings.says(self.devices[**o].id) != self.devices[**o].about.says())
+            {
+                return Err(format!("{} has another mark of {}: {settings:?}", device.name, self.devices[*o].name));
+            }
+        }
         for from in inside.clone() {
             let text = self.copy(from)?;
             self.pass(2 * SECOND)?;

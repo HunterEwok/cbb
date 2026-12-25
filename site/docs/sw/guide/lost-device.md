@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: cfff4349fb4d -->
+<!-- source: 18b5423920f4 -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unagandisha kompyuta ya msimamizi iliyoibwa, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -24,23 +24,7 @@ Kuondoa kifaa husambaza rekodi ya uondoaji iliyotiwa sahihi ili kila kifaa kingi
 
 **Matokeo:** Kila kifaa kilichounganishwa hukikataa kifaa kilichoondolewa mara moja, na vifaa vilivyo nje ya mtandao hukikataa mara tu vinapounganishwa tena. Kifaa kilichoondolewa kinaweza kujiunga tena kwa kuoanishwa upya kama kifaa kipya pekee.
 
-## 2. Kama kilikuwa kompyuta ya msimamizi: kigandishe kwanza
-
-Kompyuta ya msimamizi inaweza kutia sahihi mabadiliko ya kikundi na kutuma amri. Ikiwa kompyuta ya msimamizi huenda iko mikononi mwa mtu mwingine, igandishe mara moja kutoka kifaa chochote cha msimamizi. Kugandisha huisimamisha papo hapo na kunaweza kutenduliwa kompyuta ikipatikana; kuondoa hakuwezi kutenduliwa.
-
-1. Endesha kwenye kifaa chochote cha msimamizi:
-   - **Terminal:** `sudo cbb freeze NAME`
-   - **Programu ya simu au kompyuta:** Fungua kompyuta ya msimamizi kwenye **Mwanzo**, chagua **Gandisha**, na uthibitishe.
-
-   **Matokeo:** Hakuna chochote ambacho msimamizi aliyegandishwa anatia sahihi kinachohesabika kuanzia wakati huo, na kila kifaa kingine hukataa miunganisho yake. Hakuna anayeweza kugandisha kifaa kikuu.
-
-2. Amua kwenye kifaa kikuu au kifaa kingine chochote cha msimamizi:
-   - **Ikiwa kompyuta imepotea kabisa:** iondoe (hatua ya 1).
-   - **Ikiwa umeipata tena:** endesha `sudo cbb unfreeze NAME` au chagua **Yeyusha** kwenye programu.
-
-Ikiwa kompyuta mbili za msimamizi zinagandishana kabla ya kujua kuhusu kugandishwa kwa nyingine, zote mbili hubaki zimegandishwa hadi kifaa kikuu au msimamizi mwingine azieyushe au aziondoe.
-
-## 3. Kama kilikuwa kifaa kikuu: hamisha kikundi
+## 2. Kama kilikuwa kifaa kikuu: hamisha kikundi
 
 **Kifaa kikuu** hushikilia ufunguo mkuu wa kikundi. Ikiwa kifaa kikuu kimepotea au kimeharibika, hamisha kikundi kwenda kifaa kingine ambacho tayari kiko kwenye kikundi kwa kutumia **ufunguo wa urejeshaji** wa kikundi chako — karatasi ya urejeshaji iliyochapishwa au YubiKey uliyohifadhi ulipounda kikundi.
 
@@ -77,7 +61,7 @@ Hakuna anayeweza kuhamisha kikundi bila ufunguo wa urejeshaji, hata msimamizi. I
 
 **Matokeo:** Huduma ya kompyuta huanza upya kama kifaa kikuu kipya cha kikundi, huweka kila kifaa kilichoorodheshwa, na kukataa kila kifaa kilichotolewa. Kompyuta hutupa ufunguo wa urejeshaji baada ya badiliko.
 
-## 4. Zima vipengele vya mbali ikihitajika
+## 3. Zima vipengele vya mbali ikihitajika
 
 Kuondoa kifaa kilichopotea hukizuia kutenda katika kikundi chako. Ikiwa huwezi kukiondoa mara moja, au unataka kufunga vifaa vyako vilivyobaki mara moja, msimamizi yeyote anaweza kuzima vipengele hivi kutoka kifaa kingine:
 

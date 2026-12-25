@@ -88,7 +88,7 @@ typedef struct _cbb_api_v1_EngineStatusResult {
  of a button; empty when cbb update installs it, and in the phones. */
     char *update_command;
     /* A computer's remote paste (computer.paste_receive) and whether the
- group's admins may make it a hub (computer.hub_allow), which its
+ group's devices may make it a hub (computer.hub_allow), which its
  Advanced settings show; unset and false in the phones. */
     bool has_paste;
     cbb_api_v1_ComputerPasteReceive paste;
@@ -227,6 +227,9 @@ typedef struct _cbb_api_v1_EngineConfig {
  alone, as a backup carries it, opens nothing. Empty for a host with
  no key store; the same key at every open. */
     pb_bytes_array_t *folder_key;
+    /* With keys_in_file: a debug build on an emulator, which may make a group
+ all the same. */
+    bool emulator;
 } cbb_api_v1_EngineConfig;
 
 
@@ -280,7 +283,7 @@ extern "C" {
 #define cbb_api_v1_SettingsGet_init_default      {0}
 #define cbb_api_v1_SettingsSet_init_default      {false, 0, false, 0}
 #define cbb_api_v1_Settings_init_default         {0, 0}
-#define cbb_api_v1_EngineConfig_init_default     {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_default, 0, NULL}
+#define cbb_api_v1_EngineConfig_init_default     {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_default, 0, NULL, 0}
 #define cbb_api_v1_EngineConfig_Fake_init_default {NULL, 0}
 #define cbb_api_v1_EngineHello_init_zero         {NULL, NULL, NULL}
 #define cbb_api_v1_EngineHelloResult_init_zero   {0, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, _cbb_api_v1_EngineHelloResult_Role_MIN}
@@ -296,7 +299,7 @@ extern "C" {
 #define cbb_api_v1_SettingsGet_init_zero         {0}
 #define cbb_api_v1_SettingsSet_init_zero         {false, 0, false, 0}
 #define cbb_api_v1_Settings_init_zero            {0, 0}
-#define cbb_api_v1_EngineConfig_init_zero        {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_zero, 0, NULL}
+#define cbb_api_v1_EngineConfig_init_zero        {NULL, NULL, NULL, NULL, NULL, _cbb_api_v1_ErrorMode_MIN, 0, NULL, 0, NULL, 0, false, cbb_api_v1_EngineConfig_Fake_init_zero, 0, NULL, 0}
 #define cbb_api_v1_EngineConfig_Fake_init_zero   {NULL, 0}
 
 /* Field tags (for use in manual encoding/decoding) */
@@ -363,6 +366,7 @@ extern "C" {
 #define cbb_api_v1_EngineConfig_fake_tag         12
 #define cbb_api_v1_EngineConfig_keys_in_file_tag 13
 #define cbb_api_v1_EngineConfig_folder_key_tag   14
+#define cbb_api_v1_EngineConfig_emulator_tag     15
 
 /* Struct field encoding specification for nanopb */
 #define cbb_api_v1_EngineHello_FIELDLIST(X, a) \
@@ -493,7 +497,8 @@ X(a, POINTER,  REPEATED, STRING,   peers,            10) \
 X(a, STATIC,   SINGULAR, BOOL,     no_mdns,          11) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  fake,             12) \
 X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,     13) \
-X(a, POINTER,  SINGULAR, BYTES,    folder_key,       14)
+X(a, POINTER,  SINGULAR, BYTES,    folder_key,       14) \
+X(a, STATIC,   SINGULAR, BOOL,     emulator,         15)
 #define cbb_api_v1_EngineConfig_CALLBACK NULL
 #define cbb_api_v1_EngineConfig_DEFAULT NULL
 #define cbb_api_v1_EngineConfig_fake_MSGTYPE cbb_api_v1_EngineConfig_Fake

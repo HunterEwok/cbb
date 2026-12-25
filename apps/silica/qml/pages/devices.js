@@ -68,12 +68,10 @@ function icon(d) {
     return "image://theme/icon-m-computer"
 }
 
-// Its mark: this phone, the main device, an admin, frozen, or none.
+// Its mark: this phone, the main device, an admin, or none.
 function mark(d) {
     if (d.self)
         return qsTr("this phone")
-    if (d.frozen)
-        return qsTr("frozen")
     if (d.root)
         return qsTr("main device")
     if (d.admin)
@@ -83,8 +81,6 @@ function mark(d) {
 
 // Its place in the group, for its page.
 function role(d) {
-    if (d.frozen)
-        return qsTr("Admin, frozen by another admin")
     if (d.root && d.admin)
         return qsTr("Main device and admin")
     if (d.root)
@@ -103,15 +99,31 @@ function status(d) {
     return d.online ? qsTr("Online") : qsTr("Offline")
 }
 
-// Where its keys are, as the group's records say.
+// The kind a new device says it is.
+function saidKind(kind) {
+    switch (kind) {
+    case "computer": return qsTr("Computer")
+    case "phone": return qsTr("Phone")
+    case "watch": return qsTr("Watch")
+    case "board": return qsTr("Board")
+    default: return qsTr("Kind unknown")
+    }
+}
+
+// The words for a place of keys, as a device's store names it.
+function keyPlace(store) {
+    switch (store) {
+    case "proven": return qsTr("Keys in proven hardware")
+    case "hardware": return qsTr("Keys in hardware")
+    case "file":
+    case "rootless": return qsTr("Keys in a file")
+    default: return qsTr("Key location unknown")
+    }
+}
+
+// Where its keys are, as it said when it joined.
 function keys(d) {
-    if (d.store === "proven")
-        return qsTr("Keys in proven hardware")
-    if (d.store === "hardware")
-        return qsTr("Keys in hardware")
-    if (d.store === "file" || d.store === "rootless")
-        return qsTr("Keys in a file")
-    return ""
+    return keyPlace(d.store)
 }
 
 // One line for its card: its system, its CBB version and where its keys are.

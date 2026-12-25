@@ -283,7 +283,6 @@ typedef struct _cbb_api_v1_HostPushOpen_Key {
 typedef struct _cbb_api_v1_HostPushOpen_Origin {
     pb_bytes_array_t *key;
     uint64_t rights;
-    bool frozen;
 } cbb_api_v1_HostPushOpen_Origin;
 
 typedef struct _cbb_api_v1_HostPushOpen_Sealing {
@@ -553,7 +552,7 @@ extern "C" {
 #define cbb_api_v1_HostPushRenewalsResult_Renewal_init_default {NULL, 0}
 #define cbb_api_v1_HostPushOpen_init_default     {0, NULL, NULL, NULL, 0, NULL, 0, NULL, 0, 0, 0, 0, 0}
 #define cbb_api_v1_HostPushOpen_Key_init_default {NULL, 0}
-#define cbb_api_v1_HostPushOpen_Origin_init_default {NULL, 0, 0}
+#define cbb_api_v1_HostPushOpen_Origin_init_default {NULL, 0}
 #define cbb_api_v1_HostPushOpen_Sealing_init_default {0, NULL}
 #define cbb_api_v1_HostPushOpening_init_default  {0}
 #define cbb_api_v1_HostPushOpeningResult_init_default {0, NULL, 0, NULL, 0, 0, 0}
@@ -623,7 +622,7 @@ extern "C" {
 #define cbb_api_v1_HostPushRenewalsResult_Renewal_init_zero {NULL, 0}
 #define cbb_api_v1_HostPushOpen_init_zero        {0, NULL, NULL, NULL, 0, NULL, 0, NULL, 0, 0, 0, 0, 0}
 #define cbb_api_v1_HostPushOpen_Key_init_zero    {NULL, 0}
-#define cbb_api_v1_HostPushOpen_Origin_init_zero {NULL, 0, 0}
+#define cbb_api_v1_HostPushOpen_Origin_init_zero {NULL, 0}
 #define cbb_api_v1_HostPushOpen_Sealing_init_zero {0, NULL}
 #define cbb_api_v1_HostPushOpening_init_zero     {0}
 #define cbb_api_v1_HostPushOpeningResult_init_zero {0, NULL, 0, NULL, 0, 0, 0}
@@ -739,7 +738,6 @@ extern "C" {
 #define cbb_api_v1_HostPushOpen_Key_seq_tag      2
 #define cbb_api_v1_HostPushOpen_Origin_key_tag   1
 #define cbb_api_v1_HostPushOpen_Origin_rights_tag 2
-#define cbb_api_v1_HostPushOpen_Origin_frozen_tag 3
 #define cbb_api_v1_HostPushOpen_Sealing_epoch_tag 1
 #define cbb_api_v1_HostPushOpen_Sealing_secret_tag 2
 #define cbb_api_v1_HostPushOpeningResult_sealing_tag 1
@@ -1074,8 +1072,7 @@ X(a, STATIC,   SINGULAR, UINT64,   seq,               2)
 
 #define cbb_api_v1_HostPushOpen_Origin_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, BYTES,    key,               1) \
-X(a, STATIC,   SINGULAR, UINT64,   rights,            2) \
-X(a, STATIC,   SINGULAR, BOOL,     frozen,            3)
+X(a, STATIC,   SINGULAR, UINT64,   rights,            2)
 #define cbb_api_v1_HostPushOpen_Origin_CALLBACK NULL
 #define cbb_api_v1_HostPushOpen_Origin_DEFAULT NULL
 

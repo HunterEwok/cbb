@@ -95,6 +95,7 @@ func TestWindow(t *testing.T) {
 	t.Run("new group", w.newGroup)
 	t.Run("join", w.joinGroup)
 	t.Run("notices", w.notices)
+	t.Run("an admin", w.anAdmin)
 	t.Run("why", w.why)
 	t.Run("invite", w.invite)
 	t.Run("dangerous screens", w.dangerous)
@@ -421,14 +422,12 @@ func (w *window) collections(t *testing.T) {
 	groupJSON, _ := json.Marshal(group)
 	w.wait(`JSON.stringify($order()) === ` + "`" + string(groupJSON) + "`")
 
-	// The search finds by name and system; the filters by state.
+	// The search finds by name and system; the filter by state.
 	w.eval(`$search("macOS")`, nil)
 	w.wait(`$all("#devices .tile").length === 1 && $q('#devices .tile[data-id="mac"]')`)
 	w.eval(`$search("zzz")`, nil)
 	w.wait(`$all("#devices .tile").length === 0 && $q("#devices").textContent.includes("No devices match.")`)
 	w.eval(`$search("")`, nil)
-	w.eval(`$click('[data-filter="attention"]')`, nil)
-	w.wait(`$all("#devices .tile").length === 1 && $q('#devices .tile[data-id="win"]')`)
 	w.eval(`$click('[data-filter="online"]')`, nil)
 	w.wait(fmt.Sprintf(`$all("#devices .tile").length === %d`, w.svc.online()))
 	w.eval(`$click('[data-filter="online"]')`, nil)
@@ -575,12 +574,6 @@ func (w *window) admin(t *testing.T) {
 		t.Errorf("remove ran %q", r)
 	}
 
-	// A frozen admin is unfrozen here, an admin frozen, as the list says.
-	w.eval(`$click('.tile[data-id="win"]')`, nil)
-	w.wait(`$q('[data-action="unfreeze"]') && !$q('[data-action="freeze"]')`)
-	w.eval(`$click('.tile[data-id="iphone"]')`, nil)
-	w.wait(`$q('[data-action="freeze"]') && !$q('[data-action="unfreeze"]')`)
-
 	// Making a computer an admin: its keys are in its hardware.
 	w.eval(`$click('.tile[data-id="srv"]')`, nil)
 	w.wait(`$q('[data-action="admin"]')`)
@@ -591,6 +584,29 @@ func (w *window) admin(t *testing.T) {
 	if r := ran(); !reflect.DeepEqual(r, [][]string{{"admin", "srv"}}) {
 		t.Errorf("make it an admin ran %q", r)
 	}
+
+	// One whose keys are in a file may be one too, after the window said what
+	// that means.
+	w.eval(`$click('.tile[data-id="tv"]')`, nil)
+	w.wait(`$q('[data-action="admin"]') && document.body.innerText.includes("Keys in a file")`)
+	w.eval(`$click('[data-action="admin"]')`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("whoever copies that file") && !$q("#confirm-text").textContent.includes("hardware")`)
+	w.eval(`$clickText("#confirm menu button", "Cancel")`, nil)
+	w.wait(`!$q("#confirm").open`)
+	w.eval(`$settled()`, nil)
+
+	// Taking an admin's rights back, once the person said yes.
+	w.eval(`$click('.tile[data-id="win"]')`, nil)
+	w.wait(`$q('[data-action="take-admin"]') && !$q('[data-action="admin"]')`)
+	w.eval(`$click('[data-action="take-admin"]')`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("stays in the group")`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(`$q("#message").textContent === "It is no admin any more: it stays in the group."`)
+	if r := ran(); !reflect.DeepEqual(r, [][]string{{"admin", "-revoke", "win"}}) {
+		t.Errorf("remove admin rights ran %q", r)
+	}
+	w.eval(`$click('.tile[data-id="srv"]')`, nil)
+	w.wait(`$q('[data-action="admin"]')`)
 
 	// An admin computer may be made a hub; one that may not offers no such
 	// action.
@@ -653,7 +669,7 @@ func (w *window) admin(t *testing.T) {
 		return fmt.Sprintf(`(() => { const s = $q("#%s"); s.value = %q; s.dispatchEvent(new Event("change")); return true; })()`, id, value)
 	}
 	w.eval(`$click("#settings"); true`, nil)
-	w.wait(`$q("#settings-dialog").open && !$q("#group-box").hidden && !$q("#key-level-row").hidden && $q("#ttl").value === "300000" && !$q("#require-attestation").checked`)
+	w.wait(`$q("#settings-dialog").open && !$q("#group-box").hidden && $q("#ttl").value === "300000" && !$q("#require-attestation").checked`)
 	var labels string
 	w.eval(`[...$q("#ttl").options].map((o) => o.textContent).join(",") + "|" + [...$q("#secret-ttl").options].map((o) => o.textContent).join(",")`, &labels)
 	if labels != "1 min,5 min,15 min,30 min,60 min|5 s,15 s,30 s,1 min" {
@@ -756,15 +772,22 @@ func (w *window) newGroup(t *testing.T) {
 	group := w.svc.status.Group
 	w.svc.status.Group = ""
 	w.svc.mu.Unlock()
-	old := adminRun
+	old, hardware := adminRun, true
 	adminRun = func(args []string, _ string, _ bool) error {
-		if len(args) != 3 || args[0] != "new" || args[1] != "-app" {
+		if len(args) == 3 && !hardware {
+			return errNeedsFile
+		}
+		want := []string{"new", "-app"}
+		if !hardware {
+			want = []string{"new", "-keys-in-file", "-app"}
+		}
+		if !slices.Equal(args[:len(args)-1], want) {
 			return fmt.Errorf("ran cbb %q", args)
 		}
 		w.svc.mu.Lock()
 		w.svc.making = "c0de"
 		w.svc.mu.Unlock()
-		return os.WriteFile(args[2], []byte("c0de"), 0o600)
+		return os.WriteFile(args[len(args)-1], []byte("c0de"), 0o600)
 	}
 	defer func() {
 		adminRun = old
@@ -816,6 +839,24 @@ func (w *window) newGroup(t *testing.T) {
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.wait(made)
 
+	// A computer without hardware for the group's keys: nothing is made until
+	// the person agrees to a file.
+	hardware = false
+	w.wait(`$q("#create") && !$q("#create").disabled`)
+	w.eval(`$click("#create")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Keep the group's keys in a file?" && $q("#confirm-text").textContent.includes("Whoever copies that file")`)
+	w.eval(`$click('#confirm button[value="cancel"]')`, nil)
+	w.wait(`!$q("dialog[open]") && !$q("#create").disabled`)
+	w.eval(`$click("#create")`, nil)
+	w.wait(`$q("#confirm").open`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(`$q("#new-group-dialog").open`)
+	w.eval(`$clickText("#new-group-dialog menu button", "I kept it")`, nil)
+	w.wait(`$q("#confirm").open`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(made)
+	hardware = true
+
 	// The disk took nothing: the window says so, and shows the sheet again.
 	w.svc.mu.Lock()
 	w.svc.finish = "the disk is full"
@@ -838,7 +879,7 @@ func (w *window) newGroup(t *testing.T) {
 	w.eval(`$settled()`, nil)
 	w.wait(`!$q("dialog[open]") && $q("#message").textContent.startsWith("This was not finished. Start it again.")`)
 
-	want := "show saved show skip show saved show saved show"
+	want := "show saved show skip show saved show saved show saved show"
 	if got := strings.TrimSpace(strings.TrimPrefix(answers(), before)); got != want {
 		t.Errorf("the service heard %q, want %q", got, want)
 	}
@@ -1045,12 +1086,7 @@ func (w *window) notices(t *testing.T) {
 	w.svc.mu.Lock()
 	w.svc.status.Notices = []control.Notice{
 		{ID: "change_arriving", Kind: "change_arriving"},
-		{ID: "removals_waiting", Kind: "removals_waiting"},
-		{ID: "root_room_waiting", Kind: "root_room_waiting", Args: map[string]any{"percent": 60}},
-		{ID: "ack_owed", Kind: "ack_owed", Args: map[string]any{"removals": 1, "days_left": 3}},
-		{ID: "frozen_holding:mac", Kind: "frozen_holding", Args: map[string]any{"device": "mac"}},
-		{ID: "checkpoint_stuck", Kind: "checkpoint_stuck"},
-		{ID: "CQkJ", Kind: "returned_after_removal", Args: map[string]any{"device": "gone", "devices": 1}, Dismissable: true},
+		{ID: "left/mac/1", Kind: "device_left", Args: map[string]any{"device": "gone", "name": "Old Mac"}, Dismissable: true},
 		{ID: "x", Kind: "a kind of a later version"},
 	}
 	w.svc.mu.Unlock()
@@ -1065,12 +1101,7 @@ func (w *window) notices(t *testing.T) {
 	w.eval(`[...document.querySelectorAll("#alerts .notice-line p")].map((p) => p.textContent)`, &lines)
 	want := []string{
 		"ⓘ A change of the group's main device is on its way.",
-		"ⓘ Removals wait until every admin has seen them.",
-		"ⓘ Removals that wait for admins fill 60% of the main device's room for records: bring those admins online.",
-		"ⓘ This computer has a removal to confirm; it does so with your next admin action.",
-		"ⓘ The frozen admin MacBook holds removals back: unfreeze it or remove it.",
-		"ⓘ The main device's records wait for records no device has passed on.",
-		"ⓘ gone was removed before the main device changed, and counts again now: remove it again if it should not be in the group.",
+		"ⓘ Old Mac left the group.",
 	}
 	if !reflect.DeepEqual(lines, want) {
 		t.Errorf("the notices read %q", lines)
@@ -1081,7 +1112,7 @@ func (w *window) notices(t *testing.T) {
 		t.Errorf("%d notices offer Hide, want the one that may be hidden", hides)
 	}
 	w.eval(`$click("#alerts .notice-line button")`, nil)
-	w.wait(`[...document.querySelectorAll("#alerts .notice-line p")].length === 6`)
+	w.wait(`[...document.querySelectorAll("#alerts .notice-line p")].length === 1`)
 	w.svc.mu.Lock()
 	var asked []control.Header
 	for _, m := range w.svc.asked {
@@ -1090,9 +1121,39 @@ func (w *window) notices(t *testing.T) {
 		}
 	}
 	w.svc.mu.Unlock()
-	if len(asked) != 1 || asked[0].Value != "CQkJ" {
+	if len(asked) != 1 || asked[0].Value != "left/mac/1" {
 		t.Errorf("Hide asked %+v", asked)
 	}
+}
+
+// anAdmin: a computer that is an admin and not the main device is offered
+// what the service lists and nothing that only the main device does.
+func (w *window) anAdmin(t *testing.T) {
+	w.t = t
+	w.svc.mu.Lock()
+	devices := w.svc.devices
+	w.svc.devices = slices.Clone(devices)
+	for i := range w.svc.devices {
+		w.svc.devices[i].Root = w.svc.devices[i].ID == "iphone"
+		w.svc.devices[i].Actions = []string{"mute"}
+	}
+	w.svc.mu.Unlock()
+	defer func() {
+		w.svc.mu.Lock()
+		w.svc.devices = devices
+		w.svc.mu.Unlock()
+	}()
+	w.open("en")
+	w.wait(`$all("#devices .tile").length === 14`)
+	w.eval(`$click('.tile[data-id="tv"]')`, nil)
+	w.wait(`!$q("#detail").hidden && $q('[data-action="mute"]')`)
+	var offered int
+	w.eval(`document.querySelectorAll('[data-action="rename"], [data-action="remove"], [data-action="admin"], [data-action="take-admin"]').length`, &offered)
+	if offered != 0 {
+		t.Errorf("%d changes of the group are offered to an admin", offered)
+	}
+	w.eval(`$click("#settings"); true`, nil)
+	w.wait(`$q("#settings-dialog").open && $q("#group-box").hidden`)
 }
 
 // switches: the house turns sync off and on with no administrator, and
@@ -1228,16 +1289,17 @@ func (w *window) add(t *testing.T) {
 	// Closed at the question: the device hears no.
 	w.svc.stands(pairingState{State: "confirm", Name: "laptop"})
 	w.wait(`$q("#add-say").textContent === "Add laptop?" && $q("#add-ok").textContent === "Add" && !$q("#add-ok").disabled`)
+	w.wait(`$q("#add-device").textContent === "The device says: Kind unknown · Key location unknown" && !$q("#add-device").hidden`)
 	w.eval(`$clickText("#add-dialog menu button", "Cancel")`, nil)
 	w.wait(`!$q("#add-dialog").open && $q("#message").textContent === ""`)
 	w.eval(`$settled()`, nil)
 
 	// Confirmed: the dialog closes once the device has all it needs.
 	open()
-	w.svc.stands(pairingState{State: "confirm", Name: "laptop"})
-	w.wait(`$q("#add-say").textContent === "Add laptop?"`)
+	w.svc.stands(pairingState{State: "confirm", Name: "laptop", Kind: "computer", Store: "file"})
+	w.wait(`$q("#add-say").textContent === "Add laptop?" && $q("#add-device").textContent === "The device says: Computer · Keys in a file"`)
 	w.eval(`$click("#add-ok")`, nil)
-	w.wait(`$q("#add-say").textContent === "Waiting for laptop…" && $q("#add-ok").hidden`)
+	w.wait(`$q("#add-say").textContent === "Waiting for laptop…" && $q("#add-ok").hidden && $q("#add-device").hidden`)
 	w.svc.stands(pairingState{State: "done", Name: "laptop"})
 	w.wait(`!$q("#add-dialog").open && $q("#message").textContent === "laptop joined the group."`)
 	w.eval(`$settled()`, nil)
@@ -1426,20 +1488,20 @@ func newFakeService(t *testing.T) *fakeService {
 	s := &fakeService{t: t, path: filepath.Join(dir, "c.sock"),
 		status: control.Status{Device: "self", Group: "cbb-7f3a", Role: "member", OS: "linux", Mode: "shared"},
 		devices: []control.Device{
-			{ID: "self", Name: "This PC", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Admin: true, Root: true, Self: true, Online: true, Listed: true},
-			{ID: "mac", Name: "MacBook", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "macos", OSVersion: "26.1", Online: true, Listed: true, MayHub: true},
-			{ID: "win", Name: "Windows PC", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "windows", Admin: true, Frozen: true, Listed: true},
-			{ID: "iphone", Name: "iPhone", Role: "phone", OS: "ios", Admin: true, Online: true, Listed: true},
-			{ID: "pixel", Name: "Pixel", Role: "phone", OS: "android", Online: true, Listed: true},
-			{ID: "ipad", Name: "iPad", Role: "phone", OS: "ios", Form: "tablet", Listed: true},
-			{ID: "tv", Name: "Living room TV", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "tv", Online: true, Listed: true},
-			{ID: "nano", Name: "Nano", Role: "member", OS: "none", Listed: true},
-			{ID: "srv", Name: "Home server", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "server", Online: true, Listed: true, Hub: true},
-			{ID: "gate", Name: "Router", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "router", Listed: true},
-			{ID: "deck", Name: "Steam Deck", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "console", Online: true, Listed: true},
+			{ID: "self", Name: "This PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Admin: true, Root: true, Self: true, Online: true, Listed: true},
+			{ID: "mac", Name: "MacBook", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "macos", OSVersion: "26.1", Online: true, Listed: true, MayHub: true},
+			{ID: "win", Name: "Windows PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "windows", Admin: true, Listed: true},
+			{ID: "iphone", Name: "iPhone", Role: "phone", Store: "hardware", OS: "ios", Admin: true, Online: true, Listed: true},
+			{ID: "pixel", Name: "Pixel", Role: "phone", Store: "hardware", OS: "android", Online: true, Listed: true},
+			{ID: "ipad", Name: "iPad", Role: "phone", Store: "hardware", OS: "ios", Form: "tablet", Listed: true},
+			{ID: "tv", Name: "Living room TV", Role: "member", Store: "file", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "tv", Online: true, Listed: true},
+			{ID: "nano", Name: "Nano", Role: "member", Store: "file", OS: "none", Listed: true},
+			{ID: "srv", Name: "Home server", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "server", Online: true, Listed: true, Hub: true},
+			{ID: "gate", Name: "Router", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "router", Listed: true},
+			{ID: "deck", Name: "Steam Deck", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "console", Online: true, Listed: true},
 			{ID: "watch", Name: "Watch", Role: "watch", OS: "watchos", Listed: true},
 			{ID: "next", Name: "ZX Next", Role: "member", Form: "retro", Listed: true},
-			{ID: "box", Name: "Box", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "other", Listed: true},
+			{ID: "box", Name: "Box", Role: "member", Store: "file", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "other", Listed: true},
 		}}
 	for i := range s.devices {
 		s.devices[i].Actions = rootActions(s.devices[i])
@@ -1456,20 +1518,10 @@ func rootActions(d control.Device) []string {
 	if d.Self {
 		return []string{"rename", "mute"}
 	}
-	a := []string{"rename", "remove", "mute"}
-	switch {
-	case d.Admin:
-		a = append(a, "take_admin")
-	case !d.Frozen:
-		a = append(a, "make_admin")
+	if d.Admin {
+		return []string{"rename", "remove", "mute", "take_admin"}
 	}
-	switch {
-	case d.Frozen:
-		a = append(a, "thaw")
-	case d.Admin:
-		a = append(a, "freeze")
-	}
-	return a
+	return []string{"rename", "remove", "mute", "make_admin"}
 }
 
 // online counts the devices online, this one with them.

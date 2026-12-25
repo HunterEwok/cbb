@@ -16,7 +16,7 @@ struct JoinNotice: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingLarge) {
             Text("Before you join").font(.title2.weight(.semibold))
-            Text("All devices in your group are yours, so this one allows everything from the start: admins can paste here and press Enter, run quick actions such as restart and shut down, and make it a hub. Sync over the internet is on too. You can turn any of this off in Settings.")
+            Text("All devices in your group are yours, so this one allows everything from the start: your other devices can paste here and press Enter, run quick actions such as restart and shut down, and make it a hub. Sync over the internet is on too. You can turn any of this off in Settings.")
                 .foregroundStyle(palette.textDim)
                 .fixedSize(horizontal: false, vertical: true)
             Toggle("Don't show again", isOn: $hide)

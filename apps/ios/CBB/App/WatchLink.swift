@@ -182,7 +182,6 @@ final class WatchLink: NSObject {
                                     actions: d.actions, collection: c)
             w.role = d.isRoot ? "root" : d.admin ? "admin" : nil
             w.hub = d.hub ? true : nil
-            w.frozen = d.frozen ? true : nil
             w.waits = model.isWaiting(d) ? true : nil
             w.near = nearCan(d, model)
             return w
@@ -222,10 +221,9 @@ extension WatchLink {
     static func nearCan(_ d: AppModel.Computer, _ model: AppModel) -> [String]? {
         guard model.group.watchActsNear, !d.isSelf, d.role != "watch" else { return nil }
         var can = d.may.intersection(WatchState.nearActions)
-        // The phone's card warns first before it makes a computer whose
-        // keys sit in a file an admin, and a rootless one never is: the
-        // watch leaves those to the phone.
-        if d.keysInFile || d.rootless { can.remove("make_admin") }
+        // The phone's card warns first before it makes a device whose keys
+        // sit in a file an admin: the watch leaves those to the phone.
+        if d.keys == "file" { can.remove("make_admin") }
         return can.isEmpty ? nil : can.sorted()
     }
 
@@ -303,8 +301,8 @@ extension WatchLink {
                             switch j.step {
                             case .shows:
                                 if once.take() { c.resume(returning: WatchState.Window(qr: j.qr)) }
-                            case let .asks(name):
-                                self.tell([WatchState.windowAskKey: name])
+                            case let .asks(name, kind, key):
+                                self.tell([WatchState.windowAskKey: name, WatchState.windowKindKey: kind.rawValue, WatchState.windowLevelKey: key.rawValue])
                             case .failed, .over:
                                 // The watch gives no code: it asks again.
                                 let why = j.why ?? Engine.Failure(code: "process/closed", kind: .failed, message: "it ended")
@@ -411,8 +409,6 @@ extension WatchLink {
         case "stop_hub": try await group.stopHub(d.id)
         case "make_admin": try await group.makeAdmin(d.id)
         case "take_admin": try await group.takeAdmin(d.id)
-        case "freeze": try await group.freeze(d.id)
-        case "thaw": try await group.unfreeze(d.id)
         case "mute": try await group.setMuted(d.id, true, forMS: 0)
         case "unmute": try await group.setMuted(d.id, false, forMS: 0)
         case "remove": try await group.remove(d.id)

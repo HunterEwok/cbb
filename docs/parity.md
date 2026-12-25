@@ -24,7 +24,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Capability | Linux | macOS | Windows | Notes |
 |---|---|---|---|---|
 | Service, desktop agent, autostart | yes | yes | yes | systemd and desktop autostart; LaunchDaemon and LaunchAgent; Windows Service and sign-in entry |
-| Core `cbb` commands (`pair`, `remove`, `admin`, `freeze`, `recovery`, `invite`, `global`, `copy`, `paste`) | yes | yes | yes | Single `cbb` binary across all three platforms |
+| Core `cbb` commands (`pair`, `remove`, `admin`, `recovery`, `invite`, `global`, `copy`, `paste`) | yes | yes | yes | Single `cbb` binary across all three platforms |
 | Skip password-manager secrets | yes | yes | yes | X11/Wayland hint, `ConcealedType`, Windows clipboard formats |
 | Battery detection | yes | yes | yes | |
 | Installer and uninstaller (`--purge` / `-Purge`) | yes | yes | yes | |
@@ -62,7 +62,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Create a group, its keys behind the hardware | yes (StrongBox or TEE behind biometrics/lock); no where the Keystore has no such hardware | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5); no on Aurora 4 / Sailfish OS, whose keys are in a file | yes (HUKS behind User Authentication Kit) | Not tried on real phones yet ([On a phone](bus-owner.md#on-a-phone)); Aurora 5.1.5 exposes no OS biometric API to regular apps |
 | Add a computer or small device by QR code | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); core QR reader used on Aurora OS |
 | Join another group as a member | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); every phone joins as a member; main device promotes admins afterward |
-| Manage devices (make admin, remove, freeze/unfreeze, make hub) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
+| Manage devices (make admin, remove, make hub) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
 | Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
 | Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the move itself is not built yet; moving a group runs on a device already in the group; USB-C card paths not yet tested on physical cards |
 | Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs | While app runs or continuous task | Not written yet ([On the bus](bus.md), "Not built"); iOS suspends background network connections |
@@ -71,7 +71,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Share sheet / share menu | yes (text, images, files up to 100 MiB) | yes (text, links, images, files up to 50 MiB) | yes (text, images, files up to 50 MiB) | yes (text, links, images, files up to 50 MiB) | |
 | Quick control outside the app | Quick Settings tile, notification **Send** button | Control Center switch (iOS 18+) | App cover status and sync actions | App icon shortcuts and Intents Kit | iOS Control Center switches cannot long-press to open the app (**OS**) |
 | Home-screen widget | yes | yes | **OS** (uses app cover) | yes (Form Kit) | |
-| Rename a device | yes | yes | yes | yes | Signed device record |
+| Rename a device | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"): the engine does not list the action, so no app offers it |
 | Group notices and removed/changed-root cards | yes | yes | yes | yes | Driven by core `notices` and `root_changed` |
 | Error details switch without developer tools | yes | yes | yes | yes | Revealed by tapping version 7 times in Settings |
 | Dynamic wallpaper color theme | yes (Material You) | **OS** | System ambience | no | Material You is Android-only |

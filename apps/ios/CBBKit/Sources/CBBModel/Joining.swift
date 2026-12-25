@@ -14,8 +14,9 @@ public struct Joining {
         case shows
         /// It looks for the other device.
         case looks
-        /// The person decides about the device of this name.
-        case asks(String)
+        /// The person decides about the device of this name, which says what
+        /// it is and where its key is.
+        case asks(String, kind: Cbb_Api_V1_DeviceKind = .unspecified, key: Cbb_Api_V1_KeyLevel = .unspecified)
         /// The device of this name gets all it needs.
         case adds(String)
         /// The person at the main device decides.
@@ -52,7 +53,7 @@ public struct Joining {
             if c.expiresMs > 0 { ends = Date(timeIntervalSince1970: TimeInterval(c.expiresMs) / 1000) }
             strange = c.strange
             if c.hasDigitsError { why = ApiFailure(c.digitsError) }
-        case let .confirm(c)?: step = .asks(c.name)
+        case let .confirm(c)?: step = .asks(c.name, kind: c.kind, key: c.key)
         case .sentToRoot?: step = .waits
         case let .failed(f)?:
             step = f.retry ? .failed : .over
@@ -196,7 +197,8 @@ public struct Joining {
         switch act {
         case let .answers(yes, seen):
             // It is to the question the person saw.
-            guard seen == version, case let .asks(name) = at.step else { return }
+            let asked = at.step
+            guard seen == version, case let .asks(name, _, _) = asked else { return }
             if yes {
                 var j = Joining()
                 j.step = .adds(name)
@@ -206,7 +208,7 @@ public struct Joining {
                 // The person did not confirm it to the system: the question
                 // stays, and they may answer again.
                 guard yes else { throw error }
-                (at.step, at.why) = (.asks(name), error)
+                (at.step, at.why) = (asked, error)
             }
         case .digits: try await says(.digits(true), version)
         case let .goes(kind): try await open(kind)

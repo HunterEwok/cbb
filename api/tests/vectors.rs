@@ -170,7 +170,7 @@ fn cases() -> Vec<(&'static str, Case)> {
             "group.lifetimes",
             req(12, request::Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None })),
         ),
-        ("admins.freeze", req(13, request::Op::AdminsFreeze(api::AdminsFreeze { device: vec![5; 16] }))),
+        ("admins.make", req(13, request::Op::AdminsMake(api::AdminsMake { device: vec![5; 16] }))),
         (
             "command.send paste",
             req(
@@ -223,6 +223,8 @@ fn cases() -> Vec<(&'static str, Case)> {
                     os: "android".into(),
                     fingerprint: String::new(),
                     accepted_by: Some(dev(1, "Mac")),
+                    key: api::KeyLevel::KeyFiles as i32,
+                    kind: api::DeviceKind::Phone as i32,
                 })),
             })),
         ),

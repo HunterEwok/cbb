@@ -5,6 +5,7 @@
 // by the main page's tiles and list and the device's page, as the Aurora
 // app's devices.js.
 
+import { cbb } from '../api/cbb';
 import { t } from '../core/Text';
 import { Device } from '../model/Member';
 
@@ -79,13 +80,10 @@ export function glyph(d: Device): string {
   return '\u{1F4BB}';
 }
 
-// Its mark: this phone, the root, an admin, frozen, or none.
+// Its mark: this phone, the root, an admin, or none.
 export function mark(d: Device): string {
   if (d.self === true) {
     return t('device_mark_self');
-  }
-  if (d.frozen === true) {
-    return t('device_mark_frozen');
   }
   if (d.root === true) {
     return t('device_mark_root');
@@ -98,9 +96,6 @@ export function mark(d: Device): string {
 
 // Its place in the group, for its page.
 export function role(d: Device): string {
-  if (d.frozen === true) {
-    return t('device_role_frozen');
-  }
   if (d.root === true && d.admin === true) {
     return t('device_role_root_admin');
   }
@@ -129,9 +124,30 @@ export function line(d: Device): string {
   return [system(d), v].filter((s: string) => s.length > 0).join(' · ');
 }
 
-// Where its keys are, as the group's records say.
+// The kind a new device says it is.
+export function saidKind(k: cbb.api.v1.DeviceKind): string {
+  switch (k) {
+    case cbb.api.v1.DeviceKind.COMPUTER:
+      return t('device_kind_computer');
+    case cbb.api.v1.DeviceKind.PHONE:
+      return t('device_kind_phone');
+    case cbb.api.v1.DeviceKind.WATCH:
+      return t('device_kind_watch');
+    case cbb.api.v1.DeviceKind.SMALL:
+      return t('device_kind_board');
+    default:
+      return t('kind_unknown');
+  }
+}
+
+// Where its keys are, as it said when it joined.
 export function keys(d: Device): string {
-  switch (d.keys) {
+  return keyPlace(d.keys);
+}
+
+// The words for a place of keys, as Device.keys names it.
+export function keyPlace(place: string | undefined): string {
+  switch (place) {
     case 'file':
       return t('device_keys_file');
     case 'hardware':
@@ -139,8 +155,17 @@ export function keys(d: Device): string {
     case 'proven':
       return t('device_keys_proven');
     default:
-      return '';
+      return t('device_keys_unknown');
   }
+}
+
+// What the person reads before they make it an admin: one with its keys in a
+// file is weaker, and of one that did not say where they are nothing is claimed.
+export function adminAsk(d: Device): string {
+  if (d.keys === 'file') {
+    return `${t('device_make_admin_phone_confirm')} ${t('device_make_admin_file_confirm')}`;
+  }
+  return t(d.role === 'phone' ? 'device_make_admin_phone_confirm' : 'device_make_admin_confirm');
 }
 
 // Its name, or the start of its ID when it has none.

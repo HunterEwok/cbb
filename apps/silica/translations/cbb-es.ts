@@ -229,10 +229,6 @@
         <translation>Se queda, y sigue siendo administrador</translation>
     </message>
     <message>
-        <source>Stays, frozen until you unfreeze it</source>
-        <translation>Se queda, congelado hasta que lo descongeles</translation>
-    </message>
-    <message>
         <source>Stays, no longer an admin: make it an admin again later</source>
         <translation>Se queda, ya sin ser administrador: hazlo administrador de nuevo más tarde</translation>
     </message>
@@ -360,16 +356,12 @@
         <translation>ID del dispositivo</translation>
     </message>
     <message>
-        <source>Freeze</source>
-        <translation>Congelar</translation>
-    </message>
-    <message>
-        <source>Freezing %1</source>
-        <translation>Congelando %1</translation>
-    </message>
-    <message>
         <source>In the group</source>
         <translation>En el grupo</translation>
+    </message>
+    <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>Sus claves están en un archivo: quien copie ese archivo puede actuar como este administrador.</translation>
     </message>
     <message>
         <source>MAC address</source>
@@ -408,8 +400,16 @@
         <translation>Quitar</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>Quitar derechos de administrador</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>Quitando %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>Quitando los derechos de administrador a %1</translation>
     </message>
     <message>
         <source>Rename</source>
@@ -446,14 +446,6 @@
     <message>
         <source>Type</source>
         <translation>Tipo</translation>
-    </message>
-    <message>
-        <source>Unfreeze</source>
-        <translation>Descongelar</translation>
-    </message>
-    <message>
-        <source>Unfreezing %1</source>
-        <translation>Descongelando %1</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -573,6 +565,10 @@
         <translation>Primero permite la sincronización por internet.</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>Una versión anterior de CBB creó este grupo.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB todavía no puede hacer esto.</translation>
     </message>
@@ -609,12 +605,12 @@
         <translation>Solo un administrador puede hacerlo.</translation>
     </message>
     <message>
-        <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
-        <translation>Solo un administrador crea invitaciones: un teléfono administrador aquí, o cbb invite en un ordenador administrador.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Solo un administrador del grupo cambia sus dispositivos.</translation>
+    </message>
+    <message>
+        <source>Only the group's main device can do this.</source>
+        <translation>Solo el dispositivo principal del grupo puede hacer esto.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -629,8 +625,8 @@
         <translation>El pegado remoto está desactivado en %1. Actívalo allí: Ajustes, Avanzado, Pegar desde otros dispositivos.</translation>
     </message>
     <message>
-        <source>Secrets are paused in the group until the main device decides.</source>
-        <translation>Los secretos están en pausa en el grupo hasta que decida el dispositivo principal.</translation>
+        <source>Send the invitation from the group's main device.</source>
+        <translation>Envía la invitación desde el dispositivo principal del grupo.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -683,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>El grupo no lo permite ahora.</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>El grupo tiene 16 administradores y no puede tener más.</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>En el grupo no cabe otro dispositivo.</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -904,16 +908,8 @@
         <translation>%1 movió el grupo a sí mismo: ahora es el dispositivo principal del grupo.</translation>
     </message>
     <message>
-        <source>%1 was frozen: the others refuse it until an admin unfreezes it.</source>
-        <translation>%1 fue congelado: los demás lo rechazan hasta que un administrador lo descongele.</translation>
-    </message>
-    <message>
         <source>%1 was removed from the group.</source>
         <translation>%1 se quitó del grupo.</translation>
-    </message>
-    <message>
-        <source>%1 was unfrozen.</source>
-        <translation>%1 fue descongelado.</translation>
     </message>
 </context>
 <context>
@@ -927,24 +923,12 @@
         <translation>%1 salió del grupo.</translation>
     </message>
     <message>
-        <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
-        <translation>%1 se quitó antes de que cambiara el dispositivo principal y ahora vuelve a contar: quítalo de nuevo si no debe estar en el grupo.</translation>
-    </message>
-    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Está en camino un cambio del dispositivo principal del grupo.</translation>
     </message>
     <message>
         <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
         <translation>Los dispositivos que estaban apagados lo sabrán por este dispositivo. Cuando todos hayan estado encendidos, abandona el grupo aquí.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
-        <translation>No hay noticias del administrador %1 desde hace mucho: sus derechos de administrador terminan en %2 días si no se conecta.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end now.</source>
-        <translation>No hay noticias del administrador %1 desde hace mucho: sus derechos de administrador terminan ahora.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -955,20 +939,8 @@
         <translation>Solo la clave de recuperación cambia el dispositivo principal, y nada lo deshace. Sal del grupo en cada uno de tus dispositivos; luego crea un grupo nuevo y únelos a él.</translation>
     </message>
     <message>
-        <source>Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.</source>
-        <translation>Las eliminaciones que esperan a administradores ocupan %1 del espacio del dispositivo principal para registros: conecta a esos administradores.</translation>
-    </message>
-    <message>
-        <source>Removals wait until every admin has seen them.</source>
-        <translation>Las eliminaciones esperan hasta que todos los administradores las hayan visto.</translation>
-    </message>
-    <message>
         <source>Someone has the group's recovery key</source>
         <translation>Alguien tiene la clave de recuperación del grupo</translation>
-    </message>
-    <message>
-        <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
-        <translation>El administrador congelado %1 retiene las eliminaciones: descongélalo o quítalo.</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -981,14 +953,6 @@
     <message>
         <source>The group's recovery key is not saved yet: without it, losing this phone means making the group again.</source>
         <translation>La clave de recuperación del grupo aún no está guardada: sin ella, perder este teléfono significa crear el grupo de nuevo.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>Los registros del dispositivo principal esperan registros que ningún dispositivo ha transmitido.</translation>
-    </message>
-    <message>
-        <source>This phone has a removal to confirm; it does so with your next admin action.</source>
-        <translation>Este teléfono tiene una eliminación que confirmar; lo hace con tu próxima acción de administrador.</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1080,8 +1044,8 @@
 <context>
     <name>JoinNoticeDialog</name>
     <message>
-        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
-        <translation>Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y los administradores pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes.</translation>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</source>
+        <translation>Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y tus otros dispositivos pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes.</translation>
     </message>
     <message>
         <source>Before you join</source>
@@ -1168,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>El código del dispositivo principal</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>El dispositivo dice: %1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1378,6 +1346,10 @@
         <translation>Unirse con una invitación</translation>
     </message>
     <message>
+        <source>Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.</source>
+        <translation>Guarda la clave de recuperación lejos de este dispositivo: si se pierde, solo esa clave lleva el grupo a otro. Toca para cerrar.</translation>
+    </message>
+    <message>
         <source>Last received from %1</source>
         <translation>Lo último recibido, de %1</translation>
     </message>
@@ -1388,14 +1360,6 @@
     <message>
         <source>Lost phone?</source>
         <translation>¿Perdiste el teléfono?</translation>
-    </message>
-    <message>
-        <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
-        <translation>Haz administrador a un segundo teléfono: añádelo al grupo, ábrelo aquí y toca Hacer administrador. Toca para cerrar.</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>Requiere atención</translation>
     </message>
     <message>
         <source>New collection…</source>
@@ -1848,10 +1812,6 @@
         <translation>Un dispositivo pasa a ser administrador</translation>
     </message>
     <message>
-        <source>A device is frozen or unfrozen</source>
-        <translation>Un dispositivo se congela o descongela</translation>
-    </message>
-    <message>
         <source>About</source>
         <translation>Acerca de</translation>
     </message>
@@ -2027,6 +1987,10 @@
         <translation>Además</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>Una versión anterior de CBB creó este grupo.</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>Un error detuvo el grupo en este dispositivo.</translation>
     </message>
@@ -2069,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>Abandona el grupo aquí y vuelve a añadir este dispositivo.</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>Sal del grupo en todos los dispositivos y crea uno nuevo.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2210,16 +2178,16 @@
         <translation>Administrador</translation>
     </message>
     <message>
-        <source>Admin, frozen by another admin</source>
-        <translation>Administrador, congelado por otro administrador</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>Placa</translation>
     </message>
     <message>
         <source>Computer</source>
         <translation>Ordenador</translation>
+    </message>
+    <message>
+        <source>Key location unknown</source>
+        <translation>Ubicación de las claves desconocida</translation>
     </message>
     <message>
         <source>Keys in a file</source>
@@ -2232,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>Claves en hardware verificado</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>Tipo desconocido</translation>
     </message>
     <message>
         <source>Main device</source>
@@ -2276,10 +2248,6 @@
     <message>
         <source>device</source>
         <translation>dispositivo</translation>
-    </message>
-    <message>
-        <source>frozen</source>
-        <translation>congelado</translation>
     </message>
     <message>
         <source>main device</source>

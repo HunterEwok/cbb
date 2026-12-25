@@ -16,9 +16,33 @@ use cbb_core::bytes::b64;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-use super::bus_error;
 use super::disk::{How, Vault, damaged, newer};
+use super::{Inner, bus_error};
 use crate::error;
+
+impl Inner {
+    /// What keeps the keys of the group owner of a group that comes to this
+    /// device, whether it is made here or moves here. A device that has no
+    /// hardware for them would keep them in a file, where whoever copies the
+    /// file can act as the group owner: it does so only when the person agreed
+    /// to that (`in_file`).
+    pub(super) fn owner_vault(&self, in_file: bool) -> Result<Box<dyn Vault>, api::Error> {
+        let owner = self.place.owner()?;
+        if in_file || self.place.keys_in_file() {
+            return Ok(owner);
+        }
+        // The vault of the group's records tells it without the person, whom a
+        // phone asks each time it opens the other one.
+        let tried = StoreKey::random().map_err(|e| bus_error(&e))?;
+        match How::of(&tried, &*self.place.home()?.vault)? {
+            How::Open(_) => Err(error::refused(
+                "group/keys_in_file",
+                "This device has no hardware for the keys of the group, so they would lie in a file. Whoever copies that file can act as the main device.",
+            )),
+            How::Wrapped(_) | How::Erased { .. } => Ok(owner),
+        }
+    }
+}
 
 /// The version of [`Safe`].
 const VERSION: u32 = 1;

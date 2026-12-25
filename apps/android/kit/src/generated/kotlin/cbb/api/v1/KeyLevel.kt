@@ -28,7 +28,7 @@ public enum class KeyLevel(
    */
   KEY_FILES(1),
   /**
-   * In a hardware key store the device claims.
+   * In hardware, as the device says.
    */
   KEY_HARDWARE(2),
   /**

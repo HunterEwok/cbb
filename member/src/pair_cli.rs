@@ -75,6 +75,23 @@ fn asks_code(in_group: bool) -> &'static str {
     }
 }
 
+/// What the new device says about itself: its own word, which nothing checks.
+fn says(p: &Process) -> String {
+    let kind = match p.kind.as_str() {
+        "computer" => tr!("Computer"),
+        "phone" => tr!("Phone"),
+        "watch" => tr!("Watch"),
+        "board" => tr!("Board"),
+        _ => tr!("Kind unknown"),
+    };
+    let keys = match p.store.as_str() {
+        "file" => tr!("Keys in a file"),
+        "hardware" => tr!("Keys in hardware"),
+        _ => tr!("Key location unknown"),
+    };
+    tr!("The device says: {} · {}", kind, keys)
+}
+
 /// The lines that come on standard input, until its end.
 fn lines() -> Receiver<Zeroizing<String>> {
     let (tx, rx) = std::sync::mpsc::channel();
@@ -140,6 +157,7 @@ impl<W: Write> Pairing<'_, W> {
                 "confirm" => {
                     // What was typed before the question is no answer to it.
                     while self.typed.try_recv().is_ok() {}
+                    self.say(&says(p));
                     self.ask(&tr!("Add {} to the group? [y/N] ", p.name));
                 }
                 "done" if self.in_group => {

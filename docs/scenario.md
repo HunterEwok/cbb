@@ -44,8 +44,8 @@ the screen reads them from the state.
 | Kind: phone, tablet, computer, watch, small device | The layout; a computer may be a hub, a phone or a watch never | everyone |
 | Screen | Without one, the scenario runs in the console `cbb` with the same steps | not small devices or servers |
 | Camera | Phones and tablets open the camera at once on JN and AD; their own code by "Show QR Code". Every other kind, a computer among them, shows its own code (JN) or the window (AD) at once, and has "Scan QR Code" only when a camera physically exists | phones, tablets, some computers |
-| Hardware key with human confirmation | May create a group, become an admin or the main device | Secure Enclave, Android Keystore with biometrics, HUKS, TPM, YubiKey |
-| Key in a file | Member only; "Make it an admin" is unavailable with a reason | Linux without a TPM, Aurora OS 4, Sailfish OS |
+| Hardware key with human confirmation | May create a group or become the main device | Secure Enclave, Android Keystore with biometrics, HUKS, TPM, YubiKey |
+| Key in a file | A computer makes a group only after the person agreed to a file (CR1), a phone makes none; "Make it an admin" says what such a key means before the yes | Linux without a TPM, Aurora OS 4, Sailfish OS |
 | Remote paste and quick actions | The device card has "Paste on NAME" and actions | computers, small devices |
 | Own internet access | Without it: works through its paired device | watches without their own network |
 | Clipboard in the background | Without it: sync when the app opens and with one tap from outside | phones |
@@ -63,7 +63,7 @@ The scenario has 16 screens. A screen's code starts its row numbers.
 | JI | Join by invitation | ST, a link, a file | everyone |
 | HM | Home | launch in a group | everyone |
 | AD | Add a device | HM | the main device and admins |
-| IN | Send an invitation | HM | the main device and admins |
+| IN | Send an invitation | HM | the main device |
 | DC | Device card | HM | everyone; actions by rights |
 | PS | Paste on a device | DC | admins, for devices that take remote paste |
 | WH | Why it does not sync | HM, while CBB is off or there is a reason | everyone |
@@ -101,7 +101,7 @@ Shows, step by step: human confirmation, the recovery key, done.
 
 | Row | Press or event | What happens |
 |---|---|---|
-| CR1 | The screen opens | The system asks for a face, a finger or a passcode; the engine makes the main device's key |
+| CR1 | The screen opens | The system asks for a face, a finger or a passcode; the engine makes the main device's key. A computer without hardware for it asks first: "Keep the group's keys in a file?", and "Cancel" leads back to ST |
 | CR2 | Confirmation refused | Back to ST, no group, one line with the reason |
 | CR3 | The key is made | The recovery key, shown once: a QR code and the text as a grid of four rows of four groups of four characters, the same grid it is typed into later (MV1). "Write on a sheet" and, with a YubiKey, "Write to YubiKey" |
 | CR4 | "Done", then "I kept it" | The group is made, HM opens |
@@ -150,7 +150,7 @@ Shows, top to bottom: how many devices are online and two switches beside it, th
 off; one group notice, if any; the last copy received; the devices as tiles, this
 device first, a tile's icon bright while the device is online and dim while it is not; at the
 bottom the connection symbol, always, a legend that names only the marks the tiles show (main
-device, admin, hub, frozen, muted); the "+" button for the main device and admins.
+device, admin, hub, muted); the "+" button for the main device and admins.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -165,12 +165,12 @@ device, admin, hub, frozen, muted); the "+" button for the main device and admin
 | HM10 | Tap on a tile | DC of that device |
 | HM11 | Corner of another device's tile (admin) | Mute or unmute; the tile shows the new state at once and returns on refusal |
 | HM13 | "+" | AD |
-| HM14 | "+", menu: "Send an invitation" | IN |
+| HM14 | "+", menu: "Send an invitation" (main device) | IN |
 | HM15 | The connection symbol while CBB is off or something is wrong | WH; in the other two states it is no button |
 | HM16 | Settings | SE |
 | HM17 | Close a group notice | It no longer shows on this device; the next one shows |
 | HM18 | A device comes online or goes | The tile's icon and the count change; "offline" after a delay, without blinking |
-| HM19 | The group stopped, or this device is frozen | One card over the tiles with the reason and one action |
+| HM19 | The group stopped | One card over the tiles with the reason and one action |
 | HM20 | Tiles reordered, sets | The order and the sets are kept; this device does not move |
 | HM22 | The exchange changes | The connection symbol is one of four, in this order: CBB is off (Wi-Fi in a red prohibition sign); a reason of WH that stops or warns (Wi-Fi with a red "!"); "Internet" is off (a yellow house); else all is well (green signal bars) |
 
@@ -184,7 +184,7 @@ go only this way, never from the group to the new device. The window lives 5 min
 | Row | Press or event | What happens |
 |---|---|---|
 | AD1 | The screen opens on a phone or tablet with a camera, or "Scan QR Code" | The camera is open |
-| AD2 | The joining device's code is scanned, or its eight digits typed | "Looking for the device…", then "Add NAME?" |
+| AD2 | The joining device's code is scanned, or its eight digits typed | "Looking for the device…", then "Add NAME?" and under it what the device says of itself: its kind and where its key is |
 | AD3 | "Add" | Human confirmation, then "Waiting for NAME…" |
 | AD4 | "Cancel" in AD2 | The new device hears that it was refused; the camera again |
 | AD5 | "Show QR Code", or no camera | The window: QR code, time left |
@@ -212,7 +212,7 @@ Shows: the invitation's QR code, "Share file", a lifetime of one hour. A hub mus
 
 ### DC. Device card
 
-Shows: the symbol, the name, online or not, marks (This device, Main device, Admin, Hub, Frozen,
+Shows: the symbol, the name, online or not, marks (This device, Main device, Admin, Hub,
 Muted until…), one line "system, version, where the keys are". Below, the buttons the engine
 allows for this device now; an action that is possible but waits for something is grey with the
 reason. Under the buttons, "More": kind, role, MAC, copies, over the internet, last online,
@@ -227,12 +227,10 @@ Anyone else sees no buttons and one line: only an admin adds and removes devices
 | DC3 | "Unmute" | The mark goes at once; on refusal it returns with the reason |
 | DC4 | "Paste on NAME" | PS |
 | DC5 | A quick action from the list | Human confirmation; restart and shut down ask twice; "Waiting for NAME…", then "Done" or the reason |
-| DC6 | "Make it an admin" (main device) | Human confirmation, "Waiting for NAME…", then the "Admin" mark and "Remove admin rights" |
+| DC6 | "Make it an admin" (main device) | Of a device with its key in a file, a line that whoever copies the file can act as this admin. Human confirmation, "Waiting for NAME…", then the "Admin" mark and "Remove admin rights" |
 | DC7 | "Remove admin rights" | The same, the other way |
 | DC8 | "Make it a hub" (a computer that stopped being one) | Confirmation, "Waiting for NAME…"; its "Hub" setting goes on, the hub starts, the "Hub" mark and "Stop being a hub" |
 | DC9 | "Stop being a hub" | If it is the last hub, a question about that; then "Waiting for NAME…", its "Hub" setting goes off, the mark goes; nobody goes through it until it is made a hub again |
-| DC10 | "Freeze" (another admin) | Confirmation, "Waiting…", the "Frozen" mark |
-| DC11 | "Unfreeze" (main device) | Confirmation, "Waiting…", the mark goes |
 | DC12 | "Remove from the group" | One question, human confirmation; the tile goes, the card closes to HM |
 | DC13 | The device refused | Instead of "Waiting…" one line: what is off on NAME and where to turn it on there |
 | DC14 | The device did not answer in time | Instead of "Waiting…" the line "NAME did not answer", the state as before |
@@ -303,8 +301,8 @@ the shortcut first runs, the "Advanced settings" switch, "Leave the group", Abou
 ### AV. Advanced settings
 
 Shows: "Notify me when" (a switch per kind of event); on a computer "Paste from other devices"
-with "Enter and line breaks", "Quick actions", "Hub"; for admins "Group" (copy
-lifetime, secret lifetime; for the main device also "Require attestation"); "Move the group to
+with "Enter and line breaks", "Quick actions", "Hub"; on the main device "Group" (copy
+lifetime, secret lifetime, "Require attestation"); "Move the group to
 this device" (a device with a hardware key that is not the main device).
 
 | Row | Press or event | What happens |
@@ -350,8 +348,8 @@ Shows: one question, then "Leaving the group…" or "Closing the group…" over 
 
 ### NT. Group notices
 
-Shows: one notice at a time on HM, each with a close button. Dangerous ones (stop, freeze,
-removal) do not close while their cause remains.
+Shows: one notice at a time on HM, each with a close button. Dangerous ones (a stop) do
+not close while their cause remains.
 
 | Row | Press or event | What happens |
 |---|---|---|
@@ -359,9 +357,8 @@ removal) do not close while their cause remains.
 | NT2 | "It wasn't me" | The explanation: someone has the recovery key; "Leave the group", then LV |
 | NT3 | A device left the group by itself | "NAME left the group", closable |
 | NT4 | A computer refused a command because of its own switch | On that computer a notice with "Allow"; it turns the switch on after the system confirms |
-| NT5 | An admin must confirm a removal | A notice with the count and the deadline; it goes after the admin's next action |
 | NT6 | A change of the main device is still arriving | A notice without a close button; it goes by itself |
-| NT7 | The group has one admin | Once "Lost your phone?" with a link to the guide, closable |
+| NT7 | This is the main device | Once "Lost your phone?": only the recovery key moves the group, so keep it apart from this device; a link to the guide, closable |
 | NT8 | A device refused or did not answer, and the action's screen is closed | A notice with the device's name and the reason, closable. On success nothing shows: the tile shows the new state |
 | NT9 | Close | It no longer shows on this device |
 
@@ -426,8 +423,6 @@ for the answer, cancelling, outcome or reason. The app only shows it.
 | Take back admin rights | DC7 | Make it an admin | yes |
 | Make it a hub | DC8 | Stop being a hub | yes |
 | Stop being a hub | DC9 | Make it a hub | yes |
-| Freeze | DC10 | Unfreeze | only on the main device, which unfreezes |
-| Unfreeze | DC11 | Freeze | yes |
 | Add a device | AD3 | Close the window | yes, it is "Close" (AD10) |
 | Remove from the group | DC12 | none: the device joins again | no |
 | Paste on a device | PS1, PS2 | none | no |
@@ -466,7 +461,6 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | DC5 | `cbb action -on NAME ACTION` |
 | DC6, DC7 | `cbb admin NAME`, `cbb admin -revoke NAME` |
 | DC8, DC9 | `cbb global hub -on NAME`, `cbb global hub off -on NAME` |
-| DC10, DC11 | `cbb freeze NAME`, `cbb unfreeze NAME` |
 | DC12 | `cbb remove NAME` |
 | SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action` |
 | MV | `cbb recovery` |

@@ -48,9 +48,14 @@ struct WatchHome: View {
                     HStack(alignment: .top) {
                         outcomeLine(o).font(.caption2).foregroundStyle(palette.danger)
                         Spacer()
-                        Button { model.dismiss(o) } label: { Image(systemName: "xmark") }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text("Close"))
+                        Button { model.dismiss(o) } label: {
+                            Image(systemName: "xmark")
+                                // A target a finger hits: 44 points square.
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Close"))
                     }
                 }
             }
@@ -348,6 +353,10 @@ struct WatchAddView: View {
             VStack(spacing: 8) {
                 if let name = model.windowAsks {
                     Text("Add \(name)?").multilineTextAlignment(.center)
+                    model.windowSays
+                        .font(.caption2)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(palette.textDim)
                     Button { model.letIn() } label: { Text("Add") }
                     Button(role: .cancel) { dismiss() } label: { Text("Cancel") }
                 } else if let w = model.window, !model.opening {

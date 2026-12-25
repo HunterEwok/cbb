@@ -39,6 +39,11 @@ type Pairing struct {
 	Ends int64 `json:"ends,omitempty"`
 	// Name is the other device's.
 	Name string `json:"name,omitempty"`
+	// Kind and Store are what a new device says it is and where its keys
+	// are, with the question whether to let it in: computer, phone, watch or
+	// board, and file or hardware. Each is empty when it does not say.
+	Kind  string `json:"kind,omitempty"`
+	Store string `json:"store,omitempty"`
 	// Error says why the digits are of no use, or what failed.
 	Error string `json:"error,omitempty"`
 	// Strange is whether this computer is on a network that is none of the
@@ -54,6 +59,8 @@ type pairingState struct {
 	Digits  string   `json:"digits"`
 	Expires int64    `json:"expires_ms"`
 	Name    string   `json:"name"`
+	Kind    string   `json:"kind"`
+	Store   string   `json:"store"`
 	Error   string   `json:"error"`
 	Reason  string   `json:"reason"`
 	Strange []string `json:"strange"`
@@ -155,7 +162,7 @@ func (d *Desk) askPairing(h control.Header, typed string) (Pairing, error) {
 	d.mu.Lock()
 	d.pairing = m.Code
 	d.mu.Unlock()
-	p := Pairing{State: s.State, Version: s.Version, Text: s.QR, Digits: s.Digits, Ends: s.Expires, Name: s.Name, Strange: len(s.Strange) > 0}
+	p := Pairing{State: s.State, Version: s.Version, Text: s.QR, Digits: s.Digits, Ends: s.Expires, Name: s.Name, Kind: s.Kind, Store: s.Store, Strange: len(s.Strange) > 0}
 	if len(s.Digits) == 8 {
 		p.Digits = s.Digits[:4] + " " + s.Digits[4:]
 	}

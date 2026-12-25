@@ -199,11 +199,15 @@ describe('the engine\'s handle', () => {
     const words = (code, kind, message) => E.failureOf({ code, kind, message }, 'x').message;
     assert.strictEqual(words('commands/not_done', V1.Error.Kind.FAILED, 'no'), 'error_device_not_connected');
     assert.strictEqual(words('join/not_invite', V1.Error.Kind.REFUSED, 'no'), 'error_invite_not');
+    assert.strictEqual(words('rights/not_root', V1.Error.Kind.REFUSED, 'no'), 'error_not_root');
     assert.strictEqual(words('rights/admin', V1.Error.Kind.REFUSED, 'no'), 'error_only_admin');
     assert.strictEqual(words('bus/not_built', V1.Error.Kind.REFUSED, 'no'), 'error_not_yet');
     assert.strictEqual(words('engine/not_written', V1.Error.Kind.REFUSED, 'no'), 'error_not_yet');
     assert.strictEqual(words('clip/too_long', V1.Error.Kind.REFUSED, 'no'), 'error_too_long');
     assert.strictEqual(words('records/newer', V1.Error.Kind.REFUSED, 'no'), 'error_saved_newer');
+    assert.strictEqual(words('records/older', V1.Error.Kind.REFUSED, 'no'), 'why_group_older_t');
+    assert.strictEqual(words('group/settings_full', V1.Error.Kind.REFUSED, 'no'), 'error_group_full');
+    assert.strictEqual(words('rights/admins', V1.Error.Kind.REFUSED, 'no'), 'error_admins_full');
     assert.strictEqual(words('records/key_lost', V1.Error.Kind.REFUSED, 'no'), 'why_key_lost_t');
     assert.strictEqual(words('group/already', V1.Error.Kind.REFUSED, 'no'), 'error_in_group');
     assert.strictEqual(words('group/closed', V1.Error.Kind.REFUSED, 'no'), 'error_group_closed');

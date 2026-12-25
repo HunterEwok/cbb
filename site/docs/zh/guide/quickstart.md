@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 53ccc573df2d -->
+<!-- source: 77965a24711d -->
 # 快速入门
 
 写给首次在本地网络中用一部手机和一台电脑设置 Connect Beyond Borders 的人。只需四步：安装手机应用、创建群组、添加你的第一台电脑，然后在它们之间共享剪贴板。

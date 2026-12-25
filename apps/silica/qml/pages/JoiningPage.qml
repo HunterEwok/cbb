@@ -3,6 +3,7 @@
 
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import "devices.js" as Devices
 
 // Adding a device on the group's main device, and joining a group on a new
 // one (docs/scenario.md, AD and JN). The app reads no code with the camera:
@@ -61,6 +62,18 @@ Page {
                 font.pixelSize: Theme.fontSizeLarge
                 color: Theme.highlightColor
                 text: qsTr("Add %1?").arg(page.joining.name)
+            }
+
+            // Its own word, which nothing checks.
+            Label {
+                textFormat: Text.PlainText
+                visible: page.step === "asks"
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("The device says: %1 · %2").arg(Devices.saidKind(page.joining.kind)).arg(Devices.keyPlace(page.joining.store))
             }
 
             // The QR code on white, with the quiet zone the scanners need.

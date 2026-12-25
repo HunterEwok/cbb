@@ -16,6 +16,8 @@ class Joining : public QObject
     Q_PROPERTY(QStringList modules READ modules NOTIFY changed)
     Q_PROPERTY(QString digits READ digits NOTIFY changed)
     Q_PROPERTY(QString name READ name NOTIFY changed)
+    Q_PROPERTY(QString kind READ kind NOTIFY changed)
+    Q_PROPERTY(QString store READ store NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
 
 public:
@@ -57,6 +59,11 @@ public:
     QString digits() const { return m_digits; }
     // The other device.
     QString name() const { return m_name; }
+    // What a new device says it is and where its key is, while the person
+    // decides about it, as a device's kind and store: empty when it does not
+    // say. Nothing checks it.
+    QString kind() const { return m_kind; }
+    QString store() const { return m_store; }
     // Why the digits are of no use, or what failed.
     QString error() const { return m_error; }
 
@@ -95,5 +102,7 @@ private:
     QStringList m_modules;
     QString m_digits;
     QString m_name;
+    QString m_kind;
+    QString m_store;
     QString m_error;
 };

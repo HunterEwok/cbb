@@ -237,7 +237,7 @@ connect. The control socket takes only
 the watcher's `copied`, `clipboard`, `answer`, `reply`, `write`, `inject`, `injected`, `act` and `acted`), and every other operation only once the user at the screen
 confirmed it with the system's prompt, which the service checks itself (below); the admin socket takes them
 all without one, and MUST be the only other way to them. So a program of a user in the group can use the clipboard but cannot admit, remove,
-rename, freeze or make admin a device, take over, or change sync over the internet. `cbb` dials the socket each operation needs.
+rename or make admin a device, take over, or change sync over the internet. `cbb` dials the socket each operation needs.
 
 An admin operation on the control socket carries `auth` in its `args` where the system needs
 it, and the service takes it only when the confirmation holds (docs/design.md, "Confirming admin
@@ -246,7 +246,7 @@ which must hold the right `tools.cbb.admin` for 30 seconds, or for an operation 
 each time `tools.cbb.admin.each.` and the operation (`tools.cbb.admin.each` for one not
 listed). One
 confirmation covers the group's everyday changes for 30 seconds (`sync` of another device,
-`mute`, `unmute`, `rename`, `remove`, `freeze`, `thaw`, `resolve`, `ttl`, `network`,
+`mute`, `unmute`, `rename`, `remove`, `ttl`, `network`,
 `paste_on`, the quick actions' operations, `release_file`, `release_want` and `update_way`);
 every other operation, such as `new`, `leave`, `take_over`, `recover`, `hand_over`,
 `key_level`, `takeover_delay`, `make_admin`, `take_admin`, `pair`, `join`, `invite`, `away`, `hubs`,
@@ -800,7 +800,7 @@ device sends another its proof yet ([On the bus](bus.md#not-built)).
   installer lets the service do so): an ECC P-256 signing key under the TPM's ECC storage root key
   (the TCG template, made again each time), fixed to that TPM and its parent, used without a
   password. The program keeps the key's TPM blob, its public and private parts, which loads only in
-  that TPM. `CBB_TPM=off` makes new keys in a file.
+  that TPM.
 - **Keys in the Secure Enclave.** On a Mac with a Secure Enclave (Apple silicon, or an Intel Mac with
   the T2 chip) it makes a P-256 signing key there that no keychain keeps, usable after the Mac's first
   unlock since it started and without the user's presence, so that a LaunchDaemon signs from boot on.

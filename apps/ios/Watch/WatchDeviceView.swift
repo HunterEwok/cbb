@@ -75,7 +75,7 @@ struct WatchDeviceView: View {
     }
 
     /// What a device is, under its name: this watch's iPhone, the main
-    /// device, an admin, a hub, frozen.
+    /// device, an admin, a hub.
     static func line(_ d: WatchState.Device) -> Text? {
         var parts: [Text] = []
         if d.phone == true { parts.append(Text("This watch's iPhone")) }
@@ -85,13 +85,12 @@ struct WatchDeviceView: View {
         default: break
         }
         if d.hub == true { parts.append(Text("Hub")) }
-        if d.frozen == true { parts.append(Text("Frozen")) }
         guard let first = parts.first else { return nil }
         return parts.dropFirst().reduce(first) { $0 + Text(verbatim: " · ") + $1 }
     }
 
     /// The actions that take something away, in red.
-    private static let destructive: Set<String> = ["freeze", "remove", "take_admin", "stop_hub"]
+    private static let destructive: Set<String> = ["remove", "take_admin", "stop_hub"]
 
     private func button(_ action: String) -> some View {
         Button(role: Self.destructive.contains(action) ? .destructive : nil) {
@@ -108,10 +107,8 @@ struct WatchDeviceView: View {
         case "stop_hub": Text("Stop being a hub")
         case "make_admin": Text("Make it an admin")
         case "take_admin": Text("Remove admin rights")
-        case "thaw": Text("Unfreeze")
         case "mute": Text("Mute")
         case "unmute": Text("Unmute")
-        case "freeze": Text("Freeze this admin")
         case "remove": Text("Remove from the group")
         default: Text(verbatim: action)
         }
@@ -125,10 +122,8 @@ struct WatchDeviceView: View {
         case "stop_hub": String(localized: "Stop \(name) being a hub?")
         case "make_admin": String(localized: "Make \(name) an admin?")
         case "take_admin": String(localized: "Remove admin rights from \(name)?")
-        case "thaw": String(localized: "Unfreeze \(name)?")
         case "mute": String(localized: "Mute \(name)?")
         case "unmute": String(localized: "Unmute \(name)?")
-        case "freeze": String(localized: "Freeze \(name)? It stays an admin in name, but nothing it signs counts until an admin unfreezes it.")
         case "remove": String(localized: "Remove \(name) from the group?")
         default: ""
         }

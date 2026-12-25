@@ -403,9 +403,9 @@ pub struct Node<'m> {
     made: Option<Zeroizing<Vec<u8>>>,
     /// The joining that goes on.
     joining: Option<joining::Joining>,
-    /// The device that used a code, the number of its request and its name,
-    /// until the bus says which code that was.
-    came: Option<(DeviceId, Vec<u8>, String)>,
+    /// The device that used a code and its name, until the bus says which code
+    /// that was.
+    came: Option<(joining::Request, String)>,
     /// The request of a new device that the disk did not take: its record, and
     /// whether that is secret. The bus writes it again when a session begins
     /// (format 8.5) and has no room for another code until then.

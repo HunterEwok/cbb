@@ -39,7 +39,7 @@ struct JoiningSheet: View {
             } else {
                 steps
             }
-            if adds, model.isAdmin, takes || !model.isRoot {
+            if adds, model.isRoot, takes {
                 Button {
                     dismiss()
                     Task { await model.invite() }
@@ -66,8 +66,9 @@ struct JoiningSheet: View {
         case .looks: waits(Text("Looking for the device…"))
         case let .adds(name): waits(Text("Waiting for \(name)…"))
         case .waits: waits(Text("Confirm on the main device."))
-        case let .asks(name):
+        case let .asks(name, kind, key):
             Text("Add \(name)?").font(.title3).fixedSize(horizontal: false, vertical: true)
+            DeviceSays(kind: kind, key: key).foregroundStyle(palette.textDim).fixedSize(horizontal: false, vertical: true)
         case .shows where scanning: camera
         case .shows: code
         case .failed, .over, .done: EmptyView()

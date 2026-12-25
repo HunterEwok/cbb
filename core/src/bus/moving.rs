@@ -352,12 +352,12 @@ impl Offer {
         let mine = |name| kept.iter().find(|(n, _)| *n == name).map(|(_, bytes)| bytes.as_slice());
         let kept_settings = mine(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
         let newer = if kept_settings.number > self.copy.settings.number { &kept_settings } else { &self.copy.settings };
-        let mut settings = newer.clone();
-        settings.admins.retain(|d| *d != me);
+        // The host itself is no admin: it begins with settings of its own.
+        let settings = newer.keep();
         let secrets = local::inherited(mine(RecordName::Local), &self.copy.returns)?;
         set.retain(|(name, _)| !matches!(name, RecordName::Local | RecordName::Settings | RecordName::Devices));
         set.push((RecordName::Local, secrets));
-        set.push((RecordName::Settings, Zeroizing::new(settings.keep())));
+        set.push((RecordName::Settings, Zeroizing::new(settings)));
         Ok(Moved { closure, set, from: sorted(kept.to_vec()) })
     }
 }

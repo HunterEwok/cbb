@@ -96,6 +96,16 @@ fn named(name: String) -> Result<Message> {
     Ok(control::reply(Header { name, ..Default::default() }, Vec::new()))
 }
 
+/// Where a device's keys are, in the table's word; empty when it did not say.
+pub(super) fn store(key: i32) -> &'static str {
+    match api::KeyLevel::try_from(key) {
+        Ok(api::KeyLevel::KeyFiles) => "file",
+        Ok(api::KeyLevel::KeyHardware) => "hardware",
+        Ok(api::KeyLevel::KeyProven) => "proven",
+        _ => "",
+    }
+}
+
 /// A device of the engine's list as `cbb devices` shows it.
 fn device(d: &api::Device) -> Device {
     let form = match api::DeviceKind::try_from(d.kind) {
@@ -112,11 +122,11 @@ fn device(d: &api::Device) -> Device {
         os: d.os.clone(),
         os_version: d.os_version.clone(),
         version: d.version.clone(),
+        store: store(d.key).into(),
         form: form.into(),
         mode: if standing.sync_off { "own" } else { "shared" }.into(),
         root: d.root,
         admin: d.admin,
-        frozen: d.frozen,
         actions: d.actions.clone(),
         muted: standing.muted,
         muted_until_ms: i64::try_from(standing.muted_until_ms).unwrap_or(i64::MAX),
@@ -365,9 +375,10 @@ impl Service {
     }
 
     /// cbb new: the group is made, and stays once `recovery_key` says that its
-    /// recovery key is kept. The answer has the recovery key.
-    fn new_group(&self) -> Result<Message> {
-        self.keys(process_open::Kind::CreateGroup(process_open::CreateGroup::default()))
+    /// recovery key is kept. The answer has the recovery key. `keys_in_file`:
+    /// the person agreed to that.
+    fn new_group(&self, keys_in_file: bool) -> Result<Message> {
+        self.keys(process_open::Kind::CreateGroup(process_open::CreateGroup { keys_in_file, ..Default::default() }))
     }
 
     /// cbb recovery: this computer takes the group over once the person gave
@@ -643,21 +654,13 @@ impl Service {
             "entries" | "entries_get" | "update_way" => {
                 self.needs_group().and_then(|()| Err(error(not_written("the way over the internet"))))
             }
-            "remove"
-            | "rename"
-            | "freeze"
-            | "thaw"
-            | "resolve"
-            | "dismiss"
-            | "ttl"
-            | op::KEY_LEVEL
-            | op::MAKE_ADMIN
-            | op::TAKE_ADMIN
-            | op::LEAVE => self.change(h),
+            "remove" | "rename" | "dismiss" | "ttl" | op::KEY_LEVEL | op::MAKE_ADMIN | op::TAKE_ADMIN | op::LEAVE => {
+                self.change(h)
+            }
             op::NEW => {
                 // A device that may hold no key of a group's hears why first.
                 let may = if self.in_group() { Ok(()) } else { crate::admin::keys_allowed() };
-                may.and_then(|()| self.new_group())
+                may.and_then(|()| self.new_group(h.consent))
             }
             op::RECOVERY_KEY => self.recovery_key(h, &m.payload),
             op::RECOVER => self.recover(),
@@ -715,9 +718,6 @@ impl Service {
         let answer = self.ask(match h.op.as_str() {
             "remove" => Op::MembersRemove(api::MembersRemove { device: device()? }),
             "rename" => Op::DevicesDisplayName(api::DevicesDisplayName { device: device()?, name: h.name.clone() }),
-            "freeze" => Op::AdminsFreeze(api::AdminsFreeze { device: device()? }),
-            "thaw" => Op::AdminsThaw(api::AdminsThaw { device: device()? }),
-            "resolve" => Op::AdminsResolve(api::AdminsResolve {}),
             "dismiss" => Op::GroupDismiss(api::GroupDismiss { id: h.value.clone() }),
             "ttl" => {
                 let (copy_ms, secret_ms) = ttl_values(&h.value)?;
@@ -744,7 +744,6 @@ impl Service {
             R::MembersRemove(r) => name(r.device),
             R::AdminsMake(r) => name(r.device),
             R::AdminsTake(r) => name(r.device),
-            R::AdminsFreeze(r) => name(r.device),
             _ => String::new(),
         })
     }
@@ -782,7 +781,7 @@ impl Service {
             return Err(other_answer("engine.status"));
         };
         // Why a group stopped by an error says the error (`here`).
-        let broken = here.why.iter().any(|w| ["broken", "key_lost"].contains(&w.code.as_str()));
+        let broken = here.why.iter().any(|w| ["broken", "key_lost", "group_older"].contains(&w.code.as_str()));
         let g = match self.ask(Op::GroupSnapshot(api::GroupSnapshot {})) {
             Ok(R::GroupSnapshot(g)) => g,
             Ok(_) => return Err(other_answer("group.snapshot")),

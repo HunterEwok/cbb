@@ -117,6 +117,7 @@ struct WhyList: View {
         case "key_lost": Text("This device's security chip does not have the key to its group.")
         case "alone": Text("Connected, but no other device of the group is online.")
         case "muted": r.until == nil ? Text("This device is muted: its copies do not reach the group.") : Text("This device is muted until \(date): its copies do not reach the group.")
+        case "group_older": Text("An earlier version of CBB made this group.")
         case "newer": Text("The group has records of a newer version.")
         case "devices_offline": Text("Offline: \(names).")
         case "devices_sync_off": Text("Sync is off on: \(names).")
@@ -156,6 +157,7 @@ struct WhyList: View {
             #endif
         case "alone": Text("Turn on another device of the group.")
         case "muted": Text("Unmute it from a trusted device of the group.")
+        case "group_older": Text("Leave the group on every device, then make a new one.")
         case "newer": Text("Update CBB on this device.")
         case "nothing_here": Text("Ask the group's owner to restore its rights.")
         default: nil

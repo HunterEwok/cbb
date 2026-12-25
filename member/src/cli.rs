@@ -57,7 +57,6 @@ pub(crate) fn refusal(why: &str) -> Option<&'static str> {
         w::LOCKED => tr!("That device is locked, or no one is at it. Unlock it and try again."),
         w::BUSY => tr!("That device did not answer in time. Try again."),
         w::TOO_MANY => tr!("Too many at once. Wait a moment and try again."),
-        w::SECRETS_STOPPED => tr!("Secrets are paused in the group until the main device decides."),
         w::COPY_MISSING => tr!("The images or files did not reach that device. Try again."),
         w::ACTION_OFF => {
             tr!("This quick action is off on that device. Its user turns it on there with sudo cbb action enable.")
@@ -237,25 +236,6 @@ pub(crate) fn hubs(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// cbb freeze and cbb unfreeze.
-pub(crate) fn freeze(g: &Global, args: &[String], on: bool) -> Result<()> {
-    let (op, cmd) = if on { ("freeze", "freeze") } else { ("thaw", "unfreeze") };
-    let name = one_device(args, &tr!("cbb {} <name or device ID>; cbb status lists them", cmd))?;
-    let m = ask(g, Header { device: name.into(), ..header(op) })?;
-    if on {
-        println!(
-            "{}",
-            tr!(
-                "Froze {}: it is no admin and the members refuse it as soon as they hear of it.\nAny admin unfreezes it (cbb unfreeze) or removes it (cbb remove).",
-                m.header.name
-            )
-        );
-    } else {
-        println!("{}", tr!("Unfroze {}: it is an admin again.", m.header.name));
-    }
-    Ok(())
-}
-
 /// cbb admin, on the group's root.
 pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
@@ -278,24 +258,6 @@ pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
     }
     let m = ask(g, Header { device: name.clone(), ..header("make_admin") })?;
     println!("{}", tr!("{} is an admin now: it can admit and remove devices, and other admins.", m.header.name));
-    Ok(())
-}
-
-/// cbb resolve, on the group's root.
-pub(crate) fn resolve(g: &Global, args: &[String]) -> Result<()> {
-    if !args.is_empty() {
-        return Err(usage(tr!(
-            "cbb resolve; on the group's root, it voids both histories of every key that signed two (cbb status shows them)"
-        )));
-    }
-    let m = ask(g, header("resolve"))?;
-    println!(
-        "{}",
-        tr!(
-            "Voided both histories of {}: each goes on from the record before them, and signs again what it still needs.\nCheck that the group's devices are the ones you expect (cbb status): records signed with a stolen key are gone too.",
-            m.header.name
-        )
-    );
     Ok(())
 }
 
@@ -503,21 +465,54 @@ pub(crate) fn open_app_file(path: &Path) -> Result<std::fs::File> {
 }
 
 fn new_usage() -> &'static str {
-    tr!("cbb new [-yes | -yubikey]
-  -yes      asks nothing: whoever reads the output keeps the recovery key
-  -yubikey  puts the recovery key on the YubiKey plugged in here; it asks for the PIN")
+    tr!("cbb new [-yes | -yubikey] [-keys-in-file]
+  -yes           asks nothing: whoever reads the output keeps the recovery key
+  -yubikey       puts the recovery key on the YubiKey plugged in here; it asks for the PIN
+  -keys-in-file  agrees that the group's keys lie in a file, where this computer has no hardware for them")
+}
+
+/// This computer has no hardware for the group's keys, and the person did not
+/// agree to a file: the window asks them ([`crate::confirm::exit_code`]).
+pub(crate) const NEEDS_FILE: &str = cbb_core::en!(
+    "this computer has no hardware for the group's keys, so they would lie in a file, and whoever copies that file can act as the main device; cbb new -keys-in-file agrees to that"
+);
+
+/// Begins a group. The person agrees first to keys in a file where this
+/// computer has nothing better: `agreed` says that they did, and only one who
+/// is asked can do it now.
+fn begin(g: &Global, mut agreed: bool, asks: bool) -> Result<Option<Message>> {
+    loop {
+        match ask(g, Header { consent: agreed, ..header(crate::control::op::NEW) }) {
+            Err(e) if !agreed && e.details().starts_with("group/keys_in_file") => {
+                if !asks {
+                    return Err(e.context(NEEDS_FILE));
+                }
+                agreed = yes(tr!(
+                    "This computer has no hardware that keeps the group's keys (a TPM, or a Mac's Secure Enclave), so
+they would lie in a file here. Whoever copies that file can act as the group's main device.
+A group made on a phone keeps them in the phone's hardware.
+Make the group here, with its keys in a file? [y/N] "
+                ))?;
+                if !agreed {
+                    return Ok(None);
+                }
+            }
+            answer => return answer.map(Some),
+        }
+    }
 }
 
 /// cbb new: a group with this computer as its root, once the person kept its
 /// recovery key. With -app the window that runs it shows the key: the file
 /// gets the code of the group being made, with which the window asks for it.
 pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
-    let (mut asks, mut card, mut app) = (true, false, None);
+    let (mut asks, mut card, mut in_file, mut app) = (true, false, false, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
             Some("yes") => asks = false,
             Some("yubikey") => card = true,
+            Some("keys-in-file") => in_file = true,
             Some("app") => app = Some(it.next().ok_or_else(|| usage(new_usage()))?),
             _ => return Err(usage(new_usage())),
         }
@@ -527,7 +522,7 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     }
     // A window that cannot get the code needs no group.
     let window = app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
-    let m = ask(g, header(crate::control::op::NEW))?;
+    let Some(m) = begin(g, in_file, asks && window.is_none())? else { return none_made() };
     let code = m.header.code.clone();
     if let Some((app, file)) = window {
         return hand_over(app, file, &code).inspect_err(|_| {
@@ -539,8 +534,7 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
         // Else the service lets go of it when it makes another one or stops.
         let _ = recovery_key(g, &code, "close", Vec::new());
         kept?;
-        println!("{}", tr!("No group was made."));
-        std::process::exit(1)
+        return none_made();
     };
     let s = made.header.status.unwrap_or_default();
     println!("{}", tr!("Created the group {}; this computer is its root.", s.group));
@@ -564,6 +558,11 @@ fn root_key_in_file() -> &'static str {
 
 fn sheet(m: &Message) -> Result<RecoverySheet> {
     serde_json::from_slice(&m.payload).map_err(|e| Error::with(tr!("the service gave no recovery key"), e))
+}
+
+fn none_made() -> Result<()> {
+    println!("{}", tr!("No group was made."));
+    std::process::exit(1)
 }
 
 /// The recovery key that cbb new and cbb recovery show once.
@@ -861,13 +860,11 @@ mod tests {
             refused(admin(&g, &a(args)));
         }
 
-        // cbb resolve, cbb network and cbb new take no arguments.
-        resolve(&g, &[]).unwrap();
+        // cbb network and cbb new take no arguments.
         network(&g, &[]).unwrap();
         new(&g, &a(&["-yes"])).unwrap();
         let ops: Vec<_> = take().into_iter().map(|h| h.op).collect();
-        assert_eq!(ops, ["resolve", "network", "new", "recovery_key"]);
-        refused(resolve(&g, &a(&["x"])));
+        assert_eq!(ops, ["network", "new", "recovery_key"]);
         refused(network(&g, &a(&["x"])));
         refused(new(&g, &a(&["x"])));
 
@@ -885,14 +882,6 @@ mod tests {
         assert_eq!(take().pop().unwrap().hubs, ["mac", "pi"]);
         refused(hubs(&g, &[]));
         refused(hubs(&g, &a(&["-help"])));
-
-        // cbb freeze and cbb unfreeze NAME.
-        freeze(&g, &a(&["pi"]), true).unwrap();
-        freeze(&g, &a(&["pi"]), false).unwrap();
-        let ops: Vec<_> = take().into_iter().map(|h| (h.op, h.device)).collect();
-        assert_eq!(ops, [("freeze".to_string(), "pi".to_string()), ("thaw".into(), "pi".into())]);
-        refused(freeze(&g, &[], true));
-        refused(freeze(&g, &a(&["a", "b"]), false));
 
         // cbb ttl [COPY [SECRET]]: values out of their ranges never reach
         // the service.
@@ -955,7 +944,6 @@ mod tests {
             ("locked", "Unlock it"),
             ("busy", "Try again"),
             ("too_many", "Wait a moment"),
-            ("secrets_stopped", "main device decides"),
             ("copy_missing", "Try again"),
             ("action_off", "sudo cbb action enable"),
             ("action_missing", "no such quick action"),

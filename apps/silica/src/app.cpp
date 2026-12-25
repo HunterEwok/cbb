@@ -356,13 +356,13 @@ void App::stopJoin()
 
 void App::startInvite(int seconds)
 {
-    if (!m_node.admin()) {
-        m_invite.fail({QCoreApplication::translate("Errors", "Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer."),
-                       QStringLiteral("invite: not an admin")});
+    if (!m_node.isRoot()) {
+        m_invite.fail({QCoreApplication::translate("Errors", "Send the invitation from the group's main device."),
+                       QStringLiteral("invite: not the main device")});
         return;
     }
     m_inviteSeconds = seconds;
-    if (m_node.isRoot() && askPin([this, seconds]() { startInvite(seconds); }))
+    if (askPin([this, seconds]() { startInvite(seconds); }))
         return;
     m_invite.open(seconds);
 }
@@ -396,21 +396,15 @@ void App::manage(const QString &action, const QString &device, const QString &na
             r.op.devices_display_name.device = a.id(device);
             r.op.devices_display_name.name = a.str(name);
         };
-    } else if (action == QStringLiteral("freeze") || action == QStringLiteral("thaw")) {
-        const bool freeze = action == QStringLiteral("freeze");
-        build = [device, freeze](cbb_api_v1_Request &r, Api::Arena &a) {
-            if (freeze) {
-                r.which_op = cbb_api_v1_Request_admins_freeze_tag;
-                r.op.admins_freeze.device = a.id(device);
-            } else {
-                r.which_op = cbb_api_v1_Request_admins_thaw_tag;
-                r.op.admins_thaw.device = a.id(device);
-            }
-        };
     } else if (action == QStringLiteral("make_admin")) {
         build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
             r.which_op = cbb_api_v1_Request_admins_make_tag;
             r.op.admins_make.device = a.id(device);
+        };
+    } else if (action == QStringLiteral("take_admin")) {
+        build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
+            r.which_op = cbb_api_v1_Request_admins_take_tag;
+            r.op.admins_take.device = a.id(device);
         };
     } else if (action == QStringLiteral("hub")) {
         build = [device](cbb_api_v1_Request &r, Api::Arena &a) {
@@ -449,8 +443,8 @@ void App::manage(const QString &action, const QString &device, const QString &na
         emit managed(action, device, false);
         return;
     }
-    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("freeze"), QStringLiteral("thaw"),
-                                      QStringLiteral("make_admin"), QStringLiteral("hub"), QStringLiteral("hub_off")};
+    static const QStringList waits = {QStringLiteral("rename"), QStringLiteral("make_admin"), QStringLiteral("take_admin"),
+                                      QStringLiteral("hub"), QStringLiteral("hub_off")};
     if (waits.contains(action)) {
         // Nothing goes twice while the device has not answered.
         if (m_waitingFor == device)
@@ -483,8 +477,6 @@ static QString refusal(const QString &why, const QString &name)
         return tr("%1 did not answer in time. Try again.").arg(d);
     if (why == QLatin1String("too_many"))
         return tr("Too many at once for %1. Wait a moment and try again.").arg(d);
-    if (why == QLatin1String("secrets_stopped"))
-        return tr("Secrets are paused in the group until the main device decides.");
     if (why == QLatin1String("copy_missing"))
         return tr("The images or files did not reach %1. Try again.").arg(d);
     if (why == QLatin1String("action_off"))
@@ -1271,7 +1263,7 @@ void App::showcase()
         device(QStringLiteral("39fa6d1e0b72c845"), QStringLiteral("iphone"), QStringLiteral("phone"), QStringLiteral("ios"), true,
                {{QStringLiteral("admin"), true}}),
         device(QStringLiteral("e58b14c3a6f0d927"), QStringLiteral("steamdeck"), member, QStringLiteral("linux"), false,
-               {{QStringLiteral("admin"), true}, {QStringLiteral("frozen"), true}, {QStringLiteral("os_version"), QStringLiteral("SteamOS 3.8")}}),
+               {{QStringLiteral("admin"), true}, {QStringLiteral("os_version"), QStringLiteral("SteamOS 3.8")}}),
         device(QStringLiteral("72d0c94be3a15f68"), QStringLiteral("pi4"), member, QStringLiteral("linux"), true,
                {{QStringLiteral("os_version"), QStringLiteral("Raspberry Pi OS 13")}, {QStringLiteral("version"), version()}}),
     });
@@ -1393,10 +1385,20 @@ QString App::languageName(const QString &code) const
     return name.isEmpty() ? code : name.left(1).toUpper() + name.mid(1);
 }
 
+QVariantMap App::view(Failure *failure) const
+{
+    const QVariantMap v = m_node.view(failure);
+    const QString why = failure->isNull() || !m_node.running() ? QString() : failure->message + QStringLiteral(" | ") + failure->details;
+    if (!why.isEmpty() && why != m_viewRefused)
+        Errors::log(QStringLiteral("view: %1").arg(why));
+    m_viewRefused = why;
+    return v;
+}
+
 bool App::hasArrangement() const
 {
     Failure failure;
-    return m_node.view(&failure).value(QStringLiteral("custom")).toBool();
+    return view(&failure).value(QStringLiteral("custom")).toBool();
 }
 
 QVariantList App::arranged(const QVariantList &devices, int)
@@ -1405,7 +1407,7 @@ QVariantList App::arranged(const QVariantList &devices, int)
     for (const QVariant &d : devices)
         byId.insert(d.toMap().value(QStringLiteral("id")).toString(), d);
     Failure failure;
-    const QVariantMap view = m_node.view(&failure);
+    const QVariantMap shown = view(&failure);
     if (!failure.isNull()) {
         // The group's order, so the devices still show.
         QVariantList flat;
@@ -1418,7 +1420,7 @@ QVariantList App::arranged(const QVariantList &devices, int)
         return byId.value(id, QVariantMap{{QStringLiteral("id"), id}, {QStringLiteral("name"), id}});
     };
     QVariantList out;
-    for (const QVariant &tile : view.value(QStringLiteral("tiles")).toList()) {
+    for (const QVariant &tile : shown.value(QStringLiteral("tiles")).toList()) {
         const QVariantMap o = tile.toMap();
         if (o.contains(QStringLiteral("device"))) {
             out << QVariantMap{{QStringLiteral("kind"), QStringLiteral("device")},

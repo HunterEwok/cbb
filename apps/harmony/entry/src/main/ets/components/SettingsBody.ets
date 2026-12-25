@@ -190,14 +190,12 @@ export struct SettingsBody {
         if (app.membership !== undefined && this.shows('group')) {
           this.section(t('settings_group'))
           if (app.isRoot() && app.member.running) {
-            // An admin's key is always in hardware; the root may
-            // require its maker's proof of it too.
+            // The root may require of each admin's key the proof of its
+            // maker that it is in hardware.
             this.switchRow(t('settings_require_attestation'), t('settings_require_attestation_note'),
               app.member.keyLevel === 'proven', (on: boolean) => {
                 app.setGroupKeyLevel(on ? 'proven' : 'hardware');
               })
-          }
-          if (app.isAdmin() && app.member.running) {
             Row() {
               Text($r('app.string.settings_ttl_copies')).fontColor($r('app.color.text')).layoutWeight(1)
               Select(withCurrent(TTL_CHOICES, app.member.ttlMs).map((ms: number) => ({ value: lifetime(ms) } as SelectOption)))
@@ -224,8 +222,6 @@ export struct SettingsBody {
                 })
             }
             .width('100%')
-          }
-          if (app.isRoot() && app.member.running) {
             if (this.part.length === 0) {
               Row() {
                 Text($r('app.string.recovery_title')).fontColor($r('app.color.text')).layoutWeight(1)

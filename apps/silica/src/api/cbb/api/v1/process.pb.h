@@ -7,6 +7,7 @@
 #include "cbb/api/v1/away.pb.h"
 #include "cbb/api/v1/commands.pb.h"
 #include "cbb/api/v1/common.pb.h"
+#include "cbb/api/v1/devices.pb.h"
 #include "cbb/api/v1/group.pb.h"
 
 #if PB_PROTO_HEADER_VERSION != 40
@@ -77,6 +78,10 @@ typedef struct _cbb_api_v1_ProcessOpen_AdmitRequest {
  group. */
 typedef struct _cbb_api_v1_ProcessOpen_CreateGroup {
     char *name;
+    /* The person agreed that the keys of the group lie in a file. Without
+ it, a computer that has no hardware for them refuses with
+ group/keys_in_file, and the app asks. */
+    bool keys_in_file;
 } cbb_api_v1_ProcessOpen_CreateGroup;
 
 /* Make this device the main device with the recovery key. On a device
@@ -264,6 +269,10 @@ typedef struct _cbb_api_v1_ProcessState_Confirm {
     char *fingerprint;
     bool has_accepted_by;
     cbb_api_v1_DeviceRef accepted_by;
+    /* Where the new device says its key is, and what it says it is. It is
+ its own word, and unspecified when it says none. */
+    cbb_api_v1_KeyLevel key;
+    cbb_api_v1_DeviceKind kind;
 } cbb_api_v1_ProcessState_Confirm;
 
 /* Of a join: the main device knows this one, and the person there decides
@@ -315,7 +324,7 @@ typedef struct _cbb_api_v1_ProcessState_Preview_Row {
     bool has_device;
     cbb_api_v1_DeviceRef device;
     char *os;
-    /* "stays", "out", "admin_kept", "admin_lost" or "frozen". */
+    /* "stays", "out", "admin_kept" or "admin_lost". */
     char *outcome;
 } cbb_api_v1_ProcessState_Preview_Row;
 
@@ -379,7 +388,7 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_default {0}
 #define cbb_api_v1_ProcessOpen_Invite_init_default {0, NULL}
 #define cbb_api_v1_ProcessOpen_AdmitRequest_init_default {NULL}
-#define cbb_api_v1_ProcessOpen_CreateGroup_init_default {NULL}
+#define cbb_api_v1_ProcessOpen_CreateGroup_init_default {NULL, 0}
 #define cbb_api_v1_ProcessOpen_ChangeRoot_init_default {0}
 #define cbb_api_v1_ProcessOpenResult_init_default {NULL, false, cbb_api_v1_ProcessState_init_default}
 #define cbb_api_v1_ProcessReadInvite_init_default {NULL}
@@ -399,7 +408,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_default {0, NULL, NULL}
 #define cbb_api_v1_ProcessState_Connecting_init_default {NULL, false, cbb_api_v1_ProcessState_Connecting_Browse_init_default}
 #define cbb_api_v1_ProcessState_Connecting_Browse_init_default {NULL}
-#define cbb_api_v1_ProcessState_Confirm_init_default {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_default}
+#define cbb_api_v1_ProcessState_Confirm_init_default {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN}
 #define cbb_api_v1_ProcessState_SentToRoot_init_default {NULL}
 #define cbb_api_v1_ProcessState_ShowFingerprint_init_default {NULL}
 #define cbb_api_v1_ProcessState_ShowRecovery_init_default {0, NULL, NULL, 0, NULL}
@@ -416,7 +425,7 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_init_zero {0}
 #define cbb_api_v1_ProcessOpen_Invite_init_zero  {0, NULL}
 #define cbb_api_v1_ProcessOpen_AdmitRequest_init_zero {NULL}
-#define cbb_api_v1_ProcessOpen_CreateGroup_init_zero {NULL}
+#define cbb_api_v1_ProcessOpen_CreateGroup_init_zero {NULL, 0}
 #define cbb_api_v1_ProcessOpen_ChangeRoot_init_zero {0}
 #define cbb_api_v1_ProcessOpenResult_init_zero   {NULL, false, cbb_api_v1_ProcessState_init_zero}
 #define cbb_api_v1_ProcessReadInvite_init_zero   {NULL}
@@ -436,7 +445,7 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_zero {0, NULL, NULL}
 #define cbb_api_v1_ProcessState_Connecting_init_zero {NULL, false, cbb_api_v1_ProcessState_Connecting_Browse_init_zero}
 #define cbb_api_v1_ProcessState_Connecting_Browse_init_zero {NULL}
-#define cbb_api_v1_ProcessState_Confirm_init_zero {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_zero}
+#define cbb_api_v1_ProcessState_Confirm_init_zero {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN}
 #define cbb_api_v1_ProcessState_SentToRoot_init_zero {NULL}
 #define cbb_api_v1_ProcessState_ShowFingerprint_init_zero {NULL}
 #define cbb_api_v1_ProcessState_ShowRecovery_init_zero {0, NULL, NULL, 0, NULL}
@@ -463,6 +472,7 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_Invite_hub_tag    2
 #define cbb_api_v1_ProcessOpen_AdmitRequest_request_tag 1
 #define cbb_api_v1_ProcessOpen_CreateGroup_name_tag 1
+#define cbb_api_v1_ProcessOpen_CreateGroup_keys_in_file_tag 2
 #define cbb_api_v1_ProcessOpen_add_device_tag    1
 #define cbb_api_v1_ProcessOpen_join_tag          2
 #define cbb_api_v1_ProcessOpen_invite_tag        3
@@ -511,6 +521,8 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Confirm_os_tag   2
 #define cbb_api_v1_ProcessState_Confirm_fingerprint_tag 3
 #define cbb_api_v1_ProcessState_Confirm_accepted_by_tag 4
+#define cbb_api_v1_ProcessState_Confirm_key_tag  5
+#define cbb_api_v1_ProcessState_Confirm_kind_tag 6
 #define cbb_api_v1_ProcessState_SentToRoot_name_tag 1
 #define cbb_api_v1_ProcessState_ShowFingerprint_fingerprint_tag 1
 #define cbb_api_v1_ProcessState_ShowRecovery_text_tag 1
@@ -603,7 +615,8 @@ X(a, POINTER,  SINGULAR, STRING,   request,           1)
 #define cbb_api_v1_ProcessOpen_AdmitRequest_DEFAULT NULL
 
 #define cbb_api_v1_ProcessOpen_CreateGroup_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, STRING,   name,              1)
+X(a, POINTER,  SINGULAR, STRING,   name,              1) \
+X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,      2)
 #define cbb_api_v1_ProcessOpen_CreateGroup_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_CreateGroup_DEFAULT NULL
 
@@ -767,7 +780,9 @@ X(a, POINTER,  SINGULAR, STRING,   group,             1)
 X(a, POINTER,  SINGULAR, STRING,   name,              1) \
 X(a, POINTER,  SINGULAR, STRING,   os,                2) \
 X(a, POINTER,  SINGULAR, STRING,   fingerprint,       3) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  accepted_by,       4)
+X(a, STATIC,   OPTIONAL, MESSAGE,  accepted_by,       4) \
+X(a, STATIC,   SINGULAR, UENUM,    key,               5) \
+X(a, STATIC,   SINGULAR, UENUM,    kind,              6)
 #define cbb_api_v1_ProcessState_Confirm_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Confirm_DEFAULT NULL
 #define cbb_api_v1_ProcessState_Confirm_accepted_by_MSGTYPE cbb_api_v1_DeviceRef

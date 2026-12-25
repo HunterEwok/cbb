@@ -1031,7 +1031,7 @@ pub fn run(g: &crate::Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// Tells the service whether the group's admins may paste on the Next, as
+/// Tells the service whether the group's devices may paste on the Next, as
 /// .cbb paste-receive set it (-paste): the Next's user is the Pi's, so
 /// the switch is theirs. The service may still be starting: it is asked
 /// again for a minute.

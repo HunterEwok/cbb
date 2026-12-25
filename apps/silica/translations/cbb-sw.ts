@@ -229,10 +229,6 @@
         <translation>Kinabaki, na kinabaki msimamizi</translation>
     </message>
     <message>
-        <source>Stays, frozen until you unfreeze it</source>
-        <translation>Kinabaki, kimegandishwa hadi ukiyeyushe</translation>
-    </message>
-    <message>
         <source>Stays, no longer an admin: make it an admin again later</source>
         <translation>Kinabaki, si msimamizi tena: kifanye msimamizi tena baadaye</translation>
     </message>
@@ -360,16 +356,12 @@
         <translation>Kitambulisho cha kifaa</translation>
     </message>
     <message>
-        <source>Freeze</source>
-        <translation>Gandisha</translation>
-    </message>
-    <message>
-        <source>Freezing %1</source>
-        <translation>Inagandisha %1</translation>
-    </message>
-    <message>
         <source>In the group</source>
         <translation>Katika kikundi</translation>
+    </message>
+    <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>Funguo zake ziko kwenye faili: yeyote anayenakili faili hiyo anaweza kufanya kazi kama msimamizi huyu.</translation>
     </message>
     <message>
         <source>MAC address</source>
@@ -408,8 +400,16 @@
         <translation>Ondoa</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>Ondoa haki za msimamizi</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>Inaondoa %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>Inaondoa haki za msimamizi za %1</translation>
     </message>
     <message>
         <source>Rename</source>
@@ -446,14 +446,6 @@
     <message>
         <source>Type</source>
         <translation>Aina</translation>
-    </message>
-    <message>
-        <source>Unfreeze</source>
-        <translation>Yeyusha</translation>
-    </message>
-    <message>
-        <source>Unfreezing %1</source>
-        <translation>Inayeyusha %1</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -573,6 +565,10 @@
         <translation>Kwanza ruhusu usawazishaji kupitia intaneti.</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>Toleo la awali la CBB liliunda kikundi hiki.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB bado haiwezi kufanya hivi.</translation>
     </message>
@@ -609,12 +605,12 @@
         <translation>Ni msimamizi pekee anayeweza kufanya hivi.</translation>
     </message>
     <message>
-        <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
-        <translation>Ni msimamizi pekee anayeunda mwaliko: simu ya msimamizi hapa, au cbb invite kwenye kompyuta ya msimamizi.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Ni msimamizi wa kikundi pekee anayebadilisha vifaa vyake.</translation>
+    </message>
+    <message>
+        <source>Only the group's main device can do this.</source>
+        <translation>Kifaa kikuu cha kikundi pekee kinaweza kufanya hivi.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -629,8 +625,8 @@
         <translation>Kubandika kwa mbali kumezimwa kwenye %1. Kuwashe huko: Mipangilio, Ya kina, Bandika kutoka vifaa vingine.</translation>
     </message>
     <message>
-        <source>Secrets are paused in the group until the main device decides.</source>
-        <translation>Siri zimesitishwa kwenye kikundi hadi kifaa kikuu kiamue.</translation>
+        <source>Send the invitation from the group's main device.</source>
+        <translation>Tuma mwaliko kutoka kifaa kikuu cha kikundi.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -683,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>Kikundi hakiruhusu hili sasa.</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>Kikundi kina wasimamizi 16, na hakiwezi kuwa na zaidi.</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>Kikundi hakina nafasi ya kifaa kingine.</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -904,16 +908,8 @@
         <translation>%1 kimehamishia kikundi kwake: sasa ndicho kifaa kikuu cha kikundi.</translation>
     </message>
     <message>
-        <source>%1 was frozen: the others refuse it until an admin unfreezes it.</source>
-        <translation>%1 kimegandishwa: vingine vinakikataa hadi msimamizi akiyeyushe.</translation>
-    </message>
-    <message>
         <source>%1 was removed from the group.</source>
         <translation>%1 kimeondolewa kwenye kikundi.</translation>
-    </message>
-    <message>
-        <source>%1 was unfrozen.</source>
-        <translation>%1 kimeyeyushwa.</translation>
     </message>
 </context>
 <context>
@@ -927,24 +923,12 @@
         <translation>%1 ameondoka kwenye kikundi.</translation>
     </message>
     <message>
-        <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
-        <translation>%1 kiliondolewa kabla kifaa kikuu hakijabadilika, na sasa kinahesabiwa tena: kiondoe tena ikiwa hakipaswi kuwa kwenye kikundi.</translation>
-    </message>
-    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Mabadiliko ya kifaa kikuu cha kikundi yako njiani.</translation>
     </message>
     <message>
         <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
         <translation>Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki. Vyote vikishawashwa, ondoka kwenye kikundi hapa.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
-        <translation>Hakuna habari kutoka kwa msimamizi %1 kwa muda mrefu: haki zake za msimamizi zinaisha baada ya siku %2 isipounganishwa.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end now.</source>
-        <translation>Hakuna habari kutoka kwa msimamizi %1 kwa muda mrefu: haki zake za msimamizi zinaisha sasa.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -955,20 +939,8 @@
         <translation>Ufunguo wa urejeshaji pekee ndio hubadilisha kifaa kikuu, na hakuna kinachotengua hilo. Ondoka kwenye kikundi kwenye kila kifaa chako, kisha unda kikundi kipya na uviunganishe nacho.</translation>
     </message>
     <message>
-        <source>Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.</source>
-        <translation>Uondoaji unaosubiri wasimamizi unajaza %1 ya nafasi ya kifaa kikuu kwa rekodi: waunganishe wasimamizi hao.</translation>
-    </message>
-    <message>
-        <source>Removals wait until every admin has seen them.</source>
-        <translation>Uondoaji unasubiri hadi kila msimamizi auone.</translation>
-    </message>
-    <message>
         <source>Someone has the group's recovery key</source>
         <translation>Mtu fulani ana ufunguo wa urejeshaji wa kikundi</translation>
-    </message>
-    <message>
-        <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
-        <translation>Msimamizi aliyegandishwa %1 anazuia uondoaji: kiyeyushe au kiondoe.</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -981,14 +953,6 @@
     <message>
         <source>The group's recovery key is not saved yet: without it, losing this phone means making the group again.</source>
         <translation>Ufunguo wa urejeshaji wa kikundi bado haujahifadhiwa: bila huo, kupoteza simu hii kunamaanisha kuunda kikundi upya.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>Rekodi za kifaa kikuu zinasubiri rekodi ambazo hakuna kifaa kimezipitisha.</translation>
-    </message>
-    <message>
-        <source>This phone has a removal to confirm; it does so with your next admin action.</source>
-        <translation>Simu hii ina uondoaji wa kuthibitisha; itafanya hivyo kwa hatua yako ijayo ya msimamizi.</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1080,8 +1044,8 @@
 <context>
     <name>JoinNoticeDialog</name>
     <message>
-        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
-        <translation>Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na wasimamizi wanaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio.</translation>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</source>
+        <translation>Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na vifaa vyako vingine vinaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio.</translation>
     </message>
     <message>
         <source>Before you join</source>
@@ -1168,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>Msimbo wa kifaa kikuu</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>Kifaa kinasema: %1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1378,6 +1346,10 @@
         <translation>Jiunge kwa mwaliko</translation>
     </message>
     <message>
+        <source>Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.</source>
+        <translation>Weka ufunguo wa urejeshaji mbali na kifaa hiki: kifaa kikipotea, ni ufunguo huo pekee unaohamisha kikundi kwenda kifaa kingine. Gusa ili kufunga.</translation>
+    </message>
+    <message>
         <source>Last received from %1</source>
         <translation>Kilichopokelewa mwisho, kutoka %1</translation>
     </message>
@@ -1388,14 +1360,6 @@
     <message>
         <source>Lost phone?</source>
         <translation>Umepoteza simu?</translation>
-    </message>
-    <message>
-        <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
-        <translation>Fanya simu ya pili kuwa msimamizi: iongeze kwenye kikundi, kisha ifungue hapa na uguse Fanya msimamizi. Gusa ili kufunga.</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>Inahitaji uangalifu</translation>
     </message>
     <message>
         <source>New collection…</source>
@@ -1848,10 +1812,6 @@
         <translation>Kifaa kinakuwa msimamizi</translation>
     </message>
     <message>
-        <source>A device is frozen or unfrozen</source>
-        <translation>Kifaa kinagandishwa au kuyeyushwa</translation>
-    </message>
-    <message>
         <source>About</source>
         <translation>Kuhusu</translation>
     </message>
@@ -2027,6 +1987,10 @@
         <translation>Pia</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>Toleo la awali la CBB liliunda kikundi hiki.</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>Hitilafu imesimamisha kikundi kwenye kifaa hiki.</translation>
     </message>
@@ -2069,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>Ondoka kwenye kikundi hapa, kisha uongeze kifaa hiki tena.</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>Ondoka kwenye kikundi kwenye vifaa vyote, kisha unda kipya.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2210,16 +2178,16 @@
         <translation>Msimamizi</translation>
     </message>
     <message>
-        <source>Admin, frozen by another admin</source>
-        <translation>Msimamizi, amegandishwa na msimamizi mwingine</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>Bodi</translation>
     </message>
     <message>
         <source>Computer</source>
         <translation>Kompyuta</translation>
+    </message>
+    <message>
+        <source>Key location unknown</source>
+        <translation>Mahali pa funguo hapajulikani</translation>
     </message>
     <message>
         <source>Keys in a file</source>
@@ -2232,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>Funguo kwenye maunzi yaliyothibitishwa</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>Aina haijulikani</translation>
     </message>
     <message>
         <source>Main device</source>
@@ -2276,10 +2248,6 @@
     <message>
         <source>device</source>
         <translation>kifaa</translation>
-    </message>
-    <message>
-        <source>frozen</source>
-        <translation>imegandishwa</translation>
     </message>
     <message>
         <source>main device</source>

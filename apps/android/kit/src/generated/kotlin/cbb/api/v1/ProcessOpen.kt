@@ -1061,6 +1061,19 @@ public class ProcessOpen(
       schemaIndex = 0,
     )
     public val name: String = "",
+    /**
+     * The person agreed that the keys of the group lie in a file. Without
+     * it, a computer that has no hardware for them refuses with
+     * group/keys_in_file, and the app asks.
+     */
+    @field:WireField(
+      tag = 2,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "keysInFile",
+      schemaIndex = 1,
+    )
+    public val keys_in_file: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<CreateGroup, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -1074,6 +1087,7 @@ public class ProcessOpen(
       if (other !is CreateGroup) return false
       if (unknownFields != other.unknownFields) return false
       if (name != other.name) return false
+      if (keys_in_file != other.keys_in_file) return false
       return true
     }
 
@@ -1082,6 +1096,7 @@ public class ProcessOpen(
       if (result == 0) {
         result = unknownFields.hashCode()
         result = result * 37 + name.hashCode()
+        result = result * 37 + keys_in_file.hashCode()
         super.hashCode = result
       }
       return result
@@ -1090,10 +1105,15 @@ public class ProcessOpen(
     override fun toString(): String {
       val result = mutableListOf<String>()
       result += """name=${sanitize(name)}"""
+      result += """keys_in_file=$keys_in_file"""
       return result.joinToString(prefix = "CreateGroup{", separator = ", ", postfix = "}")
     }
 
-    public fun copy(name: String = this.name, unknownFields: ByteString = this.unknownFields): CreateGroup = CreateGroup(name, unknownFields)
+    public fun copy(
+      name: String = this.name,
+      keys_in_file: Boolean = this.keys_in_file,
+      unknownFields: ByteString = this.unknownFields,
+    ): CreateGroup = CreateGroup(name, keys_in_file, unknownFields)
 
     public companion object {
       @JvmField
@@ -1110,6 +1130,9 @@ public class ProcessOpen(
           if (value.name != "") {
             size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.name)
           }
+          if (value.keys_in_file != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(2, value.keys_in_file)
+          }
           return size
         }
 
@@ -1117,11 +1140,17 @@ public class ProcessOpen(
           if (value.name != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 1, value.name)
           }
+          if (value.keys_in_file != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.keys_in_file)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: CreateGroup) {
           writer.writeBytes(value.unknownFields)
+          if (value.keys_in_file != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 2, value.keys_in_file)
+          }
           if (value.name != "") {
             ProtoAdapter.STRING.encodeWithTag(writer, 1, value.name)
           }
@@ -1129,14 +1158,25 @@ public class ProcessOpen(
 
         override fun decode(reader: ProtoReader): CreateGroup {
           var name: String = ""
+          var keys_in_file: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
+            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+              when (tag) {
+                2 -> {
+                  reader.readUnknownField(tag)
+                  return@forEachTag Unit
+                }
+              }
+            }
             when (tag) {
               1 -> name = ProtoAdapter.STRING.decode(reader)
+              2 -> keys_in_file = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return CreateGroup(
             name = name,
+            keys_in_file = keys_in_file,
             unknownFields = unknownFields
           )
         }

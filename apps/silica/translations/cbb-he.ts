@@ -229,10 +229,6 @@
         <translation>נשאר, ונשאר מנהל</translation>
     </message>
     <message>
-        <source>Stays, frozen until you unfreeze it</source>
-        <translation>נשאר, מוקפא עד שתפשירו אותו</translation>
-    </message>
-    <message>
         <source>Stays, no longer an admin: make it an admin again later</source>
         <translation>נשאר, אבל כבר לא מנהל: הפכו אותו למנהל שוב מאוחר יותר</translation>
     </message>
@@ -360,16 +356,12 @@
         <translation>מזהה מכשיר</translation>
     </message>
     <message>
-        <source>Freeze</source>
-        <translation>הקפאה</translation>
-    </message>
-    <message>
-        <source>Freezing %1</source>
-        <translation>מקפיא את %1</translation>
-    </message>
-    <message>
         <source>In the group</source>
         <translation>בקבוצה</translation>
+    </message>
+    <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>המפתחות שלו בקובץ: מי שמעתיק את הקובץ הזה יכול לפעול כמנהל הזה.</translation>
     </message>
     <message>
         <source>MAC address</source>
@@ -408,8 +400,16 @@
         <translation>הסרה</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>הסרת הרשאות מנהל</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>מסיר את %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>מסיר את הרשאות המנהל מ-%1</translation>
     </message>
     <message>
         <source>Rename</source>
@@ -446,14 +446,6 @@
     <message>
         <source>Type</source>
         <translation>סוג</translation>
-    </message>
-    <message>
-        <source>Unfreeze</source>
-        <translation>ביטול הקפאה</translation>
-    </message>
-    <message>
-        <source>Unfreezing %1</source>
-        <translation>מבטל את הקפאת %1</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -573,6 +565,10 @@
         <translation>אשרו קודם סנכרון דרך האינטרנט.</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>גרסה קודמת של CBB יצרה את הקבוצה הזו.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB עדיין לא יכול לעשות זאת.</translation>
     </message>
@@ -609,12 +605,12 @@
         <translation>רק מנהל יכול לעשות זאת.</translation>
     </message>
     <message>
-        <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
-        <translation>רק מנהל יוצר הזמנה: טלפון מנהל כאן, או cbb invite במחשב מנהל.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>רק מנהל של הקבוצה משנה את המכשירים שלה.</translation>
+    </message>
+    <message>
+        <source>Only the group's main device can do this.</source>
+        <translation>רק המכשיר הראשי של הקבוצה יכול לעשות זאת.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -629,8 +625,8 @@
         <translation>ההדבקה מרחוק כבויה ב־%1. הפעילו אותה שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</translation>
     </message>
     <message>
-        <source>Secrets are paused in the group until the main device decides.</source>
-        <translation>הסודות מושהים בקבוצה עד שהמכשיר הראשי יחליט.</translation>
+        <source>Send the invitation from the group's main device.</source>
+        <translation>שלחו את ההזמנה מהמכשיר הראשי של הקבוצה.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -683,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>הקבוצה לא מאפשרת זאת כרגע.</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>בקבוצה יש 16 מנהלים, ואי אפשר להוסיף עוד.</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>אין בקבוצה מקום למכשיר נוסף.</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -904,16 +908,8 @@
         <translation>%1 העביר את הקבוצה לעצמו: עכשיו הוא המכשיר הראשי של הקבוצה.</translation>
     </message>
     <message>
-        <source>%1 was frozen: the others refuse it until an admin unfreezes it.</source>
-        <translation>%1 הוקפא: האחרים דוחים אותו עד שמנהל יפשיר אותו.</translation>
-    </message>
-    <message>
         <source>%1 was removed from the group.</source>
         <translation>%1 הוסר מהקבוצה.</translation>
-    </message>
-    <message>
-        <source>%1 was unfrozen.</source>
-        <translation>%1 הופשר.</translation>
     </message>
 </context>
 <context>
@@ -927,24 +923,12 @@
         <translation>%1 עזב את הקבוצה.</translation>
     </message>
     <message>
-        <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
-        <translation>%1 הוסר לפני שהמכשיר הראשי השתנה, ועכשיו הוא נספר שוב: הסירו אותו שוב אם הוא לא אמור להיות בקבוצה.</translation>
-    </message>
-    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>החלפה של המכשיר הראשי של הקבוצה בדרך.</translation>
     </message>
     <message>
         <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
         <translation>מכשירים שהיו כבויים ילמדו על כך מהמכשיר הזה. אחרי שכולם היו דלוקים, עזבו את הקבוצה כאן.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
-        <translation>אין חדשות מהמנהל %1 כבר זמן רב: הרשאות הניהול שלו יסתיימו בעוד %2 ימים אם לא יתחבר.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end now.</source>
-        <translation>אין חדשות מהמנהל %1 כבר זמן רב: הרשאות הניהול שלו מסתיימות עכשיו.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -955,20 +939,8 @@
         <translation>רק מפתח השחזור משנה את המכשיר הראשי, ושום דבר לא מבטל זאת. צאו מהקבוצה בכל אחד מהמכשירים שלכם, ואז צרו קבוצה חדשה וצרפו אותם אליה.</translation>
     </message>
     <message>
-        <source>Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.</source>
-        <translation>הסרות שממתינות למנהלים תופסות %1 מהמקום של המכשיר הראשי לרשומות: חברו את המנהלים האלה.</translation>
-    </message>
-    <message>
-        <source>Removals wait until every admin has seen them.</source>
-        <translation>הסרות ממתינות עד שכל מנהל יראה אותן.</translation>
-    </message>
-    <message>
         <source>Someone has the group's recovery key</source>
         <translation>למישהו יש את מפתח השחזור של הקבוצה</translation>
-    </message>
-    <message>
-        <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
-        <translation>המנהל המוקפא %1 מעכב הסרות: הפשירו אותו או הסירו אותו.</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -981,14 +953,6 @@
     <message>
         <source>The group's recovery key is not saved yet: without it, losing this phone means making the group again.</source>
         <translation>מפתח השחזור של הקבוצה עדיין לא נשמר: בלעדיו, אובדן הטלפון הזה פירושו ליצור את הקבוצה מחדש.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>הרשומות של המכשיר הראשי ממתינות לרשומות שאף מכשיר עוד לא העביר.</translation>
-    </message>
-    <message>
-        <source>This phone has a removal to confirm; it does so with your next admin action.</source>
-        <translation>לטלפון הזה יש הסרה לאשר; הוא יעשה זאת בפעולת הניהול הבאה שלכם.</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1080,8 +1044,8 @@
 <context>
     <name>JoinNoticeDialog</name>
     <message>
-        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
-        <translation>כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: הסנכרון דרך האינטרנט פועל, ומנהלים יכולים לנהל אותו. אפשר לכבות כל אחד מאלה בהגדרות.</translation>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</source>
+        <translation>כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: הסנכרון דרך האינטרנט פועל, והמכשירים האחרים שלך יכולים לנהל אותו. אפשר לכבות כל אחד מאלה בהגדרות.</translation>
     </message>
     <message>
         <source>Before you join</source>
@@ -1168,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>הקוד של המכשיר הראשי</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>המכשיר אומר על עצמו: %1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1378,6 +1346,10 @@
         <translation>הצטרפות בהזמנה</translation>
     </message>
     <message>
+        <source>Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.</source>
+        <translation>שמרו את מפתח השחזור בנפרד מהמכשיר הזה: אם המכשיר יאבד, רק המפתח הזה יעביר את הקבוצה למכשיר אחר. הקישו לסגירה.</translation>
+    </message>
+    <message>
         <source>Last received from %1</source>
         <translation>האחרון שהתקבל, מ־%1</translation>
     </message>
@@ -1388,14 +1360,6 @@
     <message>
         <source>Lost phone?</source>
         <translation>הטלפון אבד?</translation>
-    </message>
-    <message>
-        <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
-        <translation>הפכו טלפון שני למנהל: הוסיפו אותו לקבוצה, פתחו אותו כאן והקישו ״הפיכה למנהל״. הקישו לסגירה.</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>דורש תשומת לב</translation>
     </message>
     <message>
         <source>New collection…</source>
@@ -1848,10 +1812,6 @@
         <translation>מכשיר הופך למנהל</translation>
     </message>
     <message>
-        <source>A device is frozen or unfrozen</source>
-        <translation>מכשיר מוקפא או מופשר</translation>
-    </message>
-    <message>
         <source>About</source>
         <translation>אודות</translation>
     </message>
@@ -2027,6 +1987,10 @@
         <translation>עוד</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>גרסה קודמת של CBB יצרה את הקבוצה הזו.</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>שגיאה עצרה את הקבוצה במכשיר הזה.</translation>
     </message>
@@ -2069,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>עזבו כאן את הקבוצה והוסיפו את המכשיר הזה מחדש.</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>צאו מהקבוצה בכל המכשירים, ואז צרו חדשה.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2210,16 +2178,16 @@
         <translation>מנהל</translation>
     </message>
     <message>
-        <source>Admin, frozen by another admin</source>
-        <translation>מנהל, הוקפא על ידי מנהל אחר</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>לוח</translation>
     </message>
     <message>
         <source>Computer</source>
         <translation>מחשב</translation>
+    </message>
+    <message>
+        <source>Key location unknown</source>
+        <translation>מיקום המפתחות לא ידוע</translation>
     </message>
     <message>
         <source>Keys in a file</source>
@@ -2232,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>מפתחות בחומרה מאומתת</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>סוג לא ידוע</translation>
     </message>
     <message>
         <source>Main device</source>
@@ -2276,10 +2248,6 @@
     <message>
         <source>device</source>
         <translation>מכשיר</translation>
-    </message>
-    <message>
-        <source>frozen</source>
-        <translation>מוקפא</translation>
     </message>
     <message>
         <source>main device</source>

@@ -338,9 +338,7 @@ final class ReadersUITests: XCTestCase {
     /// the audit counts text that runs past the screen's edge as clipped,
     /// and the tiles under the cards do at the larger text sizes; the tiles
     /// are audited where they are on the screen whole (PadUITests and the
-    /// languages' tests). With no devices the silent admin is named by its
-    /// ID, as the member names a device the app does not list;
-    /// AppModelTests checks the name of one it lists.
+    /// languages' tests).
     func testGroupCards() {
         // Text on the clipboard, so that the system's paste button under
         // the cards is on and is audited as a person sees it, not dimmed
@@ -350,15 +348,15 @@ final class ReadersUITests: XCTestCase {
             let app = launch(language: language, extra: ["-showcase", "-showcaseAlerts", "-showcaseNoDevices", "-PasteChoice", "button"])
             let recovery = app.staticTexts[tr("The group's recovery key is not saved yet: without it, losing this phone means making the group again.", language)]
             XCTAssertTrue(recovery.waitForExistence(timeout: 30), "\(language): no notice of the recovery key in \(app.debugDescription)")
-            let silent = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'deck'")).firstMatch
-            XCTAssertFalse(silent.exists, "\(language): two notices at once")
+            let change = app.staticTexts[tr("A change of the group's main device is on its way.", language)]
+            XCTAssertFalse(change.exists, "\(language): two notices at once")
             picture("group-cards-\(language)")
             audit(app, checks, "Home's cards about the group in \(language)", settled: true)
 
             // Each notice closes, one at a time, the next showing then.
             app.buttons["close-notice"].tap()
             XCTAssertTrue(recovery.waitForNonExistence(timeout: 10), "\(language): Close did not close the notice")
-            XCTAssertTrue(silent.waitForExistence(timeout: 10), "\(language): no next notice after Close")
+            XCTAssertTrue(change.waitForExistence(timeout: 10), "\(language): no next notice after Close")
             app.terminate()
         }
     }

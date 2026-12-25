@@ -2,8 +2,8 @@
 # If a device is lost or stolen
 
 For anyone whose phone, computer, or other group device is lost or stolen. On this page, you
-remove the lost device, freeze a stolen admin computer, move the group to a new main device if
-your main device is gone, and turn off remote features on your remaining devices.
+remove the lost device, move the group to a new main device if your main device is gone, and
+turn off remote features on your remaining devices.
 
 Remove a missing device as soon as you notice it is gone. Your remaining devices stay in the group
 and continue syncing without needing to pair again.
@@ -12,8 +12,7 @@ and continue syncing without needing to pair again.
 
 Removing a device spreads a signed removal record so every other device refuses connections from
 it and stops sealing copies to it. The **main device** (called *root* in command-line tools) or any
-admin can remove any other device, an admin included; nobody can remove the main device. Admin
-rights given before version 0.7 neither remove nor unfreeze admins: do that on the main device.
+admin can remove any other device, an admin included; nobody can remove the main device.
 
 - **On a phone (main device or admin):**
   1. Open **CBB** and tap the lost device on **Home**.
@@ -34,27 +33,7 @@ rights given before version 0.7 neither remove nor unfreeze admins: do that on t
 refuse it as soon as they reconnect. A removed device can rejoin only by pairing again as a new
 device.
 
-## 2. If it was an admin computer: freeze it first
-
-An admin computer can sign group changes and send commands. If an admin computer may be in someone
-else's hands, freeze it at once from any admin device. A freeze stops it immediately and can be
-undone if the computer turns up again; a removal cannot be undone.
-
-1. Run on any admin device:
-   - **Terminal:** `sudo cbb freeze NAME`
-   - **Phone or desktop app:** Open the admin computer on **Home**, select **Freeze**, and confirm.
-
-   **Result:** Nothing the frozen admin signs counts from that point on, and every other device
-   refuses its connections. Nobody can freeze the main device.
-
-2. Decide on the main device or any other admin device:
-   - **If the computer is gone for good:** remove it (step 1).
-   - **If you have it back:** run `sudo cbb unfreeze NAME` or choose **Unfreeze** in the app.
-
-If two admin computers freeze each other before learning of the other's freeze, both stay frozen
-until the main device or another admin unfreezes or removes them.
-
-## 3. If it was the main device: move the group
+## 2. If it was the main device: move the group
 
 The **main device** holds the group's main key. If the main device is lost or broken, move the
 group to another device that is already in the group using your group's **recovery key**—the
@@ -105,11 +84,11 @@ unticked device is excluded and refused by the group.
 device, and refuses every excluded device. The computer discards the recovery key after the
 change.
 
-## 4. Turn off remote features if needed
+## 3. Turn off remote features if needed
 
 Removing the lost device stops it from acting in your group. If you cannot remove it right away,
-or want to lock down your remaining devices immediately, any admin can turn these features off
-from another device:
+or want to lock down your remaining devices immediately, turn these features off
+from another device of the group:
 
 | Feature | Command on an admin computer | In an admin phone app |
 |---|---|---|

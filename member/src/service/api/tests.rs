@@ -164,8 +164,11 @@ fn a_process_begins_past_the_gate() {
     let (host, alone) = (World::with("api-open", HOST, &[ONE]), World::alone("api-open-alone"));
     let add = AddDevice { digits: "55667788".into(), ..Default::default() };
     let own = Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() };
-    let kinds =
-        [(&host, Kind::AddDevice(add)), (&alone, Kind::Join(own)), (&alone, Kind::CreateGroup(CreateGroup::default()))];
+    let kinds = [
+        (&host, Kind::AddDevice(add)),
+        (&alone, Kind::Join(own)),
+        (&alone, Kind::CreateGroup(CreateGroup { keys_in_file: true, ..Default::default() })),
+    ];
     for (w, kind) in kinds {
         let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
         let open =
@@ -437,15 +440,6 @@ fn operations_run_as_the_json_tables_requests() {
     // A new group: `new`, with no fields.
     let (h, _) = request(open(Pk::CreateGroup(Default::default())));
     assert_eq!(h["op"].as_str(), Some("new"));
-
-    // The admins' operations: `freeze` and `thaw` name the device,
-    // `resolve` nothing.
-    let (h, _) = request(Op::AdminsFreeze(api::AdminsFreeze { device: dev.clone() }));
-    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("freeze"), Some(hexdev.as_str())));
-    let (h, _) = request(Op::AdminsThaw(api::AdminsThaw { device: dev.clone() }));
-    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("thaw"), Some(hexdev.as_str())));
-    let (h, _) = request(Op::AdminsResolve(api::AdminsResolve {}));
-    assert_eq!((h["op"].as_str(), h["device"].as_str()), (Some("resolve"), None));
 
     // Quick actions: `action_on` with `name` and `device`, `action_remove`
     // with `name`.

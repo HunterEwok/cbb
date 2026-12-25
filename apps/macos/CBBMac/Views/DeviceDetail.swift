@@ -19,8 +19,6 @@ struct DeviceDetail: View {
     @State private var removing = false
     @State private var promoting = false
     @State private var demoting = false
-    @State private var freezing = false
-    @State private var thawing = false
     @State private var hubbing = false
     @State private var unhubbing = false
     @State private var renaming = false
@@ -58,7 +56,12 @@ struct DeviceDetail: View {
         .confirmationDialog(Text("Make \(device?.name ?? "") an admin?"), isPresented: $promoting) {
             Button { Task { await model.makeAdmin(id) } } label: { Text("Make it an admin") }
         } message: {
-            if device?.role == .phone {
+            if device?.key == .keyFiles {
+                // The person learns it before the yes: such an admin is weaker.
+                Text("It can then add and remove devices.") + Text(verbatim: " ") + Text("Its keys are in a file: whoever copies that file can act as this admin.")
+            } else if device?.key == .unspecified {
+                Text("It can then add and remove devices.")
+            } else if device?.role == .phone {
                 Text("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
             } else {
                 Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
@@ -96,16 +99,6 @@ struct DeviceDetail: View {
             // Asked only of the last hub.
             Text("The group has no other hub: your devices that connect over the internet stop syncing until a device is a hub again. To keep them syncing, make another computer a hub first.")
         }
-        .confirmationDialog(Text("Freeze \(device?.name ?? "")?"), isPresented: $freezing) {
-            Button(role: .destructive) { Task { await model.freeze(id) } } label: { Text("Freeze") }
-        } message: {
-            Text("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it.")
-        }
-        .confirmationDialog(Text("Unfreeze \(device?.name ?? "")?"), isPresented: $thawing) {
-            Button { Task { await model.unfreeze(id) } } label: { Text("Unfreeze") }
-        } message: {
-            Text("Unfreeze it only if it is in safe hands; otherwise remove it.")
-        }
         .alert(Text("Rename \(device?.name ?? "")"), isPresented: $renaming) {
             TextField(text: $newName) { Text("Name") }
             Button { Task { await model.rename(id, to: newName) } } label: { Text("Rename") }
@@ -137,13 +130,13 @@ struct DeviceDetail: View {
         }
     }
 
-    /// Where the device's keys are, as the group's records say.
-    static func keys(_ d: Device) -> String? {
+    /// Where the device's keys are, as the device said when it joined.
+    static func keys(_ d: Device) -> String {
         switch d.key {
         case .keyFiles: String(localized: "Keys in a file")
         case .keyHardware: String(localized: "Keys in hardware")
         case .keyProven: String(localized: "Keys in proven hardware")
-        default: nil
+        default: String(localized: "Key location unknown")
         }
     }
 
@@ -269,7 +262,7 @@ struct DeviceDetail: View {
     /// Whether this Mac, an admin, can make d a hub that only passes the
     /// copies on: another member that may be a hub, is no admin and not rootless.
     private func mayPassOn(_ d: Device) -> Bool {
-        !d.isSelf && !d.admin && !d.root && !d.frozen && d.can("hub") && !d.rootless
+        !d.isSelf && !d.admin && !d.root && d.can("hub") && !d.rootless
     }
 
     private func row(_ label: Text, _ value: Text, help: String? = nil) -> some View {
@@ -350,32 +343,12 @@ struct DeviceDetail: View {
             }))
         } else if d.may("make_hub") {
             rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
-        } else if d.isMember, d.frozen, model.isAdmin, d.can("hub") {
-            rows.append(AnyView(unavailable("antenna.radiowaves.left.and.right", "Make it a hub", why: "It is frozen: an admin unfreezes it first.")))
-        }
-        if d.may("thaw") {
-            rows.append(AnyView(action("snowflake", "Unfreeze") { thawing = true }))
-        } else if d.may("freeze") {
-            rows.append(AnyView(action("snowflake", "Freeze", danger: true) { freezing = true }))
         }
         // This Mac leaves its group in Settings, as the phones do.
         if !d.isSelf, d.may("remove") {
             rows.append(AnyView(action("xmark.circle", "Remove", danger: true) { removing = true }))
         }
         return rows
-    }
-
-    /// An action that cannot be taken now, grey, with why.
-    private func unavailable(_ symbol: String, _ title: LocalizedStringKey, why: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label(title, systemImage: symbol)
-            Text(why).font(.footnote)
-        }
-        .foregroundStyle(palette.textDim)
-        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-        .padding(.horizontal, Tokens.spacingMedium)
-        .padding(.vertical, 6)
-        .accessibilityElement(children: .combine)
     }
 
     private func action(_ symbol: String, _ title: LocalizedStringKey, danger: Bool = false, perform: @escaping () -> Void) -> some View {

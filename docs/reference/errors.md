@@ -64,14 +64,13 @@ API a refusal is the error `command/<word>` ([the app API](../api.md)).
 | `locked` | The device is locked, or no one is at it. | Unlock it and try again. |
 | `busy` | The device did not answer in time. | Try again. |
 | `too_many` | Too many commands at once. | Wait a moment and try again. |
-| `secrets_stopped` | Secrets are paused in the group until the main device decides. | The main device decides the conflict. |
 | `copy_missing` | The images or files of a paste did not reach the device. | Try again. |
 | `action_off` | The quick action is off on the device. | Its user turns it on with `sudo cbb action enable`. |
 | `action_missing` | The device has no such quick action. | Pick another. |
 | `action_not_for_you` | The device runs the action only for other devices. | Send it from another device. |
 | `action_key_in_file` | The device runs the action only for devices whose keys are in hardware. | Send it from such a device. |
 | `hub_off` | Sync over the internet is off on the computer; its Hub setting is on now. | It becomes a hub once its user turns **Internet** on there. |
-| `not_a_hub` | The device cannot be a hub: a phone, a watch, a light device, or a frozen one. | Pick a computer. |
+| `not_a_hub` | The device cannot be a hub: a phone, a watch, or a light device. | Pick a computer. |
 | `no_command` | The device does not have this command (an older version, or a phone). | Update it, or send the command to a computer. |
 | `no_answer` | No answer came. The sender's own word: the device may have done it. | Look at the device before you try again. |
 

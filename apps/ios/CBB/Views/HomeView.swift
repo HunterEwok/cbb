@@ -139,7 +139,8 @@ struct PhoneHome: View {
     }
 }
 
-/// "+" for an admin: scan a device's code, or send an invitation.
+/// "+" for an admin: scan a device's code, or, on the main device, send an
+/// invitation.
 struct AddMenu: View {
     @Binding var adding: Bool
     @Binding var inviting: Bool
@@ -152,8 +153,10 @@ struct AddMenu: View {
                 Button { adding = true } label: {
                     Label { Text("Add a device") } icon: { Image(systemName: "qrcode.viewfinder") }
                 }
-                Button { inviting = true } label: {
-                    Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
+                if model.isRoot {
+                    Button { inviting = true } label: {
+                        Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
+                    }
                 }
             } label: {
                 Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
@@ -212,7 +215,6 @@ extension Optional where Wrapped == DeviceFilter {
     func passes(_ d: AppModel.Computer) -> Bool {
         switch self {
         case .some(.online): d.online
-        case .some(.attention): d.needsAttention
         case .none: true
         }
     }
@@ -250,29 +252,36 @@ struct GroupHeader: View {
     }
 }
 
-/// The one admin of the group is told, once, how not to lose the group
-/// with this phone: a card it closes for good.
+/// The person at the main device is told, once, how not to lose the group
+/// with this phone: a card they close for good.
 struct LostPhoneCard: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @AppStorage("LostPhoneCardClosed") private var closed = false
 
     var body: some View {
-        if model.isAdmin, !closed, model.devices.filter({ $0.admin }).count == 1 {
+        if model.isRoot, !closed {
             HStack(alignment: .top, spacing: Tokens.spacingSmall) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Lost a phone?").font(.headline)
-                    Text("Make a second phone an admin: on it, tap Join a group, then scan its code here with +.")
+                    Text("Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one.")
                         .font(.footnote)
                         .foregroundStyle(palette.textDim)
                     // The guide on cbb.tools, in the app's language (NT7).
-                    Link(destination: Self.guide) { Text("If a device is lost or stolen") }
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(palette.accent)
+                    Link(destination: Self.guide) {
+                        Text("If a device is lost or stolen")
+                            // A target a finger hits: 44 points high.
+                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.accent)
                 }
                 Spacer()
                 Button { closed = true } label: {
                     Image(systemName: "xmark").foregroundStyle(palette.textDim)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(Text("Close"))
             }
@@ -621,7 +630,7 @@ struct DeviceSubtitle: View {
 
 /// The filters of a long list of devices.
 enum DeviceFilter {
-    case online, attention
+    case online
 }
 
 /// Home's search, offered once there are many devices.
@@ -638,8 +647,7 @@ struct DeviceSearch: ViewModifier {
     }
 }
 
-/// The two filter chips: Online and Needs attention; a second tap turns
-/// one off.
+/// The filter chip Online; a second tap turns it off.
 struct DeviceFilters: View {
     @Binding var filter: DeviceFilter?
     @Environment(\.palette) private var palette
@@ -647,7 +655,6 @@ struct DeviceFilters: View {
     var body: some View {
         HStack(spacing: Tokens.spacingSmall) {
             chip(.online) { Text("Online") }
-            chip(.attention) { Text("Needs attention") }
         }
     }
 

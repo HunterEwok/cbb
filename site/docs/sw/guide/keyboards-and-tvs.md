@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 298201ede3a4 -->
+<!-- source: 5be7d9c14b54 -->
 # Kibodi na televisheni
 
 Kwa yeyote anayetaka kuandika nywila ndefu, URL, au utafutaji kwenye televisheni, kompyuta kibao, konsoli ya michezo, au kompyuta isiyoendesha Connect Beyond Borders. Kifaa kimoja katika kikundi chako hufanya kazi kama kibodi ya Bluetooth, kibodi ya USB, au rimoti ya televisheni ya mtandao.

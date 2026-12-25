@@ -47,8 +47,7 @@ public class Pending(
   public val id: String = "",
   /**
    * "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
-   * "freeze", "thaw", "strict_networks", "remove", "paste", "action",
-   * "mute" or "unmute".
+   * "strict_networks", "remove", "paste", "action", "mute" or "unmute".
    */
   @field:WireField(
     tag = 2,

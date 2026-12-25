@@ -2,15 +2,15 @@
 // Copyright (C) 2026 HunterEwok
 
 // A device's details (docs/apps.md, Devices), the page Device and, on a big
-// screen, the pane beside Home's devices: its sync, and for an
-// admin its changes and commands: paste on it, rename, mute, freeze and thaw, make an admin (the root,
-// for a phone or a computer with its keys in hardware), make an admin computer a hub (never a phone), hand the group over (the root),
-// take the group over (an admin, from a lost root), remove. A removal by
-// the root is final, so the page asks first and says so.
+// screen, the pane beside Home's devices: its sync, and for an admin its
+// changes and commands: paste on it, rename, mute, make an admin (the root),
+// make an admin computer a hub (never a phone), hand the group over (the root), take the
+// group over (an admin, from a lost root), remove. A removal by the root is
+// final, so the page asks first and says so.
 
 import { router } from '@kit.ArkUI';
 import { t } from '../core/Text';
-import { keys, kind, line, mark, nameOf, role, status } from '../common/Devices';
+import { adminAsk, keys, kind, line, mark, nameOf, role, status } from '../common/Devices';
 import { app } from '../model/AppModel';
 import { Device as DeviceInfo } from '../model/Member';
 
@@ -157,80 +157,69 @@ export struct DeviceDetail {
             }
           }
 
-          if (this.acts(this.device() as DeviceInfo) || (app.isAdmin() && app.member.running)) {
+          if (this.acts(this.device() as DeviceInfo)) {
             Column({ space: 8 }) {
-              if (app.isAdmin() && app.member.running) {
+              if (((this.device() as DeviceInfo).may ?? []).includes('rename')) {
                 this.action(t('device_rename'), false, () => {
                   this.name = (this.device() as DeviceInfo).name;
                   this.renaming = true;
                 })
               }
-              if (this.acts(this.device() as DeviceInfo) && takesPastes(this.device() as DeviceInfo)) {
+              if (takesPastes(this.device() as DeviceInfo)) {
                 this.action(t('paste_on_it'), false, () => {
                   router.pushUrl({ url: 'pages/Paste', params: { 'device': this.deviceId } });
                 })
               }
-              if (this.acts(this.device() as DeviceInfo)) {
-                if (((this.device() as DeviceInfo).may ?? []).includes('make_admin')) {
-                  this.action(t('device_make_admin'), false, () => {
-                    const phone = (this.device() as DeviceInfo).role === 'phone';
-                    this.confirm(t(phone ? 'device_make_admin_phone_confirm' : 'device_make_admin_confirm'), t('device_make_admin'), () => {
-                      app.manage('make_admin', this.deviceId);
+              if (((this.device() as DeviceInfo).may ?? []).includes('make_admin')) {
+                this.action(t('device_make_admin'), false, () => {
+                  this.confirm(adminAsk(this.device() as DeviceInfo), t('device_make_admin'), () => {
+                    app.manage('make_admin', this.deviceId);
+                  });
+                })
+              }
+              if (((this.device() as DeviceInfo).may ?? []).includes('take_admin')) {
+                this.action(t('device_take_admin'), true, () => {
+                  this.confirm(t('device_take_admin_confirm'), t('device_take_admin'), () => {
+                    app.manage('take_admin', this.deviceId);
+                  });
+                })
+              }
+              // A hub is a computer, a router or a board, never a phone:
+              // what the engine says this phone may do
+              // (Device.actions); the root also names a computer with the
+              // cap hub among the hubs.
+              if (((this.device() as DeviceInfo).may ?? []).includes('stop_hub')) {
+                this.action(t('stop_hub'), true, () => {
+                  const others = app.member.devices.some((x: DeviceInfo) => x.id !== this.deviceId && x.hub === true);
+                  this.confirm(t(others ? 'stop_hub_body' : 'stop_hub_last_body'), t('stop_hub'), () => {
+                    app.manage('hub_off', this.deviceId);
+                  });
+                })
+              } else if (((this.device() as DeviceInfo).may ?? []).includes('make_hub')) {
+                this.action(t('device_make_hub'), false, () => {
+                  this.confirm(t('device_make_hub_confirm'), t('device_make_hub'), () => {
+                    app.manage('hub', this.deviceId);
+                  });
+                })
+              }
+              // Unmute for a muted device, Mute for a connected one.
+              if (isMuted(this.device() as DeviceInfo)) {
+                this.action(t('device_unmute'), false, () => {
+                  app.manage('unmute', this.deviceId);
+                })
+              } else if ((this.device() as DeviceInfo).online === true) {
+                this.action(t('device_mute'), false, () => {
+                  muteMenu(this.getUIContext(), this.deviceId);
+                })
+              }
+              if (((this.device() as DeviceInfo).may ?? []).includes('remove')) {
+                this.action(t('device_remove'), true, () => {
+                  const d = this.device() as DeviceInfo;
+                  this.confirm(app.isRoot() ? t('device_remove_confirm_final') : t('device_remove_confirm'),
+                    t('device_remove'), () => {
+                      this.remove(d);
                     });
-                  })
-                }
-                if (((this.device() as DeviceInfo).may ?? []).includes('thaw')) {
-                  this.action(t('device_thaw'), false, () => {
-                    this.confirm(t('device_thaw_confirm'), t('device_thaw'), () => {
-                      app.manage('thaw', this.deviceId);
-                    });
-                  })
-                }
-                // A hub is a computer, a router or a board, never a phone:
-                // what the engine says this phone may do
-                // (Device.actions); the root also names a computer with the
-                // cap hub among the hubs.
-                if (((this.device() as DeviceInfo).may ?? []).includes('stop_hub')) {
-                  this.action(t('stop_hub'), true, () => {
-                    const others = app.member.devices.some((x: DeviceInfo) => x.id !== this.deviceId && x.hub === true);
-                    this.confirm(t(others ? 'stop_hub_body' : 'stop_hub_last_body'), t('stop_hub'), () => {
-                      app.manage('hub_off', this.deviceId);
-                    });
-                  })
-                } else if (((this.device() as DeviceInfo).may ?? []).includes('make_hub')) {
-                  this.action(t('device_make_hub'), false, () => {
-                    this.confirm(t('device_make_hub_confirm'), t('device_make_hub'), () => {
-                      app.manage('hub', this.deviceId);
-                    });
-                  })
-                }
-                // A stolen admin: any admin freezes it and unfreezes it.
-                if (((this.device() as DeviceInfo).may ?? []).includes('freeze')) {
-                  this.action(t('device_freeze'), true, () => {
-                    this.confirm(t('device_freeze_confirm'), t('device_freeze'), () => {
-                      app.manage('freeze', this.deviceId);
-                    });
-                  })
-                }
-                // Unmute for a muted device, Mute for a connected one.
-                if (isMuted(this.device() as DeviceInfo)) {
-                  this.action(t('device_unmute'), false, () => {
-                    app.manage('unmute', this.deviceId);
-                  })
-                } else if ((this.device() as DeviceInfo).online === true) {
-                  this.action(t('device_mute'), false, () => {
-                    muteMenu(this.getUIContext(), this.deviceId);
-                  })
-                }
-                if ((this.device() as DeviceInfo).root !== true) {
-                  this.action(t('device_remove'), true, () => {
-                    const d = this.device() as DeviceInfo;
-                    this.confirm(app.isRoot() ? t('device_remove_confirm_final') : t('device_remove_confirm'),
-                      t('device_remove'), () => {
-                        this.remove(d);
-                      });
-                  })
-                }
+                })
               }
             }
             .width('100%')

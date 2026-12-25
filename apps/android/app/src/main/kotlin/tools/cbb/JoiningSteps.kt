@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import cbb.api.v1.KeyLevel
 import cbb.api.v1.ProcessOpen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -63,6 +64,24 @@ import tools.cbb.kit.Engine
 internal fun AddDeviceScreen(model: AppModel, close: () -> Unit) {
     BackHandler { close() }
     Page(stringResource(R.string.add_device), close) { JoiningSteps(model, adds = true, done = close) }
+}
+
+/** What the device that asks says of itself: nothing here proves it. */
+@Composable
+private fun says(d: Joining.Step.Asks): String {
+    val kind = when (d.kind) {
+        cbb.api.v1.DeviceKind.COMPUTER -> R.string.kind_desktop
+        cbb.api.v1.DeviceKind.PHONE -> R.string.kind_phone
+        cbb.api.v1.DeviceKind.WATCH -> R.string.kind_watch
+        cbb.api.v1.DeviceKind.SMALL -> R.string.kind_board
+        else -> R.string.kind_unknown
+    }
+    val key = when (d.key) {
+        KeyLevel.KEY_FILES -> R.string.device_keys_file
+        KeyLevel.KEY_HARDWARE -> R.string.device_keys_hardware
+        else -> R.string.device_keys_unknown
+    }
+    return stringResource(R.string.join_says, stringResource(kind), stringResource(key))
 }
 
 /** Joining a group by a code (docs/scenario.md, JN), this phone's or the main device's. */
@@ -131,6 +150,7 @@ private fun ColumnScope.JoiningSteps(model: AppModel, adds: Boolean, done: () ->
     when (step) {
         is Joining.Step.Asks -> {
             Text(stringResource(R.string.join_add_name, step.name), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(says(step), color = LocalPalette.current.textDim, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             AccentButton(stringResource(R.string.add), onClick = { model.joiningRun?.answer(true) })
             QuietButton(stringResource(R.string.cancel), onClick = {
                 stop()

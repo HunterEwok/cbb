@@ -8,9 +8,8 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings as SystemSettings
 import android.util.Log
-import cbb.api.v1.AdminsFreeze
 import cbb.api.v1.AdminsMake
-import cbb.api.v1.AdminsThaw
+import cbb.api.v1.AdminsTake
 import cbb.api.v1.Away
 import cbb.api.v1.AwayServe
 import cbb.api.v1.AwaySet
@@ -121,16 +120,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** This phone is muted: its copies do not reach the group. */
     class Muted : Exception("an admin muted this phone: its copies do not reach the group")
 
-    /**
-     * The computer keeps its keys in a file, which a thief with it can copy
-     * and then act as an admin: the user allows it after a warning
-     * (docs/protocol.md, section 17).
-     */
-    class FileKey : Exception("its keys sit in a file")
-
-    /** The computer is a rootless install, which is never an admin. */
-    class Rootless : Exception("it is installed without root")
-
     /** The group's key level does not let the device's keys be an admin or the root; the root sets another level first. */
     class BelowKeyLevel : Exception("the group's key level does not let these keys in")
 
@@ -162,14 +151,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val isRoot: Boolean = false,
         /** A device this phone, the root, can make an admin. */
         val canMakeAdmin: Boolean = false,
-        /** Its keys sit in a file: a thief with it can copy them. */
-        val keysInFile: Boolean = false,
-        /** Where its keys are, as the group's records say: "file", "hardware" or "proven"; null if unknown. */
+        /** Where it says its keys are: "file", "hardware" or "proven"; null if it did not say. */
         val keys: String? = null,
-        /** It is a rootless install: never an admin or a hub. */
+        /** It is a rootless install: never a hub. */
         val rootless: Boolean = false,
-        /** An admin another admin froze: any admin unfreezes or removes it. */
-        val frozen: Boolean = false,
         /** What the group knows of its device; this phone's own for itself. */
         val device: Member.DeviceInfo? = null,
         /** The sync mode, this phone's own; "own" for a device whose sync is off. */
@@ -363,14 +348,13 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                     },
                     os = d.os.ifEmpty { null }, isSelf = self, admin = d.admin, isRoot = d.root,
                     canMakeAdmin = "make_admin" in d.actions,
-                    keysInFile = d.key == KeyLevel.KEY_FILES,
                     keys = when (d.key) {
                         KeyLevel.KEY_FILES -> "file"
                         KeyLevel.KEY_HARDWARE -> "hardware"
                         KeyLevel.KEY_PROVEN -> "proven"
                         else -> null
                     },
-                    rootless = d.rootless, frozen = d.frozen,
+                    rootless = d.rootless,
                     device = if (self) ownDevice.cleaned else Member.DeviceInfo(osVersion = d.os_version.ifEmpty { null }, version = d.version.ifEmpty { null }).cleaned,
                     mode = if (self) syncMode else if (d.standing?.sync_off == true) "own" else null,
                     hub = when {
@@ -537,6 +521,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             version = ownDevice.version ?: "", errors = if (Settings(context).showsErrorDetails) ErrorMode.DEBUG else ErrorMode.RELEASE,
             host = listOf("recovery.card", "push", "attest"),
             folder_key = folderKey().toByteString(),
+            keys_in_file = Keys.keyInHardware() == false, emulator = Keys.isDebuggable(context),
         )
         val e = try {
             Engine.open(config, Host())
@@ -847,7 +832,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
      * name, or why the invitation ended without one.
      */
     fun invite(lifetimeS: Int, ask: suspend (Asking) -> Boolean, ended: (Result<String>) -> Unit): Invitation {
-        if (!hasGroup || !isAdmin) throw Failure(Failure.Kind.NOT_ADMIN)
+        if (!hasGroup || !isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
         val opened = call(Request(process_open = ProcessOpen(invite = ProcessOpen.Invite(expires_s = lifetimeS)))).process_open
             ?: throw Failure(Failure.Kind.UNREACHABLE)
         val p = opened.process
@@ -1016,16 +1001,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         admin(R.string.reason_rename) { call(Request(devices_display_name = DevicesDisplayName(device = id.decodeHex(), name = name))) }
     }
 
-    /** Unfreezes an admin that another admin froze: a thaw record confirmed by this phone's person. */
-    suspend fun unfreeze(id: String) {
-        admin(R.string.reason_unfreeze) { call(Request(admins_thaw = AdminsThaw(device = id.decodeHex()))) }
-    }
-
-    /** Freezes an admin computer, as one does with a stolen one. */
-    suspend fun freeze(id: String) {
-        admin(R.string.reason_freeze) { call(Request(admins_freeze = AdminsFreeze(device = id.decodeHex()))) }
-    }
-
     /** Makes a computer a hub; the computer answers. */
     suspend fun makeHub(id: String) {
         admin(R.string.reason_make_hub) {
@@ -1162,18 +1137,24 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Makes a device an admin (docs/bus-group.md): a mark that needs no key
-     * of it. A device whose keys are in a file is never one (FileKey),
-     * nor a rootless install (Rootless).
+     * of it, wherever its own is.
      */
     suspend fun makeAdmin(id: String) {
-        if (!isRoot) throw Failure(Failure.Kind.NOT_ADMIN)
-        val d = withContext(Dispatchers.IO) { runCatching { call(Request(devices_list = DevicesList(offline = true))).devices_list?.devices }.getOrNull() }
-            ?.firstOrNull { it.id.hex() == id }
-        val phone = d?.kind == DeviceKind.PHONE
-        if (!phone && d?.rootless == true) throw Rootless()
-        if (d?.key == KeyLevel.KEY_FILES) throw FileKey()
+        if (!isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
         admin(R.string.reason_make_admin) {
             call(Request(admins_make = AdminsMake(device = id.decodeHex())))
+        }
+        refresh()
+    }
+
+    /**
+     * Takes an admin's rights back on the main phone, confirmed by its
+     * person: the device stays in the group as a member (cbb admin -revoke).
+     */
+    suspend fun takeAdmin(id: String) {
+        if (!isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
+        admin(R.string.reason_take_admin) {
+            call(Request(admins_take = AdminsTake(device = id.decodeHex())))
         }
         refresh()
     }

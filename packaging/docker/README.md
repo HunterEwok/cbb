@@ -43,8 +43,8 @@ folder or volume for `/var/lib/cbb` that user 65532 may write; then run
 
 The container keeps its keys in a file in its volume, where anyone who copies the volume
 has them. So it holds none of the keys that admit and remove devices: `cbb new` there
-refuses to make a group, and it offers no admin key, so the root cannot make it an admin
-(the image sets `CBB_CONTAINER`). Make the group on the phone or on a computer you hold.
+refuses to make a group (the image sets `CBB_CONTAINER`). Make the group on the phone or on a
+computer you hold.
 
 ## Building it
 

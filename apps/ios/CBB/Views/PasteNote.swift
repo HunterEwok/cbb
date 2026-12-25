@@ -51,7 +51,7 @@ struct InviteSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if model.isAdmin {
+                if model.isRoot {
                     Section {
                         if let invite = model.invite {
                             if let image = QRImage.make(invite.text) {
@@ -82,7 +82,7 @@ struct InviteSheet: View {
                     .listRowBackground(palette.surface)
                 } else {
                     Section {
-                        Text("Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.")
+                        Text("Send the invitation from the group's main device.")
                     }
                     .listRowBackground(palette.surface)
                 }

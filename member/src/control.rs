@@ -42,7 +42,8 @@ pub struct Header {
     pub why: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub done: bool,
-    /// cbb global on: the user agreed to what the warning says.
+    /// cbb global on: the user agreed to what the warning says; cbb new:
+    /// the user agreed to the group's keys in a file.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub consent: bool,
     /// An admin request on the control socket: what confirms that the user
@@ -279,6 +280,13 @@ pub struct Process {
     /// The other device's name.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// What a new device says it is, with the question whether to let it in:
+    /// computer, phone, watch or board; empty when it does not say.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub kind: String,
+    /// Where that device says its key is, as a device's `store`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub store: String,
     /// Why the digits are of no use, or what failed.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub error: String,
@@ -492,9 +500,6 @@ pub struct Status {
     /// empty when nothing stops (docs/protocol.md, section 10).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub stop: String,
-    /// The records freeze this admin computer's admin key, as Go's.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub frozen: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<Media>,
     /// The group's key level: proven when it requires attestation of its
@@ -559,8 +564,8 @@ pub struct Device {
     pub role: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub os: String,
-    /// Where its keys live: file, hardware, proven or rootless; empty when
-    /// the member does not say.
+    /// Where its keys live, as the device said when it joined: file,
+    /// hardware, proven or rootless; empty when it did not say.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub store: String,
     /// What its hello says about its device; empty when it says nothing or
@@ -585,9 +590,6 @@ pub struct Device {
     /// It holds the group's root.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub root: bool,
-    /// An admin computer another admin froze.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub frozen: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub online: bool,
     /// When this member last saw it connected, Unix milliseconds.

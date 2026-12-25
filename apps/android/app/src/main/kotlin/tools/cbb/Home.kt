@@ -217,12 +217,12 @@ internal class DeviceSearch {
         val q = query.trim()
         return devices.filter { d ->
             (q.isEmpty() || d.name.contains(q, ignoreCase = true) || d.system?.contains(q, ignoreCase = true) == true) &&
-                (filter != DeviceFilter.ONLINE || d.online) && (filter != DeviceFilter.ATTENTION || d.needsAttention)
+                (filter != DeviceFilter.ONLINE || d.online)
         }
     }
 }
 
-internal enum class DeviceFilter { ONLINE, ATTENTION }
+internal enum class DeviceFilter { ONLINE }
 
 @Composable
 internal fun rememberDeviceSearch(model: AppModel): DeviceSearch {
@@ -254,7 +254,7 @@ internal fun Devices(model: AppModel, search: DeviceSearch, layout: DeviceLayout
     }
 }
 
-/** The search field and the two filters: Online and Needs attention; a second tap turns one off. */
+/** The search field and the filter Online; a second tap turns it off. */
 @Composable
 private fun SearchBar(search: DeviceSearch) {
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
@@ -265,21 +265,17 @@ private fun SearchBar(search: DeviceSearch) {
             label = { Text(stringResource(R.string.search_devices)) },
             modifier = Modifier.fillMaxWidth().focusRequester(search.field),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-            for ((f, text) in listOf(DeviceFilter.ONLINE to R.string.filter_online, DeviceFilter.ATTENTION to R.string.needs_attention)) {
-                FilterChip(
-                    selected = search.filter == f,
-                    onClick = { search.filter = if (search.filter == f) null else f },
-                    label = { Text(stringResource(text)) },
-                )
-            }
-        }
+        FilterChip(
+            selected = search.filter == DeviceFilter.ONLINE,
+            onClick = { search.filter = if (search.filter == null) DeviceFilter.ONLINE else null },
+            label = { Text(stringResource(R.string.filter_online)) },
+        )
     }
 }
 
 /**
- * The name, then + on an admin phone (scan a code or send an invitation)
- * and ⋯ (the view, arranging the devices and Settings).
+ * The name, then + on an admin phone (scan a code or, on the main one, send
+ * an invitation) and ⋯ (the view, arranging the devices and Settings).
  */
 @Composable
 private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLayout>, open: (HomePage) -> Unit, choose: (DeviceLayout) -> Unit) {
@@ -300,10 +296,12 @@ private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLa
                         adding = false
                         open(HomePage.ADD)
                     })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
-                        adding = false
-                        open(HomePage.INVITE)
-                    })
+                    if (model.isRoot) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
+                            adding = false
+                            open(HomePage.INVITE)
+                        })
+                    }
                 }
             }
             Spacer(Modifier.width(Tokens.spacingSmall))
@@ -503,12 +501,12 @@ internal fun Alerts(model: AppModel) {
 }
 
 /**
- * "Lost phone?" on an admin phone that is the group's only admin: how a
- * second phone becomes an admin. Closed once, it stays closed.
+ * "Lost phone?" on the main phone: only the recovery key moves the group to
+ * another device. Closed once, it stays closed.
  */
 @Composable
 internal fun LostPhoneCard(model: AppModel) {
-    if (!model.isAdmin || model.devices.count { it.admin } != 1) return
+    if (!model.isRoot) return
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("tips", android.content.Context.MODE_PRIVATE) }
     var closed by remember { mutableStateOf(prefs.getBoolean("lostPhoneCard", false)) }

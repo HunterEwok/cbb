@@ -22,7 +22,9 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::away::Hub;
 use crate::bus::command::{MAX_ACTION, MAX_FOR_MS, MAX_PASTE, MAX_REASON, Order, Paste, Set, Switch, What};
+use crate::bus::error::Error;
 use crate::bus::local::Number;
+use crate::bus::mark::KeyPlace;
 use crate::bus::recognition::Secret;
 use crate::bus::settings::Settings;
 use crate::secret::Redacted;
@@ -57,6 +59,9 @@ pub const LIMITS: [(u16, u32); 5] = [
 ];
 /// The longest message that goes as [`protocol::COPY`], in bytes.
 const MAX_SHORT: usize = 128 << 10;
+/// The longest settings of a group that a message carries, in bytes: the rest
+/// of so long a message is its own fields.
+pub const MAX_SETTINGS: usize = MAX_SHORT - 32;
 
 /// The longest text of a copy, in bytes.
 pub const MAX_TEXT: usize = 1 << 20;
@@ -174,6 +179,8 @@ pub struct Hello {
     pub muted: Option<u64>,
     /// It is a hub of the group.
     pub hub: Option<Hub>,
+    /// Where its key is.
+    pub key: KeyPlace,
 }
 
 /// The hardware address of a network card.
@@ -483,6 +490,7 @@ impl Message {
         m.extend(self.re.as_ref().map(|r| (K_RE, Value::Bytes(&r.0))));
         let digest;
         let link;
+        let settings;
         match &self.body {
             Body::Ok | Body::Unknown | Body::Open | Body::Leave => {}
             Body::Refused(r) => {
@@ -504,6 +512,7 @@ impl Message {
                 m.extend(h.muted.map(|s| (13, Value::Uint(s))));
                 m.extend(link.as_deref().map(|l| (14, Value::Text(l))));
                 m.extend(h.hub.as_ref().map(|h| (15, Value::Bytes(h.entry.as_slice()))));
+                m.extend((h.key != KeyPlace::Unknown).then(|| (16, Value::Uint(h.key.number().into()))));
             }
             Body::Copy(c) => {
                 digest = sha256(c.text.as_bytes());
@@ -537,7 +546,10 @@ impl Message {
                 (6, Value::Bytes(s.secret.as_slice())),
                 (7, Value::Bytes(s.return_key.as_slice())),
             ]),
-            Body::Settings(s) => m.extend(s.fields()),
+            Body::Settings(s) => {
+                settings = s.keep();
+                m.push((4, Value::Bytes(&settings)));
+            }
             Body::Set(s) | Body::Order(_, Order::Set(s)) => {
                 m.extend([(4, Value::Uint(s.switch.number())), (5, flag(s.on)), (6, Value::Uint(s.for_ms))]);
             }
@@ -587,7 +599,7 @@ impl Message {
                 age: uint(m.get(6), "secret-mark/age")?,
             }),
             LOCAL_SECRET => Body::LocalSecret(read_local_secret(&m)?),
-            SETTINGS => Body::Settings(Settings::read(&m).map_err(Malformed::Field)?),
+            SETTINGS => Body::Settings(read_settings(&m)?),
             SET => match Switch::from_number(uint(m.get(4), "set/switch")?) {
                 Some(switch) => Body::Set(Set {
                     switch,
@@ -682,6 +694,21 @@ fn read_hello(m: &Value<'_>) -> Result<Hello, Malformed> {
             (None, None) => None,
             (link, entry) => Some(Hub::read(link, entry).ok_or(Malformed::Field("hello/hub"))?),
         },
+        // A place that a later version names is none this one knows.
+        key: match m.get(16) {
+            None => KeyPlace::Unknown,
+            v => u8::try_from(uint(v, "hello/key")?).ok().and_then(KeyPlace::from_number).unwrap_or_default(),
+        },
+    })
+}
+
+/// Those of an earlier version come of nobody: a host that has them does not
+/// start.
+fn read_settings(m: &Value<'_>) -> Result<Settings, Malformed> {
+    let bytes = m.get(4).and_then(Value::as_bytes).ok_or(Malformed::Field("settings"))?;
+    Settings::restore(bytes).map_err(|e| match e {
+        Error::Broken(field) => Malformed::Field(field),
+        _ => Malformed::Field("settings/version"),
     })
 }
 
@@ -781,6 +808,7 @@ mod tests {
             mac: Some([2, 0, 0, 0, 0, 1]),
             muted: Some(60),
             hub: Hub::read(Some(&Value::Text("cbb://hub?addr=a%3A1")), Some(&Value::Bytes(&[3; 32]))),
+            key: KeyPlace::File,
         }
     }
 
@@ -844,7 +872,9 @@ mod tests {
             (None, Body::LocalSecret(local_secret())),
             (
                 None,
-                Body::Settings(Settings { number: 1 << 33, admins: vec![DeviceId([3; 32])], ..Settings::default() }),
+                Body::Settings(
+                    Settings { number: 1 << 33, ..Settings::default() }.with_key(DeviceId([3; 32]), KeyPlace::File),
+                ),
             ),
             (None, Body::Copy(files(MAX_ALT_TEXT))),
             (None, Body::Get(Get { sha256: [4; 32], offset: 1 << 40, length: 7 })),
@@ -931,6 +961,8 @@ mod tests {
             #[serde(default)]
             actions: bool,
             hub: Option<String>,
+            #[serde(default)]
+            key: u8,
             refused: Option<String>,
         }
         let examples: Vec<Example> =
@@ -954,7 +986,40 @@ mod tests {
             assert_eq!((h.os, h.os_version, mac), (e.os, e.os_version, e.mac), "{}", e.what);
             assert_eq!(h.takes.carries, Carries { paste: e.paste, actions: e.actions }, "{}", e.what);
             assert_eq!(h.hub.map(|h| h.address.link()), e.hub, "{}", e.what);
+            assert_eq!(h.key.number(), e.key, "{}", e.what);
         }
+    }
+
+    #[test]
+    fn a_key_place_nobody_knows_is_unknown() {
+        let m = message(Body::Hello(hello()));
+        let read = |v| match Message::decode(&with(&m, 16, v)).map(|m| m.body) {
+            Ok(Body::Hello(h)) => Ok(h.key),
+            Ok(other) => panic!("{other:?}"),
+            Err(e) => Err(e),
+        };
+        assert_eq!(read(Value::Uint(2)), Ok(KeyPlace::Hardware));
+        assert_eq!(read(Value::Uint(3)), Ok(KeyPlace::Unknown));
+        assert_eq!(read(Value::Uint(258)), Ok(KeyPlace::Unknown), "no number is cut to one that is known");
+        assert_eq!(read(Value::Text("hardware")), Err(Malformed::Field("hello/key")));
+    }
+
+    /// The settings go as the bytes of the record, and only as those.
+    #[test]
+    fn settings_go_as_their_record() {
+        let s = Settings { number: 1 << 33, ..Settings::default() }.with_key(DeviceId([3; 32]), KeyPlace::File);
+        let m = message(Body::Settings(s.clone()));
+        assert_eq!(with(&m, 4, Value::Bytes(&s.keep())), *m.encode());
+        let refused = |v| Message::decode(&with(&m, 4, v)).unwrap_err();
+        assert_eq!(refused(Value::Uint(1)), Malformed::Field("settings"));
+        assert_eq!(refused(Value::Bytes(&[0xA1, 0, 1])), Malformed::Field("settings/version"));
+        let mut other = s.keep();
+        *other.last_mut().unwrap() = 9;
+        assert_eq!(refused(Value::Bytes(&other)), Malformed::Field("settings/marks"));
+        let bytes = m.encode().len() - s.keep().len();
+        assert!(bytes <= MAX_SHORT - MAX_SETTINGS, "the fields around the longest settings: {bytes}");
+        let packets = LIMITS.iter().find(|(p, _)| *p == protocol::CONTROL).unwrap().1;
+        assert!(MAX_SHORT <= usize::try_from(packets).unwrap() * 1024);
     }
 
     #[test]

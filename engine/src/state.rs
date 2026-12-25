@@ -91,7 +91,6 @@ fn new_epoch(old: u64) -> u64 {
 enum Outcome {
     Hub(bool),
     Admin(bool),
-    Frozen(bool),
     Name(String),
     Gone,
     /// The answer is the outcome: the state shows nothing of it.
@@ -113,7 +112,6 @@ impl Outcome {
             (_, None) => false,
             (Outcome::Hub(on), Some(d)) => (d.relay || d.hub_rank > 0) == *on,
             (Outcome::Admin(on), Some(d)) => d.admin == *on,
-            (Outcome::Frozen(on), Some(d)) => d.frozen == *on,
             (Outcome::Name(n), Some(d)) => shown_name(d) == n,
         }
     }
@@ -129,7 +127,6 @@ impl Outcome {
                 }
             }
             Outcome::Admin(on) => d.admin = !on,
-            Outcome::Frozen(on) => d.frozen = !on,
             Outcome::Name(_) | Outcome::Gone | Outcome::Answer => {}
         }
     }
@@ -150,7 +147,6 @@ struct Spec {
 /// The operation as an intent, or None for one that does not wait for
 /// another device.
 fn spec(op: &Op, state: &api::AppState) -> Option<Spec> {
-    let root = state.devices.iter().any(|d| d.self_ && d.root);
     // Another device the state knows: this one, or one the state has not
     // shown yet, waits for nobody.
     let other = |device: &[u8]| !device.is_empty() && state.devices.iter().any(|d| d.id == device && !d.self_);
@@ -200,15 +196,6 @@ fn spec(op: &Op, state: &api::AppState) -> Option<Spec> {
         Op::AdminsTake(a) => {
             let back = Op::AdminsMake(api::AdminsMake { device: a.device.clone() });
             Some(s("take_admin", &a.device, Outcome::Admin(false), Some(back)))
-        }
-        Op::AdminsFreeze(a) => {
-            // Only the main device thaws (DC10).
-            let back = root.then(|| Op::AdminsThaw(api::AdminsThaw { device: a.device.clone() }));
-            Some(s("freeze", &a.device, Outcome::Frozen(true), back))
-        }
-        Op::AdminsThaw(a) => {
-            let back = Op::AdminsFreeze(api::AdminsFreeze { device: a.device.clone() });
-            Some(s("thaw", &a.device, Outcome::Frozen(false), Some(back)))
         }
         Op::DevicesDisplayName(r) if other(&r.device) => {
             let before = state.devices.iter().find(|d| d.id == r.device).map(|d| shown_name(d).to_string());
@@ -844,7 +831,6 @@ fn reverse_outcome(o: &Outcome) -> Outcome {
     match o {
         Outcome::Hub(on) => Outcome::Hub(!on),
         Outcome::Admin(on) => Outcome::Admin(!on),
-        Outcome::Frozen(on) => Outcome::Frozen(!on),
         // The name before is what the reverse sets; any name shows it done.
         Outcome::Name(_) | Outcome::Gone | Outcome::Answer => Outcome::Answer,
     }
@@ -885,9 +871,6 @@ fn offered(d: &api::Device) -> Vec<&'static str> {
         out.extend(["paste", "actions"]);
     }
     out.push(if d.admin { "take_admin" } else { "make_admin" });
-    if d.admin || d.frozen {
-        out.push(if d.frozen { "thaw" } else { "freeze" });
-    }
     out
 }
 

@@ -507,7 +507,7 @@ fn the_settings_of_the_group_go_along() {
     g.pass(60_000);
     for d in ALL {
         let s = g.member(d).settings().clone();
-        assert_eq!((s.copy_ms, s.admins), (600_000, vec![two]), "{d}");
+        assert_eq!((s.copy_ms, s.admins().collect()), (600_000, vec![two]), "{d}");
     }
 }
 

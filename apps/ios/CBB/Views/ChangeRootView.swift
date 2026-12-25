@@ -129,7 +129,6 @@ struct ChangeRootView: View {
         case "out": Text("Removed")
         case "admin_kept": Text("Stays, and stays an admin")
         case "admin_lost": Text("Stays, no longer an admin: make it an admin again later")
-        case "frozen": Text("Stays, frozen until you unfreeze it")
         default: Text("Stays")
         }
     }

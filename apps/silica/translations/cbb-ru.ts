@@ -229,10 +229,6 @@
         <translation>Остаётся и остаётся администратором</translation>
     </message>
     <message>
-        <source>Stays, frozen until you unfreeze it</source>
-        <translation>Остаётся, заморожено, пока вы его не разморозите</translation>
-    </message>
-    <message>
         <source>Stays, no longer an admin: make it an admin again later</source>
         <translation>Остаётся, но уже не администратор: сделайте его администратором позже</translation>
     </message>
@@ -360,16 +356,12 @@
         <translation>ID устройства</translation>
     </message>
     <message>
-        <source>Freeze</source>
-        <translation>Заморозить</translation>
-    </message>
-    <message>
-        <source>Freezing %1</source>
-        <translation>Заморозка: %1</translation>
-    </message>
-    <message>
         <source>In the group</source>
         <translation>В группе</translation>
+    </message>
+    <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>Его ключи лежат в файле: кто скопирует этот файл, сможет действовать как этот администратор.</translation>
     </message>
     <message>
         <source>MAC address</source>
@@ -408,8 +400,16 @@
         <translation>Удалить</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>Снять права администратора</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>Удаление: %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>%1 перестаёт быть администратором</translation>
     </message>
     <message>
         <source>Rename</source>
@@ -446,14 +446,6 @@
     <message>
         <source>Type</source>
         <translation>Тип</translation>
-    </message>
-    <message>
-        <source>Unfreeze</source>
-        <translation>Разморозить</translation>
-    </message>
-    <message>
-        <source>Unfreezing %1</source>
-        <translation>Разморозка: %1</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -573,6 +565,10 @@
         <translation>Сначала разрешите синхронизацию через интернет.</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>Эту группу создала более ранняя версия CBB.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB пока этого не умеет.</translation>
     </message>
@@ -609,12 +605,12 @@
         <translation>Это может сделать только администратор.</translation>
     </message>
     <message>
-        <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
-        <translation>Приглашение делает только администратор: телефон-администратор здесь или cbb invite на компьютере-администраторе.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>Менять устройства группы может только её администратор.</translation>
+    </message>
+    <message>
+        <source>Only the group's main device can do this.</source>
+        <translation>Это может только главное устройство группы.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -629,8 +625,8 @@
         <translation>На %1 выключена удалённая вставка. Включите её там: Настройки, Расширенные, Вставка с других устройств.</translation>
     </message>
     <message>
-        <source>Secrets are paused in the group until the main device decides.</source>
-        <translation>Секреты в группе приостановлены, пока главное устройство не решит.</translation>
+        <source>Send the invitation from the group's main device.</source>
+        <translation>Отправьте приглашение с главного устройства группы.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -683,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>Группа сейчас этого не разрешает.</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>В группе 16 администраторов, больше быть не может.</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>В группе нет места для ещё одного устройства.</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -904,16 +908,8 @@
         <translation>%1 перенёс группу на себя: теперь это главное устройство группы.</translation>
     </message>
     <message>
-        <source>%1 was frozen: the others refuse it until an admin unfreezes it.</source>
-        <translation>%1 заморожен: остальные его не принимают, пока администратор его не разморозит.</translation>
-    </message>
-    <message>
         <source>%1 was removed from the group.</source>
         <translation>%1 удалён из группы.</translation>
-    </message>
-    <message>
-        <source>%1 was unfrozen.</source>
-        <translation>%1 разморожен.</translation>
     </message>
 </context>
 <context>
@@ -927,24 +923,12 @@
         <translation>%1 вышел из группы.</translation>
     </message>
     <message>
-        <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
-        <translation>%1 был удалён до смены главного устройства и теперь снова считается: удалите его снова, если ему не место в группе.</translation>
-    </message>
-    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>Смена главного устройства группы уже в пути.</translation>
     </message>
     <message>
         <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
         <translation>Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
-        <translation>От администратора %1 давно нет вестей: его права администратора закончатся через %2 дн., если он не подключится.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end now.</source>
-        <translation>От администратора %1 давно нет вестей: его права администратора заканчиваются сейчас.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -955,20 +939,8 @@
         <translation>Только ключ восстановления меняет главное устройство, и ничто это не отменяет. Выйдите из группы на каждом своём устройстве, затем создайте новую группу и добавьте их в неё.</translation>
     </message>
     <message>
-        <source>Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.</source>
-        <translation>Удаления, ждущие администраторов, занимают %1 места главного устройства для записей: подключите этих администраторов.</translation>
-    </message>
-    <message>
-        <source>Removals wait until every admin has seen them.</source>
-        <translation>Удаления ждут, пока их не увидит каждый администратор.</translation>
-    </message>
-    <message>
         <source>Someone has the group's recovery key</source>
         <translation>У кого-то есть ключ восстановления группы</translation>
-    </message>
-    <message>
-        <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
-        <translation>Замороженный администратор %1 задерживает удаления: разморозьте его или удалите.</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -981,14 +953,6 @@
     <message>
         <source>The group's recovery key is not saved yet: without it, losing this phone means making the group again.</source>
         <translation>Ключ восстановления группы ещё не сохранён: без него при потере этого телефона группу придётся создавать заново.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>Записи главного устройства ждут записей, которые ещё ни одно устройство не передало.</translation>
-    </message>
-    <message>
-        <source>This phone has a removal to confirm; it does so with your next admin action.</source>
-        <translation>Этому телефону нужно подтвердить удаление; он сделает это при вашем следующем действии администратора.</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1080,8 +1044,8 @@
 <context>
     <name>JoinNoticeDialog</name>
     <message>
-        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
-        <translation>Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: синхронизация через интернет включена, а администраторы могут им управлять. Любое из этого можно выключить в настройках.</translation>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</source>
+        <translation>Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: синхронизация через интернет включена, а другие ваши устройства могут им управлять. Любое из этого можно выключить в настройках.</translation>
     </message>
     <message>
         <source>Before you join</source>
@@ -1168,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>Код главного устройства</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>Устройство говорит о себе: %1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1378,6 +1346,10 @@
         <translation>Вступить по приглашению</translation>
     </message>
     <message>
+        <source>Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.</source>
+        <translation>Храните ключ восстановления отдельно от этого устройства: если оно потеряется, только этот ключ перенесёт группу на другое. Нажмите, чтобы закрыть.</translation>
+    </message>
+    <message>
         <source>Last received from %1</source>
         <translation>Последнее пришедшее, с устройства %1</translation>
     </message>
@@ -1388,14 +1360,6 @@
     <message>
         <source>Lost phone?</source>
         <translation>Потеряли телефон?</translation>
-    </message>
-    <message>
-        <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
-        <translation>Сделайте второй телефон администратором: добавьте его в группу, затем откройте его здесь и нажмите «Сделать администратором». Нажмите, чтобы закрыть.</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>Требует внимания</translation>
     </message>
     <message>
         <source>New collection…</source>
@@ -1848,10 +1812,6 @@
         <translation>Устройство становится администратором</translation>
     </message>
     <message>
-        <source>A device is frozen or unfrozen</source>
-        <translation>Устройство замораживают или размораживают</translation>
-    </message>
-    <message>
         <source>About</source>
         <translation>О приложении</translation>
     </message>
@@ -2027,6 +1987,10 @@
         <translation>Ещё</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>Эту группу создала более ранняя версия CBB.</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>Ошибка остановила группу на этом устройстве.</translation>
     </message>
@@ -2069,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>Выйдите здесь из группы и добавьте это устройство заново.</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>Выйдите из группы на всех устройствах и создайте новую.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2210,16 +2178,16 @@
         <translation>Администратор</translation>
     </message>
     <message>
-        <source>Admin, frozen by another admin</source>
-        <translation>Администратор, заморожен другим администратором</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>Плата</translation>
     </message>
     <message>
         <source>Computer</source>
         <translation>Компьютер</translation>
+    </message>
+    <message>
+        <source>Key location unknown</source>
+        <translation>Где ключи, неизвестно</translation>
     </message>
     <message>
         <source>Keys in a file</source>
@@ -2232,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>Проверенные аппаратные ключи</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>Вид неизвестен</translation>
     </message>
     <message>
         <source>Main device</source>
@@ -2276,10 +2248,6 @@
     <message>
         <source>device</source>
         <translation>устройство</translation>
-    </message>
-    <message>
-        <source>frozen</source>
-        <translation>заморожен</translation>
     </message>
     <message>
         <source>main device</source>

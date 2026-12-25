@@ -19,7 +19,6 @@ QByteArray encode(const QMap<QString, Events::Seen> &seen)
     for (auto it = seen.cbegin(); it != seen.cend(); ++it)
         o.insert(it.key(), QJsonObject{{QStringLiteral("name"), it->name},
                                        {QStringLiteral("admin"), it->admin},
-                                       {QStringLiteral("frozen"), it->frozen},
                                        {QStringLiteral("root"), it->root}});
     return QJsonDocument(o).toJson(QJsonDocument::Compact);
 }
@@ -33,7 +32,7 @@ bool decode(const QByteArray &data, QMap<QString, Events::Seen> *seen)
     for (auto it = o.constBegin(); it != o.constEnd(); ++it) {
         const QJsonObject d = it->toObject();
         seen->insert(it.key(), Events::Seen(d.value(QStringLiteral("name")).toString(), d.value(QStringLiteral("admin")).toBool(),
-                                d.value(QStringLiteral("frozen")).toBool(), d.value(QStringLiteral("root")).toBool()));
+                                d.value(QStringLiteral("root")).toBool()));
     }
     return true;
 }
@@ -65,7 +64,7 @@ QMap<QString, Events::Seen> Events::seen(const QVariantList &devices)
         if (id.isEmpty() || m.contains(id))
             continue;
         m.insert(id, Seen(d.value(QStringLiteral("name")).toString(), d.value(QStringLiteral("admin")).toBool(),
-                          d.value(QStringLiteral("frozen")).toBool(), d.value(QStringLiteral("root")).toBool()));
+                          d.value(QStringLiteral("root")).toBool()));
     }
     return m;
 }
@@ -84,10 +83,6 @@ QList<Events::Event> Events::between(const QMap<QString, Seen> &old, const QMap<
             events.append(Event(QStringLiteral("takeover"), tr("%1 moved the group to itself: it is the group's main device now.").arg(n)));
         else if (e.second.admin && !was.admin)
             events.append(Event(QStringLiteral("admins"), tr("%1 is an admin now.").arg(n)));
-        if (e.second.frozen != was.frozen)
-            events.append(Event(QStringLiteral("frozen"),
-                                e.second.frozen ? tr("%1 was frozen: the others refuse it until an admin unfreezes it.").arg(n)
-                                                : tr("%1 was unfrozen.").arg(n)));
     }
     for (const Entry &e : byName(old))
         if (!now.contains(e.first))

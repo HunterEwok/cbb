@@ -126,11 +126,11 @@ In the user interface, the device that holds the group's root key is called the 
        press or when not in a group.
      - **Aurora OS and HarmonyOS:** See [Notifications](#notifications) and
        [HarmonyOS](#harmonyos).
-   - **Adding devices and single-admin hint:** On the main device, **+** opens
-     **Add a device** and its menu offers **Send an invitation**. When a group
-     has only one admin, Home shows a dismissible **Lost a phone?** reminder card once.
-   - **Group stops:** Conditions that halt sync (conflicting admins, two histories from one key,
-     unreadable newer records) appear in [Why it does not sync](#why-it-does-not-sync).
+   - **Adding devices and the recovery key hint:** On the main device, **+** opens
+     **Add a device** and its menu offers **Send an invitation**. Home there shows a dismissible
+     **Lost a phone?** card once: only the recovery key moves the group to another device.
+   - **Group stops:** Conditions that halt sync (the group
+     stopped, unreadable newer records) appear in [Why it does not sync](#why-it-does-not-sync).
    - **Muting a device** ([design.md](design.md), "Muting a device"): On an admin phone, a device's
      page offers **Mute** (15 minutes, 1 hour, 8 hours, or **Until it is unmuted**) for a
      connected device, or **Unmute** for a muted device, never both. Both ask for the face, the
@@ -185,12 +185,12 @@ In the user interface, the device that holds the group's root key is called the 
    (laptop, computer, phone, tablet, TV, board, server, router, game console, watch, retro computer,
    or other; SF Symbols on Apple platforms, `FormGlyph` on Android), an online status dot, name, OS,
    and role/status marks (**This device** on the iPhone and iPad, **This phone** in the other
-   apps until they follow them, **main device**, **admin**, **hub**, **frozen**). Phones
+   apps until they follow them, **main device**, **admin**, **hub**). Phones
    never connect to each other, and over the internet a phone connects only to its hub, so a device a
    connected computer reaches counts as online, as the core's `devices` says on every phone (iOS
    and Android show it as "online through the hub"). Tapping a tile opens its detail card:
    - **Header and details:** Icon, name, online/offline status, badges (**main device**, **admin**,
-     **hub**, **frozen**, plus **This device** on iOS), a line of OS, CBB version and where its keys
+     **hub**, plus **This device** on iOS), a line of OS, CBB version and where its keys
      are (in a file, in hardware, in proven hardware), and a **More**
      section listing device type, MAC address, role, copy flags, standing, hub status, and device ID.
      (On Android, `LiveGroup.devices06` populates `osVersion`, `version`, `mac`, and `form` for
@@ -209,15 +209,12 @@ In the user interface, the device that holds the group's root key is called the 
      - **Quick actions** ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 15; iOS and Android): Lists the preset
        and user-defined actions enabled on an online computer; reboot and shutdown ask for a second
        confirmation. **Turn all off** signs `actions-off`.
-     - **Overflow menu (`…`):** **Rename**, **Make it an admin** (main device only; warns when a
-       computer stores its keys in files), **Make it a hub** (for a computer that is not frozen and
-       stopped being one; a phone is never a hub; signs a `hub` command per [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11,
-       "Several hubs"), **Freeze** (for another admin computer), **Unfreeze** (main device only),
-       and **Remove** (asks once, then requires biometric, passcode, or PIN confirmation). Moving
-       the main-device role uses the recovery key rather than device removal. On the iPhone and
-       iPad these are buttons on the card, only those the engine lists for the device
-       (`Device.actions`), with **Remove admin rights** and **Stop being a hub** once taken
-       ([The reference apps](#the-reference-apps)).
+     - **Overflow menu (`…`):** **Make it an admin** or **Remove admin rights** (main device
+       only), **Make it a hub** (for a computer that stopped being one; a phone is never a hub; signs a `hub` command per [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 11,
+       "Several hubs"), and **Remove** (main device only; asks once, then requires biometric, passcode, or PIN confirmation). Moving
+       the main-device role uses the recovery key rather than device removal. Every app
+       offers only what the engine lists for the device (`Device.actions`); on the iPhone and
+       iPad these are buttons on the card ([The reference apps](#the-reference-apps)).
    - **Non-admin view:** Displays device information without admin actions and states that only an
      admin can add or remove devices.
 
@@ -240,13 +237,13 @@ In the user interface, the device that holds the group's root key is called the 
      Mac **Move the group to this device**, also among the advanced ones). Why it does not sync
      is on Home ([The reference apps](#the-reference-apps)).
    - **Advanced settings:** [Why it does not sync](#why-it-does-not-sync), **Group** (on Aurora OS outside
-     **Advanced settings**; admins: **Copy lifetime** and **Secret lifetime**; main device:
+     **Advanced settings**; on the main device alone: **Copy lifetime**, **Secret lifetime** and
      **Require attestation**), and **Lab** (Android, Aurora OS, HarmonyOS). Brief inline tips explain complex
      settings until dismissed (`TipKit` on iOS).
    - **Over the internet:** The globe on Home is the one switch; turning it on asks for consent,
      and Home says where it stands. The way there is not written yet
      ([On the bus](bus.md#not-built)), so the apps say that CBB cannot do this yet.
-   - **Remote invitations:** On an admin phone, **+ > Send an invitation** (or the pull-down menu on
+   - **Remote invitations:** On the main phone, **+ > Send an invitation** (or the pull-down menu on
      Aurora OS) creates a 1-hour single-use invitation through a connected hub
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12), displays its QR code, and shares `cbb.cbbinvite`
      (or copies the invitation text on Aurora OS and HarmonyOS) for `cbb pair -invite` on a
@@ -285,12 +282,7 @@ each notice above the device list (under alerts on macOS and the tray app):
 
 | Notice kind | Parameters | Dismissable | Meaning |
 |---|---|---|---|
-| `removals_waiting` | none | no | Removals are waiting until every admin confirms them. |
-| `root_room_waiting` | `percent` | no | Shown on the main device when waiting removals fill 50% or more of its record room. |
-| `ack_owed` | `removals`, `days_left` | no | This admin device has a removal to confirm on its next admin action. |
-| `frozen_holding` | `device` | no | A frozen admin is holding removals back until unfrozen or removed. |
 | `device_left` | `device`, `name` | yes | The device left the group by itself and is gone from the list: "X left the group.", by the name that comes with the notice. |
-| `returned_after_removal` | `device`, `devices` | yes | A device removed before a main-device change counts again and can be removed again. |
 | `refused` | `why`, `by`, `at_ms`, `action` | yes | On a computer: it refused a command for a switch its user can turn on here ([Refused commands](#refused-commands)). |
 | `action_refused` | `device`, `action`, `code` | yes | From the app's state ([api.md](api.md#actions-that-wait)): the device refused an action (NT8); the text comes by `code`. |
 | `action_no_answer` | `device`, `action` | yes | From the app's state: the device did not answer an action in 30 seconds (NT8). |
@@ -298,7 +290,6 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `root_changed` | `name`, `from` | yes | From the app's state: the main device is now `name`, before it was `from` (NT1). |
 | `recovery_not_saved` | none | yes | On the main device: its group was made and the recovery key not kept (CR5). |
 
-The phone apps also include UI text for `admins_silent` if supplied.
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
 without administrator elevation; non-dismissable notices stay until the condition clears. Unknown
 notice kinds are ignored. The Apple apps show one notice at a time, each with a close button: a
@@ -311,7 +302,7 @@ one is also sent `dismiss`.
 joins (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray): one notice that the device
 allows everything from the moment it joins, and that each part is turned off in Settings.
 On a computer it names remote paste with Enter, the quick actions such as restart and shut down,
-and being a hub; on a phone, that admins can manage it. Both say that sync over the internet
+and being a hub; on a phone, that the other devices can manage it. Both say that sync over the internet
 is on. It is a notice, not a list of consents: **Continue** goes on to the code, the digits or the
 invitation, **Cancel** stays on Start, and **Don't show again** keeps it away on that device
 (`JoinNoticeHidden` in the Apple apps, the `tips` preferences on Android, HarmonyOS and Aurora OS,
@@ -320,7 +311,7 @@ invitation, **Cancel** stays on Start, and **Don't show again** keeps it away on
 ### Waiting for a device
 
 A change that a device must take before it holds (**Make it a hub**, **Stop being a hub**, **Make
-it an admin**, **Remove admin rights**, **Freeze**, **Unfreeze**, **Rename**) shows **Waiting for
+it an admin**, **Remove admin rights**, **Rename**) shows **Waiting for
 NAME to confirm…** with a small spinner on the device's card from the moment it is sent until the
 answer comes, in every app (iPhone and iPad, Mac, Android, HarmonyOS, Aurora OS, the tray). While it
 waits, the card's actions are off, so the same change cannot go twice and its opposite cannot cross
@@ -393,7 +384,7 @@ groups of four characters (`RecoveryKeyField`): a full group moves on to the nex
 capitals, and a key pasted as one line into any group spreads over all of them.
 
 The core previews the resulting device list (`change_preview`), labeling each device's outcome
-(stays, stays an admin, loses admin rights, stays frozen, removed, or already removed). The user can
+(stays, stays an admin, loses admin rights, removed, or already removed). The user can
 uncheck devices to remove them in the same operation; the previous main device starts unchecked. If
 another main-device change is already arriving, the screen warns and requires an explicit toggle
 (**Replace it** on the iPhone) to overwrite it. Biometric, passcode, or PIN confirmation signs the change (`change_root`). On Android,
@@ -423,7 +414,7 @@ their screens, words and behaviour. What they share:
   sizes an iPhone or iPad tile grows with its text. This device always comes first and cannot be
   moved ([Collections and the order of the tiles](#collections-and-the-order-of-the-tiles)). A
   tile shows the device's icon, name, system and chips for its role: **This device**, **Main
-  device** or **Admin**, **Hub**, **Frozen**; a narrow tile in the other apps shows the chips as
+  device** or **Admin**, **Hub**; a narrow tile in the other apps shows the chips as
   icons only. The icon is bright while the device is online and dim while it is not (the other apps
   show a dot), VoiceOver says **online** or **offline**, and this device is always online. Tiles
   come in two sizes, as Apple's Home has them: large while every device fits the space as a large
@@ -446,9 +437,8 @@ their screens, words and behaviour. What they share:
 - **Device card.** A button shows only when the action can be taken now, as the engine lists it in
   `Device.actions` ([core-api.md](core-api.md)); a paired action shows its opposite once taken:
   **Make it an admin** and **Remove admin rights** (`admins.take`, `cbb admin -revoke`), **Make it
-  a hub** and **Stop being a hub**, **Freeze** and **Unfreeze**. A phone or a watch is never
-  offered **Make it a hub**. An action that is possible but waits for something (a frozen device's
-  hub switch) is greyed with its reason. **More**, under the buttons and open at first, lists type, role, MAC address, copies, over the
+  a hub** and **Stop being a hub**. A phone or a watch is never
+  offered **Make it a hub**. **More**, under the buttons and open at first, lists type, role, MAC address, copies, over the
   internet and last seen in rows that never wrap, and the device ID on one line, shortened in the
   middle, whole on hover, copied with a click. Muting another device offers **For an hour**, **For
   8 hours**, **Until tomorrow** (8 in the morning) and **Until I turn it back on**, as Slack pauses
@@ -500,6 +490,7 @@ that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet*
 | `key_lost` | `stop` | `value`, `detail` | The security chip does not have the key to this device's records: the disk or the app's data came from another device, or the chip was erased. Leave and join again; a computer whose disk was moved gets its group back with the disk in its former place. |
 | `alone` | `stop` | `detail` | Connected to the hub, but no other group device is online. |
 | `muted` | `warn` | `until_ms` | This device is muted; local copies do not reach the group. |
+| `group_older` | `stop` | — | An earlier version of CBB made this group, and this one does not read its settings: leave it on every device, then make a new one. |
 | `newer` | `warn` or `stop` | `value` | Group holds records or settings from a newer version (`stop` when `update_needed` is set). |
 | `devices_offline` | `info` | `devices` | Listed peers are offline (shown only while at least one peer is connected). |
 | `devices_sync_off` | `info` | `devices` | Listed peers have sync turned off. |
@@ -527,7 +518,7 @@ phone-level trust; without both, the device warns before creating a group.
   window, Home uses a split view:
   - **Sidebar** (280–400 pt, 320 pt default): Group header with online count and the two round
     switches beside it; **Devices**
-    (**All devices**, **Needs attention** when any device is frozen, and each collection with its
+    (**All devices** and each collection with its
     count and rename/ungroup context menu); and **Settings** (Appearance, Notifications, Recovery
     key, Group rules for admins, and About with Leave). Each settings section opens directly in the detail column without an
     **Advanced settings** switch. Below 1100 pt window width, the sidebar collapses behind its
@@ -555,7 +546,7 @@ phone-level trust; without both, the device warns before creating a group.
 - **Android tablets, foldables, and wide windows** (`apps/android/app/src/main/kotlin/tools/cbb/TabletHome.kt`):
   Switches to the wide layout at 600 dp (`screenWidthDp >= 600`).
   - **Sidebar** (300 dp, scaling up to 1.3× with font scale): Group header and switches; **Devices**
-    (**All devices**, **Needs attention**, collections with counts); **Settings** (Appearance,
+    (**All devices**, collections with counts); **Settings** (Appearance,
     Notifications [with auto-send and watch], Recovery key [or Move the group on non-main devices],
     **Send to the computers** [Share allow-list and Lab Bluetooth
     keyboard], Group [lifetimes, key level, leave], Why it does not sync, and About [with updates]).
@@ -579,7 +570,7 @@ phone-level trust; without both, the device warns before creating a group.
 - **Aurora tablets and landscape phones** (`apps/silica/qml/pages/MainPage.qml`): Width thresholds
   are measured in `Theme.pixelRatio` units. At 760 units and wider, `DeviceCard.qml` (400 units
   wide, with a header close button and **Close** pull-down action) stands at the trailing edge beside
-  the tiles. At 1060 units and wider, a 300-unit sidebar (**All devices**, **Needs attention**,
+  the tiles. At 1060 units and wider, a 300-unit sidebar (**All devices**,
   collections, and **Settings** pushing `SettingsPage.qml`) appears on the leading edge. Because
   Aurora OS exposes no biometric API to regular apps, `NewGroupPage.qml` always displays the
   key-guard note. Silica provides no keyboard shortcuts or drag-and-drop.
@@ -588,7 +579,7 @@ phone-level trust; without both, the device warns before creating a group.
   and a 400 vp `DeviceDetail` pane on the trailing edge. Folding below 720 vp clears the selection
   and returns to the phone layout.
   - **Sidebar** (280 vp `SideBarContainer`): Pinned (`Embed`) from 1040 vp and sliding (`Overlay`
-    behind `☰`) below 1040 vp. Lists **Devices** (**All devices**, **Needs attention**, collections)
+    behind `☰`) below 1040 vp. Lists **Devices** (**All devices**, collections)
     and **Settings** (Language, Notifications, Recovery key [main device] or Move the group [other
     devices], Group, Lab, Why it does not sync, and About [including 7-tap **Show error
     details**]), opening each section in `components/SettingsBody.ets`. A footer shows keyboard
@@ -622,8 +613,8 @@ Phone apps detect group changes by comparing the current device list against the
 snapshot, posting local notifications for each enabled event kind (all enabled by default):
 
 - **iPhone** (`apps/ios/CBB/App/GroupEvents.swift` `GroupEvent` / `Notifier`, `PushSetup.swift`,
-  `BackgroundRefresh.swift`, `apps/ios/NotificationService/NotificationService.swift`): Five event
-  switches—devices joined or removed, admin changes, freezes or unfreezes, main-device changes
+  `BackgroundRefresh.swift`, `apps/ios/NotificationService/NotificationService.swift`): Four event
+  switches—devices joined or removed, admin changes, main-device changes
   (`takeover`), and hub unreachable for 2 minutes (`Notifier.hubGrace = .seconds(120)`), under
   **Advanced settings**, **Notify me when**. Push follows iOS's permission: on once notifications are
   allowed (release builds carrying the app group), off, which takes the phone off the push list,
@@ -652,8 +643,8 @@ snapshot, posting local notifications for each enabled event kind (all enabled b
   UnifiedPush in the `fdroid` flavor (`src/fdroid/.../PushPlatform.kt`).
 - **Aurora OS** (`apps/silica/src/events.cpp`, `qml/system/Notifier.qml`, `qml/cover/CoverPage.qml`,
   `qml/system/ShareTarget.qml`): Watches `Member::devicesChanged` while the app or its cover runs
-  and notifies through `Nemo.Notifications` for 4 event kinds (devices joined or removed, admin
-  changes, freezes or unfreezes, main-device changes; it does not implement the 2-minute hub-unreachable
+  and notifies through `Nemo.Notifications` for 3 event kinds (devices joined or removed, admin
+  changes, main-device changes; it does not implement the 2-minute hub-unreachable
   event). The app cover displays sync/mute state, connected device count, last copy, and latest
   event, with **one** cover action to pause or resume sync. System sharing (`ShareProvider`,
   `X-Share Method text`, `secret` and `files`) sends text, images, and files up to 50 MiB; the
@@ -702,7 +693,7 @@ two pages turned with the crown (`WatchHome`):
   own language. An iPhone out of reach for 5 seconds is trouble too: **iPhone unavailable**, over
   what it said last.
 - **The devices**, each with its icon, bright while online and dim while not, and its role under its
-  name (**Main device**, **Admin**, **Hub**, **Frozen**), grouped by the phone's collections; then
+  name (**Main device**, **Admin**, **Hub**), grouped by the phone's collections; then
   **Add a device**, **Leave the group** and **Settings**.
 
 Online follows one rule on every device (`host.near` in [api.md](api.md)): a device this one
@@ -725,7 +716,7 @@ unlocked, on that watch only, with the group's ID (`WatchKey.keepPassword`). Tur
 makes the phone stop taking the watch's asks at once and asks the watch to forget the copy
 (`WatchState.forgetKey`). While the watch keeps a password, the phone lists each device's actions in
 `WatchState.Device.near` from `WatchState.nearActions` (**Make it an admin**, **Remove admin
-rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**, **Unfreeze**, **Freeze**,
+rights**, **Make it a hub**, **Stop being a hub**, **Mute**, **Unmute**,
 **Remove**). It never lists them for itself or a watch, and never **Make it an admin** for a
 computer whose keys sit in a file or a rootless one. After a tap that confirms it and the watch's
 passcode (`deviceOwnerAuthentication`), the watch sends `WatchState.Near` with the action, the
@@ -735,7 +726,7 @@ does not offer is not on the card. Once the phone took an action, the card's but
 "Waiting for … to confirm…" until the phone's state shows it, or for a minute, as on the iPhone.
 
 The phone pushes `WatchState` (`hasGroup`, `group` (the group's ID), `devices` with their `role`,
-`hub`, `frozen` and `near`, `away`, `sync`, `events`, `details` (the phone's error details
+`hub` and `near`, `away`, `sync`, `events`, `details` (the phone's error details
 switch), `theme`, `dark`, `why`; never the clipboard) whenever state changes. The watch caches the latest state and
 reports when the iPhone is unreachable. Group notifications mirror from the iPhone automatically.
 
@@ -820,8 +811,8 @@ polls status and devices every 4 seconds.
   `cbb pair -invite - -app FILE` showing this Mac's fingerprint from the status JSON file while
   joining), and **Restore a group** (`RecoverySheet` in no group: the recovery key, or a YubiKey).
 - **Main window (`MainView.swift`, `Switches.swift`, `OrbitView.swift`, `Tiles.swift`):** Group
-  header with the two round switches, Internet and CBB on this Mac, update banner, alerts card (`GroupAlerts.swift`: stops, conflicts
-  with `cbb resolve` / `cbb remove` on main device, local mute banner, newer records), group notices
+  header with the two round switches, Internet and CBB on this Mac, update banner, alerts card (`GroupAlerts.swift`: a stop, the
+  local mute banner, newer records), group notices
   one at a time with a close button (`dismiss` over the control socket when dismissable), the connection
   symbol at the bottom, crash bug-report prompt (`BugSheet.swift`),
   and devices as tiles, list, or orbit around this Mac ([The reference apps](#the-reference-apps)).
@@ -834,11 +825,11 @@ polls status and devices every 4 seconds.
   to `Command-3`) and the tile size, **File**, **Add a Device…** is `Command-N`, and Delete
   removes the selected device after the card's question.
 - **Device card (`DeviceDetail.swift`):** Shows name, **online** or **offline**, chips (**This device**, **Main
-  device**, **Admin**, **Hub**, **Frozen**), OS, CBB version and where its keys are, the mute card
+  device**, **Admin**, **Hub**), OS, CBB version and where its keys are, the mute card
   for other devices (`cbb mute -on` / `cbb unmute -on`), the buttons the service lists for the device
   (`Device.actions`, [The reference apps](#the-reference-apps): **Rename**, **Make it an admin** or
   **Remove admin rights** (`cbb admin -revoke`), **Make it a hub** or **Stop being a hub**,
-  **Freeze** or **Unfreeze**, **Remove**), and under them **More**, open at first (type, role, MAC
+  **Remove**), and under them **More**, open at first (type, role, MAC
   address, copies, over the internet, last seen, device ID). This Mac leaves in **Settings**, as the phones do.
 - **Hub controls:** **Stop being a hub** runs `cbb global hub off -yes`, with `-on <id>` for
   another device, after a question. **Make it a hub**
@@ -849,15 +840,16 @@ polls status and devices every 4 seconds.
 - **Pairing and invitations (`AddDeviceSheet.swift`, `InviteSheet.swift`):** On an admin Mac, **+**
   runs `cbb pair -app FILE` and displays the QR code and 6
   digits read from the JSON file (`code`, `qr`, `address`, `expires`, `refused`, `done`, `name`);
-  closing removes the file and closes the window. **Device far away? Send an invitation** runs
+  closing removes the file and closes the window. On the main device, **Device far away? Send an
+  invitation** runs
   `cbb invite -for 1h -app FILE -answers FILE`, displays the QR code and text, prompts with the
   joiner's fingerprint, and writes the decision to the answers file.
 - **Settings (`SettingsView.swift`):** Sheet (opened from menu bar or `Command-,`), laid out as the
   iPhone's, with appearance icons, **12 themes** (shared `Theme.swift` and `Tokens.swift`), language
   (`AppleLanguages`, applied on reopen), **Open at sign-in**, **Move the group to this device** via
   `cbb recovery -leave … -yubikey` when it is not the main device, **Advanced settings** (remote
-  paste permission status, and for admins **Copy lifetime**, **Secret lifetime** [`cbb ttl`], and
-  on the main device **Require attestation** [`cbb keys`]), and
+  paste permission status, and on the main device **Copy lifetime**, **Secret lifetime**
+  [`cbb ttl`] and **Require attestation** [`cbb keys`]), and
   **About** (7 clicks reveal **Show error details**, also controlled by `ShowErrorDetails` default
   and passed as `CBB_DEBUG=1`).
 - **Privilege confirmation (`Admin.swift`):** Runs `cbb` as the regular user first for group
@@ -896,7 +888,7 @@ clipboard agent keep syncing independently.
   the tray, and launching `cbb-desktop` again reopens the window. Search and filters appear with
   more than 12 other devices.
 - **Device card and tiles (`frontend/app.js`):** Shows name, online dot, badges (**This computer**,
-  **main device**, **admin**, **hub**, **frozen**), OS, CBB version and where its keys are, **Sync** switch, **Mute** /
+  **main device**, **admin**, **hub**), OS, CBB version and where its keys are, **Sync** switch, **Mute** /
   **Unmute** (direct control socket for this computer; `cbb mute -on` / `cbb unmute -on` for other
   devices), **More**, and hub controls (making a device a hub appears when
   **Advanced settings** is enabled; supports forward-only hubs via `MakeHub` /
@@ -913,8 +905,8 @@ clipboard agent keep syncing independently.
   (`frontend/tokens.js`), **Open at sign-in** (`cbb-tray.desktop` with `Hidden=true` in the user's
   autostart directory on Linux; `StartupApproved\Run` `"cbb tray"` on Windows), **Advanced
   settings** (Why it does not sync, **Move the
-  group to this computer** via `cbb recovery -leave … -yubikey`, and for admins **Copy lifetime**,
-  **Secret lifetime** [`cbb ttl`], and on the main device **Require attestation** [`cbb keys`]),
+  group to this computer** via `cbb recovery -leave … -yubikey`, and on the main device **Copy lifetime**,
+  **Secret lifetime** [`cbb ttl`] and **Require attestation** [`cbb keys`]),
   and **About** (7 clicks reveal **Show error details**, matching `CBB_DEBUG=1`/`0` or non-release builds).
 - **Privilege confirmation (`admin.go`, `admin_linux.go`, `admin_windows.go`):** Runs `cbb` as the
   regular user first (`userConfirms = true`) so the service confirms through polkit (Linux) or
@@ -1200,9 +1192,9 @@ Platform interactions:
   outlines, ignore open-on-tap, and drag to reorder or drop onto collections. Context menus and
   VoiceOver custom actions (**Move earlier**, **Move later**, **Move to start**, **Move to end**,
   **Take out of collection**) expose every operation without dragging. Collection tiles display up
-  to 4 device icons, name, online count, and a danger indicator if a member is frozen; tapping opens
-  the collection page. Groups with more than 12 devices show search and **Online** / **Needs
-  attention** filters (flat results, Arrange disabled). **… > Back to the group's order** sends
+  to 4 device icons, name and online count; tapping opens
+  the collection page. Groups with more than 12 devices show search and the **Online**
+  filter (flat results, Arrange disabled). **… > Back to the group's order** sends
   `reset`. Orbit keeps default group order.
 - **Android** (`Arrange.kt`, `AppModel`): Same Arrange mode, started from **… > Arrange devices** or
   a tile's long-press menu and ended with **Done**. In Arrange mode, each tile also adds a `⋮`
@@ -1321,7 +1313,7 @@ sync, and Lab.
   `MULTI_DEVICE_CONNECTION` continuous task while the member runs, falling back to
   `requestSuspendDelay` if unavailable.
 - **Notifications and errors (`model/Events.ets`, `core/Errors.ets`, `model/Bugs.ets`):** Posts
-  local notifications for 4 event kinds (devices joined/removed, admin changes, freezes/unfreezes,
+  local notifications for 3 event kinds (devices joined/removed, admin changes,
   main-device changes) plus received files. Seven taps on version in Settings reveal **Show error
   details**. The engine restarts a broken member by itself; its `engine_bug` event shows the
   failure, the app files it with `engine.bug_report`, in release builds offers to send the

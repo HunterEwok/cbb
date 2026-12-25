@@ -7,15 +7,16 @@ import (
 	"crypto"
 	"errors"
 	"fmt"
-	"os"
 	"sync"
 
 	"github.com/HunterEwok/cbb/internal/sekey"
+	"github.com/HunterEwok/cbb/internal/testhook"
 	"github.com/HunterEwok/cbb/internal/tpmkey"
 )
 
 // TPMEnv set to "off" keeps new member and admin keys out of the TPM and
-// a Mac's Secure Enclave; a key already in one stays there.
+// a Mac's Secure Enclave; a key already in one stays there. Only a build for
+// tests reads it.
 const TPMEnv = "CBB_TPM"
 
 var (
@@ -52,7 +53,7 @@ func ReopenTPM() {
 // (docs/protocol.md, section 17). It returns nil where neither makes one: the
 // Rust cbb then keeps the key in a file.
 func NewHardwareKey() crypto.Signer {
-	if os.Getenv(TPMEnv) == "off" {
+	if testhook.Getenv(TPMEnv) == "off" {
 		return nil
 	}
 	if t, err := theTPM(); err == nil {
@@ -115,7 +116,7 @@ func (h HeldKey) Load() (crypto.Signer, error) {
 // make; "" when nothing failed (a machine without a TPM, or a Mac's Secure
 // Enclave, whose errors are not kept).
 func WhyNotHardware() string {
-	if os.Getenv(TPMEnv) == "off" {
+	if testhook.Getenv(TPMEnv) == "off" {
 		return TPMEnv + " is off"
 	}
 	if _, err := theTPM(); err != nil {

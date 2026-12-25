@@ -37,8 +37,10 @@ import (
 // elsewhere are for looking at, and the ones to commit come from the
 // tray-screenshots artifact of the failed job (docs/testing.md).
 //
-// A failed comparison leaves the new picture and a picture of the
-// difference in $CBB_SCREENSHOT_OUT (by default a directory the test names).
+// A picture that differs at all leaves the new one and a picture of the
+// difference in $CBB_SCREENSHOT_OUT (by default a directory the test names),
+// also when it matches: a small word of the window that changed is within what
+// may differ, and its reference is replaced too.
 
 // screenshotFonts are the font families the pictures are drawn in.
 var screenshotFonts = []string{"Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Droid Sans Fallback", "Noto Sans Mono"}
@@ -109,7 +111,7 @@ func (w *window) screenshots(t *testing.T) {
 				t.Errorf("%s: %v", name, err)
 				return
 			}
-			if share > maxDiffering {
+			if share > 0 {
 				os.MkdirAll(out, 0o755)
 				os.WriteFile(filepath.Join(out, name), got, 0o644)
 				if diff != nil {
@@ -117,6 +119,8 @@ func (w *window) screenshots(t *testing.T) {
 					png.Encode(&b, diff)
 					os.WriteFile(filepath.Join(out, "diff-"+name), b.Bytes(), 0o644)
 				}
+			}
+			if share > maxDiffering {
 				t.Errorf("%s: %.2f%% of the pixels differ from the reference; the new picture and the difference are in %s", name, share*100, out)
 			}
 		}

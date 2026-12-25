@@ -227,8 +227,10 @@ describe('the app on the fake engine', () => {
     await until(() => a.member.nameOf(OFFICE) === 'Work PC');
     assert.strictEqual(await a.manage('make_admin', OFFICE), true);
     assert.strictEqual(a.error, '');
-    assert.strictEqual(await a.manage('freeze', OFFICE), true);
-    assert.strictEqual(await a.manage('thaw', OFFICE), true);
+    const office = () => a.member.devices.find((d) => d.id === OFFICE);
+    await until(() => office().admin === true);
+    assert.strictEqual(await a.manage('take_admin', OFFICE), true);
+    await until(() => office().admin === false && office().may.includes('make_admin'));
     // A command reaches the Mac, which is online.
     for (const action of ['mute', 'unmute', 'sync_off', 'sync_on']) {
       assert.strictEqual(await a.manage(action, MAC, undefined, 5), true, action);
@@ -371,6 +373,7 @@ describe('the app on the fake engine', () => {
     await a.member.req({ processNext: { process: j.process, version: 1 } }, 'next');
     await until(() => j.step === 'asks');
     assert.strictEqual(j.name, 'Pixel');
+    assert.deepStrictEqual([j.kind, j.keys], [V1.DeviceKind.PHONE, 'hardware'], 'what it says of itself');
     // The person does not confirm it to the system, then does.
     const answer = a.member.answer;
     a.member.answer = async () => new Failure('error_not_confirmed_here', 'x', 'owner/declined', '');
@@ -747,12 +750,12 @@ describe('the app on a scripted engine', () => {
     const { a } = onScript({
       processOpen: () => ({ processOpen: { process: 'c1', state: { process: 'c1', needKey: {} } } }),
       processAnswer: (r) => (r.confirm ? confirm() : done()),
-      processNext: () => ({ processState: { process: 'c1', preview: { rows: [{ device: { id: Buffer.from(MAC, 'hex') }, outcome: 'frozen' }], waiting: true } } }),
+      processNext: () => ({ processState: { process: 'c1', preview: { rows: [{ device: { id: Buffer.from(MAC, 'hex') }, outcome: 'admin_lost' }], waiting: true } } }),
       processClose: () => done(),
     }, Membership.of(ME, GROUP, false));
     a.member.devices = [{ id: MAC, name: 'Mac' }];
     const p = await a.changePreview({ text: 'x' }, []);
-    assert.deepStrictEqual(p.rows, [{ device: MAC, name: 'Mac', os: '', outcome: 'frozen', frozen: true }]);
+    assert.deepStrictEqual(p.rows, [{ device: MAC, name: 'Mac', os: '', outcome: 'admin_lost' }]);
     assert.strictEqual(p.waiting, true);
     assert.strictEqual(await a.changeRoot({ text: 'x' }, [], true), false);
     assert.match(a.error, /^refused change\/x/);
@@ -805,11 +808,11 @@ describe('the pieces beside the app', () => {
   it('the events between two looks', () => {
     const seen = seenOf([{ id: ME, name: 'Phone', self: true }, { id: 'a', name: 'B' }, { id: 'a', name: 'dup' }, { id: '', name: 'none' }, { id: 'c', name: 'A', admin: true }]);
     assert.deepStrictEqual([...seen.keys()], ['a', 'c']);
-    const old = new Map([['a', { name: 'B', admin: false, frozen: false, root: false }], ['c', { name: 'A', admin: false, frozen: true, root: false }], ['d', { name: 'D', admin: false, frozen: false, root: false }]]);
-    const now = new Map([['a', { name: 'B', admin: false, frozen: true, root: true }], ['c', { name: 'A', admin: true, frozen: false, root: false }], ['e', { name: 'C', admin: false, frozen: false, root: false }]]);
+    const old = new Map([['a', { name: 'B', admin: false, root: false }], ['c', { name: 'A', admin: false, root: false }], ['d', { name: 'D', admin: false, root: false }]]);
+    const now = new Map([['a', { name: 'B', admin: false, root: true }], ['c', { name: 'A', admin: true, root: false }], ['e', { name: 'C', admin: false, root: false }]]);
     assert.deepStrictEqual(between(old, now).map((e) => [e.kind, e.text]), [
-      ['admins', 'event_admin'], ['frozen', 'event_unfrozen'],
-      ['takeover', 'event_takeover'], ['frozen', 'event_frozen'],
+      ['admins', 'event_admin'],
+      ['takeover', 'event_takeover'],
       ['devices', 'event_joined'],
       ['devices', 'event_removed'],
     ]);

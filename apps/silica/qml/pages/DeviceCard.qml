@@ -55,7 +55,7 @@ Item {
         contentHeight: column.height
 
         PullDownMenu {
-            visible: page.pane || page.acts || (app.admin && app.member.running)
+            visible: page.pane || page.acts
             busy: app.busy || app.waitingFor === page.device.id
             MenuItem {
                 visible: page.pane
@@ -63,7 +63,7 @@ Item {
                 onClicked: page.closed()
             }
             MenuItem {
-                visible: page.acts && !page.device.root
+                visible: page.acts && (page.device.may || []).indexOf("remove") >= 0
                 text: qsTr("Remove")
                 onClicked: remorse.execute(qsTr("Removing %1").arg(Devices.name(page.device)),
                                            function() { app.manage("remove", page.device.id) })
@@ -75,10 +75,10 @@ Item {
                                            function() { app.manage("make_admin", page.device.id) })
             }
             MenuItem {
-                visible: page.acts && (page.device.may || []).indexOf("thaw") >= 0
-                text: qsTr("Unfreeze")
-                onClicked: remorse.execute(qsTr("Unfreezing %1").arg(Devices.name(page.device)),
-                                           function() { app.manage("thaw", page.device.id) })
+                visible: page.acts && (page.device.may || []).indexOf("take_admin") >= 0
+                text: qsTr("Remove admin rights")
+                onClicked: remorse.execute(qsTr("Removing admin rights from %1").arg(Devices.name(page.device)),
+                                           function() { app.manage("take_admin", page.device.id) })
             }
             MenuItem {
                 // What the engine says this phone may do (Device.actions);
@@ -100,13 +100,6 @@ Item {
                                            function() { app.manage("hub", page.device.id) })
             }
             MenuItem {
-                // A stolen admin: any admin freezes it and unfreezes it.
-                visible: page.acts && (page.device.may || []).indexOf("freeze") >= 0
-                text: qsTr("Freeze")
-                onClicked: remorse.execute(qsTr("Freezing %1").arg(Devices.name(page.device)),
-                                           function() { app.manage("freeze", page.device.id) })
-            }
-            MenuItem {
                 // Members and Android and Aurora phones take pastes; iPhones cannot.
                 visible: page.acts && Devices.takesPaste(page.device)
                 text: qsTr("Paste on it…")
@@ -125,7 +118,7 @@ Item {
                 onClicked: pageStack.push(Qt.resolvedUrl("MutePage.qml"), { device: page.device })
             }
             MenuItem {
-                visible: app.admin && app.member.running
+                visible: page.acts && (page.device.may || []).indexOf("rename") >= 0
                 text: qsTr("Rename")
                 onClicked: pageStack.push(Qt.resolvedUrl("RenameDevicePage.qml"), { device: page.device })
             }
@@ -177,6 +170,19 @@ Item {
                 text: Devices.line(page.device)
                 color: Theme.highlightColor
                 truncationMode: TruncationMode.Fade
+            }
+
+            // An admin with its keys in a file is weaker: the person reads it
+            // before they make the device one, and while it is one.
+            Label {
+                textFormat: Text.PlainText
+                visible: page.device.store === "file" && (page.device.admin === true || (page.device.may || []).indexOf("make_admin") >= 0)
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeSmall
+                color: Theme.secondaryHighlightColor
+                text: qsTr("Its keys are in a file: whoever copies that file can act as this admin.")
             }
 
             // The house (docs/apps.md, Devices): this phone's sync, or for an

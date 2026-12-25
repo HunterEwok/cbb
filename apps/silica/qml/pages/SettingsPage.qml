@@ -65,7 +65,6 @@ Page {
                 model: [
                     { kind: "devices", text: qsTr("Devices join or leave") },
                     { kind: "admins", text: qsTr("A device becomes an admin") },
-                    { kind: "frozen", text: qsTr("A device is frozen or unfrozen") },
                     { kind: "takeover", text: qsTr("Another phone moves the group to itself") }
                 ]
                 TextSwitch {
@@ -125,7 +124,7 @@ Page {
             // inside the core's bounds: 1 min to 1 h, and 5 s to 1 min.
             ComboBox {
                 id: copyTtl
-                visible: app.admin && app.member.running
+                visible: app.root && app.member.running
                 label: qsTr("Copy lifetime")
                 property var choices: withCurrent([60000, 300000, 900000, 1800000, 3600000], current)
                 property double current: app.member.groupState.ttl_ms || 300000
@@ -143,7 +142,7 @@ Page {
             }
             ComboBox {
                 id: secretTtl
-                visible: app.admin && app.member.running
+                visible: app.root && app.member.running
                 label: qsTr("Secret lifetime")
                 property var choices: copyTtl.withCurrent([5000, 15000, 30000, 60000], current)
                 property double current: app.member.groupState.secret_ttl_ms || 60000

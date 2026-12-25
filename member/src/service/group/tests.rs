@@ -265,8 +265,6 @@ fn what_cannot_be_done_says_why() {
     assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/root_leaves");
     assert!(e.message().contains("cbb leave -close"), "{}", e.for_log());
     for h in [
-        on(one, op("freeze")),
-        on(one, op("thaw")),
         Header { value: "hardware".into(), ..op(op::KEY_LEVEL) },
         Header { name: "hub".into(), forward_only: true, ..on(one, op("away")) },
         Header { hubs: vec![one.into()], ..op("hubs") },

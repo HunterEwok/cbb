@@ -61,6 +61,9 @@ pub const NEED_ADMIN_EXIT: i32 = 77;
 /// The exit code of cbb leave -close where the key that closes the group is
 /// gone for good, so that the window asks whether to leave without closing.
 pub const KEYS_GONE_EXIT: i32 = 78;
+/// The exit code of cbb new where the keys of the group would lie in a file,
+/// so that the window asks whether they may.
+pub const NEEDS_FILE_EXIT: i32 = 79;
 
 /// The right, or polkit action, of the everyday changes, which one
 /// confirmation covers for KEEP_SECS.
@@ -98,15 +101,12 @@ pub const EACH_TIME: [&str; 15] = [
 /// KEEP_SECS: none of them lets a device in or sends copies anywhere new.
 /// Every other operation, also one added later and not listed here, is
 /// confirmed each time.
-pub const KEPT: [&str; 18] = [
+pub const KEPT: [&str; 15] = [
     "sync",
     "mute",
     "unmute",
     "rename",
     "remove",
-    "freeze",
-    "thaw",
-    "resolve",
     "ttl",
     "network",
     "paste_on",
@@ -137,6 +137,7 @@ pub fn exit_code(e: &Error) -> Option<i32> {
         UNAVAILABLE => Some(NEED_ADMIN_EXIT),
         m if m == crate::awaynet::NEED_ROOT => Some(NEED_ADMIN_EXIT),
         m if m == crate::group_cli::KEYS_GONE => Some(KEYS_GONE_EXIT),
+        m if m == crate::cli::NEEDS_FILE => Some(NEEDS_FILE_EXIT),
         _ => None,
     }
 }
@@ -1792,7 +1793,7 @@ mod tests {
         // is another message.
         let one = hello_message(&h("remove", "laptop"), b"", &challenge);
         assert_ne!(one, hello_message(&h("remove", "tablet"), b"", &challenge));
-        assert_ne!(one, hello_message(&h("freeze", "laptop"), b"", &challenge));
+        assert_ne!(one, hello_message(&h("rename", "laptop"), b"", &challenge));
         assert_ne!(one, hello_message(&Header { consent: true, ..h("remove", "laptop") }, b"", &challenge));
         assert_ne!(one, hello_message(&h("remove", "laptop"), b"x", &challenge));
         assert!(crate::control::is_admin(OP_REGISTER) && !crate::control::is_admin(OP_CHALLENGE));
@@ -1807,6 +1808,7 @@ mod tests {
             exit_code(&Error::msg("records/key_lost").context(crate::group_cli::KEYS_GONE)),
             Some(KEYS_GONE_EXIT)
         );
+        assert_eq!(exit_code(&Error::msg("group/keys_in_file").context(crate::cli::NEEDS_FILE)), Some(NEEDS_FILE_EXIT));
         assert_eq!(exit_code(&Error::msg("no device")), None);
     }
 

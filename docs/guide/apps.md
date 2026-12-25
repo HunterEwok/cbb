@@ -146,15 +146,13 @@ If your phone is the main device or an admin, a device's page lets you:
   remote paste enabled ([Remote paste](remote-paste.md)).
 - **Quick actions:** Run allowed actions such as locking or sleeping a computer
   ([Quick actions](quick-actions.md)).
-- **Rename:** Change the device's name across the whole group.
 - **Make it an admin** (main device only): Let another phone or computer add and remove devices.
   Macs with Apple silicon or a T2 chip keep their keys in the Secure Enclave, and Linux and
-  Windows PCs with a TPM keep them in the TPM. A computer that keeps its keys in a file is never
-  an admin; it can still be a hub ([Keys and attestation](keys.md#admins-and-attestation)).
+  Windows PCs with a TPM keep them in the TPM. Whoever copies the keys of a device that keeps them in a
+  file can act as this admin, and the app says so first
+  ([Keys and attestation](keys.md#admins-and-attestation)).
 - **Make it a hub:** Turn an admin computer into a hub for syncing over the internet (a phone is
   never a hub).
-- **Freeze / Unfreeze:** Freeze a stolen admin computer so nothing it signs counts until the main
-  device unfreezes or removes it.
 - **Remove:** Remove a device from the group immediately.
 
 Every action that changes the group asks for your face, fingerprint, passcode, or (on an Aurora OS
@@ -188,7 +186,7 @@ Basic settings appear first on the **Settings** screen:
   (Simplified), Spanish, Russian, Arabic, Swahili, Hebrew, and Hindi. Arabic and Hebrew lay out
   the interface right to left.
 - **Notifications:** Turn individual switches on or off for devices joining or leaving, admin
-  changes, freezes, main-device changes, and hub connection problems (on iPhone, under
+  changes, main-device changes, and hub connection problems (on iPhone, under
   **Advanced settings**, **Notify me when**). On Android, **Notify me when the app is closed**
   enables sealed push notices that wake the phone without revealing your copies; the switch says
   what Google and the project's push service learn. On iPhone, **Turn on notifications** shows
@@ -210,9 +208,9 @@ Turn on **Advanced settings** to access:
 
 - **Why it does not sync:** Explains in plain words why this device is not syncing and what to do
   next (on iPhone and iPad it is on **Home** instead, while something is wrong).
-- **Group** (admins only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by default),
-  **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Require attestation**
-  (on the main device; [Keys and attestation](keys.md#require-attestation)).
+- **Group** (on the main device only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by
+  default), **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Require
+  attestation** ([Keys and attestation](keys.md#require-attestation)).
 - **Lab** (Android, Aurora OS, and HarmonyOS): Experimental features such as the Bluetooth
   keyboard ([The lab](lab.md)).
 
@@ -220,7 +218,7 @@ Turn on **Advanced settings** to access:
 
 On wide screens—iPads, Android tablets, Aurora tablets, HarmonyOS tablets, and unfolded
 foldables—the app automatically switches to a split view with a sidebar (sections for **All
-devices**, **Needs attention**, collections, and settings), an **Orbit** layout option, a
+devices**, collections, and settings), an **Orbit** layout option, a
 side-by-side device details pane, keyboard shortcuts, and drag-and-drop (drop text or files onto
 a device tile to remote paste, or beside the tiles to copy to the group). On a narrow window, such
 as split-screen mode, it switches back to the phone layout.
@@ -269,7 +267,7 @@ Both desktop apps provide:
   **Join with an invitation**, and **Move the group to this computer** (using a recovery key).
   On the group's main device, **+** adds a device by the eight digits it shows, or shows a QR
   code for a phone to scan, or sends an invitation.
-- **Admin and hub controls:** Lets you rename, mute, freeze, remove, promote admins, configure
+- **Admin and hub controls:** Lets you mute, remove, promote admins, configure
   the computer as a hub, and adjust group
   lifetimes and attestation. Actions that change the group ask for your administrator password or
   system confirmation (Touch ID, Windows Hello, or polkit).

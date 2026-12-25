@@ -135,6 +135,12 @@ pub trait Place: Send + Sync {
         Err(error::unavailable("a new group"))
     }
 
+    /// Whether the person allowed the keys of a group in a file on this device
+    /// before anything asked them, as the owner of a container does.
+    fn keys_in_file(&self) -> bool {
+        false
+    }
+
     /// What the group on `disk` starts with.
     fn start(&self, _disk: Disk) -> Result<Start, api::Error> {
         Err(error::unavailable("a new group"))
@@ -807,10 +813,7 @@ impl Engine for Cpb {
             | Op::GroupKeyLevel(_)
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
-            | Op::AdminsTake(_)
-            | Op::AdminsFreeze(_)
-            | Op::AdminsThaw(_)
-            | Op::AdminsResolve(_)) => self.group(op),
+            | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::AwayStatus(_) => self.away(),
             Op::AwaySet(a) => self.internet(&a),
@@ -1252,15 +1255,6 @@ impl Cpb {
             }
             Op::AdminsMake(a) => R::AdminsMake(api::AdminsMakeResult { device: Some(self.admin(&a.device, true)?) }),
             Op::AdminsTake(a) => R::AdminsTake(api::AdminsTakeResult { device: Some(self.admin(&a.device, false)?) }),
-            Op::AdminsFreeze(_) | Op::AdminsThaw(_) => {
-                self.host()?;
-                return Err(not_written("freezing a device"));
-            }
-            // One owner signs one history: there is never a second one.
-            Op::AdminsResolve(_) => {
-                self.host()?;
-                R::AdminsResolve(api::AdminsResolveResult::default())
-            }
             _ => return Err(route("the group")),
         })
     }

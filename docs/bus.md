@@ -84,7 +84,7 @@ the state folder of the service or the folder of the app.
   32 bytes of its system's key store (`EngineConfig.folder_key`). A computer's service has the
   hardware seal it (`member/src/vault.rs`): on a Mac the Secure Enclave, which `cbb` uses itself
   (`member/src/sekey.rs`), on Linux and Windows [the TPM](tpm.md) (`member/src/tpm.rs`). Where there is neither,
-  where the service may not open the TPM, or with `CBB_TPM=off`, the key lies open in `key.json`, which
+  or where the service may not open the TPM, the key lies open in `key.json`, which
   only the service and the system's administrator read; the service's log says why. Hardware that is
   there and fails is an error (`records/key`): the key does not go
   into a file. `keys_in` in the [status](core-api.md) says which it is.
@@ -354,7 +354,7 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
 |---|---|---|---|---|
 | 1 | `ok` | the request's | none | none |
 | 2 | `refused` | the request's | 4 the reason in a word, 5 the reason in up to 512 bytes, for the log | none |
-| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card, 13 while it is muted, for how many seconds, 0 for no end, 14 and 15 on [a hub](bus-group.md#the-hub) its link and its entry | `hello` |
+| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card, 13 while it is muted, for how many seconds, 0 for no end, 14 and 15 on [a hub](bus-group.md#the-hub) its link and its entry, 16 [where its key is](bus-group.md#the-marks-of-the-devices) | `hello` |
 | 4 | `copy` | copies, or content when it is over 128 KiB | 4 ID of the copy, 5 number, 6 the device it was copied on, 7 age in seconds, 8 its items, 9 the text | `ok` or `refused` |
 | 5 | `local-secret` | control | 4 the epoch, 5 the count, 6 [the local secret](#the-local-secret), 7 the return key of the receiver | `ok` or `refused` |
 | 6 | `secret` | secrets | as `copy` | `ok` or `refused` |
@@ -461,7 +461,6 @@ in them comes only when a device asks.
 Changing a group: [the calls that CBB cannot do yet](bus-owner.md#not-built).
 The rest that CBB has not written yet:
 
-- freezing a device;
 - everything allowed on a new device by default;
 - releases that one device of the group fetches for the others;
 - an action that another program of the same user follows or answers;

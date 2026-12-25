@@ -270,12 +270,15 @@ func (d *Desk) requestHeader(h control.Header, payload []byte) (*control.Message
 	return m, m.Payload, nil
 }
 
-// Rename, Remove, MakeAdmin, Freeze, Unfreeze, MakeHub, StopHub, SetAway and SetSync change the group:
+// Rename, Remove, MakeAdmin, TakeAdmin, MakeHub, StopHub, SetAway and SetSync change the group:
 // cbb does them as the administrator (admin_*.go), after the system asks.
 func (d *Desk) Rename(id, name string) { d.admin([]string{"rename", id, name}, false, "Renamed.") }
 func (d *Desk) Remove(id string)       { d.admin([]string{"remove", id}, false, "Removed from the group.") }
 func (d *Desk) MakeAdmin(id string) {
 	d.admin([]string{"admin", id}, false, "It is an admin now.")
+}
+func (d *Desk) TakeAdmin(id string) {
+	d.admin([]string{"admin", "-revoke", id}, false, "It is no admin any more: it stays in the group.")
 }
 
 // Leave takes this computer out of its group (cbb leave): its keys and the
@@ -328,9 +331,6 @@ func (d *Desk) SetKeyLevel(level string) {
 	d.admin([]string{"keys", level}, false, "Saved. Every device of the group follows it.")
 }
 
-func (d *Desk) Freeze(id string)   { d.admin([]string{"freeze", id}, false, "Frozen.") }
-func (d *Desk) Unfreeze(id string) { d.admin([]string{"unfreeze", id}, false, "Unfrozen.") }
-
 // MakeHub makes a device a hub of the group for sync over the internet:
 // this computer, when id is empty, at the addresses cbb global hub finds as
 // it does, turning sync over the internet on with it when awayOn is set (the
@@ -367,12 +367,6 @@ func (d *Desk) StopHub(id string) {
 // the group is, as cbb network does as the administrator.
 func (d *Desk) HomeNetwork() {
 	d.admin([]string{"network"}, false, "This network is trusted now.")
-}
-
-// Resolve, on the group's root, voids both histories of every key that
-// signed two, as cbb resolve does as the administrator.
-func (d *Desk) Resolve() {
-	d.admin([]string{"resolve"}, false, "Both histories are void. The device signs its records again by itself.")
 }
 
 // Recover claims the group with its recovery key, typed from the sheet or
@@ -646,12 +640,18 @@ func (d *Desk) engineText(details string) string {
 		return d.T("This was not finished. Start it again.")
 	case "records/newer":
 		return d.T("A newer version of CBB saved this group. Update CBB on this device.")
+	case "records/older":
+		return d.T("An earlier version of CBB made this group.")
 	case "records/key_lost":
 		return d.T("This device's security chip does not have the key to its group.")
 	case "group/already":
 		return d.T("This device is already in a group.")
 	case "group/root_leaves":
 		return d.T("This is the group's main device: close the group instead of leaving it.")
+	case "group/settings_full":
+		return d.T("The group has no room for another device.")
+	case "rights/admins":
+		return d.T("The group has 16 admins, and it can have no more.")
 	case "group/closed":
 		return d.T("The group is closed.")
 	case "group/unfinished":

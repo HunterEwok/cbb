@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 298201ede3a4 -->
+<!-- source: 5be7d9c14b54 -->
 # 键盘和电视
 
 适合想往未运行 Connect Beyond Borders 的电视、平板电脑、游戏机或电脑中输入长密码、网址或搜索词的人。你群组中的一台设备可以充当蓝牙键盘、USB 键盘或网络电视遥控器。

@@ -12,9 +12,6 @@ PB_BIND(cbb_api_v1_GroupSnapshot, cbb_api_v1_GroupSnapshot, AUTO)
 PB_BIND(cbb_api_v1_GroupSnapshotResult, cbb_api_v1_GroupSnapshotResult, AUTO)
 
 
-PB_BIND(cbb_api_v1_GroupSnapshotResult_Conflict, cbb_api_v1_GroupSnapshotResult_Conflict, AUTO)
-
-
 PB_BIND(cbb_api_v1_GroupNotices, cbb_api_v1_GroupNotices, AUTO)
 
 
@@ -91,21 +88,6 @@ PB_BIND(cbb_api_v1_AdminsTake, cbb_api_v1_AdminsTake, AUTO)
 
 
 PB_BIND(cbb_api_v1_AdminsTakeResult, cbb_api_v1_AdminsTakeResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_AdminsFreeze, cbb_api_v1_AdminsFreeze, AUTO)
-
-
-PB_BIND(cbb_api_v1_AdminsThaw, cbb_api_v1_AdminsThaw, AUTO)
-
-
-PB_BIND(cbb_api_v1_AdminsFreezeResult, cbb_api_v1_AdminsFreezeResult, AUTO)
-
-
-PB_BIND(cbb_api_v1_AdminsResolve, cbb_api_v1_AdminsResolve, AUTO)
-
-
-PB_BIND(cbb_api_v1_AdminsResolveResult, cbb_api_v1_AdminsResolveResult, AUTO)
 
 
 PB_BIND(cbb_api_v1_Command, cbb_api_v1_Command, AUTO)

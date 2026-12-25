@@ -18,10 +18,12 @@ use std::time::{Duration, Instant};
 use cbb_api::v1::{self as api, engine_hello_result::Role, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::command::{Order, Outcome, Set, Switch};
+use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::message::Carries;
 use cbb_core::bus::node::{Signer as _, StopReason};
+use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 use cbb_core::mailbox::address::Address as Where;
 use cbb_engine::cpb::content::Shelf;
@@ -225,7 +227,7 @@ fn setup(events: &Arc<Mutex<Vec<E>>>, lines: &Arc<Mutex<Vec<String>>>) -> Setup 
             form: "phone".into(),
             os: "ios".into(),
             os_version: "26".into(),
-            mac: None,
+            ..Default::default()
         },
         events: Arc::new(move |e: api::Event| events.lock().unwrap().extend(e.event)),
         log: Arc::new(move |l: &str| lines.lock().unwrap().push(l.into())),
@@ -290,6 +292,7 @@ impl App {
             lan: None,
             content: content.to_path_buf(),
             owner,
+            key: KeyPlace::Hardware,
         };
         App { _content: Some(content), ..App::open(group, me, Some(Ok(start))) }
     }
@@ -482,18 +485,15 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
             assert_eq!(d.name, format!("device {line}"), "the name the group owner gave");
             if line == OUTSIDE {
                 assert!(me == HOST && !d.online && d.last_seen_ms == 0, "{d:?}");
-                assert_eq!(
-                    (d.version.as_str(), d.actions),
-                    ("", vec!["rename".into(), "remove".into(), "make_admin".into()])
-                );
+                assert_eq!((d.version.as_str(), d.actions), ("", vec!["remove".into(), "make_admin".into()]));
                 continue;
             }
             assert_eq!((d.version.as_str(), d.form.as_str()), ("0.7.0", "laptop"));
             assert_eq!((d.os.as_str(), d.os_version.as_str()), ("linux", "Debian 13"));
             assert_eq!(d.mac, "02:00:00:00:0a:ff");
             assert_eq!(d.kind, api::DeviceKind::Computer as i32);
-            let host = ["rename", "remove", "make_admin", "mute", "make_hub"];
-            assert_eq!(d.actions, if me == HOST { &host[..] } else { &host[3..] }, "only the host changes the group");
+            let host = ["remove", "make_admin", "mute", "make_hub"];
+            assert_eq!(d.actions, if me == HOST { &host[..] } else { &host[2..] }, "only the host changes the group");
         }
     }
 }
@@ -789,7 +789,6 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
             hides(api::AwayServe { on: true, forwarder: "default".into(), ..Default::default() }),
         ]
     };
-    let host_only = [Op::GroupKeyLevel(api::GroupKeyLevel::default()), Op::AdminsFreeze(api::AdminsFreeze::default())];
     let mut host = App::start(HOST, &[ONE]);
     host.meet(1);
     let mut member = App::start(ONE, &[HOST]);
@@ -825,10 +824,8 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         a.call(Op::HostPause(api::HostPause {})).unwrap();
         a.call(Op::HostResume(api::HostResume {})).unwrap();
     }
-    for op in host_only {
-        assert_eq!(host.code(op.clone()), "engine/not_written");
-        assert_eq!(member.code(op), "rights/not_root");
-    }
+    let level = Op::GroupKeyLevel(api::GroupKeyLevel::default());
+    assert_eq!((host.code(level.clone()), member.code(level)), ("engine/not_written".into(), "rights/not_root".into()));
     assert_eq!((host.snapshot(), host.devices().len()), before, "nothing changed");
 }
 
@@ -1360,16 +1357,15 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
         let d = a.devices().into_iter().find(|d| d.id == one).unwrap();
         (d.admin, d.actions)
     };
-    assert_eq!(shown(&host), (true, ["rename", "remove", "take_admin", "mute", "make_hub"].map(String::from).to_vec()));
+    assert_eq!(shown(&host), (true, ["remove", "take_admin", "mute", "make_hub"].map(String::from).to_vec()));
     host.until("the admin has the settings", |a| {
         let s = a.group.member(ONE).settings().clone();
         (s.copy_ms == 600_000 && s.is_admin(a.group.ids[ONE])).then_some(())
     });
     assert_eq!(host.call(take(&one)).unwrap(), R::AdminsTake(api::AdminsTakeResult { device }));
-    assert_eq!(shown(&host).1[2], "make_admin");
+    assert_eq!(shown(&host).1[1], "make_admin");
     assert_eq!(host.code(take(&one)), "rights/take_admin");
     assert_eq!((host.code(make(&host.id(HOST))), host.code(make(b"x"))), ("devices/unknown".into(), "api/args".into()));
-    assert_eq!(host.call(Op::AdminsResolve(api::AdminsResolve {})), Ok(R::AdminsResolve(Default::default())));
 }
 
 /// An admin sees that it is one, and still changes nothing itself.
@@ -1385,7 +1381,6 @@ fn an_admin_knows_it_and_changes_no_settings() {
     for op in [
         Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(60_000), secret_ms: None }),
         Op::AdminsTake(api::AdminsTake { device: a.id(ONE) }),
-        Op::AdminsResolve(api::AdminsResolve {}),
     ] {
         assert_eq!(a.code(op), "rights/not_root");
     }
@@ -1531,6 +1526,25 @@ fn a_lost_key_is_a_reason_of_its_own() {
     assert_eq!((why[0].code.as_str(), why[0].value.as_str()), ("key_lost", "records/key_lost"));
     assert!(why[0].detail.contains("another Name"), "{why:?}");
     a.d.close();
+}
+
+/// The records of an earlier version are not read: the person hears that the
+/// group is to be made anew, the log has the cause, and they can leave it.
+#[test]
+fn a_group_of_an_earlier_version_is_left() {
+    for me in [HOST, ONE] {
+        let mut group = Group::new();
+        let older = [0xA5, 0, 1, 4, 1, 5, 0x19, 0xEA, 0x60, 6, 0x19, 0x13, 0x88, 7, 0x80];
+        group.records[me].write(RecordName::Settings, false, &older).unwrap();
+        let a = App::of(group, me, &[], None, |t| t);
+        let why = a.why();
+        assert_eq!((why[0].code.as_str(), why[0].value.as_str()), ("group_older", "records/older"), "{why:?}");
+        assert!(a.lines.lock().unwrap().iter().any(|l| l.contains("records/older") && l.contains("version")));
+        assert_eq!(a.code(send("lost")), "records/older");
+        let R::GroupLeave(left) = a.call(Op::GroupLeave(api::GroupLeave::default())).unwrap() else { panic!() };
+        assert!(!left.closed && !a.hello().in_group);
+        a.d.close();
+    }
 }
 
 #[test]

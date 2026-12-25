@@ -58,6 +58,12 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'join/not_invite') {
     return t('error_invite_not');
   }
+  if (code === 'rights/not_root') {
+    return t('error_not_root');
+  }
+  if (code === 'rights/admins') {
+    return t('error_admins_full');
+  }
   if (code.startsWith('rights/')) {
     return t('error_only_admin');
   }
@@ -73,6 +79,12 @@ function ownText(code: string, kind: number, words: string): string {
   }
   if (code === 'records/newer') {
     return t('error_saved_newer');
+  }
+  if (code === 'records/older') {
+    return t('why_group_older_t');
+  }
+  if (code === 'group/settings_full') {
+    return t('error_group_full');
   }
   if (code === 'process/unknown' || code === 'process/closed') {
     return t('error_not_finished');

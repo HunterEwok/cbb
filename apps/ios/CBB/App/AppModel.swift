@@ -50,10 +50,6 @@ protocol GroupController: AnyObject {
     var ttlMS: (copy: Int64, secret: Int64) { get }
     /// Sets either, nil keeping it; the root and the admin phones do.
     func setTtl(ms: Int64?, secretMS: Int64?) async throws
-    /// Unfreezes an admin computer that another admin froze.
-    func unfreeze(_ id: String) async throws
-    /// Freezes an admin computer, as one does with a stolen one.
-    func freeze(_ id: String) async throws
     /// Makes an admin computer a hub through the project's forwarder.
     func makeHub(_ id: String) async throws
     /// Stops a computer being a hub.
@@ -226,8 +222,6 @@ extension GroupController {
     /// A stand-in tag for the tests' and previews' groups.
     var groupTag: String? { hasGroup ? "group" : nil }
     func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? { nil }
-    func unfreeze(_ id: String) async throws {}
-    func freeze(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func makeHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func stopHub(_ id: String) async throws { throw LiveGroup.Failure.notAdmin }
     func takeAdmin(_ id: String) async throws { throw LiveGroup.Failure.notRoot }
@@ -319,18 +313,10 @@ final class AppModel: ObservableObject {
         var admin = false
         /// The phone that holds the group's root.
         var isRoot = false
-        /// Its keys sit in a file, as its hello or else its record says: a
-        /// thief with it can copy them.
-        var keysInFile = false
-        /// Where its keys are, as the group's records say: "file",
-        /// "hardware" or "proven"; nil when unknown.
+        /// Where its keys are, as the device said when it joined: "file",
+        /// which a thief with the device can copy, "hardware" or "proven";
+        /// nil when unknown.
         var keys: String?
-        /// It is a rootless install, as its hello or else its record says:
-        /// never an admin or a hub.
-        var rootless = false
-        /// An admin computer another admin froze: the root or an admin phone
-        /// unfreezes or removes it.
-        var frozen = false
         /// What its hello says about its device, while it is connected.
         var device: Member.DeviceInfo?
         /// Its sync mode, as its hello says, while it is connected.
@@ -352,8 +338,8 @@ final class AppModel: ObservableObject {
         var hub = false
         /// What this phone may do to it now, as the engine says (the app
         /// API's Device.actions: "rename", "remove", "mute", "unmute",
-        /// "make_hub", "stop_hub", "make_admin", "take_admin", "freeze",
-        /// "thaw"): the card shows these buttons and no others.
+        /// "make_hub", "stop_hub", "make_admin", "take_admin"): the card shows
+        /// these buttons and no others.
         var may: Set<String> = []
 
         /// Whether it is a member with the capability c.
@@ -528,7 +514,7 @@ final class AppModel: ObservableObject {
     /// The fingerprint this phone shows while it joins by an invitation.
     @Published private(set) var inviteFingerprint: String?
     @Published private(set) var isAdmin = true
-    /// Whether this phone holds the group's root, which ends conflicts.
+    /// Whether this phone holds the group's root.
     @Published private(set) var isRoot = false
     /// The group's key level on the root phone; nil elsewhere.
     @Published private(set) var keyLevel: String?
@@ -1183,7 +1169,7 @@ final class AppModel: ObservableObject {
         keep(\.computers, group.computers)
         keep(\.devices, group.devices)
         // They change without the devices too, as when the group is closed.
-        keep(\.warnings, group.hasGroup ? (try? group.view(nil)).map(Self.warned) ?? [] : [])
+        keep(\.warnings, tiles().map(Self.warned) ?? [])
         // The role, as the group's last state says it: at the start the
         // engine may not have told it yet, and a role changes later too.
         keep(\.isAdmin, group.isAdmin)
@@ -1499,31 +1485,6 @@ final class AppModel: ObservableObject {
             message = Self.describe(error)
             return false
         }
-    }
-
-    /// Unfreezes an admin computer that another admin froze.
-    func unfreeze(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        do {
-            try await group.unfreeze(id)
-            message = String(localized: "It is an admin again.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        devices = group.devices
-    }
-
-    /// Freezes a stolen admin computer: nothing it signs counts until the
-    /// root unfreezes it.
-    func freeze(_ id: String) async {
-        guard !waiting.contains(id) else { return }
-        do {
-            try await group.freeze(id)
-            message = String(localized: "Frozen.", bundle: .app)
-        } catch {
-            message = Self.describe(error)
-        }
-        devices = group.devices
     }
 
     /// Stops a computer being a hub with a hub command; the computer
@@ -1904,10 +1865,29 @@ final class AppModel: ObservableObject {
         return nil
     }
 
+    /// The member's tiles; nil in no group, or when the engine refuses
+    /// them. A refusal is logged once until it changes, as the screens ask
+    /// at every change of the group.
+    private func tiles() -> Arrangement.View<String>? {
+        guard group.hasGroup else { return nil }
+        do {
+            let v = try group.view(nil)
+            tilesRefused = nil
+            return v
+        } catch {
+            let why = String(reflecting: error)
+            if why != tilesRefused { log.error("the engine gives no tiles: \(why, privacy: .public)") }
+            tilesRefused = why
+            return nil
+        }
+    }
+
+    private var tilesRefused: String?
+
     /// Draws the member's tiles for the devices the group lists: the
     /// group's order, this phone first, while no member answers.
     private func loadTiles() {
-        guard group.hasGroup, let v = try? group.view(nil) else {
+        guard let v = tiles() else {
             arranged = (devices.filter(\.isSelf) + devices.filter { !$0.isSelf }).map { .device($0) }
             customOrder = false
             warnings = []
@@ -2001,7 +1981,6 @@ final class AppModel: ObservableObject {
         case "locked": return String(localized: "\(d) is locked, or no one is at it. Unlock it and try again.", bundle: .app)
         case "busy": return String(localized: "\(d) did not answer in time. Try again.", bundle: .app)
         case "too_many": return String(localized: "Too many at once for \(d). Wait a moment and try again.", bundle: .app)
-        case "secrets_stopped": return String(localized: "Secrets are paused in the group until the main device decides.", bundle: .app)
         case "copy_missing": return String(localized: "The images or files did not reach \(d). Try again.", bundle: .app)
         case "action_off": return String(localized: "This quick action is off on \(d). Its user turns it on there with sudo cbb action enable.", bundle: .app)
         case "action_missing": return String(localized: "\(d) has no such quick action.", bundle: .app)
@@ -2031,12 +2010,8 @@ final class AppModel: ObservableObject {
                 return String(localized: "The group's hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.", bundle: .app)
             case .notConnected: return String(localized: "The computer is not connected to this phone. Try again when it shows online.", bundle: .app)
             case .muted: return String(localized: "This device is muted: its copies do not reach the group.", bundle: .app)
-            case .rootless:
-                return String(localized: "This computer is installed without root, so any of its programs can read its keys. It can never be an admin.", bundle: .app)
             case .belowKeyLevel:
                 return String(localized: "This phone's own key is not proven, so the group cannot ask for proven keys yet.", bundle: .app)
-            case .fileKey:
-                return String(localized: "This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.", bundle: .app)
             case .rootLeaves:
                 return String(localized: "This is the group's main device: close the group instead of leaving it.", bundle: .app)
             default: break
@@ -2071,6 +2046,8 @@ final class AppModel: ObservableObject {
         }
         if let f = error as? Engine.Failure {
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
+            if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
+            if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.", bundle: .app) }
             if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
             if f.code == "group/refused" {
                 // An admin action the group's rules do not allow now: said
@@ -2086,6 +2063,7 @@ final class AppModel: ObservableObject {
             case "commands/not_done": return String(localized: "The device is not connected. Try again when it shows as connected.", bundle: .app)
             case "clip/too_long": return String(localized: "This text is too long.", bundle: .app)
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
+            case "records/older": return String(localized: "An earlier version of CBB made this group.", bundle: .app)
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)
             case "join/not_code": return String(localized: "This is not a code of CBB.", bundle: .app)
             case "join/newer": return String(localized: "This code is of a newer version of CBB. Update CBB on this device.", bundle: .app)
@@ -2109,6 +2087,7 @@ final class AppModel: ObservableObject {
             case "owner/declined": return String(localized: "You did not confirm it, so nothing changed.", bundle: .app)
             case "group/keys": return String(localized: "This device keeps its keys in a file, so it cannot make a group.", bundle: .app)
             case "group/already": return String(localized: "This device is already in a group.", bundle: .app)
+            case "group/settings_full": return String(localized: "The group has no room for another device.", bundle: .app)
             case "group/closed": return String(localized: "The group is closed.", bundle: .app)
             case "group/unfinished": return String(localized: "The change is not saved yet. CBB will finish it by itself.", bundle: .app)
             case "group/none": return String(localized: "This device is in no group.", bundle: .app)

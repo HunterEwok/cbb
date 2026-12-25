@@ -40,9 +40,6 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     if st.key_level == "proven" {
         let _ = writeln!(w, "{}", crate::cli::key_level_line(&st.key_level));
     }
-    if st.frozen {
-        w.push_str(tr!("Another admin froze this computer's admin key: its members refuse it until the group's root or an admin phone unfreezes it (cbb unfreeze on the root).\n"));
-    }
     if st.stop == "full" {
         w.push_str(tr!("The group is stopped until its root decides.\n"));
     }
@@ -51,11 +48,7 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     }
     // The first reason the screen in the apps shows, unless a line above
     // already says it.
-    if let Some(r) = st
-        .why
-        .first()
-        .filter(|r| r.level == cbb_core::why::Level::Stop && !matches!(r.code.as_str(), "frozen" | "sync_off"))
-    {
+    if let Some(r) = st.why.first().filter(|r| r.level == cbb_core::why::Level::Stop && r.code != "sync_off") {
         let _ = writeln!(w, "{}", tr!("Why it does not sync: {}", why_line(r)));
     }
     if st.muted && st.muted_until_ms == 0 {
@@ -94,55 +87,14 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
             tr!("The group was closed."),
             tr!("Devices that were off learn it from this device. When they have all been on, leave the group here.")
         ),
-        "frozen" => format!(
-            "{} {}",
-            tr!("Another admin froze this device's admin key."),
-            tr!("Ask the group's root to unfreeze it.")
-        ),
-        "recovery_fork" => format!(
-            "{} {}",
-            tr!("The group's recovery key signed two different owners: the group has stopped for good."),
-            tr!("Start a new group and pair the devices again.")
-        ),
-        "root_two_histories" => format!(
-            "{} {}",
-            tr!("The group's root signed two different histories: the group stops."),
-            tr!("The group's root decides on its alerts.")
-        ),
-        "admins_conflict" => format!(
-            "{} {}",
-            tr!("Two admins of the group disagree: the group stops."),
-            tr!("The group's root decides on its alerts.")
-        ),
-        "admits_conflict" => format!(
-            "{} {}",
-            tr!("Two admins admitted these devices differently, so they count for nothing: {}.", r.devices.join(", ")),
-            tr!("The group's root admits the device itself, removes it, or removes one of the two admins.")
-        ),
-        "owner_disagrees" => format!(
-            "{} {}",
-            tr!("These devices count another owner of the group: {}.", r.devices.join(", ")),
-            tr!("The group's root decides on its alerts.")
-        ),
         "nothing_here" => format!(
             "{} {}",
             tr!("The group's records give this device nothing."),
             tr!("Ask the group's root about this device.")
         ),
-        "no_secrets_here" => format!(
-            "{} {}",
-            tr!("The group seals no secrets to this device."),
-            tr!("Ask the group's root about this device.")
-        ),
         "change_arriving" => {
             tr!("A change of the group's root is arriving: CBB asks the other devices for it.").to_string()
         }
-        "checkpoint_stuck" => format!(
-            "{} {}",
-            tr!("The group's records wait for records no device has offered."),
-            tr!("Connect the group's root, which has them.")
-        ),
-        "copy_waits" => tr!("Copies wait for their senders' records: {}.", r.devices.join(", ")).to_string(),
         "stopped" => format!(
             "{} {}",
             tr!("The group's records stop the exchange."),
@@ -172,7 +124,14 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
                 )
             )
         }
-        "secrets_stopped" => tr!("The group sends no secrets until its root decides.").to_string(),
+        "group_older" => {
+            let cause = if crate::error::show_details() { format!(" ({})", r.detail) } else { String::new() };
+            format!(
+                "{}{cause} {}",
+                tr!("An earlier version of CBB made this group."),
+                tr!("Leave the group on every device, then make a new one.")
+            )
+        }
         "sync_off" if r.until_ms > 0 => format!(
             "{} {}",
             tr!("Sync is off on this device until {}.", crate::cli::local_minute(r.until_ms)),
@@ -383,8 +342,6 @@ fn write_devices(w: &mut String, devs: &[Device], newest: &str, now_ms: i64) {
         }
         let admin = if d.root {
             "root"
-        } else if d.frozen {
-            "frozen"
         } else if d.admin {
             "admin"
         } else {
@@ -457,14 +414,15 @@ fn table<const N: usize>(w: &mut String, rows: &[[String; N]]) {
     }
 }
 
-/// Where a device's keys live, as Go's keys.
+/// Where a device's keys live, as Go's keys: one that did not say is never
+/// shown as one with its keys in hardware.
 fn keys(d: &Device) -> &'static str {
     match d.store.as_str() {
         "proven" => tr!("proven hardware"),
         "hardware" => "hardware",
         "file" => "in a file",
         "rootless" => tr!("in a file, rootless"),
-        _ => "",
+        _ => tr!("unknown"),
     }
 }
 
@@ -520,7 +478,7 @@ mod tests {
             .flat_map(|l| l.split(" |").next().unwrap().split(", "))
             .map(|c| c.trim_matches('`'))
             .collect();
-        assert_eq!(codes.len(), 23, "{codes:?}");
+        assert_eq!(codes.len(), 24, "{codes:?}");
         let mut once = codes.clone();
         once.sort_unstable();
         once.dedup();
@@ -540,7 +498,7 @@ mod tests {
                 assert!(line != code && line.ends_with('.'), "{code}: {line}");
             }
         }
-        assert!(why_line(&reason("owner_disagrees", 0)).contains("deck, pi"));
+        assert!(why_line(&reason("devices_offline", 0)).contains("deck, pi"));
         for of_a_device in ["tunnel_blocked", "host_silent"] {
             assert!(why_line(&reason(of_a_device, 0)).contains("mac"));
         }
@@ -680,7 +638,6 @@ mod tests {
             ..Default::default()
         };
         let w = |st: &Status| write_status(st, &[], now, "");
-        assert!(w(&Status { frozen: true, ..base.clone() }).contains("froze this computer's admin key"));
         assert!(w(&Status { stop: "full".into(), ..base.clone() }).contains("The group is stopped"));
         assert!(w(&Status { muted: true, ..base.clone() }).contains("until it is unmuted"));
         assert!(
@@ -710,7 +667,7 @@ mod tests {
         assert_eq!(os_name("plan9"), "?");
     }
 
-    /// The table's admin column (root above frozen above admin), where the
+    /// The table's admin column (root above admin), where the
     /// keys live (proven hardware, a rootless file), when a device was seen.
     #[test]
     fn the_tables_columns_say_each_state() {
@@ -722,7 +679,7 @@ mod tests {
         };
         let now = 100 * 24 * 3_600_000;
         let devs = [
-            d("frozen", &|d| (d.frozen, d.admin, d.store) = (true, true, "proven".into())),
+            d("root", &|d| (d.root, d.admin, d.store) = (true, true, "proven".into())),
             d("admin", &|d| (d.admin, d.store, d.last_seen_ms) = (true, "rootless".into(), now - 30_000)),
             d("away", &|d| d.last_seen_ms = now - 5 * 60_000),
             d("gone", &|d| d.last_seen_ms = now - 3 * 24 * 3_600_000),
@@ -731,13 +688,13 @@ mod tests {
         let mut w = String::new();
         write_devices(&mut w, &devs, "", now);
         let line = |id: &str| w.lines().find(|l| l.starts_with(id)).unwrap_or_default().to_string();
-        assert!(line("frozen").contains(" frozen ") && line("frozen").contains("proven hardware"), "{w}");
+        assert!(line("root").contains(" root ") && line("root").contains("proven hardware"), "{w}");
         let admin = line("admin");
         assert!(admin.contains(" admin ") && admin.contains("in a file, rootless"), "{w}");
         assert!(admin.contains("just now"), "{w}");
         assert!(line("away").contains("5 min ago"), "{w}");
         assert!(line("gone").contains("3 days ago"), "{w}");
-        assert!(line("never").contains("not seen here"), "{w}");
+        assert!(line("never").contains("not seen here") && line("never").contains(" unknown "), "{w}");
     }
 
     /// The key level the group's root set is said under the device's line.

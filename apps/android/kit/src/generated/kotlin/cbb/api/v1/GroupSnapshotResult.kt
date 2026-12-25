@@ -20,8 +20,6 @@ import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.JvmStatic
 import com.squareup.wire.`internal`.decodeMessageOrMerge
-import com.squareup.wire.`internal`.immutableCopyOf
-import com.squareup.wire.`internal`.redactElements
 import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
@@ -34,7 +32,6 @@ import kotlin.Nothing
 import kotlin.String
 import kotlin.Suppress
 import kotlin.Unit
-import kotlin.collections.List
 import okio.ByteString
 
 public class GroupSnapshotResult(
@@ -80,21 +77,11 @@ public class GroupSnapshotResult(
     schemaIndex = 4,
   )
   public val rights: Rights? = null,
-  /**
-   * Core 0.6: an admin's freeze holds this device.
-   */
-  @field:WireField(
-    tag = 6,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 5,
-  )
-  public val frozen: Boolean = false,
   @field:WireField(
     tag = 7,
     adapter = "cbb.api.v1.GroupSnapshotResult${'$'}Stop#ADAPTER",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 6,
+    schemaIndex = 5,
   )
   public val stop: Stop = Stop.STOP_UNSPECIFIED,
   /**
@@ -104,7 +91,7 @@ public class GroupSnapshotResult(
     tag = 8,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 7,
+    schemaIndex = 6,
   )
   public val halted: Boolean = false,
   /**
@@ -115,7 +102,7 @@ public class GroupSnapshotResult(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "updateNeeded",
-    schemaIndex = 8,
+    schemaIndex = 7,
   )
   public val update_needed: Boolean = false,
   /**
@@ -126,7 +113,7 @@ public class GroupSnapshotResult(
     adapter = "com.squareup.wire.ProtoAdapter#UINT64",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "copyTtlMs",
-    schemaIndex = 9,
+    schemaIndex = 8,
   )
   public val copy_ttl_ms: Long = 0L,
   @field:WireField(
@@ -134,7 +121,7 @@ public class GroupSnapshotResult(
     adapter = "com.squareup.wire.ProtoAdapter#UINT64",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "secretTtlMs",
-    schemaIndex = 10,
+    schemaIndex = 9,
   )
   public val secret_ttl_ms: Long = 0L,
   /**
@@ -147,7 +134,7 @@ public class GroupSnapshotResult(
     adapter = "cbb.api.v1.KeyLevel#ADAPTER",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "keyLevel",
-    schemaIndex = 11,
+    schemaIndex = 10,
   )
   public val key_level: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED,
   /**
@@ -158,7 +145,7 @@ public class GroupSnapshotResult(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "hardwareForHelpers",
-    schemaIndex = 12,
+    schemaIndex = 11,
   )
   public val hardware_for_helpers: Boolean = false,
   /**
@@ -169,24 +156,11 @@ public class GroupSnapshotResult(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "changeArriving",
-    schemaIndex = 13,
+    schemaIndex = 12,
   )
   public val change_arriving: Boolean = false,
-  conflicts: List<Conflict> = emptyList(),
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<GroupSnapshotResult, Nothing>(ADAPTER, unknownFields) {
-  /**
-   * Core 0.6: the conflicts of the records that stop the group until the
-   * main device decides.
-   */
-  @field:WireField(
-    tag = 15,
-    adapter = "cbb.api.v1.GroupSnapshotResult${'$'}Conflict#ADAPTER",
-    label = WireField.Label.REPEATED,
-    schemaIndex = 14,
-  )
-  public val conflicts: List<Conflict> = immutableCopyOf("conflicts", conflicts)
-
   @Deprecated(
     message = "Shouldn't be used in Kotlin",
     level = DeprecationLevel.HIDDEN,
@@ -202,7 +176,6 @@ public class GroupSnapshotResult(
     if (root_generation != other.root_generation) return false
     if (role != other.role) return false
     if (rights != other.rights) return false
-    if (frozen != other.frozen) return false
     if (stop != other.stop) return false
     if (halted != other.halted) return false
     if (update_needed != other.update_needed) return false
@@ -211,7 +184,6 @@ public class GroupSnapshotResult(
     if (key_level != other.key_level) return false
     if (hardware_for_helpers != other.hardware_for_helpers) return false
     if (change_arriving != other.change_arriving) return false
-    if (conflicts != other.conflicts) return false
     return true
   }
 
@@ -224,7 +196,6 @@ public class GroupSnapshotResult(
       result = result * 37 + root_generation.hashCode()
       result = result * 37 + role.hashCode()
       result = result * 37 + (rights?.hashCode() ?: 0)
-      result = result * 37 + frozen.hashCode()
       result = result * 37 + stop.hashCode()
       result = result * 37 + halted.hashCode()
       result = result * 37 + update_needed.hashCode()
@@ -233,7 +204,6 @@ public class GroupSnapshotResult(
       result = result * 37 + key_level.hashCode()
       result = result * 37 + hardware_for_helpers.hashCode()
       result = result * 37 + change_arriving.hashCode()
-      result = result * 37 + conflicts.hashCode()
       super.hashCode = result
     }
     return result
@@ -246,7 +216,6 @@ public class GroupSnapshotResult(
     result += """root_generation=$root_generation"""
     result += """role=$role"""
     if (rights != null) result += """rights=$rights"""
-    result += """frozen=$frozen"""
     result += """stop=$stop"""
     result += """halted=$halted"""
     result += """update_needed=$update_needed"""
@@ -255,7 +224,6 @@ public class GroupSnapshotResult(
     result += """key_level=$key_level"""
     result += """hardware_for_helpers=$hardware_for_helpers"""
     result += """change_arriving=$change_arriving"""
-    if (conflicts.isNotEmpty()) result += """conflicts=$conflicts"""
     return result.joinToString(prefix = "GroupSnapshotResult{", separator = ", ", postfix = "}")
   }
 
@@ -265,7 +233,6 @@ public class GroupSnapshotResult(
     root_generation: Long = this.root_generation,
     role: EngineHelloResult.Role = this.role,
     rights: Rights? = this.rights,
-    frozen: Boolean = this.frozen,
     stop: Stop = this.stop,
     halted: Boolean = this.halted,
     update_needed: Boolean = this.update_needed,
@@ -274,9 +241,8 @@ public class GroupSnapshotResult(
     key_level: KeyLevel = this.key_level,
     hardware_for_helpers: Boolean = this.hardware_for_helpers,
     change_arriving: Boolean = this.change_arriving,
-    conflicts: List<Conflict> = this.conflicts,
     unknownFields: ByteString = this.unknownFields,
-  ): GroupSnapshotResult = GroupSnapshotResult(group, root, root_generation, role, rights, frozen, stop, halted, update_needed, copy_ttl_ms, secret_ttl_ms, key_level, hardware_for_helpers, change_arriving, conflicts, unknownFields)
+  ): GroupSnapshotResult = GroupSnapshotResult(group, root, root_generation, role, rights, stop, halted, update_needed, copy_ttl_ms, secret_ttl_ms, key_level, hardware_for_helpers, change_arriving, unknownFields)
 
   public companion object {
     @JvmField
@@ -306,9 +272,6 @@ public class GroupSnapshotResult(
         if (value.rights != null) {
           size += Rights.ADAPTER.encodedSizeWithTag(5, value.rights)
         }
-        if (value.frozen != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(6, value.frozen)
-        }
         if (value.stop != cbb.api.v1.GroupSnapshotResult.Stop.STOP_UNSPECIFIED) {
           size += Stop.ADAPTER.encodedSizeWithTag(7, value.stop)
         }
@@ -333,7 +296,6 @@ public class GroupSnapshotResult(
         if (value.change_arriving != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(14, value.change_arriving)
         }
-        size += Conflict.ADAPTER.asRepeated().encodedSizeWithTag(15, value.conflicts)
         return size
       }
 
@@ -353,9 +315,6 @@ public class GroupSnapshotResult(
         if (value.rights != null) {
           Rights.ADAPTER.encodeWithTag(writer, 5, value.rights)
         }
-        if (value.frozen != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.frozen)
-        }
         if (value.stop != cbb.api.v1.GroupSnapshotResult.Stop.STOP_UNSPECIFIED) {
           Stop.ADAPTER.encodeWithTag(writer, 7, value.stop)
         }
@@ -380,13 +339,11 @@ public class GroupSnapshotResult(
         if (value.change_arriving != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.change_arriving)
         }
-        Conflict.ADAPTER.asRepeated().encodeWithTag(writer, 15, value.conflicts)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: GroupSnapshotResult) {
         writer.writeBytes(value.unknownFields)
-        Conflict.ADAPTER.asRepeated().encodeWithTag(writer, 15, value.conflicts)
         if (value.change_arriving != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.change_arriving)
         }
@@ -410,9 +367,6 @@ public class GroupSnapshotResult(
         }
         if (value.stop != cbb.api.v1.GroupSnapshotResult.Stop.STOP_UNSPECIFIED) {
           Stop.ADAPTER.encodeWithTag(writer, 7, value.stop)
-        }
-        if (value.frozen != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 6, value.frozen)
         }
         if (value.rights != null) {
           Rights.ADAPTER.encodeWithTag(writer, 5, value.rights)
@@ -437,7 +391,6 @@ public class GroupSnapshotResult(
         var root_generation: Long = 0L
         var role: EngineHelloResult.Role = EngineHelloResult.Role.ROLE_UNSPECIFIED
         var rights: Rights? = null
-        var frozen: Boolean = false
         var stop: Stop = Stop.STOP_UNSPECIFIED
         var halted: Boolean = false
         var update_needed: Boolean = false
@@ -446,11 +399,10 @@ public class GroupSnapshotResult(
         var key_level: KeyLevel = KeyLevel.KEY_LEVEL_UNSPECIFIED
         var hardware_for_helpers: Boolean = false
         var change_arriving: Boolean = false
-        val conflicts = mutableListOf<Conflict>()
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14 -> {
+              3, 4, 7, 8, 9, 10, 11, 12, 13, 14 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -466,7 +418,6 @@ public class GroupSnapshotResult(
               reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
             }
             5 -> rights = decodeMessageOrMerge(Rights.ADAPTER, reader, rights)
-            6 -> frozen = ProtoAdapter.BOOL.decode(reader)
             7 -> try {
               stop = Stop.ADAPTER.decode(reader)
             } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
@@ -483,7 +434,6 @@ public class GroupSnapshotResult(
             }
             13 -> hardware_for_helpers = ProtoAdapter.BOOL.decode(reader)
             14 -> change_arriving = ProtoAdapter.BOOL.decode(reader)
-            15 -> conflicts.add(Conflict.ADAPTER.decode(reader))
             else -> reader.readUnknownField(tag)
           }
         }
@@ -493,7 +443,6 @@ public class GroupSnapshotResult(
           root_generation = root_generation,
           role = role,
           rights = rights,
-          frozen = frozen,
           stop = stop,
           halted = halted,
           update_needed = update_needed,
@@ -502,7 +451,6 @@ public class GroupSnapshotResult(
           key_level = key_level,
           hardware_for_helpers = hardware_for_helpers,
           change_arriving = change_arriving,
-          conflicts = conflicts,
           unknownFields = unknownFields
         )
       }
@@ -510,7 +458,6 @@ public class GroupSnapshotResult(
       override fun redact(`value`: GroupSnapshotResult): GroupSnapshotResult = value.copy(
         root = value.root?.let(DeviceRef.ADAPTER::redact),
         rights = value.rights?.let(Rights.ADAPTER::redact),
-        conflicts = value.conflicts.redactElements(Conflict.ADAPTER),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -518,143 +465,11 @@ public class GroupSnapshotResult(
     private const val serialVersionUID: Long = 0L
   }
 
-  public class Conflict(
-    /**
-     * "admins" (admins removed or froze each other without seeing it),
-     * "fork", "two_histories" (a key signed two histories), "admits" or
-     * "ids".
-     */
-    @field:WireField(
-      tag = 1,
-      adapter = "com.squareup.wire.ProtoAdapter#STRING",
-      label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 0,
-    )
-    public val kind: String = "",
-    devices: List<DeviceRef> = emptyList(),
-    unknownFields: ByteString = ByteString.EMPTY,
-  ) : Message<Conflict, Nothing>(ADAPTER, unknownFields) {
-    /**
-     * The signers' devices; a device the records do not name has no id.
-     */
-    @field:WireField(
-      tag = 2,
-      adapter = "cbb.api.v1.DeviceRef#ADAPTER",
-      label = WireField.Label.REPEATED,
-      schemaIndex = 1,
-    )
-    public val devices: List<DeviceRef> = immutableCopyOf("devices", devices)
-
-    @Deprecated(
-      message = "Shouldn't be used in Kotlin",
-      level = DeprecationLevel.HIDDEN,
-    )
-    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
-
-    override fun equals(other: Any?): Boolean {
-      if (other === this) return true
-      if (other !is Conflict) return false
-      if (unknownFields != other.unknownFields) return false
-      if (kind != other.kind) return false
-      if (devices != other.devices) return false
-      return true
-    }
-
-    override fun hashCode(): Int {
-      var result = super.hashCode
-      if (result == 0) {
-        result = unknownFields.hashCode()
-        result = result * 37 + kind.hashCode()
-        result = result * 37 + devices.hashCode()
-        super.hashCode = result
-      }
-      return result
-    }
-
-    override fun toString(): String {
-      val result = mutableListOf<String>()
-      result += """kind=${sanitize(kind)}"""
-      if (devices.isNotEmpty()) result += """devices=$devices"""
-      return result.joinToString(prefix = "Conflict{", separator = ", ", postfix = "}")
-    }
-
-    public fun copy(
-      kind: String = this.kind,
-      devices: List<DeviceRef> = this.devices,
-      unknownFields: ByteString = this.unknownFields,
-    ): Conflict = Conflict(kind, devices, unknownFields)
-
-    public companion object {
-      @JvmField
-      public val ADAPTER: ProtoAdapter<Conflict> = object : ProtoAdapter<Conflict>(
-        FieldEncoding.LENGTH_DELIMITED,
-        Conflict::class,
-        "type.googleapis.com/cbb.api.v1.GroupSnapshotResult.Conflict",
-        PROTO_3,
-        null,
-        "cbb/api/v1/group.proto"
-      ) {
-        override fun encodedSize(`value`: Conflict): Int {
-          var size = value.unknownFields.size
-          if (value.kind != "") {
-            size += ProtoAdapter.STRING.encodedSizeWithTag(1, value.kind)
-          }
-          size += DeviceRef.ADAPTER.asRepeated().encodedSizeWithTag(2, value.devices)
-          return size
-        }
-
-        override fun encode(writer: ProtoWriter, `value`: Conflict) {
-          if (value.kind != "") {
-            ProtoAdapter.STRING.encodeWithTag(writer, 1, value.kind)
-          }
-          DeviceRef.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.devices)
-          writer.writeBytes(value.unknownFields)
-        }
-
-        override fun encode(writer: ReverseProtoWriter, `value`: Conflict) {
-          writer.writeBytes(value.unknownFields)
-          DeviceRef.ADAPTER.asRepeated().encodeWithTag(writer, 2, value.devices)
-          if (value.kind != "") {
-            ProtoAdapter.STRING.encodeWithTag(writer, 1, value.kind)
-          }
-        }
-
-        override fun decode(reader: ProtoReader): Conflict {
-          var kind: String = ""
-          val devices = mutableListOf<DeviceRef>()
-          val unknownFields = reader.forEachTag { tag ->
-            when (tag) {
-              1 -> kind = ProtoAdapter.STRING.decode(reader)
-              2 -> devices.add(DeviceRef.ADAPTER.decode(reader))
-              else -> reader.readUnknownField(tag)
-            }
-          }
-          return Conflict(
-            kind = kind,
-            devices = devices,
-            unknownFields = unknownFields
-          )
-        }
-
-        override fun redact(`value`: Conflict): Conflict = value.copy(
-          devices = value.devices.redactElements(DeviceRef.ADAPTER),
-          unknownFields = ByteString.EMPTY
-        )
-      }
-
-      private const val serialVersionUID: Long = 0L
-    }
-  }
-
   public enum class Stop(
     override val `value`: Int,
   ) : WireEnum {
     STOP_UNSPECIFIED(0),
     NONE(1),
-    /**
-     * Secrets stopped, copies still flow.
-     */
-    SECRETS(2),
     /**
      * Nothing flows until the main device decides.
      */
@@ -675,7 +490,6 @@ public class GroupSnapshotResult(
       public fun fromValue(`value`: Int): Stop? = when (`value`) {
         0 -> STOP_UNSPECIFIED
         1 -> NONE
-        2 -> SECRETS
         3 -> FULL
         else -> null
       }

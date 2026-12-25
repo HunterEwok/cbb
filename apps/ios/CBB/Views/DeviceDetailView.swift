@@ -21,8 +21,6 @@ struct DeviceDetailView: View {
     @State private var demoting = false
     @State private var unhubbing = false
     @State private var copied = false
-    @State private var thawing = false
-    @State private var freezing = false
     @State private var hubbing = false
     @State private var renaming = false
     @State private var newName = ""
@@ -77,9 +75,11 @@ struct DeviceDetailView: View {
             } label: { Text("Make it an admin") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            // A key in a file is never an admin's: no such device
-            // offers the action.
-            device?.role == "phone"
+            // An admin with its keys in a file is weaker: the person learns it
+            // before the yes.
+            device?.keys == "file"
+                ? Text("It can then add and remove devices.") + Text(verbatim: " ") + Text("Its keys are in a file: whoever copies that file can act as this admin.")
+                : device?.role == "phone" || device?.keys == nil
                 ? Text("It can then add and remove devices.")
                 : Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
         }
@@ -111,23 +111,7 @@ struct DeviceDetailView: View {
             } label: { Text("Turn all off") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("No admin can run them there until its user turns them on again on the device itself.")
-        }
-        .alert(Text("Unfreeze \(device?.name ?? "")?"), isPresented: $thawing) {
-            Button {
-                Task { await model.unfreeze(id) }
-            } label: { Text("Unfreeze") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("Another admin froze this computer, as one does with a stolen one: it changes nothing and the others refuse it. Unfreeze it only if it is in safe hands; otherwise remove it.")
-        }
-        .alert(Text("Freeze \(device?.name ?? "")?"), isPresented: $freezing) {
-            Button(role: .destructive) {
-                Task { await model.freeze(id) }
-            } label: { Text("Freeze") }
-            Button(role: .cancel) {} label: { Text("Cancel") }
-        } message: {
-            Text("For a stolen admin: it changes nothing more and the others refuse it until an admin unfreezes or removes it.")
+            Text("No device can run them there until its user turns them on again on the device itself.")
         }
         .alert(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {
             Button(role: .destructive) {
@@ -198,13 +182,13 @@ struct DeviceDetailView: View {
         }
     }
 
-    /// Where the device's keys are, as the group's records say.
-    static func keys(_ d: AppModel.Computer) -> String? {
+    /// Where the device's keys are, as the device said when it joined.
+    static func keys(_ d: AppModel.Computer) -> String {
         switch d.keys {
         case "file": String(localized: "Keys in a file", bundle: .app)
         case "hardware": String(localized: "Keys in hardware", bundle: .app)
         case "proven": String(localized: "Keys in proven hardware", bundle: .app)
-        default: nil
+        default: String(localized: "Key location unknown", bundle: .app)
         }
     }
 
@@ -314,11 +298,6 @@ struct DeviceDetailView: View {
             }))
         } else if d.may.contains("make_hub") {
             rows.append(AnyView(action("antenna.radiowaves.left.and.right", "Make it a hub") { hubbing = true }))
-        }
-        if d.may.contains("thaw") {
-            rows.append(AnyView(action("snowflake", "Unfreeze") { thawing = true }))
-        } else if d.may.contains("freeze") {
-            rows.append(AnyView(action("snowflake", "Freeze", danger: true) { freezing = true }))
         }
         if d.may.contains("remove") {
             rows.append(AnyView(action("trash", "Remove", danger: true) { removing = true }))
@@ -456,7 +435,7 @@ struct DeviceDetailView: View {
                 if d.actions.isEmpty {
                     Text("\(d.name) has no quick action turned on. Its user turns them on there, with sudo cbb action enable.")
                 } else {
-                    Text("The computer defines what each action does, and runs it only for the admins its user allowed.")
+                    Text("The computer defines what each action does, and runs it only for the devices its user allowed.")
                 }
             }
             Button(role: .destructive) { turningOff = true } label: { Text("Turn all off") }

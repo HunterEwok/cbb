@@ -195,8 +195,8 @@ Bluetooth keyboard.
 - **Lifetime.** The end of its input tells the helper to exit, so it ends with `cbb`, also
   when `cbb` is killed. If the helper stops, `cbb` starts it again at the next request, at
   most once in two seconds.
-- **Keys in hardware.** `key-new` makes a device key in the TPM where the machine has one
-  (not with `CBB_TPM=off`); its answer has no blob, and says why, where the key would go into
+- **Keys in hardware.** `key-new` makes a device key in the TPM where the machine has one;
+  its answer has no blob, and says why, where the key would go into
   a file, which `cbb` then makes itself. `keys.json` keeps the blob (`tpm`, or `se` for the
   Secure Enclave keys that `cbb` makes itself on a Mac); `key-public` loads it by the
   blob and `key-sign` signs a SHA-256 digest with it, so `cbb`'s handshakes, copies and
@@ -243,7 +243,7 @@ Bluetooth keyboard.
   carries the capabilities its own device record names (or, before it has one, its `-caps`
   flag, all three by default and `admin` and `dials` for the ZX Next's Pi); with `dials` it
   dials the members with a higher device ID; without it, it publishes `r=listen` and waits.
-  On the root or an admin it takes `remove`, `rename`, `freeze`, `thaw`, `resolve`, `make_admin`,
+  On the root or an admin it takes `remove`, `rename`, `make_admin`,
   `take_admin`, `key_level`, `ttl`, `mute` and `unmute` of another
   device (a command from the core's `manage::order`), and `pair`, a pairing window that a new device dials (`cbb pair`, the core's admission),
   each a record signed with the root's key or an admin key the records name. Another computer
@@ -587,7 +587,7 @@ a prototype tries first.
 #### Notifications
 
 The phone app notifies of the group's events, and iOS and Wear OS show them on the watch: a
-device added or removed, an admin made, frozen or unfrozen, the group's root changed, the hub
+device added or removed, an admin made, the group's root changed, the hub
 unreachable while syncing over the internet, a remote paste received or refused. Each is a setting.
 
 #### Delivery
@@ -855,7 +855,7 @@ prompt, and the service checks that confirmation itself, never what the caller s
 (`member/src/confirm.rs`). Actions come in three tiers:
 
 - **This device itself** (muting or unmuting it, its own sync): no prompt.
-- **The group's everyday changes** (removing or renaming a device, freezing an admin, muting
+- **The group's everyday changes** (removing or renaming a device, muting
   another device, sending remote pastes, the quick actions, updates): one confirmation lasts
   30 seconds, on computers and phones alike. None of them lets a device in, sends copies anywhere new or lets anything type
   on this computer.
@@ -1785,8 +1785,8 @@ section 10, "Removals and freezes keep what the author saw".
 always on) is often the admin a person relies on most, and splitting admins by what protects
 their keys leaves such a group with no device that can undo a stolen admin. The person who
 makes a device an admin accepts the risk that whoever holds it acts as an admin, other admins'
-removal included. A key in a file is the easiest to steal, so it is never an admin's: such a
-device can still be a hub that only passes copies on.
+removal included. A key in a file is the easiest to steal, so the app says that before the person makes
+such a device an admin, and shows where the key is on its page.
 
 **Freezing first.** A freeze stops a stolen admin at once from any admin device and loses
 nothing: what the frozen admin did before stays, and an unfreeze undoes it. A removal cannot
@@ -2235,9 +2235,9 @@ NAS (Synology, QNAP, TrueNAS, Unraid), a home server, a VPS. Like a router, the 
 infrastructure, not a place to copy and paste:
 
 - **An always-on member, and the hub only by choice.** On the local network it keeps the group's events
-  while no computer is on. Its keys sit in a file in the volume, so it is never an admin: it serves sync over the internet only as a hub that only passes copies on. The
+  while no computer is on. Its keys sit in a file in the volume, and it serves sync over the internet only as a hub that only passes copies on. The
   service enforces it: in the image (`CBB_CONTAINER`) it makes no group and offers no admin
-  key unless `CBB_KEYS_IN_FILE=yes`, and no root makes an admin of a key in a file.
+  key unless `CBB_KEYS_IN_FILE=yes`.
 - **A forwarder or a relay on a VPS.** `cbb forward` and `cbb relay` hold no group keys, so
   a container on a rented server is the natural way to run them.
 - **Never the creator, and an admin only by choice.** It joins as an ordinary member; the
@@ -2310,8 +2310,7 @@ has lingering). So a rootless device:
 
 - says `rootless` in its hello's `key_store` and gets it as `store` in its device record
   (docs/protocol.md, section 17); a reader that does not know the value takes it as `file`;
-- is never the group's root, an admin or a trusted hub, as no device with keys in a file is, nor a hub that only passes copies on: any
-  program of the user can copy its keys;
+- is never the group's root or a hub: any program of the user can copy its keys;
 - has remote paste only into tmux and the quick actions that need no polkit rule, which only
   root writes;
 - is shown as rootless in `cbb status` and on the phones' device pages.
@@ -2395,7 +2394,7 @@ defence, is in [threat-model.md](threat-model.md). In short:
 
 The phones keep their keys in the Secure Enclave or the Android Keystore. A Linux computer
 or a Windows PC with a TPM 2.0 keeps its new member, admin and tunnel keys there
-(`internal/tpmkey`, `CBB_TPM=off` turns it off; Windows through its TPM Base Services, under
+(`internal/tpmkey`; Windows through its TPM Base Services, under
 the storage root key Windows keeps at 0x81000001, since Windows holds the owner hierarchy's
 password). A Mac with a Secure Enclave keeps its member, admin and server keys there
 (`member/src/sekey.rs`), while its tunnel key stays in a file. Intel Macs without the T2 chip,

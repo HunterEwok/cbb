@@ -14,6 +14,7 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::Error;
 use cbb_core::bus::local::{self, Number, Time};
+use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Memory, Room, SUITE};
 use cbb_core::bus::message::Id;
@@ -240,6 +241,7 @@ impl<'m> Group<'m> {
                 os: "linux".into(),
                 os_version: "Debian 13".into(),
                 mac: Some([2, 0, 0, 0, 0x0A, 0xFF]),
+                key: KeyPlace::Hardware,
             },
             desk: Desk::default(),
             spare: Default::default(),

@@ -109,8 +109,12 @@ QString hex(const pb_bytes_array_t *b);
 // the code, kind and details under it.
 Failure failure(const cbb_api_v1_Error &e);
 
+// The place of a device's keys as the screens name it; empty when it does not
+// say.
+QString keyPlace(cbb_api_v1_KeyLevel key);
+
 // The device as the screens read it (Member::devices): id, name, role,
-// os, os_version, version, online, root, admin, frozen, hub, self, listed,
+// os, os_version, version, online, root, admin, hub, self, listed,
 // muted, mode and store.
 QVariantMap device(const cbb_api_v1_Device &d);
 // A reason why the phone does not sync: code, level, until_ms, device,

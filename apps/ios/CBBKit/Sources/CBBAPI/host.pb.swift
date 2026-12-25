@@ -694,8 +694,6 @@ public nonisolated struct Cbb_Api_V1_HostPushOpen: Sendable {
 
     public var rights: UInt64 = 0
 
-    public var frozen: Bool = false
-
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
@@ -2710,7 +2708,7 @@ nonisolated extension Cbb_Api_V1_HostPushOpen.Key: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Cbb_Api_V1_HostPushOpen.Origin: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_HostPushOpen.protoMessageName + ".Origin"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}rights\0\u{1}frozen\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}rights\0\u{b}frozen\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2720,7 +2718,6 @@ nonisolated extension Cbb_Api_V1_HostPushOpen.Origin: SwiftProtobuf.Message, Swi
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBytesField(value: &self.key) }()
       case 2: try { try decoder.decodeSingularUInt64Field(value: &self.rights) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.frozen) }()
       default: break
       }
     }
@@ -2733,16 +2730,12 @@ nonisolated extension Cbb_Api_V1_HostPushOpen.Origin: SwiftProtobuf.Message, Swi
     if self.rights != 0 {
       try visitor.visitSingularUInt64Field(value: self.rights, fieldNumber: 2)
     }
-    if self.frozen != false {
-      try visitor.visitSingularBoolField(value: self.frozen, fieldNumber: 3)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_HostPushOpen.Origin, rhs: Cbb_Api_V1_HostPushOpen.Origin) -> Bool {
     if lhs.key != rhs.key {return false}
     if lhs.rights != rhs.rights {return false}
-    if lhs.frozen != rhs.frozen {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

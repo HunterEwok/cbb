@@ -176,7 +176,7 @@ class AppModel(private val app: Context) {
     var keyLevelNote by mutableStateOf<Note?>(null)
         private set
 
-    /** How long a copy and a secret live, in milliseconds, on an admin phone; null elsewhere. */
+    /** How long a copy and a secret live, in milliseconds, on the main phone; null elsewhere. */
     var ttlMS by mutableStateOf<Pair<Long, Long>?>(null)
         private set
 
@@ -599,9 +599,9 @@ class AppModel(private val app: Context) {
      * languages, accessibility and screenshots"): Robolectric has no
      * Keystore, so no live group. Nothing reaches the member.
      */
-    internal fun showcase(devices: List<LiveGroup.Device>, root: Boolean = true) {
+    internal fun showcase(devices: List<LiveGroup.Device>, root: Boolean = true, admin: Boolean = root) {
         showcasing = true
-        isAdmin = root
+        isAdmin = admin
         isRoot = root
         this.devices = devices
         phase = Phase.HOME
@@ -631,7 +631,7 @@ class AppModel(private val app: Context) {
         rootChanged = group.rootChanged
         if (group.over != null && phase == Phase.HOME) groupOver() else over = group.over
         keyLevel = withContext(Dispatchers.IO) { group.keyLevel }
-        ttlMS = if (admin) withContext(Dispatchers.IO) { group.ttlMS } else null
+        ttlMS = if (root) withContext(Dispatchers.IO) { group.ttlMS } else null
         notifier.observe(d)
         updateAway()
         if (shownMessage != null) {
@@ -944,32 +944,6 @@ class AppModel(private val app: Context) {
         return done
     }
 
-    /** Unfreezes an admin that another admin froze. */
-    suspend fun unfreeze(id: String) = waitingOn(id) {
-        message = try {
-            group.unfreeze(id)
-            Note(R.string.unfrozen)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
-    /** Freezes a stolen admin: nothing it signs counts until an admin unfreezes it. */
-    suspend fun freeze(id: String) = waitingOn(id) {
-        message = try {
-            group.freeze(id)
-            Note(R.string.frozen_done)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            describe(e)
-        }
-        update()
-    }
-
     /** Makes a computer a hub with a hub command. */
     suspend fun makeHub(id: String) = waitingOn(id) {
         message = try {
@@ -997,7 +971,7 @@ class AppModel(private val app: Context) {
     }
 
     /** The mutes asked for and not yet answered, by device: the tile shows the new state at once and goes back only when it is refused. */
-    /** The devices asked to change (hub, admin, freeze, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
+    /** The devices asked to change (hub, admin, name) that have not answered yet: their card says "Waiting for … to confirm" and sends nothing again meanwhile (docs/apps.md, "Waiting for a device"). */
     val waiting = mutableStateMapOf<String, Boolean>()
 
     private suspend fun waitingOn(id: String, change: suspend () -> Unit) {
@@ -1159,6 +1133,19 @@ class AppModel(private val app: Context) {
         update()
     }
 
+    /** Takes an admin's rights back; the device stays in the group. */
+    suspend fun takeAdmin(id: String) = waitingOn(id) {
+        message = try {
+            group.takeAdmin(id)
+            Note(R.string.taken_admin)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            describe(e)
+        }
+        update()
+    }
+
     /** A tile below this phone's: a device, or a collection with its devices as the group lists them. */
     sealed interface Arranged {
         val key: String
@@ -1187,9 +1174,24 @@ class AppModel(private val app: Context) {
     fun collectionHolding(device: String): Arrangement.Item.Collection? =
         arranged.firstNotNullOfOrNull { (it as? Arranged.Collection)?.collection?.takeIf { c -> device in c.devices } }
 
+    /**
+     * The member's tiles; null in no group, or when the engine refuses them.
+     * A refusal is logged once until it changes, as the screens ask at every
+     * change of the group.
+     */
+    private fun tiles(): Arrangement.View? = try {
+        (if (group.hasGroup) group.view() else null).also { tilesRefused = null }
+    } catch (e: Exception) {
+        if (e.toString() != tilesRefused) Log.e(TAG, "the engine gives no tiles", e)
+        tilesRefused = e.toString()
+        null
+    }
+
+    private var tilesRefused: String? = null
+
     /** Draws the member's tiles for the devices the group lists: the group's order, this phone first, while no member answers. */
     private fun loadTiles() {
-        val v = if (group.hasGroup) runCatching { group.view() }.getOrNull() else null
+        val v = tiles()
         if (v == null) {
             arranged = devices.sortedByDescending { it.isSelf }.map { Arranged.Device(it) }
             customOrder = false
@@ -1250,7 +1252,6 @@ class AppModel(private val app: Context) {
             "locked" -> R.string.refused_locked
             "busy" -> R.string.refused_busy
             "too_many" -> R.string.refused_too_many
-            "secrets_stopped" -> R.string.refused_secrets_stopped
             "copy_missing" -> R.string.refused_copy_missing
             "action_off" -> R.string.refused_action_off
             "action_missing" -> R.string.refused_action_missing
@@ -1314,7 +1315,7 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.NO_SCREEN -> R.string.error_no_screen
                 LiveGroup.Failure.Kind.NO_GROUP -> R.string.error_nothing_to_leave
                 LiveGroup.Failure.Kind.HUB_UNREACHABLE -> R.string.error_hub_unreachable
-                LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_admin
+                LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_root
             }
             is RecoveryCard.Failure -> when (e.kind) {
                 RecoveryCard.Kind.WRONG_PIN -> R.string.error_yubikey_wrong_pin
@@ -1339,6 +1340,8 @@ class AppModel(private val app: Context) {
             is Engine.Failure -> when {
                 e.code == "commands/not_done" -> R.string.error_device_not_connected
                 e.code == "join/not_invite" -> R.string.invitation_not_one
+                e.code == "rights/not_root" -> R.string.error_not_root
+                e.code == "rights/admins" -> R.string.error_admins_full
                 e.code.startsWith("rights/") -> R.string.error_not_admin
                 e.code == "group/refused" -> R.string.error_group_refused
                 // Not built on the bus, or not written in CBB (docs/bus.md,
@@ -1346,6 +1349,7 @@ class AppModel(private val app: Context) {
                 e.code == "bus/not_built" || e.code == "engine/not_written" -> R.string.error_not_yet
                 e.code == "clip/too_long" -> R.string.error_too_long
                 e.code == "records/newer" -> R.string.error_saved_newer
+                e.code == "records/older" -> R.string.why_group_older_t
                 e.code == "records/key_lost" -> R.string.why_key_lost_t
                 e.code == "process/unknown" || e.code == "process/closed" -> R.string.error_not_finished
                 e.code in JOINING -> JOINING.getValue(e.code)
@@ -1353,6 +1357,7 @@ class AppModel(private val app: Context) {
                 e.code == "owner/declined" -> R.string.error_not_authenticated
                 e.code == "group/already" -> R.string.error_in_group
                 e.code == "group/keys" -> R.string.error_group_keys
+                e.code == "group/settings_full" -> R.string.error_group_full
                 e.code == "group/closed" -> R.string.error_group_closed
                 e.code == "group/unfinished" -> R.string.error_unfinished
                 e.code == "group/none" -> R.string.why_not_in_group_t
@@ -1362,9 +1367,7 @@ class AppModel(private val app: Context) {
                 e.error.kind == cbb.api.v1.Error.Kind.UNAVAILABLE -> R.string.error_unavailable_here
                 else -> R.string.error_generic
             }
-            is LiveGroup.FileKey -> R.string.error_file_key
             is LiveGroup.BelowKeyLevel -> R.string.key_level_own_key
-            is LiveGroup.Rootless -> R.string.error_rootless
             is Keys.NoScreenLock -> R.string.error_no_screen_lock
             is Keys.OldKey -> R.string.error_old_key
             is Authenticator.Cancelled -> R.string.error_not_authenticated

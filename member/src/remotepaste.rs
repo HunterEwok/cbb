@@ -14,7 +14,7 @@ use crate::error::{Context, Error, Result};
 use crate::files;
 
 /// The switches of remote paste on a device, which only its own user turns
-/// on: `on` lets the group's admins paste, `enter` lets a paste press Enter,
+/// on: `on` lets the group's devices paste, `enter` lets a paste press Enter,
 /// and `console` lets it reach text consoles and root's tmux.
 #[derive(Serialize, Deserialize, Default, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Settings {

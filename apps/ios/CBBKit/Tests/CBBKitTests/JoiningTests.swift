@@ -58,9 +58,11 @@ import XCTest
 
     private func asks(_ name: String) -> Cbb_Api_V1_ProcessState.OneOf_State {
         var c = Cbb_Api_V1_ProcessState.Confirm()
-        c.name = name
+        (c.name, c.kind, c.key) = (name, .phone, .keyFiles)
         return .confirm(c)
     }
+
+    private func asked(_ name: String) -> Joining.Step { .asks(name, kind: .phone, key: .keyFiles) }
 
     func testADeviceIsAdded() async {
         let engine = Stand()
@@ -72,11 +74,11 @@ import XCTest
         await until("the next process") { run.at.qr == "cbb://joiner?2" }
 
         engine.says(asks("Pixel"))
-        await until("the question") { run.at.step == .asks("Pixel") }
+        await until("the question") { run.at.step == asked("Pixel") }
         run.answer(true)
         // A yes to a question that is over goes to nobody.
         engine.says(asks("Tablet"))
-        await until("the yes, or the next question") { run.at.step == .asks("Tablet") }
+        await until("the yes, or the next question") { run.at.step == asked("Tablet") }
         run.answer(true)
         await until("the yes") { engine.asked.last == "p2 yes 3" }
         XCTAssertEqual(run.at.step, .adds("Tablet"))
@@ -116,7 +118,7 @@ import XCTest
         await until("another process") { run.at.step == .shows }
 
         engine.says(asks("Mac"))
-        await until("a question") { run.at.step == .asks("Mac") }
+        await until("a question") { run.at.step == asked("Mac") }
         ends.cancel()
         let joined = await ends.value
         XCTAssertFalse(joined)
@@ -137,10 +139,10 @@ import XCTest
         let screen = Task { await run.run(Joining.add("12345678")) }
         await until("the code") { run.at.step == .shows }
         engine.says(asks("Pixel"))
-        await until("the question") { run.at.step == .asks("Pixel") }
+        await until("the question") { run.at.step == asked("Pixel") }
         run.answer(true)
         await until("why") { (run.at.why as? ApiFailure)?.code == "host/authorize" }
-        XCTAssertEqual(run.at.step, .asks("Pixel"))
+        XCTAssertEqual(run.at.step, asked("Pixel"), "what it says stays with the question")
         run.answer(true)
         await until("the yes") { engine.asked.last == "p1 yes 2" }
         XCTAssertEqual(run.at.step, .adds("Pixel"))

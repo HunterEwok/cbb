@@ -224,8 +224,8 @@ wiped as soon as they are not needed.
 
 ## Errors
 
-**What goes into a file.** The key lies open in `key.json` only if the system says that there is no TPM,
-if the service may not open it, or with `CBB_TPM=off`. The log says which. Everything else is an error.
+**What goes into a file.** The key lies open in `key.json` only if the system says that there is no TPM, or
+if the service may not open it. The log says which. Everything else is an error.
 
 | What happens | Code | What the details say |
 |---|---|---|

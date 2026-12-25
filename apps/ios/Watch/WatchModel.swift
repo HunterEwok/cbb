@@ -102,7 +102,6 @@ final class WatchModel: NSObject, ObservableObject {
                                       symbol: symbol(d), online: d.self_p || d.online)
             x.role = d.root ? "root" : d.admin ? "admin" : nil
             x.hub = d.relay ? true : nil
-            x.frozen = d.frozen ? true : nil
             let waiting = s.pending.filter { $0.device == d.id }
             x.waits = waiting.isEmpty ? nil : true
             x.cancel = waiting.first { $0.canCancel && $0.stage != .cancelling }?.id
@@ -198,7 +197,7 @@ final class WatchModel: NSObject, ObservableObject {
         return Self.order.filter { near.contains($0) }
     }
 
-    private static let order = ["make_admin", "take_admin", "make_hub", "stop_hub", "mute", "unmute", "thaw", "freeze", "remove"]
+    private static let order = ["make_admin", "take_admin", "make_hub", "stop_hub", "mute", "unmute", "remove"]
 
     /// Runs an action from a device's card: through the phone near it with
     /// the phone's key when the phone offers it.
@@ -345,6 +344,8 @@ final class WatchModel: NSObject, ObservableObject {
     @Published private(set) var windowJoined = false
     /// The device that came, until the person answers.
     @Published private(set) var windowAsks: String?
+    /// What that device says about itself.
+    @Published private(set) var windowSays = DeviceSays(kind: .unspecified, key: .unspecified)
     /// Whether the Add a device screen is still open: a window the phone
     /// opens after it closed is closed at once.
     private var windowWanted = false
@@ -458,7 +459,11 @@ final class WatchModel: NSObject, ObservableObject {
 
     /// What the phone tells without asking: the end of the window.
     fileprivate func told(_ message: [String: Any]) {
-        if let name = message[WatchState.windowAskKey] as? String { windowAsks = name }
+        if let name = message[WatchState.windowAskKey] as? String {
+            windowAsks = name
+            windowSays = DeviceSays(kind: (message[WatchState.windowKindKey] as? Int).flatMap(Cbb_Api_V1_DeviceKind.init) ?? .unspecified,
+                                    key: (message[WatchState.windowLevelKey] as? Int).flatMap(Cbb_Api_V1_KeyLevel.init) ?? .unspecified)
+        }
         guard let name = message[WatchState.windowEndKey] as? String else { return }
         (window, windowAsks, opening) = (nil, nil, false)
         if name.isEmpty {
@@ -706,12 +711,12 @@ extension WatchModel {
         s.group = "showcase"
         s.devices = [
             .init(id: "ewok-iphone", name: "ewok-iphone", symbol: "iphone", online: true, phone: true, role: "root"),
-            .init(id: "mac", name: "studio-mac", symbol: "laptopcomputer", online: true, can: ["mute", "freeze"], role: "admin", hub: true),
+            .init(id: "mac", name: "studio-mac", symbol: "laptopcomputer", online: true, can: ["mute", "take_admin"], role: "admin", hub: true),
             .init(id: "thinkpad", name: "thinkpad", symbol: "laptopcomputer", online: true, can: ["remove", "mute", "make_hub"]),
             .init(id: "win", name: "win-desk", symbol: "desktopcomputer", online: false),
-            .init(id: "family", name: "iphone", symbol: "iphone", online: true, can: ["mute", "freeze"], role: "admin"),
+            .init(id: "family", name: "iphone", symbol: "iphone", online: true, can: ["mute", "take_admin"], role: "admin"),
             .init(id: "wrist", name: "apple-watch", symbol: "applewatch", online: true, role: "admin"),
-            .init(id: "deck", name: "steamdeck", symbol: "gamecontroller", online: false, role: "admin", frozen: true),
+            .init(id: "deck", name: "steamdeck", symbol: "gamecontroller", online: false, role: "admin"),
             .init(id: "pi", name: "pi4", symbol: "cpu", online: true),
         ]
         s.away = .connected

@@ -257,6 +257,11 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
 
     public var name: String = String()
 
+    /// The person agreed that the keys of the group lie in a file. Without
+    /// it, a computer that has no hardware for them refuses with
+    /// group/keys_in_file, and the app asks.
+    public var keysInFile: Bool = false
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
@@ -863,6 +868,12 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     /// Clears the value of `acceptedBy`. Subsequent reads from it will return its default value.
     public mutating func clearAcceptedBy() {self._acceptedBy = nil}
 
+    /// Where the new device says its key is, and what it says it is. It is
+    /// its own word, and unspecified when it says none.
+    public var key: Cbb_Api_V1_KeyLevel = .unspecified
+
+    public var kind: Cbb_Api_V1_DeviceKind = .unspecified
+
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
@@ -975,7 +986,7 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
 
       public var os: String = String()
 
-      /// "stays", "out", "admin_kept", "admin_lost" or "frozen".
+      /// "stays", "out", "admin_kept" or "admin_lost".
       public var outcome: String = String()
 
       public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1432,7 +1443,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.AdmitRequest: SwiftProtobuf.Message
 
 nonisolated extension Cbb_Api_V1_ProcessOpen.CreateGroup: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessOpen.protoMessageName + ".CreateGroup"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}keys_in_file\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1441,6 +1452,7 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.CreateGroup: SwiftProtobuf.Message,
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.keysInFile) }()
       default: break
       }
     }
@@ -1450,11 +1462,15 @@ nonisolated extension Cbb_Api_V1_ProcessOpen.CreateGroup: SwiftProtobuf.Message,
     if !self.name.isEmpty {
       try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
     }
+    if self.keysInFile != false {
+      try visitor.visitSingularBoolField(value: self.keysInFile, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Cbb_Api_V1_ProcessOpen.CreateGroup, rhs: Cbb_Api_V1_ProcessOpen.CreateGroup) -> Bool {
     if lhs.name != rhs.name {return false}
+    if lhs.keysInFile != rhs.keysInFile {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2462,7 +2478,7 @@ nonisolated extension Cbb_Api_V1_ProcessState.Connecting.Browse: SwiftProtobuf.M
 
 nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".Confirm"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}os\0\u{1}fingerprint\0\u{3}accepted_by\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}os\0\u{1}fingerprint\0\u{3}accepted_by\0\u{1}key\0\u{1}kind\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2474,6 +2490,8 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
       case 2: try { try decoder.decodeSingularStringField(value: &self.os) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.fingerprint) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._acceptedBy) }()
+      case 5: try { try decoder.decodeSingularEnumField(value: &self.key) }()
+      case 6: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       default: break
       }
     }
@@ -2496,6 +2514,12 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
     try { if let v = self._acceptedBy {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     } }()
+    if self.key != .unspecified {
+      try visitor.visitSingularEnumField(value: self.key, fieldNumber: 5)
+    }
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2504,6 +2528,8 @@ nonisolated extension Cbb_Api_V1_ProcessState.Confirm: SwiftProtobuf.Message, Sw
     if lhs.os != rhs.os {return false}
     if lhs.fingerprint != rhs.fingerprint {return false}
     if lhs._acceptedBy != rhs._acceptedBy {return false}
+    if lhs.key != rhs.key {return false}
+    if lhs.kind != rhs.kind {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

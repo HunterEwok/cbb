@@ -19,11 +19,9 @@ Page {
     readonly property bool beside: home && width >= 760 * unit
     readonly property bool sidebar: home && width >= 1060 * unit
     property var chosen: null
-    property string section: "all"   // "all", "attention" or "c:" and a collection's ID
-    readonly property var attention: app.member.devices.filter(function(d) { return d.frozen })
+    property string section: "all"   // "all" or "c:" and a collection's ID
     readonly property var sectionEntry: section.indexOf("c:") === 0 ? Arrange.find(view, section.substring(2)) : null
-    readonly property var level: section === "attention" ? Arrange.items(attention)
-                               : sectionEntry !== null ? Arrange.items(sectionEntry.devices) : view
+    readonly property var level: sectionEntry !== null ? Arrange.items(sectionEntry.devices) : view
     function choose(d) { chosen = d }
     function open(s) {
         chosen = null
@@ -31,9 +29,8 @@ Page {
     }
     onBesideChanged: if (!beside) chosen = null
     onSidebarChanged: if (!sidebar) section = "all"
-    // A section that a move or ungroup ended, or with nothing left to attend to.
+    // A section that a move or ungroup ended.
     onSectionEntryChanged: if (section.indexOf("c:") === 0 && sectionEntry === null) section = "all"
-    onAttentionChanged: if (section === "attention" && attention.length === 0) section = "all"
     // The chosen device's newest entry, or none once it left the group.
     Connections {
         target: app.member
@@ -68,7 +65,6 @@ Page {
             SectionHeader { text: qsTr("Devices") }
             Repeater {
                 model: [{ key: "all", title: qsTr("All devices"), count: app.member.devices.length }]
-                       .concat(page.attention.length > 0 ? [{ key: "attention", title: qsTr("Needs attention"), count: page.attention.length }] : [])
                        .concat(Arrange.collections(page.view).map(function(c) { return { key: "c:" + c.id, title: c.name, count: c.devices.length } }))
                 BackgroundItem {
                     width: sideColumn.width
@@ -81,7 +77,7 @@ Page {
                         anchors.rightMargin: Theme.paddingMedium
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.title
-                        color: modelData.key === "attention" ? Theme.errorColor : parent.highlighted ? Theme.highlightColor : Theme.primaryColor
+                        color: parent.highlighted ? Theme.highlightColor : Theme.primaryColor
                         truncationMode: TruncationMode.Fade
                     }
                     Label {
@@ -216,7 +212,7 @@ Page {
                 onClicked: app.deviceList = !app.deviceList
             }
             MenuItem {
-                visible: app.admin && app.member.running
+                visible: app.root && app.member.running
                 text: qsTr("Send an invitation")
                 onClicked: pageStack.push(Qt.resolvedUrl("InvitePage.qml"))
             }
@@ -234,8 +230,7 @@ Page {
 
             PageHeader {
                 visible: app.group !== ""
-                title: page.section === "attention" ? qsTr("Needs attention")
-                     : page.sectionEntry !== null ? page.sectionEntry.name
+                title: page.sectionEntry !== null ? page.sectionEntry.name
                      : page.sidebar ? qsTr("All devices") : "CBB"
             }
 
@@ -417,13 +412,12 @@ Page {
 
             GroupNotices {}
 
-            // "Lost phone?" on the group's only admin: how a second phone
-            // becomes one. Closed once, it stays closed.
+            // "Lost phone?" on the main device: only the recovery key moves
+            // the group to another one. Closed once, it stays closed.
             BackgroundItem {
                 id: lost
                 property bool closed: app.tipClosed("lostPhone")
-                visible: !closed && app.admin && app.member.running
-                         && app.member.devices.filter(function(d) { return d.admin }).length === 1
+                visible: !closed && app.root && app.member.running
                 height: visible ? lostWords.height + 2 * Theme.paddingMedium : 0
                 onClicked: {
                     app.closeTip("lostPhone")
@@ -443,7 +437,7 @@ Page {
                     Label {
                         textFormat: Text.PlainText
                         width: parent.width
-                        text: qsTr("Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.")
+                        text: qsTr("Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.")
                         font.pixelSize: Theme.fontSizeExtraSmall
                         color: Theme.secondaryColor
                         wrapMode: Text.Wrap

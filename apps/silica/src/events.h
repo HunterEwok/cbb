@@ -26,20 +26,19 @@ public:
     struct Seen
     {
         Seen() = default;
-        Seen(const QString &n, bool a, bool f, bool r) : name(n), admin(a), frozen(f), root(r) {}
+        Seen(const QString &n, bool a, bool r) : name(n), admin(a), root(r) {}
         QString name;
         bool admin = false;
-        bool frozen = false;
         bool root = false;
         bool operator==(const Seen &o) const
         {
-            return name == o.name && admin == o.admin && frozen == o.frozen && root == o.root;
+            return name == o.name && admin == o.admin && root == o.root;
         }
     };
     struct Event
     {
         Event(const QString &k, const QString &t) : kind(k), text(t) {}
-        QString kind; // devices, admins, frozen or takeover
+        QString kind; // devices, admins or takeover
         QString text;
     };
 

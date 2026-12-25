@@ -344,7 +344,7 @@ pub fn run(cfg: Config) -> Result<()> {
     std::thread::sleep(Duration::from_millis(200));
     sockets.iter().for_each(Socket::remove);
     if RESTART.load(Ordering::SeqCst) {
-        return Err(Error::msg(cbb_core::en!("restarting at an admin's request")));
+        return Err(Error::msg(cbb_core::en!("restarting at the request of another device")));
     }
     Ok(())
 }

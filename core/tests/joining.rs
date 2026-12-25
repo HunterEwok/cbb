@@ -8,15 +8,18 @@ use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Times;
+use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self, Came, Meet};
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::local::Time;
+use cbb_core::bus::mark::{KeyPlace, Says};
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Memory, Room};
 use cbb_core::bus::node::joining::Shown;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer as _};
 use cbb_core::bus::owner::OwnerKey;
-use cbb_core::bus::records::MemoryRecords;
+use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
+use cbb_core::bus::settings::Settings;
 use cbb_core::bus::transport::{Door, Network, Nowhere, To, Transport};
 use cpb::codec::MessageKind;
 use zeroize::Zeroizing;
@@ -38,6 +41,14 @@ fn parts(records: &MemoryRecords, transport: Box<dyn Transport>, log: &Lines, na
 
 fn time(now: u64) -> Time {
     Time { now, wall: Some(WALL + now) }
+}
+
+fn phone(key: KeyPlace) -> About {
+    About { form: "phone".into(), key, ..About::default() }
+}
+
+fn laptop() -> About {
+    About { form: "laptop".into(), key: KeyPlace::File, ..About::default() }
 }
 
 /// A device of the test, whose memory lives as long as the test.
@@ -80,6 +91,8 @@ impl Device {
 /// The group of one host, and the network the others come to.
 struct Home {
     net: Network,
+    /// What the new devices are.
+    about: About,
     now: u64,
     log: Lines,
     owner: OwnerKey,
@@ -97,7 +110,15 @@ impl Home {
         let owner = OwnerKey::random().unwrap();
         let signs = Box::new(OwnerKey::of(owner.private(), owner.public_key()).unwrap());
         group::create(1, parts(&records, Box::new(Nowhere), &log, "host"), signs, "Mac").unwrap();
-        let mut home = Home { net: Network::default(), now: 1_000, log, owner, devices: Vec::new(), windows: None };
+        let mut home = Home {
+            net: Network::default(),
+            about: phone(KeyPlace::Hardware),
+            now: 1_000,
+            log,
+            owner,
+            devices: Vec::new(),
+            windows: None,
+        };
         let host = home.start(&records, "host");
         home.devices.push(host);
         home.run();
@@ -110,11 +131,12 @@ impl Home {
         let id = {
             let mut memory = parts(records, Box::new(Nowhere), &Lines::default(), name).memory(room).unwrap();
             let p = parts(records, Box::new(Nowhere), &Lines::default(), name);
-            Member::start(time(self.now), &mut memory, p, About::default(), Times::default()).unwrap().standing().me
+            Member::start(time(self.now), &mut memory, p, laptop(), Times::default()).unwrap().standing().me
         };
         let p = parts(records, Box::new(self.net.join(id.unwrap())), &self.log, name);
         let memory: &'static mut Memory = Box::leak(Box::new(p.memory(room).unwrap()));
-        let member = Member::start(time(self.now), memory, p, About::default(), Times::default()).unwrap();
+        let about = if name == "host" { laptop() } else { self.about.clone() };
+        let member = Member::start(time(self.now), memory, p, about, Times::default()).unwrap();
         Device::new(member, records.clone())
     }
 
@@ -127,7 +149,7 @@ impl Home {
         let memory: &'static mut Memory = Box::leak(Box::new(p.memory(Room::group(16)).unwrap()));
         let meet = link.map_or(Meet::Show(addrs), Meet::Link);
         let (member, shown) =
-            Member::join(time(self.now), memory, p, About::default(), Times::default(), name, meet).unwrap();
+            Member::join(time(self.now), memory, p, self.about.clone(), Times::default(), name, meet).unwrap();
         self.devices.push(Device::new(member, records));
         (self.devices.len() - 1, shown)
     }
@@ -205,7 +227,8 @@ impl Home {
     /// The device that asks the host, by its name.
     fn asks(&mut self) -> (DeviceId, String) {
         let steps = self.devices[HOST].steps();
-        let [Step::Asks { device, name }] = &steps[..] else { panic!("{steps:?}\n{}", self.said()) };
+        let [Step::Asks { device, name, says }] = &steps[..] else { panic!("{steps:?}\n{}", self.said()) };
+        assert_eq!(*says, self.about.says(), "what the new device says of itself: {}", self.said());
         (*device, name.clone())
     }
 
@@ -245,6 +268,12 @@ impl Home {
         self.run();
         let text = self.devices[at].member.current().and_then(|h| h.text.as_ref().map(|t| t.to_string()));
         assert_eq!(text.as_deref(), Some("hello"), "{}", self.said());
+        // Everybody has what the two said of themselves.
+        for d in [HOST, at] {
+            let settings = self.devices[d].member.settings();
+            assert_eq!(settings.says(id), self.about.says(), "{}", self.said());
+            assert_eq!(settings.says(self.devices[HOST].id()), laptop().says());
+        }
     }
 }
 
@@ -271,6 +300,7 @@ fn a_device_joins_by_the_code_it_shows() {
 #[test]
 fn a_device_joins_by_its_digits() {
     let mut home = Home::new();
+    home.about = phone(KeyPlace::File);
     let (new, shown) = home.new_device("Phone", None);
     assert_eq!(shown.digits.len(), 8);
     home.take(Came::Digits(&format!(" {} {}", &shown.digits[..4], &shown.digits[4..])));
@@ -289,6 +319,142 @@ fn a_device_joins_by_the_code_of_the_host() {
     assert_eq!((shown.link.len(), shown.digits.len()), (0, 0));
     home.run();
     let (id, _) = home.asks();
+    home.admit(id, "Phone");
+    home.is_in(new);
+}
+
+/// One that does not say what it is is let in as one that did not.
+#[test]
+fn what_a_new_device_does_not_say_is_unknown() {
+    let mut home = Home::new();
+    let (new, shown) = home.new_device("Phone", None);
+    home.net.hold();
+    let now = home.now;
+    home.host().take_code(now, CODE_S, Came::Link(&shown.link)).unwrap();
+    let mut kept = 0;
+    loop {
+        home.run();
+        let flying = home.net.take_held();
+        if flying.is_empty() {
+            break;
+        }
+        for m in flying {
+            // One of a later version may say what this one does not know.
+            match m.bytes.as_slice() {
+                [0, 7, 2, 2] => kept += 1,
+                _ => home.net.deliver(&m),
+            }
+        }
+    }
+    assert!(kept > 0, "{}", home.said());
+    home.net.release(true);
+    let steps = home.devices[HOST].steps();
+    let [Step::Asks { device, says, .. }] = &steps[..] else { panic!("{steps:?}") };
+    assert_eq!(*says, Says::default());
+    home.admit(*device, "Phone");
+    // Its `hello` says that its key is in the hardware, which is not taken.
+    let id = home.devices[new].id();
+    assert_eq!(home.devices[HOST].member.settings().mark(id), None, "{}", home.said());
+    assert!(home.said().contains("says Says { key: Hardware, kind: Phone } of itself"), "{}", home.said());
+}
+
+/// Anybody at the door may send a word: it is that guest's own, and says
+/// nothing of the device that asks.
+#[test]
+fn the_word_of_another_guest_is_not_that_of_the_new_device() {
+    let mut home = Home::new();
+    let now = home.now;
+    let place = std::net::SocketAddr::from(([127, 0, 0, 1], 0));
+    let line = home.host().make_code(now, CODE_S, vec![place]).unwrap();
+    home.run();
+    let mut guest = home.net.join_new();
+    guest.door(Door::To(vec![place]));
+    let there = guest.guests()[0].address;
+    // A small device whose key is in a file.
+    guest.send(To::Reply(there), &[0, 7, 1, 4]).unwrap();
+    home.run();
+    let (new, _) = home.new_device("Phone", Some(&line));
+    home.run();
+    let (id, _) = home.asks();
+    guest.send(To::Reply(there), &[0, 7, 1, 4]).unwrap();
+    home.run();
+    home.admit(id, "Phone");
+    home.is_in(new);
+}
+
+/// A device that is in the group hears what the next one is.
+#[test]
+fn everybody_hears_what_a_new_device_is() {
+    let mut home = Home::new();
+    let join = |home: &mut Home, name| {
+        let (new, shown) = home.new_device(name, None);
+        home.take(Came::Link(&shown.link));
+        let (id, _) = home.asks();
+        home.admit(id, name);
+        home.is_in(new);
+        (new, id)
+    };
+    let (first, _) = join(&mut home, "Phone");
+    home.about = phone(KeyPlace::File);
+    let (_, second) = join(&mut home, "Tablet");
+    assert_eq!(home.devices[first].member.settings().says(second), home.about.says(), "{}", home.said());
+}
+
+/// Whom the group owner did not sign in leaves no mark, whatever failed.
+#[test]
+fn a_device_that_is_not_let_in_is_not_noted() {
+    let mut home = Home::new();
+    let (new, shown) = home.new_device("Phone", None);
+    home.take(Came::Link(&shown.link));
+    let (id, _) = home.asks();
+    let settings = |home: &mut Home| {
+        let kept = home.devices[HOST].records.load().unwrap();
+        let (_, kept) = kept.into_iter().find(|(name, _)| *name == RecordName::Settings).unwrap();
+        assert_eq!(*kept, home.host().settings().keep());
+        home.host().settings().clone()
+    };
+    let before = settings(&mut home);
+    let now = home.now;
+    let other = Box::new(OwnerKey::random().unwrap());
+    assert!(home.host().admit(now, other, id, "Phone").is_err());
+    home.run();
+    assert_eq!(settings(&mut home), before);
+    // No disk for the mark: nobody signs.
+    home.devices[HOST].full = true;
+    let disk = home.devices[HOST].records.clone();
+    disk.slip(0, 28);
+    let owner = home.owner();
+    let e = home.host().admit(now, owner, id, "Phone").unwrap_err();
+    assert!(matches!(e, Error::Record { name: RecordName::Settings, .. }), "{e:?}");
+    disk.slip(usize::MAX, 28);
+    assert_eq!((settings(&mut home), home.host().devices().len()), (before, 0));
+    home.admit(id, "Phone");
+    home.is_in(new);
+}
+
+/// A group whose settings no message would carry with one more device takes
+/// none: the person hears it before the code, and at the decision too.
+#[test]
+fn a_group_without_room_in_its_settings_takes_no_device() {
+    let mut home = Home::new();
+    let (new, shown) = home.new_device("Phone", None);
+    let now = home.now;
+    let full = |e: Error| assert_eq!((e.code().as_str(), e.kind()), ("group/settings_full", Kind::Refused));
+    home.host().set_settings_room(Settings::longest(2) - 1);
+    full(home.host().make_code(now, CODE_S, Vec::new()).map(drop).unwrap_err());
+    full(home.host().take_code(now, CODE_S, Came::Link(&shown.link)).unwrap_err());
+    assert!(home.said().contains("the settings of 1 and one more may have 99 bytes, at most 98"), "{}", home.said());
+
+    home.host().set_settings_room(Settings::longest(2));
+    home.take(Came::Link(&shown.link));
+    let (id, _) = home.asks();
+    home.host().set_settings_room(Settings::longest(2) - 1);
+    let owner = home.owner();
+    full(home.host().admit(now, owner, id, "Phone").unwrap_err());
+    home.run();
+    assert_eq!((home.host().devices(), home.host().settings().mark(id)), (vec![], None));
+
+    home.host().set_settings_room(Settings::longest(2));
     home.admit(id, "Phone");
     home.is_in(new);
 }
@@ -404,7 +570,12 @@ fn the_digits_find_their_device() {
     home.take(Came::Digits(&shown.digits));
     let steps = home.devices[HOST].steps();
     let id = home.devices[new].id();
-    assert_eq!(steps, [Step::Wrong, Step::Asks { device: id, name: "Phone".into() }], "{}", home.said());
+    assert_eq!(
+        steps,
+        [Step::Wrong, Step::Asks { device: id, name: "Phone".into(), says: home.about.says() }],
+        "{}",
+        home.said()
+    );
     assert_eq!(home.devices[other].steps(), [Step::Wrong]);
     home.admit(id, "Phone");
     home.is_in(new);

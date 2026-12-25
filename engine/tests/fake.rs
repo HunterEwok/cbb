@@ -120,7 +120,10 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
 
     // The recovery sheet comes first, and there is no group until the person
     // kept it (process.proto, CreateGroup).
-    let p = app.open(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() }));
+    let p = app.open(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup {
+        name: "Home".into(),
+        ..Default::default()
+    }));
     let s = p.state.clone().unwrap();
     let Some(Ps::ShowRecovery(sheet)) = &s.state else { panic!("{s:?}") };
     assert_eq!(sheet.text.len(), 4);
@@ -138,7 +141,10 @@ fn a_new_device_creates_a_group_after_saving_its_sheet() {
     assert_eq!(h.role, role(Role::Root));
     let again = app.call(Op::ProcessOpen(api::ProcessOpen {
         replaces: String::new(),
-        kind: Some(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup { name: "Home".into() })),
+        kind: Some(api::process_open::Kind::CreateGroup(api::process_open::CreateGroup {
+            name: "Home".into(),
+            ..Default::default()
+        })),
     }));
     assert_eq!(again.unwrap_err().code, "group/already");
     // An ended process keeps its last state until the app lets it go.
@@ -273,9 +279,9 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert_eq!(app.code(away), "commands/not_done");
     assert_eq!(app.code(Op::CommandSend(api::CommandSend { device: me.id.clone(), command: mute(0) })), "devices/self");
 
-    assert_eq!(app.code(Op::AdminsFreeze(api::AdminsFreeze { device: office.id.clone() })), "rights/freeze");
-    app.ok(Op::AdminsFreeze(api::AdminsFreeze { device: mac.id.clone() }));
-    assert!(app.devices().iter().find(|d| d.id == mac.id).unwrap().frozen);
+    assert_eq!(app.code(Op::AdminsTake(api::AdminsTake { device: office.id.clone() })), "rights/take_admin");
+    app.ok(Op::AdminsTake(api::AdminsTake { device: mac.id.clone() }));
+    assert!(!app.devices().iter().find(|d| d.id == mac.id).unwrap().admin);
 
     let lifetimes = api::GroupLifetimes { copy_ms: Some(10), secret_ms: None };
     assert_eq!(app.code(Op::GroupLifetimes(lifetimes)), "group/lifetime");
@@ -296,7 +302,7 @@ fn the_main_device_manages_and_the_group_reports_it() {
             _ => None,
         })
         .collect();
-    assert_eq!(changes.len(), 3, "freeze, lifetimes, removal");
+    assert_eq!(changes.len(), 3, "admin rights, lifetimes, removal");
     assert_eq!(*changes.last().unwrap(), 600_000);
 
     let others: Vec<String> = app.devices().iter().filter(|d| !d.self_).map(|d| d.name.clone()).collect();

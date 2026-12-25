@@ -116,14 +116,16 @@ private fun Header(model: AppModel, d: LiveGroup.Device, close: (() -> Unit)?) {
                 )
                 for (b in badges(d)) Badge(stringResource(b))
             }
-            val keys = when (d.keys) {
-                "file" -> stringResource(R.string.device_keys_file)
-                "hardware" -> stringResource(R.string.device_keys_hardware)
-                "proven" -> stringResource(R.string.device_keys_proven)
-                else -> null
-            }
+            val keys = stringResource(
+                when (d.keys) {
+                    "file" -> R.string.device_keys_file
+                    "hardware" -> R.string.device_keys_hardware
+                    "proven" -> R.string.device_keys_proven
+                    else -> R.string.device_keys_unknown
+                },
+            )
             val line = listOfNotNull(d.systemWithVersion, d.device?.version?.let { "CBB $it" }, keys).joinToString(" · ")
-            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = palette.textDim)
+            Text(line, style = MaterialTheme.typography.bodySmall, color = palette.textDim)
         }
         if (model.isAdmin) DeviceMenu(model, d)
         if (close != null) IconText("✕", stringResource(R.string.close), onClick = close)
@@ -134,7 +136,6 @@ private fun Header(model: AppModel, d: LiveGroup.Device, close: (() -> Unit)?) {
 private fun badges(d: LiveGroup.Device): List<Int> = buildList {
     if (d.isRoot) add(R.string.root) else if (d.admin) add(R.string.admin)
     if (d.hub != null) add(R.string.badge_hub)
-    if (d.frozen) add(R.string.frozen)
 }
 
 @Composable
@@ -148,15 +149,17 @@ private fun Badge(text: String) {
     )
 }
 
-/** ⋯: rename, freeze or unfreeze, make it an admin, make a computer a hub, remove; each asks first where it should. */
+/** The actions of [DeviceMenu], as the engine names them. */
+private val MENU = setOf("rename", "make_admin", "take_admin", "make_hub", "stop_hub", "remove")
+
+/** ⋯: rename, make it an admin or take that back, make a computer a hub, remove; each asks first where it should. */
 @Composable
 private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var promoting by remember { mutableStateOf(false) }
-    var thawing by remember { mutableStateOf(false) }
-    var freezing by remember { mutableStateOf(false) }
+    var demoting by remember { mutableStateOf(false) }
     var hubbing by remember { mutableStateOf(false) }
     var unhubbing by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
@@ -169,6 +172,9 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
         }
         return
     }
+    // What the engine says this phone may do with it (Device.actions):
+    // nothing to offer, no button.
+    if (MENU.none { it in d.may }) return
     Box {
         IconText("⋯", stringResource(R.string.more)) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -181,9 +187,9 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
                     },
                 )
             }
-            item(R.string.rename) { renaming = true }()
-            if ("thaw" in d.may) item(R.string.unfreeze) { thawing = true }()
+            if ("rename" in d.may) item(R.string.rename) { renaming = true }()
             if (d.canMakeAdmin) item(R.string.make_admin) { promoting = true }()
+            if ("take_admin" in d.may) item(R.string.take_admin, danger = true) { demoting = true }()
             // A hub is a computer, a router or a board, never a phone; an
             // admin phone makes an admin computer one, as cbb global hub -on
             // does. What the engine says this phone may do (Device.actions):
@@ -193,13 +199,7 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
             } else if ("make_hub" in d.may) {
                 item(R.string.make_hub) { hubbing = true }()
             }
-            // A stolen admin: any admin freezes it and unfreezes it.
-            if ("freeze" in d.may) {
-                item(R.string.freeze, danger = true) { freezing = true }()
-            }
-            // The main device is never removed: it changes only with the
-            // recovery key.
-            if (!d.isSelf && !d.isRoot) item(R.string.remove, danger = true) { removing = true }()
+            if ("remove" in d.may) item(R.string.remove, danger = true) { removing = true }()
         }
     }
     if (removing) {
@@ -208,34 +208,24 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
     if (promoting) {
         Confirm(
             title = stringResource(R.string.make_admin_title, d.name),
-            body = if (d.role == "phone") {
-                stringResource(R.string.make_admin_phone_body)
-            } else {
-                // A key in a file is never an admin's: no such device
-                // offers the action.
-                stringResource(R.string.make_admin_hardware_body)
+            body = when {
+                d.keys == "file" -> stringResource(R.string.make_admin_phone_body) + " " + stringResource(R.string.make_admin_file_body)
+                d.role == "phone" || d.keys == null -> stringResource(R.string.make_admin_phone_body)
+                else -> stringResource(R.string.make_admin_hardware_body)
             },
             action = stringResource(R.string.make_admin),
             dismiss = { promoting = false },
         ) { scope.launch { model.makeAdmin(d.id) } }
     }
+    if (demoting) {
+        Confirm(
+            title = stringResource(R.string.take_admin_title, d.name),
+            body = stringResource(R.string.take_admin_body),
+            action = stringResource(R.string.take_admin),
+            dismiss = { demoting = false },
+        ) { scope.launch { model.takeAdmin(d.id) } }
+    }
     if (renaming) Rename(d, dismiss = { renaming = false }) { name -> scope.launch { model.rename(d.id, name) } }
-    if (thawing) {
-        Confirm(
-            title = stringResource(R.string.unfreeze_title, d.name),
-            body = stringResource(R.string.unfreeze_body),
-            action = stringResource(R.string.unfreeze),
-            dismiss = { thawing = false },
-        ) { scope.launch { model.unfreeze(d.id) } }
-    }
-    if (freezing) {
-        Confirm(
-            title = stringResource(R.string.freeze_title, d.name),
-            body = stringResource(R.string.freeze_body),
-            action = stringResource(R.string.freeze),
-            dismiss = { freezing = false },
-        ) { scope.launch { model.freeze(d.id) } }
-    }
     if (hubbing) {
         Confirm(
             title = stringResource(R.string.make_hub_title, d.name),
@@ -383,7 +373,7 @@ private fun Summary(d: LiveGroup.Device) {
     }
 }
 
-/** A rootless install is never an admin or a hub, so its role says so. */
+/** A rootless install is never a hub, so its role says so. */
 private fun roleTitle(role: String, rootless: Boolean) = when (role) {
     "phone" -> R.string.role_phone
     "watch" -> R.string.kind_watch

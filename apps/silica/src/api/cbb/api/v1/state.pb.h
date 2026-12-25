@@ -32,8 +32,7 @@ typedef enum _cbb_api_v1_Pending_Stage {
 typedef struct _cbb_api_v1_Pending {
     char *id;
     /* "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
- "freeze", "thaw", "strict_networks", "remove", "paste", "action",
- "mute" or "unmute". */
+ "strict_networks", "remove", "paste", "action", "mute" or "unmute". */
     char *action;
     pb_bytes_array_t *device;
     /* Unix milliseconds. */

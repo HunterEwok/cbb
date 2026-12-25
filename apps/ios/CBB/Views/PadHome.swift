@@ -5,10 +5,10 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-/// What the big screen's sidebar opens: the devices (all of them, those
-/// that need attention, one collection) or a part of the settings.
+/// What the big screen's sidebar opens: the devices (all of them or
+/// one collection) or a part of the settings.
 enum PadSection: Hashable {
-    case all, attention
+    case all
     case collection(String)
     case settings(SettingsPart)
 }
@@ -56,7 +56,6 @@ struct PadHome: View {
         // A collection that a move or ungroup ended takes its section along.
         .onChange(of: model.arranged) { _, _ in
             if case .collection(let id) = section, model.collection(id) == nil { section = .all }
-            if case .attention = section, !model.devices.contains(where: \.needsAttention) { section = .all }
         }
     }
 
@@ -104,6 +103,7 @@ struct PadSidebar: View {
     @Binding var section: PadSection?
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         List(selection: $section) {
@@ -137,23 +137,30 @@ struct PadSidebar: View {
 
     private func row(_ s: PadSection) -> some View {
         HStack(spacing: Tokens.spacingSmall) {
-            Label { Self.title(s, model) } icon: { Image(systemName: Self.symbol(s)) }
+            if textSize.isAccessibilitySize {
+                // A label would wrap its text under the symbol, out of the
+                // text's own frame: here the symbol stands above it.
+                VStack(alignment: .leading, spacing: 4) {
+                    Image(systemName: Self.symbol(s)).accessibilityHidden(true)
+                    Self.title(s, model).fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Label { Self.title(s, model) } icon: { Image(systemName: Self.symbol(s)) }
+            }
             Spacer()
             if let n = Self.count(s, model) {
                 Text(verbatim: n.formatted())
                     .font(.subheadline)
-                    .foregroundStyle(s == .attention ? palette.danger : palette.textDim)
+                    .foregroundStyle(palette.textDim)
             }
         }
         // The size of a touch, with or without a pointer.
         .frame(minHeight: 44)
     }
 
-    /// The devices' sections: all, those that need attention (while any
-    /// does), and each collection.
+    /// The devices' sections: all, and each collection.
     static func devices(_ model: AppModel) -> [PadSection] {
         var out: [PadSection] = [.all]
-        if model.devices.contains(where: \.needsAttention) { out.append(.attention) }
         for case let .collection(c, _) in model.arranged { out.append(.collection(c.id)) }
         return out
     }
@@ -168,7 +175,6 @@ struct PadSidebar: View {
     static func title(_ s: PadSection, _ model: AppModel) -> Text {
         switch s {
         case .all: Text("All devices")
-        case .attention: Text("Needs attention")
         case .collection(let id): Text(verbatim: model.collection(id)?.0.name ?? "")
         case .settings(let p): p.title
         }
@@ -177,7 +183,6 @@ struct PadSidebar: View {
     static func symbol(_ s: PadSection) -> String {
         switch s {
         case .all: "square.grid.2x2"
-        case .attention: "exclamationmark.triangle"
         case .collection: "folder"
         case .settings(let p): p.symbol
         }
@@ -186,7 +191,6 @@ struct PadSidebar: View {
     static func count(_ s: PadSection, _ model: AppModel) -> Int? {
         switch s {
         case .all: model.devices.count
-        case .attention: model.devices.filter(\.needsAttention).count
         case .collection(let id): model.collection(id)?.1.count
         case .settings: nil
         }
@@ -343,7 +347,6 @@ struct PadDevices: View {
     /// The section's devices, in the order they stand.
     private var shown: [AppModel.Computer] {
         switch section {
-        case .attention: model.devices.filter(\.needsAttention)
         case .collection(let id): model.collection(id)?.1 ?? []
         default:
             model.arranged.flatMap { item -> [AppModel.Computer] in

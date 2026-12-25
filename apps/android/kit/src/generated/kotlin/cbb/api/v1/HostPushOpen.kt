@@ -491,13 +491,6 @@ public class HostPushOpen(
       schemaIndex = 1,
     )
     public val rights: Long = 0L,
-    @field:WireField(
-      tag = 3,
-      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-      label = WireField.Label.OMIT_IDENTITY,
-      schemaIndex = 2,
-    )
-    public val frozen: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Origin, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -512,7 +505,6 @@ public class HostPushOpen(
       if (unknownFields != other.unknownFields) return false
       if (key != other.key) return false
       if (rights != other.rights) return false
-      if (frozen != other.frozen) return false
       return true
     }
 
@@ -522,7 +514,6 @@ public class HostPushOpen(
         result = unknownFields.hashCode()
         result = result * 37 + key.hashCode()
         result = result * 37 + rights.hashCode()
-        result = result * 37 + frozen.hashCode()
         super.hashCode = result
       }
       return result
@@ -532,16 +523,14 @@ public class HostPushOpen(
       val result = mutableListOf<String>()
       result += """key=$key"""
       result += """rights=$rights"""
-      result += """frozen=$frozen"""
       return result.joinToString(prefix = "Origin{", separator = ", ", postfix = "}")
     }
 
     public fun copy(
       key: ByteString = this.key,
       rights: Long = this.rights,
-      frozen: Boolean = this.frozen,
       unknownFields: ByteString = this.unknownFields,
-    ): Origin = Origin(key, rights, frozen, unknownFields)
+    ): Origin = Origin(key, rights, unknownFields)
 
     public companion object {
       @JvmField
@@ -561,9 +550,6 @@ public class HostPushOpen(
           if (value.rights != 0L) {
             size += ProtoAdapter.UINT64.encodedSizeWithTag(2, value.rights)
           }
-          if (value.frozen != false) {
-            size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.frozen)
-          }
           return size
         }
 
@@ -574,17 +560,11 @@ public class HostPushOpen(
           if (value.rights != 0L) {
             ProtoAdapter.UINT64.encodeWithTag(writer, 2, value.rights)
           }
-          if (value.frozen != false) {
-            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.frozen)
-          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: Origin) {
           writer.writeBytes(value.unknownFields)
-          if (value.frozen != false) {
-            ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.frozen)
-          }
           if (value.rights != 0L) {
             ProtoAdapter.UINT64.encodeWithTag(writer, 2, value.rights)
           }
@@ -596,11 +576,10 @@ public class HostPushOpen(
         override fun decode(reader: ProtoReader): Origin {
           var key: ByteString = ByteString.EMPTY
           var rights: Long = 0L
-          var frozen: Boolean = false
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
-                2, 3 -> {
+                2 -> {
                   reader.readUnknownField(tag)
                   return@forEachTag Unit
                 }
@@ -609,14 +588,12 @@ public class HostPushOpen(
             when (tag) {
               1 -> key = ProtoAdapter.BYTES.decode(reader)
               2 -> rights = ProtoAdapter.UINT64.decode(reader)
-              3 -> frozen = ProtoAdapter.BOOL.decode(reader)
               else -> reader.readUnknownField(tag)
             }
           }
           return Origin(
             key = key,
             rights = rights,
-            frozen = frozen,
             unknownFields = unknownFields
           )
         }

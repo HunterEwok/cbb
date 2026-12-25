@@ -34,10 +34,10 @@
 
 namespace {
 
-QVariantMap device(const QString &id, const QString &name, bool admin = false, bool frozen = false, bool root = false, bool self = false)
+QVariantMap device(const QString &id, const QString &name, bool admin = false, bool root = false, bool self = false)
 {
     return QVariantMap{{QStringLiteral("id"), id},       {QStringLiteral("name"), name},     {QStringLiteral("admin"), admin},
-                       {QStringLiteral("frozen"), frozen}, {QStringLiteral("root"), root}, {QStringLiteral("self"), self}};
+                       {QStringLiteral("root"), root}, {QStringLiteral("self"), self}};
 }
 
 QString dataFile(const QString &name)
@@ -153,7 +153,7 @@ private slots:
     // What changed between two looks, by name, removals last.
     void eventsBetween()
     {
-        const QVariantList first{device(QStringLiteral("me"), QStringLiteral("Phone"), false, false, false, true),
+        const QVariantList first{device(QStringLiteral("me"), QStringLiteral("Phone"), false, false, true),
                                  device(QStringLiteral("a"), QStringLiteral("Anna")), device(QStringLiteral("b"), QStringLiteral("Bob"), true),
                                  device(QStringLiteral("c"), QStringLiteral("Cat")), device(QStringLiteral("a"), QStringLiteral("Twice")),
                                  device(QString(), QStringLiteral("No ID"))};
@@ -161,19 +161,15 @@ private slots:
         QCOMPARE(old.size(), 3);
         QCOMPARE(old.value(QStringLiteral("a")).name, QStringLiteral("Anna"));
 
-        const QVariantList second{device(QStringLiteral("a"), QStringLiteral("Anna"), true, true), device(QStringLiteral("b"), QStringLiteral("Bob"), true, false, true),
+        const QVariantList second{device(QStringLiteral("a"), QStringLiteral("Anna"), true), device(QStringLiteral("b"), QStringLiteral("Bob"), true, true),
                                   device(QStringLiteral("d"), QStringLiteral("Dan"))};
         const auto events = Events::between(old, Events::seen(second));
         QStringList got;
         for (const auto &e : events)
             got << e.kind + QLatin1Char(':') + e.text;
         QCOMPARE(got, QStringList({QStringLiteral("admins:Anna is an admin now."),
-                                   QStringLiteral("frozen:Anna was frozen: the others refuse it until an admin unfreezes it."),
                                    QStringLiteral("takeover:Bob moved the group to itself: it is the group's main device now."),
                                    QStringLiteral("devices:Dan joined the group."), QStringLiteral("devices:Cat was removed from the group.")}));
-        const QVariantList third{device(QStringLiteral("a"), QStringLiteral("Anna"), true, false)};
-        const auto unfrozen = Events::between(Events::seen(second), Events::seen(third));
-        QCOMPARE(unfrozen.first().text, QStringLiteral("Anna was unfrozen."));
     }
 
     // The first look only remembers; later ones post each event whose kind
@@ -190,9 +186,9 @@ private slots:
         QCOMPARE(recent.count(), 0);
 
         QVERIFY(e.isOn(QStringLiteral("devices")));
-        e.setOn(QStringLiteral("frozen"), false);
-        QVERIFY(!e.isOn(QStringLiteral("frozen")));
-        e.observe({device(QStringLiteral("a"), QStringLiteral("Anna"), false, true), device(QStringLiteral("b"), QStringLiteral("Bob"))});
+        e.setOn(QStringLiteral("admins"), false);
+        QVERIFY(!e.isOn(QStringLiteral("admins")));
+        e.observe({device(QStringLiteral("a"), QStringLiteral("Anna"), true), device(QStringLiteral("b"), QStringLiteral("Bob"))});
         QCOMPARE(posted.count(), 1);
         QCOMPARE(posted.first().at(1).toString(), QStringLiteral("devices"));
         QCOMPARE(e.recent().size(), 2);
@@ -359,6 +355,8 @@ private slots:
         QCOMPARE(f.message, QStringLiteral("Something went wrong. Try again."));
         QCOMPARE(f.details, QStringLiteral("engine: group/unheard (refused)\nwhy\nNot in a group."));
         e.code = a.str(QStringLiteral("rights/not_root"));
+        QCOMPARE(Api::failure(e).message, QStringLiteral("Only the group's main device can do this."));
+        e.code = a.str(QStringLiteral("rights/not_admin"));
         QCOMPARE(Api::failure(e).message, QStringLiteral("Only an admin can do this."));
         for (const char *code : {"bus/not_built", "engine/not_written"}) {
             e.code = a.str(QLatin1String(code));
@@ -369,6 +367,9 @@ private slots:
             {QStringLiteral("records/newer"), QStringLiteral("A newer version of CBB saved this group. Update CBB on this device.")},
             {QStringLiteral("commands/not_done"), QStringLiteral("The device is not connected. Try again when it shows as connected.")},
             {QStringLiteral("records/key_lost"), QStringLiteral("This device's security chip does not have the key to its group.")},
+            {QStringLiteral("records/older"), QStringLiteral("An earlier version of CBB made this group.")},
+            {QStringLiteral("group/settings_full"), QStringLiteral("The group has no room for another device.")},
+            {QStringLiteral("rights/admins"), QStringLiteral("The group has 16 admins, and it can have no more.")},
             {QStringLiteral("records/key"), QStringLiteral("This phone's security chip did not answer. Try again.")},
             {QStringLiteral("owner/declined"), QStringLiteral("You did not confirm it, so nothing changed.")},
             {QStringLiteral("group/keys"), QStringLiteral("This device keeps its keys in a file, so it cannot make a group.")},
@@ -433,6 +434,8 @@ private slots:
         m = Api::device(d);
         QCOMPARE(m.value(QStringLiteral("role")).toString(), QStringLiteral("member"));
         QCOMPARE(m.value(QStringLiteral("store")).toString(), QStringLiteral("file"));
+        d.key = cbb_api_v1_KeyLevel_KEY_LEVEL_UNSPECIFIED;
+        QCOMPARE(Api::device(d).value(QStringLiteral("store")).toString(), QString()); // it did not say: nothing is claimed
 
         cbb_api_v1_Why w = cbb_api_v1_Why_init_zero;
         w.code = a.str(QStringLiteral("muted"));
@@ -737,6 +740,8 @@ private slots:
         j.begin(e, true, QStringLiteral("12345678"));
         QCOMPARE(j.error(), QString());
         QTRY_COMPARE_WITH_TIMEOUT(j.step(), Joining::Asks, 2000);
+        QCOMPARE(j.kind(), QStringLiteral("phone"));
+        QCOMPARE(j.store(), QStringLiteral("hardware"));
         QCOMPARE(j.name(), QStringLiteral("Pixel"));
         // No PIN: the question stays, with the reason.
         j.refused({QStringLiteral("no PIN"), QStringLiteral("test")});

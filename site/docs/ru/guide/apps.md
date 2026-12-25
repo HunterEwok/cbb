@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: f42818b194ae -->
+<!-- source: 0823629d76d3 -->
 # Приложения
 
 Для всех, кто пользуется приложениями Connect Beyond Borders на телефоне, планшете, часах, телевизоре

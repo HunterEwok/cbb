@@ -300,9 +300,6 @@ fn is_engines(op: &Op) -> bool {
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
             | Op::AdminsTake(_)
-            | Op::AdminsFreeze(_)
-            | Op::AdminsThaw(_)
-            | Op::AdminsResolve(_)
             | Op::CommandSend(_)
             | Op::AwaySet(_)
             | Op::AwayRelays(_)
@@ -353,9 +350,6 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         Op::DevicesDisplayName(d) => (header("rename", json!({ "device": dev(&d.device), "name": d.name }))?, none()),
         Op::AdminsMake(a) => (header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsTake(a) => (header(control::op::TAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
-        Op::AdminsFreeze(a) => (header("freeze", json!({ "device": dev(&a.device) }))?, none()),
-        Op::AdminsThaw(a) => (header("thaw", json!({ "device": dev(&a.device) }))?, none()),
-        Op::AdminsResolve(_) => (header("resolve", json!({}))?, none()),
         Op::CommandSend(c) => {
             let d = dev(&c.device);
             match c.command.as_ref().ok_or_else(|| need("Say which command to send."))? {

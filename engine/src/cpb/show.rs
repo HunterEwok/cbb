@@ -9,6 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use cbb_api::v1::{self as api, engine_hello_result::Role, group_snapshot_result::Stop, why::Level};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
+use cbb_core::bus::mark::{DeviceKind, KeyPlace};
 use cbb_core::bus::member::{Member, Met, Waiting};
 use cbb_core::bus::message::{Carries, Mac};
 use cbb_core::bus::node::{Role as BusRole, StopReason};
@@ -130,7 +131,6 @@ pub fn snapshot(m: &Member<'_>, names: &Names) -> api::GroupSnapshotResult {
         group: group(m, names),
         root: host(m, names),
         role: role(m) as i32,
-        frozen: m.waiting() == Some(Waiting::Suspended),
         stop: if decides { Stop::Full } else { Stop::None } as i32,
         halted,
         copy_ttl_ms: m.settings().copy_ms,
@@ -139,13 +139,23 @@ pub fn snapshot(m: &Member<'_>, names: &Names) -> api::GroupSnapshotResult {
     }
 }
 
-pub fn kind(form: &str) -> api::DeviceKind {
-    match form {
-        "phone" | "tablet" => api::DeviceKind::Phone,
-        "watch" => api::DeviceKind::Watch,
-        "board" => api::DeviceKind::Small,
-        "" => api::DeviceKind::Unspecified,
-        _ => api::DeviceKind::Computer,
+pub fn kind(kind: DeviceKind) -> api::DeviceKind {
+    match kind {
+        DeviceKind::Unknown => api::DeviceKind::Unspecified,
+        DeviceKind::Computer => api::DeviceKind::Computer,
+        DeviceKind::Phone => api::DeviceKind::Phone,
+        DeviceKind::Watch => api::DeviceKind::Watch,
+        DeviceKind::Small => api::DeviceKind::Small,
+    }
+}
+
+/// Where a device says its key is. Nothing proves it, so it is never
+/// `KEY_PROVEN`.
+pub fn key(key: KeyPlace) -> api::KeyLevel {
+    match key {
+        KeyPlace::Unknown => api::KeyLevel::Unspecified,
+        KeyPlace::File => api::KeyLevel::KeyFiles,
+        KeyPlace::Hardware => api::KeyLevel::KeyHardware,
     }
 }
 
@@ -161,7 +171,8 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     let me = api::Device {
         id: names.me().id,
         name: setup.name.clone(),
-        kind: kind(&setup.about.form) as i32,
+        kind: kind(DeviceKind::of(&setup.about.form)) as i32,
+        key: key(m.about().key) as i32,
         os: setup.about.os.clone(),
         os_version: setup.about.os_version.clone(),
         version: setup.about.version.clone(),
@@ -175,12 +186,12 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         actions: m.muted().iter().map(|_| "unmute".to_owned()).collect(),
         ..Default::default()
     };
-    // The bus has the person's changes of the group on its host alone, and
-    // no name of its own beside the group owner's.
+    // The bus has the person's changes of the group on its host alone. A
+    // new name for a device is not among them: it is not built yet.
     let host = m.standing().role == BusRole::Host;
     let actions = |admin: bool, near: bool, muted: bool, hub: Option<&str>, carries: Carries| -> Vec<String> {
         let mark = if admin { "take_admin" } else { "make_admin" };
-        let owner = ["rename", "remove", mark].into_iter().filter(|_| host);
+        let owner = ["remove", mark].into_iter().filter(|_| host);
         // Any device mutes another one that hears it now.
         let mute = near.then_some(if muted { "unmute" } else { "mute" });
         let does = [("paste", carries.paste), ("actions", carries.actions)];
@@ -196,7 +207,12 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         let admin = m.settings().is_admin(d.peer.id);
         let relay = hubs.contains(&d.peer.id);
         // Any device makes a computer a hub, or ends that.
-        let computer = kind(&about.form) == api::DeviceKind::Computer;
+        let form = DeviceKind::of(&about.form);
+        let computer = form == DeviceKind::Computer;
+        // What the main device noted at its admission stays, whatever the
+        // device says of itself later.
+        let noted = m.settings().says(d.peer.id);
+        let is = if noted.kind == DeviceKind::Unknown { form } else { noted.kind };
         let hub = computer.then_some(if relay { "stop_hub" } else { "make_hub" });
         let muted = d.muted.filter(|o| !o.over(now));
         let standing = api::Standing {
@@ -208,7 +224,8 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         api::Device {
             id,
             name: d.peer.name,
-            kind: kind(&about.form) as i32,
+            kind: kind(is) as i32,
+            key: key(noted.key) as i32,
             os: about.os,
             os_version: about.os_version,
             version: about.version,
@@ -272,10 +289,15 @@ pub fn over(over: Over) -> api::Why {
 }
 
 /// The group stopped on this device by an error. A key that is lost has a
-/// reason of its own: the person leaves the group and joins it again.
+/// reason of its own, and so has a group of an earlier CBB: the person leaves
+/// the group, and joins it again or makes a new one.
 pub fn broken(e: &api::Error) -> api::Why {
     let detail = format!("{}: {} ({})", e.code, e.message, e.details);
-    let code = if e.code == KEY_LOST { "key_lost" } else { "broken" };
+    let code = match e.code.as_str() {
+        KEY_LOST => "key_lost",
+        "records/older" => "group_older",
+        _ => "broken",
+    };
     api::Why { value: e.code.clone(), detail, ..reason(code, Level::Stop) }
 }
 

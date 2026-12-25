@@ -44,14 +44,13 @@ final class PadUITests: XCTestCase {
     func testSidebarAndCard() throws {
         let app = try launch()
         XCTAssertTrue(app.staticTexts["All devices"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.staticTexts["Needs attention"].exists, "a frozen device needs attention")
         XCTAssertFalse(app.staticTexts["Recovery key"].exists, "the root's settings have no recovery key part")
         picture("pad-home")
 
         let mac = app.buttons.containing(NSPredicate(format: "label CONTAINS 'studio-mac'")).firstMatch
         XCTAssertTrue(mac.waitForExistence(timeout: 10))
         mac.tap()
-        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 10), "the card opens beside the tiles")
+        XCTAssertTrue(app.buttons["padCardClose"].waitForExistence(timeout: 10), "the card opens beside the tiles")
         XCTAssertTrue(mac.becomesSelected(timeout: 20), "the chosen tile is marked")
         picture("pad-home-card")
 
@@ -82,7 +81,7 @@ final class PadUITests: XCTestCase {
 
         app.settle("the next device's card")
         app.typeKey(.simulatorEscape, modifierFlags: [])
-        XCTAssertTrue(app.buttons["Close"].waitForNonExistence(timeout: 5), "Escape closes the card")
+        XCTAssertTrue(app.buttons["padCardClose"].waitForNonExistence(timeout: 5), "Escape closes the card")
 
         // The sidebar's row; the same words also stand on a button outside it.
         app.collectionViews["Sidebar"].staticTexts["Appearance"].tap()
@@ -101,7 +100,7 @@ final class PadUITests: XCTestCase {
         let mac = app.buttons.containing(NSPredicate(format: "label CONTAINS 'studio-mac'")).firstMatch
         XCTAssertTrue(mac.waitForExistence(timeout: 30))
         mac.tap()
-        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["padCardClose"].waitForExistence(timeout: 10))
         picture("pad-portrait-card")
     }
 

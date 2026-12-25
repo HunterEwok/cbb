@@ -30,21 +30,8 @@ Column {
         var device = args.device ? name(args.device) : ""
         switch (n.kind) {
         case "change_arriving": return qsTr("A change of the group's main device is on its way.")
-        case "admins_silent":
-            var days = parseInt(args.days_left) || 0
-            return days > 0
-                ? qsTr("No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.").arg(device).arg(days)
-                : qsTr("No word from the admin %1 for a long time: its admin rights end now.").arg(device)
-        case "removals_waiting": return qsTr("Removals wait until every admin has seen them.")
-        case "root_room_waiting":
-            return qsTr("Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.").arg((args.percent || "") + "%")
-        case "ack_owed": return qsTr("This phone has a removal to confirm; it does so with your next admin action.")
-        case "frozen_holding": return qsTr("The frozen admin %1 holds removals back: unfreeze it or remove it.").arg(device)
-        case "checkpoint_stuck": return qsTr("The main device's records wait for records no device has passed on.")
         // The device is gone from the list: its name comes with the notice.
         case "device_left": return qsTr("%1 left the group.").arg(args.name || device)
-        case "returned_after_removal":
-            return qsTr("%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.").arg(device)
         case "recovery_not_saved":
             return qsTr("The group's recovery key is not saved yet: without it, losing this phone means making the group again.")
         }

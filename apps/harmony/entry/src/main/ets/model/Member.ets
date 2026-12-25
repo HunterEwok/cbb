@@ -53,7 +53,6 @@ export interface Device {
   os?: string;
   admin?: boolean;
   root?: boolean;
-  frozen?: boolean;
   online?: boolean;
   // Online through a connected computer that reaches it, not connected here.
   through?: boolean;
@@ -67,7 +66,7 @@ export interface Device {
   mac?: string;
   // It is muted, as its standing says.
   muted?: boolean;
-  // Where its keys are, as the group's records say: "file", "hardware" or
+  // Where its keys are, as it said when it joined: "file", "hardware" or
   // "proven"; "" when unknown.
   keys?: string;
   // A hub of the group, as this phone knows.
@@ -145,7 +144,7 @@ export function deviceOf(d: cbb.api.v1.IDevice): Device {
   return {
     id: hex(d.id), name: display.length > 0 ? display : d.name ?? '',
     role: kind === cbb.api.v1.DeviceKind.PHONE ? 'phone' : kind === cbb.api.v1.DeviceKind.WATCH ? 'watch' : 'member',
-    os: d.os ?? '', admin: d.admin === true, root: d.root === true, frozen: d.frozen === true,
+    os: d.os ?? '', admin: d.admin === true, root: d.root === true,
     online: d.online === true, through: d.throughHub === true, self: d.self === true, listed: d.unlisted !== true, caps: d.caps ?? [],
     mode: d.mode ?? '', version: d.version ?? '', os_version: d.osVersion ?? '', mac: d.mac ?? '',
     muted: d.standing?.muted === true, keys: keysOf(d.key), hub: (d.hubRank ?? 0) > 0, may: d.actions ?? []
@@ -153,7 +152,7 @@ export function deviceOf(d: cbb.api.v1.IDevice): Device {
 }
 
 // Where a device's keys are, as Device.keys names it.
-function keysOf(k: cbb.api.v1.KeyLevel | null | undefined): string {
+export function keysOf(k: cbb.api.v1.KeyLevel | null | undefined): string {
   switch (k) {
     case cbb.api.v1.KeyLevel.KEY_FILES:
       return 'file';

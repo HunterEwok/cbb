@@ -49,7 +49,7 @@ Every engine stands behind the same dispatcher (`cbb-engine`, `engine/src/lib.rs
 | `admin.confirm` | The system confirms admin operations (the service engine). |
 | `presence` | A key that needs the person (Face ID, a fingerprint, a PIN) confirms dangerous commands. |
 | `group.create` | This device can create a group and hold it. |
-| `group.admins` | The service's core: admins, freezing and thawing them, and resolving two histories (`admins.*`). |
+| `group.admins` | The service's core: admins (`admins.*`). |
 
 An engine inside the app adds what the host itself provides (`EngineConfig.host`: `push`,
 `attest`, `recovery.card`, `presence`).
@@ -134,6 +134,10 @@ what this device can do.
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
 | `move/…`, `recovery/sheet` | About [moving the group](bus-owner.md#moving-the-group). |
 | `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |
+| `group/keys_in_file` | `create_group` without `keys_in_file` on a computer with no hardware for the keys: the client asks the person and opens it again ([The keys of the group owner](bus-owner.md)). |
+| `group/settings_full` | No room for [the mark](bus-group.md#the-marks-of-the-devices) of one more device: `add_device`, or the answer that lets it in. |
+| `rights/admins` | The group has 16 admins already. |
+| `records/older` | An earlier version of CBB made the group: it is left on every device and made anew. |
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 
@@ -200,8 +204,7 @@ the other end of the connection: its name is 128 random bits, its states go only
 subscribers, and `process.next`, `process.answer` and `process.close` from another user find no
 such process (`process/unknown`). A new main device shows no preview there: the
 devices that leave the group with the change come as `leave_out` while the process waits for the
-key. `devices.display_name` renames another device, as the root or an admin, in its record. Its
-`group.snapshot` names the conflicts of the records that stop the group, with their devices.
+key. `devices.display_name` renames another device, as the root or an admin, in its record.
 
 The service files its own break when it broke and started again, and posts its reports itself
 ([Bug reports](#bug-reports)). `engine.status` also names the
@@ -210,7 +213,7 @@ installing it stays `cbb update`, which the system's installer runs after the ad
 password. When a package manager installed the computer's copy (Homebrew, winget, Docker, a
 distribution package), `update_command` names that manager's command, which the app shows to
 copy instead of its button.
-Its `paste` and `hub_allow` are the computer's remote paste and whether the group's admins may
+Its `paste` and `hub_allow` are the computer's remote paste and whether the group's devices may
 make it a hub (`computer.paste_receive`, `computer.hub_allow`), which the app's Advanced settings
 show; `computer.hub_allow` without `on` reads it, and with it changes it after the user confirms.
 
@@ -270,8 +273,8 @@ with `joiner` or `digits` looks for the new device (`connecting`), and with neit
 A new process may name the one that it takes the place of (`replaces`): the engine ends that one first.
 One that ended already is `process/unknown`, and the app then opens a process of its own.
 The one that another took the place of, whoever began that, ends `closed` with the reason `replaced`.
-Then the main device is in `confirm` with the name of the device, and the new one in `sent_to_root`, until the person
-answers.
+Then the main device is in `confirm` with the name of the device and with what it says of itself, its `kind`
+and where its `key` is; a client shows both as the device's own word. The new one is in `sent_to_root` until the person answers.
 
 - **Wrong digits** put the main device in `failed` with `join/wrong_digits` and `retry`; the person types the
   new ones in another process. The new device stays in `show_code` with `digits_error`, and the
@@ -314,7 +317,7 @@ the state differs from the last one sent:
 
 An action that needs another device's answer is an intent (the scenario's "Actions that wait"):
 `rename` (another device), `make_admin`, `take_admin`, `make_hub`, `stop_hub` (`away.serve` with
-a device), `strict_networks` (`away.serve` with `keep`), `freeze`, `thaw`, `remove`, and the
+a device), `strict_networks` (`away.serve` with `keep`), `remove`, and the
 commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as before; while it
 runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
 `waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
@@ -327,8 +330,8 @@ once and go back when refused.
 `cancelling`, the device shows as it was, and the keeper sends the reverse (the opposite action,
 the name before) once the device answered and did it; when the device does not do it, nothing is
 sent. The service sends the reverse as the client that cancelled, through the same gate as
-any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no reverse; a freeze has one only on
-the main device; `strict_networks` has one for the hub this device goes through, whose tunnel's
+any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no reverse;
+`strict_networks` has one for the hub this device goes through, whose tunnel's
 disguise the state holds (`internet`), and none for another hub. A reverse that is refused ends with the notice `cancel_refused`, and the state
 shows what is true (DC21). A cancel of an action that no longer waits is refused with `intent/unknown`, and
 one without a reverse with `intent/no_cancel`.

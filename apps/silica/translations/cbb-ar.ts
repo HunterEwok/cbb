@@ -229,10 +229,6 @@
         <translation>يبقى، ويبقى مشرفًا</translation>
     </message>
     <message>
-        <source>Stays, frozen until you unfreeze it</source>
-        <translation>يبقى، مجمّدًا حتى تلغي تجميده</translation>
-    </message>
-    <message>
         <source>Stays, no longer an admin: make it an admin again later</source>
         <translation>يبقى، لكنه لم يعد مشرفًا: اجعله مشرفًا مرة أخرى لاحقًا</translation>
     </message>
@@ -360,16 +356,12 @@
         <translation>معرّف الجهاز</translation>
     </message>
     <message>
-        <source>Freeze</source>
-        <translation>تجميد</translation>
-    </message>
-    <message>
-        <source>Freezing %1</source>
-        <translation>جارٍ تجميد %1</translation>
-    </message>
-    <message>
         <source>In the group</source>
         <translation>في المجموعة</translation>
+    </message>
+    <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>مفاتيحه في ملف: من ينسخ ذلك الملف يستطيع التصرف كهذا المشرف.</translation>
     </message>
     <message>
         <source>MAC address</source>
@@ -408,8 +400,16 @@
         <translation>إزالة</translation>
     </message>
     <message>
+        <source>Remove admin rights</source>
+        <translation>إزالة صلاحيات المشرف</translation>
+    </message>
+    <message>
         <source>Removing %1</source>
         <translation>جارٍ إزالة %1</translation>
+    </message>
+    <message>
+        <source>Removing admin rights from %1</source>
+        <translation>جارٍ إزالة صلاحيات المشرف من %1</translation>
     </message>
     <message>
         <source>Rename</source>
@@ -446,14 +446,6 @@
     <message>
         <source>Type</source>
         <translation>النوع</translation>
-    </message>
-    <message>
-        <source>Unfreeze</source>
-        <translation>إلغاء التجميد</translation>
-    </message>
-    <message>
-        <source>Unfreezing %1</source>
-        <translation>جارٍ إلغاء تجميد %1</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -573,6 +565,10 @@
         <translation>اسمح بالمزامنة عبر الإنترنت أولًا.</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>أنشأ إصدار أقدم من CBB هذه المجموعة.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>لا يستطيع CBB فعل ذلك بعد.</translation>
     </message>
@@ -609,12 +605,12 @@
         <translation>لا يستطيع ذلك إلا مشرف.</translation>
     </message>
     <message>
-        <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
-        <translation>لا ينشئ الدعوة إلا مشرف: هاتف مشرف هنا، أو cbb invite على حاسوب مشرف.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>لا يغيّر أجهزة المجموعة إلا مشرفها.</translation>
+    </message>
+    <message>
+        <source>Only the group's main device can do this.</source>
+        <translation>لا يمكن القيام بذلك إلا من الجهاز الرئيسي للمجموعة.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -629,8 +625,8 @@
         <translation>اللصق عن بُعد متوقف على %1. شغّله هناك: الإعدادات، متقدم، لصق من أجهزة أخرى.</translation>
     </message>
     <message>
-        <source>Secrets are paused in the group until the main device decides.</source>
-        <translation>الأسرار متوقفة مؤقتًا في المجموعة حتى يقرّر الجهاز الرئيسي.</translation>
+        <source>Send the invitation from the group's main device.</source>
+        <translation>أرسل الدعوة من الجهاز الرئيسي للمجموعة.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -683,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>لا تسمح المجموعة بهذا الآن.</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>في المجموعة 16 مشرفًا، ولا يمكن أن يكون فيها أكثر.</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>لا مكان في المجموعة لجهاز آخر.</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -904,16 +908,8 @@
         <translation>نقل %1 المجموعة إليه: أصبح الآن الجهاز الرئيسي للمجموعة.</translation>
     </message>
     <message>
-        <source>%1 was frozen: the others refuse it until an admin unfreezes it.</source>
-        <translation>جُمّد %1: يرفضه الآخرون حتى يلغي مشرف تجميده.</translation>
-    </message>
-    <message>
         <source>%1 was removed from the group.</source>
         <translation>أُزيل %1 من المجموعة.</translation>
-    </message>
-    <message>
-        <source>%1 was unfrozen.</source>
-        <translation>أُلغي تجميد %1.</translation>
     </message>
 </context>
 <context>
@@ -927,24 +923,12 @@
         <translation>غادر %1 المجموعة.</translation>
     </message>
     <message>
-        <source>%1 was removed before the main device changed, and counts again now: remove it again if it should not be in the group.</source>
-        <translation>أُزيل %1 قبل تغيير الجهاز الرئيسي، وصار يُحسب مجددًا الآن: أزله مرة أخرى إن لم يكن مكانه في المجموعة.</translation>
-    </message>
-    <message>
         <source>A change of the group's main device is on its way.</source>
         <translation>تغيير الجهاز الرئيسي للمجموعة في الطريق.</translation>
     </message>
     <message>
         <source>Devices that were off learn it from this device. When they have all been on, leave the group here.</source>
         <translation>الأجهزة التي كانت مطفأة تعرف ذلك من هذا الجهاز. بعد أن تعمل كلها مرة، غادر المجموعة هنا.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end in %2 days unless it connects.</source>
-        <translation>لا أخبار من المشرف %1 منذ وقت طويل: تنتهي صلاحياته كمشرف بعد %2 يومًا ما لم يتصل.</translation>
-    </message>
-    <message>
-        <source>No word from the admin %1 for a long time: its admin rights end now.</source>
-        <translation>لا أخبار من المشرف %1 منذ وقت طويل: تنتهي صلاحياته كمشرف الآن.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -955,20 +939,8 @@
         <translation>وحده مفتاح الاسترداد يغيّر الجهاز الرئيسي، ولا شيء يتراجع عن ذلك. غادر المجموعة على كل جهاز من أجهزتك، ثم أنشئ مجموعة جديدة وضمّها إليها.</translation>
     </message>
     <message>
-        <source>Removals that wait for admins fill %1 of the main device's room for records: bring those admins online.</source>
-        <translation>تشغل عمليات الإزالة التي تنتظر المشرفين %1 من مساحة الجهاز الرئيسي للسجلات: اجعل هؤلاء المشرفين متصلين.</translation>
-    </message>
-    <message>
-        <source>Removals wait until every admin has seen them.</source>
-        <translation>تنتظر عمليات الإزالة حتى يراها كل مشرف.</translation>
-    </message>
-    <message>
         <source>Someone has the group's recovery key</source>
         <translation>شخص ما لديه مفتاح استرداد المجموعة</translation>
-    </message>
-    <message>
-        <source>The frozen admin %1 holds removals back: unfreeze it or remove it.</source>
-        <translation>المشرف المجمّد %1 يؤخر عمليات الإزالة: ألغِ تجميده أو أزله.</translation>
     </message>
     <message>
         <source>The group was closed.</source>
@@ -981,14 +953,6 @@
     <message>
         <source>The group's recovery key is not saved yet: without it, losing this phone means making the group again.</source>
         <translation>لم يُحفظ مفتاح استرداد المجموعة بعد: بدونه، فقدان هذا الهاتف يعني إنشاء المجموعة من جديد.</translation>
-    </message>
-    <message>
-        <source>The main device's records wait for records no device has passed on.</source>
-        <translation>سجلات الجهاز الرئيسي تنتظر سجلات لم يمرّرها أي جهاز بعد.</translation>
-    </message>
-    <message>
-        <source>This phone has a removal to confirm; it does so with your next admin action.</source>
-        <translation>لدى هذا الهاتف إزالة ليؤكدها؛ وسيفعل ذلك مع إجرائك التالي كمشرف.</translation>
     </message>
     <message>
         <source>This wasn't me</source>
@@ -1080,8 +1044,8 @@
 <context>
     <name>JoinNoticeDialog</name>
     <message>
-        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
-        <translation>كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: المزامنة عبر الإنترنت مُفعّلة، ويمكن للمسؤولين إدارته. يمكنك إيقاف أي من ذلك في الإعدادات.</translation>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</source>
+        <translation>كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: المزامنة عبر الإنترنت مُفعّلة، ويمكن لأجهزتك الأخرى إدارته. يمكنك إيقاف أي من ذلك في الإعدادات.</translation>
     </message>
     <message>
         <source>Before you join</source>
@@ -1168,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>رمز الجهاز الرئيسي</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>يقول الجهاز عن نفسه: %1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1378,6 +1346,10 @@
         <translation>الانضمام بدعوة</translation>
     </message>
     <message>
+        <source>Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.</source>
+        <translation>احتفظ بمفتاح الاسترداد بعيدًا عن هذا الجهاز: إذا فُقد الجهاز، فهذا المفتاح وحده ينقل المجموعة إلى جهاز آخر. اضغط للإغلاق.</translation>
+    </message>
+    <message>
         <source>Last received from %1</source>
         <translation>آخر ما وصل، من %1</translation>
     </message>
@@ -1388,14 +1360,6 @@
     <message>
         <source>Lost phone?</source>
         <translation>هل فقدت هاتفك؟</translation>
-    </message>
-    <message>
-        <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
-        <translation>اجعل هاتفًا ثانيًا مشرفًا: أضفه إلى المجموعة، ثم افتحه هنا واضغط «اجعله مشرفًا». اضغط للإغلاق.</translation>
-    </message>
-    <message>
-        <source>Needs attention</source>
-        <translation>يحتاج إلى انتباه</translation>
     </message>
     <message>
         <source>New collection…</source>
@@ -1848,10 +1812,6 @@
         <translation>يصبح جهاز مشرفًا</translation>
     </message>
     <message>
-        <source>A device is frozen or unfrozen</source>
-        <translation>تجميد جهاز أو إلغاء تجميده</translation>
-    </message>
-    <message>
         <source>About</source>
         <translation>حول</translation>
     </message>
@@ -2027,6 +1987,10 @@
         <translation>أيضًا</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>أنشأ إصدار أقدم من CBB هذه المجموعة.</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>أوقف خطأ المجموعة على هذا الجهاز.</translation>
     </message>
@@ -2069,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>غادر المجموعة هنا، ثم أضف هذا الجهاز من جديد.</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>غادر المجموعة على كل الأجهزة، ثم أنشئ مجموعة جديدة.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2210,16 +2178,16 @@
         <translation>مشرف</translation>
     </message>
     <message>
-        <source>Admin, frozen by another admin</source>
-        <translation>مشرف، جمّده مشرف آخر</translation>
-    </message>
-    <message>
         <source>Board</source>
         <translation>لوحة</translation>
     </message>
     <message>
         <source>Computer</source>
         <translation>حاسوب</translation>
+    </message>
+    <message>
+        <source>Key location unknown</source>
+        <translation>مكان المفاتيح غير معروف</translation>
     </message>
     <message>
         <source>Keys in a file</source>
@@ -2232,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>المفاتيح في عتاد موثَّق</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>النوع غير معروف</translation>
     </message>
     <message>
         <source>Main device</source>
@@ -2276,10 +2248,6 @@
     <message>
         <source>device</source>
         <translation>جهاز</translation>
-    </message>
-    <message>
-        <source>frozen</source>
-        <translation>مجمَّد</translation>
     </message>
     <message>
         <source>main device</source>

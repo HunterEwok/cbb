@@ -8,7 +8,7 @@
 import { cbb } from '../api/cbb';
 import { failureOf, hex } from '../core/Engine';
 import { Errors, Failure } from '../core/Errors';
-import { Member } from './Member';
+import { keysOf, Member } from './Member';
 
 export enum Step {
   // Nothing runs: nobody finds this phone.
@@ -57,6 +57,10 @@ export class Joining {
   @Trace digits: string = '';
   // The other device.
   @Trace name: string = '';
+  // What a new device says it is and where its key is, while the person
+  // decides about it: its own word, which nothing checks.
+  kind: cbb.api.v1.DeviceKind = cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED;
+  keys: string = '';
   // Why the digits are of no use, or what failed.
   @Trace error: string = '';
   // On the main device, which adds a device to its group.
@@ -219,6 +223,8 @@ export class Joining {
       this.looks(s.connecting.name ?? '');
     } else if (s.confirm !== null && s.confirm !== undefined) {
       this.name = s.confirm.name ?? '';
+      this.kind = s.confirm.kind ?? cbb.api.v1.DeviceKind.DEVICE_KIND_UNSPECIFIED;
+      this.keys = keysOf(s.confirm.key);
       this.error = '';
       this.step = Step.ASKS;
     } else if (s.sentToRoot !== null && s.sentToRoot !== undefined) {

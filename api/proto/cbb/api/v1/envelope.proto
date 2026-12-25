@@ -25,8 +25,8 @@ import "cbb/api/v1/process.proto";
 import "cbb/api/v1/state.proto";
 
 message Request {
-  reserved 214;
-  reserved "host_group_key";
+  reserved 81 to 83, 214;
+  reserved "admins_freeze", "admins_thaw", "admins_resolve", "host_group_key";
   // API version of the client.
   uint32 api = 1;
   // Returned in the response.
@@ -75,9 +75,6 @@ message Request {
     MembersSecrets members_secrets = 72;
     MembersCommands members_commands = 73;
     AdminsMake admins_make = 80;
-    AdminsFreeze admins_freeze = 81;
-    AdminsThaw admins_thaw = 82;
-    AdminsResolve admins_resolve = 83;
     AdminsTake admins_take = 84;
 
     CommandSend command_send = 90;
@@ -151,8 +148,8 @@ message Request {
 message Done {}
 
 message Response {
-  reserved 90;
-  reserved "command_send";
+  reserved 81, 82, 90;
+  reserved "admins_freeze", "admins_resolve", "command_send";
   uint64 id = 1;
   oneof result {
     Error error = 2;
@@ -185,8 +182,6 @@ message Response {
     MembersRemoveResult members_remove = 70;
     MembersRightsResult members_rights = 71;
     AdminsMakeResult admins_make = 80;
-    AdminsFreezeResult admins_freeze = 81;
-    AdminsResolveResult admins_resolve = 82;
     AdminsTakeResult admins_take = 83;
 
     ActionsListResult actions_list = 91;

@@ -106,10 +106,19 @@ fn a_restart_waits_for_the_service_it_replaces() {
     cbb_engine::Engine::close(new.engine());
 }
 
-/// A request of the command line, or the code of the error.
+/// What cbb asks about the recovery key of the group being made.
 fn ask(svc: &Service, name: &str, code: &str) -> Result<Message, String> {
-    let op = if code.is_empty() { control::op::NEW } else { control::op::RECOVERY_KEY };
-    let h = Header { op: op.into(), name: name.into(), code: code.into(), ..Default::default() };
+    let op = control::op::RECOVERY_KEY.into();
+    send(svc, Header { op, name: name.into(), code: code.into(), ..Default::default() })
+}
+
+/// cbb new, of a person who agrees to keys in a file.
+fn begin(svc: &Service) -> Result<Message, String> {
+    send(svc, Header { op: control::op::NEW.into(), consent: true, ..Default::default() })
+}
+
+/// The answer to a request of the command line, or the code of the error.
+fn send(svc: &Service, h: Header) -> Result<Message, String> {
     svc.group_request(&Message::new(h, Vec::new())).expect("a request about the group").map_err(|e| {
         let e = e.find::<control::EngineError>().unwrap_or_else(|| panic!("{}", e.for_log()));
         e.0.code.clone()
@@ -122,7 +131,7 @@ fn ask(svc: &Service, name: &str, code: &str) -> Result<Message, String> {
 fn a_computer_makes_a_group() {
     let dir = Dir::empty("makes");
     let (svc, _) = dir.start();
-    let made = ask(&svc, "", "").unwrap();
+    let made = begin(&svc).unwrap();
     let sheet: serde_json::Value = serde_json::from_slice(&made.payload).unwrap();
     let text = cbb_core::sheet::read(sheet["sheet"].as_str().unwrap()).unwrap();
     assert_eq!(text.secret, cbb_core::sheet::read(sheet["qr"].as_str().unwrap()).unwrap().secret);
@@ -135,7 +144,7 @@ fn a_computer_makes_a_group() {
     assert!(!st.group.is_empty() && !st.device.is_empty());
     assert_eq!(st.keys_in, svc.status().unwrap().keys_in);
     assert_eq!(ask(&svc, "show", &code).err().unwrap(), "process/unknown", "the key is gone from here");
-    assert_eq!(ask(&svc, "", "").err().unwrap(), "group/already");
+    assert_eq!(begin(&svc).err().unwrap(), "group/already");
     assert!(svc.network.lock().unwrap().is_some(), "it looks for the others");
     assert!(svc.networks.strange().is_empty(), "the networks here are the group's");
     let device = &svc.devices().unwrap()[0];
@@ -165,7 +174,7 @@ impl cbb_engine::cpb::moving::Copies for Given {
 fn a_computer_takes_a_group_over() {
     let lost = Dir::empty("lost");
     let (svc, _) = lost.start();
-    let made = ask(&svc, "", "").unwrap();
+    let made = begin(&svc).unwrap();
     ask(&svc, "saved", &made.header.code).unwrap();
     let device = svc.status().unwrap().device;
     *svc.lan.lock().unwrap() = None;
@@ -240,16 +249,33 @@ fn a_computer_takes_a_group_over() {
     cbb_engine::Engine::close(svc.engine());
 }
 
+/// The keys lie in a file only if the person agreed, and only where there is
+/// no hardware for them.
+#[test]
+fn a_computer_without_hardware_asks_first() {
+    use cbb_engine::cpb::disk::Vault as _;
+    let dir = Dir::empty("asks");
+    let (svc, _) = dir.start();
+    let here = Hardware::here(Arc::new(|_| {})).wrap(&[7; 32]).unwrap();
+    let made = send(&svc, Header { op: control::op::NEW.into(), ..Default::default() });
+    match here {
+        Some(_) => drop(made.unwrap()),
+        None => assert_eq!(made.err().unwrap(), "group/keys_in_file"),
+    }
+    assert!(!svc.in_group());
+    cbb_engine::Engine::close(svc.engine());
+}
+
 #[test]
 fn a_group_nobody_wants_leaves_nothing() {
     let dir = Dir::empty("unwanted");
     let (svc, _) = dir.start();
-    let code = ask(&svc, "", "").unwrap().header.code;
+    let code = begin(&svc).unwrap().header.code;
     ask(&svc, "close", &code).unwrap();
     assert_eq!(ask(&svc, "saved", &code).err().unwrap(), "process/unknown");
     // No YubiKey is plugged into the machine of the tests, or none may be
     // read: the group waits for another answer.
-    let code = ask(&svc, "", "").unwrap().header.code;
+    let code = begin(&svc).unwrap().header.code;
     assert!(crate::piv::one_piv_card().is_err(), "this test never writes to a card");
     assert_eq!(ask(&svc, "yubikey", &code).err().unwrap(), "recovery/card");
     ask(&svc, "skip", &code).unwrap();

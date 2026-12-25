@@ -64,8 +64,7 @@ Page {
         case "out": return qsTr("Removed")
         case "admin_kept": return qsTr("Stays, and stays an admin")
         case "admin_lost": return qsTr("Stays, no longer an admin: make it an admin again later")
-        case "frozen": return qsTr("Stays, frozen until you unfreeze it")
-        default: return row.frozen ? qsTr("Stays, frozen until you unfreeze it") : qsTr("Stays")
+        default: return qsTr("Stays")
         }
     }
 

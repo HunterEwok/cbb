@@ -278,7 +278,7 @@ struct TileDrop: DropDelegate {
 }
 
 /// A collection as a tile: up to four of its devices' icons, its name and
-/// how many are online, with a mark when one of them needs attention.
+/// how many are online.
 struct CollectionTile: View {
     let collection: Arrangement.Collection
     let devices: [Device]
@@ -286,7 +286,6 @@ struct CollectionTile: View {
     @Environment(\.tileMetrics) private var metrics
 
     private var online: Int { devices.filter(\.online).count }
-    private var attention: Bool { devices.contains(where: \.frozen) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
@@ -306,7 +305,6 @@ struct CollectionTile: View {
                     }
                 }
                 Spacer()
-                if attention { AttentionMark() }
             }
             Text(verbatim: collection.name).font(metrics.name).lineLimit(1)
             Group {
@@ -328,20 +326,7 @@ struct CollectionTile: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: collection.name))
-        .accessibilityValue(attention ? Text("collection, \(online) of \(devices.count) online, needs attention")
-                                      : Text("collection, \(online) of \(devices.count) online"))
-    }
-}
-
-/// The danger colour's mark on a collection with a device that needs
-/// attention.
-struct AttentionMark: View {
-    @Environment(\.palette) private var palette
-
-    var body: some View {
-        Image(systemName: "exclamationmark.circle.fill")
-            .foregroundStyle(palette.danger)
-            .accessibilityHidden(true)
+        .accessibilityValue(Text("collection, \(online) of \(devices.count) online"))
     }
 }
 
@@ -362,7 +347,6 @@ struct CollectionSection: View {
                 HStack(spacing: Tokens.spacingSmall) {
                     Image(systemName: "folder").foregroundStyle(palette.textDim).accessibilityHidden(true)
                     Text(verbatim: collection.name).font(.system(.body, design: .monospaced).weight(.semibold))
-                    if devices.contains(where: \.frozen) { AttentionMark() }
                     Spacer()
                     Text("\(devices.filter(\.online).count) of \(devices.count) online").font(.caption).foregroundStyle(palette.textDim)
                 }
@@ -490,11 +474,10 @@ struct ArrangePrompts: ViewModifier {
 
 /// The filters of a long list of devices.
 enum DeviceFilter {
-    case online, attention
+    case online
 }
 
-/// The search field and the two filters: Online and Needs attention; a
-/// second click turns one off.
+/// The search field and the filter Online; a second click turns it off.
 struct DeviceSearchBar: View {
     @Binding var query: String
     @Binding var filter: DeviceFilter?
@@ -508,7 +491,6 @@ struct DeviceSearchBar: View {
                 .textFieldStyle(.roundedBorder)
                 .focused(focused)
             chip(.online) { Text("Online") }
-            chip(.attention) { Text("Needs attention") }
         }
     }
 

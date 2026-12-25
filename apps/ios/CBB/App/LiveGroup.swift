@@ -66,9 +66,6 @@ final class LiveGroup: GroupController {
         case notConnected
         /// This phone is muted: its copies do not reach the group.
         case muted
-        /// The device keeps its keys in a file, or is a rootless
-        /// install: it is never an admin.
-        case fileKey, rootless
         /// The group requires attestation, which this phone's own key does
         /// not pass.
         case belowKeyLevel
@@ -245,7 +242,7 @@ final class LiveGroup: GroupController {
         return snapshot?.role == .root || snapshot?.role == .admin
     }
 
-    /// Whether this phone holds the group's root, which ends conflicts.
+    /// Whether this phone holds the group's root.
     var isRoot: Bool { inGroup && snapshot?.role == .root }
 
     // MARK: The engine
@@ -575,15 +572,12 @@ final class LiveGroup: GroupController {
             c.isRoot = d.root
             c.may = Set(d.actions)
             c.hub = d.relay
-            c.keysInFile = d.key == .keyFiles
             c.keys = switch d.key {
             case .keyFiles: "file"
             case .keyHardware: "hardware"
             case .keyProven: "proven"
             default: nil
             }
-            c.rootless = d.rootless
-            c.frozen = d.frozen
             c.device = me ? Self.ownDevice : Member.DeviceInfo(osVersion: d.osVersion.isEmpty ? nil : d.osVersion,
                                                                version: d.version.isEmpty ? nil : d.version).cleaned
             c.mode = me ? syncMode : d.standing.syncOff ? "own" : nil
@@ -1005,7 +999,7 @@ final class LiveGroup: GroupController {
     /// ended without one.
     func invite(lifetime: Int, ask: @escaping @MainActor (Asking) async -> Bool,
                 ended: @escaping @MainActor (Result<String, Error>) -> Void) async throws -> AppModel.Invitation {
-        guard inGroup, isAdmin else { throw Failure.notAdmin }
+        guard inGroup, isRoot else { throw Failure.notRoot }
         var open = Cbb_Api_V1_ProcessOpen()
         open.invite.expiresS = UInt32(clamping: lifetime)
         let opened = try await self.ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }
@@ -1152,21 +1146,6 @@ final class LiveGroup: GroupController {
         return false
     }
 
-    /// Unfreezes an admin computer that another admin froze
-    /// (docs/protocol.md, section 10).
-    func unfreeze(_ id: String) async throws {
-        var t = Cbb_Api_V1_AdminsThaw()
-        t.device = Data(hex: id) ?? Data()
-        try await admin(String(localized: "Unfreeze an admin computer", bundle: .app), .adminsThaw(t))
-    }
-
-    /// Freezes an admin computer, as one does with a stolen one.
-    func freeze(_ id: String) async throws {
-        var f = Cbb_Api_V1_AdminsFreeze()
-        f.device = Data(hex: id) ?? Data()
-        try await admin(String(localized: "Freeze an admin computer", bundle: .app), .adminsFreeze(f))
-    }
-
     /// Makes an admin computer a hub through the project's forwarder; the
     /// computer answers whether it is one.
     func makeHub(_ id: String) async throws {
@@ -1298,13 +1277,9 @@ final class LiveGroup: GroupController {
     }
 
     /// Makes a phone or a computer an admin (docs/protocol.md, section 10): the root marks it in the group's
-    /// settings after Face ID. A device with its keys in a file is never an admin
-    /// (Failure.fileKey), nor a rootless install's (Failure.rootless).
+    /// settings after Face ID.
     func makeAdmin(_ id: String) async throws {
         guard isRoot else { throw Failure.notAdmin }
-        let d = list.first { $0.id.hex == id }
-        if d?.kind != .phone, d?.rootless == true { throw Failure.rootless }
-        if d?.key == .keyFiles { throw Failure.fileKey }
         try await asking(String(localized: "Make a device an admin", bundle: .app)) {
             var m = Cbb_Api_V1_AdminsMake()
             m.device = Data(hex: id) ?? Data()

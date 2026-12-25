@@ -35,7 +35,7 @@ final class ShowcaseGroup: GroupController {
     /// first, then the second once the first is closed.
     private static let someNotices: [Notice] = [
         notice("recovery", "recovery_not_saved", [:], dismissable: true),
-        notice("silent", "admins_silent", ["device": "deck", "days_left": "12"], dismissable: false),
+        notice("change", "change_arriving", [:], dismissable: false),
     ]
 
     private static func notice(_ id: String, _ kind: String, _ args: [String: String], dismissable: Bool) -> Notice {
@@ -57,7 +57,7 @@ final class ShowcaseGroup: GroupController {
               device: .init(form: "laptop", osVersion: "Ubuntu 26.04", version: "0.6.0"), mode: "all"),
         .init(id: "win", name: "win-desk", online: false, os: "windows", device: .init(form: "desktop", osVersion: "11")),
         .init(id: "family", name: "iphone", online: true, role: "phone", os: "ios", admin: true),
-        .init(id: "deck", name: "steamdeck", online: false, os: "linux", admin: true, frozen: true,
+        .init(id: "deck", name: "steamdeck", online: false, os: "linux", admin: true,
               device: .init(form: "console", osVersion: "SteamOS 3.8")),
         .init(id: "pi", name: "pi4", online: true, os: "linux",
               device: .init(form: "board", osVersion: "Raspberry Pi OS 13", version: "0.6.0"), mode: "all"),
@@ -75,11 +75,10 @@ final class ShowcaseGroup: GroupController {
         var out: Set<String> = ["rename", c.muted == nil ? "mute" : "unmute"]
         guard !c.isSelf else { return out }
         out.insert("remove")
-        if c.role == "member", !c.frozen {
+        if c.role == "member" {
             if c.hub { out.insert("stop_hub") } else if c.mayHub || c.caps.contains("hub") { out.insert("make_hub") }
         }
         if c.admin { out.insert("take_admin") }
-        if c.frozen { out.insert("thaw") } else if c.admin { out.insert("freeze") }
         return out
     }
 

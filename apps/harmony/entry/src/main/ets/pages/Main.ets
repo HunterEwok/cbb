@@ -9,7 +9,7 @@
 // wide: a tablet, a foldable open) shows the devices on orbits around this
 // phone, or as tiles or a list, and a device's details in a pane beside them
 // (docs/apps.md, "Big screens"); a sidebar with the devices' sections (all,
-// needs attention, each collection) and the parts of Settings, which stands
+// each collection) and the parts of Settings, which stands
 // from 1040 vp and slides in behind ☰ below; the keyboard's shortcuts, a
 // right click's menu on a tile, and drag and drop: on a tile to paste on its
 // device, beside the tiles to send to the group.
@@ -102,7 +102,7 @@ struct Main {
   // Whether the sidebar stands beside the devices, or has slid in.
   @Local sidebar: boolean = false;
   @Local drawer: boolean = false;
-  // The sidebar's section: 'all', 'attention', 'c:' and a collection's ID,
+  // The sidebar's section: 'all', 'c:' and a collection's ID,
   // or 's:' and a part of Settings.
   @Local section: string = 'all';
 
@@ -148,10 +148,6 @@ struct Main {
     }
   }
 
-  attention(): Device[] {
-    return app.member.devices.filter((d: Device) => d.frozen === true);
-  }
-
   collections(): Tile[] {
     return this.tiles.filter((x: Tile) => x.kind === 'collection');
   }
@@ -177,9 +173,6 @@ struct Main {
   // The sidebar's rows in its order, which Ctrl+1 to 9 open.
   sections(): string[] {
     const s: string[] = ['all'];
-    if (this.attention().length > 0) {
-      s.push('attention');
-    }
     for (const c of this.collections()) {
       s.push(`c:${c.id}`);
     }
@@ -200,9 +193,6 @@ struct Main {
   }
 
   sectionTitle(): string {
-    if (this.section === 'attention') {
-      return t('needs_attention');
-    }
     if (this.section.startsWith('c:')) {
       return this.collections().find((c: Tile) => `c:${c.id}` === this.section)?.name ?? '';
     }
@@ -213,13 +203,12 @@ struct Main {
   }
 
   // The tiles of the section: all of them in the user's order, or the
-  // devices that need attention or are in the collection.
+  // devices in the collection.
   shownTiles(): Tile[] {
     if (!this.wide || this.section === 'all') {
       return this.tiles;
     }
-    const devices = this.section === 'attention' ? this.attention() :
-      (this.collections().find((c: Tile) => `c:${c.id}` === this.section)?.devices ?? []);
+    const devices = this.collections().find((c: Tile) => `c:${c.id}` === this.section)?.devices ?? [];
     return devices.map((d: Device) => {
       const x = new Tile();
       x.device = d;
@@ -453,6 +442,8 @@ struct Main {
     const items: MenuElement[] = [];
     if (app.isAdmin()) {
       items.push({ value: t('admit_title'), action: () => { this.addDevice(); } });
+    }
+    if (app.isRoot()) {
       items.push({ value: t('main_invite'), action: () => { router.pushUrl({ url: 'pages/Invite' }); } });
     }
     items.push({ value: t('collection_new'), action: () => { router.pushUrl({ url: 'pages/CollectionName' }); } });
@@ -685,10 +676,9 @@ struct Main {
     BugCard({ bugs: app.bugs })
     GroupCards()
 
-    // "Lost phone?" on the group's only admin: how a second phone
-    // becomes one. Closed once, it stays closed.
-    if (!this.lostTipClosed && app.isAdmin() && app.member.running &&
-      app.member.devices.filter((d: Device) => d.admin === true).length === 1) {
+    // "Lost phone?" on the main device: only the recovery key moves the
+    // group to another one. Closed once, it stays closed.
+    if (!this.lostTipClosed && app.isRoot() && app.member.running) {
       Column({ space: 4 }) {
         Text($r('app.string.tip_lost_title')).fontColor($r('app.color.accent'))
         Text($r('app.string.tip_lost_text')).fontSize(13).fontColor($r('app.color.secondary'))
@@ -818,11 +808,11 @@ struct Main {
 
   // A row of the sidebar; count -1 for none.
   @Builder
-  sideRow(key: string, symbol: string, label: string, count: number, danger: boolean) {
+  sideRow(key: string, symbol: string, label: string, count: number) {
     Row({ space: 10 }) {
       Text(symbol).fontSize(17).width(24).textAlign(TextAlign.Center)
-        .fontColor(danger ? $r('app.color.error') : $r('app.color.text'))
-      Text(label).fontColor(danger ? $r('app.color.error') : $r('app.color.text')).layoutWeight(1)
+        .fontColor($r('app.color.text'))
+      Text(label).fontColor($r('app.color.text')).layoutWeight(1)
         .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
       if (count >= 0) {
         Text(`${count}`).fontSize(13).fontColor($r('app.color.secondary'))
@@ -846,16 +836,13 @@ struct Main {
         Text(this.onlineLine()).fontSize(15).fontColor($r('app.color.text')).padding({ left: 12, top: 12 })
         Text(this.syncLine()).fontSize(12).fontColor($r('app.color.secondary')).padding({ left: 12 })
         this.sideTitle(t('main_devices'))
-        this.sideRow('all', '▦', t('all_devices'), app.member.devices.length, false)
-        if (this.attention().length > 0) {
-          this.sideRow('attention', '!', t('needs_attention'), this.attention().length, true)
-        }
+        this.sideRow('all', '▦', t('all_devices'), app.member.devices.length)
         ForEach(this.collections(), (c: Tile) => {
-          this.sideRow(`c:${c.id}`, '\u{1F5C2}', c.name, c.devices.length, false)
+          this.sideRow(`c:${c.id}`, '\u{1F5C2}', c.name, c.devices.length)
         }, (c: Tile) => `${c.id}:${c.name}:${c.devices.length}`)
         this.sideTitle(t('settings_title'))
         ForEach(this.settingsRows(), (key: string) => {
-          this.sideRow(key, key.startsWith('p:') ? '›' : '', settingsLabel(key), -1, false)
+          this.sideRow(key, key.startsWith('p:') ? '›' : '', settingsLabel(key), -1)
         }, (key: string) => key)
         Text(t('shortcuts_hint')).fontSize(11).fontColor($r('app.color.secondary')).padding({ left: 12, right: 12, top: 16 })
       }
