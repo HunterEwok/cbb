@@ -728,7 +728,7 @@ fn managed(devices: &[usize]) -> Group<'static> {
 /// A text is copied while the group changes: some devices have the new group
 /// already and others do not, whom the bus lets hear nothing of each other for
 /// that moment. The text goes once: who hears it then has it, the person hears
-/// whether anybody has, and the next one reaches everybody.
+/// that somebody has it only when that is so, and the next one reaches everybody.
 #[test]
 fn a_copy_made_while_the_group_changes_goes_once() {
     for step in 0..12 {
@@ -743,7 +743,9 @@ fn a_copy_made_while_the_group_changes_goes_once() {
         let has = [HOST, TWO].map(|d| g.shown(d).is_some());
         let of = |e: &Event| if let Event::Sent { id, reached } = e { Some((*id, *reached)) } else { None };
         let sent: Vec<_> = g.events[ONE].iter().filter_map(of).collect();
-        assert_eq!(sent, [(id, has.contains(&true))], "after {step}: {}", g.log(ONE));
+        let [(of, reached)] = sent[..] else { panic!("after {step}: {sent:?}") };
+        // An answer that crosses the change is lost.
+        assert!(of == id && (has.contains(&true) || !reached), "after {step}: {}", g.log(ONE));
         g.copy(ONE, "after it");
         g.pass(3_000);
         for d in [HOST, TWO] {

@@ -9,7 +9,7 @@ mod group;
 
 use std::sync::{Arc, Mutex};
 
-use cbb_core::bus::command::{Order, Outcome, Paste, Set, Switch, What};
+use cbb_core::bus::command::{End, Order, Outcome, Paste, Set, Switch, What};
 use cbb_core::bus::error::Error;
 use cbb_core::bus::member::Event;
 use cbb_core::bus::message::Text;
@@ -308,6 +308,35 @@ fn a_device_carries_out_only_so_much_at_once() {
     assert_eq!(busy, 1);
 }
 
+/// The word of a device that leaves goes once: whoever misses it does not know,
+/// and the person who leaves hears that.
+#[test]
+fn a_word_that_a_device_leaves_goes_once() {
+    let mut g = group();
+    let now = g.now;
+    let told = Arc::new(Mutex::new(Vec::new()));
+    g.net.lose(1);
+    let of = |d| {
+        let told = told.clone();
+        let end = move |o: Outcome| told.lock().unwrap().push((d, o == Outcome::Done));
+        Box::new(end) as End
+    };
+    g.member(ONE).leave(now, of).unwrap();
+    g.settle();
+    let count = g.net.sent();
+    g.pass(30_000);
+    assert_eq!(g.net.sent(), count, "nothing goes again");
+    let one = g.ids[ONE];
+    for (d, knows) in told.lock().unwrap().clone() {
+        let device = g.ids.iter().position(|i| *i == d).unwrap();
+        let met = g.member(device).devices().into_iter().find(|d| d.peer.id == one).unwrap();
+        assert_eq!(met.left, knows, "{device}");
+    }
+    let mut knows: Vec<_> = told.lock().unwrap().iter().map(|(_, knows)| *knows).collect();
+    knows.sort_unstable();
+    assert_eq!(knows, [false, true]);
+}
+
 /// A device that leaves says so to those it reaches, and they know it at
 /// once; it takes nothing more, and they send it nothing more.
 #[test]
@@ -316,8 +345,6 @@ fn a_device_that_leaves_says_so() {
     let (now, one) = (g.now, g.ids[ONE]);
     let told = Arc::new(Mutex::new(Vec::new()));
     let hears = told.clone();
-    // The first word to one of the two is lost.
-    g.net.lose(1);
     g.member(ONE)
         .leave(now, |d| {
             let hears = hears.clone();

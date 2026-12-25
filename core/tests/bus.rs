@@ -21,7 +21,7 @@ use cbb_core::bus::node::{Happened, Node, Way};
 use cbb_core::bus::records::{MemoryRecords, RecordError, RecordName, Records};
 use cbb_core::bus::settings::Settings;
 use cbb_core::bus::switch::Off;
-use cbb_core::bus::transport::{Address as Place, Path, SendError, To, Transport};
+use cbb_core::bus::transport::{Address as Place, Flying, Path, SendError, To, Transport};
 use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::names::hash;
 use cpb::device::names::{KeyLocation, Role, StopReason};
@@ -116,8 +116,8 @@ fn a_device_whose_key_is_held_outside_takes_part() {
         assert_eq!(g.shown(d).as_deref(), Some("signed outside"));
     }
     let secret = g.records[OUTSIDE].secret();
-    let kept = [RecordName::Bus { kind: 2, index: 0 }, RecordName::Settings, RecordName::Local];
-    assert_eq!(secret, kept, "its records hold the random seed, the mailboxes, the local secret and no key");
+    let kept = [RecordName::Bus { kind: 2, index: 0 }, RecordName::Local];
+    assert_eq!(secret, kept, "its records hold the random seed, the local secret and no key");
 }
 
 #[test]
@@ -141,26 +141,36 @@ fn packets_that_come_in_the_opposite_order_or_not_at_all_do_no_harm() {
     let id = g.copy(ONE, &long);
     g.net.release(true);
     g.settle();
-    // A data packet before its setup packet is discarded, so the copy comes
-    // with the second try.
+    // The bus discards a data packet before its setup packet, and the copy goes
+    // once.
     g.pass(6_000);
-    assert_eq!(g.shown(TWO), Some(long));
-    assert_eq!(g.arrived(TWO), [id]);
+    assert_eq!((g.shown(TWO), sent(&mut g, ONE)), (None, vec![(id, false)]));
 
-    g.arrived(HOST);
-    // A copy goes four times; two devices and two packets, so the last one has
-    // not been sent yet when nine are lost.
-    for lost in 1..=8 {
+    // To two devices, and with two packets each.
+    for lost in 0..=8 {
         let text = format!("without {lost} messages");
         g.net.lose(lost);
         let id = g.copy(ONE, &text);
         g.settle();
-        g.pass(60_000);
-        for d in [HOST, TWO] {
-            assert_eq!(g.shown(d).as_deref(), Some(text.as_str()));
-            assert_eq!(g.arrived(d), [id]);
-        }
+        g.pass(3_000);
+        let has: Vec<_> = [HOST, TWO].into_iter().filter(|d| g.arrived(*d) == [id]).collect();
+        assert!(has.iter().all(|d| g.shown(*d).as_deref() == Some(&text)), "{lost}");
+        assert_eq!(has.len(), if lost < 4 { 2 - lost.div_ceil(2) } else { 0 }, "{lost}");
+        let (last, reached) = sent(&mut g, ONE).pop().unwrap();
+        assert_eq!((last, reached), (id, !has.is_empty()), "{lost}");
+        // What was to be lost of this one is lost of nothing else.
+        g.net.lose(0);
     }
+    let id = g.copy(ONE, "whole");
+    g.settle();
+    assert_eq!((g.arrived(HOST), g.arrived(TWO)), (vec![id], vec![id]));
+}
+
+/// What goes now overtakes the messages `earlier` on the network.
+fn overtakes(g: &mut Group, earlier: Vec<Flying>) {
+    let now = g.net.take_held();
+    now.iter().chain(&earlier).for_each(|m| g.net.deliver(m));
+    g.net.release(false);
 }
 
 /// Two people copy at once. Whatever comes first, every device ends with the
@@ -171,9 +181,10 @@ fn two_copies_at_almost_the_same_moment_end_with_the_last_that_was_made() {
         let mut g = Group::with(&[HOST, ONE, TWO]);
         g.net.hold();
         let one = g.copy(ONE, "one");
+        let earlier = if backwards { g.net.take_held() } else { Vec::new() };
         g.now += 40;
         let two = g.copy(TWO, "two");
-        g.net.release(backwards);
+        overtakes(&mut g, earlier);
         g.pass(100_000);
         for d in [HOST, ONE, TWO] {
             assert_eq!(g.shown(d).as_deref(), Some("two"), "device {d}, backwards: {backwards}");
@@ -217,9 +228,10 @@ fn a_copy_that_comes_late_does_not_return_an_old_clipboard() {
     let mut g = Group::with(&[HOST, ONE, TWO]);
     g.net.hold();
     g.copy(ONE, "first");
+    let first = g.net.take_held();
     g.now += 10;
     g.copy(ONE, "second");
-    g.net.release(true);
+    overtakes(&mut g, first);
     g.pass(120_000);
     for d in [HOST, TWO] {
         assert_eq!(g.shown(d).as_deref(), Some("second"));
@@ -756,7 +768,10 @@ fn only_the_host_lets_a_device_in() {
 
 #[test]
 fn the_records_with_keys_and_seeds_are_kept_apart() {
-    let g = Group::with(&[HOST, ONE]);
+    let mut g = Group::managed(&[HOST, ONE]);
+    // The first settings that the group owner signed.
+    g.set_lifetimes(Some(60_000), None).unwrap();
+    g.settle();
     let bus = |kind| RecordName::Bus { kind, index: 0 };
     let secret = [bus(1), bus(2), RecordName::Settings, RecordName::Local];
     assert_eq!(g.records[ONE].secret(), secret);
