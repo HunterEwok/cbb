@@ -30,10 +30,8 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 	}
 	defer f.Close(ctx)
 
-	for _, s := range []struct {
-		name string
-		run  func()
-	}{
+	var runs []suiteRun
+	for _, s := range []suiteRun{
 		{"G1-new", func() { makeGroup(ctx, r, f) }},
 		{"G3-ways", func() { joinWays(ctx, r, f, timeout) }},
 		{"G5-window", func() { pairingWindow(ctx, r, f) }},
@@ -103,10 +101,23 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"E3-many", func() { manyMembers(ctx, r, f, size, timeout) }},
 		{"E10-soak", func() { soak(ctx, r, f, timeout) }},
 	} {
-		if ctx.Err() == nil && scenario(s.name) {
-			r.Whole("fleet/"+s.name, s.run)
+		if scenario(s.name) {
+			runs = append(runs, s)
 		}
 	}
+	for i, s := range runs {
+		if ctx.Err() != nil {
+			return
+		}
+		r.Progress(i+1, len(runs), s.name)
+		r.Whole("fleet/"+s.name, s.run)
+	}
+}
+
+// suiteRun is one scenario of the fleet.
+type suiteRun struct {
+	name string
+	run  func()
 }
 
 // scenarios limits the fleet and time suites to the scenarios that

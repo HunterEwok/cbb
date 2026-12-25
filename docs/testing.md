@@ -349,6 +349,17 @@ Wi-Fi. The test bench (`tools/bench`) verifies physical devices across every pla
 [list of the product's functions](../tools/bench/testbench-functions.md) that the cases cover. Security cases block a release; cases
 that cannot run remain on the list with a recorded skip reason.
 
+`tools/bench/long.sh` starts the runs that take long on a Linux computer with Docker, each with one
+command: it builds the program as a release has it, goes on without the terminal, and shows the log.
+The last line is the result.
+
+```sh
+sh tools/bench/long.sh fleet                       # every scenario in containers
+sh tools/bench/long.sh repeat G7-two-at-once 22    # one scenario 22 times
+sh tools/bench/long.sh soak 24                     # the soak for a day; load and group beside it
+sh tools/bench/long.sh follow fleet                # the log again; stop ends a run with its report
+```
+
 ## App languages, accessibility, and screenshots
 
 Every app is verified across all eight project languages (`zh`, `en`, `es`, `ru`, `ar`, `sw`, `he`,

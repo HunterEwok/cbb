@@ -130,6 +130,7 @@ var ownEnv = map[string]string{
 	"CBB_HARMONY_KEY_PASSWORD":      "apps/harmony/sign.sh",
 	"CBB_IPAD":                      "apps/ios/screenshots.sh",
 	"CBB_IPHONE":                    "apps/ios/screenshots.sh",
+	"CBB_LONG_DIR":                  "tools/bench/long.sh",
 	"CBB_STORE_SCREENSHOTS":         "apps/android/app/src/test/kotlin/tools/cbb/StoreScreenshotsTest.kt",
 	"CBB_TRAFFIC_IFACE":             "site/deploy/cbb-traffic.sh",
 	"CBB_TRAFFIC_OUT":               "site/deploy/cbb-traffic.sh",

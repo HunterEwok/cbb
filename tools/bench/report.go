@@ -116,6 +116,16 @@ func (r *Report) Note(name, text string) {
 	_, _ = fmt.Fprintf(r.out, "NOTE %s%s: %s\n", r.prefix, name, text)
 }
 
+// Progress prints that scenario i of n begins, how long the run took so far and
+// how many cases failed, for whoever waits for the end of a long one.
+func (r *Report) Progress(i, n int, name string) {
+	failed := r.Failed()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	_, _ = fmt.Fprintf(r.out, "---- %s%d of %d: %s, after %s, %d of %d cases failed\n",
+		r.prefix, i, n, name, time.Since(r.start).Round(time.Second), failed, len(r.cases))
+}
+
 // within puts prefix before the names of the cases recorded until the next
 // call; "" ends it.
 func (r *Report) within(prefix string) {
