@@ -4,36 +4,34 @@
 //! The server itself: it accepts connections, answers the requests of
 //! docs/mailbox.md one after another, and looks after what is due. Each
 //! connection has a thread while its client asks something; one that waits
-//! for messages goes to the few threads of [`crate::live`].
+//! for units goes to the few threads of [`crate::live`].
 
-use std::io::{self, Read};
+use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, Weak};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use cbb_core::bytes::hex;
 use cbb_core::cbor::Encoder;
 use cbb_core::error::{Error, Result as CoreResult};
 
-use crate::boxes::{Arrival, Boxes, Openers, Settings, Wish};
+use crate::boxes::{Boxes, Openers, Settings};
 use crate::budget::{HANDSHAKE, LASTING_REQUEST, REQUEST, Source};
 use crate::clock::Clock;
 use crate::disk::Disk;
 use crate::fail::{Code, Fail, Result};
 use crate::gate::{Gate, Held, What};
 use crate::http::{Answer, BYTES, CBOR, Head, Method, Target, next};
-use crate::limits::{Slot, Tier, Times, Totals, check_tier};
-use crate::live::{Conn, LEAST, Lives};
+use crate::limits::{Tier, Times, Totals, check_tier};
+use crate::live::{Conn, Given, Lives, Owner, Queue};
 use crate::net::{Cut, Pace, Wire};
-use crate::places::{Given, Shown};
 use crate::sys::{Waker, poll, ready, watch};
 use crate::tls::{Keys, Tls};
 use crate::{Log, lock};
-use cbb_core::mailbox::names::{Id, Tag};
-use cbb_core::mailbox::place::Note;
+use cbb_core::mailbox::names::{Name, Token};
+use cbb_core::mailbox::unit::UNIT;
 
 /// How a client reaches the server.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -67,8 +65,6 @@ const OTHER_FILES: u64 = 2048;
 const STACK: usize = 512 << 10;
 /// A piece of a body.
 const PIECE: usize = 64 << 10;
-/// An answer over this is a body on its way, with its own place.
-const SMALL: usize = 16 << 10;
 /// How long a stop waits for the requests under way.
 const LAST: Duration = Duration::from_secs(10);
 
@@ -134,13 +130,7 @@ fn listen(address: SocketAddr) -> CoreResult<Vec<TcpListener>> {
 /// Whether accept can succeed again after this error: the client went away,
 /// or the system is short of something that comes back.
 fn passes(e: &io::Error) -> bool {
-    #[cfg(unix)]
     let short = [libc::EMFILE, libc::ENFILE, libc::ENOBUFS, libc::ENOMEM, libc::EPROTO, libc::EPERM];
-    #[cfg(windows)]
-    let short = {
-        use windows_sys::Win32::Networking::WinSock as ws;
-        [ws::WSAEMFILE, ws::WSAENOBUFS]
-    };
     use io::ErrorKind as K;
     e.raw_os_error().is_some_and(|c| short.contains(&c))
         || matches!(
@@ -187,8 +177,8 @@ impl Server {
             }
         };
         let gate = Gate::new(&totals, shares);
-        let set = Settings { openers: cfg.openers, tiers: cfg.tiers, others: totals.others, group: totals.group };
-        let boxes = Boxes::open(disk, gate.clone(), cfg.clock.clone(), set, cfg.log.clone())?;
+        let set = Settings { openers: cfg.openers, tiers: cfg.tiers };
+        let boxes = Boxes::open(disk, gate.clone(), cfg.clock.clone(), set, &cfg.log)?;
         let system = |e| Error::with(cbb_core::en!("cannot start the server"), e);
         let listeners = listen(cfg.listen)?;
         let addr = listeners.first().map(TcpListener::local_addr).transpose().map_err(system)?.unwrap_or(cfg.listen);
@@ -420,14 +410,14 @@ impl Shared {
 
     /// Answers the requests of one connection.
     fn serve(self: &Arc<Shared>, tcp: TcpStream, source: Source, seat: Held) {
-        let until = Instant::now() + self.times.handshake;
+        let until = Instant::now() + self.times.greeting;
         let tls = self.tls.as_ref().map(Tls::config);
         let Ok(mut wire) = Wire::accept(tcp, tls, until, self.stop.clone()) else { return };
         let mut seat = Seat { gate: self.gate.clone(), source, held: Some(seat) };
         loop {
             let mut stamp = None;
             let idle = Instant::now() + self.times.idle;
-            let head = next(&mut wire, idle, self.times.head, || stamp = Some(self.boxes.arrive()));
+            let head = next(&mut wire, idle, self.times.greeting, || stamp = Some(self.boxes.now()));
             let mut head = match head {
                 Ok(Some(h)) => h,
                 Ok(None) => return wire.end(None),
@@ -437,7 +427,7 @@ impl Shared {
                     return wire.end(Some(self.times.drain));
                 }
             };
-            let arrived = stamp.unwrap_or_else(|| self.boxes.arrive());
+            let arrived = stamp.unwrap_or_else(|| self.boxes.now());
             let start = Instant::now();
             let mut talk = Talk {
                 s: self,
@@ -501,13 +491,7 @@ impl Shared {
         let mut a = Answer::new(200);
         a.kind = Some(BYTES);
         let head = a.head(self.clock.wall_ms(), true);
-        let (s, q) = (Arc::downgrade(self), live.queue.clone());
-        let gone = move || {
-            if let Some(s) = s.upgrade() {
-                s.boxes.detach(&live.name, &q);
-            }
-        };
-        match Conn::new(tcp, tls, live.queue, head.as_bytes(), &self.times, gone) {
+        match Conn::new(tcp, tls, live.queue.clone(), head.as_bytes(), &self.times, Box::new(live)) {
             // A byte after the request ends the connection.
             Ok(c) if early => drop(c),
             Ok(c) => self.lives.add(c),
@@ -531,10 +515,8 @@ impl Shared {
             if self.stopping() {
                 return;
             }
-            for r in [self.boxes.expire(), self.boxes.expire_places()] {
-                if let Err(f) = r {
-                    self.note(&f);
-                }
+            if let Err(f) = self.boxes.expire() {
+                self.note(&f);
             }
             if minute.elapsed() >= Duration::from_secs(60) {
                 minute = Instant::now();
@@ -589,24 +571,12 @@ fn said_request(h: &Head, bytes: u64, status: u16, took: Duration, f: Option<&Fa
         (Method::Put, Some(Target::Box(_))) => "open",
         (Method::Delete, Some(Target::Box(_))) => "close",
         (Method::Get, Some(Target::Live(_))) => "live",
-        (Method::Post, Some(Target::Live(_))) => "send",
-        (Method::Get, Some(Target::Items(_))) => "list",
-        (Method::Put, Some(Target::Item(..))) => "put",
-        (Method::Get, Some(Target::Item(..))) => "get",
-        (Method::Delete, Some(Target::Item(..))) => "drop",
-        (Method::Put, Some(Target::Group(_))) => "group put",
-        (Method::Get, Some(Target::Group(_))) => "group get",
-        (Method::Put, Some(Target::Note(_, Note::Began))) => "group began",
-        (Method::Delete, Some(Target::Note(_, Note::Began))) => "group not begun",
-        (Method::Put, Some(Target::Note(_, Note::Used))) => "group used",
+        (Method::Post, Some(Target::Units(_))) => "put",
+        (Method::Delete, Some(Target::Upto(..))) => "erase",
         _ => "another request",
     };
-    let slot = match Target::of(&h.path) {
-        Ok(Target::Item(_, slot, _)) => format!(" {}", slot.text()),
-        _ => String::new(),
-    };
     let why = f.map_or(String::new(), |f| format!(", {} {}", f.code.text(), f.details));
-    cbb_core::said!("mailbox: {what}{slot}, {bytes} bytes: {status} in {} ms{}", took.as_millis(), why.trim_end())
+    cbb_core::said!("mailbox: {what}, {bytes} bytes: {status} in {} ms{}", took.as_millis(), why.trim_end())
 }
 
 /// The place that a connection takes: one of those that wait for a request,
@@ -636,25 +606,31 @@ impl Seat {
     }
 }
 
-/// The head of so many bytes in CBOR, in its shortest form.
-fn bytes_head(n: u64) -> Vec<u8> {
-    let b = n.to_be_bytes();
-    let (kind, from) = match n {
-        0..24 => return vec![0x40 | b[7]],
-        24..0x100 => (0x58, 7),
-        0x100..0x1_0000 => (0x59, 6),
-        0x1_0000..0x1_0000_0000 => (0x5a, 4),
-        _ => (0x5b, 0),
-    };
-    let mut out = vec![kind];
-    out.extend_from_slice(b.get(from..).unwrap_or_default());
-    out
+/// An owner's connection.
+struct Live {
+    s: Weak<Shared>,
+    name: Name,
+    source: Source,
+    queue: Arc<Queue>,
 }
 
-/// An owner's connection on its way to the threads that watch them.
-struct Live {
-    name: cbb_core::mailbox::names::Name,
-    queue: Arc<crate::live::Queue>,
+impl Owner for Live {
+    fn give(&mut self, from: u64, to: u64) -> Given {
+        let Some(s) = self.s.upgrade() else { return Given::Nothing };
+        // A unit that the disk does not give keeps nobody from the next.
+        s.boxes.give(&self.name, from, to, self.source).unwrap_or_else(|(number, f)| {
+            s.note(&f);
+            Given::Unread(number)
+        })
+    }
+}
+
+impl Drop for Live {
+    fn drop(&mut self) {
+        if let Some(s) = self.s.upgrade() {
+            s.boxes.detach(&self.name, &self.queue);
+        }
+    }
 }
 
 enum Next {
@@ -672,7 +648,8 @@ struct Talk<'a> {
     /// Whether the client waits for a word before the body.
     waits: bool,
     seat: &'a mut Seat,
-    arrived: Arrival,
+    /// The server's clock when the first line came.
+    arrived: u64,
     /// The bytes that went in or out, for the log.
     bytes: u64,
     /// Whether another request may follow.
@@ -686,8 +663,7 @@ impl Talk<'_> {
         let source = self.source(h)?;
         let place = Target::of(&h.path);
         let units = match (h.method, &place) {
-            (Method::Put | Method::Delete, Ok(Target::Box(_) | Target::Group(_) | Target::Note(..))) => LASTING_REQUEST,
-            (Method::Put | Method::Delete, Ok(Target::Item(_, slot, _))) if *slot != Slot::Copy => LASTING_REQUEST,
+            (Method::Put | Method::Delete, Ok(Target::Box(_))) => LASTING_REQUEST,
             _ => REQUEST,
         };
         self.s.gate.work(source, units, self.s.clock.boot())?;
@@ -695,13 +671,12 @@ impl Talk<'_> {
             return Err(Fail::new(Code::Stopping).after(5));
         }
         let place = place?;
-        let has_body = matches!(
-            (h.method, place),
-            (Method::Put, Target::Item(..) | Target::Group(_) | Target::Note(..)) | (Method::Post, Target::Live(_))
-        );
+        let has_body = matches!((h.method, place), (Method::Post, Target::Units(_)));
         match h.length {
             None if has_body => return Err(Fail::new(Code::NoLength)),
-            Some(0) if has_body => return Err(Fail::why(Code::Malformed, "an empty body")),
+            Some(n) if has_body && (n == 0 || n % UNIT as u64 > 0) => {
+                return Err(Fail::why(Code::Malformed, "a body that is not whole units"));
+            }
             Some(1..) if !has_body => return Err(Fail::why(Code::Malformed, "a body where none is expected")),
             _ => {}
         }
@@ -722,120 +697,51 @@ impl Talk<'_> {
             (Method::Get, Target::Live(name)) => {
                 let queue = self.s.lives.queue();
                 boxes.attach(&name, &h.token()?, source, &queue)?;
-                Ok(Next::Live(Live { name, queue }))
+                Ok(Next::Live(Live { s: Arc::downgrade(self.s), name, source, queue }))
             }
-            (Method::Post, Target::Live(name)) => {
-                let token = h.token()?;
-                let meter = boxes.may_send(&name, &token, size)?;
-                let held = self.s.gate.take(What::Waiting, source, size.max(LEAST))?;
-                self.seat.body(source)?;
-                let mut message = Vec::with_capacity(usize::try_from(size).unwrap_or(0));
-                // It goes in here and out to the owner.
-                self.receive(&|n| meter.pass(2 * n, self.s.clock.boot()), |b| {
-                    message.extend_from_slice(b);
-                    Ok(())
-                })?;
-                boxes.send(&name, &token, message, held)?;
-                self.empty()
-            }
-            (Method::Get, Target::Items(name)) => self.list(boxes.list(&name, &h.token()?)?, source),
-            (Method::Put, Target::Item(name, slot, tag)) => {
-                let (token, life) = (h.token()?, h.life()?);
-                let mut put = boxes.put(&name, &token, Wish { slot, tag, size, life }, source, self.arrived)?;
-                self.seat.body(source)?;
-                let meter = put.meter();
-                self.receive(&|n| meter.pass(n, self.s.clock.boot()), |b| put.write(b))?;
-                let (id, connected) = put.done()?;
+            (Method::Post, Target::Units(name)) => {
+                let connected = match h.life()? {
+                    0 => self.pass(&name, &h.token()?, size, source)?,
+                    life => self.keep(&name, &h.token()?, size, life, source)?,
+                };
                 let mut e = Encoder::new();
-                e.map(1 + usize::from(connected)).uint(0).bytes(&id.0);
+                e.map(usize::from(connected));
                 if connected {
-                    e.uint(1).uint(1);
+                    e.uint(0).uint(1);
                 }
                 self.cbor(e.finish())
             }
-            (Method::Get, Target::Item(name, slot, tag)) => self.item(h, &name, slot, &tag, source),
-            (Method::Delete, Target::Item(name, slot, tag)) => {
-                let token = h.token()?;
-                let id = h.id("if-match")?.ok_or_else(|| Fail::why(Code::Malformed, "no If-Match"))?;
-                boxes.drop_item(&name, &token, slot, &tag, &id)?;
-                self.empty()
-            }
-            (Method::Put, Target::Group(p)) => {
-                let mut put = boxes.put_copy(&p, self.shown(h)?, size, source, self.arrived)?;
-                self.seat.body(source)?;
-                self.receive(&|_| Duration::ZERO, |b| put.write(b))?;
-                self.changed(put.done()?)
-            }
-            (Method::Get, Target::Group(p)) => self.group(boxes.read_place(&p)?, source),
-            (Method::Put, Target::Note(p, note)) => {
-                let shown = self.shown(h)?;
-                boxes.may_note(&p, note, &shown, size)?;
-                self.seat.body(source)?;
-                let mut bytes = Vec::new();
-                self.receive(&|_| Duration::ZERO, |b| {
-                    bytes.extend_from_slice(b);
-                    Ok(())
-                })?;
-                self.changed(boxes.put_note(&p, note, &shown, bytes, source)?)
-            }
-            (Method::Delete, Target::Note(p, Note::Began)) => {
-                let token = h.token()?;
-                let id = h.id("if-match")?.ok_or_else(|| Fail::why(Code::Malformed, "no If-Match"))?;
-                boxes.drop_began(&p, token, id, source)?;
+            (Method::Delete, Target::Upto(name, n)) => {
+                boxes.erase(&name, &h.token()?, n)?;
                 self.empty()
             }
             _ => Err(Fail::new(Code::Unknown)),
         }
     }
 
-    /// What a change of a place shows of its right.
-    fn shown(&self, h: &Head) -> Result<Shown> {
-        Ok(Shown { token: h.token()?, other: h.other()?, entry: h.entry()?, replaces: h.replaces()? })
-    }
-
-    /// The answer to a put of a copy or of a note.
-    fn changed(&mut self, id: Id) -> Result<Next> {
-        let mut e = Encoder::new();
-        e.map(1).uint(0).bytes(&id.0);
-        self.cbor(e.finish())
-    }
-
-    /// The copy of a group and its notes. The copy goes from the disk to the
-    /// client in pieces, between the head of the map and the rest of it.
-    fn group(&mut self, g: Given, source: Source) -> Result<Next> {
-        let notes = [(3, &g.state.began), (5, &g.state.used)];
-        let notes = || notes.iter().filter_map(|(k, n)| n.as_ref().map(|n| (*k, n)));
-        let mut head = Encoder::new();
-        head.map(if g.copy.is_some() { 3 } else { 0 } + 2 * notes().count());
-        let mut head = head.finish();
-        let mut rest = Vec::new();
-        let mut put = |k: u64, f: &dyn Fn(&mut Encoder)| {
-            let mut e = Encoder::new();
-            e.uint(k);
-            f(&mut e);
-            rest.append(&mut e.finish());
-        };
-        if let Some((i, _)) = &g.copy {
-            put(1, &|e| {
-                e.bytes(&i.id.0).uint(2).uint(g.lay / 1000);
-            });
-        }
-        for (k, (id, b)) in notes() {
-            put(k, &|e| {
-                e.bytes(b).uint(k + 1).bytes(&id.0);
-            });
-        }
-        let (size, file) = g.copy.map_or((0, None), |(i, f)| (i.size, Some(f)));
-        if file.is_some() {
-            head.push(0);
-            head.append(&mut bytes_head(size));
-        }
+    /// Passes the units on to an owner who is connected, as they come, or drops
+    /// them.
+    fn pass(&mut self, name: &Name, token: &Token, size: u64, source: Source) -> Result<bool> {
+        let boxes = &self.s.boxes;
+        let meter = boxes.may_pass(name, token, size)?;
         self.seat.body(source)?;
-        let all = (head.len() + rest.len()) as u64 + size;
-        let mut file = file.map(|f| f.take(size));
-        let none: &mut dyn Read = &mut std::io::empty();
-        let file: &mut dyn Read = file.as_mut().map_or(none, |f| f);
-        self.give(Answer::with(200, CBOR, all), &mut (&head[..]).chain(file).chain(&rest[..]), all, &|_| Duration::ZERO)
+        // It goes in here and out to the owner.
+        self.receive(&|n| meter.pass(2 * n, self.s.clock.boot()), |units| {
+            let held = self.s.gate.take(What::Waiting, source, units.len() as u64)?;
+            boxes.pass(name, token, units, held)
+        })?;
+        Ok(true)
+    }
+
+    /// Keeps the units, as they come; whether their owner is connected.
+    fn keep(&mut self, name: &Name, token: &Token, size: u64, life: u64, source: Source) -> Result<bool> {
+        let mut put = self.s.boxes.put(name, token, size / UNIT as u64, life, source, self.arrived)?;
+        self.seat.body(source)?;
+        let meter = put.meter();
+        self.receive(&|n| meter.pass(n, self.s.clock.boot()), |units| {
+            units.as_chunks().0.iter().try_for_each(|u| put.unit(u))
+        })?;
+        Ok(put.connected())
     }
 
     /// Whom the request is charged to.
@@ -853,7 +759,7 @@ impl Talk<'_> {
     fn about(&self) -> Vec<u8> {
         let (boxes, mut e) = (&self.s.boxes, Encoder::new());
         let entry = boxes.needs_entry();
-        e.map(2 + usize::from(entry));
+        e.map(1 + usize::from(entry));
         if entry {
             e.uint(0).uint(1);
         }
@@ -861,12 +767,13 @@ impl Talk<'_> {
         for t in boxes.tiers() {
             t.encode(&mut e);
         }
-        e.uint(2).uint(self.s.boxes.group_max());
         e.finish()
     }
 
-    /// Reads the whole body, piece by piece, no faster than wait says.
-    fn receive(&mut self, wait: &dyn Fn(u64) -> Duration, mut take: impl FnMut(&[u8]) -> Result<()>) -> Result<()> {
+    /// Reads the whole body, no faster than wait says, and hands over the units
+    /// that have come whole.
+    fn receive(&mut self, wait: &dyn Fn(u64) -> Duration, mut take: impl FnMut(Vec<u8>) -> Result<()>) -> Result<()> {
+        let mut units = Vec::new();
         let mut pace = Pace::start(&self.s.times);
         if self.waits && self.wire.unread().is_empty() {
             self.wire.send(b"HTTP/1.1 100 Continue\r\n\r\n", pace.until()).map_err(broke)?;
@@ -877,8 +784,13 @@ impl Talk<'_> {
             }
             let b = self.wire.unread();
             let n = usize::try_from(self.left).unwrap_or(usize::MAX).min(b.len()).min(PIECE);
-            take(b.get(..n).unwrap_or_default())?;
+            units.extend_from_slice(b.get(..n).unwrap_or_default());
             self.wire.take(n);
+            let part = units.split_off(units.len() / UNIT * UNIT);
+            let whole = std::mem::replace(&mut units, part);
+            if !whole.is_empty() {
+                take(whole)?;
+            }
             let n = n as u64;
             self.left -= n;
             self.bytes += n;
@@ -902,76 +814,6 @@ impl Talk<'_> {
 
     fn cbor(&mut self, body: Vec<u8>) -> Result<Next> {
         self.send(Answer::with(200, CBOR, body.len() as u64), &body)
-    }
-
-    fn list(&mut self, (items, more): (Vec<(Slot, Tag, crate::disk::Item)>, bool), source: Source) -> Result<Next> {
-        let now = self.s.boxes.now();
-        let mut e = Encoder::new();
-        e.map(1 + usize::from(more)).uint(0).array(items.len());
-        for (slot, tag, i) in items {
-            e.map(6).uint(0).text(slot.text()).uint(1).bytes(&tag.0).uint(2).bytes(&i.id.0).uint(3).uint(i.size);
-            e.uint(4).uint(now.saturating_sub(i.arrived)).uint(5).uint(i.until.saturating_sub(now));
-        }
-        if more {
-            e.uint(1).uint(1);
-        }
-        let body = e.finish();
-        if body.len() <= SMALL {
-            return self.cbor(body);
-        }
-        self.seat.body(source)?;
-        let a = Answer::with(200, CBOR, body.len() as u64);
-        self.give(a, &mut &body[..], body.len() as u64, &|_| Duration::ZERO)
-    }
-
-    fn item(
-        &mut self,
-        h: &Head,
-        name: &cbb_core::mailbox::names::Name,
-        slot: Slot,
-        tag: &Tag,
-        source: Source,
-    ) -> Result<Next> {
-        let boxes = &self.s.boxes;
-        let (item, meter) = boxes.item(name, &h.token()?, slot, tag)?;
-        let from = h.range().filter(|(from, id)| *id == item.id && *from < item.size).map(|(from, _)| from);
-        self.seat.body(source)?;
-        let start = from.unwrap_or(0);
-        let mut file = boxes.read(name, slot, tag, &item.id, start)?;
-        let left = item.size - start;
-        let lay = boxes.now().saturating_sub(item.arrived);
-        let mut a = Answer::with(if from.is_some() { 206 } else { 200 }, BYTES, left)
-            .header("ETag", format!("\"{}\"", hex(&item.id.0)))
-            .header("CBB-Lay", lay.to_string());
-        if from.is_some() {
-            a = a.header("Content-Range", format!("bytes {start}-{}/{}", item.size - 1, item.size));
-        }
-        self.give(a, &mut file, left, &|n| meter.pass(n, self.s.clock.boot()))
-    }
-
-    /// Sends an answer with a long body.
-    fn give(&mut self, a: Answer, from: &mut dyn Read, mut left: u64, wait: &dyn Fn(u64) -> Duration) -> Result<Next> {
-        let mut pace = Pace::start(&self.s.times);
-        let status = a.status;
-        let mut out = a.head(self.s.clock.wall_ms(), self.keep).into_bytes();
-        self.begun = true;
-        let mut buf = vec![0; PIECE];
-        while left > 0 {
-            let n = usize::try_from(left).unwrap_or(usize::MAX).min(PIECE);
-            let piece = buf.get_mut(..n).unwrap_or_default();
-            if let Err(e) = from.read_exact(piece) {
-                return Err(Fail::disk("cannot read an item", e));
-            }
-            out.extend_from_slice(piece);
-            self.wire.send(&out, pace.until().min(Instant::now() + self.s.times.write)).map_err(broke)?;
-            out.clear();
-            let n = n as u64;
-            left -= n;
-            self.bytes += n;
-            pace.moved(n);
-            pace.wait(wait(n));
-        }
-        Ok(Next::Answered(status))
     }
 }
 

@@ -1,48 +1,36 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 HunterEwok
 
-//! Requests and answers over TLS: rights, forms, put and get.
+//! Requests and answers over TLS: rights, forms and limits.
 
 use std::io::Write;
 
 use super::*;
 use crate::fail::Code;
-use crate::limits::{HOUR, KIB, LIST_MAX, STATE_MAX};
-
-const DAY_LIFE: u64 = 24 * HOUR;
-/// The longest lives of the two rooms.
-const LIFE: u64 = HOUR;
+use crate::limits::{HOUR, KIB, PUT_LEAST, REQUEST_MAX};
 
 #[test]
-fn an_item_goes_in_and_out() {
+fn units_go_in_and_out() {
     let w = World::hub();
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     let r = c.open(me).ok();
-    assert_eq!(
-        Tier::NO_PASS.read(&r.cbor()),
-        Tier { rate: Tier::NO_PASS.rate, burst: Tier::NO_PASS.burst, ..Tier::HUB }
-    );
-    let body: Vec<u8> = (0..200_000u32).map(|i| ((i * 7) >> 3) as u8).collect();
-    let put = c.put(me, Slot::Copy, 1, LIFE, &body).ok();
-    assert_eq!((put.number(1), put.cbor().get(0).unwrap().as_bytes().unwrap().len()), (None, 16));
-    w.clock.pass(1234);
-    c.put(me, Slot::State, 2, DAY_LIFE, b"state").ok();
-    assert_eq!(
-        c.list(me),
-        [("state".into(), 2, 5, 0, DAY_LIFE * 1000), ("copy".into(), 1, 200_000, 1234, LIFE * 1000 - 1234)]
-    );
-    let got = c.get(me, Slot::Copy, 1).ok();
-    assert!(got.body == body);
-    assert_eq!((got.header("cbb-lay"), got.header("content-type")), (Some("1234"), Some("application/octet-stream")));
-    assert_eq!(got.etag(), format!("\"{}\"", hex(put.cbor().get(0).unwrap().as_bytes().unwrap())));
-    // Taking it does not delete it.
-    assert!(c.get(me, Slot::Copy, 1).body == body);
-    assert_eq!(c.delete(me, Slot::Copy, 1, &got.etag()).status, 204);
-    assert_eq!(c.get(me, Slot::Copy, 1).code(), "item/none");
+    assert_eq!(Tier::decode(&r.cbor()), Some(Tier::HUB));
+    let body: Vec<u8> = (0..REQUEST_MAX as u32).map(|i| ((i * 7) >> 3) as u8).collect();
+    let put = c.put(me, HOUR, &body).ok();
+    assert_eq!(put.body, [0xa0], "nobody is connected, and there is nothing else to say");
+    assert_eq!(put.header("content-type"), Some("application/cbor"));
+    c.put(me, 60, b"small").ok();
+    let mut l = Client::to(&s).live(me).begun();
+    let all = l.lies();
+    let (small, long) = all.split_last().unwrap();
+    assert!(long.iter().map(|u| u.1.clone()).eq(body.chunks(UNIT).map(plain)) && small.1 == b"small");
+    assert!(all.is_sorted_by(|a, b| a.0 < b.0), "the numbers grow");
+    assert_eq!(c.erase(me, long[long.len() - 1].0).status, 204);
+    assert_eq!(lies(&s, me), [b"small"]);
     assert_eq!(c.close(me).status, 204);
-    assert_eq!(c.get(me, Slot::State, 2).code(), "mailbox/closed");
-    assert_eq!(s.counts(), [0, 0, 0]);
+    assert_eq!(c.erase(me, small.0).code(), "mailbox/closed");
+    until("it is forgotten", || s.counts() == [0, 0, 0]);
 }
 
 /// Who may do what: the owner, a putter, a stranger with a token of their
@@ -53,18 +41,15 @@ fn each_right_has_its_token() {
     let s = w.start();
     let (me, other) = (Owner(1), Owner(2));
     let mut c = Client::to(&s);
-    let (path, item, entry) = (me.path(), me.item(Slot::Card, 1), hex(&ENTRY));
+    let (path, upto, entry) = (me.path(), me.upto(1), hex(&ENTRY));
     let tokens = [Some(me.secret()), Some(me.put_token()), Some(other.secret()), Some(other.put_token()), None];
-    let life = ("CBB-Life", "60");
-    let id = format!("\"{}\"", "00".repeat(16));
-    // What each gets while the mailbox is open; the owner's own requests
-    // answer about the item, which is not there.
-    let ops: [(String, Headers<'_>, &[u8], [&str; 5]); 7] = [
-        (format!("GET {path}/items"), &[], b"", ["", "R", "R", "R", "R"]),
-        (format!("GET {item}"), &[], b"", ["item/none", "R", "R", "R", "R"]),
-        (format!("DELETE {item}"), &[("If-Match", &id)], b"", ["item/none", "R", "R", "R", "R"]),
-        (format!("POST {path}/live"), &[], b"x", ["R", "mailbox/away", "R", "R", "R"]),
-        (format!("PUT {}", me.item(Slot::Copy, 9)), &[life], b"x", ["R", "", "R", "R", "R"]),
+    let (units, one) = (format!("POST {path}/units"), whole(b"x"));
+    // What each gets while the mailbox is open. The owner erases what is not
+    // there, which is as good as erased.
+    let ops: [(String, Headers<'_>, &[u8], [&str; 5]); 5] = [
+        (format!("DELETE {upto}"), &[], b"", ["", "R", "R", "R", "R"]),
+        (units.clone(), &[("CBB-Life", "0")], &one, ["R", "mailbox/away", "R", "R", "R"]),
+        (units, &[("CBB-Life", "60")], &one, ["R", "", "R", "R", "R"]),
         (format!("PUT {path}"), &[("CBB-Entry", &entry)], b"", ["", "R", "R", "R", "R"]),
         (format!("DELETE {path}"), &[], b"", ["", "R", "R", "R", "R"]),
     ];
@@ -77,7 +62,7 @@ fn each_right_has_its_token() {
     }
     // It is closed now. Only its owner learns that: a putter gets the answer
     // that a stranger gets.
-    for (line, headers, body, _) in ops.iter().filter(|(l, ..)| !l.starts_with(&format!("PUT {path} "))).take(5) {
+    for (line, headers, body, _) in ops.iter().take(3) {
         for (i, t) in tokens.iter().enumerate() {
             let got = Client::to(&s).ask(line, t.as_ref(), headers, body);
             let put = !body.is_empty();
@@ -86,84 +71,70 @@ fn each_right_has_its_token() {
     }
 }
 
-/// A put never replaces what arrived after it, and a delete drops no newer
-/// item.
+/// The server knows three things of a unit: its mailbox, its life and its
+/// bytes. The disk has the bytes alone, and the log the same line for each,
+/// whatever they are and whatever else their request says.
 #[test]
-fn the_newer_item_stays() {
-    let w = World::hub();
-    let s = w.start();
-    let me = Owner(1);
-    let (mut c, mut slow) = (Client::to(&s), Client::to(&s));
-    c.open(me).ok();
-    let token = format!("Bearer {}", hex(&*me.put_token()));
-    let headers = [("Authorization", token.as_str()), ("CBB-Life", "60"), ("Content-Length", "3")];
-    slow.head(&format!("PUT {}", me.item(Slot::State, 1)), &headers).unwrap();
-    slow.raw(b"ol").unwrap();
-    until("the slow put began", || s.gate().held(crate::gate::What::Bodies) == 1);
-    c.put(me, Slot::State, 1, 60, b"new").ok();
-    let first = c.get(me, Slot::State, 1).ok();
-    slow.raw(b"d").unwrap();
-    assert_eq!(slow.reply().unwrap().code(), "item/older");
-    assert_eq!(c.get(me, Slot::State, 1).body, b"new");
-    c.put(me, Slot::State, 1, 60, b"newest").ok();
-    assert_eq!(c.delete(me, Slot::State, 1, &first.etag()).code(), "item/changed");
-    assert_eq!(c.get(me, Slot::State, 1).body, b"newest");
-    assert_eq!(c.list(me).len(), 1);
-}
-
-/// After a broken connection the rest comes, or the whole newer item.
-#[test]
-fn the_rest_of_an_item() {
+fn the_server_tells_no_units_apart() {
     let w = World::hub();
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     c.open(me).ok();
-    c.put(me, Slot::Card, 1, 60, b"0123456789").ok();
-    let etag = c.get(me, Slot::Card, 1).etag();
-    let line = format!("GET {}", me.item(Slot::Card, 1));
-    let mut ask = |range: &str, tag: &str| {
-        let r = c.ask(&line, Some(&me.secret()), &[("Range", range), ("If-Range", tag)], &[]).ok();
-        (r.status, r.header("content-range").map(str::to_string), String::from_utf8(r.body).unwrap())
-    };
-    let whole = (200, None, "0123456789".to_string());
-    assert_eq!(ask("bytes=7-", &etag), (206, Some("bytes 7-9/10".into()), "789".into()));
-    assert_eq!(ask("bytes=0-", &etag).0, 206);
-    for (range, tag) in [("bytes=10-", &etag), ("bytes=1-3", &etag), ("bytes=7-", &format!("\"{}\"", "00".repeat(16)))]
-    {
-        assert_eq!(ask(range, tag), whole, "{range}");
+    let things = ["a copy ", "a press", "a state"];
+    let line = format!("POST {}/units", me.path());
+    let files = w.folder.files();
+    for life in [10, 60, HOUR] {
+        for body in things {
+            let life = life.to_string();
+            let more = [("CBB-Life", life.as_str()), ("CBB-Kind", body.trim()), ("CBB-Label", "0a0a")];
+            c.ask(&line, Some(&me.put_token()), &more, &whole(body.as_bytes())).ok();
+        }
+        let units = s.boxes().lies(&name_of(&me.secret())).unwrap();
+        assert!(units.is_sorted_by(|a, b| a + 1 == *b) && units.len() == 3, "{units:?}");
+        // The files are those of an empty mailbox, and one of them has the bytes.
+        assert_eq!(w.folder.files(), files);
+        let kept = std::fs::read(w.folder.0.join("units")).unwrap();
+        let mut kept: Vec<_> = kept.chunks(UNIT).map(plain).collect();
+        kept.sort();
+        assert!(kept.iter().map(Vec::as_slice).eq(things.map(str::as_bytes)), "{kept:?}");
+        c.erase(me, units[2]).ok();
+    }
+    let said = lock(&w.said).clone();
+    let puts: Vec<_> = said.iter().filter_map(|l| l.strip_prefix("mailbox: put")?.split(" in ").next()).collect();
+    assert_eq!(puts, [", 1280 bytes: 200"; 9]);
+    // Nor does the address of a put have room for anything.
+    for (more, code) in [("/copy", "request/malformed"), ("/copy/1", "request/unknown"), ("?copy", "request/unknown")] {
+        let line = format!("{line}{more}");
+        let r = Client::to(&s).ask(&line, Some(&me.put_token()), &[("CBB-Life", "10")], &whole(b"x"));
+        assert_eq!(r.code(), code, "{more}");
     }
 }
 
-/// Each limit of an item takes exactly what it says.
+/// Each limit of a put takes exactly what it says.
 #[test]
 fn the_largest_and_one_more() {
     let mut w = World::hub();
-    w.tiers = vec![Tier { item: 100 * KIB, room: 200 * KIB, ..Tier::HUB }];
+    w.tiers = vec![Tier { packets: 20, room: 200 * KIB, ..Tier::HUB }];
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
-    let days = 35 * DAY_LIFE;
-    for (slot, most, life) in [
-        (Slot::Copy, 100 * KIB, HOUR),
-        (Slot::State, STATE_MAX, days),
-        (Slot::Card, 64 * KIB, days),
-        (Slot::Notice, 4 * KIB, days),
-    ] {
-        let mut c = Client::to(&s);
-        let b = vec![7; most as usize + 1];
-        assert_eq!(c.put(me, slot, 1, life, &b[1..]).code(), "", "{}", slot.text());
-        assert_eq!(c.put(me, slot, 1, life + 1, &b[1..]).code(), "request/malformed", "{}", slot.text());
-        assert_eq!(Client::to(&s).put(me, slot, 1, life, &b).code(), "request/too_large", "{}", slot.text());
+    let _l = Client::to(&s).live(me).ready();
+    for (most, life) in [(REQUEST_MAX, 0), (24 * UNIT as u64, 1), (24 * UNIT as u64, HOUR)] {
+        let b = vec![7; most as usize + UNIT];
+        assert_eq!(Client::to(&s).post(me, life, &b[UNIT..]).code(), "", "{life}");
+        assert_eq!(Client::to(&s).post(me, life, &b).code(), "request/too_large", "{life}");
+        assert_eq!(Client::to(&s).post(me, life, &b[UNIT + 1..]).code(), "request/malformed", "{life}");
     }
-    assert_eq!(Client::to(&s).send(me, &vec![0; 256 * KIB as usize + 1]).code(), "request/too_large");
+    assert_eq!(Client::to(&s).put(me, HOUR + 1, b"x").code(), "request/malformed");
 }
 
 /// A tier names the lowest one that allows what it does not.
 #[test]
 fn a_tier_bounds_its_mailboxes() {
     let mut w = World::open();
-    let higher = Tier { number: 3, item: 256 * KIB, life: 2 * HOUR, ..Tier::NO_PASS };
-    w.tiers = vec![Tier::NO_PASS, higher, Tier { number: 5, message: 512 * KIB, ..higher }];
+    let higher = Tier { number: 3, packets: 100, ..Tier::NO_PASS };
+    let one = UNIT as u64;
+    w.tiers = vec![Tier::NO_PASS, higher, Tier { number: 5, packets: 128, ..higher }];
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     assert_eq!(c.open(me).ok().number(0), Some(0));
@@ -171,18 +142,15 @@ fn a_tier_bounds_its_mailboxes() {
     let v = about.cbor();
     let tiers: Vec<_> = v.get(1).unwrap().as_array().unwrap().iter().map(|t| t.get(0).unwrap().as_uint()).collect();
     assert_eq!((v.get(0), tiers), (None, vec![Some(0), Some(3), Some(5)]));
-    let put = |slot, life, n: u64| {
-        let r = Client::to(&s).put(me, slot, 1, life, &vec![0; n as usize]);
+    let put = |life, n: u64| {
+        let r = Client::to(&s).post(me, life, &vec![0; n as usize]);
         (r.code().to_string(), if r.status < 400 { None } else { r.number(6) })
     };
-    assert_eq!(put(Slot::Copy, HOUR, 128 * KIB), (String::new(), None));
-    assert_eq!(put(Slot::Copy, HOUR, 128 * KIB + 1), ("tier/refused".into(), Some(3)));
-    assert_eq!(put(Slot::Copy, HOUR + 1, 1), ("tier/refused".into(), Some(3)));
-    assert_eq!(put(Slot::Copy, HOUR, 256 * KIB + 1), ("request/too_large".into(), None));
-    // The slots that hold the group together are the same in every tier.
-    assert_eq!(put(Slot::Card, HOUR, 64 * KIB + 1), ("request/too_large".into(), None));
-    let r = Client::to(&s).send(me, &vec![0; 256 * KIB as usize + 1]);
-    assert_eq!((r.code(), r.number(6)), ("tier/refused", Some(5)));
+    let most = Tier::NO_PASS.most();
+    assert_eq!(put(HOUR, most), (String::new(), None));
+    assert_eq!(put(HOUR, most + one), ("tier/refused".into(), Some(3)));
+    assert_eq!(put(HOUR, higher.most() + one), ("tier/refused".into(), Some(5)));
+    assert_eq!(put(HOUR, w.tiers[2].most() + one), ("request/too_large".into(), None));
     drop(s);
 
     // Without tier 0 nobody opens a mailbox before there are passes.
@@ -198,11 +166,14 @@ fn what_has_no_form_is_refused() {
     let s = w.start();
     let me = Owner(1);
     Client::to(&s).open(me).ok();
-    let (put, live) = (format!("PUT {}", me.item(Slot::Card, 1)), format!("POST {}/live", me.path()));
+    let put = format!("POST {}/units", me.path());
     let token = format!("Bearer {}", hex(&*me.put_token()));
     let auth = ("Authorization", token.as_str());
     let life = ("CBB-Life", "60");
-    let cases: [(&str, Headers<'_>, &str); 13] = [
+    let live = format!("POST {}/live", me.path());
+    let gets = format!("GET {}/units", me.path());
+    let one = ("Content-Length", "1280");
+    let cases: [(&str, Headers<'_>, &str); 16] = [
         ("GET /", &[], "request/unknown"),
         ("GET /cbb/2/server", &[], "request/unknown"),
         ("POST /cbb/1/server", &[], "request/unknown"),
@@ -213,18 +184,18 @@ fn what_has_no_form_is_refused() {
         ("GET /cbb/1/server", &[("Host", "another")], "request/malformed"),
         (&put, &[auth, life], "request/no_length"),
         (&put, &[auth, life, ("Content-Length", "0")], "request/malformed"),
-        (&put, &[auth, ("Content-Length", "1")], "request/malformed"),
-        (&live, &[auth], "request/no_length"),
-        (&live, &[auth, auth, ("Content-Length", "1")], "request/malformed"),
+        (&put, &[auth, life, ("Content-Length", "1279")], "request/malformed"),
+        (&put, &[auth, life, ("Content-Length", "2561")], "request/malformed"),
+        (&put, &[auth, one], "request/malformed"),
+        (&put, &[auth, auth, life, one], "request/malformed"),
+        (&live, &[auth, ("Content-Length", "1")], "request/malformed"),
+        (&gets, &[auth], "request/unknown"),
     ];
     for (line, headers, code) in cases {
         let mut c = Client::to(&s);
         c.head(line, headers).unwrap();
         assert_eq!(c.reply().unwrap().code(), code, "{line} {headers:?}");
     }
-    let mut c = Client::to(&s);
-    let d = c.ask(&format!("DELETE {}", me.item(Slot::Card, 1)), Some(&me.secret()), &[], &[]);
-    assert_eq!(d.code(), "request/malformed", "no If-Match");
     let mut c = Client::to(&s);
     let _ = c.raw(&vec![b'a'; 9000]);
     assert_eq!(c.reply().unwrap().code(), "request/malformed");
@@ -239,8 +210,8 @@ fn a_refusal_comes_before_the_body() {
     let mut c = Client::to(&s);
     c.open(me).ok();
     let token = format!("Bearer {}", hex(&*me.put_token()));
-    let line = format!("PUT {}", me.item(Slot::Card, 1));
-    let mut headers = vec![("Authorization", token.as_str()), ("Content-Length", "99999"), ("CBB-Life", "60")];
+    let line = format!("POST {}/units", me.path());
+    let mut headers = vec![("Authorization", token.as_str()), ("Content-Length", "1280000"), ("CBB-Life", "3600")];
     headers.push(("Expect", "100-continue"));
     c.head(&line, &headers).unwrap();
     let r = c.reply().unwrap();
@@ -249,10 +220,10 @@ fn a_refusal_comes_before_the_body() {
     assert!(c.rest().is_empty());
     // With a body that is taken there is a word first.
     let mut c = Client::to(&s);
-    headers[1].1 = "3";
+    headers[1].1 = "1280";
     c.head(&line, &headers).unwrap();
     assert_eq!(c.reply_head().unwrap().status, 100);
-    c.raw(b"abc").unwrap();
+    c.raw(&whole(b"abc")).unwrap();
     assert_eq!(c.reply().unwrap().status, 200);
 }
 
@@ -332,8 +303,8 @@ fn an_old_entry_opens_nothing() {
     s.set_entry(sha256(&[9; 32]));
     assert_eq!(c.open(Owner(2)).code(), "access/entry");
     assert_eq!(c.open(me).code(), "access/entry", "an old entry prolongs nothing");
-    c.put(me, Slot::Card, 1, 60, b"card").ok();
-    assert_eq!(c.list(me).len(), 1);
+    c.put(me, HOUR, b"card").ok();
+    assert_eq!(lies(&s, me), [b"card"]);
     c.open_with(me, &[9; 32]).ok();
 }
 
@@ -385,24 +356,28 @@ fn the_source_header_counts_from_loopback_only() {
 #[test]
 fn a_refused_request_charges_nothing() {
     let mut w = World::open();
-    w.totals = Totals { disk: [Totals::OTHER.disk[0], 64 * 256 * KIB], ..Totals::OTHER };
+    w.totals = Totals { disk: 64 * 100 * KIB, ..Totals::OTHER };
     let s = w.start();
     let me = Owner(1);
     let mut c = Client::to(&s).from("198.51.100.7");
     c.open(me).ok();
-    let big = vec![1; 200 << 10];
-    c.put(me, Slot::State, 1, 60, &big).ok();
+    let big = vec![1; 64 * UNIT];
+    c.put(me, HOUR, &big).ok();
     let before = s.counts();
     for _ in 0..20 {
         let mut c = Client::to(&s).from("198.51.100.8");
-        let r = c.put(me, Slot::State, 2, 60, &big);
+        let r = c.put(me, HOUR, &big);
         assert_eq!((r.status, r.code(), r.header("retry-after")), (429, "share/full", Some("600")));
     }
     assert_eq!(s.counts(), before);
-    Client::to(&s).from("192.0.2.1").put(me, Slot::State, 2, 60, &big).ok();
-    let etag = c.get(me, Slot::State, 1).etag();
-    c.delete(me, Slot::State, 1, &etag).ok();
-    Client::to(&s).from("198.51.100.8").put(me, Slot::State, 3, 60, &big).ok();
+    Client::to(&s).from("192.0.2.1").put(me, HOUR, &big).ok();
+    let units = s.boxes().lies(&name_of(&me.secret())).unwrap();
+    // The room of a put is free when its last unit is gone.
+    c.erase(me, units[62]).ok();
+    assert_eq!(Client::to(&s).from("198.51.100.8").put(me, HOUR, &big).code(), "share/full");
+    let mut c = Client::to(&s).from("198.51.100.7");
+    c.erase(me, units[63]).ok();
+    Client::to(&s).from("198.51.100.8").put(me, HOUR, &big).ok();
 }
 
 /// Everything that has a limit in the whole server says so when it is full.
@@ -410,7 +385,7 @@ fn a_refused_request_charges_nothing() {
 fn a_full_server_refuses_the_new() {
     let mut w = World::hub();
     w.totals.boxes = 2;
-    w.totals.disk[1] = 300 * KIB;
+    w.totals.disk = 200 * KIB;
     let s = w.start();
     let mut c = Client::to(&s);
     c.open(Owner(1)).ok();
@@ -418,47 +393,33 @@ fn a_full_server_refuses_the_new() {
     let r = c.open(Owner(3));
     assert_eq!((r.status, r.code(), r.number(4)), (503, "server/full", Some(600)));
     c.open(Owner(1)).ok();
-    c.put(Owner(1), Slot::State, 1, 60, &vec![0; 200 << 10]).ok();
-    assert_eq!(Client::to(&s).put(Owner(2), Slot::State, 1, 60, &vec![0; 200 << 10]).code(), "server/full");
-    // The rooms on the disk are apart.
-    c.put(Owner(2), Slot::Copy, 1, 60, &vec![0; 200 << 10]).ok();
-    assert_eq!(c.list(Owner(1)).len(), 1);
+    c.put(Owner(1), HOUR, &vec![0; 100 * UNIT]).ok();
+    assert_eq!(Client::to(&s).put(Owner(2), HOUR, &vec![0; 61 * UNIT]).code(), "server/full");
+    c.put(Owner(2), HOUR, &vec![0; 60 * UNIT]).ok();
+    assert_eq!((lies(&s, Owner(1)).len(), lies(&s, Owner(2)).len()), (100, 60));
 }
 
-/// The mailbox's own room: a newer item counts in place of the older, and
-/// four large copies fit into a hub's mailbox.
+/// The mailbox's own room: what is full refuses the new until something goes.
 #[test]
 fn a_mailbox_has_its_room() {
     let mut w = World::hub();
-    w.tiers = vec![Tier { item: 256 * KIB, room: 1024 * KIB, ..Tier::HUB }];
+    w.tiers = vec![Tier { room: 640 * KIB, ..Tier::HUB }];
     let s = w.start();
     let (me, mut c) = (Owner(1), Client::to(&s));
     c.open(me).ok();
-    let big = vec![5; 256 << 10];
-    for tag in 0..4 {
-        c.put(me, Slot::Copy, tag, 60, &big).ok();
-    }
-    assert_eq!(Client::to(&s).put(me, Slot::Copy, 9, 60, b"x").code(), "mailbox/full");
-    c.put(me, Slot::Copy, 2, 60, &big).ok();
-    c.put(me, Slot::Card, 9, 60, b"another room").ok();
-    // Small items count for more than they are, and there may be more of
-    // them than a group had devices once. They live past the time this
-    // takes, so that none goes and gives its room to another.
-    for tag in 0..4 {
-        c.put(me, Slot::Copy, tag, 600, b"small").ok();
-    }
-    let o = me.path();
-    let life = [("CBB-Life", "600")];
-    let mut n = 4;
-    loop {
-        w.clock.pass(1000);
-        let line = format!("PUT {o}/items/copy/{:032x}", (1u128 << 64) + n);
-        if c.ask(&line, Some(&me.put_token()), &life, b"small").code() == "mailbox/full" {
-            break;
-        }
+    let big = vec![5; 128 * UNIT];
+    (0..4).for_each(|_| drop(c.put(me, 60, &big).ok()));
+    let r = Client::to(&s).put(me, 60, b"x");
+    assert_eq!((r.status, r.code(), r.number(4)), (507, "mailbox/full", Some(600)));
+    // The end of their lives gives the room back.
+    w.clock.pass(60_000);
+    until("their room is free", || s.counts()[1] == 0);
+    let mut n = 0;
+    while c.put(me, 600, b"small").code() != "mailbox/full" {
         n += 1;
+        w.clock.pass(1000);
     }
-    assert_eq!(n, 64);
+    assert_eq!(n, 512);
 }
 
 /// An unexpected error keeps its code and a number that finds it in the log,
@@ -472,7 +433,7 @@ fn a_broken_disk_is_told_as_it_is() {
         let (me, mut c) = (Owner(1), Client::to(&s));
         c.open(me).ok();
         s.boxes().disk().steps.store(0, std::sync::atomic::Ordering::SeqCst);
-        let r = c.put(me, Slot::Card, 1, 60, b"card");
+        let r = c.put(me, HOUR, b"card");
         assert_eq!((r.status, r.code(), r.number(1)), (500, "server/broken", Some(4)));
         let v = r.cbor();
         let details = v.get(3).map(|d| d.as_text().unwrap().to_string());
@@ -482,8 +443,8 @@ fn a_broken_disk_is_told_as_it_is() {
         let line = said.iter().find(|l| l.contains(&report)).expect("a line with the number");
         assert!(line.contains("boxes.rs:") && line.contains("the disk stopped"), "{line}");
         s.boxes().disk().steps.store(i64::MAX, std::sync::atomic::Ordering::SeqCst);
-        Client::to(&s).put(me, Slot::Card, 1, 60, b"card").ok();
-        assert_eq!(s.counts()[1], KIB);
+        Client::to(&s).put(me, HOUR, b"card").ok();
+        assert_eq!(s.counts()[1], PUT_LEAST);
     }
 }
 
@@ -502,11 +463,11 @@ fn a_full_disk_is_in_the_log() {
         if said == 2 {
             s.hourly();
         }
-        let r = Client::to(&s).put(me, Slot::Card, 1, 60, b"card");
+        let r = Client::to(&s).put(me, HOUR, b"card");
         assert_eq!((r.code(), r.cbor().get(3).is_none()), ("server/full", true));
         assert_eq!(lines().len(), said);
     }
-    assert!(lines()[0].contains("boxes.rs:") && lines()[0].contains("cannot write an item: "), "{:?}", lines());
+    assert!(lines()[0].contains("boxes.rs:") && lines()[0].contains("cannot write a unit: "), "{:?}", lines());
 }
 
 /// Whatever is asked, in debug mode too, the log names nobody and nothing.
@@ -515,32 +476,24 @@ fn the_log_names_nobody() {
     let mut w = World::open();
     w.totals.boxes = 64;
     let s = w.start();
+    // The numbers of units come from the server's clock.
+    w.clock.pass(7_654_321);
     let me = Owner(0xa7);
     let mut c = Client::to(&s).from("198.51.100.77");
     c.open(me).ok();
-    let id =
-        c.put(me, Slot::Copy, 0xb8, 60, b"some secret words").ok().cbor().get(0).unwrap().as_bytes().unwrap().to_vec();
-    c.get(me, Slot::Copy, 0xb8).ok();
-    c.list(me);
-    assert_eq!(c.send(me, b"some secret words").code(), "mailbox/away");
+    c.put(me, 60, b"some secret words").ok();
+    assert_eq!(c.put(me, 0, b"some secret words").code(), "mailbox/away");
     let mut c = Client::to(&s).from("198.51.100.77");
-    let _live = Client::to(&s).from("198.51.100.77").live(me).ready();
-    Client::to(&s).from("198.51.100.77").send(me, b"some secret words").ok();
+    let mut live = Client::to(&s).from("198.51.100.77").live(me).begun();
+    let number = live.lies()[0].0;
+    Client::to(&s).from("198.51.100.77").put(me, 0, b"some secret words").ok();
     assert_eq!(c.open(Owner(3)).code(), "share/full");
     s.boxes().disk().steps.store(0, std::sync::atomic::Ordering::SeqCst);
-    assert_eq!(c.get(me, Slot::Copy, 0xb8).code(), "server/broken");
+    assert_eq!(c.put(me, 60, b"some secret words").code(), "server/broken");
     s.boxes().disk().steps.store(i64::MAX, std::sync::atomic::Ordering::SeqCst);
-    c.delete(me, Slot::Copy, 0xb8, &format!("\"{}\"", hex(&id))).ok();
-    c.close(me).ok();
-    let place = format!("/cbb/1/group/{}", hex(&[0xc9; 32]));
-    let headers =
-        [("CBB-Other", hex(&[0xda; 32])), ("CBB-Entry", format!("{}.{}", hex(&[0xeb; 32]), hex(&[0xfc; 32])))];
-    let headers = headers.each_ref().map(|(n, v)| (*n, v.as_str()));
-    let token = Token::new([0x9d; 32]);
-    assert_eq!(c.ask(&format!("PUT {place}"), Some(&token), &headers, b"some secret words").code(), "access/entry");
     let mut c = Client::to(&s).from("198.51.100.77");
-    c.ask(&format!("PUT {place}"), Some(&token), &headers[..1], b"some secret words").ok();
-    c.ask(&format!("GET {place}"), None, &[], &[]).ok();
+    c.erase(me, number).ok();
+    c.close(me).ok();
     s.hourly();
     s.stop();
     let said = lock(&w.said).join("\n");
@@ -549,25 +502,17 @@ fn the_log_names_nobody() {
         ("a name", hex(&name_of(&me.secret()).0)),
         ("a secret", hex(&*me.secret())),
         ("a put token", hex(&*me.put_token())),
-        ("a tag", hex(&[0xb8; 16])),
-        ("an ID", hex(&id)),
+        ("the number of a unit", number.to_string()),
         ("an entry", hex(&ENTRY)),
-        ("a place", hex(&[0xc9; 32])),
-        ("the hash of a token", hex(&[0xda; 32])),
-        ("an old place", hex(&[0xeb; 32])),
-        ("its token", hex(&[0xfc; 32])),
-        ("the token of a place", hex(&*token)),
         ("a body", "secret words".to_string()),
     ] {
         assert!(!said.contains(&never), "{what} is in the log:\n{said}");
         assert!(!said.contains(&never.chars().take(12).collect::<String>()), "{what} is in the log:\n{said}");
     }
     for must in [
-        "mailbox: put copy, 17 bytes: 200 in ",
+        "mailbox: put, 1280 bytes: 200 in ",
         "mailbox: open, 0 bytes: 429 in ",
-        "mailbox: group put, 17 bytes: 200 in ",
-        "mailbox: group get, ",
-        "mailbox: 0 mailboxes, 16401 bytes on the disk, 0 live connections",
+        "mailbox: 0 mailboxes, 0 bytes on the disk, 0 live connections",
         "mailbox: refused in the last hour: ",
         "share/full 1",
         "mailbox: stopped",
@@ -585,7 +530,7 @@ fn each_code_has_a_test() {
         include_str!("live.rs"),
         include_str!("times.rs"),
         include_str!("boxes.rs"),
-        include_str!("places.rs"),
+        include_str!("program.rs"),
     ];
     for c in Code::ALL {
         let text = format!("\"{}\"", c.text());
@@ -613,35 +558,4 @@ fn another_protocol_gets_no_connection() {
     let mut all = Vec::new();
     let _ = tcp.read_to_end(&mut all);
     assert!(!all.starts_with(b"HTTP"));
-}
-
-/// A sender can fill a mailbox with more items than one answer may hold: the
-/// owner reads the newest, drops them, and then sees the rest.
-#[test]
-fn a_long_list_comes_in_parts() {
-    let (w, me) = (World::hub(), Owner(1));
-    let s = w.start();
-    let mut c = Client::to(&s);
-    c.open(me).ok();
-    let tag = |i: usize| hex(&(i as u128).to_be_bytes());
-    let put = |c: &mut Client, i: usize| {
-        let line = format!("PUT {}/items/copy/{}", me.path(), tag(i));
-        // Work has a price: the address has earned it by the next request.
-        w.clock.pass(20);
-        c.ask(&line, Some(&me.put_token()), &[("CBB-Life", "3600")], b"x").ok();
-    };
-    (0..LIST_MAX).for_each(|i| put(&mut c, i));
-    let list = |c: &mut Client| {
-        let r = c.ask(&format!("GET {}/items", me.path()), Some(&me.secret()), &[], &[]).ok();
-        cbb_core::mailbox::answer::list(&r.body).unwrap()
-    };
-    let l = list(&mut c);
-    assert_eq!((l.items.len(), l.more), (LIST_MAX, false));
-    put(&mut c, LIST_MAX);
-    let l = list(&mut c);
-    assert_eq!((l.items.len(), l.more, hex(&l.items[0].tag.0)), (LIST_MAX, true, tag(LIST_MAX)));
-    let line = format!("DELETE {}/items/copy/{}", me.path(), tag(LIST_MAX));
-    c.ask(&line, Some(&me.secret()), &[("If-Match", &format!("\"{}\"", hex(&l.items[0].id.0)))], &[]).ok();
-    let l = list(&mut c);
-    assert_eq!((l.items.len(), l.more, hex(&l.items[LIST_MAX - 1].tag.0)), (LIST_MAX, false, tag(0)));
 }

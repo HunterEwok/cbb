@@ -23,9 +23,9 @@ use crate::clock::Clock;
 use crate::confine::confine;
 use crate::fail::{Code, Fail, Result};
 use crate::frames;
-use crate::limits::{Tier, Times, Totals};
-use crate::server::{Config, Front, Server};
-use crate::tls::Keys;
+use crate::limits::Times;
+use crate::server::{Config, Server};
+use crate::settings::{self, Settings};
 
 /// The kinds of the frames.
 const START: u64 = 1;
@@ -49,37 +49,28 @@ fn hash_in(v: &Value<'_>, key: u16) -> Result<[u8; 32]> {
     b.ok_or_else(|| bad("a frame without the hash of the entry"))
 }
 
-/// The settings of the frame start; a limit that it does not name is the
-/// hub's own, and a folder of the server's own goes before the named one.
-fn settings(v: &Value<'_>, how: How) -> Result<Config> {
+/// The settings of the frame start and of the file in the server's folder. A
+/// folder of the server's own goes before the named one.
+fn config(v: &Value<'_>, how: How) -> Result<Config> {
     if v.get(0).and_then(Value::as_uint) != Some(START) {
         return Err(bad("the first frame is not start"));
     }
     let How { times, debug, clock, log, folder, .. } = how;
     let text = |k| v.get(k).and_then(Value::as_text);
     let listen: Option<SocketAddr> = text(1).and_then(|a| a.parse().ok());
-    let empty = Value::Map(Vec::new());
-    let limits = v.get(3).unwrap_or(&empty);
-    let n = |k, or| limits.get(k).and_then(Value::as_uint).unwrap_or(or);
-    let hub = Totals::HUB;
+    let listen = listen.ok_or_else(|| bad("start without an address"))?;
     let named = || text(2).filter(|d| !d.is_empty()).map(PathBuf::from);
+    let dir = folder.or_else(named).ok_or_else(|| bad("start without a folder"))?;
+    let entry = hash_in(v, 4)?;
+    let set = Settings::read_hub(&dir).map_err(|e| Fail::why(Code::Settings, e.for_log()))?;
     Ok(Config {
-        listen: listen.ok_or_else(|| bad("start without an address"))?,
-        dir: folder.or_else(named).ok_or_else(|| bad("start without a folder"))?,
-        front: Front::Tls(Keys::Own),
-        openers: Openers::Group(hash_in(v, 4)?),
-        tiers: vec![limits.get(0).map_or(Tier::HUB, |t| Tier::HUB.read(t))],
-        totals: Totals {
-            others: n(1, hub.others),
-            disk: [n(2, hub.disk[0]), n(3, hub.disk[1])],
-            boxes: n(4, hub.boxes),
-            live: n(5, hub.live),
-            waiting: n(6, hub.waiting),
-            groups: n(7, hub.groups),
-            places: n(8, hub.places),
-            group: n(9, hub.group),
-        },
-        times,
+        listen,
+        dir,
+        front: set.front,
+        openers: Openers::Group(entry),
+        tiers: set.tiers,
+        totals: set.totals,
+        times: times.unwrap_or(set.times),
         debug: v.get(5).and_then(Value::as_uint).map_or(debug, |d| d == 1),
         clock,
         log,
@@ -102,7 +93,8 @@ enum Event {
 
 /// How the process runs, which the tests set for themselves.
 pub struct How {
-    pub times: Times,
+    /// Instead of those of the settings.
+    pub times: Option<Times>,
     /// How often the frame state goes out.
     pub state_every: Duration,
     /// Unless the frame start says it.
@@ -140,11 +132,14 @@ fn close(folder: &Path, port: u16, log: &Log) -> Result<bool> {
     Ok(files)
 }
 
-/// Empties the folder of the server: the group that it kept things for is
-/// left.
-fn empty(folder: &Path) -> std::io::Result<()> {
+/// Empties the folder of a hub's server: the group that it kept things for is
+/// left. The settings stay, which are of the person and not of the group.
+pub fn empty(folder: &Path) -> std::io::Result<()> {
     for e in std::fs::read_dir(folder)? {
         let e = e?;
+        if e.file_name() == settings::FILE {
+            continue;
+        }
         if e.file_type()?.is_dir() { std::fs::remove_dir_all(e.path())? } else { std::fs::remove_file(e.path())? }
     }
     Ok(())
@@ -177,7 +172,7 @@ pub fn run(mut input: impl Read + Send + 'static, mut output: impl Write, how: H
         let said = output.write_all(&frames::of(ERASED, 0, |e| e)).and_then(|()| output.flush());
         return i32::from(said.is_err());
     }
-    let server = settings(&first, how).and_then(|cfg| {
+    let server = config(&first, how).and_then(|cfg| {
         let closed = closes && close(&cfg.dir, cfg.listen.port(), &log)?;
         Ok((Server::start(cfg).map_err(Fail::broken)?, closed))
     });
@@ -248,7 +243,7 @@ pub fn run(mut input: impl Read + Send + 'static, mut output: impl Write, how: H
 /// A server whose log goes to the standard error, as its process runs it.
 pub fn how(folder: Option<PathBuf>) -> How {
     How {
-        times: Times::PAGE,
+        times: None,
         state_every: Duration::from_secs(60),
         debug: crate::command::debug(std::env::var("CBB_DEBUG").ok().as_deref()),
         clock: Arc::new(crate::clock::System),

@@ -85,14 +85,18 @@ impl Caps {
         Caps { each: [0; LEVELS], all }
     }
 
-    /// The shares of what lasts.
-    pub fn lasting(all: u64) -> Caps {
-        Caps { each: [0, (all / 64).max(1), (all / 16).max(1), (all / 4).max(1)], all }
+    /// The shares of what lasts: of a network, a wide network and a provider,
+    /// each as the number of parts that one of them is.
+    pub fn lasting(all: u64, [network, wide, provider]: &[u64; 3]) -> Caps {
+        let part = |n: &u64| (all / n.max(&1)).max(1);
+        Caps { each: [0, part(network), part(wide), part(provider)], all }
     }
 
-    /// The shares of what is short.
-    pub fn short(all: u64) -> Caps {
-        Caps { each: [(all / 16).max(1), (all / 8).max(1), (all / 2).max(1), (all / 2).max(1)], all }
+    /// The shares of what is short: of an address, a network and a wide
+    /// network, which stands for a provider too.
+    pub fn short(all: u64, [address, network, wide]: &[u64; 3]) -> Caps {
+        let part = |n: &u64| (all / n.max(&1)).max(1);
+        Caps { each: [part(address), part(network), part(wide), part(wide)], all }
     }
 }
 
@@ -168,8 +172,8 @@ impl Count {
     }
 }
 
-/// The units that a handshake costs, a request that the disk has to write
-/// down before its answer, and every other request.
+/// The units that a handshake costs, the opening and the closing of a mailbox,
+/// which the disk has to write down before the answer, and every other request.
 pub const HANDSHAKE: f64 = 4.0;
 pub const LASTING_REQUEST: f64 = 4.0;
 pub const REQUEST: f64 = 1.0;
@@ -289,13 +293,16 @@ pub(crate) mod tests {
         assert!(payers(Source::Kept).is_empty());
     }
 
+    /// The shares that a server has without settings.
+    const PARTS: [u64; 3] = [64, 16, 4];
+
     proptest! {
         /// Whatever a few sources take in whatever order, no payer passes
         /// its share, a refusal charges nothing, and a source from another
         /// network finds room as long as the total is not full.
         #[test]
         fn shares_leave_room(all in 64u64..4096, asks in proptest::collection::vec((some_source(), 1u64..64), 1..400)) {
-            let caps = Caps::lasting(all);
+            let caps = Caps::lasting(all, &PARTS);
             let mut c = Count::new(caps);
             let mut taken = Vec::new();
             for (s, n) in asks {
@@ -324,7 +331,7 @@ pub(crate) mod tests {
     /// than a quarter between them.
     #[test]
     fn a_provider_leaves_room() {
-        let mut c = Count::new(Caps::lasting(640));
+        let mut c = Count::new(Caps::lasting(640, &PARTS));
         let mut got = 0;
         for w in 0..64 {
             for n in 0..8 {
@@ -339,7 +346,7 @@ pub(crate) mod tests {
     /// Requests without a known source share what one network has.
     #[test]
     fn unknown_sources_pay_as_one_network() {
-        let mut c = Count::new(Caps::lasting(640));
+        let mut c = Count::new(Caps::lasting(640, &PARTS));
         assert_eq!((0..100).filter(|_| c.take(Source::Unknown, 1).is_ok()).count(), 10);
         assert_eq!(c.take(at("192.0.2.1"), 1), Ok(()));
         let mut w = Work::default();
@@ -348,7 +355,7 @@ pub(crate) mod tests {
 
     #[test]
     fn what_a_restart_kept_counts_in_the_total_alone() {
-        let mut c = Count::new(Caps::lasting(64));
+        let mut c = Count::new(Caps::lasting(64, &PARTS));
         assert_eq!(c.take(Source::Kept, 100), Ok(()));
         assert_eq!((c.all(), c.payers()), (100, 0));
         assert_eq!(c.take(at("192.0.2.1"), 1), Err(Full::All));

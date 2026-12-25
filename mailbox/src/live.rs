@@ -4,7 +4,8 @@
 //! The live connections of the owners (docs/mailbox.md, "Live"): what waits
 //! for each of them, and the few threads that write it out. A connection that
 //! waits has no thread of its own, so thousands of them cost little more than
-//! their sockets.
+//! their sockets. The units that the server keeps wait by their numbers alone:
+//! their bytes are read when their turn comes.
 
 use std::collections::VecDeque;
 use std::io::{self, Read, Write};
@@ -21,7 +22,8 @@ use crate::gate::Held;
 use crate::limits::{Times, WAITING_FOR_ONE};
 use crate::sys::{PollFd, Waker, poll, ready, watch};
 use crate::{Log, lock};
-use cbb_core::mailbox::frames::{self, END, KEPT, MESSAGE, PING, READY};
+use cbb_core::mailbox::frames::{self, ALL, END, PING, READY};
+use cbb_core::mailbox::unit::UNIT;
 
 /// Why a connection ends, as the frame `end` says it.
 pub const SUPERSEDED: u64 = 1;
@@ -30,20 +32,44 @@ pub const STOPPING: u64 = 3;
 
 /// How many connections one thread watches.
 const PER_THREAD: usize = 2048;
-/// A waiting message counts for this at least: it takes memory beside its
-/// bytes.
-pub const LEAST: u64 = 256;
 /// What one write takes from the queue at once.
 const BATCH: usize = 64 << 10;
 /// TLS records without a byte of their own that a client may send.
 const SILENT: usize = 16 << 10;
 
+/// What waits to be said.
+enum Word {
+    /// Whole units that nobody keeps.
+    Passed(Vec<u8>, Held),
+    /// The units of the mailbox from this number to that one.
+    Kept(u64, u64),
+    /// Everything that lay there when the owner came has been said.
+    All,
+}
+
+/// What the mailbox gives when the turn of its units comes.
+pub enum Given {
+    /// The first of them by its number, and how long to wait after it.
+    Unit(u64, Vec<u8>, Held, Duration),
+    /// The first of them cannot be read now. It stays for another connection.
+    Unread(u64),
+    /// None is left: they were erased, or their life ended.
+    Nothing,
+    /// There is no memory for one now: ask again after this time.
+    Later(Duration),
+}
+
+/// Whose connection it is. It goes when the connection does.
+pub trait Owner: Send {
+    /// Asks for the first unit from one number to another.
+    fn give(&mut self, from: u64, to: u64) -> Given;
+}
+
 #[derive(Default)]
 struct Waiting {
-    messages: VecDeque<(Vec<u8>, Held)>,
-    /// What the messages count for, with those that are being written.
+    words: VecDeque<Word>,
+    /// The passed units, with those that are being written.
     bytes: u64,
-    kept: bool,
     end: Option<(u64, Instant)>,
 }
 
@@ -53,18 +79,14 @@ pub struct Queue {
     waker: Arc<Waker>,
 }
 
-fn count(size: u64) -> u64 {
-    size.max(LEAST)
-}
-
 impl Queue {
     pub fn is_full(&self, size: u64) -> bool {
-        lock(&self.waiting).bytes + count(size) > WAITING_FOR_ONE
+        lock(&self.waiting).bytes + size > WAITING_FOR_ONE
     }
 
-    /// Adds a message; it is dropped when too much waits already.
-    pub fn push(&self, message: Vec<u8>, held: Held) -> Result<()> {
-        let n = count(message.len() as u64);
+    /// Passes whole units on; they are dropped when too much waits already.
+    pub fn pass(&self, bytes: Vec<u8>, held: Held) -> Result<()> {
+        let n = bytes.len() as u64;
         {
             let mut w = lock(&self.waiting);
             if w.end.is_some() {
@@ -74,21 +96,37 @@ impl Queue {
                 return Err(Fail::new(Code::Busy).after(1));
             }
             w.bytes += n;
-            w.messages.push_back((message, held));
+            w.words.push_back(Word::Passed(bytes, held));
         }
         self.waker.wake();
         Ok(())
     }
 
-    /// Says that something new is kept.
-    pub fn kept(&self) {
-        lock(&self.waiting).kept = true;
+    /// Says what lies in the mailbox, up to this number, and that this is all.
+    pub fn begin(&self, last: Option<u64>) {
+        lock(&self.waiting).words.extend(last.map(|n| Word::Kept(0, n)).into_iter().chain([Word::All]));
         self.waker.wake();
     }
 
-    /// Ends the connection after what waits already.
+    /// Says that a unit of this number was put. The numbers grow.
+    pub fn kept(&self, number: u64) {
+        {
+            let mut w = lock(&self.waiting);
+            match w.words.back_mut() {
+                Some(Word::Kept(_, to)) => *to = number,
+                _ => w.words.push_back(Word::Kept(number, number)),
+            }
+        }
+        self.waker.wake();
+    }
+
+    /// Ends the connection after what waits already and is kept nowhere.
     pub fn end(&self, why: u64) {
-        lock(&self.waiting).end.get_or_insert((why, Instant::now()));
+        {
+            let mut w = lock(&self.waiting);
+            w.words.retain(|w| matches!(w, Word::Passed(..)));
+            w.end.get_or_insert((why, Instant::now()));
+        }
         self.waker.wake();
     }
 }
@@ -101,7 +139,7 @@ pub struct Conn {
     /// What is on its way to the socket, and how much of it is there.
     out: Vec<u8>,
     sent: usize,
-    /// The messages in out, which count until it is written.
+    /// The units in out, which count until it is written.
     writing: Vec<Held>,
     writing_bytes: u64,
     /// The last frame, and the last byte that the client took.
@@ -109,16 +147,9 @@ pub struct Conn {
     moved: Instant,
     silent: usize,
     ended: bool,
-    /// Runs when the connection is gone.
-    gone: Option<Box<dyn FnOnce() + Send>>,
-}
-
-impl Drop for Conn {
-    fn drop(&mut self) {
-        if let Some(f) = self.gone.take() {
-            f();
-        }
-    }
+    /// Before this moment no unit follows: the mailbox has its speed.
+    paced: Instant,
+    owner: Box<dyn Owner>,
 }
 
 /// Wraps a frame as a chunk of HTTP's body.
@@ -137,7 +168,7 @@ impl Conn {
         queue: Arc<Queue>,
         head: &[u8],
         times: &Times,
-        gone: impl FnOnce() + Send + 'static,
+        owner: Box<dyn Owner>,
     ) -> cbb_core::error::Result<Conn> {
         let now = Instant::now();
         let mut c = Conn {
@@ -152,7 +183,8 @@ impl Conn {
             moved: now,
             silent: 0,
             ended: false,
-            gone: Some(Box::new(gone)),
+            paced: now,
+            owner,
         };
         c.tcp.set_nonblocking(true).map_err(|e| cbb_core::error::Error::with("cannot watch a connection", e))?;
         let mut first = head.to_vec();
@@ -237,21 +269,50 @@ impl Conn {
     /// Takes the next frames; false when there is nothing to say.
     fn fill(&mut self, times: &Times, now: Instant) -> cbb_core::error::Result<bool> {
         let mut plain = Vec::new();
+        lock(&self.queue.waiting).bytes -= std::mem::take(&mut self.writing_bytes);
+        while plain.len() < BATCH {
+            let word = {
+                let mut w = lock(&self.queue.waiting);
+                // What is left at the end does not wait for its pace.
+                if self.paced > now && w.end.is_none() {
+                    break;
+                }
+                w.words.pop_front()
+            };
+            match word {
+                None => break,
+                Some(Word::Passed(b, held)) => {
+                    let frames: Vec<u8> = b.chunks(UNIT).flat_map(|u| frames::unit(None, u)).collect();
+                    chunk(&frames, &mut plain);
+                    self.writing_bytes += b.len() as u64;
+                    self.writing.push(held);
+                }
+                Some(Word::All) => chunk(&frames::of(ALL, 0, |e| e), &mut plain),
+                Some(Word::Kept(from, to)) => {
+                    let next = match self.owner.give(from, to) {
+                        Given::Unit(n, b, held, wait) => {
+                            chunk(&frames::unit(Some(n), &b), &mut plain);
+                            self.writing.push(held);
+                            self.paced = now + wait;
+                            n + 1
+                        }
+                        Given::Unread(n) => n + 1,
+                        Given::Nothing => continue,
+                        Given::Later(wait) => {
+                            self.paced = now + wait;
+                            from
+                        }
+                    };
+                    let mut w = lock(&self.queue.waiting);
+                    if next <= to && w.end.is_none() {
+                        w.words.push_front(Word::Kept(next, to));
+                    }
+                }
+            }
+        }
         {
-            let mut w = lock(&self.queue.waiting);
-            w.bytes -= self.writing_bytes;
-            self.writing_bytes = 0;
-            while plain.len() < BATCH
-                && let Some((m, held)) = w.messages.pop_front()
-            {
-                chunk(&frames::of(MESSAGE, 1, |e| e.uint(1).bytes(&m)), &mut plain);
-                self.writing_bytes += count(m.len() as u64);
-                self.writing.push(held);
-            }
-            if std::mem::take(&mut w.kept) {
-                chunk(&frames::of(KEPT, 0, |e| e), &mut plain);
-            }
-            if w.messages.is_empty()
+            let w = lock(&self.queue.waiting);
+            if w.words.is_empty()
                 && let Some((why, _)) = w.end
             {
                 chunk(&frames::of(END, 1, |e| e.uint(1).uint(why)), &mut plain);
@@ -275,14 +336,17 @@ impl Conn {
         Ok(true)
     }
 
-    /// When something is due although nothing happens: a ping, the end of a
-    /// write that the client does not read, or of a connection that ends.
+    /// When something is due although nothing happens: a ping, the next unit, the
+    /// end of a write that the client does not read, or of a connection that
+    /// ends.
     fn deadline(&self, times: &Times) -> Instant {
-        let next = if self.pending() { self.moved + times.write } else { self.framed + times.ping };
-        match lock(&self.queue.waiting).end {
-            Some((_, at)) => next.min(at + times.drain),
-            None => next,
-        }
+        let w = lock(&self.queue.waiting);
+        let next = match (self.pending(), w.words.is_empty()) {
+            (true, _) => self.moved + times.write,
+            (false, true) => self.framed + times.ping,
+            (false, false) => self.paced.min(self.framed + times.ping),
+        };
+        w.end.map_or(next, |(_, at)| next.min(at + times.drain))
     }
 }
 
@@ -389,5 +453,205 @@ fn run(l: &Loop, times: &Times, stop: &AtomicBool, log: &Log) {
             std::thread::sleep(Duration::from_millis(100));
         }
         l.waker.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::TcpListener;
+
+    use cbb_core::mailbox::frames::{Heard, Reader};
+
+    use super::*;
+    use crate::budget::Source;
+    use crate::gate::{Gate, What};
+    use crate::limits::Totals;
+
+    /// What the mailbox says of a unit by its number, set by the test: each word
+    /// once, and then it gives the unit.
+    type Says = Arc<Mutex<Vec<(u64, Say)>>>;
+
+    #[derive(Clone, Copy)]
+    enum Say {
+        Wait(u64),
+        Gone,
+        Unread,
+        Later,
+    }
+
+    struct Mailbox(Says, Arc<Gate>);
+
+    impl Owner for Mailbox {
+        fn give(&mut self, from: u64, to: u64) -> Given {
+            let mut says = lock(&self.0);
+            for n in from.max(1)..=to {
+                let at = says.iter().position(|s| s.0 == n);
+                let wait = match at.map(|at| says.remove(at).1) {
+                    Some(Say::Gone) => continue,
+                    Some(Say::Unread) => return Given::Unread(n),
+                    Some(Say::Later) => return Given::Later(Duration::from_secs(1)),
+                    Some(Say::Wait(s)) => s,
+                    None => 0,
+                };
+                let held = self.1.take(What::Waiting, Source::Unknown, UNIT as u64).unwrap();
+                return Given::Unit(n, unit(n as u8), held, Duration::from_secs(wait));
+            }
+            Given::Nothing
+        }
+    }
+
+    /// A connection that moves only when the test says so.
+    struct Still {
+        conn: Conn,
+        client: TcpStream,
+        frames: Reader,
+        gate: Arc<Gate>,
+        says: Says,
+        lives: Lives,
+    }
+
+    impl Still {
+        fn new() -> Still {
+            let log: Log = Arc::new(|_: &str| {});
+            let lives = Lives::start(1, Times::PAGE, &log).unwrap();
+            let l = TcpListener::bind("127.0.0.1:0").unwrap();
+            let client = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+            let tcp = l.accept().unwrap().0;
+            let (gate, says) = (Gate::new(&Totals::HUB, false), Says::default());
+            let owner = Box::new(Mailbox(says.clone(), gate.clone()));
+            let conn = Conn::new(tcp, None, lives.queue(), &[], &Times::PAGE, owner).unwrap();
+            Still { conn, client, frames: Reader::default(), gate, says, lives }
+        }
+
+        fn pass(&self, bytes: &[u8]) -> Result<()> {
+            let held = self.gate.take(What::Waiting, Source::Unknown, bytes.len() as u64).unwrap();
+            self.conn.queue.pass(bytes.to_vec(), held)
+        }
+
+        fn waits(&self) -> (u64, u64) {
+            (self.gate.held(What::Waiting), lock(&self.conn.queue.waiting).bytes)
+        }
+
+        /// Writes everything that is due at this moment, and returns what the
+        /// owner hears of it after `ready`: the first byte of each unit, and
+        /// 255 for the word that this is all.
+        fn heard(&mut self, now: Instant) -> Vec<u8> {
+            let mut all = Vec::new();
+            let mut buf = vec![0; 1 << 16];
+            loop {
+                assert!(self.conn.step(&Times::PAGE, now));
+                let done = !self.conn.pending();
+                if done {
+                    // Nothing more is written: what is on its way comes at
+                    // once.
+                    self.client.set_read_timeout(Some(Duration::from_millis(100))).unwrap();
+                }
+                match self.client.read(&mut buf) {
+                    Ok(n) => self.frames.push(&buf[..n]).unwrap(),
+                    Err(e) if done && matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {
+                        self.client.set_read_timeout(None).unwrap();
+                        return all;
+                    }
+                    Err(e) => panic!("{e}"),
+                }
+                while let Some(h) = self.frames.take().unwrap() {
+                    match h {
+                        Heard::Ready(_) => {}
+                        Heard::All => all.push(255),
+                        Heard::Unit(n, b) => {
+                            assert!(n.is_none_or(|n| n == u64::from(b[0])));
+                            all.push(b[0]);
+                        }
+                        h => panic!("{h:?}"),
+                    }
+                }
+            }
+        }
+    }
+
+    impl Drop for Still {
+        fn drop(&mut self) {
+            self.lives.stop();
+        }
+    }
+
+    fn unit(n: u8) -> Vec<u8> {
+        vec![n; UNIT]
+    }
+
+    /// Everything goes out in the order in which it came, whether it is kept
+    /// or passed on, and what is gone by its turn is left out.
+    #[test]
+    fn one_order_for_everything() {
+        let mut s = Still::new();
+        s.conn.queue.begin(Some(4));
+        s.pass(&[unit(5), unit(6)].concat()).unwrap();
+        s.conn.queue.kept(7);
+        s.conn.queue.kept(8);
+        s.pass(&unit(9)).unwrap();
+        s.conn.queue.kept(10);
+        lock(&s.says).extend([(2, Say::Gone), (4, Say::Unread), (10, Say::Gone)]);
+        assert_eq!(s.waits(), (3 * UNIT as u64, 3 * UNIT as u64));
+        let now = Instant::now();
+        assert_eq!(s.heard(now), [1, 3, 255, 5, 6, 7, 8, 9]);
+        assert_eq!((s.waits(), s.heard(now).len()), ((0, 0), 0));
+    }
+
+    /// The mailbox's speed and a lack of memory hold what follows back, and
+    /// nothing overtakes it.
+    #[test]
+    fn what_waits_for_its_time_keeps_its_place() {
+        let mut s = Still::new();
+        lock(&s.says).extend([(1, Say::Wait(10)), (2, Say::Later)]);
+        s.conn.queue.begin(Some(2));
+        s.pass(&unit(3)).unwrap();
+        let start = Instant::now();
+        let at = |s| start + Duration::from_secs(s);
+        assert_eq!(s.heard(start), [1]);
+        assert_eq!(s.conn.deadline(&Times::PAGE), at(10));
+        assert!(s.heard(at(9)).is_empty());
+        assert!(s.heard(at(10)).is_empty(), "there was no memory for it");
+        assert_eq!(s.conn.deadline(&Times::PAGE), at(11));
+        assert_eq!(s.heard(at(11)), [2, 255, 3]);
+        assert_eq!(s.conn.deadline(&Times::PAGE), at(41), "the next is a ping");
+    }
+
+    /// At the end only what is kept nowhere still goes, at once.
+    #[test]
+    fn an_end_leaves_what_is_kept() {
+        let mut s = Still::new();
+        lock(&s.says).push((1, Say::Wait(10)));
+        s.conn.queue.begin(Some(2));
+        let now = Instant::now();
+        assert_eq!(s.heard(now), [1]);
+        s.pass(&unit(3)).unwrap();
+        s.conn.queue.end(STOPPING);
+        assert_eq!(s.pass(&unit(4)).unwrap_err().code, Code::Away);
+        assert!(!s.conn.step(&Times::PAGE, now));
+        let mut b = Vec::new();
+        s.client.read_to_end(&mut b).unwrap();
+        s.frames.push(&b).unwrap();
+        assert_eq!(s.frames.take().unwrap(), Some(Heard::Unit(None, unit(3))));
+        assert_eq!(s.frames.take().unwrap(), Some(Heard::End(frames::End::Stops)));
+        assert!(s.frames.over());
+    }
+
+    /// What waits in memory for a slow owner is bounded; what is kept does
+    /// not count there.
+    #[test]
+    fn passed_units_that_wait_are_bounded() {
+        let mut s = Still::new();
+        let units = 100;
+        let big = vec![9; units * UNIT];
+        let fit = WAITING_FOR_ONE as usize / big.len();
+        (0..fit).for_each(|_| s.pass(&big).unwrap());
+        assert_eq!(s.pass(&big).unwrap_err().code, Code::Busy);
+        s.conn.queue.kept(1);
+        let bytes = (fit * big.len()) as u64;
+        assert_eq!(s.waits(), (bytes, bytes));
+        let heard = s.heard(Instant::now());
+        assert_eq!((heard.len(), heard.last()), (fit * units + 1, Some(&1)));
+        assert_eq!(s.waits(), (0, 0));
+        s.pass(&big).unwrap();
     }
 }

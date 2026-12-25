@@ -14,7 +14,7 @@ use cbb_core::mailbox::address::Address;
 use cbb_core::mailbox::answer::Failure;
 use cbb_core::mailbox::ask::Owner;
 use cbb_core::mailbox::frames::{End, Heard, Reader};
-use cbb_core::mailbox::place::Entry;
+use cbb_core::mailbox::names::Token;
 use cbb_core::mailbox::tiers::Tier;
 
 use super::conn::Conn;
@@ -39,12 +39,12 @@ const PINGS: std::ops::RangeInclusive<u64> = 1..=600;
 pub enum News {
     /// The mailbox is open, with this tier.
     Open(Tier),
-    /// From now on messages arrive: list what is kept.
+    /// The mailbox is connected: what lies there comes now.
     Here,
-    /// A message of a sender.
-    Message(Vec<u8>),
-    /// Something new is kept: list it.
-    Kept,
+    /// A unit, with its number if it stays until it is erased.
+    Unit(Option<u64>, Vec<u8>),
+    /// Everything that lay there has come; what follows is new.
+    All,
     /// The connection ended, or none came about. The keeper tries again.
     Gone(Failure),
 }
@@ -54,9 +54,7 @@ pub struct Start {
     pub server: Address,
     pub owner: Owner,
     /// The entry of a hub's group, as it is at the moment of an opening.
-    pub entry: Box<dyn Fn() -> Option<Entry> + Send>,
-    /// The largest message that this device takes, in bytes.
-    pub message: usize,
+    pub entry: Box<dyn Fn() -> Option<Token> + Send>,
     /// Gets the news, on the keeper's thread.
     pub hear: Box<dyn FnMut(News) + Send>,
     pub log: Log,
@@ -158,13 +156,12 @@ impl Run {
     }
 
     /// Opens the mailbox and connects, until the connection ends. `held` is
-    /// the moment from which on messages could arrive.
+    /// the moment from which on units could arrive.
     fn once(&mut self, held: &mut Option<Instant>) -> Result<std::convert::Infallible, Failure> {
         let tier = self.client.open(&self.s.owner, (self.s.entry)().as_ref())?;
         (self.s.hear)(News::Open(tier));
         let mut next_open = Instant::now() + DAILY;
-        let most = usize::try_from(tier.message).unwrap_or(usize::MAX).min(self.s.message);
-        let mut frames = Reader::new(most);
+        let mut frames = Reader::default();
         let mut c: Conn = self.client.live(&self.s.owner)?;
         let mut silence = Duration::from_secs(75);
         let mut heard = Instant::now();
@@ -181,8 +178,8 @@ impl Run {
                         (self.s.log)(&cbb_core::said!("mailbox: connected to {}", self.s.server));
                         (self.s.hear)(News::Here);
                     }
-                    Heard::Message(m) => (self.s.hear)(News::Message(m)),
-                    Heard::Kept => (self.s.hear)(News::Kept),
+                    Heard::Unit(number, bytes) => (self.s.hear)(News::Unit(number, bytes)),
+                    Heard::All => (self.s.hear)(News::All),
                     Heard::Ping => {}
                     Heard::End(why) => return Err(Failure::cut(ended(why))),
                 }

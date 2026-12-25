@@ -14,9 +14,9 @@ use core::fmt;
 use zeroize::Zeroizing;
 
 use super::address::Address;
-use super::names::{Id, Name, Tag, Token, name_of, put_token_of};
-use super::place::Entry;
-use super::tiers::Slot;
+use super::names::{Name, Token, name_of, put_token_of};
+use super::tiers::{PACKETS_MAX, Tier};
+use super::unit::{UNITS_MAX, units_of};
 use crate::bytes::hex;
 
 /// Where the paths begin; the number is the version of the format.
@@ -42,22 +42,17 @@ impl fmt::Debug for Ask {
     }
 }
 
-/// An ID in a header.
-pub(super) fn quoted(id: &Id) -> Zeroizing<String> {
-    Zeroizing::new(format!("\"{}\"", hex(&id.0)))
-}
-
 impl Ask {
-    pub(super) fn new(method: &'static str, path: String) -> Ask {
+    fn new(method: &'static str, path: String) -> Ask {
         Ask { method, path: format!("{ROOT}/{path}"), headers: Vec::new(), repeats: true }
     }
 
-    pub(super) fn with(mut self, name: &'static str, value: Zeroizing<String>) -> Ask {
+    fn with(mut self, name: &'static str, value: Zeroizing<String>) -> Ask {
         self.headers.push((name, value));
         self
     }
 
-    pub(super) fn token(self, token: &Token) -> Ask {
+    fn token(self, token: &Token) -> Ask {
         let hex = Zeroizing::new(hex(&**token));
         self.with("Authorization", Zeroizing::new(format!("Bearer {}", *hex)))
     }
@@ -113,24 +108,26 @@ impl Owner {
         Owner { secret, name }
     }
 
-    /// What a sender needs, for the contact card.
-    pub fn putter(&self) -> Putter {
-        Putter { name: self.name, token: put_token_of(&self.secret) }
+    /// The mailbox's name.
+    pub fn name(&self) -> Name {
+        self.name
+    }
+
+    /// What a sender needs, for the contact card: the tier with which the
+    /// server opened the mailbox says how much it keeps.
+    pub fn putter(&self, tier: &Tier) -> Putter {
+        Putter { name: self.name, token: put_token_of(&self.secret), packets: tier.packets }
     }
 
     fn ask(&self, method: &'static str, rest: &str) -> Ask {
         Ask::new(method, format!("box/{}{rest}", hex(&self.name.0))).token(&self.secret)
     }
 
-    fn item(&self, method: &'static str, slot: Slot, tag: &Tag) -> Ask {
-        self.ask(method, &format!("/items/{}/{}", slot.text(), hex(&tag.0)))
-    }
-
     /// Opens the mailbox or prolongs it; a hub wants its entry.
-    pub fn open(&self, entry: Option<&Entry>) -> Ask {
+    pub fn open(&self, entry: Option<&Token>) -> Ask {
         let ask = self.ask("PUT", "");
         match entry {
-            Some(e) => ask.with("CBB-Entry", e.text()),
+            Some(e) => ask.with("CBB-Entry", Zeroizing::new(hex(&**e))),
             None => ask,
         }
     }
@@ -140,31 +137,14 @@ impl Owner {
         self.ask("DELETE", "")
     }
 
-    /// The live connection.
+    /// The live connection, which brings what lies there and what comes.
     pub fn live(&self) -> Ask {
         self.ask("GET", "/live")
     }
 
-    /// What is kept.
-    pub fn list(&self) -> Ask {
-        self.ask("GET", "/items")
-    }
-
-    /// One item: the whole, or the rest after the first bytes of the one
-    /// with this ID.
-    pub fn get(&self, slot: Slot, tag: &Tag, rest: Option<(u64, &Id)>) -> Ask {
-        let ask = self.item("GET", slot, tag);
-        match rest {
-            Some((from, id)) => {
-                ask.with("Range", Zeroizing::new(format!("bytes={from}-"))).with("If-Range", quoted(id))
-            }
-            None => ask,
-        }
-    }
-
-    /// Drops an item, if it is still the one with this ID.
-    pub fn drop_item(&self, slot: Slot, tag: &Tag, id: &Id) -> Ask {
-        self.item("DELETE", slot, tag).with("If-Match", quoted(id))
+    /// Erases what was taken: the unit of this number and all before it.
+    pub fn erase(&self, number: u64) -> Ask {
+        self.ask("DELETE", &format!("/units/{}", hex(&number.to_be_bytes())))
     }
 }
 
@@ -173,20 +153,25 @@ impl Owner {
 pub struct Putter {
     pub name: Name,
     pub token: Token,
+    /// The longest transfer that the mailbox keeps, in data packets of the
+    /// bus: the server's own number, which no sender knows by itself.
+    pub packets: u64,
 }
 
 impl Putter {
-    /// Passes one message to the owner, if it is connected. Asked twice, it
-    /// comes twice.
-    pub fn send(&self) -> Ask {
-        let ask = Ask::new("POST", format!("box/{}/live", hex(&self.name.0))).token(&self.token);
-        Ask { repeats: false, ..ask }
+    /// The most units with this life that the mailbox takes at once. A sender
+    /// does not send more, and says so.
+    pub fn most(&self, life: u64) -> u64 {
+        if life == 0 { UNITS_MAX } else { units_of(self.packets.min(PACKETS_MAX)) }
     }
 
-    /// Keeps the body as this sender's item for so many seconds.
-    pub fn put(&self, slot: Slot, tag: &Tag, life: u64) -> Ask {
-        let path = format!("box/{}/items/{}/{}", hex(&self.name.0), slot.text(), hex(&tag.0));
-        Ask::new("PUT", path).token(&self.token).with("CBB-Life", Zeroizing::new(life.to_string()))
+    /// Gives the units of the body to the owner and keeps them for so many
+    /// seconds, or, with 0, only passes them on to an owner who is connected now.
+    /// The server hears nothing else of them. Asked twice, the same bytes come
+    /// twice, and the bus drops the second.
+    pub fn put(&self, life: u64) -> Ask {
+        let path = format!("box/{}/units", hex(&self.name.0));
+        Ask::new("POST", path).token(&self.token).with("CBB-Life", Zeroizing::new(life.to_string()))
     }
 }
 
@@ -205,7 +190,7 @@ mod tests {
         let to = Address::typed("[::1]:443").unwrap();
         let name = hex(&name_of(&secret()).0);
         let token = hex(&*secret());
-        let entry = Entry::Group(Zeroizing::new([1; 32]));
+        let entry = Zeroizing::new([1; 32]);
         assert_eq!(
             *owner.open(Some(&entry)).head(&to, 0),
             format!(
@@ -214,35 +199,24 @@ mod tests {
                 "01".repeat(32)
             )
         );
-        let tag = Tag([2; 16]);
-        let put = owner.putter().put(Slot::Card, &tag, 60).head(&to, 5);
-        assert!(put.starts_with(&format!("PUT /cbb/1/box/{name}/items/card/{} HTTP/1.1\r\n", "02".repeat(16))));
+        let put = owner.putter(&Tier::HUB).put(60).head(&to, 5);
+        assert!(put.starts_with(&format!("POST /cbb/1/box/{name}/units HTTP/1.1\r\n")));
         assert!(
             put.ends_with("\r\nCBB-Life: 60\r\nContent-Type: application/octet-stream\r\nContent-Length: 5\r\n\r\n")
         );
         assert!(put.contains(&hex(&*put_token_of(&secret()))) && !put.contains(&token));
-        assert!(owner.putter().send().head(&to, WAITS + 1).ends_with("\r\nExpect: 100-continue\r\n\r\n"));
-        let rest = owner.get(Slot::Copy, &tag, Some((9, &Id([3; 16])))).head(&to, 0);
-        assert!(rest.contains(&format!("\r\nRange: bytes=9-\r\nIf-Range: \"{}\"\r\n", "03".repeat(16))));
+        assert!(owner.putter(&Tier::HUB).put(0).head(&to, WAITS + 1).ends_with("\r\nExpect: 100-continue\r\n\r\n"));
+        let erase = owner.erase(0x0a0b).head(&to, 0);
+        assert!(erase.starts_with(&format!("DELETE /cbb/1/box/{name}/units/0000000000000a0b HTTP/1.1\r\n")));
     }
 
     #[test]
-    fn only_a_message_is_not_asked_twice() {
+    fn every_request_of_a_mailbox_may_be_asked_twice() {
         let owner = Owner::new(secret());
-        let (tag, id) = (Tag([2; 16]), Id([3; 16]));
-        for a in [
-            Ask::about(),
-            owner.open(None),
-            owner.close(),
-            owner.live(),
-            owner.list(),
-            owner.get(Slot::Copy, &tag, None),
-            owner.drop_item(Slot::Copy, &tag, &id),
-            owner.putter().put(Slot::Copy, &tag, 1),
-        ] {
+        let erase = owner.erase(3);
+        for a in [Ask::about(), owner.open(None), owner.close(), owner.live(), erase, owner.putter(&Tier::HUB).put(1)] {
             assert!(a.repeats, "{} {}", a.method, a.path);
             assert_eq!(format!("{a:?}"), format!("Ask({} ..)", a.method));
         }
-        assert!(!owner.putter().send().repeats);
     }
 }

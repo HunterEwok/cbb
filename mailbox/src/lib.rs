@@ -10,7 +10,6 @@
 //!   [`net`]);
 //! - [`boxes`] is the mailboxes and what lies in them, [`disk`] their files,
 //!   and [`live`] the open connections of their owners;
-//! - [`places`] is the copies of the groups;
 //! - [`gate`] charges everything a stranger can take to its source, with the
 //!   accounts of [`budget`] and the numbers of [`limits`];
 //! - [`beside`] runs the server beside a hub's service, which [`confine`]
@@ -32,8 +31,8 @@ pub mod http;
 pub mod limits;
 pub mod live;
 pub mod net;
-pub mod places;
 pub mod server;
+pub mod settings;
 mod sys;
 pub mod tls;
 

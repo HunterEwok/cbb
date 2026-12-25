@@ -11,38 +11,25 @@ use std::time::Duration;
 
 use crate::budget::{Caps, Count, Full, Source, Work};
 use crate::fail::{Code, Fail, Result};
-use crate::limits::{BODIES, Room, SETUPS, Totals};
+use crate::limits::Totals;
 use crate::lock;
 
 /// What can be taken.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum What {
     Boxes,
-    /// Bytes on the disk, by their room.
-    Copies,
-    Others,
-    /// Places for groups, and the bytes of their copies.
-    Places,
-    Groups,
+    /// Bytes of the units on the disk.
+    Units,
     Lives,
-    /// Bytes of messages that wait for a connected owner.
+    /// Bytes in memory on their way to a connected owner.
     Waiting,
     /// Connections in their handshake or between two requests.
     Setups,
     Bodies,
 }
 
-impl From<Room> for What {
-    fn from(r: Room) -> What {
-        match r {
-            Room::Copies => What::Copies,
-            Room::Others => What::Others,
-        }
-    }
-}
-
 struct Accounts {
-    counts: [Count; 9],
+    counts: [Count; 6],
     work: Work,
 }
 
@@ -61,17 +48,14 @@ impl Gate {
     /// none: there nothing that lasts begins without the group's entry or a
     /// put token.
     pub fn new(t: &Totals, shares: bool) -> Arc<Gate> {
-        let lasting = |all| if shares { Caps::lasting(all) } else { Caps::total(all) };
+        let lasting = |all| if shares { Caps::lasting(all, &t.shares) } else { Caps::total(all) };
         let counts = [
             lasting(t.boxes),
-            lasting(t.disk[0]),
-            lasting(t.disk[1]),
-            lasting(t.places),
-            lasting(t.groups),
+            lasting(t.disk),
             lasting(t.live),
             lasting(t.waiting),
-            Caps::short(SETUPS),
-            Caps::short(BODIES),
+            Caps::short(t.handshakes, &t.busy_shares),
+            Caps::short(t.bodies, &t.busy_shares),
         ];
         Arc::new(Gate(Mutex::new(Accounts { counts: counts.map(Count::new), work: Work::default() })))
     }
@@ -191,7 +175,7 @@ mod tests {
         assert_eq!((f.code, f.wait), (Code::ServerFull, Some(600)));
         drop(held);
         let short: Vec<Held> = std::iter::from_fn(|| g.take(What::Setups, a, 1).ok()).collect();
-        assert_eq!(short.len() as u64, SETUPS / 16);
+        assert_eq!(short.len() as u64, Totals::HUB.handshakes / 16);
         assert!(g.take(What::Setups, at("198.51.100.1"), 1).is_ok());
     }
 }

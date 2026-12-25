@@ -25,13 +25,8 @@ path = "src/main.rs"
 # TLS, the CBOR profile, certificates and errors.
 cbb-core = { path = "../core", features = ["std", "tls"] }
 rustls = { version = "0.23.46", default-features = false, features = ["std"] }
-
 # The clock since boot, poll, the limit of open files and the signals (src/sys.rs).
-[target.'cfg(unix)'.dependencies]
 libc = "0.2.189"
-
-[target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_System_SystemInformation"] }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
