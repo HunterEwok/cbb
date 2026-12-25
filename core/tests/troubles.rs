@@ -577,6 +577,52 @@ fn a_device_learns_that_it_was_removed_while_its_disk_was_full() {
     assert_eq!(g.member(ONE).waiting(), Some(Waiting::Stopped(StopReason::Removed)), "{}", g.log(ONE));
 }
 
+/// A record fails while the host removes a device, and one more when the person
+/// asks for it again. Once the device is out, no answer says that it is not.
+#[test]
+fn a_device_that_is_out_is_not_said_to_be_in() {
+    let mut again = 0;
+    for first in 0..12 {
+        for second in 0..8 {
+            let mut g = managed(&[ONE, TWO]);
+            g.records[HOST].slip(first, 5);
+            if g.remove(ONE).is_ok() {
+                assert!(!g.listed(ONE));
+                break;
+            }
+            again += 1;
+            g.records[HOST].slip(second, 5);
+            let (answer, listed) = (g.remove(ONE), g.listed(ONE));
+            let unknown = |e: &Error| matches!(e, Error::Rule { code: "devices/unknown", .. });
+            assert!(
+                listed || answer.is_ok() || answer.as_ref().is_err_and(unknown),
+                "write {first}, then {second}: {answer:?}"
+            );
+            assert!(!listed || answer.is_err(), "write {first}, then {second}");
+        }
+    }
+    assert!(again > 0);
+}
+
+/// A change waits for its records when the person closes the group: it is
+/// finished first, as the bus takes no closure before that.
+#[test]
+fn a_group_closes_while_a_change_waits_for_its_records() {
+    let mut waited = 0;
+    for write in 0..12 {
+        let mut g = managed(&[ONE, TWO]);
+        let closure = g.closure_in(EPOCH + 1);
+        g.records[HOST].slip(write, 5);
+        waited += usize::from(matches!(g.remove(ONE), Err(Error::Unfinished(_))));
+        // The record that fails may be that of the closure itself.
+        let closed = g.close(&closure);
+        assert!(matches!(closed, Ok(()) | Err(Error::Unfinished(_))), "write {write}: {closed:?}");
+        g.pass(MINUTE);
+        assert_eq!(g.member(TWO).waiting(), Some(Waiting::Stopped(StopReason::GroupClosed)), "write {write}");
+    }
+    assert!(waited > 0);
+}
+
 /// A removed device that did not hear of it is connected again: what is copied
 /// after the removal is not even tried with it.
 #[test]

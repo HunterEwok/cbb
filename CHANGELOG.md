@@ -1073,6 +1073,9 @@ All notable changes to cbb are documented in this file. The format follows
   and Russian, drawn by a test like the phone's.
 - The HarmonyOS app pins its AppGallery release certificate: the watch app finds the phone app
   through Wear Engine by it, and the signing script refuses a package signed with another.
+- When a record fails while a device is removed or admitted and the person asks for it again, the answer is
+  that it is done once it is. It was an error although the device was out. A group also closes while an
+  earlier change waits for its records: that one is finished first.
 
 ## [0.6.3] - 2026-12-01
 

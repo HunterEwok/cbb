@@ -270,7 +270,7 @@ impl Member<'_> {
             return Err(Error::Rule { code: "devices/name", message: "A device cannot have this name." });
         }
         let what = Change::Device(device);
-        let late = self.go_on(now)?;
+        let late = self.go_on(now, |m| m.node.has(device))?;
         if !self.node.has(device) {
             let Some(number) = self.node.request_of(device) else {
                 return Err(Error::Rule { code: "join/gone", message: "The device no longer asks to join." });
@@ -294,11 +294,19 @@ impl Member<'_> {
 
     /// Goes on with an earlier change that is signed, before the next one. What
     /// is left of it is given back: the bus says whether the next one can be
-    /// signed all the same.
-    fn go_on(&mut self, now: u64) -> Result<Option<Error>, Error> {
+    /// signed all the same. When that earlier change is the one asked for now, as
+    /// `there` says, a record that fails behind it is no answer to the person:
+    /// the next drive tries it again.
+    fn go_on(&mut self, now: u64, there: impl Fn(&Self) -> bool) -> Result<Option<Error>, Error> {
         let mut late = self.node.finish_change(now).err();
-        self.settle(now)?;
-        late.take_if(|_| self.node.cleans_up()).map_or(Ok(late), Err)
+        let settled = self.settle(now);
+        match settled.and_then(|()| late.take_if(|_| self.node.cleans_up()).map_or(Ok(late), Err)) {
+            Err(e) if there(self) => {
+                self.problem(e);
+                Ok(None)
+            }
+            left => left,
+        }
     }
 
     /// Changes the group: what `draft` does with its next state, and the
@@ -368,8 +376,13 @@ impl Member<'_> {
     /// The person changed the settings to `to`, and nothing else of the group;
     /// `owner` signs. The errors are those of [`Member::remove`].
     pub(super) fn sign_settings(&mut self, now: u64, owner: Box<dyn Signer>, to: Settings) -> Result<(), Error> {
-        let late = self.go_on(now)?;
-        if self.settings().same(&to) {
+        // Signed and in force, though their record may fail still.
+        let there = |m: &Self| {
+            let next = m.next().filter(|next| next.hash() == m.node.settings_hash());
+            next.unwrap_or(m.settings()).same(&to)
+        };
+        let late = self.go_on(now, there)?;
+        if there(self) {
             return Ok(());
         }
         self.sign(now, owner, late, Change::Settings(to.clone()), "change the settings of the group", &to, |_| Ok(()))?;
@@ -391,7 +404,7 @@ impl Member<'_> {
         if devices.is_empty() || devices.iter().any(|d| !self.node.has(*d) || me == Some(*d)) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
-        let late = self.go_on(now)?;
+        let late = self.go_on(now, |m| !devices.iter().any(|d| m.node.has(*d)))?;
         let left: BTreeSet<DeviceId> = devices.iter().copied().filter(|d| self.node.has(*d)).collect();
         if left.is_empty() {
             return Ok(());
@@ -423,9 +436,12 @@ impl Member<'_> {
         // A device that asks to join hears that it is refused.
         self.brought.ends(Stands::Closed(Why::Ended));
         self.node.close_door(now)?;
+        // The bus takes no closure while an earlier change waits for its records.
+        let late = self.node.finish_change(now).and_then(|()| self.settle(now)).err();
         match self.node.take(now, "close the group", closure) {
             Err(e @ Error::Record { .. }) => Err(Error::Unfinished(Box::new(e))),
-            done => done,
+            Err(e) => Err(late.unwrap_or(e)),
+            Ok(()) => Ok(()),
         }
     }
 }
