@@ -19,13 +19,18 @@ use cpb_application_protocols::{
 };
 use zeroize::Zeroizing;
 
+use crate::bus::DeviceId;
 use crate::bus::away::Hub;
 use crate::bus::card::Card;
+use crate::bus::carried::{self, Stands, Why};
 use crate::bus::command::{MAX_ACTION, MAX_FOR_MS, MAX_PASTE, Order, Paste, Set, Switch, What};
 use crate::bus::error::Error;
+use crate::bus::group_copy::{Edition, MAX_COPY};
 use crate::bus::group_time::Reading;
+use crate::bus::joining::{MAX_LINK, clean};
 use crate::bus::limits::{CONTENT, INSIDE, LIST, MESSAGE, SHORT, STATE};
 use crate::bus::local::Number;
+use crate::bus::locks::AdminSecret;
 use crate::bus::mark::KeyPlace;
 use crate::bus::recognition::Secret;
 use crate::cbor::{self, Rule, Value};
@@ -63,7 +68,9 @@ mod which {
     pub const DONE: u8 = 3;
     pub const TOOK: u8 = 4;
     pub const DO: u8 = 1;
+    pub const CODE: u8 = 2;
     pub const LOCAL_SECRET: u8 = 1;
+    pub const CODE_STATE: u8 = 2;
     pub const LEAVE: u8 = 3;
 }
 
@@ -130,6 +137,10 @@ pub mod code {
     pub const OLDER: Code = Code::new(0x8030);
     /// The clock of the sender is ahead of the group's.
     pub const AHEAD: Code = Code::new(0x8031);
+    /// What an admin brought is not the code of a new device.
+    pub const NOT_CODE: Code = Code::new(0x8040);
+    /// The host knows of no such code. It says so of a code of another admin too.
+    pub const UNKNOWN: Code = Code::new(0x8041);
 }
 
 /// The longest text of a copy, in bytes.
@@ -220,6 +231,11 @@ pub struct State {
     pub mac: Option<Mac>,
     /// Where its mailbox is.
     pub card: Option<Card>,
+    /// Which copy of the group it keeps, on the host the present one; None for a
+    /// device that keeps none.
+    pub copy: Option<Edition>,
+    /// On the host, that copy, for whoever keeps an older one.
+    pub group: Option<Object>,
 }
 
 /// Whether a device may name this system: 1 to 16 lowercase letters and
@@ -412,6 +428,20 @@ pub struct Do {
     pub order: Order,
 }
 
+/// `code`: the code of a new device, which an admin brings to the host
+/// ([`crate::bus::carried`]). The answer says that the host took it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bring {
+    /// By which the admin asks how it stands.
+    pub number: Id,
+    /// When the admin gave it away.
+    pub made: Made,
+    /// The code.
+    pub code: carried::Code,
+    /// What opens the lock of the admin, where it has one.
+    pub secret: Option<AdminSecret>,
+}
+
 /// `local_secret`: what the host gives a device to be recognized by on a
 /// local network ([`crate::bus::local`]).
 #[derive(Clone, PartialEq, Eq)]
@@ -447,6 +477,10 @@ pub enum Request {
     Done(Id, Arrived),
     /// See [`Do`].
     Do(Do),
+    /// See [`Bring`].
+    Code(Bring),
+    /// How the code with this number stands; [`Stands`] is the answer.
+    CodeState(Id),
     /// See [`LocalSecret`].
     LocalSecret(LocalSecret),
     /// The sender leaves the group.
@@ -558,6 +592,17 @@ fn read_made(m: &Value<'_>, [age, clock]: [u16; 2]) -> Read<Made> {
     Ok(Made { age: uint(m.get(age), "age")?, clock: uint(m.get(clock), "clock")? })
 }
 
+fn write_edition(e: Edition) -> Value<'static> {
+    Value::Array([Value::Uint(e.epoch.into()), Value::Uint(e.state.into())].into())
+}
+
+fn read_edition(v: &Value<'_>, field: &'static str) -> Read<Edition> {
+    let Some([epoch, state]) = v.as_array() else { return Err(Malformed::Field(field)) };
+    let broken = |_| Malformed::Field(field);
+    let epoch = uint(Some(epoch), field)?.try_into().map_err(broken)?;
+    Ok(Edition { epoch, state: uint(Some(state), field)?.try_into().map_err(broken)? })
+}
+
 impl State {
     /// The map, as a request has it after its first byte and as the answer.
     pub fn encode(&self) -> Zeroizing<Vec<u8>> {
@@ -578,6 +623,8 @@ impl State {
         m.extend(self.os_version.as_deref().map(|v| (8, Value::Text(v))));
         m.extend(self.mac.as_ref().map(|v| (9, Value::Bytes(v))));
         m.extend(card.as_ref().map(|c| (10, Value::Bytes(c))));
+        m.extend(self.copy.map(|e| (11, write_edition(e))));
+        m.extend(self.group.as_ref().map(|o| (12, o.write())));
         Zeroizing::new(Value::Map(m).encode())
     }
 
@@ -614,6 +661,8 @@ impl State {
             os_version: optional(8, os_version_ok, "state/os_version")?,
             mac: m.get(9).map(|v| bytes(Some(v), "state/mac")).transpose()?,
             card: m.get(10).map(card).transpose()?,
+            copy: m.get(11).map(|v| read_edition(v, "state/copy")).transpose()?,
+            group: m.get(12).map(|v| Object::read(v, MAX_COPY, "state/group")).transpose()?,
         })
     }
 }
@@ -658,6 +707,49 @@ impl Given {
             }
             None => packet(m.get(0), "get/transfer").map(Given::In),
         }
+    }
+}
+
+/// How a code stands, by its number in the answer.
+const OPEN: u64 = 1;
+const ASKS: u64 = 2;
+const IN: u64 = 3;
+const REFUSED: u64 = 4;
+const CLOSED: u64 = 5;
+
+impl Stands {
+    /// The answer to the question how a code stands.
+    pub fn encode(&self) -> Vec<u8> {
+        let (state, wrong, name, device, why) = match self {
+            Stands::Open { wrong } => (OPEN, *wrong, None, None, None),
+            Stands::Asks { name } => (ASKS, false, Some(name), None, None),
+            Stands::In { name, device } => (IN, false, Some(name), Some(device), None),
+            Stands::Refused => (REFUSED, false, None, None, None),
+            Stands::Closed(why) => (CLOSED, false, None, None, Some(why.number())),
+        };
+        let mut m = Vec::from([(0, Value::Uint(state))]);
+        m.extend(wrong.then(|| (1, flag(true))));
+        m.extend(name.map(|n| (2, Value::Text(n))));
+        m.extend(device.map(|d| (3, Value::Bytes(&d.0))));
+        m.extend(why.map(|w| (4, Value::Uint(w))));
+        Value::Map(m).encode()
+    }
+
+    /// Reads that answer.
+    pub fn decode(b: &[u8]) -> Read<Stands> {
+        let m = map(b)?;
+        let name = || text(m.get(2), |_| true, "code/name").map(|n| clean(&n));
+        Ok(match uint(m.get(0), "code/state")? {
+            OPEN => Stands::Open { wrong: on(m.get(1), "code/wrong")? },
+            ASKS => Stands::Asks { name: name()? },
+            IN => {
+                let device = m.get(3).and_then(Value::as_bytes).and_then(DeviceId::from_reference);
+                Stands::In { name: name()?, device: device.ok_or(Malformed::Field("code/device"))? }
+            }
+            REFUSED => Stands::Refused,
+            CLOSED => Stands::Closed(Why::of(uint(m.get(4), "code/why")?)),
+            _ => return Err(Malformed::Unknown),
+        })
     }
 }
 
@@ -709,9 +801,9 @@ impl Request {
             Request::State(_) | Request::Clock => protocol::STATE,
             Request::Copy(_) => protocol::COPY,
             Request::Get(_) | Request::Offer(_) | Request::Done(..) => protocol::OBJECT,
-            Request::Do(_) => protocol::COMMAND,
+            Request::Do(_) | Request::Code(_) => protocol::COMMAND,
             Request::LocalSecret(_) => protocol::HOST,
-            Request::Leave => protocol::MEMBER,
+            Request::CodeState(_) | Request::Leave => protocol::MEMBER,
         }
     }
 
@@ -760,6 +852,16 @@ impl Request {
                 write_order(&mut m, &d.order);
                 which::DO
             }
+            Request::Code(b) => {
+                m.extend([(0, number(b.made.age)), (1, number(b.made.clock)), (2, Value::Bytes(&b.number.0))]);
+                m.push((3, Value::Text(&b.code.0)));
+                m.extend(b.secret.as_ref().map(|s| (4, Value::Bytes(s.as_bytes()))));
+                which::CODE
+            }
+            Request::CodeState(id) => {
+                m.push((0, Value::Bytes(&id.0)));
+                which::CODE_STATE
+            }
             Request::LocalSecret(s) => {
                 m.extend([
                     (0, Value::Uint(s.number.epoch.into())),
@@ -794,6 +896,8 @@ impl Request {
                 Request::Done(Id(bytes(m.get(0), "done/id")?), how.0)
             }
             (protocol::COMMAND, which::DO) => Request::Do(Do { made: read_made(&m, [0, 1])?, order: read_order(&m)? }),
+            (protocol::COMMAND, which::CODE) => Request::Code(read_code(&m)?),
+            (protocol::MEMBER, which::CODE_STATE) => Request::CodeState(Id(bytes(m.get(0), "code/number")?)),
             (protocol::HOST, which::LOCAL_SECRET) => {
                 let part = |key, field| uint(m.get(key), field);
                 Request::LocalSecret(LocalSecret {
@@ -845,6 +949,17 @@ fn read_offer(m: &Value<'_>) -> Read<Offer> {
         _ => return Err(Malformed::Field("offer/list")),
     };
     Ok(Offer { id: Id(bytes(m.get(0), "offer/id")?), purpose, list, made: read_made(m, [4, 5])? })
+}
+
+fn read_code(m: &Value<'_>) -> Read<Bring> {
+    let code = m.get(3).and_then(Value::as_text).filter(|c| (1..=MAX_LINK).contains(&c.len()));
+    let secret = |v: &Value<'_>| v.as_bytes().and_then(AdminSecret::from_bytes).ok_or(Malformed::Field("code/secret"));
+    Ok(Bring {
+        number: Id(bytes(m.get(2), "code/number")?),
+        made: read_made(m, [0, 1])?,
+        code: carried::Code(Zeroizing::new(code.ok_or(Malformed::Field("code/code"))?.into())),
+        secret: m.get(4).map(secret).transpose()?,
+    })
 }
 
 const PASTE: u64 = 1;

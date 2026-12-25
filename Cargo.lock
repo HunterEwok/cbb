@@ -159,6 +159,7 @@ dependencies = [
  "cbb-mailbox",
  "ciphered-private-bus",
  "getrandom 0.4.4",
+ "hkdf",
  "prost",
  "rustls",
  "rustls-platform-verifier",

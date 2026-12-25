@@ -71,6 +71,8 @@ pub struct Open {
     pub key: OwnerKey,
     /// Ends the group for every device, whoever gives it to one.
     pub closure: Zeroizing<Vec<u8>>,
+    /// What the safe opened with: an admin may get a lock of its own on it.
+    pub safe: StoreKey,
 }
 
 /// What a [`Safe`] closes with. The vault may ask the person for it, so it is
@@ -139,11 +141,18 @@ impl Safe {
     pub fn open(&self, vault: &dyn Vault) -> Result<Open, api::Error> {
         let bad = |what: &str| damaged(format!("the keys of the group owner: {what}"));
         let (key, _) = self.key.key(vault)?.ok_or_else(|| bad("they have no key"))?;
+        self.open_by(&key)
+    }
+
+    /// Opens the keys with `key`, the one of this safe.
+    pub(super) fn open_by(&self, key: &StoreKey) -> Result<Open, api::Error> {
+        let bad = |what: &str| damaged(format!("the keys of the group owner: {what}"));
         let open = |name, sealed: &[u8]| key.open(name, sealed).map_err(|e| bad(&format!("the {name}: {e:?}")));
         let (private, public) = (open(PRIVATE, &self.private)?, open(PUBLIC, &self.public)?);
         Ok(Open {
             key: OwnerKey::of(&private, &public).ok_or_else(|| bad("the owner key is of another length"))?,
             closure: open(CLOSURE, &self.closure)?,
+            safe: StoreKey::from_bytes(key.as_bytes()).ok_or_else(|| bad("the length of their key"))?,
         })
     }
 }

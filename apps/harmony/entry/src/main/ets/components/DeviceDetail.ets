@@ -120,10 +120,11 @@ export struct DeviceDetail {
               Text($r('app.string.main_switch_sync')).fontColor($r('app.color.text')).layoutWeight(1)
               Toggle({
                 type: ToggleType.Switch,
-                isOn: (this.device() as DeviceInfo).self === true ? !app.member.paused : (this.device() as DeviceInfo).mode === 'shared'
+                isOn: !app.member.groupClosed() &&
+                  ((this.device() as DeviceInfo).self === true ? !app.member.paused : (this.device() as DeviceInfo).mode === 'shared')
               })
                 .selectedColor($r('app.color.accent'))
-                .enabled(!app.busy)
+                .enabled(!app.busy && !app.member.groupClosed())
                 .onChange((on: boolean) => {
                   const d = this.device() as DeviceInfo;
                   if (d.self === true) {

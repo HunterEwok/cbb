@@ -364,7 +364,7 @@ fn err(e: &str) -> Value {
 
 #[test]
 fn device_commands() {
-    let refused = err("only the group's root makes admins");
+    let refused = err("only the group's main device makes admins");
     run_cases(
         "device",
         vec![
@@ -495,7 +495,7 @@ fn device_commands() {
                 answer: refused,
                 sent: Some(("make_admin", None)),
                 code: 1,
-                stderr: "only the group's root",
+                stderr: "only the group's main device",
                 ..Case::default()
             },
             Case {
@@ -983,8 +983,9 @@ fn making(hardware: bool) -> Handler {
 }
 
 /// The service while this computer takes a group over: each answer of the
-/// person brings the next step.
-fn taking() -> Handler {
+/// person brings the next step. The computer has hardware for the keys, or
+/// the person agrees to a file.
+fn taking(hardware: bool) -> Handler {
     use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
     let agreed = AtomicBool::new(false);
     group_then("", move |s| {
@@ -994,10 +995,14 @@ fn taking() -> Handler {
         };
         let refuses = |why: &str| vec![(json!({"error": why}), Vec::new())];
         let list = |version: u64, out: bool| {
-            let devices = json!([{"id": "d1", "name": "desk"}, {"id": "d2", "name": "Old Mac", "out": out}]);
+            let devices =
+                json!([{"id": "d1", "name": "desk"}, {"id": "d2", "name": "Old Mac", "out": out, "main": true}]);
             asks("list", json!({"version": version, "devices": devices, "from": "Old Mac", "older": !out}))
         };
         match (s.op(), s.s("name")) {
+            ("recover", _) if !hardware && s.h["consent"] != true => {
+                vec![(json!({"error": "no hardware for the keys", "details": "group/keys_in_file"}), Vec::new())]
+            }
             ("recover", _) => asks("key", Value::Null),
             (_, "key") if s.payload != b"ABCD EFGH IJKL" => refuses("that is not the group's recovery key"),
             (_, "yubikey") if s.payload != b"123456" => refuses("wrong PIN"),
@@ -1040,7 +1045,7 @@ fn new_group() {
         assert_eq!(answers(&r), did, "{args:?} {typed:?}");
         let shown = r.stdout.contains("EEEE FFFF GGGG HHHH") && r.stdout.contains("recovery key");
         assert_eq!(shown, did != ["yubikey"], "{:?}", r.stdout);
-        assert!(!r.stdout.contains("root key is a file"), "{:?}", r.stdout);
+        assert!(!r.stdout.contains("keys are in a file here"), "{:?}", r.stdout);
     }
     // Without hardware the person is asked first, or agreed by a flag; a
     // window asks by itself when it hears of it.
@@ -1048,7 +1053,7 @@ fn new_group() {
     std::fs::write(&file, "").unwrap();
     let window = ["new", "-app", file.to_str().unwrap()];
     for (args, typed, code, out, err, news) in [
-        (&["new"][..], "y\ny\n", 0, "keys in a file? [y/N]", "", 2),
+        (&["new"][..], "y\ny\n", 0, "keys in a file here? [y/N]", "", 2),
         (&["new"], "n\n", 1, "No group was made", "", 1),
         (&["new"], "", 1, "No group was made", "", 1),
         (&["new", "-keys-in-file"], "y\n", 0, "group g1", "", 1),
@@ -1820,8 +1825,7 @@ fn global_commands() {
             Case {
                 name: "global -h",
                 args: &["global", "-h"],
-                code: 2,
-                stderr: "cbb global relay ADDRESS:PORT|off",
+                stdout: "cbb global relay ADDRESS:PORT|off",
                 ..Case::default()
             },
         ],
@@ -1958,18 +1962,6 @@ fn update_usage() {
             },
         ],
     );
-}
-
-/// What cbb status says while the group's records stop the exchange.
-#[test]
-fn stop_lines() {
-    let dir = tempdir("stop");
-    let st = json!({"os": "linux", "device": "d1", "group": "g1", "stop": "full"});
-    let r = run_in(&dir, &["status"], "", status(st), b"");
-    want("stopped", &r, 0, "The group is stopped until its root decides.", "");
-    let r = run_in(&dir, &["status"], "", status(json!({"os": "linux", "device": "d1", "group": "g1"})), b"");
-    assert!(!r.stdout.contains("stopped"), "{:?}", r.stdout);
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// The service's side of cbb copy FILE: it takes the copy-media request, its
@@ -2208,7 +2200,7 @@ fn run_basics() {
             Case {
                 name: "help advanced",
                 args: &["help", "advanced"],
-                stdout: "Admins (on the group's main device",
+                stdout: "Admins and settings of the group (on its main device",
                 ..Case::default()
             },
             Case {
@@ -2251,15 +2243,73 @@ fn run_basics() {
                 stderr: "the command comes right after the program: cbb status",
                 ..Case::default()
             },
-            Case {
-                name: "remove -h",
-                args: &["remove", "-h"],
-                code: 2,
-                stderr: "usage: cbb remove",
-                ..Case::default()
-            },
+            Case { name: "remove -h", args: &["remove", "-h"], stdout: "  remove <name or ID>", ..Case::default() },
         ],
     );
+}
+
+/// Every command says how it is called when -h follows it: on standard
+/// output, with 0, and it does nothing else.
+#[test]
+fn every_command_has_help() {
+    // The commands that main() of member/src/lib.rs knows.
+    let main = include_str!("../src/lib.rs");
+    let (_, list) = main.split_once("let res = match cmd {").unwrap();
+    let (list, _) = list.split_once("                \"cbb\" if !rest.is_empty()").unwrap();
+    let mut commands: Vec<&str> = vec!["hub-server"];
+    for arm in list.lines().filter(|l| l.starts_with("                \"")) {
+        let (names, _) = arm.split_once(" => ").unwrap();
+        commands.extend(names.split('"').skip(1).step_by(2).filter(|n| !n.starts_with('-')));
+    }
+    assert!(commands.len() > 35 && commands.contains(&"service") && commands.contains(&"unmute"), "{commands:?}");
+    let dir = tempdir("help");
+    let mut failed = Vec::new();
+    for cmd in commands {
+        for flag in ["-h", "--help"] {
+            let r = run_in(&dir, &[cmd, flag], "", json!({}), b"");
+            let named = r.stdout.lines().any(|l| l.split_whitespace().any(|w| w == cmd));
+            if r.code != 0 || !named || !r.stderr.is_empty() || !r.sent.is_empty() {
+                failed.push(format!("cbb {cmd} {flag}: {}, {:?}, {:?}, sent {:?}", r.code, r.stdout, r.stderr, r.sent));
+            }
+        }
+    }
+    let r = run_in(&dir, &["global", "hub", "-h"], "", json!({}), b"");
+    assert!(r.code == 0 && r.stdout.contains("cbb global hub off") && r.sent.is_empty(), "{:?}", r.stdout);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
+/// A reader that has gone, as after cbb help all | head, ends the command
+/// quietly; a standard output that takes nothing is an error that says so.
+#[test]
+fn a_reader_that_has_gone_ends_the_command() {
+    for args in [&["help", "all"][..], &["version"], &["service", "-h"]] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let out = Command::new(bin::cbb()).args(args).env("CBB_LANG", "en").stdout(writer).output().unwrap();
+        assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stderr).as_ref()), (Some(141), ""), "{args:?}");
+    }
+    // No group is made whose recovery key nobody read.
+    let dir = tempdir("gone");
+    let (sock, got) = (dir.join("admin.sock"), Arc::new(Mutex::new(Vec::new())));
+    serve(UnixListener::bind(&sock).unwrap(), making(true), got.clone());
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let mut new = Command::new(bin::cbb());
+    new.args(["new", "-yes"]).env("CBB_LANG", "en").env("CBB_SOCKET", dir.join("control.sock"));
+    let out = new.stdout(writer).output().unwrap();
+    assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stderr).as_ref()), (Some(141), ""));
+    let ops: Vec<String> = got.lock().unwrap().iter().map(|s: &Sent| s.op().to_string()).collect();
+    assert!(ops.contains(&"new".to_string()) && !ops.contains(&"recovery_key".to_string()), "{ops:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+    #[cfg(target_os = "linux")]
+    {
+        let full = std::fs::OpenOptions::new().write(true).open("/dev/full").unwrap();
+        let out = Command::new(bin::cbb()).arg("version").env("CBB_LANG", "en").stdout(full).output().unwrap();
+        let said = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{said}");
+        assert!(said.starts_with("cbb: cannot write the text: No space left on device"), "{said}");
+    }
 }
 
 /// cbb own-command writes the user's own command in the user's settings
@@ -2930,23 +2980,24 @@ fn update_auto_in_a_rootless_install() {
 #[test]
 fn recovery_takes_the_key_from_standard_input() {
     let dir = tempdir("recovery");
-    let root = "This computer is the group's root now";
+    let root = "This computer is the group's main device now";
     const KEY: &str = "ABCD EFGH IJKL\n";
     let list = "The copy of the group: Old Mac\nThe group has changed since this copy was made";
     for (args, typed, code, out, err, did) in [
-        (&["-leave", "Old Mac"][..], "y\ny\n", 0, root, "", &["key", "leave", "yes", "saved"][..]),
+        (&["-leave", "Old Mac"][..], "n\ny\ny\n", 0, root, "", &["key", "leave", "yes", "saved"][..]),
         (&["-yes"], "", 0, root, "", &["key", "yes", "saved"]),
-        (&[], "y\nn\ny\n", 0, root, "", &["key", "yes", "skip"]),
-        (&[], "y\nn\nn\n", 1, "Nothing changed.", "", &["key", "yes", "close"]),
-        (&[], "n\n", 1, "Nothing changed.", "", &["key", "close"]),
+        (&[], "n\ny\nn\ny\n", 0, root, "", &["key", "yes", "skip"]),
+        (&[], "n\ny\nn\nn\n", 1, "Nothing changed.", "", &["key", "yes", "close"]),
+        (&[], "n\nn\n", 1, "Nothing changed.", "", &["key", "close"]),
         (&[], "", 1, list, "", &["key", "close"]),
     ] {
         let args = [&["recovery"], args].concat();
-        let r = run_with(&dir, &args, &format!("{KEY}{typed}"), taking(), &[]);
+        let r = run_with(&dir, &args, &format!("{KEY}{typed}"), taking(true), &[]);
         want(&format!("{args:?} {typed:?}"), &r, code, out, err);
         assert_eq!(answers(&r), did, "{args:?} {typed:?}");
         assert_eq!(r.stdout.contains("EEEE FFFF GGGG HHHH"), did.contains(&"yes"), "{:?}", r.stdout);
-        assert_eq!(r.stdout.contains("root key is a file here"), code == 0, "{:?}", r.stdout);
+        assert!(r.stdout.contains("Old Mac (the main device)"), "{:?}", r.stdout);
+        assert_eq!(r.stdout.contains("keys are in a file here"), code == 0, "{:?}", r.stdout);
         for (name, seq) in [("yes", if args.contains(&"-leave") { 2 } else { 1 }), ("key", 0)] {
             assert!(r.sent.iter().filter(|s| s.s("name") == name).all(|s| s.i("seq") == seq), "{:?}", r.sent);
         }
@@ -2954,11 +3005,11 @@ fn recovery_takes_the_key_from_standard_input() {
         assert_eq!(leave.is_empty(), !args.contains(&"-leave"), "{leave:?}");
     }
     for (args, typed, code, out, err, did) in [
-        (&["-yubikey"][..], "123456\ny\n123456\n", 0, root, "", &["yubikey", "yes", "yubikey"][..]),
+        (&["-yubikey"][..], "123456\nn\ny\n123456\n", 0, root, "", &["yubikey", "yes", "yubikey"][..]),
         // The card did not take the new key: the sheet is there still.
         (
             &["-yubikey"],
-            "123456\ny\n000000\ny\n",
+            "123456\nn\ny\n000000\ny\n",
             0,
             root,
             "The recovery key is not on the YubiKey: wrong PIN",
@@ -2971,11 +3022,42 @@ fn recovery_takes_the_key_from_standard_input() {
         (&["-yubikey"], leak("1".repeat(65)), 1, "", "longer than 64 characters", &["close"]),
     ] {
         let args = [&["recovery"], args].concat();
-        let r = run_with(&dir, &args, typed, taking(), &[]);
+        let r = run_with(&dir, &args, typed, taking(true), &[]);
         want(&format!("{args:?} {typed:?}"), &r, code, out, err);
         assert_eq!(answers(&r), did, "{args:?} {typed:?}");
     }
-    // An answer without a group: this computer is not the root.
+    // Without hardware the person agrees to a file first, as with cbb new.
+    let file = dir.join("code");
+    std::fs::write(&file, "").unwrap();
+    let window = ["-app", file.to_str().unwrap()];
+    for (args, typed, code, out, err, did) in [
+        (&[][..], "y\nABCD EFGH IJKL\nn\ny\ny\n", 0, "keys in a file here? [y/N]", "", &["key", "yes", "saved"][..]),
+        (&[], "n\n", 1, "Nothing changed.", "", &[]),
+        (&["-yes"], KEY, 79, "", "-keys-in-file", &[]),
+        (&["-yes", "-keys-in-file"], KEY, 0, root, "", &["key", "yes", "saved"]),
+        (&window, "", 79, "", "-keys-in-file", &[]),
+        // The window leads the person through the rest itself.
+        (&["-keys-in-file", window[0], window[1]], "", 0, "", "", &[]),
+    ] {
+        let args = [&["recovery"], args].concat();
+        let r = run_with(&dir, &args, typed, taking(false), &[]);
+        want(&format!("{args:?} {typed:?}"), &r, code, out, err);
+        assert_eq!(answers(&r), did, "{args:?} {typed:?}");
+    }
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "c0de");
+    for args in [
+        &["-slot"][..],
+        &["-destroy", "-yes"],
+        &["-app", "x", "-again"],
+        &["-app"],
+        &["-app", "x", "-yes"],
+        &["-app", "x", "-yubikey"],
+        &["-app", "x", "-leave", "Mac"],
+    ] {
+        let r = run_in(&dir, &[&["recovery"], args].concat(), "", json!({}), b"");
+        want(&format!("{args:?}"), &r, 2, "", "cbb recovery [-yes | -yubikey] [-keys-in-file]");
+    }
+    // An answer without a group: this computer is not the main device.
     let unsure = group_then("", |s| match (s.op(), s.s("name")) {
         ("recover", _) => vec![(json!({"code": "c0de", "name": "key"}), Vec::new())],
         (_, "key") => {
@@ -2985,8 +3067,8 @@ fn recovery_takes_the_key_from_standard_input() {
         _ => vec![(json!({}), Vec::new())],
     });
     let r = run_with(&dir, &["recovery", "-yes"], KEY, unsure, &[]);
-    want("not done", &r, 1, "", "the service did not make this device the group's root");
-    assert!(!r.stdout.contains("root now"), "{:?}", r.stdout);
+    want("not done", &r, 1, "", "the service did not make this device the group's main device");
+    assert!(!r.stdout.contains("main device now"), "{:?}", r.stdout);
     // CBB cannot do it: nobody is asked for a key.
     let r = run_in(&dir, &["recovery"], KEY, json!({"error": "CBB cannot do this yet."}), b"");
     want("refused at once", &r, 1, "", "CBB cannot do this yet.");
@@ -3101,6 +3183,125 @@ fn usage_and_refusals() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The key of a move to a device that is lost now goes with the one the person
+/// has: cbb asks for it, or -again says so (docs/reference/cli.md, `cbb
+/// recovery`).
+#[test]
+fn recovery_takes_the_key_of_a_move_before() {
+    let dir = tempdir("recovery-again");
+    const SECOND: &str = "MNOP QRST UVWX";
+    const THIRD: &str = "YZAB CDEF GHIJ";
+    let service = || {
+        let given = std::sync::atomic::AtomicUsize::new(0);
+        group_then("", move |s| {
+            let key = matches!(s.s("name"), "key" | "yubikey");
+            let given = given.fetch_add(usize::from(key), std::sync::atomic::Ordering::Relaxed);
+            let list = |again: bool| {
+                let list = json!({"version": 1, "devices": [{"id": "d1", "name": "desk"}], "again": again});
+                vec![(done(json!({"code": "c0de", "name": "list"})).0, list.to_string().into_bytes())]
+            };
+            match (s.op(), s.s("name")) {
+                ("recover", _) => vec![done(json!({"code": "c0de", "name": "key"}))],
+                (_, "key") if s.payload == THIRD.as_bytes() => list(true),
+                (_, "key" | "yubikey") if given < 2 => list(given == 1),
+                (_, "yes") => {
+                    let sheet = json!({"sheet": SHEET, "qr": "CBBR1XYZ"}).to_string().into_bytes();
+                    vec![(done(json!({"code": "c0de", "name": "sheet"})).0, sheet)]
+                }
+                (_, "close") => vec![done(json!({}))],
+                _ => vec![done(status(json!({"group": "g1"})))],
+            }
+        })
+    };
+    let root = "This computer is the group's main device now";
+    let missing = "Devices that the lost device added are not in this list.";
+    for (args, typed, did, slots) in [
+        // Yes; on paper; no other move; the devices; the new key.
+        (&[][..], format!("FIRST\ny\nn\n{SECOND}\nn\ny\ny\n"), &["key", "key", "yes", "saved"][..], ["", ""]),
+        (&[], "FIRST\ny\ny\n123456\nn\ny\ny\n".into(), &["key", "yubikey", "yes", "saved"], ["", ""]),
+        (&["-again"], format!("FIRST\nn\n{SECOND}\ny\ny\n"), &["key", "key", "yes", "saved"], ["", ""]),
+        (&["-again", "-yes"], format!("FIRST\n{SECOND}\n"), &["key", "key", "yes", "saved"], ["", ""]),
+        // Two lost ones in a row.
+        (
+            &[],
+            format!("FIRST\ny\nn\n{SECOND}\ny\nn\n{THIRD}\nn\ny\ny\n"),
+            &["key", "key", "key", "yes", "saved"],
+            ["", ""],
+        ),
+        (
+            &["-again", "-again", "-yes"],
+            format!("FIRST\n{SECOND}\n{THIRD}\n"),
+            &["key", "key", "key", "yes", "saved"],
+            ["", ""],
+        ),
+        (
+            &["-yubikey", "-slot", "95", "-slot", "94"],
+            "123456\ny\ny\n123456\nn\ny\n123456\n".into(),
+            &["yubikey", "yubikey", "yes", "yubikey"],
+            ["95", "94"],
+        ),
+    ] {
+        let args = [&["recovery"], args].concat();
+        let r = run_with(&dir, &args, &typed, service(), &[]);
+        want(&format!("{args:?} {typed:?}"), &r, 0, root, "");
+        assert_eq!(answers(&r), did, "{args:?} {typed:?}");
+        assert!(r.stdout.contains(missing), "{:?}", r.stdout);
+        let asks = !args.contains(&"-again");
+        assert_eq!(r.stdout.contains("already move the group"), asks, "{:?}", r.stdout);
+        let keys: Vec<_> = r.sent.iter().filter(|s| matches!(s.s("name"), "key" | "yubikey")).collect();
+        assert_eq!([keys[0].s("value"), keys[1].s("value")], slots, "{args:?}");
+        if keys[1].s("name") == "key" {
+            assert_eq!(keys[1].payload, SECOND.as_bytes());
+        }
+    }
+    let r = run_with(&dir, &["recovery", "-again", "-yes"], "FIRST\n", service(), &[]);
+    want("without the second key", &r, 2, "", "no recovery key was typed");
+    assert_eq!(answers(&r), ["key", "close"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// cbb recovery -destroy erases what is on a YubiKey after a yes, and takes the
+/// person's word for a sheet and for a YubiKey that they no longer have.
+#[test]
+fn recovery_destroys_used_keys() {
+    let dir = tempdir("recovery-destroy");
+    let paper = || json!({"id": "former_recovery_key/aa", "kind": "former_recovery_key", "args": {"name": "Phone"}});
+    let card = || {
+        let args = json!({"name": "Phone", "yubikey": "11223344", "slot": "95"});
+        json!({"id": "former_recovery_key/bb", "kind": "former_recovery_key", "args": args})
+    };
+    let last = || json!({"id": "last_recovery_key/cc", "kind": "last_recovery_key"});
+    let place = "is on the YubiKey 11223344, in slot 95.";
+    let is_left = "A used recovery key is left";
+    let (erased, said) = (("recovery_erase", "former_recovery_key/bb"), ("dismiss", "former_recovery_key/aa"));
+    let lost = ("dismiss", "former_recovery_key/bb");
+    for (notices, typed, code, out, err, did) in [
+        (vec![card()], "y\n123456\n", 0, "The recovery key is gone from the YubiKey.", "", vec![erased]),
+        (vec![card()], "y\n000000\n", 1, place, "wrong PIN", vec![erased]),
+        (vec![card()], "y\n\n", 2, place, "no PIN was typed", vec![]),
+        (vec![card()], "n\nn\n", 1, is_left, "", vec![]),
+        (vec![card()], "", 1, is_left, "", vec![]),
+        (vec![card()], "n\ny\n", 0, "no longer have this YubiKey", "", vec![lost]),
+        (vec![paper()], "y\n", 0, "Did you destroy them all?", "", vec![said]),
+        (vec![paper()], "n\n", 1, is_left, "", vec![]),
+        (vec![paper(), card()], "y\ny\n123456\n", 0, place, "", vec![said, erased]),
+        (vec![last()], "", 1, "", "the recovery key is still needed", vec![]),
+        (vec![], "", 0, "There is no used recovery key to destroy.", "", vec![]),
+    ] {
+        let given = json!(notices);
+        let service = handler(move |s| match s.op() {
+            "status" => vec![done(in_group(json!({ "notices": given })))],
+            "recovery_erase" if s.payload != b"123456" => vec![(json!({"error": "wrong PIN"}), Vec::new())],
+            _ => vec![done(json!({}))],
+        });
+        let r = run_with(&dir, &["recovery", "-destroy"], typed, service, &[]);
+        want(&format!("{notices:?} {typed:?}"), &r, code, out, err);
+        let of = r.sent.iter().filter(|s| s.op() != "status").map(|s| (s.op(), s.s("value")));
+        assert_eq!(of.collect::<Vec<_>>(), did, "{notices:?} {typed:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// What cbb asks only a person at a terminal (docs/reference/cli.md): cbb
 /// recovery prompts for the key or the YubiKey's PIN, and once more after a
 /// typing error, and names who stays and who leaves; cbb keyboard
@@ -3109,15 +3310,15 @@ fn usage_and_refusals() {
 #[test]
 fn at_a_terminal() {
     let dir = tempdir("tty");
-    let r = run_tty(&dir, &["recovery", "-leave", "old mac"], "ABCD\nABCD EFGH IJKL\ny\ny\n", taking());
-    want("recovery", &r, 0, "This computer is the group's root now", "Type the recovery key from the sheet");
+    let r = run_tty(&dir, &["recovery", "-leave", "old mac"], "ABCD\nABCD EFGH IJKL\nn\ny\ny\n", taking(true));
+    want("recovery", &r, 0, "This computer is the group's main device now", "Type the recovery key from the sheet");
     for part in ["Stays in the group: desk", "Leaves the group: Old Mac", "with these devices? [y/N]"] {
         assert!(r.stdout.contains(part), "{part}: {:?}", r.stdout);
     }
     assert!(r.stderr.contains("not the group's recovery key"), "a typing error: {:?}", r.stderr);
     assert_eq!(answers(&r), ["key", "key", "leave", "yes", "saved"]);
-    let r = run_tty(&dir, &["recovery", "-yubikey"], "123456\nyes\n123456\n", taking());
-    want("recovery with a YubiKey", &r, 0, "This computer is the group's root now", "Plug in the YubiKey");
+    let r = run_tty(&dir, &["recovery", "-yubikey"], "123456\nn\nyes\n123456\n", taking(true));
+    want("recovery with a YubiKey", &r, 0, "This computer is the group's main device now", "Plug in the YubiKey");
     assert!(r.stderr.contains("Touch the YubiKey when it blinks."), "{:?}", r.stderr);
 
     let until = || {

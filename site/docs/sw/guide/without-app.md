@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4040256a803d -->
+<!-- source: 691423fd4c70 -->
 # Bila programu
 
 Kwa yeyote anayetaka kuunda na kusimamia kikundi cha Connect Beyond Borders kwa kutumia kompyuta pekee, bila programu ya simu. Kwenye ukurasa huu, unaunda kikundi kwenye kompyuta moja, unaongeza kompyuta zaidi kwenye mtandao wako wa karibu, na unaweka msimamizi wa pili.
 
 ![Kompyuta ya Linux inashikilia kikundi na kuongeza Mac na Windows kwa tarakimu nane](../images/without-app.svg)
 
-Kompyuta inayounda kikundi inakuwa **kifaa kikuu** chake (kinachoitwa *root* katika zana za mstari wa amri na michoro). [Usakinishaji wa Linux bila root](install.md#without-sudo-rootless) hauwezi kamwe kuwa kifaa kikuu wala msimamizi, na kontena ya Docker inahitaji `CBB_KEYS_IN_FILE=yes` katika mazingira yake kabla ya kushikilia funguo za kikundi.
+Kompyuta inayounda kikundi inakuwa **kifaa kikuu** chake (kinachoitwa *root* katika zana za mstari wa amri na michoro). [Usakinishaji wa Linux bila root](install.md#without-sudo-rootless) hauwezi kamwe kuwa kifaa kikuu, na kontena ya Docker inahitaji `CBB_KEYS_IN_FILE=yes` katika mazingira yake kabla ya kushikilia funguo za kikundi.
 
 ## 1. Unda kikundi kwenye kompyuta
 
@@ -20,7 +20,7 @@ Chagua kompyuta inayowashwa mara kwa mara (Linux, macOS, Windows, au FreeBSD) na
 
 2. Hifadhi **karatasi ya urejeshaji** inayoonyeshwa kwenye skrini—mistari minne ya herufi na tarakimu pamoja na msimbo wa QR. Ichapishe au uiandike na uihifadhi mahali tofauti na vifaa vyako.
 
-**Matokeo:** Kompyuta hii inakuwa kifaa kikuu cha kikundi. Kwenye Mac yenye Apple silicon au chipu ya T2, au kompyuta ya Linux au Windows yenye TPM 2.0, funguo zake hukaa kwenye maunzi ya usalama; vinginevyo hukaa kwenye faili zilizolindwa ambazo `cbb new` huonya kuzihusu (tazama [Funguo na uthibitisho](keys.md)). Hakuna kinachohifadhi nakala ya karatasi ya urejeshaji—ndiyo njia pekee ya kuhamisha kikundi ikiwa kompyuta hii itapotea.
+**Matokeo:** Kompyuta hii inakuwa kifaa kikuu cha kikundi. Kwenye Mac yenye Apple silicon au chipu ya T2, au kompyuta ya Linux au Windows yenye TPM 2.0, funguo zake hukaa kwenye maunzi ya usalama. Bila yoyote kati ya hizo, hukaa kwenye faili zilizolindwa, na baada tu ya wewe kukubali (tazama [Funguo na uthibitisho](keys.md)). Hakuna kinachohifadhi nakala ya karatasi ya urejeshaji—ndiyo njia pekee ya kuhamisha kikundi ikiwa kompyuta hii itapotea.
 
 ## 2. Ongeza kompyuta kwenye mtandao wa karibu
 
@@ -44,18 +44,34 @@ Ikiwa tarakimu hazikuwa sahihi, kompyuta zote mbili zinasema hivyo. Onyesha mpya
 
 ## 3. Ongeza msimamizi wa pili na uhifadhi karatasi yako ya urejeshaji salama
 
-Pandisha cheo kompyuta ya pili kuwa **msimamizi** ili bado uweze kuongeza na kuondoa vifaa wakati kifaa kikuu kiko nje ya mtandao. Kumbuka kwamba kompyuta inaweza kupandishwa cheo kuwa msimamizi ikiwa tu ilioanishwa moja kwa moja na kifaa kikuu.
+Fanya kompyuta ya pili kuwa **msimamizi** unapotaka kuongeza vifaa kutoka kwayo. Inapokea tarakimu za kifaa kipya, nawe unathibitisha kifaa hicho kwenye kifaa kikuu.
 
 1. Tafuta jina la kompyuta au kitambulisho cha kifaa kwa `cbb status`.
-2. Kwenye kifaa kikuu, pandisha cheo kompyuta hiyo:
+2. Kwenye kifaa kikuu, ifanye kuwa msimamizi:
 
    ```sh
    sudo cbb admin NAME
    ```
 
-   Ni kompyuta tu ambayo funguo zake ziko kwenye TPM 2.0 au Secure Enclave inayoweza kuwa msimamizi; ile ambayo funguo zake ziko kwenye faili bado inaweza kuwa kitovu ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
+   Kompyuta ambayo funguo zake ziko kwenye faili pia inaweza kuwa msimamizi, lakini yeyote anayenakili faili hizo anaweza kutenda kama msimamizi huyu ([Funguo na uthibitisho](keys.md#admins-and-attestation)).
 
-**Matokeo:** `cbb status` inaorodhesha kompyuta ya pili kama msimamizi, nayo inaweza kuendesha `sudo cbb pair` na `sudo cbb remove NAME` kwa wanachama wa kawaida.
+**Matokeo:** `cbb status` inaorodhesha kompyuta ya pili kama msimamizi.
+
+Ili kuongeza kifaa kutoka kwayo:
+
+1. Kwenye kompyuta mpya endesha `sudo cbb pair`, ambayo inaonyesha tarakimu zake.
+2. Kwenye msimamizi endesha `sudo cbb pair` na uziandike.
+3. Kwenye kifaa kikuu endesha `sudo cbb pair`. Kinasema nani alituma kifaa kipya na kinauliza kukihusu. Kithibitishe.
+
+Ikiwa hutaki kwenda kwenye kifaa kikuu kila mara, endesha hapo:
+
+```sh
+sudo cbb admin -alone on
+```
+
+Kinakuuliza mara moja zaidi kwa kila msimamizi. Baada ya kukubali kifaa cha kwanza ambacho msimamizi anaongeza, vinavyofuata vinajiunga vyenyewe. Msimamizi kama huyo hufungua ufunguo wa kikundi kizima, kwa hiyo mlinde kama kifaa kikuu. Baada ya `sudo cbb admin -ask NAME`, kifaa kikuu kinauliza tena kuhusu msimamizi huyu, na baada ya `sudo cbb admin -alone off`, kuhusu wote. Kuhusu msimamizi ambaye funguo zake ziko kwenye faili kinauliza kila mara.
+
+Ni kifaa kikuu pekee kinachoondoa vifaa na kuvibadilisha majina (`sudo cbb remove NAME`).
 
 Ikiwa kifaa kikuu kitawahi kupotea au kuharibika, hamishia kikundi kwenye kompyuta nyingine ya kikundi kwa kutumia karatasi yako ya urejeshaji:
 

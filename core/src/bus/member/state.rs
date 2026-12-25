@@ -11,11 +11,10 @@ use alloc::format;
 use alloc::vec::Vec;
 
 use cpb::device::names::Role;
-use zeroize::Zeroizing;
 
 use super::files::Thing;
 use super::send::{Fate, What};
-use super::{About, Event, Member, Waiting};
+use super::{About, Event, Member, NOTE_MS, Waiting};
 use crate::bus::DeviceId;
 use crate::bus::away::{Away, Hub};
 use crate::bus::card::Card;
@@ -36,8 +35,6 @@ use crate::mailbox::tiers::Tier;
 /// What the host gave that did not go into a record is asked for again after
 /// this long, and so is a clock that did not answer.
 const AGAIN_MS: u64 = 60_000;
-/// Who got the local secret is written after this long, in one go.
-const NOTE_MS: u64 = 10_000;
 
 /// This device says its state to another one, until that one answers.
 pub(super) struct Meeting {
@@ -62,13 +59,13 @@ impl Meeting {
 
 impl Member<'_> {
     /// What this device is changed: it says so to everybody.
-    pub(super) fn meet_all(&mut self, now: u64) {
+    pub(in crate::bus) fn meet_all(&mut self, now: u64) {
         let all: Vec<DeviceId> = self.others.keys().copied().collect();
         all.into_iter().for_each(|d| self.meet(now, d));
     }
 
     /// This device says to `to` what it is, from the beginning.
-    pub(super) fn meet(&mut self, now: u64, to: DeviceId) {
+    pub(in crate::bus) fn meet(&mut self, now: u64, to: DeviceId) {
         let Some(o) = self.others.get_mut(&to) else { return };
         if let Some(x) = o.meeting.replace(Meeting::new(now)).and_then(|m| m.exchange) {
             self.node.stop(now, x);
@@ -130,7 +127,8 @@ impl Member<'_> {
         let host = self.node.standing().role == Role::Host;
         State {
             takes: Takes { copies: on, hidden: on && self.takes.hidden, files: on && self.takes.files, ..self.takes },
-            settings: self.settings.number,
+            // Those of an earlier group state, or of nobody, are older than any.
+            settings: if self.has_signed() { self.settings.number } else { 0 },
             kept: self.settings_object().filter(|_| host),
             muted: self.muted().map(|o| o.until.map_or(0, |t| t.saturating_sub(now).max(1))),
             hub: self.away.says().cloned(),
@@ -141,6 +139,8 @@ impl Member<'_> {
             os_version: Some(self.about.os_version.clone()).filter(|v| message::os_version_ok(v)),
             mac: self.about.mac,
             card: self.away.card().cloned(),
+            copy: self.says_copy(),
+            group: self.copy_object(),
         }
     }
 
@@ -196,6 +196,7 @@ impl Member<'_> {
         let same = end(o.muted).zip(end(muted)).is_some_and(|(a, b)| a.abs_diff(b) < 5_000);
         let switched = o.takes != Some(s.takes) || (o.muted.is_some() || muted.is_some()) && !same;
         let first = o.takes.is_none();
+        let copy = core::mem::replace(&mut o.copy_kept, s.copy) != s.copy;
         (o.muted, o.takes) = (muted, Some(s.takes));
         let about = Some(About {
             version: o.version.clone(),
@@ -206,7 +207,7 @@ impl Member<'_> {
             key: s.key,
         });
         let says = about.as_ref().map(About::says).unwrap_or_default();
-        if o.about != about || switched {
+        if o.about != about || switched || copy {
             o.about = about;
             self.events.push_back(Event::Devices);
         }
@@ -217,13 +218,15 @@ impl Member<'_> {
         if card != s.card {
             self.know_cards();
         }
-        if let Err(e) = self.compare(now, from, says, s.card.as_ref()) {
-            // The next meeting tries it again.
-            self.problem(e);
-        }
+        self.know(now, from);
+        self.compare(from, says);
         self.hub_came(now, from, s.hub);
-        if let Some(kept) = s.kept.filter(|_| self.is_host(from) && s.settings > self.settings.number) {
+        let newer = s.settings > self.settings.number || s.settings > 0 && !self.has_signed();
+        if let Some(kept) = s.kept.filter(|_| newer && self.is_host(from)) {
             self.want_settings(now, from, s.settings, kept);
+        }
+        if let Some((edition, object)) = s.copy.zip(s.group).filter(|_| self.is_host(from)) {
+            self.want_copy(now, from, edition, object);
         }
     }
 
@@ -241,13 +244,12 @@ impl Member<'_> {
         self.node.cards(cards);
     }
 
-    /// The host heard `device` say what it is. That its key is in a file
-    /// changes the mark, and nothing else does, as nothing proves it; where its
-    /// mailbox is it says for everybody.
-    fn compare(&mut self, now: u64, device: DeviceId, says: Says, card: Option<&Card>) -> Result<(), Error> {
+    /// The host heard `device` say what it is. That its key is in a file counts
+    /// ([`Member::says_now`]); nothing else does, as nothing proves it.
+    fn compare(&mut self, device: DeviceId, says: Says) {
         let noted = self.settings.says(device);
         if self.node.standing().role != Role::Host || !self.node.has(device) {
-            return Ok(());
+            return;
         }
         let key = says.key != KeyPlace::Unknown && says.key != noted.key;
         let kind = says.kind != DeviceKind::Unknown && says.kind != noted.kind;
@@ -255,21 +257,6 @@ impl Member<'_> {
         if first && (key || kind) {
             self.node.log(&format!("{device:?} says {says:?} of itself, the settings have {noted:?}"));
         }
-        let mut to = self.settings.with_key(device, says.key);
-        if to != self.settings {
-            self.node.log(&format!("the key of {device:?} is in a file from now on"));
-        }
-        to = to.with_card(device, card).unwrap_or(to);
-        self.change(now, to)
-    }
-
-    /// On the host, settings that differ from the present ones take their place.
-    pub(super) fn change(&mut self, now: u64, to: Settings) -> Result<(), Error> {
-        if to == self.settings {
-            return Ok(());
-        }
-        let number = self.settings.number.saturating_add(1);
-        self.apply(now, Settings { number, ..to })
     }
 
     /// The settings `s` hold from now on. The error of the record leaves them as
@@ -282,6 +269,7 @@ impl Member<'_> {
         self.settings = s;
         self.settings_bytes = kept;
         self.know_cards();
+        self.forget_copies();
         self.events.push_back(Event::Settings);
         // The others hear from the host that there are new ones, and the host
         // hears who has them.
@@ -295,15 +283,15 @@ impl Member<'_> {
     }
 
     /// What the others ask the host for to get the settings; None while there
-    /// are none.
+    /// are none. Those of a change that is not in force yet go to nobody.
     fn settings_object(&self) -> Option<Object> {
-        (self.settings.number > 0).then(|| object(&self.settings_bytes))
+        (self.settings.number > 0 && self.has_signed()).then(|| object(&self.settings_bytes))
     }
 
     /// The settings, if they are this content, on the host.
-    pub(super) fn settings_as(&self, o: &Object) -> Option<&Zeroizing<Vec<u8>>> {
+    pub(super) fn settings_as(&self, o: &Object) -> Option<&[u8]> {
         let host = self.node.standing().role == Role::Host;
-        self.settings_object().filter(|kept| host && kept == o).map(|_| &self.settings_bytes)
+        self.settings_object().filter(|kept| host && kept == o).map(|_| self.settings_bytes.as_slice())
     }
 
     fn want_settings(&mut self, now: u64, from: DeviceId, number: u64, kept: Object) {
@@ -313,19 +301,32 @@ impl Member<'_> {
         }
     }
 
-    /// The host gave its settings.
+    /// The host gave its settings. Only those that the group owner signed with the
+    /// group state of this device count: one that has another state by now, or not
+    /// yet, asks again.
     pub(super) fn settings_came(&mut self, now: u64, from: DeviceId, bytes: &[u8]) {
         let taken = Settings::restore(bytes).and_then(|s| {
-            if s.number <= self.settings.number || !self.is_host(from) { Ok(()) } else { self.apply(now, s) }
+            if !self.is_host(from) || s.number <= self.settings.number && self.has_signed() {
+                return Ok(true);
+            }
+            let signed = s.hash() == self.node.settings_hash();
+            if signed { self.apply(now, s).map(|()| true) } else { Ok(false) }
         });
-        if let Err(e) = taken {
-            self.problem(e);
-            self.host_again(now, from);
+        match taken {
+            Ok(true) => {}
+            Ok(false) => {
+                self.node.log("the settings that came are not of this group state");
+                self.host_again(now, from);
+            }
+            Err(e) => {
+                self.problem(e);
+                self.host_again(now, from);
+            }
         }
     }
 
     /// The host is asked again in a while: what it gave is not here.
-    pub(super) fn host_again(&mut self, now: u64, host: DeviceId) {
+    pub(in crate::bus) fn host_again(&mut self, now: u64, host: DeviceId) {
         let Some(o) = self.others.get_mut(&host) else { return };
         let Some(m) = &mut o.meeting else {
             o.meeting = Some(Meeting::new(now.saturating_add(AGAIN_MS)));
@@ -456,11 +457,11 @@ impl Member<'_> {
     }
 
     /// The mailbox of this device is open, or is no longer.
-    pub(super) fn mailbox(&mut self, now: u64, at: Option<(Address, Tier)>) -> Result<(), Error> {
+    pub(super) fn mailbox(&mut self, now: u64, at: Option<(Address, Tier)>) {
         self.events.push_back(Event::Away);
         let Some((address, tier)) = at else {
             self.look_over = None;
-            return Ok(());
+            return;
         };
         let mut away = self.away.clone();
         if away.opened(&address, &tier) {
@@ -468,21 +469,9 @@ impl Member<'_> {
                 self.problem(e);
             }
             self.node.mailbox(self.away.card().cloned());
-            self.own_card(now)?;
             self.meet_all(now);
         }
         self.look_over = Some(now);
-        Ok(())
-    }
-
-    /// The host notes where its own mailbox is.
-    pub(super) fn own_card(&mut self, now: u64) -> Result<(), Error> {
-        let standing = self.node.standing();
-        let Some(me) = standing.me.filter(|_| standing.role == Role::Host) else { return Ok(()) };
-        match self.settings.with_card(me, self.away.card()) {
-            Some(to) => self.change(now, to),
-            None => Ok(()),
-        }
     }
 
     /// Looks for the devices that only a server reaches.

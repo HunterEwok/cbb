@@ -34,7 +34,7 @@ const (
 	OpPaste       = "paste"         // client → service: ask for the member's own clipboard text
 	OpStatus      = "status"        // client → service: ask for the status
 	OpNew         = "new"           // client → service: create a group with this device as its root
-	OpRecoveryKey = "recovery_key"  // client → service: what the person does with the recovery key of the group being made, whose code Code is: Name is one of Recovery…
+	OpRecoveryKey = "recovery_key"  // client → service: what the person does about the recovery key of the group being made or taken over, whose code Code is: Name is one of Recovery…, and the answer's Name what comes next
 	OpPair        = "pair"          // client → service: add a device by the payload, its digits or code, or by a code of this one when it is empty
 	OpJoin        = "join"          // client → service: join a group by the payload, the code of the main device, or by a code of this one when it is empty
 	OpProcess     = "process"       // client → service: the person's part in the joining Code: Name is next, yes, no, digits, typed or close
@@ -51,10 +51,10 @@ const (
 	OpView        = "view"          // client → service: the tiles to draw (docs/apps.md, "What the member shows")
 	OpArrange     = "arrange"       // client → service: the user's change of the tiles' order (Header.Arrange), answered as view
 	OpNetwork     = "network"       // client → service: take the networks this device is on now as known
-	OpMakeAdmin   = "make_admin"    // client → service: on the group's host, make the device Device names an admin (never one whose keys are in a file)
+	OpMakeAdmin   = "make_admin"    // client → service: on the group's host, make the device Device names an admin
 	OpKeyLevel    = "key_level"     // client → service: on the root, set the group's key level to Value (proven or hardware)
 	OpTTL         = "ttl"           // client → service: on the group's host, set how long a copy and a secret live in the group to Value, "COPY [SECRET]", durations, "-" keeping one
-	OpRecover     = "recover"       // client → service: claim the group with its recovery key, the payload the sheet's text or QR code, or with Name RecoveryCard the YubiKey's PIN
+	OpRecover     = "recover"       // client → service: begin to take the group over with its recovery key; Consent as in new. The answer's Code names the move, which OpRecoveryKey goes on with
 	OpHubs        = "hubs"          // client → service: on the root or an admin with hub, sign the table of main hubs Hubs (names or device IDs)
 	OpLeave       = "leave"         // client → service: leave the group: delete its keys and files, keep the settings
 	OpInvite      = "invite"        // client → service: make a remote invitation on the hub; answers and a question follow
@@ -90,7 +90,6 @@ const (
 	OpEntries     = "entries"       // client → service: the signed entry points, keys.json and entries.json in JSON ({keys, entries}), from cbb update or a string, for the group
 	OpEntriesGet  = "entries_get"   // client → service: the signed entry points this device holds, in the same JSON
 	OpConfirm     = "confirm"       // cbb → service: the challenge that confirms an admin action on Windows (member/src/confirm.rs)
-	OpUpdateWay   = "update_way"    // client → service: the VLESS settings, a tunnel.VLESS in JSON, by which cbb update reaches the mirror on the hub's forwarder; empty without VLESS
 	OpReleaseWant = "release_want"  // client → service: on a hub, the names of the held release's archives the group's members update from and it does not hold, in JSON, for cbb update to download
 	OpKeyboard    = "keyboard"      // client → service: Name "on" (Keyboard the settings), "off", "pair", "accept" or "refuse" (Device the address of the device that asks to pair), "forget" (Device a paired device's address), "type" (the payload) or "" (status): this computer as a Bluetooth keyboard
 	OpKeys        = "keys"          // uinput helper (root) → service: may it press Name ("paste" or "enter") for the user Value, under the grant Keys of an inject
@@ -101,15 +100,13 @@ const (
 
 // What OpRecoveryKey's Name asks: to see the recovery key of the group being
 // made, that the person kept it or goes without it, or that they want no group.
+// The steps of a move are in member/src/service/group.rs, recovery_key.
 const (
 	RecoveryShow  = "show"
 	RecoverySaved = "saved"
 	RecoverySkip  = "skip"
 	RecoveryClose = "close"
 )
-
-// RecoveryCard is OpRecover's Name when the recovery key is on a YubiKey.
-const RecoveryCard = "yubikey"
 
 // Kinds and the ways a text came, as Header.Kind and Header.Via carry them.
 const (
@@ -176,8 +173,8 @@ type Header struct {
 	// Hubs, in hubs, are the group's main hubs in the order they serve, by
 	// name or device ID.
 	Hubs []string `json:"hubs,omitempty"`
-	// Leave, in recover, names the devices that do not stay in the group,
-	// by name or device ID, such as a lost root.
+	// Leave, in recovery_key leave, names the devices that do not stay in the
+	// group, by name or device ID, such as a lost main device.
 	Leave []string `json:"leave,omitempty"`
 
 	// Keyboard, in keyboard on, are the Bluetooth keyboard's settings.

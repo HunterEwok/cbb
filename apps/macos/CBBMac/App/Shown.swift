@@ -23,7 +23,6 @@ struct Status: Equatable {
     /// Sync is off on this Mac, until syncUntilMS, 0 for until turned on.
     var syncOff = false
     var syncUntilMS: Int64 = 0
-    var stop = Cbb_Api_V1_GroupSnapshotResult.Stop.none
     /// How many records of a later version the service keeps.
     var newer = 0
     /// This Mac is muted, until mutedUntilMS, 0 for until it is
@@ -70,7 +69,6 @@ struct Status: Equatable {
         over = s.group.isEmpty ? s.why.first?.code : nil
         newer = s.why.first { $0.code == "newer" }.flatMap { Int($0.value) } ?? 0
         away = a.on ? Away(a) : nil
-        stop = g.stop
         if g.keyLevel != .unspecified { keyLevel = g.keyLevel }
         if g.copyTtlMs > 0 { ttlMS = Int64(clamping: g.copyTtlMs) }
         if g.secretTtlMs > 0 { secretTTLMS = Int64(clamping: g.secretTtlMs) }

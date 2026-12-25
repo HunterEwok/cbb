@@ -9,40 +9,51 @@ beside copies. The form of the requests and their protocols are in
 
 How long a copy and a hidden text live, what the host notes of the devices, and where their mailboxes
 are (`core/src/bus/settings.rs`).
-The person changes them on the host, the host gives them to every device, and nobody else may.
+The person changes them on the host and confirms each change, and the owner key signs it: every group state of
+the bus has the SHA-256 of the settings that belong to it (`format.md` of the bus, 5). A device takes no others,
+whoever gives them.
 
 | Field | Holds |
 |---|---|
-| 4 | The number of the settings: the epoch of the group in the upper 32 bits, the count of changes below. The greater one is newer, so those of a new host are newer than all before it. |
+| 4 | The number of the settings: the epoch of the group in the upper 32 bits, the count of changes below. The greater one is newer, so those of a new host are newer than all before it. It is not under the signature. |
 | 5 | How long a copy lives, in milliseconds: 1 minute to 1 hour, 5 minutes by default. |
 | 6 | How long a hidden text lives: 5 seconds to 2 minutes, 1 minute by default. |
 | 7 | [The marks of the devices](#the-marks-of-the-devices), one after another. |
+| 8 | 16 random bytes, new with each change, so that who sees the hash in a group state cannot try out which settings give it. |
 | 9 | The [cards](bus-exchange.md#over-a-server) of the devices that have a mailbox, each with the ID of its device. |
+| 10 | 1 when the host takes in what admins bring [without a question](bus-owner.md#the-locks-of-the-admins); absent otherwise. |
 
 - **Giving them out.** The host says in its [state](bus-exchange.md#the-state-of-a-device) which settings it has,
   their number and SHA-256, and says it anew when they change. A device with older ones asks for them
   with `get`, as for any [content](bus-exchange.md#files-and-long-texts), and takes them only with that SHA-256.
-- **At the host** the first settings of an epoch are its own, and the mark of a device that is out of the
-  group goes.
+  Settings that do not belong to the group state the device is in are not taken, and the device asks the host
+  again.
+- **A change** is written as the record `next-settings` before the owner key signs, and takes the place of the
+  record `settings` once the group state with its hash is in force. After a power cut in between the start compares
+  both with the group state.
+- **With a device** that is let in, removed or whose rights change, its mark changes in the same group state. The
+  first settings of an epoch are the new host's own.
 - **The record** `settings` keeps them. Until the host gave any, the defaults hold. The record and what the
   devices ask for have the same bytes, field 0 with the version of the form before them, and the same
   settings always have the same bytes: `Settings::keep` alone writes them, and `Settings::restore` refuses
   everything that it would write another way. A record of an earlier form is not read
   (`records/older`): the group stops, says so, and the person leaves it and makes a new one.
+- **The cards** are signed like the rest: the host puts those it heard into the next change that the person
+  confirms. Until then a device has them from the devices themselves, which say them when they meet.
 - **How many devices.** The settings hold the marks of as many devices as a group of the bus may have,
   65,535. They have 16 MiB at most; the cards take what the marks leave.
-- **An admin** has no right of its own on the bus: only the host changes the group. The apps show who is
-  one. A group has 16 at most (`rights/admins`).
+- **An admin** has no right of its own on the bus: only the host changes the group. An admin may
+  [carry the code of a new device](bus-joining.md#an-admin-carries-the-code) to it, and the apps show who is one. A group has 16 at most (`rights/admins`).
 
 ### The marks of the devices
 
-A mark is what the host notes of one device beside what the bus knows (`core/src/bus/mark.rs`), in 35
-bytes. They stand in the order of the IDs, and a device of which nothing is noted has none.
+A mark is what the host notes of one device beside what the bus knows (`core/src/bus/mark.rs`), always in as many
+bytes. The marks stand in the order of the IDs, and a device of which nothing is noted has none.
 
 | Bytes | Hold |
 |---|---|
 | 32 | The ID of the device. |
-| 1 | 1 for an admin. |
+| 1 | 1 for an admin; 2 more for a device that keeps no [copy of the group](bus-owner.md#the-copy-of-the-group), because the person took that off it. |
 | 1 | Where it keeps its key: 1 in a file, 2 in its hardware, 0 it did not say. |
 | 1 | What it is: 1 a computer, 2 a phone or tablet, 3 a watch, 4 a small device, 0 it did not say. |
 
@@ -52,6 +63,8 @@ bytes. They stand in the order of the IDs, and a device of which nothing is note
 - **The place of the key changes only for the worse.** The state of a device says it too. When it says "in a file" the host
   notes that. When it says "in hardware" of a key that is noted otherwise, the mark stays and the log has a
   line: a key does not move from a file into the hardware.
+- **What a state changed** at the host shows there at once. It is signed, and goes to the others, with the next
+  change that the person confirms.
 - **The kind never changes.** A state that says another one leaves a line in the log.
 - **A device that did not say** shows as unknown, never as one with its key in hardware.
 
@@ -154,10 +167,12 @@ fits the hubs, and `cbb global allow` brings it up to date.
 ## Removing a device
 
 Only the host removes a device (`Member::remove` in the core): any other one gets `rights/not_root`. The
-person confirms it, the keys of the group owner open for this one change, and the owner key signs it.
+person confirms it, the keys of the group owner open for this one change, and the owner key signs it. One
+change takes out one device or several; on a computer the prompt names up to 8.
 
-1. The bus writes what the owner approved, the copy of the group and the new group state. Only then it
-   tells anyone. Until the first record is there nothing has changed, and the person gets the error.
+1. The bus writes what the owner approved. Until that record is there nothing has changed, and the person gets
+   the error. Then it writes [the copy of the group](bus-owner.md#the-copy-of-the-group) with the change and
+   the new group state, and only after that it tells anyone.
 2. The device goes from the list, the others get a new [local secret](bus.md#the-local-secret), and the
    host closes the connections to the removed device. The bus answers a removed device only when it
    announces itself again, which it does over the next connection, within seconds.
@@ -165,6 +180,7 @@ person confirms it, the keys of the group owner open for this one change, and th
 
 - **A device that is off** can be removed as well: the host lists every device of the group, also one that
   it has not met since it started (`last_seen_ms` 0).
+- **No other device has to be on.** Each one hears of the removal when it meets the host again.
 - **A message that is lost.** The host says a removal in two answers. It gives each once in a session of its
   own, the second one also once in a session of the device, and the bus repeats none. Without one of them
   the device learns of the removal once both began a new session, up to 48 hours later. Nobody of the
@@ -176,6 +192,17 @@ person confirms it, the keys of the group owner open for this one change, and th
 - **While an earlier change waits** for its records, or for one of them to be deleted, the host signs no other
   one: the removal is refused with `bus/record`, the device stays in the group, and the person asks again.
   The same holds for a device that is [let in](bus-joining.md#from-the-code-to-the-group).
+
+## A key that is copied
+
+The bus proves it when two devices use one key, and stops dealing with that key for good. The bus says so
+once; `core/src/bus/known.rs` keeps it over a restart.
+
+- **The others** show the notice `device_key_copied` until the device is out of the group. `cbb status`
+  has the words for it, and the log of the service has the moment.
+- **The device itself** shows the reason `key_copied` when the bus told it, and else that the main device
+  does not answer.
+- **The person** removes the device on the main device and adds it again: it gets a new key.
 
 ## Leaving
 

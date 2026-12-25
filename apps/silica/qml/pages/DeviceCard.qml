@@ -190,10 +190,11 @@ Item {
             TextSwitch {
                 visible: page.device.self ? app.member.running : page.acts && page.device.mode !== ""
                 text: qsTr("Sync")
-                description: page.device.self ? (app.member.paused ? qsTr("Sync is off") : qsTr("Sync is on"))
+                description: page.device.self ? (app.member.closed ? qsTr("The group was closed.") : app.member.paused ? qsTr("Sync is off") : qsTr("Sync is on"))
                                               : (page.device.mode === "shared" ? qsTr("Sync is on") : qsTr("Sync is off"))
                 automaticCheck: false
-                checked: page.device.self ? !app.member.paused : page.device.mode === "shared"
+                enabled: !app.member.closed
+                checked: page.device.self ? !app.member.paused && !app.member.closed : page.device.mode === "shared"
                 onClicked: {
                     if (page.device.self)
                         app.member.paused ? app.member.resume() : app.member.pause(0)

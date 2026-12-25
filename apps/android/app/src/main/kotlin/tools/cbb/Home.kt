@@ -287,7 +287,7 @@ private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLa
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
-        if (model.isAdmin) {
+        if (model.isRoot) {
             var adding by remember { mutableStateOf(false) }
             Box {
                 IconText("+", stringResource(R.string.add_device)) { adding = true }
@@ -296,12 +296,10 @@ private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLa
                         adding = false
                         open(HomePage.ADD)
                     })
-                    if (model.isRoot) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
-                            adding = false
-                            open(HomePage.INVITE)
-                        })
-                    }
+                    DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
+                        adding = false
+                        open(HomePage.INVITE)
+                    })
                 }
             }
             Spacer(Modifier.width(Tokens.spacingSmall))
@@ -413,8 +411,10 @@ private fun SyncSwitches(model: AppModel) {
         Box {
             SwitchFace(
                 "house",
-                on = off == null,
-                label = if (off == null) stringResource(R.string.sync_on) else off.until?.let { stringResource(R.string.sync_off_until, shortTime(it)) } ?: stringResource(R.string.sync_off),
+                // A closed group syncs nothing, whatever the switch was.
+                on = off == null && !model.groupClosed,
+                enabled = !model.groupClosed,
+                label = if (model.groupClosed) stringResource(R.string.why_group_closed_t) else if (off == null) stringResource(R.string.sync_on) else off.until?.let { stringResource(R.string.sync_off_until, shortTime(it)) } ?: stringResource(R.string.sync_off),
                 clickLabel = stringResource(if (off == null) R.string.sync_turn_off else R.string.sync_turn_on),
                 longClickLabel = stringResource(R.string.pause_for_a_time),
                 onLongClick = { times = true },
@@ -630,6 +630,7 @@ private fun MuteCorner(model: AppModel, d: LiveGroup.Device, muted: Boolean, mod
     val haptics = LocalHapticFeedback.current
     var times by remember { mutableStateOf(false) }
     val label = when {
+        d.isSelf && model.groupClosed -> stringResource(R.string.why_group_closed_t)
         d.isSelf && muted -> d.syncOff?.until?.let { stringResource(R.string.sync_off_until, shortTime(it)) } ?: stringResource(R.string.sync_off)
         d.isSelf -> stringResource(R.string.sync_on)
         muted -> stringResource(R.string.unmute)

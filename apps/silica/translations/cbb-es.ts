@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>Ya hay un cambio del dispositivo principal en camino y no han llegado todos sus registros. Conéctate primero a tus dispositivos; sobrescríbelo solo si ese cambio nunca va a llegar, por ejemplo porque se perdió el teléfono que lo hizo.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Continuar</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>Se queda</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>Se queda, y sigue siendo administrador</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>Se queda, ya sin ser administrador: hazlo administrador de nuevo más tarde</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>La YubiKey abrió la clave de recuperación.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>Con la clave de recuperación del grupo, este teléfono pasa a ser el dispositivo principal, por ejemplo cuando se pierde el anterior.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>Sobrescribir con un cambio nuevo</translation>
     </message>
 </context>
 <context>
@@ -444,6 +428,10 @@
         <translation>El grupo se queda sin hub</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>El grupo se cerró.</translation>
+    </message>
+    <message>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
@@ -617,16 +605,12 @@
         <translation>En %1 solo hay abierta una consola de texto, y el pegado en consolas está desactivado allí.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>Solo un administrador puede hacerlo.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>Solo un administrador del grupo cambia sus dispositivos.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>Solo el dispositivo principal del grupo puede hacer esto.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>Solo el dispositivo principal o un administrador puede hacerlo.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -789,6 +773,10 @@
         <translation>El elemento seguro del teléfono guarda una clave dañada.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>El grupo guardado en este dispositivo está dañado. Sal del grupo aquí y vuelve a unirte.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Estos no son los dígitos de un dispositivo nuevo. Escribe todos los que muestra.</translation>
     </message>
@@ -851,6 +839,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>El chip de seguridad de este dispositivo no tiene la clave de su grupo.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>El almacenamiento de este dispositivo está lleno. Libera espacio e inténtalo de nuevo. Si no funciona, reinicia este dispositivo.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -1432,6 +1424,10 @@
     <message>
         <source>Sync is on</source>
         <translation>La sincronización está activada</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>El grupo se cerró.</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>
@@ -2051,6 +2047,10 @@
         <translation>Todo se sincroniza.</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>Libera espacio y reinicia este dispositivo.</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>Si confías en esta red, márcala como de confianza.</translation>
     </message>
@@ -2131,16 +2131,16 @@
         <translation>El dispositivo principal del grupo, %1, no responde.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>El dispositivo principal del grupo no responde.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>En esta red, los demás ordenadores del grupo no pueden encontrar este.</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>El propietario del grupo decide en sus avisos.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>Los registros del grupo detienen el intercambio.</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>El grupo guardado en este dispositivo está dañado.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2163,8 +2163,16 @@
         <translation>Este dispositivo se quitó del grupo.</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>Se copió la clave de este dispositivo: otro dispositivo también la usa.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>El chip de seguridad de este dispositivo no tiene la clave de su grupo.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>El almacenamiento de este dispositivo está lleno.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

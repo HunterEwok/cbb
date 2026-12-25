@@ -83,39 +83,23 @@ public class AwayServe(
   )
   public val forwarder_key: String = "",
   /**
-   * A hub serves plain WireGuard; obfuscate_on turns AmneziaWG on, for
-   * networks that block VPNs, and vless_on VLESS at its forwarder as well,
-   * for networks that let only the web through. A hub set again keeps what
-   * it had where the request says neither on nor off.
+   * vless_on turns VLESS on, for networks that let only the web through. A
+   * hub set again keeps what it had where the request says neither on nor
+   * off.
    */
-  @field:WireField(
-    tag = 7,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "obfuscateOff",
-    schemaIndex = 6,
-  )
-  public val obfuscate_off: Boolean = false,
   @field:WireField(
     tag = 8,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "vlessOff",
-    schemaIndex = 7,
+    schemaIndex = 6,
   )
   public val vless_off: Boolean = false,
-  @field:WireField(
-    tag = 9,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 8,
-  )
-  public val keep: Boolean = false,
   @field:WireField(
     tag = 10,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 9,
+    schemaIndex = 7,
   )
   public val consent: Boolean = false,
   /**
@@ -125,7 +109,7 @@ public class AwayServe(
     tag = 11,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 10,
+    schemaIndex = 8,
   )
   public val force: Boolean = false,
   /**
@@ -137,23 +121,15 @@ public class AwayServe(
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "forwardOnly",
-    schemaIndex = 11,
+    schemaIndex = 9,
   )
   public val forward_only: Boolean = false,
-  @field:WireField(
-    tag = 13,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "obfuscateOn",
-    schemaIndex = 12,
-  )
-  public val obfuscate_on: Boolean = false,
   @field:WireField(
     tag = 14,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "vlessOn",
-    schemaIndex = 13,
+    schemaIndex = 10,
   )
   public val vless_on: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
@@ -182,13 +158,10 @@ public class AwayServe(
     if (port != other.port) return false
     if (forwarder != other.forwarder) return false
     if (forwarder_key != other.forwarder_key) return false
-    if (obfuscate_off != other.obfuscate_off) return false
     if (vless_off != other.vless_off) return false
-    if (keep != other.keep) return false
     if (consent != other.consent) return false
     if (force != other.force) return false
     if (forward_only != other.forward_only) return false
-    if (obfuscate_on != other.obfuscate_on) return false
     if (vless_on != other.vless_on) return false
     return true
   }
@@ -203,13 +176,10 @@ public class AwayServe(
       result = result * 37 + port.hashCode()
       result = result * 37 + forwarder.hashCode()
       result = result * 37 + forwarder_key.hashCode()
-      result = result * 37 + obfuscate_off.hashCode()
       result = result * 37 + vless_off.hashCode()
-      result = result * 37 + keep.hashCode()
       result = result * 37 + consent.hashCode()
       result = result * 37 + force.hashCode()
       result = result * 37 + forward_only.hashCode()
-      result = result * 37 + obfuscate_on.hashCode()
       result = result * 37 + vless_on.hashCode()
       super.hashCode = result
     }
@@ -224,13 +194,10 @@ public class AwayServe(
     result += """port=$port"""
     result += """forwarder=${sanitize(forwarder)}"""
     result += """forwarder_key=${sanitize(forwarder_key)}"""
-    result += """obfuscate_off=$obfuscate_off"""
     result += """vless_off=$vless_off"""
-    result += """keep=$keep"""
     result += """consent=$consent"""
     result += """force=$force"""
     result += """forward_only=$forward_only"""
-    result += """obfuscate_on=$obfuscate_on"""
     result += """vless_on=$vless_on"""
     return result.joinToString(prefix = "AwayServe{", separator = ", ", postfix = "}")
   }
@@ -242,16 +209,13 @@ public class AwayServe(
     port: Int = this.port,
     forwarder: String = this.forwarder,
     forwarder_key: String = this.forwarder_key,
-    obfuscate_off: Boolean = this.obfuscate_off,
     vless_off: Boolean = this.vless_off,
-    keep: Boolean = this.keep,
     consent: Boolean = this.consent,
     force: Boolean = this.force,
     forward_only: Boolean = this.forward_only,
-    obfuscate_on: Boolean = this.obfuscate_on,
     vless_on: Boolean = this.vless_on,
     unknownFields: ByteString = this.unknownFields,
-  ): AwayServe = AwayServe(device, on, addrs, port, forwarder, forwarder_key, obfuscate_off, vless_off, keep, consent, force, forward_only, obfuscate_on, vless_on, unknownFields)
+  ): AwayServe = AwayServe(device, on, addrs, port, forwarder, forwarder_key, vless_off, consent, force, forward_only, vless_on, unknownFields)
 
   public companion object {
     @JvmField
@@ -281,14 +245,8 @@ public class AwayServe(
         if (value.forwarder_key != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(6, value.forwarder_key)
         }
-        if (value.obfuscate_off != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(7, value.obfuscate_off)
-        }
         if (value.vless_off != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(8, value.vless_off)
-        }
-        if (value.keep != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(9, value.keep)
         }
         if (value.consent != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(10, value.consent)
@@ -298,9 +256,6 @@ public class AwayServe(
         }
         if (value.forward_only != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(12, value.forward_only)
-        }
-        if (value.obfuscate_on != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(13, value.obfuscate_on)
         }
         if (value.vless_on != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(14, value.vless_on)
@@ -325,14 +280,8 @@ public class AwayServe(
         if (value.forwarder_key != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 6, value.forwarder_key)
         }
-        if (value.obfuscate_off != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 7, value.obfuscate_off)
-        }
         if (value.vless_off != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 8, value.vless_off)
-        }
-        if (value.keep != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 9, value.keep)
         }
         if (value.consent != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 10, value.consent)
@@ -342,9 +291,6 @@ public class AwayServe(
         }
         if (value.forward_only != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 12, value.forward_only)
-        }
-        if (value.obfuscate_on != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.obfuscate_on)
         }
         if (value.vless_on != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.vless_on)
@@ -357,9 +303,6 @@ public class AwayServe(
         if (value.vless_on != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.vless_on)
         }
-        if (value.obfuscate_on != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.obfuscate_on)
-        }
         if (value.forward_only != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 12, value.forward_only)
         }
@@ -369,14 +312,8 @@ public class AwayServe(
         if (value.consent != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 10, value.consent)
         }
-        if (value.keep != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 9, value.keep)
-        }
         if (value.vless_off != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 8, value.vless_off)
-        }
-        if (value.obfuscate_off != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 7, value.obfuscate_off)
         }
         if (value.forwarder_key != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 6, value.forwarder_key)
@@ -403,18 +340,15 @@ public class AwayServe(
         var port: Int = 0
         var forwarder: String = ""
         var forwarder_key: String = ""
-        var obfuscate_off: Boolean = false
         var vless_off: Boolean = false
-        var keep: Boolean = false
         var consent: Boolean = false
         var force: Boolean = false
         var forward_only: Boolean = false
-        var obfuscate_on: Boolean = false
         var vless_on: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              2, 4, 7, 8, 9, 10, 11, 12, 13, 14 -> {
+              2, 4, 8, 10, 11, 12, 14 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -427,13 +361,10 @@ public class AwayServe(
             4 -> port = ProtoAdapter.UINT32.decode(reader)
             5 -> forwarder = ProtoAdapter.STRING.decode(reader)
             6 -> forwarder_key = ProtoAdapter.STRING.decode(reader)
-            7 -> obfuscate_off = ProtoAdapter.BOOL.decode(reader)
             8 -> vless_off = ProtoAdapter.BOOL.decode(reader)
-            9 -> keep = ProtoAdapter.BOOL.decode(reader)
             10 -> consent = ProtoAdapter.BOOL.decode(reader)
             11 -> force = ProtoAdapter.BOOL.decode(reader)
             12 -> forward_only = ProtoAdapter.BOOL.decode(reader)
-            13 -> obfuscate_on = ProtoAdapter.BOOL.decode(reader)
             14 -> vless_on = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
@@ -445,13 +376,10 @@ public class AwayServe(
           port = port,
           forwarder = forwarder,
           forwarder_key = forwarder_key,
-          obfuscate_off = obfuscate_off,
           vless_off = vless_off,
-          keep = keep,
           consent = consent,
           force = force,
           forward_only = forward_only,
-          obfuscate_on = obfuscate_on,
           vless_on = vless_on,
           unknownFields = unknownFields
         )

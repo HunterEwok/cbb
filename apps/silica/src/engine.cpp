@@ -133,7 +133,7 @@ static QString ownText(const QString &code, int kind, const QString &words)
     if (code == QLatin1String("rights/admins"))
         return QCoreApplication::translate("Errors", "The group has 16 admins, and it can have no more.");
     if (code.startsWith(QLatin1String("rights/")))
-        return QCoreApplication::translate("Errors", "Only an admin can do this.");
+        return QCoreApplication::translate("Errors", "Only the main device or an admin can do this.");
     if (code == QLatin1String("group/refused"))
         return QCoreApplication::translate("Errors", "The group does not allow this now.");
     // Not built on the bus, or not written in CBB (docs/bus.md, "Not built").
@@ -153,6 +153,10 @@ static QString ownText(const QString &code, int kind, const QString &words)
         return QCoreApplication::translate("Errors", "The group has no room for another device.");
     if (code == QLatin1String("records/key_lost"))
         return QCoreApplication::translate("Errors", "This device's security chip does not have the key to its group.");
+    if (code == QLatin1String("records/damaged") || code == QLatin1String("bus/broken_record"))
+        return QCoreApplication::translate("Errors", "The saved group of this device is damaged. Leave the group here, then join again.");
+    if (code == QLatin1String("records/full"))
+        return QCoreApplication::translate("Errors", "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.");
     if (code == QLatin1String("records/key"))
         return QCoreApplication::translate("Errors", "This phone's security chip did not answer. Try again.");
     if (code == QLatin1String("owner/declined"))

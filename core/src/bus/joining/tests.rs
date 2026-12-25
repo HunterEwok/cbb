@@ -106,33 +106,12 @@ fn words() {
     }
 }
 
-/// Of all the messages of the bus only those of a joining pass the door, on
-/// either side, and no message of the bus is taken for a word.
+/// No message of the bus is taken for a word of the door, nor a word for one
+/// of the bus.
 #[test]
-fn only_messages_of_a_joining_pass() {
-    let at_host = [
-        MessageKind::NewDeviceAnnouncement,
-        MessageKind::BootstrapDeviceAnnouncement,
-        MessageKind::Packet,
-        MessageKind::ShortCodeAnnouncement,
-        MessageKind::ShortCodeDeviceAnnouncement,
-        MessageKind::ShortCodeDeviceConfirmation,
-    ];
-    let at_new = [
-        MessageKind::BootstrapHostAnnouncement,
-        MessageKind::Packet,
-        MessageKind::ShortCodeHostAnnouncement,
-        MessageKind::ShortCodeConfirmation,
-    ];
-    let (mut host, mut new) = (vec![], vec![]);
+fn no_message_of_the_bus_is_a_word() {
     for kind in 0..=255 {
-        let message = [1, OWN_MINOR_VERSION, kind, 0, 0];
-        assert!(!is_word(&message));
-        host.extend(is_of_new(&message).then_some(kind));
-        new.extend(is_of_host(&message).then_some(kind));
+        assert!(!is_word(&[1, OWN_MINOR_VERSION, kind, 0, 0]));
     }
-    assert_eq!(host, at_host.map(|k| k.value()));
-    assert_eq!(new, at_new.map(|k| k.value()));
-    assert!(!is_of_new(&[1, 0]) && !is_of_host(&[]));
     assert!(AnyMessage::decode(&[0, 1, 2], SUITE).is_err(), "what begins with a zero is none of the bus");
 }

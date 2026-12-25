@@ -11,6 +11,7 @@ use cbb_core::bus::error::Error;
 use cbb_core::bus::group::{Made, create};
 use cbb_core::bus::local::Time;
 use cbb_core::bus::mail::NoMail;
+use cbb_core::bus::mark::{DeviceKind, KeyPlace, Says};
 use cbb_core::bus::member::{About, Member};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Role, Signer};
@@ -22,6 +23,8 @@ use cpb::device::names::RecordKind;
 type Lines = Arc<Mutex<Vec<String>>>;
 
 const NOW: u64 = 1_000;
+/// What the host says of itself.
+const MAC: Says = Says { key: KeyPlace::Hardware, kind: DeviceKind::Computer };
 
 fn parts(records: &MemoryRecords, transport: Box<dyn Transport>, log: &Lines) -> Parts {
     let log = log.clone();
@@ -36,7 +39,7 @@ fn parts(records: &MemoryRecords, transport: Box<dyn Transport>, log: &Lines) ->
 }
 
 fn make(records: &MemoryRecords, owner: Box<dyn Signer>, log: &Lines) -> Result<Made, Error> {
-    create(NOW, parts(records, Box::new(Nowhere), log), owner, "Mac")
+    create(NOW, parts(records, Box::new(Nowhere), log), owner, "Mac", MAC)
 }
 
 fn owner() -> Box<dyn Signer> {
@@ -145,7 +148,7 @@ fn a_group_cut_short_at_any_record_gives_no_recovery_key() {
     }
     let (records, log) = (MemoryRecords::default(), Lines::default());
     records.fail(Some(28));
-    assert_eq!(make(&records, owner(), &log).err().unwrap().code(), "bus/record");
+    assert_eq!(make(&records, owner(), &log).err().unwrap().code(), "records/full");
 }
 
 /// An owner key that does not sign as it should.
@@ -193,7 +196,7 @@ fn a_group_the_owner_does_not_sign_is_not_made() {
 fn a_name_the_bus_does_not_take_makes_no_group() {
     for name in [String::new(), "x".repeat(256)] {
         let (records, log) = (MemoryRecords::default(), Lines::default());
-        let e = create(NOW, parts(&records, Box::new(Nowhere), &log), owner(), &name).err().unwrap();
+        let e = create(NOW, parts(&records, Box::new(Nowhere), &log), owner(), &name, MAC).err().unwrap();
         assert_eq!(e.code(), "bus/invalid_argument", "{e}");
     }
 }

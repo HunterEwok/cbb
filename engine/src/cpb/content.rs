@@ -603,7 +603,11 @@ fn unread(at: &Path, e: &io::Error) -> api::Error {
 
 fn unsaved(at: &Path) -> impl Fn(io::Error) -> api::Error {
     move |e| {
-        error::failed("clip/files", "The images or files cannot be saved.").details(format!("{}: {e}", at.display()))
+        let details = format!("{}: {e}", at.display());
+        if error::no_room(&e) {
+            return error::full(details);
+        }
+        error::failed("clip/files", "The images or files cannot be saved.").details(details)
     }
 }
 

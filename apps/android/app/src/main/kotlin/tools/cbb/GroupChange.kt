@@ -152,7 +152,6 @@ private fun ChangeRootDialog(model: AppModel, close: () -> Unit) {
     val scope = rememberCoroutineScope()
     var preview by remember { mutableStateOf<ProcessState.Preview?>(null) }
     var leaveOut by remember { mutableStateOf(emptySet<String>()) }
-    var overWaiting by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.message = null }
 
@@ -216,26 +215,19 @@ private fun ChangeRootDialog(model: AppModel, close: () -> Unit) {
                 for (row in p.rows) {
                     val id = row.device?.id?.hex() ?: ""
                     val name = row.device?.name?.ifEmpty { null } ?: id
-                    if (row.outcome == "removed_earlier") {
-                        Column(Modifier.fillMaxWidth().padding(vertical = Tokens.spacingSmall)) {
+                    val stays = id !in leaveOut
+                    // This phone stays: it becomes the main device.
+                    val self = model.devices.any { it.isSelf && it.id == id }
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Switch, enabled = !busy && !self) { toggle(id, !stays) }
+                            .padding(vertical = Tokens.spacingSmall),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
                             Text(name, color = palette.text)
-                            Text(stringResource(R.string.change_root_removed_earlier), style = MaterialTheme.typography.bodySmall, color = palette.textDim)
+                            Text(stringResource(outcome(row)), style = MaterialTheme.typography.bodySmall, color = palette.textDim)
                         }
-                    } else {
-                        val stays = id !in leaveOut
-                        // This phone stays: it becomes the main device.
-                        val self = model.devices.any { it.isSelf && it.id == id }
-                        Row(
-                            Modifier.fillMaxWidth().clickable(role = Role.Switch, enabled = !busy && !self) { toggle(id, !stays) }
-                                .padding(vertical = Tokens.spacingSmall),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(name, color = palette.text)
-                                Text(stringResource(outcome(row)), style = MaterialTheme.typography.bodySmall, color = palette.textDim)
-                            }
-                            Switch(checked = stays, onCheckedChange = null, enabled = !self)
-                        }
+                        Switch(checked = stays, onCheckedChange = null, enabled = !self)
                     }
                 }
                 Text(
@@ -243,19 +235,9 @@ private fun ChangeRootDialog(model: AppModel, close: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = palette.textDim,
                 )
-                if (p.waiting) {
-                    Text(stringResource(R.string.change_root_waiting_body), style = MaterialTheme.typography.bodySmall, color = palette.danger)
-                    Row(
-                        Modifier.fillMaxWidth().clickable(role = Role.Switch) { overWaiting = !overWaiting },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.change_root_over_waiting), modifier = Modifier.weight(1f), color = palette.text)
-                        Switch(checked = overWaiting, onCheckedChange = null)
-                    }
-                }
                 AccentButton(
                     stringResource(R.string.change_root_confirm),
-                    enabled = !busy && (!p.waiting || overWaiting),
+                    enabled = !busy,
                     onClick = {
                         busy = true
                         scope.launch {
@@ -310,7 +292,5 @@ private fun RecoveryKeyInput(model: AppModel, enabled: Boolean, read: (RecoveryI
 /** What the change does to a device, in words. */
 private fun outcome(row: ProcessState.Preview.Row): Int = when (row.outcome) {
     "out" -> R.string.change_root_out
-    "admin_kept" -> R.string.change_root_admin_kept
-    "admin_lost" -> R.string.change_root_admin_lost
     else -> R.string.change_root_stays
 }

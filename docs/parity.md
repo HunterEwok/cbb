@@ -24,7 +24,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Capability | Linux | macOS | Windows | Notes |
 |---|---|---|---|---|
 | Service, desktop agent, autostart | yes | yes | yes | systemd and desktop autostart; LaunchDaemon and LaunchAgent; Windows Service and sign-in entry |
-| Core `cbb` commands (`pair`, `remove`, `admin`, `recovery`, `invite`, `global`, `copy`, `send`, `paste`) | yes | yes | yes | Single `cbb` binary across all three platforms |
+| Core `cbb` commands (`pair`, `remove`, `admin`, `recovery`, `group-copy`, `invite`, `global`, `copy`, `send`, `paste`) | yes | yes | yes | Single `cbb` binary across all three platforms |
 | Skip password-manager secrets | yes | yes | yes | X11/Wayland hint, `ConcealedType`, Windows clipboard formats |
 | Send files to one device, take its files | yes | yes | yes | `cbb send -on`; no app has a screen for it yet, and phones take none ([Files and long texts](bus-exchange.md#files-and-long-texts)) |
 | Battery detection | yes | yes | yes | |
@@ -61,11 +61,12 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Capability | Android | iPhone | Aurora OS | HarmonyOS | Notes |
 |---|---|---|---|---|---|
 | Create a group, its keys behind the hardware | yes (StrongBox or TEE behind biometrics/lock); no where the Keystore has no such hardware | yes (Secure Enclave behind Face ID/passcode) | yes (OP-TEE behind app PIN on Aurora 5); no on Aurora 4 / Sailfish OS, whose keys are in a file | yes (HUKS behind User Authentication Kit) | Not tried on real phones yet ([On a phone](bus-owner.md#on-a-phone)); Aurora 5.1.5 exposes no OS biometric API to regular apps |
-| Add a computer or small device by QR code | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); core QR reader used on Aurora OS |
-| Join another group as a member | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"); every phone joins as a member; main device promotes admins afterward |
-| Manage devices (make admin, remove, make hub) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
+| Add a device by its QR code or digits, on the main device | yes | yes | yes | yes | [Through an admin](bus-joining.md#an-admin-carries-the-code) only with `cbb pair`; not tried on real phones yet; core QR reader used on Aurora OS |
+| Join another group as a member | yes | yes | yes | yes | Not tried on real phones yet; every phone joins as a member; main device promotes admins afterward |
+| Manage devices (make admin, remove, make hub) | yes | yes | yes | yes | Only the main device; not tried on real phones yet; a hub over the internet is not built ([On the bus](bus.md#not-built)) |
 | Main-device settings (key level, copy lifetimes, recovery key) | yes | yes | yes | yes | Not built yet on phones ([On the bus](bus.md), "Not built") |
-| Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the move itself is not built yet; moving a group runs on a device already in the group; USB-C card paths not yet tested on physical cards |
+| Move the group with the recovery key (sheet or YubiKey) | yes: sheet, or YubiKey via NFC or USB-C (`UsbManager`, `ccid_bulk`) | yes: sheet, or YubiKey via NFC or USB-C (`CryptoTokenKit` where supported) | yes: sheet, or YubiKey via USB-C through `pcscd` (`pcsc`) | yes: sheet, or YubiKey via NFC (`IsoDep`) or USB-C (`usbManager`, `ccid_bulk`) | The core speaks PIV through the app (`host.card`); the screens of the last steps are not written yet, `cbb recovery` does the whole move, on a computer outside the group too; USB-C card paths not yet tested on physical cards |
+| Keep [the copy of the group](bus-owner.md#the-copy-of-the-group) and give it to a new device | yes | yes | yes | yes | The core does it. No screen shows it yet; on a main device that is a computer `cbb group-copy` chooses the devices |
 | Sync over the internet (**Internet**) | yes (background and foreground) | While app is open (**OS**) | While app runs | While app runs or continuous task | Not written yet ([On the bus](bus.md), "Not built"); iOS suspends background network connections |
 | Receive copies automatically | yes (foreground service) | **OS** (while app is open) | yes | While app is in foreground | iOS restricts clipboard reads and writes to the foreground |
 | Send copies without a tap | yes (accessibility service) | **OS** | **OS** | **OS** | iOS uses Back Tap / Action button shortcut; Aurora OS and HarmonyOS send when brought to the foreground |

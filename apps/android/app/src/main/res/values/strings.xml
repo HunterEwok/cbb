@@ -71,8 +71,6 @@
     <string name="cancel">Cancel</string>
     <string name="cbb_name" translatable="false">CBB</string>
     <string name="change_root">Move the group to this phone</string>
-    <string name="change_root_admin_kept">Stays, and stays an admin</string>
-    <string name="change_root_admin_lost">Stays, no longer an admin: make it an admin again later</string>
     <string name="change_root_cannot_undo">This cannot be undone. The fingerprint or the screen lock confirms it, and the group\'s devices follow this phone as soon as they connect.</string>
     <string name="change_root_confirm">Make this phone the main device</string>
     <string name="change_root_key_hint">Scan the code on the group\'s recovery sheet, or type its text. The key stays on this phone only for this change.</string>
@@ -80,11 +78,8 @@
     <string name="change_root_next">Next</string>
     <string name="change_root_online">%1$d of %2$d devices are connected now. The others learn of the change when they connect. An unticked device is removed, and joins again only as a new device.</string>
     <string name="change_root_out">Removed</string>
-    <string name="change_root_over_waiting">Write a new change over it</string>
-    <string name="change_root_removed_earlier">Removed earlier</string>
     <string name="change_root_stays">Stays</string>
     <string name="change_root_tip">With the group\'s recovery key, this phone becomes the main device, for example when the old one is lost.</string>
-    <string name="change_root_waiting_body">A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</string>
     <string name="change_root_who_stays">Who stays in the group</string>
     <string name="channel_events">The group\'s events</string>
     <string name="channel_sync">Syncing with your computers</string>
@@ -144,7 +139,7 @@
     <string name="error_no_nfc">This phone has neither NFC nor a USB port that takes a YubiKey.</string>
     <string name="error_no_screen">CBB was not on the screen, so it could not ask for your fingerprint, face or screen lock. Open CBB and try again.</string>
     <string name="error_no_screen_lock">Set a screen lock on this phone first: the group\'s keys need it.</string>
-    <string name="error_not_admin">Only an admin phone can do this.</string>
+    <string name="error_not_admin">Only the main device or an admin can do this.</string>
     <string name="error_not_authenticated">The fingerprint, face or screen lock was not confirmed, so nothing changed.</string>
     <string name="error_not_confirmed">The computer joined but did not confirm it. Check cbb status on it.</string>
     <string name="error_not_finished">This was not finished. Start it again.</string>
@@ -155,7 +150,9 @@
     <string name="error_over_limit">Not sent: this text is too large for the free server. More goes through your own hub.</string>
     <string name="error_paste_refused">The device did not paste.</string>
     <string name="error_root_leaves">This is the group\'s main device: close the group instead of leaving it.</string>
+    <string name="error_saved_damaged">The saved group of this device is damaged. Leave the group here, then join again.</string>
     <string name="error_saved_newer">A newer version of CBB saved this group. Update CBB on this device.</string>
+    <string name="error_storage_full">This device\'s storage is full. Free up some space, then try again. If that does not help, restart this device.</string>
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>
     <string name="error_too_long">This text is too long.</string>
     <string name="error_too_many_codes">Too many wrong codes. Try again with a new code.</string>
@@ -316,12 +313,12 @@
     <string name="lost_phone_note">Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one.</string>
     <string name="lost_phone_title">Lost phone?</string>
     <string name="mac_address">MAC address</string>
-    <string name="made_admin">It is an admin now: it adds and removes devices with cbb pair and cbb remove.</string>
+    <string name="made_admin">It is an admin now: it can start adding devices with cbb pair, and you confirm each one on the main device.</string>
     <string name="made_hub">It is a hub now.</string>
     <string name="make_admin">Make it an admin</string>
     <string name="make_admin_file_body">Its keys are in a file: whoever copies that file can act as this admin.</string>
-    <string name="make_admin_hardware_body">It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.</string>
-    <string name="make_admin_phone_body">It can then add and remove devices.</string>
+    <string name="make_admin_hardware_body">It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.</string>
+    <string name="make_admin_phone_body">It can then start adding devices; you confirm each one on the main device.</string>
     <string name="make_admin_title">Make %1$s an admin?</string>
     <string name="make_hub">Make it a hub</string>
     <string name="make_hub_body">Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.</string>
@@ -518,7 +515,7 @@
     <string name="sync_turned_on">Sync is on.</string>
     <string name="tagline">One clipboard for this phone and your computers.</string>
     <string name="take_admin">Remove admin rights</string>
-    <string name="take_admin_body">It stays in the group and syncs as before, but no longer adds or removes devices.</string>
+    <string name="take_admin_body">It stays in the group and syncs as before, but no longer adds devices.</string>
     <string name="take_admin_title">Remove admin rights from %1$s?</string>
     <string name="taken_admin">It is no admin any more: it stays in the group.</string>
     <string name="theme_blueprint">Blueprint</string>
@@ -582,15 +579,21 @@
     <string name="why_broken_t">An error stopped the group on this device.</string>
     <string name="why_clock_off_d">Set the date and time to automatic on both.</string>
     <string name="why_clock_off_t">The date or time is wrong on this device or on another one of the group.</string>
+    <string name="why_damaged_t">The saved group of this device is damaged.</string>
     <string name="why_devices_muted_t">Muted: %1$s.</string>
     <string name="why_devices_offline_t">Offline: %1$s.</string>
     <string name="why_devices_sync_off_t">Sync is off on: %1$s.</string>
+    <string name="why_disk_full_d">Free up some space, then restart this device.</string>
+    <string name="why_disk_full_t">This device\'s storage is full.</string>
     <string name="why_group_closed_d">Devices that were off learn it from this device. When they have all been on, leave the group here.</string>
     <string name="why_group_closed_t">The group was closed.</string>
     <string name="why_group_older_d">Leave the group on every device, then make a new one.</string>
     <string name="why_group_older_t">An earlier version of CBB made this group.</string>
     <string name="why_host_silent_d">Turn it on and bring it to this network.</string>
     <string name="why_host_silent_t">The group\'s main device %1$s does not answer.</string>
+    <string name="why_host_silent_unknown_t">The group\'s main device does not answer.</string>
+    <string name="why_key_copied_d">Leave the group here, and add this device again.</string>
+    <string name="why_key_copied_t">This device\'s key was copied: another device uses it too.</string>
     <string name="why_key_lost_d">Leave the group on this device, then join again.</string>
     <string name="why_key_lost_t">This device\'s security chip does not have the key to its group.</string>
     <string name="why_muted_d">Unmute it from a trusted device of the group.</string>
@@ -613,8 +616,6 @@
     <string name="why_ok">Everything syncs.</string>
     <string name="why_removed_t">This device was removed from the group.</string>
     <string name="why_screen">Why it does not sync</string>
-    <string name="why_stopped_d">The group\'s owner decides on its alerts.</string>
-    <string name="why_stopped_t">The group\'s records stop the exchange.</string>
     <string name="why_sync_off_d">Turn sync on.</string>
     <string name="why_sync_off_t">Sync is off on this device.</string>
     <string name="why_sync_off_until_t">Sync is off on this device until %1$s.</string>

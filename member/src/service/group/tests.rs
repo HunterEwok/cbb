@@ -35,7 +35,7 @@ fn the_status_says_the_group_and_what_this_computer_has() {
         assert_eq!((s.role.as_str(), s.version.as_str(), s.key_level.as_str()), ("member", VERSION, "hardware"));
         assert_eq!((s.ttl_ms, s.secret_ttl_ms), (300_000, 60_000));
         assert_eq!(s.peers.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), [format!("device {other}")]);
-        assert!(!s.bug && s.stop.is_empty() && s.update.is_empty());
+        assert!(!s.bug && s.update.is_empty());
         // Only the host knows of the devices that are off.
         let why = if me == HOST { vec!["devices_offline"] } else { vec![] };
         assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), why);
@@ -82,6 +82,19 @@ fn the_host_removes_devices() {
     w.refused(on("device 1", op("remove")), "no device \"device 1\"");
 }
 
+/// `cbb remove` with several devices: all of them go, or none when one is not
+/// there.
+#[test]
+fn the_host_removes_devices_together() {
+    let w = World::with("remove-both", HOST, &[ONE]);
+    let named = |w: &World| header(w, op("devices")).devices.into_iter().map(|d| d.name).collect::<Vec<_>>();
+    let both = |other: &str| Header { leave: vec![other.into()], ..on("device 1", op("remove")) };
+    w.refused(both("nobody"), "no device \"nobody\"");
+    assert_eq!(named(&w).len(), 4);
+    assert_eq!(header(&w, both("device 3")).name, "device 1, device 3");
+    assert_eq!(named(&w), ["desk", "device 2"]);
+}
+
 /// `cbb leave -close` on the host: the others erase the group, the host is
 /// still in it and says why nothing syncs, and leaves when its user says so.
 #[test]
@@ -95,7 +108,8 @@ fn the_host_closes_its_group_and_leaves_later() {
     assert!(!s.group.is_empty());
     let text = crate::status_text::write_status(&s, &[], 0, "");
     assert!(text.contains("Why it does not sync: The group was closed. Devices that were off learn it"), "{text}");
-    assert!(!text.contains("until its root decides"), "{text}");
+    assert!(!text.contains("until its main device decides") && !text.contains("Sync is on"), "{text}");
+    assert!(crate::status_text::sync_line(&s).starts_with("The group was closed. Devices that were off learn it"));
     w.refused(on("device 1", op("remove")), "the group is closed");
     assert!(!header(&w, op(op::LEAVE)).close);
     let s = header(&w, op("status")).status.unwrap();
@@ -119,6 +133,21 @@ fn the_host_leaves_without_closing_only_when_its_key_is_gone() {
         let gone = api::Error { code, message, details: details.into(), ..Default::default() };
         let answer = crate::check(control::failure(&error(gone))).unwrap_err();
         assert!(answer.details().starts_with(KEY_LOST), "{}", answer.for_log());
+    }
+}
+
+/// What the person can put right says how, in the words of cbb; the engine's
+/// code stays in the details.
+#[test]
+fn a_full_disk_and_damaged_records_say_what_to_do() {
+    for (code, says) in [
+        ("records/full", "free up some space, then try again"),
+        ("records/damaged", "leave the group here (cbb leave)"),
+        ("bus/broken_record", "take the group back with its recovery key (cbb recovery)"),
+    ] {
+        let e = api::Error { code: code.into(), message: "No.".into(), ..Default::default() };
+        let answer = crate::check(control::failure(&error(e))).unwrap_err();
+        assert!(answer.message().contains(says) && answer.details().starts_with(code), "{}", answer.for_log());
     }
 }
 
@@ -258,9 +287,8 @@ fn the_main_device_looks_for_a_new_one_while_somebody_asks() {
 fn what_cannot_be_done_says_why() {
     let w = World::with("refused", HOST, &[ONE]);
     let one = "device 1";
-    for h in [on(one, Header { name: "New".into(), ..op("rename") }), op(op::RECOVER)] {
-        assert_eq!(w.code(h.clone()), "bus/not_built", "{h:?}");
-    }
+    assert_eq!(w.code(on(one, Header { name: "New".into(), ..op("rename") })), "bus/not_built");
+    assert_eq!(w.code(op(op::RECOVER)), "move/host");
     let e = w.svc.request(&Message::new(op(op::LEAVE), Vec::new())).unwrap_err();
     assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/root_leaves");
     assert!(e.message().contains("cbb leave -close"), "{}", e.for_log());
@@ -269,7 +297,6 @@ fn what_cannot_be_done_says_why() {
         Header { name: "hub".into(), forward_only: true, ..on(one, op("away")) },
         Header { hubs: vec![one.into()], ..op("hubs") },
         op("entries"),
-        op("update_way"),
         op("invite"),
     ] {
         assert_eq!(w.code(h.clone()), "engine/not_written", "{h:?}");
@@ -287,6 +314,8 @@ fn what_cannot_be_done_says_why() {
     assert_eq!(w.code(op(op::NEW)), "group/already");
     assert_eq!(w.code(op("join")), "group/already");
     assert_eq!(w.code(Header { value: "n1".into(), ..op("dismiss") }), "notice/unknown");
+    let used = Header { value: "former_recovery_key/00".into(), ..op(op::RECOVERY_ERASE) };
+    assert_eq!(w.code(used), "notice/unknown", "no recovery key moved this group");
 
     w.refused(on("nobody", op("remove")), "no device \"nobody\"");
     w.refused(on("device", op("remove")), "no device \"device\"");
@@ -454,9 +483,10 @@ fn the_switches_of_this_computer_are_its_users() {
 #[test]
 fn only_the_host_changes_the_group() {
     let w = World::with("member", ONE, &[HOST]);
-    for h in [on("device 0", op("remove")), op("pair"), op("invite"), Header { value: "10m".into(), ..op("ttl") }] {
+    for h in [on("device 0", op("remove")), op("invite"), Header { value: "10m".into(), ..op("ttl") }] {
         assert_eq!(w.code(h.clone()), "rights/not_root", "{h:?}");
     }
+    assert_eq!(w.code(op("pair")), "rights/not_admin", "an admin adds a device too");
 }
 
 /// A computer that leaves keeps nothing of the group: the order of the tiles,
@@ -593,9 +623,7 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
         assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/none", "{h:?}");
     }
     let invite = Header { kind: "invite".into(), ..op("join") };
-    for (h, code) in [(invite, "engine/not_written"), (op(op::RECOVER), "bus/not_built")] {
-        assert_eq!(w.code(h), code);
-    }
+    assert_eq!(w.code(invite), "engine/not_written");
     header(&w, op("version"));
     header(&w, Header { name: "max-copy".into(), value: "200MB".into(), ..op("config") });
 }

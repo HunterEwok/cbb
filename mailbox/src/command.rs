@@ -112,11 +112,11 @@ fn run(
     err: &mut dyn Write,
 ) -> i32 {
     match args.first().map(String::as_str) {
-        Some("version" | "-version") => {
+        Some("version" | "-version" | "--version") => {
             let _ = writeln!(out, "cbb-mailbox {}", version());
             return 0;
         }
-        Some("-h" | "-help" | "help") => {
+        Some("-h" | "-help" | "--help" | "help") => {
             let _ = write!(out, "{USAGE}");
             return 0;
         }
@@ -277,8 +277,12 @@ mod tests {
     #[test]
     fn it_says_its_version_and_its_words() {
         let p = Place::new(SOME);
-        assert_eq!(p.says("version", "0"), (0, format!("cbb-mailbox {}\n", version()), String::new()));
-        assert_eq!(p.says("-h", "0"), (0, USAGE.to_string(), String::new()));
+        for asks in ["version", "--version"] {
+            assert_eq!(p.says(asks, "0"), (0, format!("cbb-mailbox {}\n", version()), String::new()));
+        }
+        for asks in ["-h", "--help"] {
+            assert_eq!(p.says(asks, "0"), (0, USAGE.to_string(), String::new()));
+        }
         assert_eq!(p.says("example", "0"), (0, EXAMPLE.to_string(), String::new()));
         assert!(USAGE.contains(&format!("in {SETTINGS} unless")));
     }

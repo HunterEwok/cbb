@@ -50,12 +50,6 @@ public nonisolated struct Cbb_Api_V1_Away: @unchecked Sendable {
   /// Clears the value of `hub`. Subsequent reads from it will return its default value.
   public mutating func clearHub() {_uniqueStorage()._hub = nil}
 
-  /// Waits for its hub; another device carries its copies meanwhile.
-  public var standby: Bool {
-    get {_storage._standby}
-    set {_uniqueStorage()._standby = newValue}
-  }
-
   public var through: Cbb_Api_V1_DeviceRef {
     get {_storage._through ?? Cbb_Api_V1_DeviceRef()}
     set {_uniqueStorage()._through = newValue}
@@ -83,12 +77,6 @@ public nonisolated struct Cbb_Api_V1_Away: @unchecked Sendable {
   /// Clears the value of `forwarder`. Subsequent reads from it will return its default value.
   public mutating func clearForwarder() {_uniqueStorage()._forwarder = nil}
 
-  /// The keys of the tunnel are kept in a file.
-  public var keysInFile: Bool {
-    get {_storage._keysInFile}
-    set {_uniqueStorage()._keysInFile = newValue}
-  }
-
   public var error: String {
     get {_storage._error}
     set {_uniqueStorage()._error = newValue}
@@ -99,30 +87,13 @@ public nonisolated struct Cbb_Api_V1_Away: @unchecked Sendable {
     set {_uniqueStorage()._detail = newValue}
   }
 
-  /// The main device: server credential periods are due or overdue.
-  public var periodDue: Bool {
-    get {_storage._periodDue}
-    set {_uniqueStorage()._periodDue = newValue}
-  }
-
-  public var periodOverdue: Bool {
-    get {_storage._periodOverdue}
-    set {_uniqueStorage()._periodOverdue = newValue}
-  }
-
   /// This computer serves as a hub of the group.
   public var serving: Bool {
     get {_storage._serving}
     set {_uniqueStorage()._serving = newValue}
   }
 
-  /// On a hub: its tunnel hides as AmneziaWG, and its clients may come over
-  /// VLESS to its forwarder.
-  public var obfuscated: Bool {
-    get {_storage._obfuscated}
-    set {_uniqueStorage()._obfuscated = newValue}
-  }
-
+  /// On a hub: its clients may come over VLESS.
   public var vless: Bool {
     get {_storage._vless}
     set {_uniqueStorage()._vless = newValue}
@@ -261,15 +232,10 @@ public nonisolated struct Cbb_Api_V1_AwayServe: Sendable {
   /// Base64 pin or "default".
   public var forwarderKey: String = String()
 
-  /// A hub serves plain WireGuard; obfuscate_on turns AmneziaWG on, for
-  /// networks that block VPNs, and vless_on VLESS at its forwarder as well,
-  /// for networks that let only the web through. A hub set again keeps what
-  /// it had where the request says neither on nor off.
-  public var obfuscateOff: Bool = false
-
+  /// vless_on turns VLESS on, for networks that let only the web through. A
+  /// hub set again keeps what it had where the request says neither on nor
+  /// off.
   public var vlessOff: Bool = false
-
-  public var keep: Bool = false
 
   public var consent: Bool = false
 
@@ -279,8 +245,6 @@ public nonisolated struct Cbb_Api_V1_AwayServe: Sendable {
   /// Another computer that is no admin becomes a hub that only passes the
   /// copies on and reads none of them.
   public var forwardOnly: Bool = false
-
-  public var obfuscateOn: Bool = false
 
   public var vlessOn: Bool = false
 
@@ -306,22 +270,17 @@ fileprivate nonisolated let _protobuf_package = "cbb.api.v1"
 
 nonisolated extension Cbb_Api_V1_Away: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Away"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}on\0\u{1}hub\0\u{1}standby\0\u{1}through\0\u{1}relay\0\u{1}forwarder\0\u{3}keys_in_file\0\u{1}error\0\u{1}detail\0\u{3}period_due\0\u{3}period_overdue\0\u{1}serving\0\u{1}obfuscated\0\u{1}vless\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}on\0\u{1}hub\0\u{2}\u{2}through\0\u{1}relay\0\u{1}forwarder\0\u{2}\u{2}error\0\u{1}detail\0\u{2}\u{3}serving\0\u{2}\u{2}vless\0\u{b}standby\0\u{b}keys_in_file\0\u{b}period_due\0\u{b}period_overdue\0\u{b}obfuscated\0\u{c}\u{3}\u{1}\u{c}\u{7}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{d}\u{1}")
 
   fileprivate class _StorageClass {
     var _on: Bool = false
     var _hub: Cbb_Api_V1_DeviceRef? = nil
-    var _standby: Bool = false
     var _through: Cbb_Api_V1_DeviceRef? = nil
     var _relay: Cbb_Api_V1_Endpoint? = nil
     var _forwarder: Cbb_Api_V1_Endpoint? = nil
-    var _keysInFile: Bool = false
     var _error: String = String()
     var _detail: String = String()
-    var _periodDue: Bool = false
-    var _periodOverdue: Bool = false
     var _serving: Bool = false
-    var _obfuscated: Bool = false
     var _vless: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
@@ -335,17 +294,12 @@ nonisolated extension Cbb_Api_V1_Away: SwiftProtobuf.Message, SwiftProtobuf._Mes
     init(copying source: _StorageClass) {
       _on = source._on
       _hub = source._hub
-      _standby = source._standby
       _through = source._through
       _relay = source._relay
       _forwarder = source._forwarder
-      _keysInFile = source._keysInFile
       _error = source._error
       _detail = source._detail
-      _periodDue = source._periodDue
-      _periodOverdue = source._periodOverdue
       _serving = source._serving
-      _obfuscated = source._obfuscated
       _vless = source._vless
     }
   }
@@ -367,17 +321,12 @@ nonisolated extension Cbb_Api_V1_Away: SwiftProtobuf.Message, SwiftProtobuf._Mes
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularBoolField(value: &_storage._on) }()
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._hub) }()
-        case 3: try { try decoder.decodeSingularBoolField(value: &_storage._standby) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._through) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._relay) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._forwarder) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._keysInFile) }()
         case 8: try { try decoder.decodeSingularStringField(value: &_storage._error) }()
         case 9: try { try decoder.decodeSingularStringField(value: &_storage._detail) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._periodDue) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._periodOverdue) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._serving) }()
-        case 13: try { try decoder.decodeSingularBoolField(value: &_storage._obfuscated) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._vless) }()
         default: break
         }
@@ -397,9 +346,6 @@ nonisolated extension Cbb_Api_V1_Away: SwiftProtobuf.Message, SwiftProtobuf._Mes
       try { if let v = _storage._hub {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
       } }()
-      if _storage._standby != false {
-        try visitor.visitSingularBoolField(value: _storage._standby, fieldNumber: 3)
-      }
       try { if let v = _storage._through {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
       } }()
@@ -409,26 +355,14 @@ nonisolated extension Cbb_Api_V1_Away: SwiftProtobuf.Message, SwiftProtobuf._Mes
       try { if let v = _storage._forwarder {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
       } }()
-      if _storage._keysInFile != false {
-        try visitor.visitSingularBoolField(value: _storage._keysInFile, fieldNumber: 7)
-      }
       if !_storage._error.isEmpty {
         try visitor.visitSingularStringField(value: _storage._error, fieldNumber: 8)
       }
       if !_storage._detail.isEmpty {
         try visitor.visitSingularStringField(value: _storage._detail, fieldNumber: 9)
       }
-      if _storage._periodDue != false {
-        try visitor.visitSingularBoolField(value: _storage._periodDue, fieldNumber: 10)
-      }
-      if _storage._periodOverdue != false {
-        try visitor.visitSingularBoolField(value: _storage._periodOverdue, fieldNumber: 11)
-      }
       if _storage._serving != false {
         try visitor.visitSingularBoolField(value: _storage._serving, fieldNumber: 12)
-      }
-      if _storage._obfuscated != false {
-        try visitor.visitSingularBoolField(value: _storage._obfuscated, fieldNumber: 13)
       }
       if _storage._vless != false {
         try visitor.visitSingularBoolField(value: _storage._vless, fieldNumber: 14)
@@ -444,17 +378,12 @@ nonisolated extension Cbb_Api_V1_Away: SwiftProtobuf.Message, SwiftProtobuf._Mes
         let rhs_storage = _args.1
         if _storage._on != rhs_storage._on {return false}
         if _storage._hub != rhs_storage._hub {return false}
-        if _storage._standby != rhs_storage._standby {return false}
         if _storage._through != rhs_storage._through {return false}
         if _storage._relay != rhs_storage._relay {return false}
         if _storage._forwarder != rhs_storage._forwarder {return false}
-        if _storage._keysInFile != rhs_storage._keysInFile {return false}
         if _storage._error != rhs_storage._error {return false}
         if _storage._detail != rhs_storage._detail {return false}
-        if _storage._periodDue != rhs_storage._periodDue {return false}
-        if _storage._periodOverdue != rhs_storage._periodOverdue {return false}
         if _storage._serving != rhs_storage._serving {return false}
-        if _storage._obfuscated != rhs_storage._obfuscated {return false}
         if _storage._vless != rhs_storage._vless {return false}
         return true
       }
@@ -691,7 +620,7 @@ nonisolated extension Cbb_Api_V1_AwayHubs: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Cbb_Api_V1_AwayServe: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AwayServe"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}on\0\u{1}addrs\0\u{1}port\0\u{1}forwarder\0\u{3}forwarder_key\0\u{3}obfuscate_off\0\u{3}vless_off\0\u{1}keep\0\u{1}consent\0\u{1}force\0\u{3}forward_only\0\u{3}obfuscate_on\0\u{3}vless_on\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}device\0\u{1}on\0\u{1}addrs\0\u{1}port\0\u{1}forwarder\0\u{3}forwarder_key\0\u{4}\u{2}vless_off\0\u{2}\u{2}consent\0\u{1}force\0\u{3}forward_only\0\u{4}\u{2}vless_on\0\u{b}obfuscate_off\0\u{b}keep\0\u{b}obfuscate_on\0\u{c}\u{7}\u{1}\u{c}\u{9}\u{1}\u{c}\u{d}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -705,13 +634,10 @@ nonisolated extension Cbb_Api_V1_AwayServe: SwiftProtobuf.Message, SwiftProtobuf
       case 4: try { try decoder.decodeSingularUInt32Field(value: &self.port) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.forwarder) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.forwarderKey) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.obfuscateOff) }()
       case 8: try { try decoder.decodeSingularBoolField(value: &self.vlessOff) }()
-      case 9: try { try decoder.decodeSingularBoolField(value: &self.keep) }()
       case 10: try { try decoder.decodeSingularBoolField(value: &self.consent) }()
       case 11: try { try decoder.decodeSingularBoolField(value: &self.force) }()
       case 12: try { try decoder.decodeSingularBoolField(value: &self.forwardOnly) }()
-      case 13: try { try decoder.decodeSingularBoolField(value: &self.obfuscateOn) }()
       case 14: try { try decoder.decodeSingularBoolField(value: &self.vlessOn) }()
       default: break
       }
@@ -737,14 +663,8 @@ nonisolated extension Cbb_Api_V1_AwayServe: SwiftProtobuf.Message, SwiftProtobuf
     if !self.forwarderKey.isEmpty {
       try visitor.visitSingularStringField(value: self.forwarderKey, fieldNumber: 6)
     }
-    if self.obfuscateOff != false {
-      try visitor.visitSingularBoolField(value: self.obfuscateOff, fieldNumber: 7)
-    }
     if self.vlessOff != false {
       try visitor.visitSingularBoolField(value: self.vlessOff, fieldNumber: 8)
-    }
-    if self.keep != false {
-      try visitor.visitSingularBoolField(value: self.keep, fieldNumber: 9)
     }
     if self.consent != false {
       try visitor.visitSingularBoolField(value: self.consent, fieldNumber: 10)
@@ -754,9 +674,6 @@ nonisolated extension Cbb_Api_V1_AwayServe: SwiftProtobuf.Message, SwiftProtobuf
     }
     if self.forwardOnly != false {
       try visitor.visitSingularBoolField(value: self.forwardOnly, fieldNumber: 12)
-    }
-    if self.obfuscateOn != false {
-      try visitor.visitSingularBoolField(value: self.obfuscateOn, fieldNumber: 13)
     }
     if self.vlessOn != false {
       try visitor.visitSingularBoolField(value: self.vlessOn, fieldNumber: 14)
@@ -771,13 +688,10 @@ nonisolated extension Cbb_Api_V1_AwayServe: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.port != rhs.port {return false}
     if lhs.forwarder != rhs.forwarder {return false}
     if lhs.forwarderKey != rhs.forwarderKey {return false}
-    if lhs.obfuscateOff != rhs.obfuscateOff {return false}
     if lhs.vlessOff != rhs.vlessOff {return false}
-    if lhs.keep != rhs.keep {return false}
     if lhs.consent != rhs.consent {return false}
     if lhs.force != rhs.force {return false}
     if lhs.forwardOnly != rhs.forwardOnly {return false}
-    if lhs.obfuscateOn != rhs.obfuscateOn {return false}
     if lhs.vlessOn != rhs.vlessOn {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

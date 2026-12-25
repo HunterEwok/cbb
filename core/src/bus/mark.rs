@@ -2,8 +2,8 @@
 // Copyright (C) 2026 HunterEwok
 
 //! What the host notes of a device beside what the bus knows: whether it is an
-//! admin, where it keeps its key, and what kind of device it is. The last two
-//! are the device's own word, which nothing proves (docs/bus-group.md, "The
+//! admin, whether it keeps no copy of the group, where it keeps its key, and what
+//! kind of device it is. The last two are the device's own word, which nothing proves (docs/bus-group.md, "The
 //! marks of the devices").
 
 use alloc::vec::Vec;
@@ -71,6 +71,12 @@ impl DeviceKind {
         }
     }
 
+    /// Whether a device of this kind keeps a copy of the group: a
+    /// watch and a small device have no room for it.
+    pub const fn keeps_copy(self) -> bool {
+        !matches!(self, DeviceKind::Watch | DeviceKind::Small)
+    }
+
     /// The one with this number.
     pub const fn from_number(n: u8) -> Option<DeviceKind> {
         match n {
@@ -111,9 +117,15 @@ pub struct Mark {
     pub device: DeviceId,
     /// It is an admin.
     pub admin: bool,
+    /// The person took it off the devices that keep a copy of the group.
+    pub no_copy: bool,
     /// What it said of itself.
     pub says: Says,
 }
+
+/// The bits of the byte that the person decides.
+const ADMIN: u8 = 1;
+const NO_COPY: u8 = 2;
 
 /// The bytes of one mark.
 pub(crate) const MARK: usize = 35;
@@ -121,29 +133,30 @@ pub(crate) const MARK: usize = 35;
 impl Mark {
     /// A device of which nothing is noted.
     pub(crate) fn new(device: DeviceId) -> Mark {
-        Mark { device, admin: false, says: Says::default() }
+        Mark { device, admin: false, no_copy: false, says: Says::default() }
     }
 
     /// Whether it says nothing. Such a mark is not kept.
     pub(crate) fn is_empty(&self) -> bool {
-        !self.admin && self.says == Says::default()
+        !self.admin && !self.no_copy && self.says == Says::default()
     }
 
     pub(crate) fn write(&self, to: &mut Vec<u8>) {
         to.extend_from_slice(&self.device.0);
-        to.extend([u8::from(self.admin), self.says.key.number(), self.says.kind.number()]);
+        let decided = if self.admin { ADMIN } else { 0 } | if self.no_copy { NO_COPY } else { 0 };
+        to.extend([decided, self.says.key.number(), self.says.kind.number()]);
     }
 
     pub(crate) fn read(bytes: &[u8; MARK]) -> Option<Mark> {
         let (device, rest) = bytes.split_first_chunk::<32>()?;
-        let [admin, key, kind] = rest else { return None };
+        let [decided, key, kind] = rest else { return None };
+        if decided & !(ADMIN | NO_COPY) != 0 {
+            return None;
+        }
         Some(Mark {
             device: DeviceId(*device),
-            admin: match admin {
-                0 => false,
-                1 => true,
-                _ => return None,
-            },
+            admin: decided & ADMIN != 0,
+            no_copy: decided & NO_COPY != 0,
             says: Says { key: KeyPlace::from_number(*key)?, kind: DeviceKind::from_number(*kind)? },
         })
     }

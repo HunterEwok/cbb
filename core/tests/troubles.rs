@@ -857,7 +857,7 @@ fn only_the_host_removes_a_device_and_another_one() {
     let mut g = managed(&[HOST, ONE, TWO]);
     assert_eq!(g.remove(HOST).unwrap_err().code(), "devices/unknown");
     let (owner, now, two) = (Box::new(g.hand(false)), g.now, g.ids[TWO]);
-    assert_eq!(g.member(ONE).remove(now, owner, two).unwrap_err().code(), "rights/not_root");
+    assert_eq!(g.member(ONE).remove(now, owner, &[two]).unwrap_err().code(), "rights/not_root");
     assert!(g.listed(TWO));
 }
 
@@ -876,7 +876,7 @@ fn a_removal_goes_on_after_any_record_that_was_not_written() {
                 break;
             }
             assert_eq!(g.listed(ONE), answer.is_err(), "{after}: {answer:?}");
-            let signed = answer != Err("bus/record".into());
+            let signed = answer != Err("records/full".into());
             if !signed {
                 g.pass(2 * MINUTE);
                 assert!(g.listed(ONE), "{after}: no record has what was signed");
@@ -898,7 +898,7 @@ fn a_removal_goes_on_after_any_record_that_was_not_written() {
             said.push(answer.map_or_else(|code| code, |()| "removed".into()));
         }
         said.dedup();
-        assert_eq!(said, ["bus/record", "group/unfinished", "removed"]);
+        assert_eq!(said, ["records/full", "group/unfinished", "removed"]);
     }
 }
 
@@ -916,7 +916,7 @@ fn a_removal_after_one_that_was_not_all_written_is_told_as_it_is() {
                 assert!(first > 1);
                 said.sort_unstable();
                 said.dedup();
-                assert_eq!(said, ["bus/record", "group/unfinished", "removed"]);
+                assert_eq!(said, ["group/unfinished", "records/full", "removed"]);
                 return;
             }
             g.records[HOST].slip(second, 28);
@@ -927,7 +927,7 @@ fn a_removal_after_one_that_was_not_all_written_is_told_as_it_is() {
                 break;
             }
             g.pass(2 * MINUTE);
-            assert_eq!(g.listed(TWO), answer == Err("bus/record".into()), "{at}");
+            assert_eq!(g.listed(TWO), answer == Err("records/full".into()), "{at}");
             if g.listed(TWO) {
                 g.remove(TWO).unwrap();
             }
@@ -961,7 +961,9 @@ fn a_removal_is_whole_or_not_at_all_after_the_power_went() {
         ends.push(left);
     }
     assert!(ends.is_sorted() && ends.first() == Some(&false) && ends.len() > 6, "{ends:?}");
-    assert_eq!(ends.iter().filter(|left| !**left).count(), 1, "only without the record of the approval: {ends:?}");
+    // The first record is the settings of the group as they are after it, which
+    // alone change nothing.
+    assert_eq!(ends.iter().filter(|left| !**left).count(), 3, "only without the record of the approval: {ends:?}");
 }
 
 /// One message between the host and the removed device is lost, each in turn:

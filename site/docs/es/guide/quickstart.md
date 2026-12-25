@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 77965a24711d -->
+<!-- source: 871b5e5d8e9d -->
 # Inicio rápido
 
 Para cualquiera que configure Connect Beyond Borders por primera vez con un teléfono y un ordenador en una red local. En cuatro pasos, instalas la app del teléfono, creas un grupo, añades tu primer ordenador y compartes tu portapapeles entre ellos.
@@ -82,7 +82,7 @@ Para ver todas las funciones y gestos de las apps en todas las plataformas, cons
 
 Cuando tu primer teléfono y tu ordenador ya estén sincronizando, considera estas dos mejoras:
 
-- **Convertir un ordenador siempre encendido en administrador y hub:** Si tienes un ordenador que permanece encendido (como un sobremesa, un servidor doméstico o una Raspberry Pi), ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador**. Un ordenador administrador puede añadir y quitar dispositivos (`sudo cbb pair` y `sudo cbb remove NAME`) cuando no tienes el teléfono a mano. Un ordenador sin chip de seguridad por hardware (TPM o Secure Enclave) guarda sus claves en un archivo y no puede ser administrador, pero sí hub ([Claves y atestación](keys.md#admins-and-attestation)). También puedes convertir un ordenador siempre encendido en el **hub** de tu grupo para que tus dispositivos sigan sincronizando por internet; consulta [Por internet](over-the-internet.md).
+- **Convertir un ordenador siempre encendido en administrador y hub:** Si tienes un ordenador que permanece encendido (como un sobremesa, un servidor doméstico o una Raspberry Pi), ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador**. Un ordenador administrador puede empezar a añadir dispositivos (`sudo cbb pair`), y tú [confirmas cada uno en el dispositivo principal](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). Un ordenador sin chip de seguridad por hardware (TPM o Secure Enclave) guarda sus claves en un archivo: quien lo copie puede actuar como este administrador ([Claves y atestación](keys.md#admins-and-attestation)). También puedes convertir un ordenador siempre encendido en el **hub** de tu grupo para que tus dispositivos sigan sincronizando por internet; consulta [Por internet](over-the-internet.md).
 - **Añadir un segundo teléfono:** En el segundo teléfono, toca **Unirse a un grupo** y luego **Mostrar código QR**. En tu teléfono principal, toca **+**, elige **Añadir un dispositivo** y escanea ese código. El segundo teléfono se une como miembro. Para permitir que también gestione dispositivos, ábrelo en **Inicio** en tu teléfono principal y toca **Hacerlo administrador**. Guarda a buen recaudo tu clave de recuperación por si alguna vez necesitas mover el grupo a otro dispositivo principal ([Si se pierde un dispositivo](lost-device.md)).
 
 ## Qué sigue

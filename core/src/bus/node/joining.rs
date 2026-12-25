@@ -19,12 +19,12 @@ use cpb::device::short_code_device::WindowCloseReason;
 use cpb::status::Status;
 use zeroize::Zeroizing;
 
-use super::{Happened, Node, add_entropy, announced_by};
+use super::{Happened, Node, add_entropy};
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::joining::{
     CODE_S, LOST_MS, Link, MAX_DIGITS, NO_DIGITS, Over, ROUNDS, SECRET, SECRET_AT, Step, Word, clean, hails, is_answer,
-    is_of_host, is_of_new, is_word, typed,
+    is_word, typed,
 };
 use crate::bus::mark::Says;
 use crate::bus::transport::{Address, Door, Guest, To};
@@ -59,6 +59,8 @@ pub(super) struct Host {
     code: Option<u32>,
     /// What it says first to a device it went to.
     word: Option<Word>,
+    /// The admin that brought it.
+    by: Option<DeviceId>,
     /// The code it shows, without the secret, by the SHA-256 of the whole.
     shown: Option<([u8; 32], Vec<u8>)>,
     /// The guests it has seen.
@@ -90,8 +92,14 @@ pub(super) struct New {
     by: By,
     /// The guests it has seen.
     met: Vec<Address>,
-    /// The guests that get what the bus says to everybody.
+    /// The guests that get what the bus says to everybody. Of hosts with digits
+    /// it is one at a time: the bus takes one try with the digits, and a host
+    /// that began one here in vain could try no other device for a minute.
     hears: Vec<Address>,
+    /// The hosts with digits that wait for the one before them.
+    waits: Vec<Address>,
+    /// Somebody tried the digits, and had others.
+    spent: bool,
     /// What it said last, for the next one.
     said: Option<Vec<u8>>,
     /// Its answer to the host, which the host may not have: then it is said
@@ -131,6 +139,8 @@ impl New {
             by,
             met: Vec::new(),
             hears: Vec::new(),
+            waits: Vec::new(),
+            spent: false,
             said: None,
             answer: None,
             window: false,
@@ -233,7 +243,7 @@ impl Node<'_> {
         self.check("take the digits of this device", opened)?;
         self.pump(now)?;
         if let Some(n) = self.joins() {
-            n.window = true;
+            (n.window, n.spent, n.answer) = (true, false, None);
         }
         let text = digits.get(..count).and_then(|d| core::str::from_utf8(d).ok());
         Ok(Zeroizing::new(text.ok_or(Error::Broken("join/digits"))?.into()))
@@ -290,21 +300,26 @@ impl Node<'_> {
     }
 
     /// The host takes the code of a new device, good for `seconds`: the QR code
-    /// it shows.
-    pub(crate) fn take_link(&mut self, now: u64, seconds: u32, link: Link) -> Result<(), Error> {
-        let Link::Joiner { code, addrs } = link else {
-            let message = "This is the code of a group. Scan it with the new device.";
-            return Err(Error::Rule { code: "join/group_code", message });
-        };
+    /// it shows, which the admin `by` brought, or the person here.
+    pub(crate) fn take_link(&mut self, now: u64, seconds: u32, link: Link, by: Option<DeviceId>) -> Result<(), Error> {
+        link.is_joiner()?;
+        let Link::Joiner { code, addrs } = link else { return Ok(()) };
         self.close_door(now)?;
         self.room_for_code(now)?;
         let id = self.core.accept_bootstrapping_code(now, seconds, &code);
         let id = self.check("take the code of a new device", id)?;
-        self.visits(now, id, Word::Code(sha256(&code)), Door::To(addrs))
+        let door = if by.is_some() { Door::Named(addrs) } else { Door::To(addrs) };
+        self.visits(now, id, Word::Code(sha256(&code)), door, by)
     }
 
     /// The same for the digits a person typed.
-    pub(crate) fn take_digits(&mut self, now: u64, seconds: u32, digits: &str) -> Result<(), Error> {
+    pub(crate) fn take_digits(
+        &mut self,
+        now: u64,
+        seconds: u32,
+        digits: &str,
+        by: Option<DeviceId>,
+    ) -> Result<(), Error> {
         let digits = typed(digits)?;
         self.close_door(now)?;
         self.room_for_code(now)?;
@@ -312,11 +327,11 @@ impl Node<'_> {
             Err(Status::InvalidArgument) => return Err(NO_DIGITS),
             id => self.check("take the digits", id)?,
         };
-        self.visits(now, id, Word::Digits, Door::Search)
+        self.visits(now, id, Word::Digits, Door::Search, by)
     }
 
-    fn visits(&mut self, now: u64, id: u32, word: Word, door: Door) -> Result<(), Error> {
-        self.joining = Some(Joining::Host(Host { code: Some(id), word: Some(word), ..Host::default() }));
+    fn visits(&mut self, now: u64, id: u32, word: Word, door: Door, by: Option<DeviceId>) -> Result<(), Error> {
+        self.joining = Some(Joining::Host(Host { code: Some(id), word: Some(word), by, ..Host::default() }));
         self.parts.transport.door(door);
         self.pump(now)
     }
@@ -361,10 +376,12 @@ impl Node<'_> {
         self.pump(now)
     }
 
-    /// Refuses the device whose request has `number`, and says so to it. One that
-    /// the group owner signed for already is let in all the same.
+    /// Refuses the device whose request has `number`, and says so to it. One
+    /// that the group owner approved already is let in all the same, once the
+    /// disk takes the rest of that change.
     fn refuse(&mut self, device: DeviceId, number: &[u8]) -> Result<(), Error> {
         if !self.drop_request(number)? {
+            self.say(&format!("{device:?} is let in: the group owner approved it already"));
             return Ok(());
         }
         let _ = self.parts.transport.send(To::Device(device, None), &Word::Refused.encode());
@@ -374,15 +391,16 @@ impl Node<'_> {
     }
 
     /// Refuses the devices that asked before this start: the person whom it
-    /// was asked is gone, and so is the way to the device.
+    /// was asked is gone, and so is the way to the device. One that the group
+    /// owner approved stays.
     pub(super) fn drop_requests(&mut self, now: u64) -> Result<(), Error> {
-        let mut at = 0;
-        while let Ok(request) = self.core.admission_request(at) {
+        let mut stay = 0;
+        while let Ok(request) = self.core.admission_request(stay) {
             let number = request.code_number.to_vec();
             if self.drop_request(&number)? {
                 self.pump(now)?;
             } else {
-                at = at.saturating_add(1);
+                stay = stay.saturating_add(1);
             }
         }
         Ok(())
@@ -418,6 +436,11 @@ impl Node<'_> {
         if self.session_of(device).is_some() {
             self.happened.push_back(Happened::Session(device));
         }
+    }
+
+    /// Whether a joining goes on.
+    pub(crate) fn lets_or_joins(&self) -> bool {
+        self.joining.is_some()
     }
 
     /// The device the host admitted and still waits for.
@@ -502,7 +525,25 @@ impl Node<'_> {
         let there = |a: &Address| guests.iter().any(|g| g.address == *a);
         if let Some(n) = self.joins() {
             n.hears.retain(there);
+            n.waits.retain(there);
         }
+        self.next_with_digits();
+    }
+
+    /// The next host with digits gets its turn, once the one before is gone.
+    fn next_with_digits(&mut self) {
+        let Some(n) = self.joins().filter(|n| n.window && n.hears.is_empty() && !n.waits.is_empty()) else { return };
+        let next = n.waits.remove(0);
+        n.hears.push(next);
+        if let Some(said) = n.said.clone() {
+            let _ = self.parts.transport.send(To::Reply(next), &said);
+        }
+    }
+
+    /// The digits of this new device are of no more use to the hosts that wait.
+    fn no_more_digits(&mut self) {
+        let waits = self.joins().map(|n| core::mem::take(&mut n.waits)).unwrap_or_default();
+        waits.into_iter().for_each(|a| self.tell(a, &Word::Spent));
     }
 
     /// Begins to join with the code, over the connection to `a`.
@@ -518,6 +559,7 @@ impl Node<'_> {
         add_entropy(&mut self.core)?;
         let begun = self.core.start_bootstrapping(now, &code, name.as_bytes());
         self.check("begin to join", begun)?;
+        self.no_more_digits();
         self.pump(now)
     }
 
@@ -568,30 +610,19 @@ impl Node<'_> {
         self.pump(now)
     }
 
-    /// Whether the message goes to the bus. Words of the door do not, and
-    /// neither does what a guest has no reason to say to the host.
+    /// Whether the message goes to the bus. Only the words of the door do not:
+    /// the door limits how much a guest says, and the bus decides what of it
+    /// counts.
     pub(super) fn passes(&mut self, now: u64, from: Address, message: &[u8]) -> Result<bool, Error> {
-        let guest = self.is_guest(&from);
-        if is_word(message) {
-            match Word::decode(message) {
-                Some(word) => self.word(now, from, guest, word)?,
-                None => self.say("an end at the door says a word that this version does not know"),
-            }
-            return Ok(false);
-        }
-        if !guest {
+        if !is_word(message) {
             return Ok(true);
         }
-        let said_by = announced_by(message);
-        Ok(match &self.joining {
-            Some(Joining::Host(h)) => {
-                let known =
-                    |d| h.asks.as_ref().is_some_and(|r| r.device == d) || h.admitted.is_some_and(|(a, _)| a == d);
-                is_of_new(message) || said_by.is_some_and(known)
-            }
-            Some(Joining::New(n)) => is_of_host(message) || said_by.is_some() && said_by == n.host,
-            None => false,
-        })
+        let guest = self.is_guest(&from);
+        match Word::decode(message) {
+            Some(word) => self.word(now, from, guest, word)?,
+            None => self.say("an end at the door says a word that this version does not know"),
+        }
+        Ok(false)
     }
 
     fn word(&mut self, now: u64, from: Address, guest: bool, word: Word) -> Result<(), Error> {
@@ -612,6 +643,12 @@ impl Node<'_> {
                     }
                     h.said.push((from, says));
                 }
+                // The person has to type other ones, unless they are those of
+                // another device nearby.
+                Word::Spent if guest && h.word == Some(Word::Digits) => {
+                    self.parts.transport.dismiss(&from);
+                    self.step(Step::Wrong);
+                }
                 _ => {}
             }
             return Ok(());
@@ -629,10 +666,12 @@ impl Node<'_> {
             (Word::Code(hash), None) if guest && matches!(&n.by, By::Own(code) if sha256(code) == hash) => {
                 self.begin_to_join(now, from)?;
             }
-            (Word::Digits, None) if guest && n.window && !n.hears.contains(&from) => {
-                n.hears.push(from);
-                if let Some(said) = n.said.clone() {
-                    let _ = self.parts.transport.send(To::Reply(from), &said);
+            (Word::Digits, None) if guest && !n.hears.contains(&from) => {
+                if !n.window || n.spent {
+                    self.tell(from, &Word::Spent);
+                } else if !n.waits.contains(&from) {
+                    n.waits.push(from);
+                    self.next_with_digits();
                 }
             }
             (Word::Rest(mut whole), None) if guest => {
@@ -648,7 +687,14 @@ impl Node<'_> {
                 *code = Some(whole);
                 self.begin_to_join(now, from)?;
             }
-            (Word::Wrong, None) if n.window && n.hears.contains(&from) => self.step(Step::Wrong),
+            (Word::Wrong, None) if n.window && n.hears.contains(&from) => {
+                // Without an answer of this device nobody tried them.
+                n.spent |= n.answer.is_some();
+                if n.spent {
+                    self.no_more_digits();
+                }
+                self.step(Step::Wrong);
+            }
             _ => {}
         }
         Ok(())
@@ -718,24 +764,25 @@ impl Node<'_> {
                     return self.refuse(r.device, &r.number);
                 };
                 let (device, says) = (r.device, r.says);
+                let by = h.by;
                 (h.code, h.shown, h.asks) = (None, None, Some(r));
                 self.say(&format!("{device:?} asks to join the group"));
-                self.step(Step::Asks { device, name, says });
+                self.step(Step::Asks { device, name, says, by });
             }
             BusEvent::BootstrappingCodeClosed { code_id, reason, .. } => {
                 let Some(h) = self.lets_in().filter(|h| h.code == Some(code_id)) else { return Ok(()) };
                 (h.code, h.shown) = (None, None);
                 match reason {
-                    CodeCloseReason::TimePassed => self.over(Step::Over(Over::Late)),
+                    // A new owner key comes with a move, which happens aside, without a code.
+                    CodeCloseReason::TimePassed | CodeCloseReason::OwnerKeyUpdated => self.over(Step::Over(Over::Late)),
                     CodeCloseReason::FailedChecks => self.over(Step::Over(Over::Tried)),
                     CodeCloseReason::Used | CodeCloseReason::Revoked => {}
-                    // The person moves the group: no device enters it now.
-                    CodeCloseReason::OwnerKeyUpdated => self.over(Step::Over(Over::Late)),
                 }
             }
             BusEvent::Bootstrapped { device, .. } => {
                 let (Some(host), Some(n)) = (id(&device), self.joins()) else { return Ok(()) };
                 (n.host, n.until, n.window) = (Some(host), None, false);
+                self.no_more_digits();
                 self.say(&format!("the host {host:?} knows this device"));
                 self.step(Step::Waits);
             }
@@ -747,6 +794,7 @@ impl Node<'_> {
                     WindowCloseReason::FailuresInARow | WindowCloseReason::Spent => Over::Tried,
                 };
                 n.window = false;
+                self.no_more_digits();
                 self.step(Step::Digits(over));
             }
             _ => {}
@@ -762,5 +810,65 @@ impl Node<'_> {
             Role::HostAfterClosure => Err(Error::Rule { code: "group/closed", message: "The group is closed." }),
             _ => Err(Error::Rule { code: "rights/not_root", message: "Only the main device can do this." }),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::boxed::Box;
+
+    use super::*;
+    use crate::bus::clip::Times;
+    use crate::bus::group;
+    use crate::bus::local::Time;
+    use crate::bus::mail::NoMail;
+    use crate::bus::mark::KeyPlace;
+    use crate::bus::member::{About, Member};
+    use crate::bus::memory::Room;
+    use crate::bus::node::{DeviceKey, Diagnostics, Parts};
+    use crate::bus::owner::OwnerKey;
+    use crate::bus::records::MemoryRecords;
+    use crate::bus::transport::{Network, Nowhere, Transport};
+
+    fn parts(records: &MemoryRecords, transport: Box<dyn Transport>) -> Parts {
+        Parts {
+            records: Box::new(records.clone()),
+            transport,
+            mail: Box::new(NoMail),
+            key: DeviceKey::InRecords,
+            log: Box::new(|_| {}),
+            diagnostics: Diagnostics::Release,
+        }
+    }
+
+    /// Whoever comes to the door may say something, so the host keeps the word
+    /// of those alone that are there.
+    #[test]
+    fn the_word_of_a_guest_goes_with_it() {
+        let (records, net) = (MemoryRecords::default(), Network::default());
+        let about = About { form: "laptop".into(), key: KeyPlace::File, ..About::default() };
+        let owner = Box::new(OwnerKey::random().unwrap());
+        group::create(1, parts(&records, Box::new(Nowhere)), owner, "Mac", about.says()).unwrap();
+        let mut memory = parts(&records, Box::new(Nowhere)).memory(Room::group(16)).unwrap();
+        let place = net.join(DeviceId([1; 32]));
+        let time = Time { now: 1_000, wall: None };
+        let mut host =
+            Member::start(time, &mut memory, parts(&records, Box::new(place)), about, Times::default()).unwrap();
+        let at = SocketAddr::from(([127, 0, 0, 1], 0));
+        host.make_code(1_000, CODE_S, vec![at]).unwrap();
+        host.drive(1_000).unwrap();
+
+        let words = |host: &mut Member<'_>| host.node.lets_in().unwrap().said.len();
+        let mut guests: Vec<_> = (0..2).map(|_| net.join_new()).collect();
+        for guest in &mut guests {
+            guest.door(Door::To(vec![at]));
+            let there = guest.guests()[0].address;
+            guest.send(To::Reply(there), &[0, 7, 1, 4]).unwrap();
+        }
+        host.drive(1_001).unwrap();
+        assert_eq!(words(&mut host), 2);
+        guests[0].door(Door::Closed);
+        host.drive(1_002).unwrap();
+        assert_eq!(words(&mut host), 1);
     }
 }

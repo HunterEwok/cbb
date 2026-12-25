@@ -123,6 +123,14 @@ fn passes(refusal: Refusal) -> bool {
     refusal.may_pass() || matches!(refusal, Refusal::NotPermitted | Refusal::ResponseNotPermitted)
 }
 
+/// The code of a write that found no room on the disk.
+pub const FULL: &str = "records/full";
+/// What the person hears then.
+pub const FULL_SAYS: &str =
+    "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.";
+/// What the person hears of records that are there and do not read.
+pub const DAMAGED_SAYS: &str = "The saved group of this device is damaged. Leave the group here, then join again.";
+
 impl Error {
     /// The error of a call that made no core yet.
     pub(crate) fn failure(doing: &'static str, f: &Failure) -> Error {
@@ -157,6 +165,7 @@ impl Error {
                 let name = reason.name();
                 format!("bus/stopped_{}", name.strip_prefix("CPB_STOP_").unwrap_or(name).to_ascii_lowercase())
             }
+            Error::Record { error, .. } | Error::Keep(error) if error.full() => FULL.into(),
             Error::Record { .. } => "bus/record".into(),
             Error::Random(_) => "bus/random".into(),
             Error::Broken(_) => "bus/broken_record".into(),
@@ -223,9 +232,10 @@ impl Error {
             Error::Bus { status, .. } => status.text().to_string_lossy().into_owned(),
             Error::Protocols { .. } => "This device could not ask the other one.".into(),
             Error::Stopped(_) => "This device no longer takes part in its group.".into(),
+            Error::Record { error, .. } | Error::Keep(error) if error.full() => FULL_SAYS.into(),
             Error::Record { .. } => "This device could not save its state.".into(),
             Error::Random(_) => "This device has no random numbers now.".into(),
-            Error::Broken(_) => "This device cannot read its saved state.".into(),
+            Error::Broken(_) => DAMAGED_SAYS.into(),
             Error::Older => "An earlier version of CBB made this group. Leave it here, then make a new one.".into(),
             Error::TooLong { .. } => "This text is too long to send.".into(),
             Error::OverLimit { length, limit } => crate::en!(
@@ -326,7 +336,8 @@ mod tests {
     fn every_error_has_a_code_words_for_a_person_and_its_cause() {
         let stopped = StopReason::Removed;
         let full = RecordError { code: 28, doing: "write" };
-        let record = Error::Record { name: RecordName::Copies, error: full };
+        let failed = RecordError { code: 5, doing: "write" };
+        let record = |error| Error::Record { name: RecordName::Copies, error };
         let cases = [
             (
                 Error::bus("send a message", Status::UnknownTransfer, None),
@@ -340,13 +351,15 @@ mod tests {
                 Some(Kind::Refused),
                 "the bus stopped: CPB_STOP_REMOVED (",
             ),
-            (record, "bus/record", Some(Kind::Failed), "record of the copies: write, code 28"),
+            (record(failed), "bus/record", Some(Kind::Failed), "record of the copies: write, code 5"),
+            (record(full), "records/full", Some(Kind::Failed), "record of the copies: write, code 28"),
             (Error::Random("no entropy".into()), "bus/random", Some(Kind::Failed), "no entropy"),
             (Error::Broken("copies/seen"), "bus/broken_record", Some(Kind::Bug), "breaks copies/seen"),
             (Error::TooLong { length: 9, limit: 8 }, "clip/too_long", Some(Kind::Refused), "9 bytes, at most 8"),
             (Error::Away, "clip/away", Some(Kind::Failed), "no device near"),
             (Error::Damaged, "clip/damaged", Some(Kind::Failed), "the SHA-256"),
-            (Error::Keep(full), "clip/keep", Some(Kind::Failed), "the content: write, code 28"),
+            (Error::Keep(failed), "clip/keep", Some(Kind::Failed), "the content: write, code 5"),
+            (Error::Keep(full), "records/full", Some(Kind::Failed), "the content: write, code 28"),
             (Error::Unsaved, "clip/names", Some(Kind::Refused), "the list"),
             (Error::Unsigned, "group/unsigned", Some(Kind::Refused), "the owner key"),
             (
@@ -364,6 +377,16 @@ mod tests {
             assert!(e.message().ends_with('.') && !e.message().contains("CPB_"), "{code}: {}", e.message());
             assert_eq!(e.to_string(), format!("{code}: {} ({})", e.message(), e.details()));
         }
+    }
+
+    /// What a person can put right says how.
+    #[test]
+    fn a_full_disk_and_damaged_records_say_what_to_do() {
+        let error = RecordError { code: 28, doing: "write" };
+        for e in [Error::Record { name: RecordName::Switch, error }, Error::Keep(error)] {
+            assert!(e.message().contains("Free up some space"), "{e}");
+        }
+        assert!(Error::Broken("copies/seen").message().contains("Leave the group here"));
     }
 
     #[test]

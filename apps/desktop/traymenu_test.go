@@ -64,6 +64,9 @@ func TestTrayMenu(t *testing.T) {
 		// "Sync on and off"), so with sync off it cannot be turned on.
 		{"sync off", State{Status: group("own"), Devices: devices}, []string{
 			"2 of 3 online (off)", "-", "[ ] Sync", "[ ] Internet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
+		// Nothing syncs in a closed group, whatever the switch was.
+		{"closed group", State{Status: &control.Status{Group: "g", Mode: "shared", Why: []control.WhyReason{{Code: "group_closed"}}}, Devices: devices}, []string{
+			"2 of 3 online (off)", "-", "[ ] The group was closed. (off)", "[ ] Internet (off)", "-", "Open CBB", "Settings", "-", "Quit"}},
 		{"away, busy, with a message", State{Status: &control.Status{Group: "g", Mode: "shared", Away: &control.Away{}}, Devices: devices, Busy: true, Message: "Saved."}, []string{
 			"2 of 3 online (off)", "Saved. (off)", "-", "[x] Sync (off)",
 			"Turn sync off > For 15 minutes (off) | For an hour (off) | For 8 hours (off) | Until I turn it on (off)",

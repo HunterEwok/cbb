@@ -1296,6 +1296,17 @@ jobs:
           sudo sh /usr/local/share/cbb/uninstall.sh --purge
           test ! -e /etc/systemd/system/cbb-update.timer
           test ! -e /var/lib/cbb-update
+      - name: install.sh six times in a row starts everything each time
+        run: |
+          sudo find /etc -type d | sort >"$RUNNER_TEMP/etc-before"
+          for i in 1 2 3 4 5 6; do
+            sudo CBB_FIREWALL=no sh packaging/linux/install.sh "$RUNNER_TEMP/cbb" >/dev/null || { echo "run $i failed" >&2; exit 1; }
+          done
+          systemctl is-active cbb.service cbb-hub.socket
+          sudo sh /usr/local/share/cbb/uninstall.sh --purge
+          # No folder of ours stays under /etc, an empty one neither.
+          sudo find /etc -type d | sort >"$RUNNER_TEMP/etc-after"
+          diff "$RUNNER_TEMP/etc-before" "$RUNNER_TEMP/etc-after"
       - name: install.sh keeps a port, and uninstall.sh removes it all
         run: |
           sudo CBB_FIREWALL=no sh packaging/linux/install.sh --port 9000 "$RUNNER_TEMP/cbb" | grep 'TCP port 9000' >/dev/null

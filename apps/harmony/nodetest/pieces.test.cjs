@@ -244,11 +244,15 @@ describe('why it does not sync', () => {
     assert.strictEqual(whyTitle({ code: 'later_code' }), 'later_code', 'a code the app does not know shows as it is');
     assert.strictEqual(whyAction({ code: 'later_code' }), '');
     assert.strictEqual(whyTitle({ code: 'host_silent', device: 'Mac' }), 'why_host_silent_t|Mac');
-    assert.strictEqual(whyTitle({ code: 'host_silent' }), 'why_host_silent_t|');
+    assert.strictEqual(whyTitle({ code: 'host_silent' }), 'why_host_silent_unknown_t');
     assert.strictEqual(whyTitle({ code: 'behind' }), 'why_behind_t');
     assert.strictEqual(whyAction({ code: 'behind' }), 'why_behind_d');
     assert.strictEqual(whyTitle({ code: 'group_older' }), 'why_group_older_t');
     assert.strictEqual(whyAction({ code: 'group_older' }), 'why_group_older_d');
+    assert.strictEqual(whyTitle({ code: 'damaged' }), 'why_damaged_t');
+    assert.strictEqual(whyAction({ code: 'damaged' }), 'why_key_lost_d');
+    assert.strictEqual(whyTitle({ code: 'disk_full' }), 'why_disk_full_t');
+    assert.strictEqual(whyAction({ code: 'disk_full' }), 'why_disk_full_d');
     assert.strictEqual(whyTitle({ code: 'sync_off' }), 'why_sync_off_t');
     const until = 1800000000000;
     assert.strictEqual(whyTitle({ code: 'muted', until_ms: until }), `why_muted_until_t|${new Date(until).toLocaleString()}`);

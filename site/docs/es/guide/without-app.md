@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 4040256a803d -->
+<!-- source: 691423fd4c70 -->
 # Sin la app
 
 Para cualquiera que quiera crear y gestionar un grupo de Connect Beyond Borders usando solo ordenadores, sin una app de teléfono. En esta página creas un grupo en un ordenador, añades más ordenadores en tu red local y configuras un segundo administrador.
 
 ![Un ordenador Linux sostiene el grupo y añade el Mac y Windows con ocho dígitos](../images/without-app.svg)
 
-Un ordenador que crea un grupo pasa a ser su **dispositivo principal** (llamado *root* en las herramientas de línea de comandos). Una [instalación sin root en Linux](install.md#without-sudo-rootless) nunca puede ser el dispositivo principal ni un administrador, y un contenedor de Docker requiere `CBB_KEYS_IN_FILE=yes` en su entorno antes de guardar claves de grupo.
+Un ordenador que crea un grupo pasa a ser su **dispositivo principal** (llamado *root* en las herramientas de línea de comandos). Una [instalación sin root en Linux](install.md#without-sudo-rootless) nunca puede ser el dispositivo principal, y un contenedor de Docker requiere `CBB_KEYS_IN_FILE=yes` en su entorno antes de guardar claves de grupo.
 
 ## 1. Crea el grupo en un ordenador
 
@@ -20,7 +20,7 @@ Elige un ordenador que esté encendido con regularidad (Linux, macOS, Windows o 
 
 2. Guarda la **hoja de recuperación** que se muestra en pantalla: cuatro líneas de letras y dígitos más un código QR. Imprímela o anótala y guárdala separada de tus dispositivos.
 
-**Resultado:** Este ordenador pasa a ser el dispositivo principal del grupo. En un Mac con chip de Apple o chip T2, o en un PC con Linux o Windows con TPM 2.0, sus claves viven en hardware de seguridad; si no, viven en archivos protegidos de los que avisa `cbb new` (consulta [Claves y atestación](keys.md)). Nada guarda una copia de la hoja de recuperación: es la única forma de mover el grupo si se pierde este ordenador.
+**Resultado:** Este ordenador pasa a ser el dispositivo principal del grupo. En un Mac con chip de Apple o chip T2, o en un PC con Linux o Windows con TPM 2.0, sus claves viven en hardware de seguridad. Sin ninguno de ellos, viven en archivos protegidos, y solo si lo aceptaste (consulta [Claves y atestación](keys.md)). Nada guarda una copia de la hoja de recuperación: es la única forma de mover el grupo si se pierde este ordenador.
 
 ## 2. Añade ordenadores en la red local
 
@@ -44,18 +44,34 @@ Si los dígitos no eran correctos, ambos ordenadores lo indican. Muestra otros n
 
 ## 3. Añade un segundo administrador y guarda segura tu hoja de recuperación
 
-Haz **administrador** a un segundo ordenador para poder seguir añadiendo y quitando dispositivos cuando el dispositivo principal esté sin conexión. Ten en cuenta que un ordenador solo puede hacerse administrador si se emparejó directamente con el dispositivo principal.
+Haz **administrador** a un segundo ordenador si quieres añadir dispositivos desde él. Recibe los dígitos del dispositivo nuevo y tú confirmas ese dispositivo en el principal.
 
 1. Consulta el nombre o el ID de dispositivo del ordenador con `cbb status`.
-2. En el dispositivo principal, haz administrador al ordenador:
+2. En el dispositivo principal, hazlo administrador:
 
    ```sh
    sudo cbb admin NAME
    ```
 
-   Solo un ordenador cuyas claves viven en un TPM 2.0 o un Secure Enclave puede ser administrador; uno cuyas claves viven en archivos aún puede ser hub ([Claves y atestación](keys.md#admins-and-attestation)).
+   Un ordenador cuyas claves viven en archivos también puede ser administrador, pero quien copie esos archivos puede actuar como ese administrador ([Claves y atestación](keys.md#admins-and-attestation)).
 
-**Resultado:** `cbb status` muestra el segundo ordenador como administrador, y puede ejecutar `sudo cbb pair` y `sudo cbb remove NAME` para miembros normales.
+**Resultado:** `cbb status` muestra el segundo ordenador como administrador.
+
+Para añadir un dispositivo desde él:
+
+1. En el ordenador nuevo, ejecuta `sudo cbb pair`, que muestra sus dígitos.
+2. En el administrador, ejecuta `sudo cbb pair` y escríbelos.
+3. En el dispositivo principal, ejecuta `sudo cbb pair`. Dice quién reenvió el dispositivo nuevo y te pregunta por él. Confírmalo.
+
+Si no quieres ir cada vez al dispositivo principal, ejecuta en él:
+
+```sh
+sudo cbb admin -alone on
+```
+
+Te pregunta una vez más por cada administrador. Después de tu sí al primer dispositivo que añade un administrador, los siguientes entran solos. Ese administrador abre la clave de todo el grupo, así que protégelo tanto como el dispositivo principal. Con `sudo cbb admin -ask NAME`, el dispositivo principal vuelve a preguntar por ese administrador, y con `sudo cbb admin -alone off`, por todos. Por un administrador cuyas claves viven en archivos pregunta siempre.
+
+Solo el dispositivo principal quita y cambia el nombre de los dispositivos (`sudo cbb remove NAME`).
 
 Si el dispositivo principal se pierde o se estropea alguna vez, mueve el grupo a otro ordenador del grupo usando tu hoja de recuperación:
 

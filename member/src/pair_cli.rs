@@ -19,7 +19,7 @@ use crate::{Global, flag, request};
 
 /// What cbb pair takes.
 fn pair_usage() -> &'static str {
-    tr!("cbb pair [-code] [-app FILE]   on the main device: add a device; in no group: join one
+    tr!("cbb pair [-code] [-app FILE]   on the main device or an admin: add a device; in no group: join one
        -code   type the code of the other device, and show none here
        cbb pair -invite FILE|- [-app FILE]   in no group: join from afar with an invitation")
 }
@@ -38,17 +38,21 @@ pub(crate) fn pair(g: &Global, args: &[String]) -> Result<()> {
     if by_code && (invite || app.is_some()) {
         return Err(usage(pair_usage()));
     }
-    let in_group = !status(g)?.group.is_empty();
+    let status = status(g)?;
+    let in_group = !status.group.is_empty();
     if in_group && invite {
         return Err(Error::msg(tr!("this device is in a group already: leave it first (cbb leave)")));
     }
     if invite {
         return request(g, &Message::new(Header { kind: "invite".into(), ..header("join") }, Vec::new())).map(drop);
     }
+    // A device that waits here for an answer goes before the next one. The apps
+    // have no screen that says which admin forwarded it, so they do not get it.
+    let request = if by_code || app.is_some() { "" } else { request_of(&status.notices) };
     if let Some(app) = app {
         // A window that cannot get the code needs no process.
         let file = open_app_file(Path::new(app))?;
-        let code = begin(g, in_group, "")?.0;
+        let code = begin(g, in_group, "", request)?.0;
         return hand_over(app, file, &code).inspect_err(|_| close(g, &code));
     }
     let typed = lines();
@@ -59,12 +63,18 @@ pub(crate) fn pair(g: &Global, args: &[String]) -> Result<()> {
     } else {
         Zeroizing::default()
     };
-    let joined = Pairing { g, typed, out, in_group, shown: String::new() }.run(&first)?;
+    let joined = Pairing { g, typed, out, in_group, shown: String::new() }.run(&first, request)?;
     if !joined {
         println!("{}", tr!("Nothing changed."));
         std::process::exit(1);
     }
     Ok(())
+}
+
+/// The request of a device whose code an admin brought to this main device.
+fn request_of(notices: &[serde_json::Value]) -> &str {
+    let asks = notices.iter().find(|n| n["kind"] == "asks_to_join");
+    asks.and_then(|n| n["args"]["request"].as_str()).unwrap_or_default()
 }
 
 fn asks_code(in_group: bool) -> &'static str {
@@ -107,9 +117,11 @@ fn lines() -> Receiver<Zeroizing<String>> {
 }
 
 /// Begins to add the device whose digits or code were `typed`, or to join by
-/// that code; with none, this device shows its own.
-fn begin(g: &Global, in_group: bool, typed: &str) -> Result<(String, Process)> {
-    stands(request(g, &Message::new(header(if in_group { "pair" } else { "join" }), typed.into()))?)
+/// that code; with none, this device shows its own, or answers `asks`, the
+/// request of a new device.
+fn begin(g: &Global, in_group: bool, typed: &str, asks: &str) -> Result<(String, Process)> {
+    let h = Header { code: asks.into(), ..header(if in_group { "pair" } else { "join" }) };
+    stands(request(g, &Message::new(h, typed.into()))?)
 }
 
 fn stands(m: Message) -> Result<(String, Process)> {
@@ -135,8 +147,8 @@ struct Pairing<'a, W: Write> {
 
 impl<W: Write> Pairing<'_, W> {
     /// Whether the device joined; the person may have said no.
-    fn run(&mut self, first: &str) -> Result<bool> {
-        let (mut code, mut p) = begin(self.g, self.in_group, first)?;
+    fn run(&mut self, first: &str, asks: &str) -> Result<bool> {
+        let (mut code, mut p) = begin(self.g, self.in_group, first, asks)?;
         let ends = self.follow(&mut code, &mut p);
         close(self.g, &code);
         ends
@@ -148,6 +160,10 @@ impl<W: Write> Pairing<'_, W> {
                 "show" => self.show(p),
                 "connecting" if p.name.is_empty() => self.say(tr!("Looking for the other device…")),
                 "connecting" => self.say(&tr!("Adding {}…", p.name)),
+                "code" => self.ask(asks_code(true)),
+                "waits" => self.say(&tr!("Open CBB on {}.", p.main)),
+                "looks" => self.say(&tr!("{} is looking for the new device…", p.main)),
+                "asks" => self.say(&tr!("Confirm {} on {}.", p.name, p.main)),
                 "asked" => self.say(tr!("The main device found this one. Confirm it there.")),
                 "failed" => {
                     let why = crate::l10n::translate(&p.error);
@@ -157,6 +173,15 @@ impl<W: Write> Pairing<'_, W> {
                 "confirm" => {
                     // What was typed before the question is no answer to it.
                     while self.typed.try_recv().is_ok() {}
+                    if !p.by.is_empty() {
+                        self.say(&tr!("Forwarded by {}", p.by));
+                    }
+                    if p.then_alone {
+                        self.say(&tr!(
+                            "After your yes, the devices that {} adds next come in without a question here (cbb admin).",
+                            p.by
+                        ));
+                    }
                     self.say(&says(p));
                     self.ask(&tr!("Add {} to the group? [y/N] ", p.name));
                 }
@@ -201,7 +226,9 @@ impl<W: Write> Pairing<'_, W> {
             }
             return Ok(());
         }
-        if line.is_empty() || !p.name.is_empty() {
+        // The main device has the code already.
+        let carried = matches!(p.state.as_str(), "waits" | "looks");
+        if line.is_empty() || !p.name.is_empty() || carried {
             return Ok(());
         }
         let h = Header { code: code.clone(), name: "typed".into(), ..header(op::PROCESS) };

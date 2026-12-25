@@ -106,7 +106,7 @@ Additional capabilities:
 | Role or server | Keys held | Can read copies | Can admit or remove devices |
 |---|---|---|---|
 | **Main device** (*root*) | Group root key (in security hardware where available) | Yes | Yes, and chooses admins |
-| **Admin** | Own device key (no separate admin key; marked as admin in the group's settings) | Yes | No (only the main device signs changes of the group) |
+| **Admin** | Own device key (no separate admin key; marked as admin in the group's settings) | Yes | No: it forwards the code of a new device, and a person confirms it on the main device |
 | **Member** (including a **hub that reads copies**) | Own member key | Yes | No |
 | **Hub that only passes copies on** | Own member key | No (no copy is sealed to it) | No |
 | **Forwarder** (yours, or the project's at `cbb.tools`) | No group key | No (sees encrypted packet addresses, timing, and sizes) | No |

@@ -345,11 +345,11 @@ struct MenuContent: View {
         if let message = model.message { Text(verbatim: message) }
         if model.inGroup {
             Divider()
-            Toggle(isOn: Binding(get: { !model.syncOff }, set: { on in Task { await model.turnSync(on) } })) {
+            Toggle(isOn: Binding(get: { !model.syncOff && !model.groupClosed }, set: { on in Task { await model.turnSync(on) } })) {
                 model.syncOff ? Text(verbatim: SyncSwitches.syncOffTitle(until: model.syncOffUntil)) : Text(verbatim: "CBB")
             }
-            .disabled(model.busy)
-            if !model.syncOff {
+            .disabled(model.busy || model.groupClosed)
+            if !model.syncOff, !model.groupClosed {
                 Menu {
                     ForEach(MuteTime.allCases) { t in
                         Button { Task { await model.turnSync(false, forMS: t.ms()) } } label: { Text(t.title) }
@@ -368,7 +368,7 @@ struct MenuContent: View {
                     Task { await model.setAway(false) }
                 }
             })) { Text("Internet") }
-                .disabled(model.busy || model.syncOff)
+                .disabled(model.busy || model.syncOff || model.groupClosed)
         }
         Divider()
         Button { open() } label: { Text("Open CBB") }

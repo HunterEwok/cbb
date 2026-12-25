@@ -25,8 +25,9 @@ import "cbb/api/v1/process.proto";
 import "cbb/api/v1/state.proto";
 
 message Request {
-  reserved 81 to 83, 214;
-  reserved "admins_freeze", "admins_thaw", "admins_resolve", "host_group_key";
+  reserved 81 to 83, 214, 223, 257;
+  reserved "admins_freeze", "admins_thaw", "admins_resolve", "host_group_key", "host_period",
+    "host_release_update_way";
   // API version of the client.
   uint32 api = 1;
   // Returned in the response.
@@ -72,12 +73,16 @@ message Request {
     GroupLifetimes group_lifetimes = 65;
     GroupKeyLevel group_key_level = 66;
     GroupHardwareForHelpers group_hardware_for_helpers = 67;
+    RecoveryErase recovery_erase = 68;
     MembersRemove members_remove = 70;
     MembersRights members_rights = 71;
     MembersSecrets members_secrets = 72;
     MembersCommands members_commands = 73;
     AdminsMake admins_make = 80;
     AdminsTake admins_take = 84;
+    AdminsAlone admins_alone = 85;
+    AdminsAskAgain admins_ask_again = 86;
+    MembersKeepCopy members_keep_copy = 74;
 
     CommandSend command_send = 90;
     ActionsList actions_list = 91;
@@ -122,7 +127,6 @@ message Request {
     HostAttestEvidence host_attest_evidence = 220;
     HostAttestStatus host_attest_status = 221;
     HostAttestVerify host_attest_verify = 222;
-    HostPeriod host_period = 223;
     HostPushFace host_push_face = 230;
     HostPushKey host_push_key = 231;
     HostPushLimits host_push_limits = 232;
@@ -140,7 +144,6 @@ message Request {
     HostReleaseStore host_release_store = 254;
     HostReleaseGet host_release_get = 255;
     HostReleaseWanted host_release_wanted = 256;
-    HostReleaseUpdateWay host_release_update_way = 257;
     HostAdminConfirm host_admin_confirm = 260;
     HostAdminRegisterKey host_admin_register_key = 261;
   }
@@ -150,8 +153,9 @@ message Request {
 message Done {}
 
 message Response {
-  reserved 81, 82, 90;
-  reserved "admins_freeze", "admins_resolve", "command_send";
+  reserved 81, 82, 90, 223, 257;
+  reserved "admins_freeze", "admins_resolve", "command_send", "host_period",
+    "host_release_update_way";
   uint64 id = 1;
   oneof result {
     Error error = 2;
@@ -182,10 +186,14 @@ message Response {
     GroupKeyLevelResult group_key_level = 63;
     GroupHardwareForHelpersResult group_hardware_for_helpers = 64;
     GroupLeaveResult group_leave = 65;
+    RecoveryEraseResult recovery_erase = 68;
     MembersRemoveResult members_remove = 70;
     MembersRightsResult members_rights = 71;
     AdminsMakeResult admins_make = 80;
     AdminsTakeResult admins_take = 83;
+    AdminsAloneResult admins_alone = 85;
+    AdminsAskAgainResult admins_ask_again = 86;
+    MembersKeepCopyResult members_keep_copy = 74;
 
     ActionsListResult actions_list = 91;
 
@@ -211,7 +219,6 @@ message Response {
     HostCardResult host_card = 213;
     HostAttestStatusResult host_attest_status = 221;
     HostAttestVerifyResult host_attest_verify = 222;
-    HostPeriodResult host_period = 223;
     HostPushFaceResult host_push_face = 230;
     HostPushKeyResult host_push_key = 231;
     HostPushLimitsResult host_push_limits = 232;
@@ -224,7 +231,6 @@ message Response {
     HostReleaseNamedResult host_release_named = 251;
     HostReleaseHeldResult host_release_held = 253;
     HostReleaseWantedResult host_release_wanted = 256;
-    HostReleaseUpdateWayResult host_release_update_way = 257;
     HostAdminConfirmResult host_admin_confirm = 260;
   }
 }

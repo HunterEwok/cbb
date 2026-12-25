@@ -13,15 +13,31 @@ pub(super) mod group;
 use std::path::Path;
 
 use cbb_api::v1 as api;
+use cbb_core::bus::node::Signer as _;
 use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_engine::cpb::disk::{Disk, Vault};
-use group::Group;
+use cbb_engine::cpb::owner::Safe;
+use group::{Change, EPOCH, Group, HOST, Owner};
+
+/// The keys of the group owner in the second epoch of the group: the key of
+/// the first one is not kept.
+pub(super) fn keys(group: &Group, vault: &dyn Vault) -> Result<Safe, api::Error> {
+    let key = Owner::of(EPOCH + 1).signer();
+    Safe::new(vault, key.private(), key.public_key(), &group.closure_in(EPOCH + 1))
+}
 
 /// Puts the records of the device `me` of the group into `dir`, as if it had
-/// joined there; a device in a group keeps its own.
+/// joined there; a device in a group keeps its own. The host also has the keys
+/// of the group owner, whose next key has taken over; the others hear of that
+/// from it.
 pub(super) fn fill(dir: &Path, me: usize, vault: &dyn Vault) -> Result<(), api::Error> {
     let mut disk = Disk::create(dir, vault)?;
     let mut group = Group::new();
+    if me == HOST {
+        group.owner(Change::Keys(EPOCH + 1)).unwrap();
+        let safe = keys(&group, vault)?.record()?;
+        group.records[me].write(RecordName::Owner, true, &safe).unwrap();
+    }
     let mut records = group.records[me].load().unwrap_or_default();
     records.push((RecordName::Local, group.recognizes(me)));
     for (name, bytes) in records {

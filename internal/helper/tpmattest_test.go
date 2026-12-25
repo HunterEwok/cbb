@@ -5,6 +5,7 @@ package helper
 
 import (
 	"bytes"
+	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -37,6 +38,20 @@ func one(t *testing.T, s *Server, op string, v any) *control.Message {
 	return exchange(t, s, m)[1]
 }
 
+// tpmKey makes a member key in the TPM: what loads it again, and its public key.
+func tpmKey(t *testing.T) (group.HeldKey, crypto.PublicKey) {
+	t.Helper()
+	key := group.NewHardwareKey()
+	if key == nil {
+		t.Fatalf("no key in the TPM: %s", group.WhyNotHardware())
+	}
+	held, _ := group.HeldOf(key)
+	if held.TPM == nil {
+		t.Fatalf("the key is not in the TPM: %+v", held)
+	}
+	return held, key.Public()
+}
+
 // TestTPMAttestation runs the TPM evidence through the helper as cbb asks
 // for it: a member key in a TPM with an EK certificate, its evidence, the
 // root's check of it and the credential it sends, and the TPM opening that
@@ -57,16 +72,8 @@ func TestTPMAttestation(t *testing.T) {
 	t.Setenv("CBB_TEST_TPM_ROOTS", f)
 
 	s := New("test")
-	s.HandleKeys()
-	got := one(t, s, OpKeyNew, nil)
-	var k Key
-	if err := json.Unmarshal(got.Payload, &k); err != nil || k.TPM == nil {
-		t.Fatalf("key-new: %v, %+v", err, got.Header)
-	}
-	pub, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), k.Public)
-	if err != nil {
-		t.Fatal(err)
-	}
+	s.HandleAttestation()
+	held, pub := tpmKey(t)
 	spki, err := x509.MarshalPKIXPublicKey(pub)
 	if err != nil {
 		t.Fatal(err)
@@ -78,7 +85,7 @@ func TestTPMAttestation(t *testing.T) {
 		t.Error("a credential opened before this device sent evidence")
 	}
 
-	got = one(t, s, OpTPMEvidence, OwnEvidence{Held: k.HeldKey, Tag: tag})
+	got := one(t, s, OpTPMEvidence, OwnEvidence{Held: held, Tag: tag})
 	var ev Evidence
 	if err := json.Unmarshal(got.Payload, &ev); err != nil || got.Error != "" {
 		t.Fatalf("tpm-evidence: %v, %q", err, got.Error)
@@ -109,7 +116,7 @@ func TestTPMAttestation(t *testing.T) {
 
 	// A second evidence on the same EK keeps the AK; a broken credential
 	// does not open.
-	if got := one(t, s, OpTPMEvidence, OwnEvidence{Held: k.HeldKey, Tag: tag}); got.Error != "" {
+	if got := one(t, s, OpTPMEvidence, OwnEvidence{Held: held, Tag: tag}); got.Error != "" {
 		t.Fatalf("a second evidence: %q", got.Error)
 	}
 	broken := ch.Evidence
@@ -163,7 +170,7 @@ func TestAndroidAttestation(t *testing.T) {
 	}
 	t.Setenv("CBB_TEST_ATTEST_ROOTS", f)
 	s := New("test")
-	s.HandleKeys()
+	s.HandleAttestation()
 	ev := Evidence{Format: EvidenceAndroid, Key: EvidenceMember, GroupTag: tag, Salt: salt, Chain: chain}
 	got := one(t, s, OpAttestAndroid, AndroidCheck{Evidence: ev, SPKI: spki, Tag: tag})
 	var p Proven
@@ -209,7 +216,7 @@ func TestAttestStatus(t *testing.T) {
 		t.Fatal("CBB_TEST_STATUS_URL is not the mirror")
 	}
 	s := New("test")
-	s.HandleKeys()
+	s.HandleAttestation()
 	got := one(t, s, OpAttestStatus, nil)
 	var f StatusFiles
 	if err := json.Unmarshal(got.Payload, &f); err != nil || got.Error != "" {

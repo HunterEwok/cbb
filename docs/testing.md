@@ -155,17 +155,19 @@ some runs. No key of the owner and no closure is in a record of the bus or on th
 
 A third kind lets devices [join](bus-joining.md) that group: up to 11 of them, by each of the three ways. The person
 types wrong digits, says no, closes the screen or removes a device; a stranger is at the door;
-the power, the network and the disks fail. The group never has a device that nobody let in, the
+the power, the network and the disks fail. In every second run the group owner also lets what admins bring come in by
+[their locks](bus-owner.md#the-locks-of-the-admins), and takes that back. The group never has a device that neither the person nor a lock let in, the
 person is asked about one device at a time, and no secret of a code, no digits and no owner key is in
 a message. When it is quiet, every device that is in gets the next copy, and three new ones join,
 each by another way.
 
 A fourth kind is the first one with a group that [moves](bus-owner.md#moving-the-group), up to six times,
 to a member or to a device that was removed and comes in anew, while the former host runs or is off. The person
-takes out devices, gives the move up, uses a recovery key from before or does not sign; the power or
+takes out devices, gives the move up, uses a recovery key from before or does not sign; the new host is lost before
+another device has its copy, and the person makes the move again with every recovery key; the power or
 the disk fails at the write, which leaves all the old records or has all the new ones. When it is quiet, there is
 one host. A device it cannot bring over the changes of the owner key it missed is counted as left behind; every other
-one follows the host, and a former host that follows has no owner key and no copy of the group any more.
+one follows the host, and a former host that follows has no owner key any more.
 
 A fifth kind has devices far from each other, which meet only over servers with mailboxes, of a hub or with the
 limit of the project's. A device sleeps, starts again, or leaves the network at home; a connection to a server breaks in
@@ -639,7 +641,7 @@ replacement works on the oldest system an app supports. CI fails on a warning:
 
 | Part | How a warning fails the build |
 |---|---|
-| Rust | `cargo clippy -- -D warnings` for the workspace and the builds CI makes besides (the MIPS builds without the tunnel, musl, Windows, macOS, FreeBSD, the firmware); cargo's own warnings, such as a dependency no build uses (`cargo::unused_dependencies`), fail the step from its output, since the oldest Rust the crates declare has no `[lints.cargo]` |
+| Rust | `cargo clippy -- -D warnings` for the workspace and the builds CI makes besides (MIPS, musl, Windows, macOS, FreeBSD, the firmware); cargo's own warnings, such as a dependency no build uses (`cargo::unused_dependencies`), fail the step from its output, since the oldest Rust the crates declare has no `[lints.cargo]` |
 | Kotlin | `allWarningsAsErrors` in every Gradle module; `-Pcbb.warnings=report` keeps them warnings for a local look. Wire's generated messages write a needless `!!` for a packed repeated field, so in the kit that one diagnostic (`UNNECESSARY_NOT_NULL_ASSERTION`) stays a warning |
 | Gradle | CI's builds run with `--warning-mode fail`, so a deprecation Gradle will remove fails them |
 | Swift, C | `SWIFT_TREAT_WARNINGS_AS_ERRORS` and `GCC_TREAT_WARNINGS_AS_ERRORS` for the debug builds in the iPhone and Mac apps' `project.yml` (a release is never held up by one); the kit's `swift test` with `-Xswiftc -warnings-as-errors` |

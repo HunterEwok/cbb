@@ -268,7 +268,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(CBB_BUNDLE_ID).watchkitapp
-        # The core with the member and its tunnel (ffi/bind.sh watch): it reads
+        # The core with the member (ffi/bind.sh watch): it reads
         # what the watch signs (Watch/WatchCore.swift) and runs the member on the
         # watch's own network; the kit's C module, without the kit.
         SWIFT_INCLUDE_PATHS: $(SRCROOT)/CBBKit/Sources/CCbbCore

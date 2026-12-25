@@ -57,6 +57,12 @@ PB_BIND(cbb_api_v1_ProcessAnswer_LeaveOut, cbb_api_v1_ProcessAnswer_LeaveOut, AU
 PB_BIND(cbb_api_v1_ProcessAnswerResult, cbb_api_v1_ProcessAnswerResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_RecoveryErase, cbb_api_v1_RecoveryErase, AUTO)
+
+
+PB_BIND(cbb_api_v1_RecoveryEraseResult, cbb_api_v1_RecoveryEraseResult, AUTO)
+
+
 PB_BIND(cbb_api_v1_ProcessNext, cbb_api_v1_ProcessNext, AUTO)
 
 
@@ -81,13 +87,16 @@ PB_BIND(cbb_api_v1_ProcessState_ShowCode_Announce, cbb_api_v1_ProcessState_ShowC
 PB_BIND(cbb_api_v1_ProcessState_Connecting, cbb_api_v1_ProcessState_Connecting, AUTO)
 
 
-PB_BIND(cbb_api_v1_ProcessState_Connecting_Browse, cbb_api_v1_ProcessState_Connecting_Browse, AUTO)
-
-
 PB_BIND(cbb_api_v1_ProcessState_Confirm, cbb_api_v1_ProcessState_Confirm, AUTO)
 
 
 PB_BIND(cbb_api_v1_ProcessState_SentToRoot, cbb_api_v1_ProcessState_SentToRoot, AUTO)
+
+
+PB_BIND(cbb_api_v1_ProcessState_NeedCode, cbb_api_v1_ProcessState_NeedCode, AUTO)
+
+
+PB_BIND(cbb_api_v1_ProcessState_Carried, cbb_api_v1_ProcessState_Carried, AUTO)
 
 
 PB_BIND(cbb_api_v1_ProcessState_ShowFingerprint, cbb_api_v1_ProcessState_ShowFingerprint, AUTO)
@@ -115,6 +124,8 @@ PB_BIND(cbb_api_v1_ProcessState_Failed, cbb_api_v1_ProcessState_Failed, AUTO)
 
 
 PB_BIND(cbb_api_v1_ProcessState_Closed, cbb_api_v1_ProcessState_Closed, AUTO)
+
+
 
 
 

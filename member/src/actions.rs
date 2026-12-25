@@ -31,7 +31,7 @@ pub const PRESETS: &[&str] = &[LOCK, SLEEP, REBOOT, SHUTDOWN, CANCEL, RESTART, L
 /// How many actions of their own a device's user may add.
 pub const MAX_OWN: usize = 32;
 
-/// The kinds of signers an action may allow: the group's root, an admin
+/// The kinds of signers an action may allow: the main device (root), an admin
 /// phone, an admin computer, a watch with an admin key of its own.
 pub const KINDS: &[&str] = &["root", "phone", "computer", "watch"];
 
@@ -193,7 +193,7 @@ pub fn check_own(name: &str, command: &[String]) -> Option<String> {
 /// (Records::command_signer).
 #[derive(Default, Debug, Clone)]
 pub struct Signer {
-    /// The group's root key signed it.
+    /// The main device signed it.
     pub root: bool,
     /// The device's role, phone, member or watch; empty when no record names it.
     pub role: String,
@@ -202,7 +202,7 @@ pub struct Signer {
 }
 
 impl Signer {
-    /// The kinds of signers it is: the root, and the kind of its device.
+    /// The kinds of signers it is: the main device, and the kind of its device.
     pub fn kinds(&self) -> Vec<&'static str> {
         let mut out = Vec::new();
         if self.root {

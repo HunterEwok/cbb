@@ -326,26 +326,6 @@ fn dc20_cancel_before_the_answer_sends_the_reverse_after_it() {
 }
 
 #[test]
-fn dc20_cancel_of_strict_networks_sets_the_hubs_tunnel_back() {
-    // The hub this device goes through: how it hid its tunnel is in the
-    // state, so the change of strict networks has a reverse.
-    let app = App::new("root", "ios");
-    app.call(Op::AwaySet(api::AwaySet { on: true, consent: true })).unwrap();
-    app.until(|s| hub(s, &MAC) && s.internet.as_ref().is_some_and(|i| i.hub.as_ref().is_some_and(|h| h.id == MAC)));
-    app.fake.hold_answers();
-    let strict =
-        api::AwayServe { device: MAC.to_vec(), on: true, keep: true, obfuscate_on: true, ..Default::default() };
-    let call = app.start(Op::AwayServe(strict));
-    let s = app.until(|s| s.pending.iter().any(|p| p.action == "strict_networks"));
-    assert!(s.pending[0].can_cancel);
-    app.call(Op::IntentCancel(api::IntentCancel { id: s.pending[0].id.clone() })).unwrap();
-    app.fake.answer_now(true);
-    assert!(call.join().unwrap().is_ok());
-    let s = app.until(|s| s.pending.is_empty());
-    assert!(!s.internet.unwrap().obfuscated, "the reverse turned AmneziaWG off again");
-}
-
-#[test]
 fn dc20_cancel_of_an_action_the_device_did_not_do_sends_nothing() {
     let app = App::new("root", "ios");
     app.fake.hold_answers();
@@ -362,7 +342,7 @@ fn dc20_cancel_of_an_action_the_device_did_not_do_sends_nothing() {
 fn dc20_an_action_without_a_reverse_cannot_be_cancelled() {
     let app = App::new("root", "ios");
     app.fake.hold_answers();
-    let call = app.start(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec() }));
+    let call = app.start(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec(), ..Default::default() }));
     let s = app.until(|s| !s.pending.is_empty() || device(s, &MAC).is_none());
     if let Some(p) = s.pending.first() {
         assert!(!p.can_cancel);
@@ -378,7 +358,7 @@ fn dc20_an_action_without_a_reverse_cannot_be_cancelled() {
 #[test]
 fn dc12_remove_ends_when_the_device_is_gone() {
     let app = App::new("root", "ios");
-    app.call(Op::MembersRemove(api::MembersRemove { device: OFFICE.to_vec() })).unwrap();
+    app.call(Op::MembersRemove(api::MembersRemove { device: OFFICE.to_vec(), ..Default::default() })).unwrap();
     let s = app.until(|s| s.pending.is_empty() && device(s, &OFFICE).is_none());
     assert!(s.can.as_ref().unwrap().devices.iter().all(|c| c.device != OFFICE));
 }
@@ -410,7 +390,7 @@ fn dc1_a_rename_on_the_core_06_ends_with_the_new_name() {
     let op = Op::DevicesDisplayName(api::DevicesDisplayName { device: MAC.to_vec(), name: "Studio".into() });
     app.call(op).unwrap();
     app.until(|s| s.pending.is_empty() && device(s, &MAC).is_some_and(|d| d.name == "Studio"));
-    app.call(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec() })).unwrap();
+    app.call(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec(), ..Default::default() })).unwrap();
 }
 
 #[test]
@@ -445,19 +425,6 @@ fn mv8_a_new_main_device_starts_a_new_epoch_with_one_notice() {
 }
 
 #[test]
-fn hm21_a_main_phone_renews_the_server_keys_when_due() {
-    let app = App::new("root", "ios");
-    assert!(app.last().duties.is_empty());
-    app.fake.set_period_due(true);
-    app.until(|s| s.duties == ["renew_server_keys"]);
-    // A member phone has no such duty.
-    let member = App::new("member", "ios");
-    member.fake.set_period_due(true);
-    let s = member.until(|s| s.internet.as_ref().is_some_and(|a| a.period_due));
-    assert!(s.duties.is_empty());
-}
-
-#[test]
 fn capabilities_come_from_the_device_and_the_host() {
     let app = App::new("root", "ios");
     let c = app.last().capabilities.unwrap();
@@ -469,12 +436,10 @@ fn capabilities_come_from_the_device_and_the_host() {
 }
 
 #[test]
-fn hm21_the_entry_into_the_app_shows_in_the_state_with_the_duty() {
-    // A root phone whose keys are due enters the app: the host does the
-    // duty with the same check, and every client sees until when it holds.
+fn the_entry_into_the_app_shows_in_the_state() {
+    // The person enters the app: every client sees until when the check
+    // holds.
     let app = App::new("root", "ios");
-    app.fake.set_period_due(true);
-    app.until(|s| s.duties.iter().any(|d| d == "renew_server_keys"));
     app.call(Op::HostEntered(api::HostEntered { until_ms: 1_000_000 })).unwrap();
     app.until(|s| s.entered_until_ms == 1_000_000);
 }

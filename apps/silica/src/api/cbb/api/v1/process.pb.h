@@ -14,15 +14,35 @@
 #error Regenerate this file with the current version of nanopb generator.
 #endif
 
+/* Enum definitions */
+typedef enum _cbb_api_v1_ProcessState_Carried_Stage {
+    cbb_api_v1_ProcessState_Carried_Stage_STAGE_UNSPECIFIED = 0,
+    /* The main device is out of reach: CBB has to be open there. The code
+ waits here as long as the process is open and the code good. */
+    cbb_api_v1_ProcessState_Carried_Stage_WAITS = 1,
+    /* The main device looks for the new one. */
+    cbb_api_v1_ProcessState_Carried_Stage_LOOKS = 2,
+    /* The main device asks its person. */
+    cbb_api_v1_ProcessState_Carried_Stage_ASKS = 3
+} cbb_api_v1_ProcessState_Carried_Stage;
+
 /* Struct definitions */
-/* Add a device on the local network (the main device alone). The device
- joins as a plain member; the main device makes it an admin later. With
- the code or the digits of the new device this one looks for it
- (connecting); with neither it shows a code of its own (show_code).
- confirm asks about the device that came. done: it is in the group and
- has all it needs. */
+/* Add a device on the local network. The device joins as a plain member;
+ the main device makes it an admin later.
+
+ On the main device: with the code or the digits of the new device this
+ one looks for it (connecting); with neither it shows a code of its own
+ (show_code). confirm asks about the device that came. done: it is in
+ the group and has all it needs.
+
+ On an admin: with neither it waits for the code of the new device
+ (need_code), or goes on with one that the main device still has. The
+ code or the digits go to the main device (carried), once, and the
+ person there decides. The app opens it with a code only after the
+ person at the admin confirmed that. A failure takes another code. */
 typedef struct _cbb_api_v1_ProcessOpen_AddDevice {
-    /* 0 for the default (5 minutes); at most an hour. */
+    /* How long the code of this device is good; 0 for the longest, 5 minutes.
+ A new device looks for this one no longer than that. */
     uint32_t expires_s;
     /* The addresses of this device for its QR code, without a port, best
  first, where the app looks for the devices itself
@@ -67,8 +87,11 @@ typedef struct _cbb_api_v1_ProcessOpen_Invite {
     pb_bytes_array_t *hub;
 } cbb_api_v1_ProcessOpen_Invite;
 
-/* Answer a join request on the main device (core cpb). */
+/* On the main device: the question (confirm) about a new device whose
+ code an admin brought. A closed process leaves the request open, and
+ its notice stays until the person answers or its time is up. */
 typedef struct _cbb_api_v1_ProcessOpen_AdmitRequest {
+    /* As the notice asks_to_join names it. */
     char *request;
 } cbb_api_v1_ProcessOpen_AdmitRequest;
 
@@ -84,12 +107,14 @@ typedef struct _cbb_api_v1_ProcessOpen_CreateGroup {
     bool keys_in_file;
 } cbb_api_v1_ProcessOpen_CreateGroup;
 
-/* Make this device the main device with the recovery key. On a device
- in no group it restores the group: the app answers need_key with the
- sheet, and the engine takes the group from a device of it on the local network (connecting,
- with browse); done when this device is the group's main device. */
+/* Make this device the main device with the recovery key, whether it is
+ in the group or in none. The app answers need_key with the key, preview
+ with the devices that leave and a yes, and show_recovery, which has the
+ new recovery key; done when this device is the group's main device. */
 typedef struct _cbb_api_v1_ProcessOpen_ChangeRoot {
-    char dummy_field;
+    /* The person agreed that the keys of the group lie in a file, as with
+ create_group. */
+    bool keys_in_file;
 } cbb_api_v1_ProcessOpen_ChangeRoot;
 
 /* process.open */
@@ -132,8 +157,7 @@ typedef struct _cbb_api_v1_ProcessAnswer_Sheet {
 } cbb_api_v1_ProcessAnswer_Sheet;
 
 typedef struct _cbb_api_v1_ProcessAnswer_Found {
-    /* Where the window, or a member a restore looks for, listens,
- host:port each. */
+    /* Where the window listens, host:port each. */
     pb_size_t addrs_count;
     char **addrs;
     /* The hash of its member's key in hex, as its announcement gives it
@@ -147,6 +171,9 @@ typedef struct _cbb_api_v1_ProcessAnswer_Card {
     /* How host.transmit reaches the card, as host.card says: "apdu" (the
  default) or "ccid_bulk". */
     char *transport;
+    /* To open a YubiKey that holds several recovery keys: the slot of the one
+ that is meant, 0x82 to 0x95. 0 when the person did not have to choose. */
+    uint32_t slot;
 } cbb_api_v1_ProcessAnswer_Card;
 
 typedef struct _cbb_api_v1_ProcessAnswer_LeaveOut {
@@ -164,17 +191,16 @@ typedef struct _cbb_api_v1_ProcessAnswer {
         bool confirm;
         /* show_recovery: the sheet is saved. */
         bool saved;
-        /* need_key: the recovery sheet. */
+        /* need_key: the recovery sheet. preview: the sheet that the group got when
+     this recovery key moved it before, to a device that is lost now. Then
+     the devices that know the lost one follow this one. */
         cbb_api_v1_ProcessAnswer_Sheet sheet;
-        /* need_key or show_recovery: a YubiKey. */
+        /* need_key or show_recovery: a YubiKey. preview: as sheet. */
         cbb_api_v1_ProcessAnswer_Card card;
         /* show_recovery: no YubiKey. */
         bool skip;
-        /* preview: devices to leave out of the new root's group, replacing
-     the earlier list; the preview shows the outcome again. need_key
-     (where the engine shows no preview, the service): the devices that
-     leave with the change once the key comes, replacing the earlier
-     list. */
+        /* preview: the devices that leave the group with the change, replacing
+     the earlier list; the preview shows the outcome again. */
         cbb_api_v1_ProcessAnswer_LeaveOut leave_out;
         /* show_code of a join by this device's own code, on a host that
      browses itself: the window it found. */
@@ -192,6 +218,22 @@ typedef struct _cbb_api_v1_ProcessAnswer {
 typedef struct _cbb_api_v1_ProcessAnswerResult {
     char dummy_field;
 } cbb_api_v1_ProcessAnswerResult;
+
+/* recovery.erase (the main device): the recovery key that moved the group here
+ goes from the YubiKey it is on, as the notice former_recovery_key says. The
+ app asks the person first, since nobody can undo it; then they give the PIN
+ and touch the YubiKey. Another YubiKey, and a slot that holds anything else
+ than that key, stay as they are. */
+typedef struct _cbb_api_v1_RecoveryErase {
+    /* The notice. */
+    char *id;
+    bool has_card;
+    cbb_api_v1_ProcessAnswer_Card card;
+} cbb_api_v1_RecoveryErase;
+
+typedef struct _cbb_api_v1_RecoveryEraseResult {
+    char dummy_field;
+} cbb_api_v1_RecoveryEraseResult;
 
 /* process.next: where there is no event stream, wait for a newer state. */
 typedef struct _cbb_api_v1_ProcessNext {
@@ -245,19 +287,8 @@ typedef struct _cbb_api_v1_ProcessState_ShowCode {
     char **strange;
 } cbb_api_v1_ProcessState_ShowCode;
 
-typedef struct _cbb_api_v1_ProcessState_Connecting_Browse {
-    char *group;
-} cbb_api_v1_ProcessState_Connecting_Browse;
-
 typedef struct _cbb_api_v1_ProcessState_Connecting {
     char *name;
-    /* A change of the main device on a device in no group, which restores
- the group with its recovery key, looks for a device of the group at
- home. A host that browses itself (EngineConfig.no_mdns) finds the
- members that announce this group's tag (TXT g; any member when it
- is empty) and hands each with process.answer found. */
-    bool has_browse;
-    cbb_api_v1_ProcessState_Connecting_Browse browse;
 } cbb_api_v1_ProcessState_Connecting;
 
 /* Ask the person; answer with process.answer confirm. */
@@ -267,12 +298,17 @@ typedef struct _cbb_api_v1_ProcessState_Confirm {
     /* Fingerprint of the new device's key, to compare (empty with core 0.6
  on the local network). */
     char *fingerprint;
+    /* The admin that brought the code of the new device; absent when the
+ person has it from the device itself. */
     bool has_accepted_by;
     cbb_api_v1_DeviceRef accepted_by;
     /* Where the new device says its key is, and what it says it is. It is
  its own word, and unspecified when it says none. */
     cbb_api_v1_KeyLevel key;
     cbb_api_v1_DeviceKind kind;
+    /* With a yes the next devices of the admin accepted_by come in without
+ this question (admins.alone). */
+    bool then_alone;
 } cbb_api_v1_ProcessState_Confirm;
 
 /* Of a join: the main device knows this one, and the person there decides
@@ -280,6 +316,22 @@ typedef struct _cbb_api_v1_ProcessState_Confirm {
 typedef struct _cbb_api_v1_ProcessState_SentToRoot {
     char *name;
 } cbb_api_v1_ProcessState_SentToRoot;
+
+/* Of add_device on an admin: the person gives the code of the new device,
+ with a process.open that replaces this one. */
+typedef struct _cbb_api_v1_ProcessState_NeedCode {
+    char dummy_field;
+} cbb_api_v1_ProcessState_NeedCode;
+
+/* Of add_device on an admin: the code of the new device goes to the main
+ device, whose person decides. */
+typedef struct _cbb_api_v1_ProcessState_Carried {
+    bool has_main;
+    cbb_api_v1_DeviceRef main;
+    cbb_api_v1_ProcessState_Carried_Stage stage;
+    /* What the new device calls itself, once the main device asks. */
+    char *name;
+} cbb_api_v1_ProcessState_Carried;
 
 typedef struct _cbb_api_v1_ProcessState_ShowFingerprint {
     char *fingerprint;
@@ -307,9 +359,6 @@ typedef struct _cbb_api_v1_ProcessState_TouchCard {
 typedef struct _cbb_api_v1_ProcessState_Preview {
     pb_size_t rows_count;
     struct _cbb_api_v1_ProcessState_Preview_Row *rows;
-    /* An earlier change of the main device whose records never came; the
- person's yes writes over it, so screens ask for that first. */
-    bool waiting;
     /* When the main device made the copy of the group that has these
  devices, in Unix milliseconds; 0 when nobody knows. */
     uint64_t made_ms;
@@ -318,14 +367,20 @@ typedef struct _cbb_api_v1_ProcessState_Preview {
     /* This device knows a later state of the group: a device that was
  removed since may be in the list again. */
     bool older;
+    /* The person gave the recovery key of the move before, so the change
+ repeats that move first. */
+    bool again;
 } cbb_api_v1_ProcessState_Preview;
 
 typedef struct _cbb_api_v1_ProcessState_Preview_Row {
     bool has_device;
     cbb_api_v1_DeviceRef device;
     char *os;
-    /* "stays", "out", "admin_kept" or "admin_lost". */
+    /* "stays" or "out". */
     char *outcome;
+    /* The main device in this copy of the group. Screens begin with it
+ left out (leave_out), since most often it is the lost one. */
+    bool main;
 } cbb_api_v1_ProcessState_Preview_Row;
 
 typedef struct _cbb_api_v1_ProcessState_Done {
@@ -367,6 +422,8 @@ typedef struct _cbb_api_v1_ProcessState {
         cbb_api_v1_ProcessState_Done done;
         cbb_api_v1_ProcessState_Failed failed;
         cbb_api_v1_ProcessState_Closed closed;
+        cbb_api_v1_ProcessState_NeedCode need_code;
+        cbb_api_v1_ProcessState_Carried carried;
     } state;
 } cbb_api_v1_ProcessState;
 
@@ -380,6 +437,55 @@ typedef struct _cbb_api_v1_ProcessOpenResult {
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* Helper constants for enums */
+#define _cbb_api_v1_ProcessState_Carried_Stage_MIN cbb_api_v1_ProcessState_Carried_Stage_STAGE_UNSPECIFIED
+#define _cbb_api_v1_ProcessState_Carried_Stage_MAX cbb_api_v1_ProcessState_Carried_Stage_ASKS
+#define _cbb_api_v1_ProcessState_Carried_Stage_ARRAYSIZE ((cbb_api_v1_ProcessState_Carried_Stage)(cbb_api_v1_ProcessState_Carried_Stage_ASKS+1))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#define cbb_api_v1_ProcessState_Confirm_key_ENUMTYPE cbb_api_v1_KeyLevel
+#define cbb_api_v1_ProcessState_Confirm_kind_ENUMTYPE cbb_api_v1_DeviceKind
+
+
+
+#define cbb_api_v1_ProcessState_Carried_stage_ENUMTYPE cbb_api_v1_ProcessState_Carried_Stage
+
+
+
+
+
+
+
+
+
+
 
 /* Initializer values for message structs */
 #define cbb_api_v1_ProcessOpen_init_default      {0, {cbb_api_v1_ProcessOpen_AddDevice_init_default}, NULL}
@@ -396,9 +502,11 @@ extern "C" {
 #define cbb_api_v1_ProcessAnswer_init_default    {NULL, 0, {0}, 0}
 #define cbb_api_v1_ProcessAnswer_Sheet_init_default {0, {NULL}}
 #define cbb_api_v1_ProcessAnswer_Found_init_default {0, NULL, NULL}
-#define cbb_api_v1_ProcessAnswer_Card_init_default {NULL, NULL, NULL}
+#define cbb_api_v1_ProcessAnswer_Card_init_default {NULL, NULL, NULL, 0}
 #define cbb_api_v1_ProcessAnswer_LeaveOut_init_default {0, NULL}
 #define cbb_api_v1_ProcessAnswerResult_init_default {0}
+#define cbb_api_v1_RecoveryErase_init_default    {NULL, false, cbb_api_v1_ProcessAnswer_Card_init_default}
+#define cbb_api_v1_RecoveryEraseResult_init_default {0}
 #define cbb_api_v1_ProcessNext_init_default      {NULL, 0, 0}
 #define cbb_api_v1_ProcessClose_init_default     {NULL}
 #define cbb_api_v1_ProcessCloseResult_init_default {0}
@@ -406,16 +514,17 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Starting_init_default {0}
 #define cbb_api_v1_ProcessState_ShowCode_init_default {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_default, false, cbb_api_v1_Error_init_default, 0, NULL}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_default {0, NULL, NULL}
-#define cbb_api_v1_ProcessState_Connecting_init_default {NULL, false, cbb_api_v1_ProcessState_Connecting_Browse_init_default}
-#define cbb_api_v1_ProcessState_Connecting_Browse_init_default {NULL}
-#define cbb_api_v1_ProcessState_Confirm_init_default {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN}
+#define cbb_api_v1_ProcessState_Connecting_init_default {NULL}
+#define cbb_api_v1_ProcessState_Confirm_init_default {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN, 0}
 #define cbb_api_v1_ProcessState_SentToRoot_init_default {NULL}
+#define cbb_api_v1_ProcessState_NeedCode_init_default {0}
+#define cbb_api_v1_ProcessState_Carried_init_default {false, cbb_api_v1_DeviceRef_init_default, _cbb_api_v1_ProcessState_Carried_Stage_MIN, NULL}
 #define cbb_api_v1_ProcessState_ShowFingerprint_init_default {NULL}
 #define cbb_api_v1_ProcessState_ShowRecovery_init_default {0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_ProcessState_NeedKey_init_default {0}
 #define cbb_api_v1_ProcessState_TouchCard_init_default {0}
-#define cbb_api_v1_ProcessState_Preview_init_default {0, NULL, 0, 0, NULL, 0}
-#define cbb_api_v1_ProcessState_Preview_Row_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, NULL}
+#define cbb_api_v1_ProcessState_Preview_init_default {0, NULL, 0, NULL, 0, 0}
+#define cbb_api_v1_ProcessState_Preview_Row_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, NULL, 0}
 #define cbb_api_v1_ProcessState_Done_init_default {false, cbb_api_v1_DeviceRef_init_default, NULL, false, cbb_api_v1_DeviceRef_init_default, 0}
 #define cbb_api_v1_ProcessState_Failed_init_default {false, cbb_api_v1_Error_init_default, 0}
 #define cbb_api_v1_ProcessState_Closed_init_default {NULL}
@@ -433,9 +542,11 @@ extern "C" {
 #define cbb_api_v1_ProcessAnswer_init_zero       {NULL, 0, {0}, 0}
 #define cbb_api_v1_ProcessAnswer_Sheet_init_zero {0, {NULL}}
 #define cbb_api_v1_ProcessAnswer_Found_init_zero {0, NULL, NULL}
-#define cbb_api_v1_ProcessAnswer_Card_init_zero  {NULL, NULL, NULL}
+#define cbb_api_v1_ProcessAnswer_Card_init_zero  {NULL, NULL, NULL, 0}
 #define cbb_api_v1_ProcessAnswer_LeaveOut_init_zero {0, NULL}
 #define cbb_api_v1_ProcessAnswerResult_init_zero {0}
+#define cbb_api_v1_RecoveryErase_init_zero       {NULL, false, cbb_api_v1_ProcessAnswer_Card_init_zero}
+#define cbb_api_v1_RecoveryEraseResult_init_zero {0}
 #define cbb_api_v1_ProcessNext_init_zero         {NULL, 0, 0}
 #define cbb_api_v1_ProcessClose_init_zero        {NULL}
 #define cbb_api_v1_ProcessCloseResult_init_zero  {0}
@@ -443,16 +554,17 @@ extern "C" {
 #define cbb_api_v1_ProcessState_Starting_init_zero {0}
 #define cbb_api_v1_ProcessState_ShowCode_init_zero {NULL, NULL, NULL, 0, 0, NULL, false, cbb_api_v1_ProcessState_ShowCode_Announce_init_zero, false, cbb_api_v1_Error_init_zero, 0, NULL}
 #define cbb_api_v1_ProcessState_ShowCode_Announce_init_zero {0, NULL, NULL}
-#define cbb_api_v1_ProcessState_Connecting_init_zero {NULL, false, cbb_api_v1_ProcessState_Connecting_Browse_init_zero}
-#define cbb_api_v1_ProcessState_Connecting_Browse_init_zero {NULL}
-#define cbb_api_v1_ProcessState_Confirm_init_zero {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN}
+#define cbb_api_v1_ProcessState_Connecting_init_zero {NULL}
+#define cbb_api_v1_ProcessState_Confirm_init_zero {NULL, NULL, NULL, false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_KeyLevel_MIN, _cbb_api_v1_DeviceKind_MIN, 0}
 #define cbb_api_v1_ProcessState_SentToRoot_init_zero {NULL}
+#define cbb_api_v1_ProcessState_NeedCode_init_zero {0}
+#define cbb_api_v1_ProcessState_Carried_init_zero {false, cbb_api_v1_DeviceRef_init_zero, _cbb_api_v1_ProcessState_Carried_Stage_MIN, NULL}
 #define cbb_api_v1_ProcessState_ShowFingerprint_init_zero {NULL}
 #define cbb_api_v1_ProcessState_ShowRecovery_init_zero {0, NULL, NULL, 0, NULL}
 #define cbb_api_v1_ProcessState_NeedKey_init_zero {0}
 #define cbb_api_v1_ProcessState_TouchCard_init_zero {0}
-#define cbb_api_v1_ProcessState_Preview_init_zero {0, NULL, 0, 0, NULL, 0}
-#define cbb_api_v1_ProcessState_Preview_Row_init_zero {false, cbb_api_v1_DeviceRef_init_zero, NULL, NULL}
+#define cbb_api_v1_ProcessState_Preview_init_zero {0, NULL, 0, NULL, 0, 0}
+#define cbb_api_v1_ProcessState_Preview_Row_init_zero {false, cbb_api_v1_DeviceRef_init_zero, NULL, NULL, 0}
 #define cbb_api_v1_ProcessState_Done_init_zero   {false, cbb_api_v1_DeviceRef_init_zero, NULL, false, cbb_api_v1_DeviceRef_init_zero, 0}
 #define cbb_api_v1_ProcessState_Failed_init_zero {false, cbb_api_v1_Error_init_zero, 0}
 #define cbb_api_v1_ProcessState_Closed_init_zero {NULL}
@@ -473,6 +585,7 @@ extern "C" {
 #define cbb_api_v1_ProcessOpen_AdmitRequest_request_tag 1
 #define cbb_api_v1_ProcessOpen_CreateGroup_name_tag 1
 #define cbb_api_v1_ProcessOpen_CreateGroup_keys_in_file_tag 2
+#define cbb_api_v1_ProcessOpen_ChangeRoot_keys_in_file_tag 1
 #define cbb_api_v1_ProcessOpen_add_device_tag    1
 #define cbb_api_v1_ProcessOpen_join_tag          2
 #define cbb_api_v1_ProcessOpen_invite_tag        3
@@ -488,6 +601,7 @@ extern "C" {
 #define cbb_api_v1_ProcessAnswer_Card_pin_tag    1
 #define cbb_api_v1_ProcessAnswer_Card_management_tag 2
 #define cbb_api_v1_ProcessAnswer_Card_transport_tag 3
+#define cbb_api_v1_ProcessAnswer_Card_slot_tag   4
 #define cbb_api_v1_ProcessAnswer_LeaveOut_devices_tag 1
 #define cbb_api_v1_ProcessAnswer_process_tag     1
 #define cbb_api_v1_ProcessAnswer_confirm_tag     2
@@ -499,6 +613,8 @@ extern "C" {
 #define cbb_api_v1_ProcessAnswer_found_tag       10
 #define cbb_api_v1_ProcessAnswer_digits_tag      11
 #define cbb_api_v1_ProcessAnswer_version_tag     8
+#define cbb_api_v1_RecoveryErase_id_tag          1
+#define cbb_api_v1_RecoveryErase_card_tag        2
 #define cbb_api_v1_ProcessNext_process_tag       1
 #define cbb_api_v1_ProcessNext_version_tag       2
 #define cbb_api_v1_ProcessNext_timeout_ms_tag    3
@@ -514,28 +630,31 @@ extern "C" {
 #define cbb_api_v1_ProcessState_ShowCode_announce_tag 6
 #define cbb_api_v1_ProcessState_ShowCode_digits_error_tag 7
 #define cbb_api_v1_ProcessState_ShowCode_strange_tag 8
-#define cbb_api_v1_ProcessState_Connecting_Browse_group_tag 1
 #define cbb_api_v1_ProcessState_Connecting_name_tag 1
-#define cbb_api_v1_ProcessState_Connecting_browse_tag 2
 #define cbb_api_v1_ProcessState_Confirm_name_tag 1
 #define cbb_api_v1_ProcessState_Confirm_os_tag   2
 #define cbb_api_v1_ProcessState_Confirm_fingerprint_tag 3
 #define cbb_api_v1_ProcessState_Confirm_accepted_by_tag 4
 #define cbb_api_v1_ProcessState_Confirm_key_tag  5
 #define cbb_api_v1_ProcessState_Confirm_kind_tag 6
+#define cbb_api_v1_ProcessState_Confirm_then_alone_tag 7
 #define cbb_api_v1_ProcessState_SentToRoot_name_tag 1
+#define cbb_api_v1_ProcessState_Carried_main_tag 1
+#define cbb_api_v1_ProcessState_Carried_stage_tag 2
+#define cbb_api_v1_ProcessState_Carried_name_tag 3
 #define cbb_api_v1_ProcessState_ShowFingerprint_fingerprint_tag 1
 #define cbb_api_v1_ProcessState_ShowRecovery_text_tag 1
 #define cbb_api_v1_ProcessState_ShowRecovery_qr_tag 2
 #define cbb_api_v1_ProcessState_ShowRecovery_modules_tag 3
 #define cbb_api_v1_ProcessState_Preview_rows_tag 1
-#define cbb_api_v1_ProcessState_Preview_waiting_tag 2
 #define cbb_api_v1_ProcessState_Preview_made_ms_tag 3
 #define cbb_api_v1_ProcessState_Preview_from_tag 4
 #define cbb_api_v1_ProcessState_Preview_older_tag 5
+#define cbb_api_v1_ProcessState_Preview_again_tag 6
 #define cbb_api_v1_ProcessState_Preview_Row_device_tag 1
 #define cbb_api_v1_ProcessState_Preview_Row_os_tag 2
 #define cbb_api_v1_ProcessState_Preview_Row_outcome_tag 3
+#define cbb_api_v1_ProcessState_Preview_Row_main_tag 4
 #define cbb_api_v1_ProcessState_Done_device_tag  1
 #define cbb_api_v1_ProcessState_Done_group_tag   2
 #define cbb_api_v1_ProcessState_Done_admitted_by_tag 3
@@ -558,6 +677,8 @@ extern "C" {
 #define cbb_api_v1_ProcessState_done_tag         13
 #define cbb_api_v1_ProcessState_failed_tag       14
 #define cbb_api_v1_ProcessState_closed_tag       15
+#define cbb_api_v1_ProcessState_need_code_tag    17
+#define cbb_api_v1_ProcessState_carried_tag      18
 #define cbb_api_v1_ProcessOpenResult_process_tag 1
 #define cbb_api_v1_ProcessOpenResult_state_tag   2
 
@@ -621,7 +742,7 @@ X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,      2)
 #define cbb_api_v1_ProcessOpen_CreateGroup_DEFAULT NULL
 
 #define cbb_api_v1_ProcessOpen_ChangeRoot_FIELDLIST(X, a) \
-
+X(a, STATIC,   SINGULAR, BOOL,     keys_in_file,      1)
 #define cbb_api_v1_ProcessOpen_ChangeRoot_CALLBACK NULL
 #define cbb_api_v1_ProcessOpen_ChangeRoot_DEFAULT NULL
 
@@ -675,7 +796,8 @@ X(a, POINTER,  SINGULAR, STRING,   fingerprint,       2)
 #define cbb_api_v1_ProcessAnswer_Card_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   pin,               1) \
 X(a, POINTER,  SINGULAR, BYTES,    management,        2) \
-X(a, POINTER,  SINGULAR, STRING,   transport,         3)
+X(a, POINTER,  SINGULAR, STRING,   transport,         3) \
+X(a, STATIC,   SINGULAR, UINT32,   slot,              4)
 #define cbb_api_v1_ProcessAnswer_Card_CALLBACK NULL
 #define cbb_api_v1_ProcessAnswer_Card_DEFAULT NULL
 
@@ -688,6 +810,18 @@ X(a, POINTER,  REPEATED, BYTES,    devices,           1)
 
 #define cbb_api_v1_ProcessAnswerResult_CALLBACK NULL
 #define cbb_api_v1_ProcessAnswerResult_DEFAULT NULL
+
+#define cbb_api_v1_RecoveryErase_FIELDLIST(X, a) \
+X(a, POINTER,  SINGULAR, STRING,   id,                1) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  card,              2)
+#define cbb_api_v1_RecoveryErase_CALLBACK NULL
+#define cbb_api_v1_RecoveryErase_DEFAULT NULL
+#define cbb_api_v1_RecoveryErase_card_MSGTYPE cbb_api_v1_ProcessAnswer_Card
+
+#define cbb_api_v1_RecoveryEraseResult_FIELDLIST(X, a) \
+
+#define cbb_api_v1_RecoveryEraseResult_CALLBACK NULL
+#define cbb_api_v1_RecoveryEraseResult_DEFAULT NULL
 
 #define cbb_api_v1_ProcessNext_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   process,           1) \
@@ -721,7 +855,9 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (state,touch_card,state.touch_card),  11) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (state,preview,state.preview),  12) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (state,done,state.done),  13) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (state,failed,state.failed),  14) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (state,closed,state.closed),  15)
+X(a, STATIC,   ONEOF,    MESSAGE,  (state,closed,state.closed),  15) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (state,need_code,state.need_code),  17) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (state,carried,state.carried),  18)
 #define cbb_api_v1_ProcessState_CALLBACK NULL
 #define cbb_api_v1_ProcessState_DEFAULT NULL
 #define cbb_api_v1_ProcessState_state_starting_MSGTYPE cbb_api_v1_ProcessState_Starting
@@ -737,6 +873,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (state,closed,state.closed),  15)
 #define cbb_api_v1_ProcessState_state_done_MSGTYPE cbb_api_v1_ProcessState_Done
 #define cbb_api_v1_ProcessState_state_failed_MSGTYPE cbb_api_v1_ProcessState_Failed
 #define cbb_api_v1_ProcessState_state_closed_MSGTYPE cbb_api_v1_ProcessState_Closed
+#define cbb_api_v1_ProcessState_state_need_code_MSGTYPE cbb_api_v1_ProcessState_NeedCode
+#define cbb_api_v1_ProcessState_state_carried_MSGTYPE cbb_api_v1_ProcessState_Carried
 
 #define cbb_api_v1_ProcessState_Starting_FIELDLIST(X, a) \
 
@@ -765,16 +903,9 @@ X(a, POINTER,  SINGULAR, STRING,   fingerprint,       3)
 #define cbb_api_v1_ProcessState_ShowCode_Announce_DEFAULT NULL
 
 #define cbb_api_v1_ProcessState_Connecting_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, STRING,   name,              1) \
-X(a, STATIC,   OPTIONAL, MESSAGE,  browse,            2)
+X(a, POINTER,  SINGULAR, STRING,   name,              1)
 #define cbb_api_v1_ProcessState_Connecting_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Connecting_DEFAULT NULL
-#define cbb_api_v1_ProcessState_Connecting_browse_MSGTYPE cbb_api_v1_ProcessState_Connecting_Browse
-
-#define cbb_api_v1_ProcessState_Connecting_Browse_FIELDLIST(X, a) \
-X(a, POINTER,  SINGULAR, STRING,   group,             1)
-#define cbb_api_v1_ProcessState_Connecting_Browse_CALLBACK NULL
-#define cbb_api_v1_ProcessState_Connecting_Browse_DEFAULT NULL
 
 #define cbb_api_v1_ProcessState_Confirm_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   name,              1) \
@@ -782,7 +913,8 @@ X(a, POINTER,  SINGULAR, STRING,   os,                2) \
 X(a, POINTER,  SINGULAR, STRING,   fingerprint,       3) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  accepted_by,       4) \
 X(a, STATIC,   SINGULAR, UENUM,    key,               5) \
-X(a, STATIC,   SINGULAR, UENUM,    kind,              6)
+X(a, STATIC,   SINGULAR, UENUM,    kind,              6) \
+X(a, STATIC,   SINGULAR, BOOL,     then_alone,        7)
 #define cbb_api_v1_ProcessState_Confirm_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Confirm_DEFAULT NULL
 #define cbb_api_v1_ProcessState_Confirm_accepted_by_MSGTYPE cbb_api_v1_DeviceRef
@@ -791,6 +923,19 @@ X(a, STATIC,   SINGULAR, UENUM,    kind,              6)
 X(a, POINTER,  SINGULAR, STRING,   name,              1)
 #define cbb_api_v1_ProcessState_SentToRoot_CALLBACK NULL
 #define cbb_api_v1_ProcessState_SentToRoot_DEFAULT NULL
+
+#define cbb_api_v1_ProcessState_NeedCode_FIELDLIST(X, a) \
+
+#define cbb_api_v1_ProcessState_NeedCode_CALLBACK NULL
+#define cbb_api_v1_ProcessState_NeedCode_DEFAULT NULL
+
+#define cbb_api_v1_ProcessState_Carried_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  main,              1) \
+X(a, STATIC,   SINGULAR, UENUM,    stage,             2) \
+X(a, POINTER,  SINGULAR, STRING,   name,              3)
+#define cbb_api_v1_ProcessState_Carried_CALLBACK NULL
+#define cbb_api_v1_ProcessState_Carried_DEFAULT NULL
+#define cbb_api_v1_ProcessState_Carried_main_MSGTYPE cbb_api_v1_DeviceRef
 
 #define cbb_api_v1_ProcessState_ShowFingerprint_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, STRING,   fingerprint,       1)
@@ -816,10 +961,10 @@ X(a, POINTER,  REPEATED, STRING,   modules,           3)
 
 #define cbb_api_v1_ProcessState_Preview_FIELDLIST(X, a) \
 X(a, POINTER,  REPEATED, MESSAGE,  rows,              1) \
-X(a, STATIC,   SINGULAR, BOOL,     waiting,           2) \
 X(a, STATIC,   SINGULAR, UINT64,   made_ms,           3) \
 X(a, POINTER,  SINGULAR, STRING,   from,              4) \
-X(a, STATIC,   SINGULAR, BOOL,     older,             5)
+X(a, STATIC,   SINGULAR, BOOL,     older,             5) \
+X(a, STATIC,   SINGULAR, BOOL,     again,             6)
 #define cbb_api_v1_ProcessState_Preview_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Preview_DEFAULT NULL
 #define cbb_api_v1_ProcessState_Preview_rows_MSGTYPE cbb_api_v1_ProcessState_Preview_Row
@@ -827,7 +972,8 @@ X(a, STATIC,   SINGULAR, BOOL,     older,             5)
 #define cbb_api_v1_ProcessState_Preview_Row_FIELDLIST(X, a) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  device,            1) \
 X(a, POINTER,  SINGULAR, STRING,   os,                2) \
-X(a, POINTER,  SINGULAR, STRING,   outcome,           3)
+X(a, POINTER,  SINGULAR, STRING,   outcome,           3) \
+X(a, STATIC,   SINGULAR, BOOL,     main,              4)
 #define cbb_api_v1_ProcessState_Preview_Row_CALLBACK NULL
 #define cbb_api_v1_ProcessState_Preview_Row_DEFAULT NULL
 #define cbb_api_v1_ProcessState_Preview_Row_device_MSGTYPE cbb_api_v1_DeviceRef
@@ -871,6 +1017,8 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessAnswer_Found_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessAnswer_Card_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessAnswer_LeaveOut_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessAnswerResult_msg;
+extern const pb_msgdesc_t cbb_api_v1_RecoveryErase_msg;
+extern const pb_msgdesc_t cbb_api_v1_RecoveryEraseResult_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessNext_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessClose_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessCloseResult_msg;
@@ -879,9 +1027,10 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Starting_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_ShowCode_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_ShowCode_Announce_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_Connecting_msg;
-extern const pb_msgdesc_t cbb_api_v1_ProcessState_Connecting_Browse_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_Confirm_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_SentToRoot_msg;
+extern const pb_msgdesc_t cbb_api_v1_ProcessState_NeedCode_msg;
+extern const pb_msgdesc_t cbb_api_v1_ProcessState_Carried_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_ShowFingerprint_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_ShowRecovery_msg;
 extern const pb_msgdesc_t cbb_api_v1_ProcessState_NeedKey_msg;
@@ -910,6 +1059,8 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 #define cbb_api_v1_ProcessAnswer_Card_fields &cbb_api_v1_ProcessAnswer_Card_msg
 #define cbb_api_v1_ProcessAnswer_LeaveOut_fields &cbb_api_v1_ProcessAnswer_LeaveOut_msg
 #define cbb_api_v1_ProcessAnswerResult_fields &cbb_api_v1_ProcessAnswerResult_msg
+#define cbb_api_v1_RecoveryErase_fields &cbb_api_v1_RecoveryErase_msg
+#define cbb_api_v1_RecoveryEraseResult_fields &cbb_api_v1_RecoveryEraseResult_msg
 #define cbb_api_v1_ProcessNext_fields &cbb_api_v1_ProcessNext_msg
 #define cbb_api_v1_ProcessClose_fields &cbb_api_v1_ProcessClose_msg
 #define cbb_api_v1_ProcessCloseResult_fields &cbb_api_v1_ProcessCloseResult_msg
@@ -918,9 +1069,10 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 #define cbb_api_v1_ProcessState_ShowCode_fields &cbb_api_v1_ProcessState_ShowCode_msg
 #define cbb_api_v1_ProcessState_ShowCode_Announce_fields &cbb_api_v1_ProcessState_ShowCode_Announce_msg
 #define cbb_api_v1_ProcessState_Connecting_fields &cbb_api_v1_ProcessState_Connecting_msg
-#define cbb_api_v1_ProcessState_Connecting_Browse_fields &cbb_api_v1_ProcessState_Connecting_Browse_msg
 #define cbb_api_v1_ProcessState_Confirm_fields &cbb_api_v1_ProcessState_Confirm_msg
 #define cbb_api_v1_ProcessState_SentToRoot_fields &cbb_api_v1_ProcessState_SentToRoot_msg
+#define cbb_api_v1_ProcessState_NeedCode_fields &cbb_api_v1_ProcessState_NeedCode_msg
+#define cbb_api_v1_ProcessState_Carried_fields &cbb_api_v1_ProcessState_Carried_msg
 #define cbb_api_v1_ProcessState_ShowFingerprint_fields &cbb_api_v1_ProcessState_ShowFingerprint_msg
 #define cbb_api_v1_ProcessState_ShowRecovery_fields &cbb_api_v1_ProcessState_ShowRecovery_msg
 #define cbb_api_v1_ProcessState_NeedKey_fields &cbb_api_v1_ProcessState_NeedKey_msg
@@ -945,15 +1097,16 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 /* cbb_api_v1_ProcessAnswer_Found_size depends on runtime parameters */
 /* cbb_api_v1_ProcessAnswer_Card_size depends on runtime parameters */
 /* cbb_api_v1_ProcessAnswer_LeaveOut_size depends on runtime parameters */
+/* cbb_api_v1_RecoveryErase_size depends on runtime parameters */
 /* cbb_api_v1_ProcessNext_size depends on runtime parameters */
 /* cbb_api_v1_ProcessClose_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_ShowCode_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_ShowCode_Announce_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_Connecting_size depends on runtime parameters */
-/* cbb_api_v1_ProcessState_Connecting_Browse_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_Confirm_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_SentToRoot_size depends on runtime parameters */
+/* cbb_api_v1_ProcessState_Carried_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_ShowFingerprint_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_ShowRecovery_size depends on runtime parameters */
 /* cbb_api_v1_ProcessState_Preview_size depends on runtime parameters */
@@ -962,12 +1115,14 @@ extern const pb_msgdesc_t cbb_api_v1_ProcessState_Closed_msg;
 /* cbb_api_v1_ProcessState_Closed_size depends on runtime parameters */
 #define cbb_api_v1_ProcessAnswerResult_size      0
 #define cbb_api_v1_ProcessCloseResult_size       0
-#define cbb_api_v1_ProcessOpen_ChangeRoot_size   0
+#define cbb_api_v1_ProcessOpen_ChangeRoot_size   2
 #define cbb_api_v1_ProcessOpen_Join_OwnCode_size 0
 #define cbb_api_v1_ProcessReadInviteResult_size  0
+#define cbb_api_v1_ProcessState_NeedCode_size    0
 #define cbb_api_v1_ProcessState_NeedKey_size     0
 #define cbb_api_v1_ProcessState_Starting_size    0
 #define cbb_api_v1_ProcessState_TouchCard_size   0
+#define cbb_api_v1_RecoveryEraseResult_size      0
 #if defined(cbb_api_v1_Error_size)
 #define CBB_API_V1_CBB_API_V1_PROCESS_PB_H_MAX_SIZE cbb_api_v1_ProcessState_Failed_size
 #define cbb_api_v1_ProcessState_Failed_size      (8 + cbb_api_v1_Error_size)

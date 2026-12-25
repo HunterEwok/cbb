@@ -16,7 +16,9 @@ use std::time::{Duration, Instant};
 use cbb_api::v1::process_answer::Answer as A;
 use cbb_api::v1::process_state::{self as state, State};
 use cbb_api::v1::{self as api, event::Event as E, response::Result as R};
+use cbb_core::bus::error::Error as BusError;
 use cbb_core::bus::group::{self, Recovery};
+use cbb_core::bus::group_copy::{Held, Recoveries};
 use cbb_core::bus::node::Signer as _;
 use cbb_core::bus::owner::OwnerKey;
 use cbb_core::bus::records::{RecordName, Records as _};
@@ -24,11 +26,11 @@ use cbb_core::bus::transport::Nowhere;
 use cbb_core::bytes::hex;
 use cbb_core::sheet;
 
-use super::disk::{Disk, Shared, unsaved};
+use super::disk::{Disk, Shared, unwritten};
 use super::joining::{LetsIn, New};
 use super::moving::Takes;
 use super::owner::Safe;
-use super::running::{Running, parts};
+use super::running::{Running, parts, says};
 use super::{Cpb, Inner, Place, args, bus_error, done, lock, show};
 use crate::Answer;
 use crate::error;
@@ -44,14 +46,26 @@ impl Begun {
     /// Has the group stay. After an error it is begun still.
     fn stand(&mut self, unkept: bool) -> Result<(), api::Error> {
         self.safe.set_unkept(unkept);
+        let kept = self.copy(unkept).map_err(|e| bus_error(&e))?;
+        kept.map_or(Ok(()), |held| self.disk.write(RecordName::KeptCopy, false, held.record()))
+            .map_err(|e| unwritten("the copy of the group", e))?;
         let kept = self.disk.write(RecordName::Owner, true, &self.safe.record()?);
-        kept.map_err(|e| unsaved(format!("the keys of the group owner: {e}")))?;
+        kept.map_err(|e| unwritten("the keys of the group owner", e))?;
         self.disk.stand()
+    }
+
+    /// The first copy of the group, which says whom the later ones are for.
+    fn copy(&mut self, unkept: bool) -> Result<Option<Held>, BusError> {
+        let recoveries = Recoveries::new((!unkept).then_some(&*self.recovery.seed));
+        let recoveries = recoveries.on_yubikey(self.recovery.place);
+        let name = RecordName::GroupCopy;
+        let records = self.disk.load().map_err(|error| BusError::Record { name, error })?;
+        Held::of_host(&records, 0, &recoveries)
     }
 }
 
 /// Shows a new recovery key for the person to keep.
-pub(super) fn sheet(Recovery { seed, mark }: &Recovery, place: &dyn Place) -> State {
+pub(super) fn sheet(Recovery { seed, mark, .. }: &Recovery, place: &dyn Place) -> State {
     let text = sheet::text(seed).lines().map(str::to_owned).collect();
     let qr = sheet::qr(seed, mark);
     State::ShowRecovery(state::ShowRecovery { text, modules: place.qr_rows(&qr), qr })
@@ -63,6 +77,8 @@ pub(super) enum Doing {
     Makes(Option<Box<Begun>>),
     /// Lets a device into the group of this host.
     LetsIn(LetsIn),
+    /// Takes the code of a device from this admin to the host.
+    Carries,
     /// Brings this device into a group; None before it runs, and at the end.
     Joins(Option<New>),
     /// Makes this device the host of its group; None while an answer is
@@ -217,6 +233,7 @@ impl Inner {
             Doing::Makes(begun) => drop(begun),
             Doing::LetsIn(l) => self.stop_letting_in(&l),
             Doing::Takes(takes) => drop(takes),
+            Doing::Carries => self.looks_away(),
             Doing::Joins(new) => new.into_iter().for_each(|n| self.stop_joining(n)),
         }
     }
@@ -244,9 +261,11 @@ impl Cpb {
         let owner = OwnerKey::random().map_err(|e| bus_error(&e))?;
         let signs =
             OwnerKey::of(owner.private(), owner.public_key()).ok_or_else(|| error::bug("group/owner", "a key"))?;
-        let disk = Shared::new(Disk::create(&home.dir, &*home.vault)?);
+        let disk = Disk::create(&home.dir, &*home.vault)?;
+        let says = says(&disk, &s.setup.about.form);
+        let disk = Shared::new(disk);
         let around = parts(Box::new(disk.clone()), Box::new(Nowhere), s.setup.log.clone());
-        let made = group::create(NOW, around, Box::new(signs), name).map_err(|e| bus_error(&e))?;
+        let made = group::create(NOW, around, Box::new(signs), name, says).map_err(|e| bus_error(&e))?;
         let begun = Begun {
             disk: disk.alone().ok_or_else(|| error::bug("group/disk", "the records are still in use"))?,
             safe: Safe::new(&*vault, owner.private(), owner.public_key(), &made.closure)?,
@@ -291,12 +310,15 @@ impl Cpb {
             }
             begun
         };
-        let sealed = if let A::Card(card) = answer { s.place.seal(card, &begun.recovery) } else { Ok(()) };
+        let sealed = if let A::Card(card) = answer { s.place.seal(card, &begun.recovery).map(Some) } else { Ok(None) };
         let disk = {
             let mut open = lock(&s.processes.open);
             // The person closed it meanwhile, so the group is gone.
             let p = open.as_mut().filter(find).ok_or_else(unknown)?;
-            if let Err(e) = sealed.and_then(|()| begun.stand(matches!(answer, A::Skip(_)))) {
+            if let Err(e) = sealed.and_then(|place| {
+                begun.recovery.place = place;
+                begun.stand(matches!(answer, A::Skip(_)))
+            }) {
                 p.go(sheet(&begun.recovery, &*s.place));
                 p.doing = Doing::Makes(Some(begun));
                 s.processes.news.notify_all();

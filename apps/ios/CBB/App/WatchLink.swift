@@ -195,7 +195,7 @@ final class WatchLink: NSObject {
             case .off, .waitingForHub: return .waiting
             }
         }
-        s.sync = s.hasGroup ? model.syncOff == nil : nil
+        s.sync = s.hasGroup ? model.syncOff == nil && !model.groupClosed : nil
         s.why = s.hasGroup ? model.warnings : nil
         s.theme = UserDefaults.standard.string(forKey: ThemeChoice.key) ?? Tokens.themes[0].name
         s.dark = dark()
@@ -344,7 +344,7 @@ extension WatchLink {
                 return [WatchState.refusedKey: String(localized: "The iPhone cannot do that now.", bundle: .app)]
             }
             guard model.isAdmin else {
-                return [WatchState.refusedKey: String(localized: "Only an admin removes the watch. Remove it on an admin's device.", bundle: .app)]
+                return [WatchState.refusedKey: String(localized: "Only the main device removes the watch. Remove it there.", bundle: .app)]
             }
             UserDefaults.standard.set(String(ask.counter), forKey: Self.counterKey)
             if let p = ask.password, model.group.watchActsNear {

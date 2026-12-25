@@ -88,8 +88,8 @@ app draws its codes with it, since watchOS has no QR code filter.
 A computer's control socket ([Protocol](protocol.md), section 8) takes these operations. Text and
 binary payloads follow the JSON header according to `len`, and multi-message responses mark the
 final message with `done`. What is about the group and its clipboard, the engine answers
-([The app API](api.md), "The engine on the bus"). An operation that lets a device in or changes the group ends
-with the error `bus/not_built`, another one that CBB has not written with `engine/not_written`; in no group most end
+([The app API](api.md), "The engine on the bus"). An operation that the bus cannot do ends
+with the error `bus/not_built`, one that CBB has not written with `engine/not_written`; in no group most end
 with `group/none` ([On the bus](bus.md), "Not built").
 
 An operation that changes the group or another device goes on the admin socket, or on the control
@@ -124,21 +124,25 @@ socket once the person at the screen confirms it.
 | `actions_off` | `device` or `all` | `{status}`. Turns every quick action off here, or on `device` or on `all`. Admin socket only. |
 | `keyboard` | `name`? (`on`, `off`, `pair`, `type`, or empty for status), `keyboard`? (`{layout?, rate?, pastes?}`) + payload for `type` | `{status}`. Manages the Linux BlueZ Bluetooth HID keyboard (`pair` stays discoverable for 2 minutes). Admin socket only. |
 | `remote` | `name`? (`add`, `code`, `cancel`, `remove`, `pastes`, `type`, or empty), `address`?, `value`?, `new_name`?, `consent`?, `code`?, `device`? + payload for `type` | `{status}` with `status.tvs` (`[{name?, kind, host, pastes?, pairing?}]`). Pairs and drives Android TV / Google TV and Roku (`value: "roku"`, requires `consent`) devices on the local network. Admin socket only. |
-| `new` | none | `{code}` and the payload `{sheet, qr}`: a new group with this computer as its host, which stays once `recovery_key` says so ([The owner of a group](bus-owner.md#making-a-group)). |
-| `recovery_key` | `code`, `name` (`saved`, `skip`, `yubikey` with the PIN as the payload, `show`, `close`) | What the person did with the recovery key of the group `code`: `{status}`. `show` answers like `new`; `close` lets go of the group. After `recover` the names are also `key` with the recovery key as the payload, `leave` with the devices that do not stay in `leave`, and `yes` with the version of the list in `seq`. The answer then has a `name`: `key` (it waits for the recovery key), `list` with the payload `{version, devices: [{id, name, out?}], made_ms?, from?, older?}`, or `sheet` with the payload of `new`. |
-| `pair` | payload: the digits or the `cbb://joiner?` line of a new device; or empty | Adds a device to the group: `{code}` and the payload as for `process`. Empty shows a code of this device. The host only. |
+| `new` | `consent`: the group's keys may lie in a file | `{code}` and the payload `{sheet, qr}`: a new group with this computer as its host, which stays once `recovery_key` says so ([The owner of a group](bus-owner.md#making-a-group)). |
+| `recovery_key` | `code`, `name` (`saved`, `skip`, `yubikey` with the PIN as the payload, `show`, `close`) | What the person did with the recovery key of the group `code`: `{status}`. `show` answers like `new`; `close` lets go of the group. After `recover` the names are also `key` with the recovery key as the payload, `yubikey` with the slot in `value` when the YubiKey holds several, both again for [the key of a move that is made again](bus-owner.md#when-the-new-host-is-lost-too), `leave` with the devices that do not stay in `leave`, and `yes` with the version of the list in `seq`. The answer then has a `name`: `key` (it waits for the recovery key), `list` with the payload `{version, devices: [{id, name, out?, main?}], made_ms?, from?, older?, again?}`, or `sheet` with the payload of `new`. |
+| `pair` | payload: the digits or the `cbb://joiner?` line of a new device; or empty | Adds a device to the group: `{code}` and the payload as for `process`. Empty shows a code of this device, or the device that an admin forwarded. On an [admin](bus-joining.md#an-admin-carries-the-code) it sends the code to the host, and empty shows the one on its way or asks for one (`code`). |
 | `join` | payload: the `cbb://pair?` line of the host; or empty | Joins a group: `{code}` and the payload as for `process`. Empty shows this device's own code and digits. |
-| `process` | `code`, `name` (`next`, `yes`, `no`, `digits`, `close`), `seq` (the last version seen) | The person's part in the joining `code`: `{}` and the payload `{version, state, qr?, digits?, expires_ms?, name?, kind?, store?, error?, reason?, strange?}` (`control::Process`). `next` waits up to half a second for a newer version, `yes` and `no` answer about the device `name`, `digits` shows other ones, `close` ends it. The state `closed` says that another program began a joining, and `strange` names the interfaces on networks that are none of the group's, where the code is of no use. A joining nobody asks about for 30 seconds ends. |
+| `process` | `code`, `name` (`next`, `yes`, `no`, `digits`, `close`), `seq` (the last version seen) | The person's part in the joining `code`: `{}` and the payload `{version, state, qr?, digits?, expires_ms?, name?, main?, by?, then_alone?, kind?, store?, error?, reason?, strange?}` (`control::Process`). `next` waits up to half a second for a newer version, `yes` and `no` answer about the device `name`, `digits` shows other ones, `close` ends it. The state `closed` says that another program began a joining, and `strange` names the interfaces on networks that are none of the group's, where the code is of no use. `main` names the main device on an admin, whose states are also `code`, `waits`, `looks` and `asks`; `by` names the admin that forwarded the device. A joining nobody asks about for 30 seconds ends. |
 | `invite` | `expires`? (seconds, default `3600`, maximum `86 400`), `device`? | Invites a device over the internet. The host only. Not built yet. |
 | `leave` | optional `close`, `without_closing` (bool) | `{close?}`, true when the group is closed and this device still in it. Leaves the group. On the host of a group with other devices only with `close`: it ends the group for everybody and stays in it until the next `leave`. When the key for closing is gone for good, only with `without_closing`: the others keep the group. |
-| `recover` | none | `{code}`: makes this computer the group's host with the recovery key, which `recovery_key` gives next ([Moving the group](bus-owner.md#moving-the-group)). Not built yet: no other device has a copy of the group. |
-| `remove` | `device` (name or device ID, case-insensitive) | `{name}`, of the removed device. The host only. |
+| `recover` | `consent`: the group's keys may lie in a file | `{code}`: makes this computer the group's host with the recovery key, which `recovery_key` gives next ([Moving the group](bus-owner.md#moving-the-group)). |
+| `remove` | `device` (name or device ID, case-insensitive), `leave`?: up to 7 more, which go in the same change | `{name}`, of the removed devices. The host only. |
 | `rename` | `device` (name or ID), `name` (new name) | `{}`. The host only. Not built yet. |
 | `make_admin` | `device` | `{name}`. The host only. |
 | `take_admin` | `device` | `{name}`. The host only; the device stays in the group. |
+| `admins_alone` | `on` | `{}`. The host only: whether the devices that admins add come in [without a question here](bus-owner.md#the-locks-of-the-admins). |
+| `ask_again` | `device` | `{name}`. The host only: its person is asked about the next device of this admin. `rights/asks` when it is so already. |
+| `group_copy` | `device`, `on` | `{name}`. The host only: whether that phone or computer [keeps a copy of the group](bus-owner.md#the-copy-of-the-group). |
+| `recovery_erase` | `value`: the ID of the notice `former_recovery_key/…`; the YubiKey's PIN as the payload | `{}`. The host only: [erases a used recovery key](protocol.md#erasing-a-used-recovery-key) from the YubiKey plugged in here. |
 | `key_level` | `value` (`proven` or `hardware`) | `{}`. The host only. Not written yet. |
 | `ttl` | `value`: `"COPY [HIDDEN]"` durations (`1m`–`1h` for copies, `5s`–`2m` for hidden texts, `-` to keep a value) | `{}`. The host only. |
-| `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation. |
+| `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation, but for `former_recovery_key/…`, which says that the person destroyed a recovery key. |
 | `network` | none | Marks the networks this computer is on as its group's ([On the bus](bus.md#finding-each-other)). |
 | `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `hub-off` of the last hub with `force`, `move` with `device`, `relay` with `relays` and `consent`) | `{status}` with `away`: sync over the internet here, and [the hub](bus-group.md#the-hub). `hub` takes one address in `addrs`. `relay` and `forward_only` are not written yet. |
 | `hub_allow` | `name`? (`on` or `off`; none reads it) | `{status}` with `hub_allow`, the Hub setting of this computer, and `away`. |
@@ -151,7 +155,6 @@ socket once the person at the screen confirms it.
 | `release_want` | none | Payload: the archives the group's devices want from this one, `null` for none, as releases do not pass in the group yet. Admin socket only. |
 | `entries` | payload: signed entry points JSON `{keys, entries}` ([Protocol](protocol.md), section 16) | Keeps the entry points and passes them on. Not written yet. |
 | `entries_get` | none | The entry points kept here. Not written yet. |
-| `update_way` | none | How `cbb update` reaches the mirror through the group. Not written yet. |
 | `bug` | none | Payload containing the filtered bug report JSON from a panic before the last restart (empty if none waits); see [Bug reports](#bug-reports). |
 | `bug_allow` | payload `{"always"}` (boolean) | `{}`. Sends the pending bug report and optionally enables automatic sending. |
 | `bug_cancel` | none | `{}`. Discards the pending bug report without sending. |
@@ -229,9 +232,9 @@ Secrets *returned* by the core (such as generated PKCS #8 keys, sealing secrets,
 secrets) are owned by the caller, which is responsible for storing and wiping them.
 
 All comparisons involving secrets or authenticators run in constant time via
-`cbb_core::secret::ct_eq` (backed by `subtle`) or library verification primitives: record and pin
-marks, CPace and tunnel confirmation tags, and AmneziaWG `mac1` in `member/`. Public values (key
-hashes, device IDs, and server period tags) use ordinary equality (`==`). Timing tests in
+`cbb_core::secret::ct_eq` (backed by `subtle`) or library verification primitives: the marks and
+proofs of the local network's secret, and the tokens of a server's mailboxes. Public values (key
+hashes and device IDs) use ordinary equality (`==`). Timing tests in
 `core/src/secret.rs` use Welch's t-test (dudect methodology) and run on demand:
 
 ```sh

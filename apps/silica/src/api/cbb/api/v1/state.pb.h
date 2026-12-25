@@ -32,7 +32,7 @@ typedef enum _cbb_api_v1_Pending_Stage {
 typedef struct _cbb_api_v1_Pending {
     char *id;
     /* "rename", "make_admin", "take_admin", "make_hub", "stop_hub",
- "strict_networks", "remove", "paste", "action", "mute" or "unmute". */
+ "remove", "paste", "action", "mute" or "unmute". */
     char *action;
     pb_bytes_array_t *device;
     /* Unix milliseconds. */
@@ -131,11 +131,6 @@ typedef struct _cbb_api_v1_AppState {
  while it is not empty. */
     pb_size_t why_count;
     struct _cbb_api_v1_Why *why;
-    /* What the engine asks the host to do without asking the person: today
- "renew_server_keys" on a main phone whose server credentials period
- ends within 14 days (HM21), done with the check at the app's entry. */
-    pb_size_t duties_count;
-    char **duties;
     /* Until when the person's entry into the app counts as human
  confirmation, as the host said (host.entered); 0 for none. */
     uint64_t entered_until_ms;
@@ -173,7 +168,7 @@ typedef struct _cbb_api_v1_HostAbilities {
 
 /* host.entered: the person entered the app by face, finger or passcode
  on a phone; the check counts as human confirmation until until_ms (Unix
- milliseconds), and the host does the state's duties with it. */
+ milliseconds). */
 typedef struct _cbb_api_v1_HostEntered {
     uint64_t until_ms;
 } cbb_api_v1_HostEntered;
@@ -203,7 +198,7 @@ extern "C" {
 
 
 /* Initializer values for message structs */
-#define cbb_api_v1_AppState_init_default         {0, 0, false, cbb_api_v1_GroupSnapshotResult_init_default, 0, NULL, false, cbb_api_v1_DevicesViewResult_init_default, false, cbb_api_v1_Standing_init_default, false, cbb_api_v1_Away_init_default, false, cbb_api_v1_EngineStatusResult_init_default, 0, NULL, 0, NULL, false, cbb_api_v1_Can_init_default, false, cbb_api_v1_Capabilities_init_default, 0, NULL, 0, NULL, 0}
+#define cbb_api_v1_AppState_init_default         {0, 0, false, cbb_api_v1_GroupSnapshotResult_init_default, 0, NULL, false, cbb_api_v1_DevicesViewResult_init_default, false, cbb_api_v1_Standing_init_default, false, cbb_api_v1_Away_init_default, false, cbb_api_v1_EngineStatusResult_init_default, 0, NULL, 0, NULL, false, cbb_api_v1_Can_init_default, false, cbb_api_v1_Capabilities_init_default, 0, NULL, 0}
 #define cbb_api_v1_Pending_init_default          {NULL, NULL, NULL, 0, 0, _cbb_api_v1_Pending_Stage_MIN, 0}
 #define cbb_api_v1_Can_init_default              {0, NULL, 0, NULL}
 #define cbb_api_v1_DeviceCan_init_default        {NULL, 0, NULL}
@@ -214,7 +209,7 @@ extern "C" {
 #define cbb_api_v1_IntentCancel_init_default     {NULL}
 #define cbb_api_v1_HostAbilities_init_default    {0, 0, 0, 0}
 #define cbb_api_v1_HostEntered_init_default      {0}
-#define cbb_api_v1_AppState_init_zero            {0, 0, false, cbb_api_v1_GroupSnapshotResult_init_zero, 0, NULL, false, cbb_api_v1_DevicesViewResult_init_zero, false, cbb_api_v1_Standing_init_zero, false, cbb_api_v1_Away_init_zero, false, cbb_api_v1_EngineStatusResult_init_zero, 0, NULL, 0, NULL, false, cbb_api_v1_Can_init_zero, false, cbb_api_v1_Capabilities_init_zero, 0, NULL, 0, NULL, 0}
+#define cbb_api_v1_AppState_init_zero            {0, 0, false, cbb_api_v1_GroupSnapshotResult_init_zero, 0, NULL, false, cbb_api_v1_DevicesViewResult_init_zero, false, cbb_api_v1_Standing_init_zero, false, cbb_api_v1_Away_init_zero, false, cbb_api_v1_EngineStatusResult_init_zero, 0, NULL, 0, NULL, false, cbb_api_v1_Can_init_zero, false, cbb_api_v1_Capabilities_init_zero, 0, NULL, 0}
 #define cbb_api_v1_Pending_init_zero             {NULL, NULL, NULL, 0, 0, _cbb_api_v1_Pending_Stage_MIN, 0}
 #define cbb_api_v1_Can_init_zero                 {0, NULL, 0, NULL}
 #define cbb_api_v1_DeviceCan_init_zero           {NULL, 0, NULL}
@@ -262,7 +257,6 @@ extern "C" {
 #define cbb_api_v1_AppState_can_tag              11
 #define cbb_api_v1_AppState_capabilities_tag     12
 #define cbb_api_v1_AppState_why_tag              13
-#define cbb_api_v1_AppState_duties_tag           14
 #define cbb_api_v1_AppState_entered_until_ms_tag 15
 #define cbb_api_v1_StateWatch_have_epoch_tag     1
 #define cbb_api_v1_StateWatch_have_revision_tag  2
@@ -288,7 +282,6 @@ X(a, POINTER,  REPEATED, MESSAGE,  pending,          10) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  can,              11) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  capabilities,     12) \
 X(a, POINTER,  REPEATED, MESSAGE,  why,              13) \
-X(a, POINTER,  REPEATED, STRING,   duties,           14) \
 X(a, STATIC,   SINGULAR, UINT64,   entered_until_ms,  15)
 #define cbb_api_v1_AppState_CALLBACK NULL
 #define cbb_api_v1_AppState_DEFAULT NULL

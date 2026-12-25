@@ -14,6 +14,7 @@ use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{Made, create};
 use cbb_core::bus::local::Time;
 use cbb_core::bus::mail::NoMail;
+use cbb_core::bus::mark;
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer};
@@ -30,6 +31,8 @@ use crate::group::{Group, HOST, ONE, Says, plain};
 /// everything there.
 const ME: DeviceId = DeviceId([1; 32]);
 const SOMEBODY: DeviceId = DeviceId([2; 32]);
+/// What the host says of itself.
+const MAC: mark::Says = mark::Says { key: mark::KeyPlace::Hardware, kind: mark::DeviceKind::Computer };
 
 /// What a run did, for a look at whether the runs reach everything.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -110,6 +113,8 @@ struct Alone {
     full: bool,
     boots: u32,
     copies: usize,
+    /// The private and the public key of the group owner.
+    owner: Option<(zeroize::Zeroizing<Vec<u8>>, Vec<u8>)>,
     /// How long a copy lives, when the host said that it is so.
     lifetime: Option<u64>,
     /// The closure went to the host.
@@ -146,6 +151,7 @@ impl Alone {
             full: false,
             boots: 0,
             copies: 0,
+            owner: None,
             lifetime: None,
             closing: false,
             watch: Watch::of(Vec::new()),
@@ -205,6 +211,7 @@ impl Alone {
     /// kept its recovery key.
     fn make(&mut self) -> Result<Option<Made>, String> {
         let key = OwnerKey::random().map_err(|e| e.to_string())?;
+        self.owner = Some((key.private().to_vec().into(), key.public_key().to_vec()));
         self.watch = Watch::of(vec![key.private().to_vec(), key.seed().unwrap().to_vec()]);
         let mut signs = None;
         let mut trouble = "nothing";
@@ -229,7 +236,7 @@ impl Alone {
         self.tell(format!("a group is made, its device key outside: {}, with {trouble}", self.outside));
         let parts = self.parts(Box::new(Nowhere));
         let owner = Person { key, signs };
-        let made = match create(self.now, parts, Box::new(owner), "Mac") {
+        let made = match create(self.now, parts, Box::new(owner), "Mac", MAC) {
             Ok(made) => made,
             Err(e) => {
                 self.tell(format!("it is not made: {e}"));
@@ -312,7 +319,9 @@ impl Alone {
                 35..50 => {
                     let ms = (1 + self.random.below(60)) * MINUTE;
                     self.tell(format!("a copy lives {ms} ms"));
-                    let set = host.set_lifetimes(self.now, Some(ms), None);
+                    let (private, public) = self.owner.as_ref().ok_or("nobody owns the group")?;
+                    let owner = OwnerKey::of(private, public).ok_or("no owner key")?;
+                    let set = host.set_lifetimes(self.now, Box::new(owner), Some(ms), None);
                     self.lifetime = set.is_ok().then_some(ms);
                     self.did(set)?;
                 }
@@ -427,7 +436,7 @@ impl Alone {
             true => (Role::HostAfterClosure, Some(Waiting::Stopped(StopReason::GroupClosed))),
             false => (Role::Host, None),
         };
-        if (is.role, waiting) != right || is.group != (0, 1) || !host.devices().is_empty() {
+        if (is.role, waiting) != right || is.group.0 != 0 || !host.devices().is_empty() {
             return Err(format!("the host is {waiting:?} as {is:?}; the group is closed: {}", self.closing));
         }
         if self.closing {

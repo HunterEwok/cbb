@@ -129,11 +129,14 @@ fn a_group_that_moves_in_any_trouble_has_one_host() {
     let done = runs(&numbers, |n| moved(n, false));
     let sum = |of: fn(&Done) -> usize| done.iter().map(of).sum::<usize>();
     println!(
-        "{} groups that move: {} moves, {} times it stayed, {} messages, {} power cuts, {} devices removed, \
+        "{} groups that move: {} moves, {} of them with a copy that some device kept, {} repeated a lost one, {} more than one, {} times it stayed, {} messages, {} power cuts, {} devices removed, \
          {} groups closed, {} devices left behind, {} times devices that met in their next session, \
          {} times a device that the bus stopped without a session",
         numbers.len(),
         sum(|d| d.moves),
+        sum(|d| d.kept),
+        sum(|d| d.repeated),
+        sum(|d| d.twice),
         sum(|d| d.stays),
         sum(|d| d.messages),
         sum(|d| d.cuts),
@@ -182,16 +185,22 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
     let done = runs(&numbers, |n| joined(n, false));
     let sum = |of: fn(&Joined) -> usize| done.iter().map(of).sum::<usize>();
     println!(
-        "{} groups that others join: {} devices are in, {} questions, {} times no, {} times wrong digits, \
-         {} devices let in that never came, {} removed, {} times the host lost its power, {} messages",
+        "{} groups that others join: {} devices are in, {} questions, {} of them about devices \
+         whose code came over an admin ({} went out), {} devices of admins came in alone, {} times no, {} times wrong digits, \
+         {} devices let in that never came, {} removed, {} times the host lost its power, \
+         {} times devices that met in their next session, {} messages",
         numbers.len(),
         sum(|j| j.inside),
         sum(|j| j.asked),
+        sum(|j| j.over_admins),
+        sum(|j| j.carried),
+        sum(|j| j.alone),
         sum(|j| j.refused),
         sum(|j| j.wrong),
         sum(|j| j.lost),
         sum(|j| j.removed),
         sum(|j| j.cuts),
+        sum(|j| j.met_late),
         sum(|j| j.messages),
     );
 }

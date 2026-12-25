@@ -17,9 +17,7 @@ Page {
     id: page
     property var recovery: null
     property var rows: []
-    property bool waiting: false
     property var leaveOut: []
-    property bool overWaiting: false
     property bool askingPin: false
     property string note: ""
 
@@ -62,8 +60,6 @@ Page {
     function outcome(row) {
         switch (row.outcome) {
         case "out": return qsTr("Removed")
-        case "admin_kept": return qsTr("Stays, and stays an admin")
-        case "admin_lost": return qsTr("Stays, no longer an admin: make it an admin again later")
         default: return qsTr("Stays")
         }
     }
@@ -82,7 +78,6 @@ Page {
                 page.recovery = page.pending
             page.pending = null
             page.rows = rows
-            page.waiting = waiting
         }
         onRootChangedHere: if (ok) pageStack.pop()
         // The secret stays in the engine, for this change only.
@@ -204,30 +199,13 @@ Page {
                 }
             }
 
-            Label {
-                textFormat: Text.PlainText
-                visible: page.recovery !== null && page.waiting
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                wrapMode: Text.Wrap
-                color: Theme.errorColor
-                text: qsTr("A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.")
-            }
-
-            TextSwitch {
-                visible: page.recovery !== null && page.waiting
-                text: qsTr("Write a new change over it")
-                checked: page.overWaiting
-                onClicked: page.overWaiting = checked
-            }
-
             Button {
                 visible: page.recovery !== null
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Make this phone the main device")
-                enabled: !app.busy && (!page.waiting || page.overWaiting)
+                enabled: !app.busy
                 onClicked: remorse.execute(qsTr("Making this phone the main device"), function() {
-                    app.changeRoot(page.recovery, page.leaveOut, page.overWaiting)
+                    app.changeRoot(page.recovery, page.leaveOut)
                 })
             }
 

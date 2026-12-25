@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 18b5423920f4 -->
+<!-- source: a6e72a46d644 -->
 # Kifaa kikipotea au kuibwa
 
 Kwa yeyote ambaye simu, kompyuta, au kifaa kingine cha kikundi chake kimepotea au kuibwa. Kwenye ukurasa huu, unaondoa kifaa kilichopotea, unagandisha kompyuta ya msimamizi iliyoibwa, unahamishia kikundi kwenye kifaa kikuu kipya ikiwa kifaa chako kikuu kimepotea, na unazima vipengele vya mbali kwenye vifaa vyako vilivyobaki.
@@ -8,25 +8,35 @@ Ondoa kifaa kilichopotea mara tu unapogundua hakipo. Vifaa vyako vilivyobaki huk
 
 ## 1. Ondoa kifaa kilichopotea
 
-Kuondoa kifaa husambaza rekodi ya uondoaji iliyotiwa sahihi ili kila kifaa kingine kikatae miunganisho kutoka kwake na kiache kufunga nakala kwa ajili yake. **Kifaa kikuu** (kinachoitwa *root* kwenye zana za mstari wa amri) au msimamizi yeyote anaweza kuondoa kifaa kingine chochote, hata msimamizi; hakuna anayeweza kuondoa kifaa kikuu. Haki za msimamizi zilizotolewa kabla ya toleo 0.7 haziondoi wala haziyeyushi wasimamizi: fanya hivyo kwenye kifaa kikuu.
+**Kifaa kikuu** cha kikundi pekee ndicho huondoa kifaa, hata msimamizi. Vifaa vingine kisha hukataa miunganisho yake na havikipi nakala zaidi. Hakuna anayeweza kuondoa kifaa kikuu: ikiwa hicho ndicho ulichopoteza, nenda kwenye [sehemu ya 2](#2-if-it-was-the-main-device-move-the-group).
 
-- **Kwenye simu (kifaa kikuu au msimamizi):**
+- **Kifaa kikuu kikiwa simu:**
   1. Fungua **CBB** na uguse kifaa kilichopotea kwenye **Mwanzo**.
   2. Gusa **Ondoa** na uthibitishe kwa uso wako, alama ya kidole, nambari ya siri, au (kwenye kifaa kikuu chenye Aurora OS 5) PIN yako ya msimamizi.
-- **Kwenye kompyuta (kifaa kikuu au msimamizi, terminal):**
+- **Kikiwa kompyuta (terminali):**
 
   ```sh
   sudo cbb remove NAME
   ```
 
-  Badilisha `NAME` kwa jina la kifaa au kitambulisho cha kifaa kutoka `cbb status` (acha `sudo` kwenye terminal ya msimamizi wa mfumo kwenye Windows).
-- **Kwenye programu ya Mac au programu ya trei (kifaa kikuu au msimamizi):** Fungua paneli ya maelezo ya kifaa kilichopotea, bofya **Ondoa**, na uthibitishe.
+  Badilisha `NAME` kwa jina la kifaa au kitambulisho cha kifaa kutoka `cbb status` (acha `sudo` kwenye terminal ya msimamizi wa mfumo kwenye Windows). Vifaa kadhaa vikipotea, vitaje vyote katika amri hii moja.
+- **Kikiwa kompyuta (programu ya Mac au programu ya trei):** Fungua paneli ya maelezo ya kifaa kilichopotea, bofya **Ondoa**, na uthibitishe.
+
+Uondoaji hufanya kazi mara moja, hata kama hakuna kifaa kingine kilichowashwa.
 
 **Matokeo:** Kila kifaa kilichounganishwa hukikataa kifaa kilichoondolewa mara moja, na vifaa vilivyo nje ya mtandao hukikataa mara tu vinapounganishwa tena. Kifaa kilichoondolewa kinaweza kujiunga tena kwa kuoanishwa upya kama kifaa kipya pekee.
 
 ## 2. Kama kilikuwa kifaa kikuu: hamisha kikundi
 
-**Kifaa kikuu** hushikilia ufunguo mkuu wa kikundi. Ikiwa kifaa kikuu kimepotea au kimeharibika, hamisha kikundi kwenda kifaa kingine ambacho tayari kiko kwenye kikundi kwa kutumia **ufunguo wa urejeshaji** wa kikundi chako — karatasi ya urejeshaji iliyochapishwa au YubiKey uliyohifadhi ulipounda kikundi.
+**Kifaa kikuu** hushikilia ufunguo mkuu wa kikundi. Ikiwa kifaa kikuu kimepotea au kimeharibika, hamisha kikundi kwenda kifaa kingine kwa kutumia **ufunguo wa urejeshaji** wa kikundi chako — karatasi ya urejeshaji iliyochapishwa au YubiKey uliyohifadhi ulipounda kikundi. Kifaa ambacho hakipo kwenye kikundi chochote, kama simu mpya, kinaweza pia kuchukua kikundi: kwa hilo, simu au kompyuta ya kikundi lazima iwe imewashwa kwenye mtandao uleule wa karibu.
+
+Uhamisho hukipa kikundi ufunguo mpya wa urejeshaji: uuhifadhi mahali salama. Haribu uliotumika mara tu CBB inapotaja kifaa kilicho na nakala mpya ya kikundi: hadi hapo bado unaweza kuhamisha kikundi, na atakayeupata anaweza kutenda kama kifaa chako kikuu. Kwenye kompyuta `sudo cbb recovery -destroy` hufanya hivyo: hufuta ufunguo kwenye YubiKey, au huuliza kama karatasi imeharibiwa.
+
+Baada ya uhamisho, angalia orodha ya vifaa. Ikiwa ina kifaa ulichokiondoa awali, kiondoe tena.
+
+Ikiwa kifaa kikuu kipya pia kitapotea, kabla CBB haijataja kifaa chenye nakala mpya ya kikundi, unahitaji funguo zote mbili za urejeshaji: ule uliohamisha nao kikundi, na ule uliopewa na uhamisho huo. Tumia kifaa kilichokuwa kimezimwa au mahali pengine wakati wa uhamisho huo, au kipya; `cbb recovery` huomba ufunguo wa pili. Vifaa vilivyoongezwa na kifaa kikuu kilichopotea lazima viongezwe tena.
+
+Ili kuona ni simu na kompyuta zipi zina nakala mpya zaidi ya kikundi, inayohitajika kwa uhamisho, endesha `cbb group-copy` kwenye kifaa kikuu ikiwa ni kompyuta.
 
 Hakuna anayeweza kuhamisha kikundi bila ufunguo wa urejeshaji, hata msimamizi. Ikiwa huna ufunguo wa urejeshaji, huwezi kuhamisha kikundi: ondoka kwenye kikundi cha zamani kwenye kila kifaa kilichobaki (`sudo cbb leave` au **Ondoka kwenye kikundi** kwenye programu), unda kikundi kipya, na uoanishe vifaa vyako tena.
 
@@ -41,9 +51,9 @@ Hakuna anayeweza kuhamisha kikundi bila ufunguo wa urejeshaji, hata msimamizi. I
 
 **Matokeo:** Simu hii inakuwa kifaa kikuu cha kikundi mara moja ikiwa na ufunguo mkuu mpya. Kila kifaa chenye alama kinabaki kwenye kikundi na kufuata kifaa kikuu kipya mara tu kinapounganishwa; kila kifaa kisicho na alama kinatolewa na kukataliwa na kikundi.
 
-### Hamishia kikundi kwenye kompyuta iliyo kwenye kikundi
+### Hamishia kikundi kwenye kompyuta
 
-1. Kwenye kompyuta nyingine iliyo kwenye kikundi chako, fungua terminal (kama msimamizi wa mfumo kwenye Windows) na uendeshe:
+1. Kwenye kompyuta nyingine, iliyo kwenye kikundi chako au isiyo kwenye kikundi chochote, fungua terminal (kama msimamizi wa mfumo kwenye Windows) na uendeshe:
    - **Kwa karatasi ya urejeshaji:**
 
      ```sh
@@ -56,10 +66,13 @@ Hakuna anayeweza kuhamisha kikundi bila ufunguo wa urejeshaji, hata msimamizi. I
      sudo cbb recovery -yubikey -leave LOST-DEVICE
      ```
 
-   Rudia `-leave NAME` kwa kila kifaa unachotaka kukitoa. Unaweza pia kuanza hatua hii kwenye programu ya Mac au programu ya trei kwa **Hamishia kikundi kwenye kifaa hiki** / **Hamishia kikundi kwenye kompyuta hii**.
-2. Kagua nani anabaki na nani anaondoka, thibitisha, kisha uandike ufunguo wa urejeshaji kutoka kwenye karatasi kwenye uingizaji wa kawaida (au weka PIN ya YubiKey na uiguse inapomweka).
+   Rudia `-leave NAME` kwa kila kifaa unachotaka kukitoa.
+2. Ikiwa kompyuta haina chipu ya usalama, `cbb` huuliza kama ufunguo mkuu wa kikundi unaweza kukaa kwenye faili. Anayenakili faili hiyo anaweza kutenda kama kifaa chako kikuu, kwa hiyo kubali tu kwenye kompyuta unayoiamini.
+3. Andika ufunguo wa urejeshaji kutoka kwenye karatasi, au weka PIN ya YubiKey na uiguse inapomweka.
+4. Kagua nani anabaki na nani anaondoka, kisha uthibitishe. Orodha huonyesha kifaa kikuu cha awali.
+5. Chapisha au andika ufunguo mpya wa urejeshaji, na uthibitishe kwamba umeuhifadhi. Kwa `-yubikey` ufunguo mpya huwekwa kwenye YubiKey badala ya karatasi.
 
-**Matokeo:** Huduma ya kompyuta huanza upya kama kifaa kikuu kipya cha kikundi, huweka kila kifaa kilichoorodheshwa, na kukataa kila kifaa kilichotolewa. Kompyuta hutupa ufunguo wa urejeshaji baada ya badiliko.
+**Matokeo:** Kompyuta ndiyo kifaa kikuu kipya cha kikundi. Kila kifaa kilichoorodheshwa hubaki na kukifuata mara tu kinapounganishwa, na kila kifaa kilichotolewa hukataliwa. Hakuna kinachobadilika hadi hatua ya mwisho, kwa hiyo unaweza kusimama wakati wowote.
 
 ## 3. Zima vipengele vya mbali ikihitajika
 

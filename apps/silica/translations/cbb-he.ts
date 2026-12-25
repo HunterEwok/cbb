@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>שינוי של המכשיר הראשי כבר בדרך, ולא כל הרשומות שלו הגיעו. התחברו קודם למכשירים שלכם; דרסו אותו רק אם השינוי הזה לא יגיע לעולם, למשל כי הטלפון שיצר אותו אבד.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>המשך</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>נשאר</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>נשאר, ונשאר מנהל</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>נשאר, אבל כבר לא מנהל: הפכו אותו למנהל שוב מאוחר יותר</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>ה-YubiKey פתח את מפתח השחזור.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>בעזרת מפתח השחזור של הקבוצה, הטלפון הזה הופך למכשיר הראשי, למשל כשהקודם אבד.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>לדרוס אותו בשינוי חדש</translation>
     </message>
 </context>
 <context>
@@ -444,6 +428,10 @@
         <translation>לקבוצה לא תישאר רכזת</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>הקבוצה נסגרה.</translation>
+    </message>
+    <message>
         <source>Type</source>
         <translation>סוג</translation>
     </message>
@@ -617,16 +605,12 @@
         <translation>ב־%1 פתוח רק מסוף טקסט, וההדבקה למסופים כבויה שם.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>רק מנהל יכול לעשות זאת.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>רק מנהל של הקבוצה משנה את המכשירים שלה.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>רק המכשיר הראשי של הקבוצה יכול לעשות זאת.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>רק המכשיר הראשי או מנהל יכולים לעשות זאת.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -789,6 +773,10 @@
         <translation>הרכיב המאובטח של הטלפון מחזיק מפתח פגום.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>אלה לא הספרות של מכשיר חדש. הקלידו את כל הספרות שהוא מציג.</translation>
     </message>
@@ -851,6 +839,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>האחסון במכשיר הזה מלא. פנו מקום ונסו שוב. אם זה לא עוזר, הפעילו מחדש את המכשיר הזה.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -1432,6 +1424,10 @@
     <message>
         <source>Sync is on</source>
         <translation>הסנכרון פועל</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>הקבוצה נסגרה.</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>
@@ -2051,6 +2047,10 @@
         <translation>הכול מסתנכרן.</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>פנו מקום והפעילו מחדש את המכשיר הזה.</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>אם אתם סומכים על הרשת הזו, סמנו אותה כמהימנה.</translation>
     </message>
@@ -2131,16 +2131,16 @@
         <translation>המכשיר הראשי של הקבוצה, %1, לא עונה.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>המכשיר הראשי של הקבוצה אינו מגיב.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>המחשבים האחרים של הקבוצה לא יכולים למצוא את המחשב הזה ברשת הזו.</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>הבעלים של הקבוצה מחליטים דרך ההתראות שלהם.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>הרשומות של הקבוצה עוצרות את ההחלפה.</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>הקבוצה השמורה במכשיר הזה פגומה.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2163,8 +2163,16 @@
         <translation>המכשיר הזה הוסר מהקבוצה.</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>המפתח של המכשיר הזה הועתק: גם מכשיר אחר משתמש בו.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>האחסון במכשיר הזה מלא.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

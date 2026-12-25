@@ -19,7 +19,6 @@ import com.squareup.wire.`internal`.JvmField
 import com.squareup.wire.`internal`.decodeMessageOrMerge
 import com.squareup.wire.`internal`.immutableCopyOf
 import com.squareup.wire.`internal`.redactElements
-import com.squareup.wire.`internal`.sanitize
 import kotlin.Any
 import kotlin.AssertionError
 import kotlin.Boolean
@@ -133,7 +132,6 @@ public class AppState(
   )
   public val capabilities: Capabilities? = null,
   why: List<Why> = emptyList(),
-  duties: List<String> = emptyList(),
   /**
    * Until when the person's entry into the app counts as human
    * confirmation, as the host said (host.entered); 0 for none.
@@ -143,7 +141,7 @@ public class AppState(
     adapter = "com.squareup.wire.ProtoAdapter#UINT64",
     label = WireField.Label.OMIT_IDENTITY,
     jsonName = "enteredUntilMs",
-    schemaIndex = 14,
+    schemaIndex = 13,
   )
   public val entered_until_ms: Long = 0L,
   unknownFields: ByteString = ByteString.EMPTY,
@@ -195,19 +193,6 @@ public class AppState(
   )
   public val why: List<Why> = immutableCopyOf("why", why)
 
-  /**
-   * What the engine asks the host to do without asking the person: today
-   * "renew_server_keys" on a main phone whose server credentials period
-   * ends within 14 days (HM21), done with the check at the app's entry.
-   */
-  @field:WireField(
-    tag = 14,
-    adapter = "com.squareup.wire.ProtoAdapter#STRING",
-    label = WireField.Label.REPEATED,
-    schemaIndex = 13,
-  )
-  public val duties: List<String> = immutableCopyOf("duties", duties)
-
   @Deprecated(
     message = "Shouldn't be used in Kotlin",
     level = DeprecationLevel.HIDDEN,
@@ -231,7 +216,6 @@ public class AppState(
     if (can != other.can) return false
     if (capabilities != other.capabilities) return false
     if (why != other.why) return false
-    if (duties != other.duties) return false
     if (entered_until_ms != other.entered_until_ms) return false
     return true
   }
@@ -253,7 +237,6 @@ public class AppState(
       result = result * 37 + (can?.hashCode() ?: 0)
       result = result * 37 + (capabilities?.hashCode() ?: 0)
       result = result * 37 + why.hashCode()
-      result = result * 37 + duties.hashCode()
       result = result * 37 + entered_until_ms.hashCode()
       super.hashCode = result
     }
@@ -275,7 +258,6 @@ public class AppState(
     if (can != null) result += """can=$can"""
     if (capabilities != null) result += """capabilities=$capabilities"""
     if (why.isNotEmpty()) result += """why=$why"""
-    if (duties.isNotEmpty()) result += """duties=${sanitize(duties)}"""
     result += """entered_until_ms=$entered_until_ms"""
     return result.joinToString(prefix = "AppState{", separator = ", ", postfix = "}")
   }
@@ -294,10 +276,9 @@ public class AppState(
     can: Can? = this.can,
     capabilities: Capabilities? = this.capabilities,
     why: List<Why> = this.why,
-    duties: List<String> = this.duties,
     entered_until_ms: Long = this.entered_until_ms,
     unknownFields: ByteString = this.unknownFields,
-  ): AppState = AppState(revision, epoch, group, devices, view, standing, internet, engine, notices, pending, can, capabilities, why, duties, entered_until_ms, unknownFields)
+  ): AppState = AppState(revision, epoch, group, devices, view, standing, internet, engine, notices, pending, can, capabilities, why, entered_until_ms, unknownFields)
 
   public companion object {
     @JvmField
@@ -342,7 +323,6 @@ public class AppState(
           size += Capabilities.ADAPTER.encodedSizeWithTag(12, value.capabilities)
         }
         size += Why.ADAPTER.asRepeated().encodedSizeWithTag(13, value.why)
-        size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(14, value.duties)
         if (value.entered_until_ms != 0L) {
           size += ProtoAdapter.UINT64.encodedSizeWithTag(15, value.entered_until_ms)
         }
@@ -381,7 +361,6 @@ public class AppState(
           Capabilities.ADAPTER.encodeWithTag(writer, 12, value.capabilities)
         }
         Why.ADAPTER.asRepeated().encodeWithTag(writer, 13, value.why)
-        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 14, value.duties)
         if (value.entered_until_ms != 0L) {
           ProtoAdapter.UINT64.encodeWithTag(writer, 15, value.entered_until_ms)
         }
@@ -393,7 +372,6 @@ public class AppState(
         if (value.entered_until_ms != 0L) {
           ProtoAdapter.UINT64.encodeWithTag(writer, 15, value.entered_until_ms)
         }
-        ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 14, value.duties)
         Why.ADAPTER.asRepeated().encodeWithTag(writer, 13, value.why)
         if (value.capabilities != null) {
           Capabilities.ADAPTER.encodeWithTag(writer, 12, value.capabilities)
@@ -441,7 +419,6 @@ public class AppState(
         var can: Can? = null
         var capabilities: Capabilities? = null
         val why = mutableListOf<Why>()
-        val duties = mutableListOf<String>()
         var entered_until_ms: Long = 0L
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
@@ -466,7 +443,6 @@ public class AppState(
             11 -> can = decodeMessageOrMerge(Can.ADAPTER, reader, can)
             12 -> capabilities = decodeMessageOrMerge(Capabilities.ADAPTER, reader, capabilities)
             13 -> why.add(Why.ADAPTER.decode(reader))
-            14 -> duties.add(ProtoAdapter.STRING.decode(reader))
             15 -> entered_until_ms = ProtoAdapter.UINT64.decode(reader)
             else -> reader.readUnknownField(tag)
           }
@@ -485,7 +461,6 @@ public class AppState(
           can = can,
           capabilities = capabilities,
           why = why,
-          duties = duties,
           entered_until_ms = entered_until_ms,
           unknownFields = unknownFields
         )

@@ -14,6 +14,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::fmt;
 
+use crate::bus::local::DAY_MS;
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
@@ -35,11 +36,18 @@ pub struct Times {
     pub hidden: u64,
     /// A copy that nobody took for this long is unsent.
     pub unsent: u64,
+    /// A new host takes the secret of the local network from before it became
+    /// the host for this long at most: a device that slept through that knows
+    /// no other one.
+    pub moved: u64,
+    /// Devices outside the group that have the recovery key get so many answers
+    /// a minute from one device, with the copy of the group in them.
+    pub copies: usize,
 }
 
 impl Default for Times {
     fn default() -> Times {
-        Times { life: 300_000, hidden: 60_000, unsent: SESSION_MS }
+        Times { life: 300_000, hidden: 60_000, unsent: SESSION_MS, moved: 35 * DAY_MS, copies: 10 }
     }
 }
 

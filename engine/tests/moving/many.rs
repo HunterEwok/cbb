@@ -130,7 +130,7 @@ impl World {
         }
         // No recovery key is anywhere on a disk or in a log.
         for key in self.used.iter().chain([&self.key]) {
-            let seed: [u8; SEED] = *sheet::read(key).unwrap().secret;
+            let seed: [u8; SEED] = **sheet::read(key).unwrap().secret;
             for d in &self.all {
                 for (name, bytes) in records(d) {
                     assert!(!bytes.windows(SEED).any(|w| w == seed), "{} has a key in the {name}", d.name);
@@ -237,8 +237,7 @@ impl World {
         if trouble == Trouble::UsedKey {
             let used = &self.used[self.draws.below(self.used.len())];
             let e = d.answer(&process, 0, typed(used)).unwrap_err();
-            // Its own copy may be among those that are there.
-            assert!(["move/key", "move/other", "move/damaged"].contains(&e.code.as_str()), "{what}: {e:?}");
+            assert_eq!(e.code, "move/used", "{what}: {e:?}");
             d.close(&process);
             return None;
         }
@@ -262,12 +261,30 @@ impl World {
         match trouble {
             Trouble::Declines => d.person.says(Some(Unopened::Declined)),
             Trouble::Disk(step, how) => faults::at(step, how),
+            // A device outside the group does not hear of the change and takes
+            // what it was shown. Had the secret of the local network changed
+            // too, the others would not find it.
+            Trouble::Changed if !self.all[at].hello().in_group => {
+                let l = api::GroupLifetimes { copy_ms: Some(120_000), ..Default::default() };
+                self.all[0].engine.call(Op::GroupLifetimes(l)).unwrap();
+            }
             Trouble::Changed => {
                 // It comes in and leaves again, so that the list is the same.
                 let guest = self.device();
                 let (host, d) = (&self.all[0], &self.all[at]);
+                let number = |d: &Device| {
+                    let kept = records(d).into_iter().find(|(n, _)| *n == RecordName::Local);
+                    kept.and_then(|(_, b)| Local::restore(Some(&b), None).unwrap().number())
+                };
                 joins(host, &guest);
+                let was = number(host);
                 remove(host, me(&guest)).unwrap();
+                // The secret of the local network is another one now. A device
+                // that missed that and then the move would be added again.
+                let others: Vec<_> = self.all.iter().filter(|d| host.online().contains(&d.name.to_owned())).collect();
+                until("they have the new secret", &[host, d], || {
+                    number(host) != was && others.iter().all(|d| number(d) == number(host))
+                });
                 let now = records(host);
                 finds(d, &[(&now, 1, "now")]);
             }

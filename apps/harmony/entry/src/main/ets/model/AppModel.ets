@@ -43,7 +43,6 @@ export interface ChangeRow {
 
 export interface ChangePreview {
   rows: ChangeRow[];
-  waiting: boolean;
 }
 
 // What an admin's change answers that the pages read: the key level's
@@ -132,6 +131,8 @@ export class AppModel {
   // kept its recovery key or went without; and of a change of root under way.
   private creating: string = '';
   private changing: string = '';
+  // The version of the list of the change of root shown last.
+  private changeVersion: number = 0;
   private sendingQueued: boolean = false;
   // The keys of an erased group are still in the key store.
   private oldKeys: boolean = false;
@@ -655,6 +656,7 @@ export class AppModel {
       this.show(Errors.shown(new Failure(t('error_broken'), 'change root: no preview')));
       return undefined;
     }
+    this.changeVersion = Number(st.version ?? 0);
     this.show('');
     return {
       rows: (preview.rows ?? []).map((r: cbb.api.v1.ProcessState.Preview.IRow): ChangeRow => {
@@ -663,29 +665,32 @@ export class AppModel {
         return {
           device: id, name: n.length > 0 ? n : this.member.nameOf(id), os: r.os ?? '', outcome: r.outcome ?? ''
         };
-      }),
-      waiting: preview.waiting === true
+      })
     };
   }
 
   // Makes this phone the group's root as the last preview showed it (rule
   // 33): the engine signs the change with the recovery key, and seals the keys
   // of the group owner to a new key in HUKS, behind the fingerprint, the face
-  // or the PIN. The
-  // person's yes covers an earlier change whose records never came, which
-  // the page asks about first (overWaiting).
-  async changeRoot(recovery: Record<string, Object>, leaveOut: string[], overWaiting: boolean): Promise<boolean> {
+  // or the PIN.
+  async changeRoot(recovery: Record<string, Object>, leaveOut: string[]): Promise<boolean> {
     const m = this.membership;
     const p = this.changing;
     if (m === undefined || m.isRoot() || this.busy || !this.member.running || p.length === 0) {
       return false;
     }
     this.busy = true;
-    let failure = await this.member.answer({ process: p, confirm: true }, 'change root: confirm');
+    let failure = await this.member.answer({ process: p, version: this.changeVersion, confirm: true }, 'change root: confirm');
     if (failure === undefined) {
       const st = await this.changeState();
       if (st instanceof Failure) {
         failure = st;
+      } else if (st.done === null || st.done === undefined) {
+        // Whatever else it is, as the group's new recovery key, which no
+        // screen here shows yet: the group has not moved.
+        failure = failureOf({ code: 'bus/not_built', kind: cbb.api.v1.Error.Kind.REFUSED,
+          message: 'This app has no screen for this step yet.', details: 'change_root: after the list' }, 'change root');
+        this.cancelChangeRoot();
       }
     }
     this.busy = false;
@@ -696,7 +701,7 @@ export class AppModel {
     this.changing = '';
     await this.member.closeProcess(p);
     await this.member.checkGroup();
-    Errors.log(`change root: this phone is the group's root now, by the recovery key${overWaiting ? ', over an earlier change' : ''}`);
+    Errors.log('change root: this phone is the main device now, by the recovery key');
     this.show('');
     return true;
   }

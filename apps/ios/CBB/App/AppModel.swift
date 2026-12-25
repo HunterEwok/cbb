@@ -124,8 +124,7 @@ protocol GroupController: AnyObject {
     func observe(_ changed: @escaping @MainActor () -> Void)
     /// The app's entry (docs/scenario.md, "Entering the app"): asks for a
     /// face, a finger or the passcode; the check then counts as human
-    /// confirmation for 30 seconds and does the state's duties. True once
-    /// the person passed.
+    /// confirmation for 30 seconds. True once the person passed.
     func enter() async -> Bool
     /// Waits until a computer connects, up to timeoutMS milliseconds, as the
     /// engine tells (host.wait); true when one is connected.
@@ -167,8 +166,8 @@ protocol GroupController: AnyObject {
                        plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview
     /// Moves the group's root to this phone with the recovery key: a new
     /// root key in the Secure Enclave, Face ID, and leaveOut removed in the
-    /// same act; overWaiting writes over a change whose records never came.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async throws
+    /// same act.
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws
     /// Begins to make a group on this phone and returns its recovery sheet,
     /// which the app shows once: the phone is in the group after `sheetKept`
     /// or `sealOnCard`.
@@ -218,7 +217,7 @@ extension GroupController {
     func rootChangeSeen() {}
     func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
                        plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview { throw LiveGroup.Failure.noGroup }
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async throws { throw LiveGroup.Failure.noGroup }
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws { throw LiveGroup.Failure.noGroup }
     /// A stand-in tag for the tests' and previews' groups.
     var groupTag: String? { hasGroup ? "group" : nil }
     func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? { nil }
@@ -443,7 +442,7 @@ final class AppModel: ObservableObject {
         didSet {
             // A change the card shows now waits no more.
             loadTiles()
-            SyncSwitch.publish(group.hasGroup ? syncOff == nil : nil)
+            SyncSwitch.publish(group.hasGroup ? syncOff == nil && !groupClosed : nil)
         }
     }
     /// The devices and collections, this phone among them, in the user's
@@ -1473,11 +1472,11 @@ final class AppModel: ObservableObject {
     }
 
     /// Moves the group's root to this phone; true once it is the root.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async -> Bool {
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async -> Bool {
         busy = true
         defer { busy = false }
         do {
-            try await group.changeRoot(recovery, leaveOut: leaveOut, overWaiting: overWaiting)
+            try await group.changeRoot(recovery, leaveOut: leaveOut)
             message = String(localized: "This phone is now the group's main device. The other devices hear of it as soon as they connect.", bundle: .app)
             await refresh()
             return true
@@ -1816,7 +1815,7 @@ final class AppModel: ObservableObject {
         guard !waiting.contains(id) else { return }
         do {
             try await group.makeAdmin(id)
-            message = String(localized: "It is an admin now: it adds and removes devices with cbb pair and cbb remove.", bundle: .app)
+            message = String(localized: "It is an admin now: it can start adding devices with cbb pair, and you confirm each one on the main device.", bundle: .app)
         } catch {
             message = Self.describe(error)
         }
@@ -2010,7 +2009,7 @@ final class AppModel: ObservableObject {
             switch f {
             case .noNetwork: return String(localized: "Connect this phone to the same local network as your computers, then try again.", bundle: .app)
             case .timedOut: return String(localized: "No phone scanned the code in five minutes. Try again.", bundle: .app)
-            case .notAdmin: return String(localized: "Only an admin phone can do this.", bundle: .app)
+            case .notAdmin: return String(localized: "Only the main device or an admin can do this.", bundle: .app)
             case .notRoot: return String(localized: "Only the group's main device can do this.", bundle: .app)
             case .noGroup:
                 return String(localized: "This phone is in no group, so there is nothing to leave.", bundle: .app)
@@ -2056,7 +2055,7 @@ final class AppModel: ObservableObject {
             if f.code == "join/not_invite" { return String(localized: "This is not a CBB invitation.", bundle: .app) }
             if f.code == "rights/not_root" { return String(localized: "Only the group's main device can do this.", bundle: .app) }
             if f.code == "rights/admins" { return String(localized: "The group has 16 admins, and it can have no more.", bundle: .app) }
-            if f.code.hasPrefix("rights/") { return String(localized: "Only an admin phone can do this.", bundle: .app) }
+            if f.code.hasPrefix("rights/") { return String(localized: "Only the main device or an admin can do this.", bundle: .app) }
             if f.code == "group/refused" {
                 // An admin action the group's rules do not allow now: said
                 // as such, the rule's own words in the details.
@@ -2075,6 +2074,8 @@ final class AppModel: ObservableObject {
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
             case "records/older": return String(localized: "An earlier version of CBB made this group.", bundle: .app)
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)
+            case "records/damaged", "bus/broken_record": return String(localized: "The saved group of this device is damaged. Leave the group here, then join again.", bundle: .app)
+            case "records/full": return String(localized: "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.", bundle: .app)
             case "join/not_code": return String(localized: "This is not a code of CBB.", bundle: .app)
             case "join/newer": return String(localized: "This code is of a newer version of CBB. Update CBB on this device.", bundle: .app)
             case "join/digits": return String(localized: "These are not the digits of a new device. Type all that it shows.", bundle: .app)

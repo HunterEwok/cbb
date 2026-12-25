@@ -11,14 +11,12 @@ use cbb_core::bus::command::{End, Order, Outcome};
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{Event, Member};
 use cbb_core::bus::memory::Room;
-use cbb_core::bus::node::Signer as _;
 use cbb_engine::cpb::content::Shelf;
 use cbb_engine::cpb::disk::KeyStore;
-use cbb_engine::cpb::owner::Safe;
 use cbb_engine::cpb::{Door, Start};
 
 use super::*;
-use testgroup::group::{Change, EPOCH, Owner};
+use testgroup::group::{Change, EPOCH};
 pub(super) use testgroup::group::{Group, HOST, ONE, OUTSIDE, TWO};
 
 /// How long a test waits for what it expects at most.
@@ -49,16 +47,9 @@ fn start(group: &Group, me: usize, content: PathBuf) -> Start {
         door,
         lan: None,
         content,
-        owner: (me == HOST).then(|| keys(group)),
+        owner: (me == HOST).then(|| testgroup::keys(group, &KeyStore::new(&[], true).unwrap()).unwrap()),
         key: KeyPlace::File,
     }
-}
-
-/// The keys of the group owner in the epoch of [`World::with`] on the host.
-fn keys(group: &Group) -> Safe {
-    let key = Owner::of(EPOCH + 1).signer();
-    let vault = KeyStore::new(&[], true).unwrap();
-    Safe::new(&vault, key.private(), key.public_key(), &group.closure_in(EPOCH + 1)).unwrap()
 }
 
 impl World {

@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>मुख्य डिवाइस का एक बदलाव पहले से रास्ते में है, और उसके सारे रिकॉर्ड अभी नहीं आए हैं। पहले अपने डिवाइस से जुड़ें; उसके ऊपर तभी लिखें जब वह बदलाव कभी नहीं आएगा, जैसे कि उसे करने वाला फ़ोन खो गया हो।</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>जारी रखें</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>रहेगा</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>रहेगा, और एडमिन बना रहेगा</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>रहेगा, पर एडमिन नहीं रहेगा: बाद में फिर से एडमिन बनाएँ</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey ने रिकवरी कुंजी खोल दी।</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>समूह की रिकवरी कुंजी से यह फ़ोन मुख्य डिवाइस बन जाता है, जैसे जब पुराना खो जाए।</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>उसके ऊपर नया बदलाव लिखें</translation>
     </message>
 </context>
 <context>
@@ -444,6 +428,10 @@
         <translation>समूह में कोई हब नहीं रहेगा</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>समूह बंद कर दिया गया।</translation>
+    </message>
+    <message>
         <source>Type</source>
         <translation>प्रकार</translation>
     </message>
@@ -617,16 +605,12 @@
         <translation>%1 पर केवल टेक्स्ट कंसोल खुला है, और वहाँ कंसोल में पेस्ट बंद है।</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>यह केवल एडमिन कर सकता है।</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>समूह के डिवाइस केवल उसका एडमिन बदलता है।</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>यह केवल समूह का मुख्य डिवाइस कर सकता है।</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>यह केवल मुख्य डिवाइस या कोई एडमिन कर सकता है।</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -789,6 +773,10 @@
         <translation>फ़ोन के सुरक्षित तत्व में एक खराब कुंजी है।</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>इस डिवाइस पर सहेजा गया समूह खराब हो गया है। यहाँ समूह छोड़ें, फिर दोबारा शामिल हों।</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>ये किसी नए डिवाइस के अंक नहीं हैं। उस पर दिखने वाले सभी अंक टाइप करें।</translation>
     </message>
@@ -851,6 +839,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>इस डिवाइस का स्टोरेज भर गया है। कुछ जगह खाली करें, फिर दोबारा कोशिश करें। अगर इससे काम न बने, तो यह डिवाइस रीस्टार्ट करें।</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -1432,6 +1424,10 @@
     <message>
         <source>Sync is on</source>
         <translation>सिंक चालू है</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>समूह बंद कर दिया गया।</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>
@@ -2051,6 +2047,10 @@
         <translation>सब कुछ सिंक हो रहा है।</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>कुछ जगह खाली करें, फिर यह डिवाइस रीस्टार्ट करें।</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>अगर आप इस नेटवर्क पर भरोसा करते हैं, तो इसे विश्वसनीय के रूप में चिह्नित करें।</translation>
     </message>
@@ -2131,16 +2131,16 @@
         <translation>समूह का मुख्य डिवाइस %1 जवाब नहीं दे रहा।</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>समूह का मुख्य डिवाइस जवाब नहीं दे रहा है.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>इस नेटवर्क पर समूह के दूसरे कंप्यूटर इस कंप्यूटर को नहीं ढूँढ सकते।</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>समूह का मालिक अपनी सूचनाओं में निर्णय लेता है।</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>समूह के रिकॉर्ड ने आदान-प्रदान रोक दिया है।</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>इस डिवाइस पर सहेजा गया समूह खराब हो गया है।</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2163,8 +2163,16 @@
         <translation>यह डिवाइस समूह से हटा दिया गया।</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>इस डिवाइस की कुंजी कॉपी हो गई है: कोई दूसरा डिवाइस भी उसका उपयोग कर रहा है.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>इस डिवाइस की सुरक्षा चिप में इसके समूह की कुंजी नहीं है।</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>इस डिवाइस का स्टोरेज भर गया है।</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

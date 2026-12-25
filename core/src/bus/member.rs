@@ -24,21 +24,27 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::away::Away;
 use crate::bus::card::Card;
-use crate::bus::clip::{Came, Clip, Content, Held, Stamp, Taken, Times};
+use crate::bus::carried::{self, Asks, Brought, Carried, Carrying, Stands};
+use crate::bus::clip::{self, Clip, Content, Held, Stamp, Taken, Times};
 use crate::bus::command::{Commands, End, Order, Outcome, Paste, Set, Switch, What as Pastes};
 use crate::bus::content::{Contents, Fetch, Giving, media_ok};
 use crate::bus::error::Error;
-use crate::bus::group::Meet;
+use crate::bus::group::{Came, Change, Meet};
+use crate::bus::group_copy::Edition;
 use crate::bus::group_time::{Clock, GroupTime};
-use crate::bus::joining::{self, Link};
+use crate::bus::joining::{self, CODE_S, Link};
+use crate::bus::keeping::Keeping;
+use crate::bus::known::Known;
 use crate::bus::limits::{CLOCK_WAIT_MS, CLOCK_WAITING, COMMAND_MS, SESSION_MS};
-use crate::bus::local::{DAY_MS, Local, Number, Time};
+use crate::bus::local::{DAY_MS, Local, Number, Present, Time};
+use crate::bus::locks::{AdminSecret, Locks};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bus::memory::Memory;
 use crate::bus::message::{
-    Carries, Code, Do, Id, MAX_HTML, MAX_TEXT, Mac, Made, Object, PROTOCOLS, Purpose, Request, Takes, Text, Took, code,
-    code_of,
+    Bring, Carries, Code, Do, Id, MAX_HTML, MAX_TEXT, Mac, Made, Object, PROTOCOLS, Purpose, Request, Takes, Text,
+    Took, code, code_of,
 };
+use crate::bus::node::Signer;
 use crate::bus::node::joining::Shown;
 use crate::bus::node::{ExchangeId, Happened, Node, Parts, Peer, RequestHandle, Standing};
 use crate::bus::records::{RecordError, RecordName, Stored};
@@ -48,16 +54,19 @@ use crate::mailbox::address::Address;
 use crate::media::{MAX_MEDIA, Manifest};
 use crate::refusal;
 
-mod files;
+pub(super) mod files;
 mod send;
 mod state;
 
 use files::{Getting, Lent, Offered, Thing};
-use send::{Sending, What};
+use send::{Fate, Sending, What};
 use state::Meeting;
 
 /// What a record did not take is tried again after this long.
-const MAX_AGAIN_MS: u64 = 60_000;
+pub(super) const MAX_AGAIN_MS: u64 = 60_000;
+/// Who got the local secret, and what the others are called, is written after
+/// this long, in one go.
+pub(super) const NOTE_MS: u64 = 10_000;
 
 /// What a device says of itself.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -105,6 +114,8 @@ pub struct Met {
     /// It said that it leaves the group: its keys are erased, and only the
     /// host can take it out of the group.
     pub left: bool,
+    /// Whether it has the present copy of the group ([`Member::has_copy`]).
+    pub copy: Option<bool>,
 }
 
 /// Why this device exchanges nothing now.
@@ -177,6 +188,9 @@ pub enum Event {
     Over(StopReason),
     /// A new device joins, this one or another.
     Joining(joining::Step),
+    /// How far the code is that the person gives to the host here
+    /// ([`Member::carry`]).
+    Carried(Carried),
     /// Something did not work and nobody asked for it, so nobody has its
     /// error yet.
     Problem(Error),
@@ -212,6 +226,9 @@ struct Other {
     about: Option<About>,
     /// Where its mailbox is, as it says.
     card: Option<Card>,
+    /// The copy of the group that it keeps, as it said; None until it did, and
+    /// for a device that keeps none.
+    copy_kept: Option<Edition>,
     /// This device says to it what it is.
     meeting: Option<Meeting>,
     /// In which of its exchanges it said its state last.
@@ -256,6 +273,11 @@ pub struct Member<'m> {
     /// over a server.
     most_files: (u64, u64),
     commands: Commands,
+    /// On an admin, the code of a new device on its way to the host.
+    carrying: Option<Carrying>,
+    /// On the host, the codes that admins brought.
+    pub(super) brought: Brought,
+    pub(super) locks: Locks,
     /// What goes to the others now.
     sendings: Vec<Sending>,
     /// Who the current copy goes to, or went.
@@ -279,6 +301,8 @@ pub struct Member<'m> {
     settings: Settings,
     /// The settings as the host gives them.
     settings_bytes: Zeroizing<Vec<u8>>,
+    pub(super) keeping: Keeping,
+    pub(super) known: Known,
     /// The time of the group.
     time: GroupTime,
     /// When to look again for the devices that only a server reaches, while the
@@ -289,9 +313,11 @@ pub struct Member<'m> {
     hosting: Vec<RecordName>,
     /// On the host, the devices of the group it saw last.
     listed: BTreeSet<DeviceId>,
-    /// The device that the last change of the group is about whose records
-    /// were not all written.
-    pub(super) signed: Option<DeviceId>,
+    /// The last change of the group whose records were not all written.
+    pub(super) signed: Option<Change>,
+    /// On the host, the settings of the change that the group owner signs, until
+    /// the group has it.
+    next: Option<Settings>,
     away: Away,
     /// The time of day, and when it was said.
     wall: Option<(u64, u64)>,
@@ -322,6 +348,8 @@ impl<'m> Member<'m> {
         let records = records.map_err(|error| Error::Record { name: RecordName::Copies, error })?;
         let now = time.now;
         let of = |name| records.iter().find(|(n, _)| *n == name).map(|(_, kept)| kept.as_slice());
+        // Records of an earlier CBB say so here, before the bus reads its own.
+        let settings = of(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
         let local = Local::restore(of(RecordName::Local), of(RecordName::Devices))?;
         parts.transport.recognizes(&local.shared());
         memory.says(&about.version);
@@ -331,14 +359,18 @@ impl<'m> Member<'m> {
             member.time = member.clip.restore(kept)?;
         }
         member.away = of(RecordName::Away).map_or(Ok(Away::default()), Away::restore)?;
-        member.settings = of(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
+        member.settings = settings;
+        member.next = of(RecordName::NextSettings).map(Settings::restore).transpose()?;
         if member.settings.number > 0 {
             member.clip.lifetimes(member.settings.copy_ms, member.settings.hidden_ms);
             member.settings_bytes = member.settings.keep();
         }
         member.node.mailbox(member.away.card().cloned());
         member.know_cards();
-        member.hosting = [RecordName::GroupCopy, RecordName::Owner].into();
+        member.known = of(RecordName::Known).map_or(Ok(Known::default()), Known::restore)?;
+        member.keeping = Keeping::restore(&records)?;
+        member.locks = Locks::restore(&records)?;
+        member.hosting = [RecordName::GroupCopy, RecordName::NextSettings, RecordName::Locks, RecordName::Owner].into();
         member.hosting.retain(|name| of(*name).is_some() || member.node.standing().role == Role::Host);
         member.switches = of(RecordName::Switch).map_or(Ok(Switches::default()), switch::read)?;
         member.begin(time)?;
@@ -387,10 +419,16 @@ impl<'m> Member<'m> {
         Ok(())
     }
 
-    fn around(node: Node<'m>, local: Local, about: About, times: Times) -> Result<Member<'m>, Error> {
+    fn around(node: Node<'m>, mut local: Local, about: About, times: Times) -> Result<Member<'m>, Error> {
+        local.moved_ms = times.moved;
         let me = node.standing().me.ok_or(Error::Broken("device/key"))?;
         let listed = node.hosted().map(|h| h.devices.iter().copied().collect()).unwrap_or_default();
         Ok(Member {
+            keeping: Keeping::default(),
+            known: Known::default(),
+            carrying: None,
+            brought: Brought::default(),
+            locks: Locks::default(),
             node,
             clip: Clip::new(me, times)?,
             about,
@@ -420,6 +458,7 @@ impl<'m> Member<'m> {
             hosting: Vec::new(),
             listed,
             signed: None,
+            next: None,
             away: Away::default(),
             wall: None,
             local_again: None,
@@ -440,8 +479,8 @@ impl<'m> Member<'m> {
         self.waiting
     }
 
-    /// The other devices met since the start, and on the host those it did not
-    /// meet as well: the person removes one that is lost there.
+    /// The other devices met since the start and those this one remembers; on
+    /// the host all of the group: the person removes one that is lost there.
     pub fn devices(&self) -> Vec<Met> {
         let met = |peer: Peer| {
             let o = self.others.get(&peer.id);
@@ -454,6 +493,7 @@ impl<'m> Member<'m> {
                 muted: o.and_then(|o| o.muted),
                 carries: o.and_then(|o| o.takes).map(|t| t.carries).unwrap_or_default(),
                 left: o.is_some_and(|o| o.left),
+                copy: self.has_copy(peer.id),
                 peer,
             }
         };
@@ -463,11 +503,11 @@ impl<'m> Member<'m> {
             let met: BTreeSet<DeviceId> = peers.iter().map(|p| p.id).collect();
             for (id, name) in hosted.devices.iter().zip(&hosted.names) {
                 if Some(*id) != me && !met.contains(id) {
-                    peers.push(Peer { id: *id, name: name.clone(), host: false, heard: None, boots: 0 });
+                    peers.push(Peer { id: *id, name: name.clone(), host: false, heard: None, boots: 0, copied: false });
                 }
             }
         }
-        peers.into_iter().map(met).collect()
+        self.with_known(peers).into_iter().map(met).collect()
     }
 
     /// The copy on the clipboard, or what is left of it.
@@ -510,48 +550,122 @@ impl<'m> Member<'m> {
     }
 
     /// The person changed how long a copy and a hidden text live in the group, in
-    /// milliseconds; None keeps one, 0 is the default. Only the host may.
-    pub fn set_lifetimes(&mut self, now: u64, copy: Option<u64>, hidden: Option<u64>) -> Result<(), Error> {
-        self.set(now, self.settings.with_lifetimes(copy, hidden)?)
+    /// milliseconds; None keeps one, 0 is the default. Only the host may; `owner`
+    /// signs, as for each change of the settings.
+    pub fn set_lifetimes(
+        &mut self,
+        now: u64,
+        owner: Box<dyn Signer>,
+        copy: Option<u64>,
+        hidden: Option<u64>,
+    ) -> Result<(), Error> {
+        self.set(now, owner, |s| s.with_lifetimes(copy, hidden))
     }
 
     /// The person made another device of the group an admin, or took that
     /// back. Only the host may.
-    pub fn set_admin(&mut self, now: u64, device: DeviceId, on: bool) -> Result<(), Error> {
+    pub fn set_admin(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId, on: bool) -> Result<(), Error> {
         if !self.node.has(device) || self.node.standing().me == Some(device) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
-        self.set(now, self.settings.with_admin(device, on)?)
+        self.set(now, owner, |s| s.with_admin(device, on))
     }
 
-    /// Takes the settings the person made here, and gives them to every
-    /// device. The error of the record leaves them as they were.
-    fn set(&mut self, now: u64, to: Settings) -> Result<(), Error> {
-        if self.node.standing().role != Role::Host {
-            return Err(Error::Rule { code: "rights/not_root", message: "Only the main device can do this." });
+    /// The person let another device of the group keep a copy of it, or took
+    /// that back: the device erases its copy then. Only the host may.
+    pub fn set_copy(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId, on: bool) -> Result<(), Error> {
+        if !self.node.has(device) || self.node.standing().me == Some(device) {
+            return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
-        self.change(now, to)?;
-        self.drive(now)?;
+        self.set(now, owner, |s| s.with_copy(device, on))
+    }
+
+    /// The person let the admins bring devices alone, or took that back
+    /// ([`crate::bus::locks`]). Only the host may.
+    pub fn set_alone(&mut self, now: u64, owner: Box<dyn Signer>, on: bool) -> Result<(), Error> {
+        self.set(now, owner, |s| Ok(s.with_alone(on)))
+    }
+
+    /// Has the group owner sign the settings the person made here; every device
+    /// gets them. An error leaves them as they were, but for
+    /// [`Error::Unfinished`], as at [`Member::remove`].
+    fn set(
+        &mut self,
+        now: u64,
+        owner: Box<dyn Signer>,
+        to: impl FnOnce(&Settings) -> Result<Settings, Error>,
+    ) -> Result<(), Error> {
+        self.node.check_host()?;
+        let to = to(&self.settings)?;
+        self.sign_settings(now, owner, to)
+    }
+
+    /// The settings `to` as the group owner signs them with the change `what`,
+    /// and with what the host heard of the devices since the last one.
+    pub(super) fn next_settings(&mut self, to: &Settings, what: &Change) -> Result<Settings, Error> {
+        let hosted = self.node.hosted().ok_or(Error::Broken("group/state"))?;
+        let (epoch, mut devices) = (hosted.state.0, hosted.devices.clone());
+        let me = self.node.standing().me.ok_or(Error::Broken("device/key"))?;
+        match what {
+            Change::Device(new) => devices.push(*new),
+            Change::Removal(gone) => devices.retain(|d| !gone.contains(d)),
+            Change::Settings(_) => {}
+        }
+        let mut to = to.clone();
+        for d in &devices {
+            let key = self.says_now(*d).key;
+            if key != to.says(*d).key && *d != me {
+                self.node.log(&format!("the key of {d:?} is in a file from now on"));
+            }
+            to = to.with_key(*d, key);
+            // Where its mailbox is it said itself.
+            let card = if *d == me { self.away.card() } else { self.node.card(*d) };
+            to = to.with_card(*d, card).unwrap_or(to);
+        }
+        to.next(epoch, &devices, me, self.about.says())
+    }
+
+    /// What `device` said of itself, as this device knows it: as the group owner
+    /// signed it last, and on the host whether its key lies in a file since. The
+    /// others hear that with the next change that is signed.
+    pub fn says_now(&self, device: DeviceId) -> Says {
+        let noted = self.settings.says(device);
+        let standing = self.node.standing();
+        if standing.role != Role::Host {
+            return noted;
+        }
+        if standing.me == Some(device) {
+            return self.about.says();
+        }
+        let says = self.others.get(&device).and_then(|o| o.about.as_ref()).map(|a| a.key);
+        Says { key: says.filter(|k| *k == KeyPlace::File).unwrap_or(noted.key), ..noted }
+    }
+
+    pub(super) fn next(&self) -> Option<&Settings> {
+        self.next.as_ref()
+    }
+
+    /// Writes the settings of the change that is to be signed, before it is:
+    /// after a power cut the group has either. None: it was not signed.
+    pub(super) fn write_next(&mut self, next: Option<Settings>) -> Result<(), Error> {
+        let name = RecordName::NextSettings;
+        let records = self.node.records();
+        match &next {
+            Some(s) => records.write(name, true, &s.keep()),
+            None => records.delete(name),
+        }
+        .map_err(|error| Error::Record { name, error })?;
+        self.next = next;
         Ok(())
     }
 
-    /// Notes what `device`, which the person admits now, said of itself at the
-    /// door, before the change of the group is signed: a power cut then loses
-    /// none of it. Gives the settings of before.
-    pub(super) fn note(&mut self, now: u64, device: DeviceId) -> Result<Settings, Error> {
-        let before = self.settings.clone();
-        let says = self.node.said_by(device);
-        let number = before.number.saturating_add(1);
-        self.apply(now, Settings { number, ..before.with_says(device, says) })?;
-        Ok(before)
-    }
-
-    /// Takes back what [`Member::note`] did, for a device that is not in the
-    /// group after all. Nobody got those settings yet.
-    pub(super) fn forget(&mut self, now: u64, before: Settings) {
-        if let Err(e) = self.apply(now, before) {
-            self.problem(e);
-        }
+    /// The next settings are the settings once the group has the change they
+    /// belong to.
+    pub(super) fn settle(&mut self, now: u64) -> Result<(), Error> {
+        let hash = self.node.settings_hash();
+        let Some(next) = self.next.as_ref().filter(|next| next.hash() == hash).cloned() else { return Ok(()) };
+        self.apply(now, next)?;
+        self.write_next(None)
     }
 
     /// The number of the secret this device is recognized by on a local
@@ -560,14 +674,14 @@ impl<'m> Member<'m> {
         self.local.number()
     }
 
-    /// The time of day when this device met another one of its group last,
+    /// The time of day when this device met the host of its group last,
     /// to the day, and how many days ago that was.
     pub fn met(&self, now: u64) -> Option<(u64, u64)> {
         let (wall, met) = self.wall_at(now).zip(self.local.met())?;
         Some((met, wall.saturating_sub(met) / DAY_MS))
     }
 
-    fn wall_at(&self, now: u64) -> Option<u64> {
+    pub(super) fn wall_at(&self, now: u64) -> Option<u64> {
         self.wall.map(|(at, wall)| wall.saturating_add(now.saturating_sub(at)))
     }
 
@@ -653,7 +767,6 @@ impl<'m> Member<'m> {
         away.turn(on)?;
         self.keep_away(away)?;
         self.node.mailbox(self.away.card().cloned());
-        self.own_card(now)?;
         self.meet_all(now);
         if on || self.away.entry().is_none() { Ok(()) } else { self.serve(now, false) }
     }
@@ -815,6 +928,162 @@ impl<'m> Member<'m> {
         })
     }
 
+    /// The person of this admin gives the host the code of a new device, which
+    /// they scanned or typed here and agreed to give. The host asks its own
+    /// person about the device; how it goes says [`Event::Carried`]. One code at
+    /// a time: another one goes only once the host has none of this device.
+    /// `secret` goes with it when the host may take the device in without its
+    /// person.
+    pub fn carry(&mut self, now: u64, code: &Came<'_>, secret: Option<AdminSecret>) -> Result<(), Error> {
+        let code = carried::Code::of(code)?;
+        let standing = self.node.standing();
+        if standing.role != Role::Member || !standing.me.is_some_and(|me| self.settings.is_admin(me)) {
+            return Err(Error::Rule {
+                code: "rights/not_admin",
+                message: "Only the main device and admins can do this.",
+            });
+        }
+        if self.carrying.as_ref().is_some_and(|c| c.is_out(now)) {
+            let message = "The main device still has the code you sent before.";
+            return Err(Error::Rule { code: "join/carrying", message });
+        }
+        let carrying = Carrying::new(now, code, secret.filter(|_| self.is_trusted()))?;
+        self.events.push_back(Event::Carried(carrying.stands().clone()));
+        self.carrying = Some(carrying);
+        self.drive(now)?;
+        Ok(())
+    }
+
+    /// The code that this admin gave to the host and that is not over; the
+    /// person looks at it again, or no longer. Without a look nobody asks the
+    /// host, and a code that did not go out yet is gone.
+    pub fn watch_carried(&mut self, now: u64, on: bool) -> Result<Option<Carried>, Error> {
+        self.carrying.take_if(|c| !c.watch(now, on));
+        let stands = self.carrying.as_ref().map(|c| c.stands().clone());
+        self.drive(now)?;
+        Ok(stands)
+    }
+
+    /// The number of the code this admin gave to the host. For a test.
+    #[doc(hidden)]
+    pub fn carried_number(&self) -> Option<(DeviceId, Id)> {
+        self.carrying.as_ref().and_then(Carrying::given)
+    }
+
+    /// Gives the host `text` as the code of a new device, whatever it is and
+    /// whether this device may, as one with a changed program may. For a test.
+    #[doc(hidden)]
+    pub fn gives_code(&mut self, now: u64, text: &str) -> Result<(), Error> {
+        self.carrying = Some(Carrying::new(now, carried::Code(Zeroizing::new(text.into())), None)?);
+        Ok(())
+    }
+
+    /// Asks `to` for the code `number`, whoever brought it, as an admin with a
+    /// changed program may. For a test.
+    #[doc(hidden)]
+    pub fn asks_for_code(&mut self, now: u64, to: DeviceId, number: Id) {
+        self.carrying = Some(Carrying::of_number(now, Some(to), number));
+    }
+
+    /// The host of the group, for the others.
+    fn the_host(&self) -> Option<DeviceId> {
+        self.node.peers().into_iter().find(|p| p.host).map(|p| p.id)
+    }
+
+    fn carry_due(&mut self, now: u64) {
+        let Some(asks) = self.carries_now() else { return };
+        let (host, talks) = (self.the_host(), self.talks());
+        let Some(c) = &mut self.carrying else { return };
+        let (new, what) = c.due(now, host, |d| talks.contains(&d), asks);
+        if new {
+            self.events.push_back(Event::Carried(c.stands().clone()));
+        }
+        if let Some((to, asks)) = what {
+            self.send(now, to, What::Code(asks));
+        }
+    }
+
+    /// Whether something of the code that this admin carries is on its way; None
+    /// when it carries none.
+    fn carries_now(&self) -> Option<bool> {
+        self.carrying.as_ref().map(|_| self.sendings.iter().any(|s| matches!(s.what, What::Code(_))))
+    }
+
+    /// What became of the code or of a question for it, which went out at
+    /// `asked`. No answer to the code says nothing: the host is asked for it.
+    fn carry_came(&mut self, now: u64, what: Asks, asked: u64, fate: &Fate) {
+        let Some(c) = &mut self.carrying else { return };
+        let new = match (what, fate) {
+            (Asks::Code(number), Fate::Answer(answer)) => c.code_came(now, number, answer),
+            (Asks::State(number), Fate::Answer(answer)) => c.state_came(now, asked, number, answer),
+            _ => false,
+        };
+        if new {
+            self.events.push_back(Event::Carried(c.stands().clone()));
+        }
+    }
+
+    /// Whether this device is the host and `from` an admin now, by its own
+    /// settings.
+    pub(super) fn may_bring(&self, from: DeviceId) -> bool {
+        self.node.standing().role == Role::Host && self.node.has(from) && self.settings.is_admin(from)
+    }
+
+    /// An admin brings the code of a new device.
+    fn code_came(&mut self, now: u64, from: DeviceId, b: Bring) -> Result<(), (Code, String)> {
+        if !self.may_bring(from) {
+            self.node.log(&format!("{from:?} brings a code and is no admin"));
+            return Err((Code::NOT_ALLOWED, "only an admin brings a code, and only to the host".into()));
+        }
+        if !self.brought.has_room(from, self.node.lets_or_joins()) {
+            return Err((Code::BUSY, "somebody adds a device already".into()));
+        }
+        match self.let_in(now, CODE_S, b.code.came(), Some(from)) {
+            Ok(()) => {
+                let secret = b.secret.filter(|_| self.trusts(from));
+                self.brought.takes(now, from, b.number, &b.code, secret);
+                self.node.log(&format!("{from:?} brings the code of a new device"));
+                Ok(())
+            }
+            Err(Error::Rule { code, .. }) if code.starts_with("join/") => {
+                self.node.log(&format!("{from:?} brings what is no code: {code}"));
+                Err((code::NOT_CODE, code.into()))
+            }
+            Err(e) => {
+                let reason = e.details();
+                self.problem(e);
+                Err((Code::EXECUTION_FAILED, reason))
+            }
+        }
+    }
+
+    /// How the code `number` stands, which `from` brought.
+    fn code_state(&mut self, now: u64, from: DeviceId, request: RequestHandle, number: Id) {
+        match self.brought.stands(from, number).map(Stands::encode) {
+            _ if !self.may_bring(from) => {
+                self.node.fail(now, request, Code::NOT_ALLOWED, "only an admin brings a code, and only to the host");
+            }
+            Some(stands) => self.node.reply(now, request, &stands),
+            None => self.node.fail(now, request, code::UNKNOWN, "no such code of this device"),
+        }
+    }
+
+    /// Ends a code whose time is up, or whose admin is none any more: a device
+    /// that waits for the person because of it is refused.
+    fn watch_brought(&mut self, now: u64) -> Result<(), Error> {
+        let Some(by) = self.brought.by() else { return Ok(()) };
+        let gone = !self.may_bring(by);
+        if gone {
+            self.node.log(&format!("{by:?} is no admin now: the code it brought is over"));
+            self.brought.forget(by);
+        }
+        if gone || self.brought.tick(now) {
+            self.node.close_door(now)?;
+            self.events.push_back(Event::Joining(joining::Step::Over(joining::Over::Late)));
+        }
+        Ok(())
+    }
+
     /// The next thing that happened.
     pub fn event(&mut self) -> Option<Event> {
         self.events.pop_front()
@@ -915,6 +1184,11 @@ impl<'m> Member<'m> {
             self.look_over_servers(now)?;
             self.turn_on_when_due(now);
             self.local_secret(now);
+            self.renew_copy(now);
+            self.note_placed(now);
+            self.write_known(now);
+            self.watch_brought(now)?;
+            self.tidy_locks(now);
             self.is_in();
             self.hubs(now);
             self.end(now);
@@ -930,6 +1204,7 @@ impl<'m> Member<'m> {
                 self.ask_around(now);
                 moved |= self.meet_due(now)?;
                 moved |= self.files_due(now)?;
+                self.carry_due(now);
             }
             moved |= self.send_due(now)?;
             if !moved {
@@ -986,6 +1261,10 @@ impl<'m> Member<'m> {
         let local = self.local_again.or_else(|| self.local.deadline().into_iter().chain(self.note_at).min());
         let local = local.filter(|_| !stopped);
         let ending = self.ending.map(|(at, _)| at);
+        let talks = self.talks();
+        let carried = self.carrying.as_ref().zip(self.carries_now()).filter(|_| !quiet);
+        let carried = carried.and_then(|(c, asks)| c.deadline(self.the_host(), |d| talks.contains(&d), asks));
+        let kept = [self.keeping.due(), self.known.due()].into_iter().flatten().filter(|_| !self.over());
         let busy = [self.around_due(), self.files_next(), self.look_over].into_iter().flatten().filter(|_| !quiet);
         meetings
             .chain(early)
@@ -997,8 +1276,18 @@ impl<'m> Member<'m> {
             .chain(unsent)
             .chain(ends.into_iter().flatten())
             .chain(self.commands.deadline())
+            .chain(kept)
+            .chain(carried)
+            .chain(self.brought.deadline())
+            .chain(self.locks.due())
             .chain(local)
             .min()
+    }
+
+    /// The devices messages go to now.
+    pub(super) fn talks(&self) -> Vec<DeviceId> {
+        let exchanges = self.waiting.is_none();
+        self.others.iter().filter(|(_, o)| exchanges && o.talks()).map(|(d, _)| *d).collect()
     }
 
     /// Keeps the secret for the local networks as the group and the time
@@ -1023,12 +1312,10 @@ impl<'m> Member<'m> {
         let standing = self.node.standing();
         let mut changed = false;
         if standing.role == Role::Host {
+            self.settle(t.now)?;
             let hosted = self.node.hosted().filter(|h| self.local.state() != Some(h.state)).cloned();
             if let Some(h) = hosted {
                 let me = standing.me.ok_or(Error::Broken("device/key"))?;
-                if let Some(s) = self.settings.hosted(h.state.0, &h.devices, me, self.about.says()) {
-                    self.apply(t.now, s)?;
-                }
                 let others: Vec<DeviceId> = h.devices.into_iter().filter(|d| *d != me).collect();
                 changed = self.local.hosts(t, me, h.state, &others, self.node.records())?;
                 if changed {
@@ -1041,7 +1328,10 @@ impl<'m> Member<'m> {
             self.local.serves(self.node.records())?;
         }
         changed |= self.local.tick(t, self.node.records())?;
-        let meets = self.others.values().any(|o| o.near && o.proven);
+        // Only the host brings a device along: two that a move left behind meet
+        // each other every day.
+        let host = self.the_host().and_then(|d| self.others.get(&d));
+        let meets = host.is_some_and(|o| o.near && o.proven);
         self.local.meets(t, meets, self.node.records())?;
         if self.note_at.is_some_and(|at| at <= t.now) {
             self.note_at = None;
@@ -1106,7 +1396,9 @@ impl<'m> Member<'m> {
             if o.session {
                 self.events.push_back(Event::Devices);
             }
-            let same = (near, relay) == (o.near, o.relay);
+            // The connection it proved broke off and left another one, on which
+            // nobody proved anything: what was on its way is gone as well.
+            let same = (near, relay) == (o.near, o.relay) && (proven || !o.proven);
             (o.near, o.proven, o.relay) = (near, proven, relay);
             if !same {
                 ways.insert(*d);
@@ -1163,6 +1455,9 @@ impl<'m> Member<'m> {
                 let left = o.left && boots.is_none_or(|b| b == o.boots);
                 o.begins(boots.unwrap_or(o.boots));
                 (o.session, o.left) = (true, left);
+                if let Some(c) = &mut self.carrying {
+                    c.met(now, d);
+                }
                 self.meet(now, d);
                 self.wake(now, d);
                 self.events.push_back(Event::Devices);
@@ -1173,8 +1468,18 @@ impl<'m> Member<'m> {
                     self.meet(now, d);
                 }
             }
-            Happened::Joining(step) => self.events.push_back(Event::Joining(step)),
-            Happened::Name(..) => self.events.push_back(Event::Devices),
+            Happened::Joining(step) => {
+                self.brought.went(now, &step);
+                self.events.push_back(Event::Joining(step));
+            }
+            Happened::Name(d, _) => {
+                self.know(now, d);
+                self.events.push_back(Event::Devices);
+            }
+            Happened::Copied(d, copied) => {
+                self.know_copied(now, d, copied);
+                self.events.push_back(Event::Devices);
+            }
             Happened::Stopped(reason) => {
                 self.waiting = Some(Waiting::Stopped(reason));
                 self.node.turn_off();
@@ -1198,12 +1503,41 @@ impl<'m> Member<'m> {
                     || self.given_came(now, exchange, &answer);
             }
             Happened::Posted(token, how) => self.posted(now, token, how),
-            Happened::Mailbox(at) => self.mailbox(now, at)?,
+            Happened::Mailbox(at) => self.mailbox(now, at),
         }
         Ok(())
     }
 
-    fn is_host(&self, device: DeviceId) -> bool {
+    /// Whether its settings are those that the group owner signed with the group
+    /// state of this device.
+    pub(super) fn has_signed(&self) -> bool {
+        self.settings.hash() == self.node.settings_hash()
+    }
+
+    /// The present local secret, for one who takes the group over.
+    pub fn present_secret(&self) -> Option<Present> {
+        self.local.present()
+    }
+
+    /// The copy of the group that `device` keeps, as it said.
+    pub(super) fn copy_of(&self, device: DeviceId) -> Option<Edition> {
+        self.others.get(&device).and_then(|o| o.copy_kept)
+    }
+
+    /// The devices that may keep no copy any more have none, as far as this one
+    /// knows: the next word of theirs says it again.
+    fn forget_copies(&mut self) {
+        let settings = &self.settings;
+        let off = self.others.iter_mut().filter(|(d, _)| !settings.lets_keep(**d));
+        off.for_each(|(_, o)| o.copy_kept = None);
+        self.known.forget_copies(settings);
+    }
+
+    pub(super) fn push(&mut self, e: Event) {
+        self.events.push_back(e);
+    }
+
+    pub(super) fn is_host(&self, device: DeviceId) -> bool {
         self.node.peers().iter().any(|p| p.id == device && p.host)
     }
 
@@ -1256,6 +1590,8 @@ impl<'m> Member<'m> {
             Request::Copy(c) => self.aged(now, from, request, c.made, Thing::Copy(c)),
             Request::Offer(o) => self.aged(now, from, request, o.made, Thing::Offer(o)),
             Request::Do(d) => self.aged(now, from, request, d.made, Thing::Do(d)),
+            Request::Code(b) => self.aged(now, from, request, b.made, Thing::Code(b)),
+            Request::CodeState(number) => self.code_state(now, from, request, number),
             Request::Get(g) => self.get(now, from, request, &g),
             Request::Done(id, how) => {
                 self.arrived_there(now, from, id, how);
@@ -1326,14 +1662,12 @@ impl<'m> Member<'m> {
     /// `thing` of `from`, which is `age` old, is here, maybe without the contents
     /// it names.
     fn came(&mut self, now: u64, from: DeviceId, request: RequestHandle, thing: Thing, age: u64) {
-        if matches!(thing, Thing::Do(_)) {
-            if age > COMMAND_MS {
-                self.node.log(&format!("a command of {from:?} is {age} ms old: not begun"));
-                return self.node.fail(now, request, code::LATE, "it was under way for too long");
-            }
-            if !self.commands.begin(now, request) {
-                return self.node.fail(now, request, Code::BUSY, "too many commands at once");
-            }
+        if matches!(thing, Thing::Do(_) | Thing::Code(_)) && age > COMMAND_MS {
+            self.node.log(&format!("a command of {from:?} is {age} ms old: not begun"));
+            return self.node.fail(now, request, code::LATE, "it was under way for too long");
+        }
+        if matches!(thing, Thing::Do(_)) && !self.commands.begin(now, request) {
+            return self.node.fail(now, request, Code::BUSY, "too many commands at once");
         }
         self.get_all(now, from, Some(request), thing, age);
     }
@@ -1358,7 +1692,15 @@ impl<'m> Member<'m> {
                     None => self.events.push_back(Event::Order { from, request, order }),
                 }
             }
-            Thing::Settings(..) => {}
+            Thing::Code(b) => {
+                let taken = self.code_came(now, from, b);
+                let Some(r) = request else { return };
+                match taken {
+                    Ok(()) => self.node.reply(now, r, &[]),
+                    Err((code, cause)) => self.node.fail(now, r, code, &cause),
+                }
+            }
+            Thing::Settings(..) | Thing::GroupCopy(..) => {}
         }
     }
 
@@ -1375,7 +1717,7 @@ impl<'m> Member<'m> {
             _ => None,
         };
         let stamp = Stamp { time: c.stamp, id: c.id };
-        let came = Came { stamp, source: from, age, hidden: c.hidden, text: whole(c.text), html: whole(c.html) };
+        let came = clip::Came { stamp, source: from, age, hidden: c.hidden, text: whole(c.text), html: whole(c.html) };
         let group = self.wall_at(now).filter(|_| self.time.sure()).map(|wall| self.time.at(wall));
         let taken = if self.off().is_some() { Taken::Refused(code::OFF) } else { self.clip.take(now, group, came) };
         match taken {

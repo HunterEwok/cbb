@@ -20,8 +20,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
+use cbb_api::v1::engine_hello_result::Role;
 use cbb_api::v1::{self as api, event, process_state::State as Ps, request::Op, response::Result as R};
-use cbb_api::v1::{engine_hello_result::Role, group_snapshot_result::Stop};
 
 use crate::error::{self, Details};
 use cbb_core::refusal;
@@ -37,6 +37,8 @@ const GROUP: &str = "7f3a 91c2 0b44 e8d1";
 const FINGERPRINT: &str = "31415 92653 58979 32384";
 /// The digits that a new device shows.
 const DIGITS: &str = "12345678";
+/// The request of a new device whose code an admin brought.
+const REQUEST: &str = "fake";
 
 fn id(n: u8) -> Vec<u8> {
     vec![n; 16]
@@ -51,6 +53,10 @@ struct Dev {
     online: bool,
     root: bool,
     admin: bool,
+    /// Its owner took it off the devices that keep a copy of the group.
+    no_copy: bool,
+    /// What this admin brings comes in without a question.
+    adds_alone: bool,
     rights: api::Rights,
     display_name: String,
 }
@@ -65,9 +71,16 @@ impl Dev {
             online: true,
             root: false,
             admin: false,
+            no_copy: false,
+            adds_alone: false,
             rights: api::Rights { read: true, publish: true, relay: false, secrets: true },
             display_name: String::new(),
         }
+    }
+
+    /// Whether it is of a kind that keeps a copy of the group.
+    fn keeps_copy(&self) -> bool {
+        matches!(self.kind, api::DeviceKind::Computer | api::DeviceKind::Phone)
     }
 
     fn r(&self) -> api::DeviceRef {
@@ -116,12 +129,15 @@ struct State {
     standing: api::Standing,
     copy_ttl_ms: u64,
     secret_ttl_ms: u64,
+    admins_alone: bool,
     root_generation: u64,
     away: bool,
-    /// How the group's hub hides its tunnel: AmneziaWG, VLESS.
-    tunnel: (bool, bool),
+    /// Whether the group's hub serves over VLESS.
+    vless: bool,
     settings: api::Settings,
     processes: BTreeMap<String, Process>,
+    /// The devices that leave with the change of the main device.
+    left_out: Vec<Vec<u8>>,
     next_process: u64,
     next_copy: u8,
     next_device: u8,
@@ -129,8 +145,6 @@ struct State {
     bug: Option<api::EngineBugResult>,
     /// The devices the app's own link reaches now (host.near).
     near: Vec<Vec<u8>>,
-    /// The group's server credentials period ends within 14 days.
-    period_due: bool,
     /// A rename changes the device's own name, as on the core 0.6.
     renames_name: bool,
 }
@@ -243,6 +257,12 @@ impl State {
         }
         if root && !this && !d.root {
             out.push(if d.admin { "take_admin" } else { "make_admin" });
+            if d.keeps_copy() {
+                out.push(if d.no_copy { "keep_copy" } else { "drop_copy" });
+            }
+            if d.adds_alone {
+                out.push("ask_again");
+            }
         }
         out.into_iter().map(str::to_string).collect()
     }
@@ -255,10 +275,10 @@ impl State {
             root_generation: self.root_generation,
             role: self.role() as i32,
             rights: Some(self.me().rights),
-            stop: Stop::None as i32,
             halted: self.closed,
             copy_ttl_ms: self.copy_ttl_ms,
             secret_ttl_ms: self.secret_ttl_ms,
+            admins_alone: self.admins_alone,
             key_level: api::KeyLevel::KeyHardware as i32,
             ..Default::default()
         }
@@ -292,7 +312,8 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
     office.online = false;
     let (in_group, devices) = match name {
         "no_group" => (false, vec![me]),
-        "member" => {
+        "member" | "admin" => {
+            me.admin = name == "admin";
             mac.root = true;
             mac.rights.relay = true;
             (true, vec![me, mac, office])
@@ -305,7 +326,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         }
         other => {
             return Err(error::refused("engine/scenario", "The fake engine has no such scenario.")
-                .details(format!("scenario {other:?}; known: no_group, member, root, root_key_lost")));
+                .details(format!("scenario {other:?}; known: no_group, member, admin, root, root_key_lost")));
         }
     };
     let current = in_group.then(|| api::Copy {
@@ -328,17 +349,18 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         standing: api::Standing::default(),
         copy_ttl_ms: COPY_TTL_MS,
         secret_ttl_ms: SECRET_TTL_MS,
+        admins_alone: false,
         root_generation: u64::from(in_group),
         away: false,
-        tunnel: (false, false),
+        vless: false,
         settings: api::Settings { max_copy: 200 << 20, max_copy_away: 20 << 20 },
         processes: BTreeMap::new(),
         next_process: 0,
         next_copy: 0,
+        left_out: Vec::new(),
         next_device: 10,
         bug: None,
         near: Vec::new(),
-        period_due: false,
         renames_name: false,
     })
 }
@@ -433,13 +455,6 @@ impl Fake {
         self.poke();
     }
 
-    /// For the tests: the group's server credentials period ends within 14
-    /// days, or not.
-    pub fn set_period_due(&self, due: bool) {
-        self.lock().period_due = due;
-        self.poke();
-    }
-
     /// For the tests: the main device of the group becomes `device`.
     pub fn move_root(&self, device: &[u8]) {
         let mut st = self.lock();
@@ -500,23 +515,7 @@ impl Fake {
         let i = st.other(&a.device)?;
         st.devices[i].rights.relay = a.on;
         // What the request turns on or off; the rest stays.
-        let (o, v) = st.tunnel;
-        st.tunnel = (
-            if a.obfuscate_on {
-                true
-            } else if a.obfuscate_off {
-                false
-            } else {
-                o
-            },
-            if a.vless_on {
-                true
-            } else if a.vless_off {
-                false
-            } else {
-                v
-            },
-        );
+        st.vless = a.vless_on || st.vless && !a.vless_off;
         drop(st);
         self.poke();
         Ok(R::Done(api::Done {}))
@@ -597,11 +596,8 @@ fn finish(st: &mut State, kind: Kind) {
             st.devices.push(Dev::new(st.next_device, "Pixel", api::DeviceKind::Phone, "android"));
         }
         Kind::Join => {
-            let mut mac = Dev::new(2, "Mac", api::DeviceKind::Computer, "macos");
-            mac.root = true;
-            mac.rights.relay = true;
             st.devices.truncate(1);
-            st.devices.push(mac);
+            st.devices.push(mac());
             st.in_group = true;
             st.root_generation = 1;
         }
@@ -614,15 +610,46 @@ fn finish(st: &mut State, kind: Kind) {
             st.root_generation = 1;
         }
         Kind::ChangeRoot => {
-            for d in &mut st.devices {
-                d.root = false;
+            if !st.in_group {
+                st.devices.truncate(1);
+                st.devices.push(mac());
+                st.in_group = true;
             }
-            let me = st.me;
-            st.devices[me].root = true;
-            st.devices[me].admin = false;
+            let me = st.me().id.clone();
+            let out = std::mem::take(&mut st.left_out);
+            st.devices.retain(|d| d.id == me || !out.contains(&d.id));
+            for (place, d) in st.devices.iter_mut().enumerate() {
+                d.root = d.id == me;
+                if d.root {
+                    d.admin = false;
+                    st.me = place;
+                }
+            }
             st.root_generation += 1;
         }
     }
+}
+
+/// The main device of the group that this one joins or takes over.
+fn mac() -> Dev {
+    let mut mac = Dev::new(2, "Mac", api::DeviceKind::Computer, "macos");
+    mac.root = true;
+    mac.rights.relay = true;
+    mac
+}
+
+/// The recovery key of a group.
+fn sheet() -> Ps {
+    Ps::ShowRecovery(api::process_state::ShowRecovery {
+        text: vec![
+            "ABCD EFGH IJKL MNOP".into(),
+            "QRST UVWX YZ23 4567".into(),
+            "ABCD EFGH IJKL MNOP".into(),
+            "QRST UVWX YZ23 4567".into(),
+        ],
+        qr: "cbb://recovery#fake".into(),
+        modules: Vec::new(),
+    })
 }
 
 /// A failure after which the person may try again is no end.
@@ -650,6 +677,7 @@ fn confirm(name: &str, os: &str, by: Option<api::DeviceRef>) -> Ps {
         accepted_by: by,
         key: api::KeyLevel::KeyHardware as i32,
         kind: api::DeviceKind::Phone as i32,
+        then_alone: false,
     })
 }
 
@@ -672,19 +700,31 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
         K::AddDevice(a) => {
             st.admin()?;
             let looks = !a.joiner.is_empty() || !a.digits.is_empty();
-            let first = if !looks {
+            let main = st.devices.iter().find(|d| d.root).map(Dev::r);
+            let first = if !st.me().root && !looks {
+                return Ok((Kind::AddDevice, vec![waits(Ps::NeedCode(s::NeedCode {}))]));
+            } else if !looks {
                 Ps::ShowCode(s::ShowCode {
                     qr: "cbb://pair?fake".into(),
                     expires_ms: NOW_MS + 300_000,
                     ..Default::default()
                 })
             } else if a.joiner.starts_with("cbb://joiner?") || a.digits == DIGITS {
+                if !st.me().root {
+                    // The person at the main device decides.
+                    use s::carried::Stage;
+                    let at = |stage: Stage, name: &str| {
+                        step(Ps::Carried(s::Carried { main: main.clone(), stage: stage as i32, name: name.into() }))
+                    };
+                    let added = step(done(pixel, main.clone(), st.root_generation));
+                    return Ok((Kind::AddDevice, vec![at(Stage::Looks, ""), at(Stage::Asks, "Pixel"), added]));
+                }
                 Ps::Connecting(Default::default())
             } else {
                 let e = error::failed("join/wrong_digits", "These are not the digits of the new device.");
                 return Ok((Kind::AddDevice, vec![waits(Ps::Failed(s::Failed { error: Some(e), retry: true }))]));
             };
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
             let added = done(pixel, Some(me), st.root_generation);
             (
                 Kind::AddDevice,
@@ -698,7 +738,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 expires_ms: NOW_MS + 3_600_000,
                 ..Default::default()
             });
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
             let added = done(pixel, Some(me), st.root_generation);
             (Kind::Invite, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
         }
@@ -723,7 +763,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 }
                 Some(Code::Invite(_)) => vec![
                     step(Ps::Starting(s::Starting {})),
-                    step(Ps::Connecting(s::Connecting { name: "Mac".into(), browse: None })),
+                    step(Ps::Connecting(s::Connecting { name: "Mac".into() })),
                     step(Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: FINGERPRINT.into() })),
                 ],
                 _ => vec![step(Ps::Connecting(Default::default()))],
@@ -738,40 +778,40 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
             if st.in_group {
                 return Err(error::refused("group/already", "This device is already in a group."));
             }
-            let sheet = Ps::ShowRecovery(s::ShowRecovery {
-                text: vec![
-                    "ABCD EFGH IJKL MNOP".into(),
-                    "QRST UVWX YZ23 4567".into(),
-                    "ABCD EFGH IJKL MNOP".into(),
-                    "QRST UVWX YZ23 4567".into(),
-                ],
-                qr: "cbb://recovery#fake".into(),
-                modules: Vec::new(),
-            });
-            (Kind::CreateGroup, vec![waits(sheet), step(done(me, None, 1))])
+            (Kind::CreateGroup, vec![waits(sheet()), step(done(me, None, 1))])
         }
         K::ChangeRoot(_) => {
-            st.in_group()?;
             if st.me().root {
-                return Err(error::refused("group/is_root", "This device is already the main device."));
+                return Err(error::refused("move/host", "This device is the group's main device already."));
             }
-            let rows = st
-                .devices
-                .iter()
-                .map(|d| s::preview::Row {
-                    device: Some(d.r()),
-                    os: d.os.clone(),
-                    outcome: if d.admin { "admin_lost" } else { "stays" }.into(),
-                })
-                .collect();
-            let preview = Ps::Preview(s::Preview { rows, ..Default::default() });
-            (
-                Kind::ChangeRoot,
-                vec![waits(Ps::NeedKey(s::NeedKey {})), waits(preview), step(done(me, None, st.root_generation + 1))],
-            )
+            let row = |d: &Dev| s::preview::Row {
+                device: Some(d.r()),
+                os: d.os.clone(),
+                outcome: "stays".into(),
+                main: d.root,
+            };
+            let mut rows: Vec<_> = st.devices.iter().map(row).collect();
+            if !st.in_group {
+                rows = vec![row(&mac()), row(st.me())];
+            }
+            let preview = s::Preview { rows, made_ms: NOW_MS - 3_600_000, from: "Mac".into(), ..Default::default() };
+            let steps = vec![
+                waits(Ps::NeedKey(s::NeedKey {})),
+                waits(Ps::Preview(preview)),
+                waits(sheet()),
+                step(done(me, None, st.root_generation + 1)),
+            ];
+            (Kind::ChangeRoot, steps)
         }
-        K::AdmitRequest(_) => {
-            return Err(error::unavailable("process admit_request: join requests come with the cpb core"));
+        K::AdmitRequest(a) => {
+            st.root()?;
+            if a.request != REQUEST {
+                return Err(error::refused("join/request_over", "This request is over. Add the device again."));
+            }
+            let by = st.devices.iter().find(|d| d.admin).map(Dev::r);
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
+            let added = done(pixel, Some(me), st.root_generation);
+            (Kind::AddDevice, vec![waits(confirm("Pixel", "android", by)), step(connecting), step(added)])
         }
     })
 }
@@ -820,9 +860,9 @@ impl Fake {
             if !fits || !p.waits {
                 return Err(error::refused("process/answer", "This step does not take that answer."));
             }
-            // A confirm answers the question it names by version, never a
-            // later one.
-            if matches!(p.state, Ps::Confirm(_)) && a.version != p.version {
+            // A confirm answers the question or the list it names by version,
+            // never a later one.
+            if matches!(answer, A::Confirm(_)) && a.version != p.version {
                 return Err(error::refused(
                     "process/stale",
                     "The question this answers has changed: answer the one shown now.",
@@ -830,7 +870,9 @@ impl Fake {
             }
             let mut events = Vec::new();
             let next = if matches!(answer, A::Confirm(false)) {
-                step(Ps::Closed(api::process_state::Closed { reason: "declined".into() }))
+                let brought = matches!(&p.state, Ps::Confirm(c) if c.accepted_by.is_some());
+                let reason = if brought { "refused" } else { "declined" };
+                step(Ps::Closed(api::process_state::Closed { reason: reason.into() }))
             } else if let (Ps::Preview(shown), A::LeaveOut(l)) = (&p.state, &answer) {
                 // The preview again, with the devices left out marked so;
                 // the yes that follows writes it.
@@ -843,6 +885,7 @@ impl Fake {
                         row.outcome = "stays".into();
                     }
                 }
+                st.left_out = l.devices.clone();
                 waits(Ps::Preview(again))
             } else {
                 let p = st.processes.get_mut(&a.process).ok_or_else(|| error::bug("engine/process", "lost"))?;
@@ -1034,6 +1077,10 @@ impl Fake {
                 changed = true;
                 R::GroupLifetimes(api::GroupLifetimesResult { copy_ms: st.copy_ttl_ms, secret_ms: st.secret_ttl_ms })
             }
+            Op::RecoveryErase(_) => {
+                st.root()?;
+                return Err(error::refused("notice/unknown", "There is no such notice."));
+            }
             Op::GroupKeyLevel(_) => {
                 st.root()?;
                 R::GroupKeyLevel(api::GroupKeyLevelResult::default())
@@ -1041,13 +1088,22 @@ impl Fake {
             Op::MembersRemove(m) => {
                 st.admin()?;
                 st.owner_key()?;
-                let i = st.other(&m.device)?;
-                if st.devices[i].root {
-                    return Err(error::refused("rights/remove_root", "The main device cannot be removed."));
+                let all: Vec<_> = [&m.device].into_iter().chain(&m.others).collect();
+                for d in &all {
+                    let i = st.other(d)?;
+                    if st.devices[i].root {
+                        return Err(error::refused("rights/remove_root", "The main device cannot be removed."));
+                    }
                 }
-                let d = st.devices.remove(i);
+                let mut removed = Vec::new();
+                for d in all {
+                    // One that is named twice is gone.
+                    let Ok(i) = st.other(d) else { continue };
+                    removed.push(st.devices.remove(i).r());
+                }
                 changed = true;
-                R::MembersRemove(api::MembersRemoveResult { device: Some(d.r()) })
+                let mut removed = removed.into_iter();
+                R::MembersRemove(api::MembersRemoveResult { device: removed.next(), others: removed.collect() })
             }
             Op::MembersRights(m) => {
                 st.root()?;
@@ -1064,12 +1120,37 @@ impl Fake {
                 changed = true;
                 R::Done(api::Done {})
             }
+            Op::MembersKeepCopy(k) => {
+                st.root()?;
+                let i = st.other(&k.device)?;
+                st.devices[i].no_copy = !k.on;
+                changed = true;
+                R::MembersKeepCopy(api::MembersKeepCopyResult { device: Some(st.devices[i].r()) })
+            }
             Op::AdminsMake(a) => {
                 st.root()?;
                 let i = st.other(&a.device)?;
                 st.devices[i].admin = true;
                 changed = true;
                 R::AdminsMake(api::AdminsMakeResult { device: Some(st.devices[i].r()) })
+            }
+            // The fake's admins got their yes already.
+            Op::AdminsAlone(a) => {
+                st.root()?;
+                st.admins_alone = a.on;
+                st.devices.iter_mut().for_each(|d| d.adds_alone = a.on && d.admin);
+                changed = true;
+                R::AdminsAlone(api::AdminsAloneResult { on: a.on })
+            }
+            Op::AdminsAskAgain(a) => {
+                st.root()?;
+                let i = st.other(&a.device)?;
+                if !std::mem::take(&mut st.devices[i].adds_alone) {
+                    let m = "This device asks you about each device it brings already.";
+                    return Err(error::refused("rights/asks", m));
+                }
+                changed = true;
+                R::AdminsAskAgain(api::AdminsAskAgainResult { device: Some(st.devices[i].r()) })
             }
             Op::AdminsTake(a) => {
                 st.root()?;
@@ -1146,8 +1227,7 @@ impl Fake {
             .flatten()
             .map(|(_, d)| d);
         let hub = hub.map(|d| api::DeviceRef { id: d.id.clone(), name: d.name.clone() });
-        let (obfuscated, vless) = st.tunnel;
-        Ok(R::Away(api::Away { on: st.away, period_due: st.period_due, hub, obfuscated, vless, ..Default::default() }))
+        Ok(R::Away(api::Away { on: st.away, hub, vless: st.vless, ..Default::default() }))
     }
 }
 
@@ -1238,10 +1318,14 @@ impl Engine for Fake {
             | Op::GroupLeave(_)
             | Op::GroupLifetimes(_)
             | Op::GroupKeyLevel(_)
+            | Op::RecoveryErase(_)
             | Op::MembersRemove(_)
             | Op::MembersRights(_)
             | Op::MembersSecrets(_)
             | Op::AdminsMake(_)
+            | Op::MembersKeepCopy(_)
+            | Op::AdminsAlone(_)
+            | Op::AdminsAskAgain(_)
             | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::ActionsList(_) => Ok(R::ActionsList(api::ActionsListResult::default())),

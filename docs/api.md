@@ -71,7 +71,7 @@ the process. Its clock stands at `NOW_MS`.
 Its processes follow the states of the real ones: adding a device shows a code or
 takes the digits `12345678` and waits for the person's `confirm`; joining by its own code shows it with those
 digits, waits for the main device and finishes; inviting shows a code, connects and waits for `confirm`; creating a group waits until the recovery sheet is `saved`; changing the main device waits
-for the recovery key and for the preview's answer. A step that does not wait moves on with
+for the recovery key, for the preview's answer and until the new recovery sheet is `saved`. A step that does not wait moves on with
 `process.next`, or by itself every `step_ms` when that is not 0. Operations the fake does not have
 answer `engine/unavailable`.
 
@@ -126,13 +126,15 @@ what this device can do.
 | Code | When |
 |---|---|
 | `group/none` | The operation is about a group, and this device is in none. |
-| `bus/not_built` | CBB cannot do it yet: renaming a device and moving the group (`change_root`). `details` says why. |
+| `bus/not_built` | CBB cannot do it yet: renaming a device. `details` says why. |
+| `copies/kind` | `members.keep_copy` of a watch or a small device: it has no room for a copy of the group. |
 | `group/unfinished` | The owner's change of the group is signed, and a record of it is not written yet: the host goes on by itself. |
 | `group/root_leaves` | `group.leave` without `close` on the host while other devices are in the group: `details` names them, one a line. Also with `without_closing`, unless the engine finds the [key for closing gone](bus-group.md#when-the-key-for-closing-is-gone). |
 | `group/closed` | A change of a group that is [closed](bus-group.md#closing-the-group). |
 | `engine/not_written` | CBB has not written it yet on the bus: `details` names the operation. |
 | `host/port` | The port for the local network does not open: `details` has the system's error. |
 | `move/…`, `recovery/sheet` | About [moving the group](bus-owner.md#moving-the-group). |
+| `recovery/no_yubikey`, `recovery/card`, `notice/unknown` | `recovery.erase`: the key of the notice is on no YubiKey; the YubiKey refused, `details` says why; there is no such notice. |
 | `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |
 | `group/keys_in_file` | `create_group` without `keys_in_file` on a computer with no hardware for the keys: the client asks the person and opens it again ([The keys of the group owner](bus-owner.md)). |
 | `rights/admins` | The group has 16 admins already. |
@@ -204,9 +206,7 @@ new group and a new main device are processes; their states arrive as `process` 
 through `process.next`. A process belongs to the user who opened it, whom the system names at
 the other end of the connection: its name is 128 random bits, its states go only to that user's
 subscribers, and `process.next`, `process.answer` and `process.close` from another user find no
-such process (`process/unknown`). A new main device shows no preview there: the
-devices that leave the group with the change come as `leave_out` while the process waits for the
-key. `devices.display_name` renames another device, as the root or an admin, in its record.
+such process (`process/unknown`). `devices.display_name` renames another device, as the root or an admin, in its record.
 
 The service files its own break when it broke and started again, and posts its reports itself
 ([Bug reports](#bug-reports)). `engine.status` also names the
@@ -263,8 +263,9 @@ takes the person's answers with `process.answer`, and ends `done`, `failed` or `
 engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
 `process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
 device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
-`confirm` writes the change as the last preview showed it. An answer to a `confirm` state (a
-device that used an invitation) carries that state's `version`; one for another version is
+`confirm` accepts the list with the `version` it showed. The process then shows a new recovery key, and the change
+is written once that is `saved` or skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to
+a `confirm` state (a device that used an invitation) carries that state's `version` too; one for another version is
 refused with `process/stale`, so a late answer never admits the next device. The core binds the
 answer to the device's fingerprint as well, and on a computer `cbb invite` answers with the
 device's ID.
@@ -282,6 +283,18 @@ and where its `key` is; a client shows both as the device's own word. The new on
   new ones in another process. The new device stays in `show_code` with `digits_error`, and the
   answer `digits` shows other ones. Only a person's press may send that answer: a client never
   sends it by itself ([why](bus-joining.md#wrong-digits)).
+- **On an admin** `add_device` [sends the code to the main device](bus-joining.md#an-admin-carries-the-code). With neither
+  `joiner` nor `digits` the state is `need_code`: the client takes the code from the person, asks them to confirm it, and
+  opens another process that `replaces` this one. Then `carried` names the main device and the `stage`: `WAITS` (it is out of reach), `LOOKS`
+  for the new device, `ASKS` its person. It ends in `done`, or in `failed` with `join/main_…` ([the codes](reference/errors.md#adding-a-device-on-an-admin)).
+  A code is on its way until it ends: closing the process does not call it back, and `add_device` without a code shows it again.
+- **A device an admin forwarded** is the notice `asks_to_join` on the main device. `admit_request` with its `request`
+  opens a process in `confirm`, whose `accepted_by` names the admin; a client always shows it with the question. Closing the
+  process is no answer, and a no ends it as `closed` with the reason `refused`. With
+  `then_alone` the yes is good for the next devices of that admin too, which a client says beside the question.
+- **Without a question** the main device takes in what admins bring once `admins.alone` says so and its person
+  [let in the first device of that admin](bus-owner.md#the-locks-of-the-admins). `admins_alone` in the group's snapshot, `adds_alone` and
+  the action `ask_again` of an admin in `devices.list` show it; `admins.ask_again` has the person asked again.
 - **A host that looks for devices itself** (`EngineConfig.no_mdns`) gives the engine the addresses for the
   QR code in `addresses`, and calls `host.listen` before.
 
@@ -291,8 +304,8 @@ A screen draws one snapshot, `AppState` (`state.proto`), and computes nothing of
 field serves rows of the [app scenario](scenario.md): the group, every device, the arranged
 tiles, this device's own sync, sync over the internet, what the screens need of
 `engine.status`, the notices, the pending actions (`pending`), what may be pressed and why not
-(`can`), this device's abilities (`capabilities`), why copies do not flow (`why`), and what the
-engine asks the host to do without asking the person (`duties`). It holds codes and data, never
+(`can`), this device's abilities (`capabilities`), and why copies do not
+flow (`why`). It holds codes and data, never
 text for the person: the apps take their words from the message catalogue by code.
 
 `state.watch` answers the state now, and from then on every new revision comes as the event
@@ -313,13 +326,13 @@ the state differs from the last one sent:
 | Epoch | `epoch` is a new random number when the engine starts and when the main device changes (MV6, MV8): pending actions end, one notice `root_changed` names the new main device and the old one (NT1), and a client draws the whole state anew. |
 | Online | A device shows offline once every way to it has been gone for 5 seconds, online at once; `last_seen_ms` is 0 while it is online. |
 | Hubs | A device that stops being a hub by itself shows so after 2 seconds, so that a hub moving or starting again does not blink; one an action stopped shows so at once. Each device's `hub_stage` is `starting` while it is asked to be a hub, `moving` while it is asked to stop and its clients go on, else `serving` or `no_hub`: the steps between show as one, without "no hub" between. |
-| Internet | A change of the connection shows once it lasts a second; turning it on or off and the server credentials show at once. |
+| Internet | A change of the connection shows once it lasts a second; turning it on or off shows at once. |
 
 ### Actions that wait
 
 An action that needs another device's answer is an intent (the scenario's "Actions that wait"):
 `rename` (another device), `make_admin`, `take_admin`, `make_hub`, `stop_hub` (`away.serve` with
-a device), `strict_networks` (`away.serve` with `keep`), `remove`, and the
+a device), `remove`, and the
 commands `paste`, `action`, `mute` and `unmute`. The app calls its operation as before; while it
 runs, `pending` holds it with its `stage`, `can` refuses every other action on the device with
 `waiting`, and the engine refuses one with `intent/waiting` (DC15). It leaves `pending` in the revision where its outcome shows in the state.
@@ -332,18 +345,15 @@ once and go back when refused.
 `cancelling`, the device shows as it was, and the keeper sends the reverse (the opposite action,
 the name before) once the device answered and did it; when the device does not do it, nothing is
 sent. The service sends the reverse as the client that cancelled, through the same gate as
-any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no reverse;
-`strict_networks` has one for the hub this device goes through, whose tunnel's
-disguise the state holds (`internet`), and none for another hub. A reverse that is refused ends with the notice `cancel_refused`, and the state
+any change: `host.admin.confirm` of an `intent.cancel` asks for the reverse's confirmation. Removing a device, pasting and quick actions have no
+reverse. A reverse that is refused ends with the notice `cancel_refused`, and the state
 shows what is true (DC21). A cancel of an action that no longer waits is refused with `intent/unknown`, and
 one without a reverse with `intent/no_cancel`.
 
 ### What the host tells
 
 `host.abilities` tells the engine what the host can do (a camera, push, whether the system lets the
-app notify, a paired watch), which `capabilities` adds to what the device's own record says. The
-duty `renew_server_keys` stands on a main phone whose server credentials period ends within 14 days
-(HM21): the host renews it with the check it makes at the app's entry, without asking.
+app notify, a paired watch), which `capabilities` adds to what the device's own record says.
 `host.entered {until_ms}` tells the engine that the person entered the app on a phone by face,
 finger or passcode; until then the same check counts as human confirmation, and the state shows it
 as `entered_until_ms` to every client.

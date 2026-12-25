@@ -1268,6 +1268,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** The change of root under way: its process; null when none is. */
     @Volatile private var changing: String? = null
 
+    /** The version of the list of the change of root shown last. */
+    @Volatile private var changeVersion = 0L
+
     /**
      * Starts moving the group's root to this phone with the recovery key
      * (docs/design.md, "Changing the root"): answers the "who stays" list
@@ -1280,6 +1283,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             ?: throw Failure(Failure.Kind.UNREACHABLE)
         val p = opened.process
         changing = p
+        // The engine looks for the copy of the group on the Wi-Fi.
+        multicast.acquire()
         try {
             val answer = { a: ProcessAnswer -> call(Request(process_answer = a)) }
             when (recovery) {
@@ -1307,7 +1312,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     private fun preview(p: String): ProcessState.Preview {
         val st = call(Request(process_next = ProcessNext(process = p, version = 0, timeout_ms = 0))).process_state
         st?.failed?.let { throw Engine.Failure(it.error ?: cbb.api.v1.Error(message = "the change of root failed")) }
-        return st?.preview ?: throw Failure(Failure.Kind.UNREACHABLE)
+        val list = st?.preview ?: throw Failure(Failure.Kind.UNREACHABLE)
+        changeVersion = st.version
+        return list
     }
 
     /**
@@ -1319,9 +1326,22 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val p = changing ?: throw Failure(Failure.Kind.UNREACHABLE)
         Keys.checkOwner(context)
         asking(R.string.reason_change_root) {
-            call(Request(process_answer = ProcessAnswer(process = p, confirm = true)))
+            call(Request(process_answer = ProcessAnswer(process = p, version = changeVersion, confirm = true)))
             val st = call(Request(process_next = ProcessNext(process = p, version = 0, timeout_ms = 0))).process_state
             st?.failed?.let { throw Engine.Failure(it.error ?: cbb.api.v1.Error(message = "the change of root failed")) }
+            // Whatever else it is, as the group's new recovery key, which no
+            // screen here shows yet: the group has not moved.
+            if (st?.done == null) {
+                cancelChangeRoot()
+                throw Engine.Failure(
+                    cbb.api.v1.Error(
+                        code = "bus/not_built",
+                        kind = cbb.api.v1.Error.Kind.REFUSED,
+                        message = "This app has no screen for this step yet.",
+                        details = "change_root: after the list",
+                    ),
+                )
+            }
         }
         changing = null
         withContext(Dispatchers.IO) {
@@ -1334,6 +1354,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     fun cancelChangeRoot() {
         val p = changing ?: return
         changing = null
+        if (!synchronized(lock) { inGroup } && multicast.isHeld) multicast.release()
         Thread { closeProcess(p) }.start()
     }
 

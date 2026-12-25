@@ -19,7 +19,6 @@ struct ChangeRootView: View {
     @State private var typed = RecoveryGrid()
     @State private var preview: ChangePreview?
     @State private var leaveOut: Set<String> = []
-    @State private var overWaiting = false
     @State private var loading = false
     @State private var askingCard = false
     @State private var pin = ""
@@ -106,16 +105,8 @@ struct ChangeRootView: View {
         } footer: {
             Text("\(online) of \(model.devices.count) devices are connected now. The others learn of the change when they connect. An unticked device is removed, and joins again only as a new device.")
         }
-        if p.waiting {
-            Section {
-                Toggle(isOn: $overWaiting) { Text("Replace it") }
-            } footer: {
-                Text("A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.")
-            }
-        }
         Section {
             Button { change() } label: { Text("Make this phone the main device") }
-                .disabled(p.waiting && !overWaiting)
         } footer: {
             Text("This cannot be undone. Face ID confirms it, and the group's devices follow this phone as soon as they connect.")
         }
@@ -127,8 +118,6 @@ struct ChangeRootView: View {
     static func outcome(_ row: ChangePreview.Row) -> Text {
         switch row.outcome {
         case "out": Text("Removed")
-        case "admin_kept": Text("Stays, and stays an admin")
-        case "admin_lost": Text("Stays, no longer an admin: make it an admin again later")
         default: Text("Stays")
         }
     }
@@ -170,7 +159,7 @@ struct ChangeRootView: View {
         guard let recovery else { return }
         let out = Array(leaveOut)
         Task {
-            if await model.changeRoot(recovery, leaveOut: out, overWaiting: overWaiting) { dismiss() } else { failure = model.message }
+            if await model.changeRoot(recovery, leaveOut: out) { dismiss() } else { failure = model.message }
         }
     }
 }

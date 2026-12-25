@@ -335,7 +335,7 @@ describe('the phone in the fake group', () => {
   it('refuses a process the fake does not have', async () => {
     const m = await opened('member');
     const r = await m.openProcess({ admitRequest: {} }, 'admit', () => {});
-    assert.strictEqual(r.failure.code, 'engine/unavailable');
+    assert.strictEqual(r.failure.code, 'rights/not_root');
   });
 
   it('stops, and a stopped engine answers no request', async () => {

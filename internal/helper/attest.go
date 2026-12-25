@@ -183,8 +183,6 @@ type tpmAttestation struct {
 
 // attestation serves the attestation operations.
 type attestation struct {
-	keys *keys
-
 	mu      sync.Mutex
 	own     *tpmAttestation
 	opening sync.Mutex // the TPM opens one credential at a time
@@ -305,12 +303,30 @@ func (a *attestation) tpm(req *control.Message) (*control.Message, error) {
 		Value: cred.Value, Proof: hex.EncodeToString(sum[:])})
 }
 
+// HandleAttestation serves the attestations on s.
+func (s *Server) HandleAttestation() {
+	a := &attestation{}
+	s.Handle(OpAttestAndroid, a.android)
+	s.Handle(OpAttestTPM, a.tpm)
+	s.Handle(OpTPMEvidence, a.evidence)
+	s.Handle(OpTPMActivate, a.activate)
+	s.Handle(OpAttestStatus, fetchStatus)
+}
+
+func answer(v any) (*control.Message, error) {
+	p, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	return &control.Message{Payload: p}, nil
+}
+
 func (a *attestation) evidence(req *control.Message) (*control.Message, error) {
 	var r OwnEvidence
 	if err := json.Unmarshal(req.Payload, &r); err != nil || r.Held.TPM == nil {
 		return nil, errors.New("an evidence request that is not understood")
 	}
-	signer, err := a.keys.load(r.Held)
+	signer, err := r.Held.Load()
 	if err != nil {
 		return nil, err
 	}

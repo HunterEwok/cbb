@@ -410,7 +410,7 @@ impl Cpb {
     pub(super) fn serve(&self, a: &api::AwayServe) -> Answer {
         let s = &self.inner;
         s.group()?;
-        let hides = a.obfuscate_on || a.obfuscate_off || a.vless_on || a.vless_off || a.keep;
+        let hides = a.vless_on || a.vless_off;
         if hides || a.forward_only || !a.forwarder.is_empty() || !a.forwarder_key.is_empty() {
             return Err(not_written("a hub that hides what it is"));
         }

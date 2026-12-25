@@ -378,7 +378,7 @@ fn fetch_with(tool: &str, url: &str, mut child: std::process::Child, path: &Path
     let status = child.wait();
     let stderr = errs.join().unwrap_or_default();
     let res = match (copied, status) {
-        (Err(e), _) => Err(Error::with(cbb_core::en!("cannot write the download of {}", url), e)),
+        (Err(e), _) => Err(crate::files::unwritten(cbb_core::en!("cannot write the download of {}", url), e)),
         (Ok(n), _) if n > max => Err(Error::msg(cbb_core::en!("{} is larger than {} bytes", url, max))),
         (Ok(_), Ok(s)) if s.success() => Ok(()),
         (Ok(_), Ok(_)) => Err(Error::msg(cbb_core::en!(

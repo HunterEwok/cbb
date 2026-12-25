@@ -60,7 +60,7 @@ In the user interface, the device that holds the group's root key is called the 
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12). The user scans the invitation QR code, pastes its
      text, or opens an invitation file (up to 4096 bytes). A confirmation screen warns to join only
      requested invitations (invitations disclose no group, hub, or expiry before joining) and offers **Join** or **Decline** (declining sends
-     nothing). While joining, the phone shows its key fingerprint for the inviting admin to compare.
+     nothing). While joining, the phone shows its key fingerprint to compare on the main device.
    - **A group of CBB 0.6:** At the first start the engine erases its folder unread and the app the
      keys and files it kept for that group (`Membership`, `LiveGroup.eraseOldGroup`), without a
      question; the app's settings stay, and it opens on **Start**.
@@ -163,7 +163,8 @@ In the user interface, the device that holds the group's root key is called the 
        save through `DocumentViewPicker`. Only the latest copy's files are kept in the app's
        `received/` folder: the next copy, a restart and leaving the group delete them.
 
-3. **Add a device** ([Joining a group](bus-joining.md)). On the main device only. Opens the camera for the
+3. **Add a device** ([Joining a group](bus-joining.md)). On the main device only: an [admin](bus-joining.md#an-admin-carries-the-code) gives it the
+   code of a new device with `cbb pair` alone. Opens the camera for the
    QR code of the new device, beside a field for its eight digits. **Show QR Code** shows this phone's code instead, for a new device with a
    camera. The app then asks **Add <name>?**, and the owner key opens after the person's yes. Wrong digits and a code
    of another kind say so, and the camera or the field stays. One screen does both ends: the joining on
@@ -215,8 +216,8 @@ In the user interface, the device that holds the group's root key is called the 
        the main-device role uses the recovery key rather than device removal. Every app
        offers only what the engine lists for the device (`Device.actions`); on the iPhone and
        iPad these are buttons on the card ([The reference apps](#the-reference-apps)).
-   - **Non-admin view:** Displays device information without admin actions and states that only an
-     admin can add or remove devices.
+   - **Every other device:** Displays device information without these actions and states that only the
+     main device can add or remove devices.
 
 5. **Settings.** Organized into basic settings first and an **Advanced settings** switch for
    less common controls:
@@ -256,7 +257,7 @@ In the user interface, the device that holds the group's root key is called the 
      one dialog either way, since a second one opened from the
      first does not show on every system. A person confirms it (Face ID, BiometricPrompt, the
      HarmonyOS prompt or the Aurora admin PIN) and the phone stays in the closed group
-     ([Closing the group](bus-group.md#closing-the-group)): Home says **The group was closed.** and
+     ([Closing the group](bus-group.md#closing-the-group)): Home says **The group was closed.**, its switches for sync and Internet are off, and
      what to do, with **Leave the group**, whose question warns that devices that were off learn it
      from this phone alone. No text says which devices know. When closing fails with
      `records/key_lost`, the app asks **Leave the group without closing it?**, with the group's recovery key
@@ -288,6 +289,9 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `action_no_answer` | `device`, `action` | yes | From the app's state: the device did not answer an action in 30 seconds (NT8). |
 | `cancel_refused` | `device`, `action`, `code` | yes | From the app's state: the reverse of a cancelled action was refused (DC21). |
 | `root_changed` | `name`, `from` | yes | From the app's state: the main device is now `name`, before it was `from` (NT1). |
+| `device_key_copied` | `device`, `name` | no | Another device uses the key of this one too, as the bus proved ([A key that is copied](bus-group.md#a-key-that-is-copied)): nothing goes to it or comes from it until the main device removes it and adds it again. |
+| `last_recovery_key` | none | no | On the main device, after a move: the used recovery key is still needed, until another phone or computer has the new copy ([Moving the group](bus-owner.md#moving-the-group)). |
+| `former_recovery_key/…` | `name`; `yubikey` and `slot` when it is on a YubiKey | yes | On the main device, after a move: the device `name` has the new copy, so the used recovery key goes ([Moving the group](bus-owner.md#moving-the-group)). Closing the notice says that the person destroyed the sheet. |
 | `recovery_not_saved` | none | yes | On the main device: its group was made and the recovery key not kept (CR5). |
 
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
@@ -333,9 +337,7 @@ The iPhone and iPad app asks for Face ID, Touch ID or the passcode each time it 
 from the background or starts, and shows no screen before (a lock and **Unlock**, which asks
 again after a cancel). A device with no passcode set enters at once. The check counts as human
 confirmation for the next 30 seconds: the group's keys sign with it, and the engine hears it as
-`host.entered`. With the same check the main phone renews the group's server credentials when the
-state names the duty `renew_server_keys` (14 days or less left), without another prompt; a failure
-tries again at the next entry. The opening's sync runs after the entry. The widget, Share, Back Tap
+`host.entered`. The opening's sync runs after the entry. The widget, Share, Back Tap
 and shortcuts do not open the app and work without it. The Mac has no entry; the watch asks its
 own passcode per action.
 
@@ -383,18 +385,16 @@ operation. On the iPhone, iPad and Mac the text goes into the sheet's own grid o
 groups of four characters (`RecoveryKeyField`): a full group moves on to the next, letters become
 capitals, and a key pasted as one line into any group spreads over all of them.
 
-The core previews the resulting device list (`change_preview`), labeling each device's outcome
-(stays, stays an admin, loses admin rights, removed, or already removed). The user can
-uncheck devices to remove them in the same operation; the previous main device starts unchecked. If
-another main-device change is already arriving, the screen warns and requires an explicit toggle
-(**Replace it** on the iPhone) to overwrite it. Biometric, passcode, or PIN confirmation signs the change (`change_root`). On Android,
+The engine's `change_root` lists the devices of the group, each as it stays or leaves. The user can
+uncheck devices to remove them in the same operation; the previous main device starts unchecked.
+Biometric, passcode, or PIN confirmation signs the change. The process and its new recovery key are in
+[Moving the group](bus-owner.md#moving-the-group); the apps' screens end at the list and do not show that key, and
+until they do the process answers `bus/not_built` there. On Android,
 the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECURE`) to prevent
 screenshots.
 
-On a device in no group, **Restore a group** on Start takes the same key and restores the group
-there: the engine finds a device of the group on the local network, takes the group from it and makes this device the main device. Every device stays, so nothing is
-previewed; a lost one is removed from Home afterward. A YubiKey works on the Mac; on the iPhone the
-sheet's QR code or text.
+On a device in no group, **Restore a group** on Start takes the same key. A YubiKey works on the Mac; on
+the iPhone the sheet's QR code or text.
 
 Every device in the group displays a notice naming the new and previous main devices until dismissed,
 with a **This wasn't me** button that explains someone holds the recovery key and offers
@@ -476,18 +476,20 @@ that has one carries its button: **Turn on** for `sync_off`, **Turn on Internet*
 | `removed` | `stop` | — | Device is in no group: it was removed from its last one. |
 | `group_closed` | `stop` | — | Device is in no group: its last one was closed. On the host: its group is closed. |
 | `nothing_here` | `stop` | — | Group records grant this device no clipboard exchange. |
-| `stopped` | `stop` | — | Group records halted exchange until the main device decides. |
+| `key_copied` | `stop` | `detail` | Another device uses this device's key: its records were copied. It leaves the group here and is added again. |
 | `sync_off` | `stop` | `until_ms` | Sync is turned off locally (timed or indefinite). |
 | `away_off` | `stop` | — | No group peer is on this network; turn **Internet** on. |
 | `new_network` | `stop` | `devices` | Nobody is near, and on these interfaces the computer is on a network where it never met its group: its port is closed there, and the others cannot find it (mark it trusted via app button or `sudo cbb network`). |
 | `clock_off` | `stop` | `detail` | Nobody is near, and a device of the group announces itself with a clock more than 10 minutes off: this clock or the other one is wrong. |
 | `no_proof` | `stop` or `info` | `value` | The address `value` that somebody named is of no device of the group (`stop` when nobody is near). |
-| `not_met` | `stop` | `value`, `detail` | This device met no other one of its group for `value` days, at least 14; perhaps it was removed. The host never says so. |
+| `not_met` | `stop` | `value`, `detail` | This device did not meet the main device of its group for `value` days, at least 3. Perhaps it was removed, or the group moved to another device that it cannot follow. The host never says so. |
 | `no_hub` | `stop` | `detail` | **Internet** is on, but the group has no hub. |
 | `host_silent` | `stop` | `device` | The bus's host did not answer in this session yet, so nothing is exchanged. |
 | `behind` | `stop` | `detail` | This device was away while the owner key changed more often than the host can make up for. It has to leave the group here and be added again. |
 | `broken` | `stop` | `value`, `detail` | An error stopped the group on this device; `value` is its code. |
 | `key_lost` | `stop` | `value`, `detail` | The security chip does not have the key to this device's records: the disk or the app's data came from another device, or the chip was erased. Leave and join again; a computer whose disk was moved gets its group back with the disk in its former place. |
+| `damaged` | `stop` | `value`, `detail` | The records of the group on this device do not read. Leave the group here and join it again; on the main device the recovery key brings the group back. |
+| `disk_full` | `stop` | `value`, `detail` | The disk had no room when the group was to start: free some, then restart the device. |
 | `alone` | `stop` | `detail` | Connected to the hub, but no other group device is online. |
 | `muted` | `warn` | `until_ms` | This device is muted; local copies do not reach the group. |
 | `group_older` | `stop` | — | An earlier version of CBB made this group, and this one does not read its settings: leave it on every device, then make a new one. |
@@ -837,10 +839,10 @@ polls status and devices every 4 seconds.
   `cbb global hub -on <id>` for another admin computer, or `-forward-only` for a non-admin,
   non-rootless computer with the `hub` capability). On a Mac that is no admin, only its own card
   offers **Stop being a hub**, while it is one.
-- **Pairing and invitations (`AddDeviceSheet.swift`, `InviteSheet.swift`):** On an admin Mac, **+**
-  runs `cbb pair -app FILE` and displays the QR code and 6
-  digits read from the JSON file (`code`, `qr`, `address`, `expires`, `refused`, `done`, `name`);
-  closing removes the file and closes the window. On the main device, **Device far away? Send an
+- **Joining and invitations (`JoiningSheet.swift`, `InviteSheet.swift`):** **+** opens **Add a device** as an
+  `add_device` process of the service ([Joining a group](bus-joining.md)): the main device takes the eight digits
+  or shows a QR code, and any other Mac says to use the main device. The service asks for the
+  confirmation itself. On the main device, **Device far away? Send an
   invitation** runs
   `cbb invite -for 1h -app FILE -answers FILE`, displays the QR code and text, prompts with the
   joiner's fingerprint, and writes the decision to the answers file.

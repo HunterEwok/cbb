@@ -6,7 +6,7 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -17,9 +17,12 @@ use cbb_api::v1::process_state::{ShowCode, State};
 use cbb_api::v1::{self as api, DeviceKind, KeyLevel, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::member::About;
+use cbb_core::bus::moving::Key;
+use cbb_core::sheet::Secret;
+use cbb_core::sheet::yubikey::{self, Which};
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::lan::{Home as Gate, Lan};
-use cbb_engine::cpb::moving::{Copies, Found};
+use cbb_engine::cpb::moving::{Copies, Found, Own};
 use cbb_engine::cpb::{Cpb, Home, Place, Setup, Start};
 use cbb_engine::{Answer, Engine, Log, error};
 use zeroize::Zeroizing;
@@ -37,14 +40,39 @@ impl Vault for File {
     }
 }
 
+/// A device keeps its keys in its chip.
+pub struct Chip;
+
+impl Chip {
+    fn turns(key: &[u8]) -> Vec<u8> {
+        key.iter().map(|b| b ^ 0x5a).collect()
+    }
+}
+
+impl Vault for Chip {
+    fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
+        Ok(Some(Wrapped { by: "chip".into(), key: Chip::turns(key) }))
+    }
+
+    fn unwrap(&self, wrapped: &Wrapped) -> Result<Zeroizing<Vec<u8>>, Unopened> {
+        Ok(Zeroizing::new(Chip::turns(&wrapped.key)))
+    }
+}
+
 /// Keeps the keys of the group owner, if the person confirms it.
 #[derive(Clone, Default)]
-pub struct Person(Arc<Mutex<(usize, Option<Unopened>)>>);
+pub struct Person(Arc<Mutex<(usize, Option<Unopened>)>>, Arc<AtomicBool>, pub Arc<Mutex<Vec<Vec<u8>>>>);
 
 impl Person {
     /// Says this from now on instead of a yes.
     pub fn says(&self, no: Option<Unopened>) {
         self.0.lock().unwrap().1 = no;
+    }
+
+    /// Says this the next time, and yes after that.
+    pub fn says_once(&self, no: Unopened) {
+        self.says(Some(no));
+        self.1.store(true, Ordering::SeqCst);
     }
 
     /// How often it was asked.
@@ -55,13 +83,15 @@ impl Person {
     fn ask(&self) -> Result<(), Unopened> {
         let mut p = self.0.lock().unwrap();
         p.0 += 1;
-        p.1.clone().map_or(Ok(()), Err)
+        let no = if self.1.swap(false, Ordering::SeqCst) { p.1.take() } else { p.1.clone() };
+        no.map_or(Ok(()), Err)
     }
 }
 
 impl Vault for Person {
     fn wrap(&self, key: &[u8]) -> Result<Option<Wrapped>, Unopened> {
         self.ask()?;
+        self.2.lock().unwrap().push(key.to_vec());
         Ok(Some(Wrapped { by: "person".into(), key: key.to_vec() }))
     }
 
@@ -74,18 +104,25 @@ impl Vault for Person {
 /// Finds the copies of a group for the seed of a recovery key.
 pub type Finds = Arc<dyn Fn(&[u8; 32]) -> Result<Vec<Found>, api::Error> + Send + Sync>;
 
-/// What the device finds at the time it looks.
+/// What the device finds at the time it looks; its own copy alone when the test
+/// says nothing.
 struct Places(Arc<Mutex<Option<Finds>>>);
 
 impl Copies for Places {
-    fn find(&self, key: &[u8; 32]) -> Result<Vec<Found>, api::Error> {
+    fn find(&self, key: &[u8; 32], own: Option<Found>) -> Result<Vec<Found>, api::Error> {
         let finds = self.0.lock().unwrap().clone();
-        finds.ok_or_else(|| error::unavailable("copies of the group"))?(key)
+        finds.map_or_else(|| Own.find(key, own), |f| f(key))
     }
 }
 
 /// The secret under a tag of a group.
-type Slot = (String, Zeroizing<[u8; 32]>);
+type Slot = (String, Secret);
+
+/// What is written on the YubiKey.
+pub const SERIAL: u32 = 11_223_344;
+
+/// The tag of a slot whose key was erased.
+pub const ERASED: &str = "erased";
 
 /// A YubiKey: the recovery keys on it by their tag, and its PIN.
 #[derive(Clone, Default)]
@@ -94,6 +131,11 @@ pub struct Yubikey(pub Arc<Mutex<Vec<Slot>>>);
 impl Yubikey {
     fn pin(c: &Card) -> Result<(), api::Error> {
         if c.pin == "right" { Ok(()) } else { Err(error::failed("card/pin", "The PIN is wrong.")) }
+    }
+
+    /// Where the key with this number lies.
+    fn place(n: usize) -> yubikey::Place {
+        yubikey::Place { serial: SERIAL, slot: yubikey::SLOTS.rev().nth(n).unwrap(), key: [0; 32] }
     }
 }
 
@@ -117,6 +159,14 @@ pub struct Ways {
     pub strange: Arc<Mutex<(Vec<String>, bool)>>,
     /// Its form, where it is no laptop.
     pub form: Arc<Mutex<Option<&'static str>>>,
+    /// Whether it has a chip for its keys.
+    pub chip: bool,
+}
+
+impl Ways {
+    fn vault(&self) -> Box<dyn Vault> {
+        if self.chip { Box::new(Chip) } else { Box::new(File) }
+    }
 }
 
 /// The program around the engine.
@@ -171,7 +221,7 @@ impl Place for Around {
     }
 
     fn home(&self) -> Result<Home, api::Error> {
-        Ok(Home { dir: self.dir.clone(), vault: Box::new(File) })
+        Ok(Home { dir: self.dir.clone(), vault: self.ways.vault() })
     }
 
     fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
@@ -186,27 +236,41 @@ impl Place for Around {
         self.ways.runs.lock().unwrap().push(new);
     }
 
-    fn seal(&self, card: &Card, recovery: &Recovery) -> Result<(), api::Error> {
+    fn seal(&self, card: &Card, recovery: &Recovery) -> Result<yubikey::Place, api::Error> {
         Yubikey::pin(card)?;
-        self.ways.card.0.lock().unwrap().push((recovery.tag(), recovery.seed.clone()));
-        Ok(())
+        let mut keys = self.ways.card.0.lock().unwrap();
+        keys.push((recovery.tag(), recovery.seed.clone()));
+        Ok(Yubikey::place(keys.len() - 1))
     }
 
-    fn unseal(&self, card: &Card, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>, api::Error> {
+    fn unseal(&self, card: &Card, which: Which<'_>) -> Result<Key, api::Error> {
         Yubikey::pin(card)?;
         let keys = self.ways.card.0.lock().unwrap();
-        let mut fit = keys.iter().filter(|(t, _)| tag.is_none_or(|tag| t == tag));
+        let fits = |n: usize, tag: &str| {
+            let slot = Yubikey::place(n).slot;
+            tag != ERASED
+                && which.tag.is_none_or(|t| t == tag)
+                && which.not.iter().all(|t| t != tag)
+                && which.slot.is_none_or(|s| s == slot)
+        };
+        let mut fit = keys.iter().enumerate().filter(|(n, (tag, _))| fits(*n, tag));
         match (fit.next(), fit.next()) {
-            (Some((_, key)), None) => Ok(key.clone()),
+            (Some((n, (_, seed))), None) => Ok(Key { seed: seed.clone(), place: Some(Yubikey::place(n)) }),
             _ => Err(error::failed("recovery/card", "This YubiKey holds no recovery key, or several.")),
         }
     }
 
-    fn copies(&self) -> Result<Box<dyn Copies>, api::Error> {
-        if self.ways.finds.lock().unwrap().is_none() {
-            return Err(error::unavailable("copies of the group"));
-        }
-        Ok(Box::new(Places(self.ways.finds.clone())))
+    fn erase(&self, card: &Card, place: &yubikey::Place, is: &dyn Fn(&[u8; 32]) -> bool) -> Result<(), api::Error> {
+        Yubikey::pin(card)?;
+        let mut keys = self.ways.card.0.lock().unwrap();
+        let n = (0..keys.len()).find(|n| Yubikey::place(*n) == *place).expect("the slot has a key");
+        assert!(is(&keys[n].1), "another key lies there");
+        keys[n].0 = ERASED.into();
+        Ok(())
+    }
+
+    fn copies(&self) -> Box<dyn Copies> {
+        Box::new(Places(self.ways.finds.clone()))
     }
 
     fn strange(&self) -> Vec<String> {
@@ -249,10 +313,18 @@ pub const LONG: Duration = Duration::from_secs(30);
 impl Device {
     /// A device that is in no group.
     pub fn new(tag: &str, name: &'static str) -> Device {
+        Device::with(tag, name, Ways::default())
+    }
+
+    /// The same, with a chip that keeps its keys.
+    pub fn with_chip(tag: &str, name: &'static str) -> Device {
+        Device::with(tag, name, Ways { chip: true, ..Ways::default() })
+    }
+
+    fn with(tag: &str, name: &'static str, ways: Ways) -> Device {
         let dir = std::env::temp_dir().join(format!("cbb-engine-{tag}-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let ways = Ways::default();
         let engine = Device::open(name, &dir, &ways);
         Device { engine, name, dir, ways }
     }
@@ -275,7 +347,7 @@ impl Device {
     fn open(name: &str, dir: &Path, ways: &Ways) -> Arc<Cpb> {
         let (events, lines) = (ways.events.clone(), ways.lines.clone());
         let log: Log = Arc::new(move |l: &str| lines.lock().unwrap().push(l.to_owned()));
-        let kept = Disk::open(dir, &File).unwrap().map(|d| start(d, &log, ways));
+        let kept = Disk::open(dir, &*ways.vault()).unwrap().map(|d| start(d, &log, ways));
         let around = Around { dir: dir.to_owned(), log: log.clone(), ways: ways.clone() };
         let form = ways.form.lock().unwrap().unwrap_or("laptop");
         let setup = Setup {
@@ -443,9 +515,9 @@ pub fn let_in((host, adds): (&Device, &str), (new, joins): (&Device, &str)) {
 pub fn exchange(host: &Device, new: &Device, tag: &str) {
     let all = [host, new];
     until("they see each other", &all, || host.online() == ["Mac", new.name] && new.online() == ["Mac", new.name]);
-    for d in all {
-        assert_eq!(d.keys(), [(KeyLevel::KeyFiles, DeviceKind::Computer); 2], "{}", d.name);
-    }
+    // What each is comes with the settings of the group, a moment after the list.
+    let is = [(KeyLevel::KeyFiles, DeviceKind::Computer); 2];
+    until("they know what each other is", &all, || all.iter().all(|d| d.keys() == is));
     let (from, to) = (format!("{tag} from the host"), format!("{tag} from the new device"));
     host.copy(&from);
     until("the copy of the host", &all, || new.came(&from) == 1);

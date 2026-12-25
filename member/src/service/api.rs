@@ -299,9 +299,13 @@ fn is_engines(op: &Op) -> bool {
             | Op::GroupLeave(_)
             | Op::GroupLifetimes(_)
             | Op::GroupKeyLevel(_)
+            | Op::RecoveryErase(_)
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
             | Op::AdminsTake(_)
+            | Op::MembersKeepCopy(_)
+            | Op::AdminsAlone(_)
+            | Op::AdminsAskAgain(_)
             | Op::CommandSend(_)
             | Op::AwaySet(_)
             | Op::AwayRelays(_)
@@ -333,6 +337,10 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
         }
         Op::DevicesArrange(_) => (header("arrange", json!({}))?, none()),
         Op::GroupDismiss(d) => (header("dismiss", json!({ "value": d.id }))?, none()),
+        Op::RecoveryErase(e) => {
+            let card = e.card.clone().unwrap_or_default();
+            (header(control::op::RECOVERY_ERASE, json!({ "value": e.id }))?, card.pin.into_bytes())
+        }
         Op::GroupLeave(l) => {
             (header(control::op::LEAVE, json!({ "close": l.close, "without_closing": l.without_closing }))?, none())
         }
@@ -348,10 +356,18 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             };
             (header(control::op::KEY_LEVEL, json!({ "value": level }))?, none())
         }
-        Op::MembersRemove(m) => (header("remove", json!({ "device": dev(&m.device) }))?, none()),
+        Op::MembersRemove(m) => {
+            let others: Vec<_> = m.others.iter().map(|d| dev(d)).collect();
+            (header("remove", json!({ "device": dev(&m.device), "leave": others }))?, none())
+        }
         Op::DevicesDisplayName(d) => (header("rename", json!({ "device": dev(&d.device), "name": d.name }))?, none()),
         Op::AdminsMake(a) => (header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsTake(a) => (header(control::op::TAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
+        Op::AdminsAlone(a) => (header(control::op::ADMINS_ALONE, json!({ "on": a.on }))?, none()),
+        Op::AdminsAskAgain(a) => (header(control::op::ASK_AGAIN, json!({ "device": dev(&a.device) }))?, none()),
+        Op::MembersKeepCopy(k) => {
+            (header(control::op::GROUP_COPY, json!({ "device": dev(&k.device), "on": k.on }))?, none())
+        }
         Op::CommandSend(c) => {
             let d = dev(&c.device);
             match c.command.as_ref().ok_or_else(|| need("Say which command to send."))? {
@@ -484,9 +500,9 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                     }
                     (header("invite", args)?, none())
                 }
-                Pk::CreateGroup(_) => (header(control::op::NEW, json!({}))?, none()),
-                Pk::ChangeRoot(_) => (header(control::op::RECOVER, json!({}))?, none()),
-                Pk::AdmitRequest(_) => return Ok(None),
+                Pk::CreateGroup(c) => (header(control::op::NEW, json!({ "consent": c.keys_in_file }))?, none()),
+                Pk::ChangeRoot(c) => (header(control::op::RECOVER, json!({ "consent": c.keys_in_file }))?, none()),
+                Pk::AdmitRequest(a) => (header("pair", json!({ "code": a.request }))?, none()),
             }
         }
         _ => return Ok(None),
@@ -567,11 +583,6 @@ impl Conn {
                 ok_of(&m)?;
                 let names: Option<Vec<String>> = serde_json::from_slice(&m.payload).unwrap_or_default();
                 Ok(R::HostReleaseWanted(api::HostReleaseWantedResult { names: names.unwrap_or_default() }))
-            }
-            Op::HostReleaseUpdateWay(_) => {
-                let m = self.message(header("update_way", json!({}))?, Vec::new(), K::Failed)?;
-                ok_of(&m)?;
-                Ok(R::HostReleaseUpdateWay(api::HostReleaseUpdateWayResult { settings: m.payload }))
             }
             Op::HostReleaseNamed(n) => {
                 let req = json!({ "abi": 1, "op": "release_named", "args": { "channel": b64::encode(&n.channel) } });

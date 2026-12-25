@@ -160,12 +160,14 @@ fn an_app_runs_on_the_service_socket() {
 /// and an ID that no process has opens none. The admin socket needs nobody.
 #[test]
 fn a_process_begins_past_the_gate() {
-    use api::process_open::{AddDevice, CreateGroup, Join, Kind, join};
+    use api::process_open::{AddDevice, AdmitRequest, CreateGroup, Join, Kind, join};
     let (host, alone) = (World::with("api-open", HOST, &[ONE]), World::alone("api-open-alone"));
     let add = AddDevice { digits: "55667788".into(), ..Default::default() };
     let own = Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() };
+    let request = AdmitRequest { request: "r1".into() };
     let kinds = [
         (&host, Kind::AddDevice(add)),
+        (&host, Kind::AdmitRequest(request)),
         (&alone, Kind::Join(own)),
         (&alone, Kind::CreateGroup(CreateGroup { keys_in_file: true, ..Default::default() })),
     ];
@@ -180,6 +182,8 @@ fn a_process_begins_past_the_gate() {
         match admin.send(open("")).result.unwrap() {
             R::ProcessOpen(p) => drop(admin.ok(Op::ProcessClose(api::ProcessClose { process: p.process }))),
             R::Error(e) if matches!(kind, Kind::Join(_)) => assert_eq!(e.code, "join/no_network"),
+            // No admin brought a code here.
+            R::Error(e) if matches!(kind, Kind::AdmitRequest(_)) => assert_eq!(e.code, "join/request_over"),
             r => panic!("{r:?}"),
         }
     }
@@ -214,7 +218,7 @@ fn another_process_takes_the_place_of_one_that_goes_on() {
 fn a_change_of_the_group_passes_the_gate_first() {
     let w = World::with("api-gate", HOST, &[ONE]);
     let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
-    let remove = Op::MembersRemove(api::MembersRemove { device: w.id(ONE) });
+    let remove = Op::MembersRemove(api::MembersRemove { device: w.id(ONE), ..Default::default() });
     let e = app.error(remove.clone());
     assert_eq!(e.kind, api::error::Kind::Refused as i32, "{e:?}");
     let has = |w: &World| w.svc.devices().unwrap().iter().any(|d| d.id == hex(&w.id(ONE)));
@@ -435,7 +439,9 @@ fn operations_run_as_the_json_tables_requests() {
     // An invitation names no kind of device.
     let (h, _) = request(open(Pk::Invite(po::Invite::default())));
     assert!(h.get("kind").is_none(), "{h}");
-    assert!(request_of(&open(Pk::AdmitRequest(Default::default()))).unwrap().is_none());
+    // The answer to an admin's request lets a device in as well.
+    let (h, _) = request(open(Pk::AdmitRequest(po::AdmitRequest { request: "r1".into() })));
+    assert_eq!((h["op"].as_str(), h["code"].as_str()), (Some("pair"), Some("r1")));
     assert_eq!(refusal(Op::ProcessOpen(api::ProcessOpen { kind: None, ..Default::default() })).code, "api/args");
     // A new group: `new`, with no fields.
     let (h, _) = request(open(Pk::CreateGroup(Default::default())));
@@ -491,6 +497,10 @@ fn group_and_computer_operations_run_as_their_requests() {
 
     let (op, h, _) = op_of(Op::GroupDismiss(api::GroupDismiss { id: "AAEC".into() }));
     assert_eq!((op.as_str(), h["value"].as_str()), ("dismiss", Some("AAEC")));
+    let card = Some(api::process_answer::Card { pin: "123456".into(), ..Default::default() });
+    let (op, h, payload) = op_of(Op::RecoveryErase(api::RecoveryErase { id: "AAEC".into(), card }));
+    assert_eq!((op.as_str(), h["value"].as_str(), &payload[..]), ("recovery_erase", Some("AAEC"), &b"123456"[..]));
+    assert!(!h.to_string().contains("123456"), "the PIN is in no header, which the log may show");
     let (op, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: true, without_closing: false }));
     assert_eq!((op.as_str(), h["close"].as_bool(), h["without_closing"].as_bool()), ("leave", Some(true), None));
     let (_, h, _) = op_of(Op::GroupLeave(api::GroupLeave { close: false, without_closing: true }));
@@ -511,6 +521,12 @@ fn group_and_computer_operations_run_as_their_requests() {
     assert_eq!((op.as_str(), h["device"].as_str()), ("make_admin", Some(hexdev.as_str())));
     let (op, h, _) = op_of(Op::AdminsTake(api::AdminsTake { device: dev.clone() }));
     assert_eq!((op.as_str(), h["device"].as_str()), ("take_admin", Some(hexdev.as_str())));
+    for on in [true, false] {
+        let (op, h, _) = op_of(Op::AdminsAlone(api::AdminsAlone { on }));
+        assert_eq!((op.as_str(), h["on"].as_bool()), ("admins_alone", Some(on)));
+    }
+    let (op, h, _) = op_of(Op::AdminsAskAgain(api::AdminsAskAgain { device: dev.clone() }));
+    assert_eq!((op.as_str(), h["device"].as_str()), ("ask_again", Some(hexdev.as_str())));
 
     // action_set takes one action: the preset by its ID, the person's own
     // by its name, with its command.

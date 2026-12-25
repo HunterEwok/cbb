@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"path"
 	"regexp"
@@ -18,6 +19,8 @@ import (
 //   - a relative link in a Markdown file names a file or directory of the
 //     repository, and its #anchor, if any, a heading of that file;
 //   - the project's old names do not come back, in any file (oldName);
+//   - no file outside the history and tunnelFiles names the tunnel of the
+//     exchange over the internet (tunnelWord);
 //   - no page or text of the website outside the history calls a device a
 //     lite or full member (goneWord);
 //   - no file outside the history uses the retired words for a device that
@@ -57,6 +60,10 @@ var (
 	// packages whose work the Rust cbb took over.
 	goneName = regexp.MustCompile(`\b(?:cbb` + `wasm|cbb` + `core|wa` + `zero|go` + `mobile|cbb` + `tun)\b|` +
 		`\binternal/(?:` + `core|update|piv|tmuxpaste|consolepaste|sysinfo|uptime|steamos)\b`)
+	// tunnelWord matches the names of the tunnel that carried the exchange
+	// over the internet, of its disguise and of what the app API said about
+	// both: a server with mailboxes carries what the bus sealed over TLS.
+	tunnelWord = regexp.MustCompile(`(?i:wire` + `guard|amne` + `zia|gota` + `tun|strict_` + `networks|tunnel_` + `blocked|obfuscate_` + `(?:on|off)\b|renew_server_` + `keys)|\bawg[*0-9]*(?:\W|$)|\binternal/` + `tunnel\b`)
 	// goneWord matches the words for a device that ran a program of its
 	// own before cbb became one program: every computer and
 	// small device runs cbb, with or without cbb-helper beside it.
@@ -161,6 +168,56 @@ func checkGoneName(name string, data []byte) []string {
 	for i, line := range strings.Split(string(data), "\n") {
 		if m := goneName.FindString(line); m != "" {
 			problems = append(problems, fmt.Sprintf("%s:%d: %s is gone from the project; name what replaced it", name, i+1, m))
+		}
+	}
+	return problems
+}
+
+// tunnelFiles are the files and folders (with a slash at the end) that may
+// name the tunnel (tunnelWord).
+var tunnelFiles = []string{
+	// A person's own VPN is not a local network.
+	"docs/admin/routers.md",
+	"packaging/openwrt/",
+	// The schema reserves the names of its removed fields, which the Swift
+	// types name too.
+	"api/proto/",
+	"apps/ios/CBBKit/Sources/CBBAPI/",
+	// The guides and pictures of release 0.6.3 and their index, until those of
+	// the next release take their place.
+	"docs/README.md",
+	"docs/admin/",
+	"docs/design.md",
+	"docs/guide/",
+	"docs/images/",
+	"docs/relay-budget.md",
+	"site/docs/",
+	"site/l10n/",
+	"tools/diagrams/",
+	// VLESS as the tunnel had it, until it carries a TCP connection.
+	"core/src/vless.rs",
+	// The bench's cases of the tunnel.
+	"tools/bench/",
+	// Certificates and signatures in base64.
+	"internal/release/roots/",
+	"testdata/interop/",
+}
+
+// checkTunnelWord reports each line of a file outside the history and
+// tunnelFiles that names the tunnel.
+func checkTunnelWord(name string, data []byte) []string {
+	if isHistory(name) || bytes.IndexByte(data, 0) >= 0 {
+		return nil
+	}
+	for _, f := range tunnelFiles {
+		if name == f || strings.HasSuffix(f, "/") && strings.HasPrefix(name, f) {
+			return nil
+		}
+	}
+	var problems []string
+	for i, line := range strings.Split(string(data), "\n") {
+		if m := tunnelWord.FindString(line); m != "" {
+			problems = append(problems, fmt.Sprintf("%s:%d: %q: the tunnel is gone from the project; name what replaced it", name, i+1, m))
 		}
 	}
 	return problems

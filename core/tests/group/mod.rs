@@ -291,6 +291,18 @@ impl<'m> Group<'m> {
         g
     }
 
+    /// The same in an epoch whose owner key is there: the person changes the
+    /// group on its host.
+    pub fn managed(devices: &[usize]) -> Group<'m> {
+        let mut g = Group::new();
+        g.change_owner_key(1);
+        for d in devices {
+            g.start(*d).unwrap();
+        }
+        g.settle();
+        g
+    }
+
     /// What a device runs with.
     pub fn parts(&self, device: usize) -> Parts {
         let key = match &self.outside[device] {
@@ -499,7 +511,25 @@ impl<'m> Group<'m> {
     /// The same as [`Group::remove`] with this key.
     pub fn remove_by(&mut self, owner: Hand, device: usize) -> Result<(), Error> {
         let (now, device) = (self.now + self.ahead[self.host], self.ids[device]);
-        self.member(self.host).remove(now, Box::new(owner), device)
+        self.member(self.host).remove(now, Box::new(owner), &[device])
+    }
+
+    /// The person sets how long a copy and a secret live, on the host.
+    pub fn set_lifetimes(&mut self, copy: Option<u64>, secret: Option<u64>) -> Result<(), Error> {
+        let (owner, now) = (self.hand(false), self.now + self.ahead[self.host]);
+        self.member(self.host).set_lifetimes(now, Box::new(owner), copy, secret)
+    }
+
+    /// The person makes a device an admin on the host, or takes that back.
+    pub fn set_admin(&mut self, device: usize, on: bool) -> Result<(), Error> {
+        let (owner, now, device) = (self.hand(false), self.now + self.ahead[self.host], self.ids[device]);
+        self.member(self.host).set_admin(now, Box::new(owner), device, on)
+    }
+
+    /// The person lets a device keep a copy of the group, or takes that back.
+    pub fn set_copy(&mut self, device: usize, on: bool) -> Result<(), Error> {
+        let (owner, now, device) = (self.hand(false), self.now + self.ahead[self.host], self.ids[device]);
+        self.member(self.host).set_copy(now, Box::new(owner), device, on)
     }
 
     /// The person closes the group on the host, which is on.

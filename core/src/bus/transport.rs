@@ -62,6 +62,9 @@ pub enum Door {
     /// The one at these addresses, which this device goes to, again when the
     /// connection ends.
     To(Vec<SocketAddr>),
+    /// The same with addresses that another device of the group named: none of
+    /// them leads to this device itself.
+    Named(Vec<SocketAddr>),
     /// The new devices that announce themselves on the network. This device
     /// goes to one after another, until the bus names one.
     Search,
@@ -259,7 +262,7 @@ mod in_memory {
             };
             match door {
                 Door::Closed | Door::Open => None,
-                Door::To(addrs) => addrs.iter().map(|a| usize::from(a.port())).find(open),
+                Door::To(addrs) | Door::Named(addrs) => addrs.iter().map(|a| usize::from(a.port())).find(open),
                 Door::Search => {
                     let new = (0..self.ports.len()).filter(|b| self.ports.get(*b).is_some_and(|p| p.new));
                     let mut new = new.filter(open);
@@ -272,6 +275,15 @@ mod in_memory {
         /// Whether a connection of the door is between the two.
         fn at_door(&self, a: usize, b: usize) -> bool {
             self.visits(a) == Some(b) || self.visits(b) == Some(a)
+        }
+
+        /// Whether `b` is a guest of `a`. It stays one until `a` knows whose the
+        /// connection is, also when `b` knows it already and let nobody else in
+        /// from then on: what it said before may be on its way still.
+        fn is_guest(&self, a: usize, b: usize) -> bool {
+            let waits = self.ports.get(a).is_some_and(|p| p.door != Door::Closed);
+            let stays = waits && self.meet(a, b) && self.named.contains(&(b, a));
+            (self.at_door(a, b) || stays) && !self.named.contains(&(a, b))
         }
 
         /// The path between a new device and another one is gone, so they have
@@ -375,6 +387,12 @@ mod in_memory {
             let mut s = self.state();
             let port = s.ports.iter_mut().find(|p| p.device == device);
             port.map(|p| p.waker = Some(waker)).is_some()
+        }
+
+        /// Whom the device lets in now.
+        pub fn door(&self, device: DeviceId) -> Option<Door> {
+            let s = self.state();
+            s.ports.iter().find(|p| p.device == device).map(|p| p.door.clone())
         }
 
         /// Loses the next `n` messages.
@@ -554,8 +572,7 @@ mod in_memory {
 
         fn guests(&self) -> Vec<Guest> {
             let s = self.net.state();
-            let there = |p: &usize| s.at_door(self.port, *p) && !s.named.contains(&(self.port, *p));
-            let guests = (0..s.ports.len()).filter(there);
+            let guests = (0..s.ports.len()).filter(|p| s.is_guest(self.port, *p));
             let visited = s.visits(self.port);
             guests.filter_map(|p| Some(Guest { address: address(p)?, visited: visited == Some(p) })).collect()
         }
@@ -582,5 +599,44 @@ mod in_memory {
                 s.ports.iter().for_each(Port::wake);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// As on a real network ([`crate::bus::link::Links::guests`]): a device
+    /// that knows whose door it is at lets nobody else in, and is a guest there
+    /// until the other end knows it too.
+    #[test]
+    fn a_guest_stays_until_both_know_each_other() {
+        let net = Network::default();
+        let (host_id, new_id) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let (mut host, mut new) = (net.join(host_id), net.join_new());
+        new.door(Door::Open);
+        host.door(Door::To(vec![([127, 0, 0, 1], 1).into()]));
+        let guest = host.guests()[0].address;
+        let there = new.guests()[0].address;
+        assert!(new.whose(&there, host_id, true));
+        new.door(Door::Closed);
+        assert_eq!(new.guests(), []);
+        assert_eq!(host.guests().iter().map(|g| g.address).collect::<Vec<_>>(), [guest]);
+        assert!(host.whose(&guest, new_id, true));
+        assert_eq!(host.guests(), []);
+    }
+
+    /// The door of the host closes on a guest that knows it already.
+    #[test]
+    fn nobody_is_a_guest_at_a_closed_door() {
+        let net = Network::default();
+        let host_id = DeviceId([1; 32]);
+        let (mut host, mut new) = (net.join(host_id), net.join_new());
+        new.door(Door::Open);
+        host.door(Door::To(vec![([127, 0, 0, 1], 1).into()]));
+        let there = new.guests()[0].address;
+        assert!(new.whose(&there, host_id, true));
+        host.door(Door::Closed);
+        assert_eq!(host.guests(), []);
     }
 }

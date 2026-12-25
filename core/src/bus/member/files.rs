@@ -21,8 +21,11 @@ use crate::bus::DeviceId;
 use crate::bus::command::{End, Order, Outcome, Paste, What as Pastes};
 use crate::bus::content::{Act, Fetch, Giving, Item, Over, Sink, object, objects, read_list, write_list};
 use crate::bus::error::Error;
+use crate::bus::group_copy::Edition;
 use crate::bus::limits::{GIVING, INSIDE, MESSAGE, OFFER_MS, OUTCOME_MS, SHORT};
-use crate::bus::message::{Arrived, Code, Copy, Do, Get, Id, List, Made, Object, Offer, Purpose, Request, Text, Took};
+use crate::bus::message::{
+    Arrived, Bring, Code, Copy, Do, Get, Id, List, Made, Object, Offer, Purpose, Request, Text, Took,
+};
 use crate::bus::message::{Given, code};
 use crate::bus::node::data::Data;
 use crate::bus::node::{Answer, ExchangeId, RequestHandle, Way};
@@ -60,12 +63,16 @@ pub(super) struct Offered {
 
 /// Something that is here once the contents it names are.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum Thing {
+pub(in crate::bus) enum Thing {
     Copy(Copy),
     Offer(Offer),
     Do(Do),
+    /// The code of a new device, which an admin brings.
+    Code(Bring),
     /// The settings with this number; None once they are here.
     Settings(u64, Option<Object>),
+    /// This copy of the group; None once it is here.
+    GroupCopy(Edition, Option<Object>),
 }
 
 /// A thing whose contents are on their way.
@@ -94,7 +101,9 @@ impl Thing {
     /// The next content that is not here.
     pub fn lacks(&mut self) -> Option<Object> {
         match self {
-            Thing::Offer(Offer { list: List::Object(o), .. }) | Thing::Settings(_, Some(o)) => return Some(*o),
+            Thing::Offer(Offer { list: List::Object(o), .. })
+            | Thing::Settings(_, Some(o))
+            | Thing::GroupCopy(_, Some(o)) => return Some(*o),
             _ => {}
         }
         match self.text() {
@@ -107,7 +116,7 @@ impl Thing {
     fn fill(&mut self, bytes: &Zeroizing<Vec<u8>>) -> bool {
         match self {
             Thing::Offer(o) => o.list = List::Here(bytes.to_vec()),
-            Thing::Settings(_, o) => *o = None,
+            Thing::Settings(_, o) | Thing::GroupCopy(_, o) => *o = None,
             _ => {
                 let Ok(text) = core::str::from_utf8(bytes) else { return false };
                 if let Some(t) = self.text() {
@@ -246,13 +255,13 @@ impl Member<'_> {
     }
 
     /// Whether such a thing is on its way.
-    pub(super) fn gets(&self, what: impl Fn(&Thing) -> bool) -> bool {
+    pub(in crate::bus) fn gets(&self, what: impl Fn(&Thing) -> bool) -> bool {
         self.getting.iter().any(|g| what(&g.thing))
     }
 
     /// The thing `thing` of `from`, which was `age` old, is done once all of it
     /// is here.
-    pub(super) fn get_all(
+    pub(in crate::bus) fn get_all(
         &mut self,
         now: u64,
         from: DeviceId,
@@ -275,13 +284,14 @@ impl Member<'_> {
         let content = content.and_then(|b| if thing.fill(&b) { Ok(b) } else { Err(Error::Damaged) });
         match content {
             Ok(b) if matches!(thing, Thing::Settings(..)) => self.settings_came(now, from, &b),
+            Ok(b) if let Thing::GroupCopy(edition, _) = thing => self.group_copy_came(now, from, edition, &b),
             Ok(_) => self.get_all(now, from, request, thing, age),
             Err(e) => {
                 self.node.log(&format!("a content that {from:?} named did not come: {e}"));
                 let why = Outcome::Refused { word: String::new(), reason: e.details() };
                 match (thing, request) {
                     (Thing::Do(_), Some(r)) => self.ended(now, r, &why),
-                    (Thing::Settings(..), _) => self.host_again(now, from),
+                    (Thing::Settings(..) | Thing::GroupCopy(..), _) => self.host_again(now, from),
                     (_, Some(r)) => self.node.fail(now, r, Code::EXECUTION_FAILED, "a content of it did not come"),
                     (_, None) => {}
                 }
@@ -299,7 +309,8 @@ impl Member<'_> {
     ) -> Result<Zeroizing<Vec<u8>>, (Code, &'static str)> {
         let absent = |why| Err((code::ABSENT, why));
         let lent = |l: &&Lent| l.object == *o && l.to.is_none_or(|d| d == from) && l.until > now;
-        let here = self.settings_as(o).or_else(|| self.lent.iter().find(lent).map(|l| &l.bytes));
+        let own = self.settings_as(o).or_else(|| self.copy_as(from, o));
+        let here = own.or_else(|| self.lent.iter().find(lent).map(|l| l.bytes.as_slice()));
         if let Some(whole) = here {
             let rest = usize::try_from(at).ok().and_then(|at| whole.get(at..)).unwrap_or_default();
             return Ok(Zeroizing::new(rest.iter().take(READ).copied().collect()));

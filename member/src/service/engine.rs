@@ -15,14 +15,14 @@ use std::path::PathBuf;
 use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
-#[cfg(test)]
-use cbb_core::bus::group::Missing;
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::message::Carries;
-#[cfg(test)]
-use cbb_engine::cpb::bus_error;
+use cbb_core::bus::moving::Key;
+use cbb_core::sheet::secret;
+use cbb_core::sheet::yubikey::{self, Which};
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Vault};
 use cbb_engine::cpb::lan::Lan;
+use cbb_engine::cpb::moving::{Copies, Own};
 use cbb_engine::cpb::{Command, Commander, Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
@@ -46,6 +46,17 @@ impl Around {
     fn service(&self) -> Result<Arc<Service>, api::Error> {
         self.0.upgrade().ok_or_else(|| error::refused("engine/closed", "The engine stopped."))
     }
+}
+
+/// The one management key of a YubiKey that the person gave; a card that turns
+/// it down takes no more.
+fn typed(card: &api::process_answer::Card) -> impl FnMut(u8) -> Option<Zeroizing<Vec<u8>>> {
+    let management = Zeroizing::new(card.management.clone());
+    move |n| (n == 1 && !management.is_empty()).then(|| management.clone())
+}
+
+fn of_card(e: &crate::error::Error) -> api::Error {
+    error::failed("recovery/card", e.message()).details(e.for_log())
 }
 
 impl Place for Around {
@@ -86,9 +97,8 @@ impl Place for Around {
     }
 
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error> {
-        files::write_atomic(&self.service()?.state_dir.join(ARRANGEMENT), bytes, 0o600).map_err(|e| {
-            error::failed("devices/arrange", "The order of the devices could not be kept.").details(e.for_log())
-        })
+        files::write_atomic(&self.service()?.state_dir.join(ARRANGEMENT), bytes, 0o600)
+            .map_err(|e| files::not_kept("devices/arrange", "The order of the devices could not be kept.", &e))
     }
 
     fn forget_group(&self, over: Option<Over>) -> Result<(), api::Error> {
@@ -134,25 +144,42 @@ impl Place for Around {
         }
     }
 
-    fn seal(&self, card: &api::process_answer::Card, recovery: &Recovery) -> Result<(), api::Error> {
+    fn seal(&self, card: &api::process_answer::Card, recovery: &Recovery) -> Result<yubikey::Place, api::Error> {
         let tag = recovery.tag();
-        let management = Zeroizing::new(card.management.clone());
-        // The one key the person gave; a card that turns it down takes no more.
-        let mut ask = |n: u8| (n == 1 && !management.is_empty()).then(|| management.clone());
         let sealed = piv::one_piv_card()
-            .and_then(|mut c| piv::recovery::seal(c.as_mut(), &card.pin, &recovery.seed, &tag, &mut ask));
-        sealed.map(drop).map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
+            .and_then(|mut c| piv::recovery::seal(c.as_mut(), &card.pin, &recovery.seed, &tag, &mut typed(card)));
+        sealed.map(|s| s.place).map_err(|e| of_card(&e))
     }
 
-    fn unseal(&self, card: &api::process_answer::Card, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>, api::Error> {
-        piv::recovery::open_one_of(&card.pin, tag)
-            .map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
+    fn unseal(&self, card: &api::process_answer::Card, which: Which<'_>) -> Result<Key, api::Error> {
+        let opened = piv::recovery::open_one_of(&card.pin, which).map_err(|e| of_card(&e))?;
+        Ok(Key { seed: secret(&opened.secret), place: Some(opened.place) })
     }
 
-    /// The tests have copies: nothing else brings one to a computer yet.
-    #[cfg(test)]
-    fn copies(&self) -> Result<Box<dyn cbb_engine::cpb::moving::Copies>, api::Error> {
-        self.service()?.copies.lock().unwrap().take().ok_or_else(|| bus_error(&Missing::Move.error()))
+    fn erase(
+        &self,
+        card: &api::process_answer::Card,
+        place: &yubikey::Place,
+        is: &dyn Fn(&[u8; 32]) -> bool,
+    ) -> Result<(), api::Error> {
+        piv::recovery::erase_one(&card.pin, place, is, &mut typed(card)).map_err(|e| of_card(&e))
+    }
+
+    fn copies(&self) -> Box<dyn Copies> {
+        let Some(s) = self.0.upgrade() else { return Box::new(Own) };
+        #[cfg(test)]
+        if let Some(copies) = s.copies.lock().unwrap().take() {
+            return copies;
+        }
+        let log = s.log.clone();
+        Box::new(crate::nearby::Around {
+            // The person asks for it here and now, so any local network will do.
+            at: s.networks.every(),
+            peers: s.reach.peers.clone(),
+            mdns: s.reach.mdns,
+            home: crate::interfaces::home(),
+            log: Arc::new(move |l: &str| log(&cbb_core::said!("cbb: {}", l))),
+        })
     }
 
     fn notices(&self) -> Vec<api::Notice> {

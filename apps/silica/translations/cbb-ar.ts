@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>تغيير للجهاز الرئيسي في الطريق بالفعل، ولم تصل كل سجلاته بعد. اتصل بأجهزتك أولًا؛ ولا تكتب فوقه إلا إذا كان ذلك التغيير لن يصل أبدًا، مثلًا لأن الهاتف الذي أجراه قد فُقد.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>متابعة</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>يبقى</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>يبقى، ويبقى مشرفًا</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>يبقى، لكنه لم يعد مشرفًا: اجعله مشرفًا مرة أخرى لاحقًا</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>فتح YubiKey مفتاح الاسترداد.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>بمفتاح استرداد المجموعة، يصبح هذا الهاتف الجهاز الرئيسي، مثلًا عند فقدان الجهاز السابق.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>اكتب تغييرًا جديدًا فوقه</translation>
     </message>
 </context>
 <context>
@@ -444,6 +428,10 @@
         <translation>لن يبقى للمجموعة محور</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>أُغلقت المجموعة.</translation>
+    </message>
+    <message>
         <source>Type</source>
         <translation>النوع</translation>
     </message>
@@ -617,16 +605,12 @@
         <translation>على %1 وحدة تحكم نصية مفتوحة فقط، واللصق في وحدات التحكم متوقف هناك.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>لا يستطيع ذلك إلا مشرف.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>لا يغيّر أجهزة المجموعة إلا مشرفها.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>لا يمكن القيام بذلك إلا من الجهاز الرئيسي للمجموعة.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>لا يستطيع ذلك إلا الجهاز الرئيسي أو مشرف.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -789,6 +773,10 @@
         <translation>يحتوي العنصر الآمن في الهاتف على مفتاح تالف.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>المجموعة المحفوظة على هذا الجهاز تالفة. غادر المجموعة هنا ثم انضم مجددًا.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>هذه ليست أرقام جهاز جديد. اكتب كل الأرقام التي يعرضها.</translation>
     </message>
@@ -851,6 +839,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>مساحة التخزين على هذا الجهاز ممتلئة. وفّر بعض المساحة ثم حاول مرة أخرى. إذا لم ينجح ذلك، فأعد تشغيل هذا الجهاز.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -1432,6 +1424,10 @@
     <message>
         <source>Sync is on</source>
         <translation>المزامنة تعمل</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>أُغلقت المجموعة.</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>
@@ -2051,6 +2047,10 @@
         <translation>كل شيء تتم مزامنته.</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>وفّر بعض المساحة ثم أعد تشغيل هذا الجهاز.</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>إن كنت تثق بهذه الشبكة، فحدّدها كشبكة موثوقة.</translation>
     </message>
@@ -2131,16 +2131,16 @@
         <translation>الجهاز الرئيسي للمجموعة %1 لا يستجيب.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>لا يستجيب الجهاز الرئيسي للمجموعة.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>لا تستطيع حواسيب المجموعة الأخرى العثور على هذا الحاسوب على هذه الشبكة.</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>يقرر مالك المجموعة ذلك في تنبيهاته.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>سجلات المجموعة أوقفت التبادل.</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>المجموعة المحفوظة على هذا الجهاز تالفة.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2163,8 +2163,16 @@
         <translation>أُزيل هذا الجهاز من المجموعة.</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>نُسخ مفتاح هذا الجهاز: يستخدمه جهاز آخر أيضًا.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>مساحة التخزين على هذا الجهاز ممتلئة.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

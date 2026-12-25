@@ -19,7 +19,7 @@ use cbb_core::bus::clip::Times;
 use cbb_core::bus::group::Meet;
 use cbb_core::bus::local::Time;
 use cbb_core::bus::mail::NoMail;
-use cbb_core::bus::mark::KeyPlace;
+use cbb_core::bus::mark::{DeviceKind, KeyPlace, Says};
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::joining::Shown;
@@ -97,6 +97,17 @@ pub struct Start {
     pub key: KeyPlace,
 }
 
+/// Where the key of the device with the records on `disk` is.
+fn key_place(disk: &Disk) -> KeyPlace {
+    if disk.kept_by().is_some() { KeyPlace::Hardware } else { KeyPlace::File }
+}
+
+/// What this device, which calls itself `form`, says of itself with its records
+/// on `disk`.
+pub(super) fn says(disk: &Disk, form: &str) -> Says {
+    Says { key: key_place(disk), kind: DeviceKind::of(form) }
+}
+
 /// How much the core of a device says in the log.
 pub(super) fn diagnostics() -> Diagnostics {
     match crate::error_mode(api::ErrorMode::Unspecified) {
@@ -120,7 +131,7 @@ impl Start {
         let lan = lan.map_err(|e| error::bug("engine/thread", e.to_string()))?;
         let (room, content) = (disk.room(), disk.folder().to_owned());
         let owner = disk.read(RecordName::Owner).map(Safe::read).transpose()?;
-        let key = if disk.kept_by().is_some() { KeyPlace::Hardware } else { KeyPlace::File };
+        let key = key_place(&disk);
         let parts = parts(Box::new(disk), lan.transport(), log);
         Ok(Start { parts, room, times: Times::default(), clock, door, lan: Some(lan), content, owner, key })
     }

@@ -133,6 +133,11 @@ pub struct Hosted {
     pub devices: Vec<DeviceId>,
     /// The name the group owner gave each of them.
     pub names: Vec<String>,
+    /// The place of the host among them.
+    pub host: usize,
+    /// The hash of the settings that belong to it ([`Settings::hash`]
+    /// (super::settings::Settings::hash)); zeros when it has none.
+    pub settings: [u8; 32],
 }
 
 /// The group a host has, from the record of its whole state; None for any
@@ -153,14 +158,6 @@ pub(crate) fn copied(copy: &[u8]) -> Option<Hosted> {
     listed(copy.cipher_suite, &copy.full_group_state)
 }
 
-/// The owner key of the group in a copy of it, and those that others took the
-/// place of on the way there; None when it does not read.
-pub(crate) fn owners(copy: &[u8]) -> Option<(Vec<u8>, Vec<Vec<u8>>)> {
-    let copy = GroupCopy::read(&mut Reader::new(copy), SUITE).ok()?;
-    let past = copy.owner_key_updates.iter().map(|u| Some(u.ok()?.group.owner_key.to_vec())).collect::<Option<_>>()?;
-    Some((copy.full_group_state.group_state.group.owner_key.to_vec(), past))
-}
-
 fn listed(suite: CipherSuite, full: &FullGroupState<'_>) -> Option<Hosted> {
     let crypto = suite_crypto(suite)?;
     let id = |key: &[u8]| {
@@ -173,7 +170,8 @@ fn listed(suite: CipherSuite, full: &FullGroupState<'_>) -> Option<Hosted> {
     let name = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
     let names = full.display_names.member_names.iter().map(|n| Some(name(n.ok()?.name.0))).collect::<Option<_>>()?;
     let state = (full.group_state.group.epoch, full.group_state.group_state_number);
-    Some(Hosted { state, devices, names })
+    let settings = full.group_state.application_data_hash.try_into().ok()?;
+    Some(Hosted { state, devices, names, host: full.group_state.host.into(), settings })
 }
 
 /// Packet numbers a core remembers per transfer: whatever of a message or a

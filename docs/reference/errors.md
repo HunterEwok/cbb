@@ -92,6 +92,27 @@ A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_close
 | `clip/no_files` | Files for a device that is reached only over a server with a limit. | Put both on one network, or run a hub of your own. |
 | `hub/system` | A hub needs Linux, macOS or FreeBSD. | Make such a computer the hub. |
 
+### Adding a device on an admin
+
+An admin [sends the code of a new device to the main device](../bus-joining.md#an-admin-carries-the-code). These codes
+say how that ended.
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `rights/asks` | The main device asks about each device that this admin adds already. | Nothing to do. |
+| `rights/not_admin` | The main device does not have this one as an admin. | Make it an admin on the main device, or add the device there. |
+| `join/carrying` | This admin already sends a code. | Finish that one, or close it. |
+| `join/main_busy` | The main device is adding another device. | Finish that one there, then try again. |
+| `join/main_refused` | The person at the main device said no. | Nothing; ask that person. |
+| `join/main_late` | The device did not join in the 5 minutes that a code is good for. No reason is given for the network. | Put the new device and the main one on one local network, and begin again. |
+| `join/main_away` | The main device was not reached in that time. | Turn it on, or open CBB on it, and begin again. |
+| `join/main_not_saved` | The main device could not save the request. | Check its disk, then begin again. |
+| `join/main_ended` | It was closed on the main device without an answer. | Begin again. |
+| `join/main_old` | The main device's CBB does not know such a code. | Update it. |
+| `join/main_restarted` | The main device started again and does not remember the code. | Look on the main device whether the new one is there. |
+| `join/main_failed` | The main device failed; the details name its reason. | Look at its log. |
+| `join/request_over` | On the main device: the question is over. | Begin again on the admin. |
+
 ### Exit codes
 
 `cbb` uses the following process exit codes:
@@ -100,10 +121,13 @@ A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_close
 |---|---|
 | `0` | Command succeeded. |
 | `1` | Command failed or user declined a confirmation prompt. |
-| `2` | Invalid command, missing or invalid flag, or usage error (prints usage to standard error). |
+| `2` | Invalid command, missing or invalid flag, or usage error (prints usage to standard error). `-h` is no error: it prints the usage to standard output and ends with `0`. |
 | `75` | Interactive admin confirmation prompt (polkit, Touch ID, or Windows Hello) was cancelled. |
 | `77` | Interactive admin confirmation is unavailable for this user; rerun with `sudo` or as administrator. |
+| `78` | `cbb leave -close -yes` on a main device that does not have the key for closing the group any more. |
+| `79` | `cbb new -yes` or `-app` on a computer that keeps no keys in hardware, without `-keys-in-file`. |
 | `130` | `cbb invite` was cancelled by `SIGINT` or `SIGTERM` (and its invitation file was deleted). |
+| `141` | The program that read the output has closed it, as `cbb … \| head` does. |
 
 ## Reporting a problem
 

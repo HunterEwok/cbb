@@ -30,7 +30,7 @@ import okio.ByteString
 
 /**
  * admins.make (the main device): make a device an admin, a mark in the
- * group's settings that needs no key (docs/bus-group.md).
+ * group's settings, which the group owner signs (docs/bus-group.md).
  */
 public class AdminsMake(
   /**

@@ -204,6 +204,7 @@ systemctl --user restart cbb.service
 if [ "$helper" = yes ]; then
 	systemctl --user enable cbb-agent.service >/dev/null 2>&1 || true
 	if systemctl --user is-active -q graphical-session.target 2>/dev/null; then
+		systemctl --user reset-failed cbb-agent.service >/dev/null 2>&1 || true
 		systemctl --user restart cbb-agent.service >/dev/null 2>&1 ||
 			note install.sh "the desktop agent did not start; it starts at your next login"
 	fi

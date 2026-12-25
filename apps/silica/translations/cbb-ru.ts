@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>Смена главного устройства уже в пути, и её записи пришли не все. Сначала подключитесь к своим устройствам; записывайте поверх, только если та смена никогда не придёт, например, потому что телефон, который её сделал, потерян.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Продолжить</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>Остаётся</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>Остаётся и остаётся администратором</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>Остаётся, но уже не администратор: сделайте его администратором позже</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey открыл ключ восстановления.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>С ключом восстановления группы этот телефон становится главным устройством, например когда прежнее потеряно.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>Записать поверх новую смену</translation>
     </message>
 </context>
 <context>
@@ -444,6 +428,10 @@
         <translation>В группе не останется хаба</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>Группа закрыта.</translation>
+    </message>
+    <message>
         <source>Type</source>
         <translation>Тип</translation>
     </message>
@@ -617,16 +605,12 @@
         <translation>На %1 открыта только текстовая консоль, а вставка в консоли там выключена.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>Это может сделать только администратор.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>Менять устройства группы может только её администратор.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>Это может только главное устройство группы.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>Это могут только главное устройство и администратор.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -789,6 +773,10 @@
         <translation>В защищённом элементе телефона повреждённый ключ.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>Сохранённая группа этого устройства повреждена. Выйдите здесь из группы и вступите снова.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Это не цифры нового устройства. Введите все, которые оно показывает.</translation>
     </message>
@@ -851,6 +839,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>В чипе безопасности этого устройства нет ключа к его группе.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>Хранилище этого устройства заполнено. Освободите место и попробуйте снова. Если не поможет, перезагрузите это устройство.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -1432,6 +1424,10 @@
     <message>
         <source>Sync is on</source>
         <translation>Синхронизация включена</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>Группа закрыта.</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>
@@ -2051,6 +2047,10 @@
         <translation>Всё синхронизируется.</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>Освободите место и перезагрузите это устройство.</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>Если вы доверяете этой сети, отметьте её как доверенную.</translation>
     </message>
@@ -2131,16 +2131,16 @@
         <translation>Главное устройство группы, %1, не отвечает.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>Главное устройство группы не отвечает.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>В этой сети другие компьютеры группы не могут найти этот.</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>Владелец группы решает это в своих оповещениях.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>Записи группы остановили обмен.</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>Сохранённая группа этого устройства повреждена.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2163,8 +2163,16 @@
         <translation>Это устройство удалено из группы.</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>Ключ этого устройства скопировали: им пользуется ещё одно устройство.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>В чипе безопасности этого устройства нет ключа к его группе.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>Хранилище этого устройства заполнено.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

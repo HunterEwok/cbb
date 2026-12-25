@@ -659,7 +659,7 @@ fn what_is_not_the_file_is_not_taken() {
     f.has(ONE);
     let basket = f.fetch(TWO, Basket(Arc::default(), Some(300 << 10)));
     f.g.settle();
-    assert_eq!(basket.code(), "clip/keep");
+    assert_eq!(basket.code(), "records/full");
 }
 
 /// A device that is there and stays silent is given up after three times.

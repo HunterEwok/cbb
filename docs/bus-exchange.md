@@ -20,9 +20,9 @@ it takes in its description, protocol `0x0002` of the bus, where the version of 
 | `0xF011` | `tools.cbb.copy` | once | 1 `copy` |
 | `0xF012` | `tools.cbb.content` | no requests | the bytes of a file or of a long text |
 | `0xF013` | `tools.cbb.object` | once | 1 `get`, 2 `offer`, 3 `done`, and the notification 4 `took` |
-| `0xF014` | `tools.cbb.command` | once | 1 `do` |
+| `0xF014` | `tools.cbb.command` | once | 1 `do`, 2 `code` |
 | `0xF015` | `tools.cbb.host` | again | 1 `local_secret`, from the host alone |
-| `0xF016` | `tools.cbb.member` | again | 3 `leave` |
+| `0xF016` | `tools.cbb.member` | again | 2 `code_state`, 3 `leave` |
 
 - **A body** is one byte, the number in the last column, and a map in the
   [CBOR profile](protocol.md#conventions) with integer keys. An answer is such a map alone, or empty when it says
@@ -40,6 +40,8 @@ it takes in its description, protocol `0x0002` of the bus, where the version of 
 | `0x8023` | The exchange is off on the device. |
 | `0x8030` | The device has a newer one. |
 | `0x8031` | The clock of the sender is ahead of the group's. |
+| `0x8040` | The host cannot read the code of a new device. |
+| `0x8041` | The host has no such code of this admin. |
 
 - **The reason** of a refusal goes along in debug mode only, for the log. Nobody decides by it.
 - **Its own numbers.** The words for a person's command, such as `off`, have codes from `0x8001` on
@@ -53,6 +55,8 @@ it takes in its description, protocol `0x0002` of the bus, where the version of 
 | `done` | 0 the offer, 1 how it went: 1 saved, 2 damaged, 3 failed, 4 no room |
 | `took` | 0 the transfer, 1 every packet up to this one is there, 2 the rows of packets after it that were lost |
 | `do` | 0 its age, 1 the clock, 3 1 a paste, 2 a quick action, 3 a switch; the rest is in [Commands](bus-group.md#commands) |
+| `code` | 0 its age, 1 the clock, 2 the number of the code, 3 [the code of a new device](bus-joining.md#an-admin-carries-the-code), 4 [what opens the owner key](bus-owner.md#the-locks-of-the-admins) at the host: 32 bytes, when the group owner allowed it |
+| `code_state` | 0 the number of the code |
 | `local_secret` | 0 the epoch, 1 the count, 2 [the secret](bus.md#the-local-secret), 3 the return key of the receiver |
 
 **What to ask for** is a content: its SHA-256 and its length in bytes.
@@ -76,8 +80,10 @@ as long each time, up to a minute, and sends once more what the bus says only on
 | 7, 8 | Its system (`linux`, `ios`), 1 to 16 lowercase letters and digits, and the version of it, 1 to 32 bytes without invisible characters |
 | 9 | The hardware address of its network card; only a computer on Linux says it |
 | 10 | Its [card](#over-a-server): where its mailbox is |
+| 11 | Which [copy of the group](bus-owner.md#the-copy-of-the-group) it keeps, by the group state; absent when it keeps none |
+| 12 | On the host, that copy as a content |
 
-- **Fields 3 to 5 and 7 to 10** may be absent. A state that breaks a rule is not taken, and the log names the
+- **Fields 3 to 5 and 7 to 12** may be absent. A state that breaks a rule is not taken, and the log names the
   field (`state/os`, `state/hub`), never what stood in it. The examples in `testdata/bus/state.json`
   hold for every reader.
 - **The version of the app** and its protocols come in the description of the bus, once for each session.
@@ -141,7 +147,8 @@ one of the project's. The others know it by its **card**.
 | 6 | The push address of a phone. Nothing uses it yet |
 
 - **Who has it.** A device says its card in its state. The host puts the cards of all devices into the
-  settings of the group, so two devices that never met find each other.
+  [settings of the group](bus-group.md#the-settings-of-the-group), which the owner key signs with the next change, so
+  two devices that never met find each other.
 - **A unit** holds one packet of the bus as it is, under a wrapper: 1 byte for the version, 32 random bytes, and a
   ChaCha20-Poly1305 box whose key and nonce are HKDF-SHA256 of the card's key with those bytes as the
   salt and the info `cbb mailbox unit`. Inside stand the ID of the sender, the kind of the unit, and the

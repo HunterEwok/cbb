@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>Mabadiliko ya kifaa kikuu tayari yako njiani, na rekodi zake hazijafika zote. Unganisha vifaa vyako kwanza; andika juu yake tu ikiwa mabadiliko hayo hayatafika kamwe, kwa mfano kwa sababu simu iliyoyafanya imepotea.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Endelea</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>Kinabaki</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>Kinabaki, na kinabaki msimamizi</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>Kinabaki, si msimamizi tena: kifanye msimamizi tena baadaye</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey imefungua ufunguo wa urejeshaji.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>Kwa ufunguo wa urejeshaji wa kikundi, simu hii inakuwa kifaa kikuu, kwa mfano kifaa cha zamani kikipotea.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>Andika mabadiliko mapya juu yake</translation>
     </message>
 </context>
 <context>
@@ -444,6 +428,10 @@
         <translation>Kikundi hakitabaki na kitovu</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>Kikundi kimefungwa.</translation>
+    </message>
+    <message>
         <source>Type</source>
         <translation>Aina</translation>
     </message>
@@ -617,16 +605,12 @@
         <translation>Kwenye %1 kiweko cha maandishi pekee ndicho kimefunguliwa, na kubandika kwenye viweko kumezimwa huko.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>Ni msimamizi pekee anayeweza kufanya hivi.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>Ni msimamizi wa kikundi pekee anayebadilisha vifaa vyake.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>Kifaa kikuu cha kikundi pekee kinaweza kufanya hivi.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>Ni kifaa kikuu au msimamizi pekee anayeweza kufanya hivi.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -789,6 +773,10 @@
         <translation>Kipengele salama cha simu kina ufunguo ulioharibika.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika. Ondoka kwenye kikundi hapa, kisha ujiunge tena.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Hizi si tarakimu za kifaa kipya. Andika zote kinazoonyesha.</translation>
     </message>
@@ -851,6 +839,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>Hifadhi ya kifaa hiki imejaa. Ondoa baadhi ya vitu ili kupata nafasi, kisha ujaribu tena. Isiposaidia, washa upya kifaa hiki.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -1432,6 +1424,10 @@
     <message>
         <source>Sync is on</source>
         <translation>Usawazishaji umewashwa</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>Kikundi kimefungwa.</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>
@@ -2051,6 +2047,10 @@
         <translation>Kila kitu kinasawazishwa.</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>Ondoa baadhi ya vitu ili kupata nafasi, kisha uwashe upya kifaa hiki.</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>Ikiwa unauamini mtandao huu, uutie alama kama unaoaminika.</translation>
     </message>
@@ -2131,16 +2131,16 @@
         <translation>Kifaa kikuu cha kikundi, %1, hakijibu.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>Kifaa kikuu cha kikundi hakijibu.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>Kompyuta nyingine za kikundi haziwezi kuipata kompyuta hii kwenye mtandao huu.</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>Mmiliki wa kikundi huamua kwenye arifa zake.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>Rekodi za kikundi zimesimamisha ubadilishanaji.</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2163,8 +2163,16 @@
         <translation>Kifaa hiki kiliondolewa kwenye kikundi.</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>Ufunguo wa kifaa hiki umenakiliwa: kifaa kingine pia kinautumia.</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>Chipu ya usalama ya kifaa hiki haina ufunguo wa kikundi chake.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>Hifadhi ya kifaa hiki imejaa.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

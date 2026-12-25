@@ -24,6 +24,8 @@ fn state() -> State {
         os_version: Some("Debian 13".into()),
         mac: Some([2, 0, 0, 0, 0, 1]),
         card: Some(card(1, 2)),
+        copy: Some(Edition { epoch: 3, state: 70_000 }),
+        group: Some(OBJECT),
     }
 }
 
@@ -56,6 +58,11 @@ fn offer(purpose: Purpose, list: List) -> Request {
     Request::Offer(Offer { id: Id([1; 16]), purpose, list, made: MADE })
 }
 
+fn bring(code: &str, secret: Option<AdminSecret>) -> Request {
+    let code = carried::Code(Zeroizing::new(code.into()));
+    Request::Code(Bring { number: Id([1; 16]), made: MADE, code, secret })
+}
+
 fn all() -> Vec<Request> {
     let long = "x".repeat(INSIDE);
     let little = State {
@@ -67,6 +74,8 @@ fn all() -> Vec<Request> {
         os_version: None,
         mac: None,
         card: None,
+        copy: None,
+        group: None,
         ..state()
     };
     let formatted = |text, html| Request::Copy(Copy { text: Some(text), html: Some(html), ..copy("") });
@@ -92,6 +101,9 @@ fn all() -> Vec<Request> {
         paste(What::Offer(Id([3; 16]))),
         orders(Order::Action("lock".into())),
         orders(Order::Set(Set { switch: Switch::Mute, on: true, for_ms: MAX_FOR_MS })),
+        bring(&"x".repeat(MAX_LINK), AdminSecret::from_bytes(&[9; 32])),
+        bring("12345678", None),
+        Request::CodeState(Id([1; 16])),
         Request::LocalSecret(local_secret()),
         Request::Leave,
     ]
@@ -126,6 +138,20 @@ fn every_message_reads_back() {
     for given in [Given::In(7), Given::Here(Zeroizing::new(vec![5; SHORT]))] {
         assert!(Given::decode(&given.encode()) == Ok(given));
     }
+    let name = "x".repeat(64);
+    for stands in [
+        Stands::Open { wrong: false },
+        Stands::Open { wrong: true },
+        Stands::Asks { name: name.clone() },
+        Stands::In { name, device: DeviceId([7; 32]) },
+        Stands::Refused,
+        Stands::Closed(Why::Late),
+        Stands::Closed(Why::Unsaved),
+        Stands::Closed(Why::Ended),
+    ] {
+        assert!(stands.encode().len() <= bytes_of(1));
+        assert_eq!(Stands::decode(&stands.encode()), Ok(stands));
+    }
     for lost in [vec![], vec![(1, 1); ROWS]] {
         let t = Took { transfer: 7, up_to: 9, lost };
         assert_eq!(Took::decode(&t.encode()), Ok(t));
@@ -147,7 +173,7 @@ fn a_message_fits_its_protocol() {
         assert!(r.encode().len() <= bytes_of(form.longest_request), "{r:?}");
         assert!(r.answer() <= form.longest_response, "{r:?}");
         let once = matches!(r, Request::Copy(_) | Request::Get(_) | Request::Offer(_) | Request::Done(..))
-            || matches!(r, Request::Do(_));
+            || matches!(r, Request::Do(_) | Request::Code(_));
         assert_eq!(is_once(&form), once, "{r:?}");
     }
     let all = PROTOCOLS.iter().filter(|p| matches!(&p.form, Form::RequestResponse(r) if is_once(r)));
@@ -310,11 +336,38 @@ fn broken_messages_are_refused() {
             (3, Value::Bytes(&[6; 33]), "local/return_key"),
         ],
     );
+    let long_code = "x".repeat(MAX_LINK + 1);
+    of(
+        &bring("12345678", None),
+        &[
+            (2, Value::Bytes(&[1; 15]), "code/number"),
+            (3, Value::Text(""), "code/code"),
+            (3, Value::Text(&long_code), "code/code"),
+            (4, Value::Bytes(&[1; 31]), "code/secret"),
+            (4, Value::Text("x"), "code/secret"),
+        ],
+    );
+    of(&Request::CodeState(Id([1; 16])), &[(0, Value::Bytes(&[1; 17]), "code/number")]);
+    of(
+        &Request::State(state().into()),
+        &[
+            (11, Value::Uint(1), "state/copy"),
+            (11, Value::Array(vec![Value::Uint(1 << 16), Value::Uint(1)]), "state/copy"),
+            (11, Value::Array(vec![Value::Uint(1), Value::Uint(1 << 32)]), "state/copy"),
+            (12, row(good, most(MAX_COPY) + 1), "state/group"),
+        ],
+    );
     for body in [&[][..], &[1], &[1, 1], &[1, 0x80]] {
         assert!(Request::decode(protocol::COPY, body).is_err(), "{body:?}");
     }
 
     // The answers.
+    let stands = |m| Stands::decode(&Value::Map(m).encode());
+    let is = |n| (0, Value::Uint(n));
+    assert_eq!(stands(vec![is(3), (2, Value::Text("x"))]), Err(Malformed::Field("code/device")));
+    assert_eq!(stands(vec![is(2)]), Err(Malformed::Field("code/name")));
+    assert_eq!(stands(vec![is(6)]), Err(Malformed::Unknown), "of a later version");
+    assert_eq!(stands(vec![is(5), (4, Value::Uint(99))]), Ok(Stands::Closed(Why::Ended)), "it is over in any case");
     let given = |v| Given::decode(&Value::Map(vec![v]).encode()).err();
     let whole = vec![0; SHORT + 1];
     assert_eq!(given((1, Value::Bytes(&[]))), Some(Malformed::Field("get/bytes")));
@@ -396,6 +449,7 @@ fn a_message_never_shows_what_is_in_it() {
         Request::Copy(hidden(Some("hunter2"))),
         paste(What::Text(here("hunter2"))),
         offer(Purpose::Files, list),
+        bring("hunter2", None),
     ] {
         let shown = format!("{r:?}");
         assert!(!shown.contains("hunter2") && !shown.contains("104, 117"), "{shown}");
@@ -404,6 +458,8 @@ fn a_message_never_shows_what_is_in_it() {
     assert!(!shown.contains("4, 4"), "the hash says which text it is: {shown}");
     let shown = format!("{:?}", Request::LocalSecret(local_secret()));
     assert!(!shown.contains("5, 5") && !shown.contains("6, 6"), "{shown}");
+    let shown = format!("{:?}", bring("1", AdminSecret::from_bytes(&[5; 32])));
+    assert!(!shown.contains("5, 5"), "{shown}");
 }
 
 /// Every word of a refusal has its own code, and comes back from it.

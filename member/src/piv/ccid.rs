@@ -394,6 +394,7 @@ mod tests {
         let tag = "0123456789abcdef";
         let s = crate::piv::recovery::seal(&mut c, "123456", &secret, tag, &mut |_| None).unwrap();
         assert!(s.default_key);
-        assert_eq!(*crate::piv::recovery::open(&mut c, "123456", Some(tag)).unwrap(), secret);
+        let which = cbb_core::sheet::yubikey::Which { tag: Some(tag), ..Default::default() };
+        assert_eq!(*crate::piv::recovery::open(&mut c, "123456", which).unwrap().secret, secret);
     }
 }

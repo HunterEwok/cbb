@@ -49,81 +49,41 @@ public class Away(
     schemaIndex = 1,
   )
   public val hub: DeviceRef? = null,
-  /**
-   * Waits for its hub; another device carries its copies meanwhile.
-   */
-  @field:WireField(
-    tag = 3,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 2,
-  )
-  public val standby: Boolean = false,
   @field:WireField(
     tag = 4,
     adapter = "cbb.api.v1.DeviceRef#ADAPTER",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 3,
+    schemaIndex = 2,
   )
   public val through: DeviceRef? = null,
   @field:WireField(
     tag = 5,
     adapter = "cbb.api.v1.Endpoint#ADAPTER",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 4,
+    schemaIndex = 3,
   )
   public val relay: Endpoint? = null,
   @field:WireField(
     tag = 6,
     adapter = "cbb.api.v1.Endpoint#ADAPTER",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 5,
+    schemaIndex = 4,
   )
   public val forwarder: Endpoint? = null,
-  /**
-   * The keys of the tunnel are kept in a file.
-   */
-  @field:WireField(
-    tag = 7,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "keysInFile",
-    schemaIndex = 6,
-  )
-  public val keys_in_file: Boolean = false,
   @field:WireField(
     tag = 8,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 7,
+    schemaIndex = 5,
   )
   public val error: String = "",
   @field:WireField(
     tag = 9,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 8,
+    schemaIndex = 6,
   )
   public val detail: String = "",
-  /**
-   * The main device: server credential periods are due or overdue.
-   */
-  @field:WireField(
-    tag = 10,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "periodDue",
-    schemaIndex = 9,
-  )
-  public val period_due: Boolean = false,
-  @field:WireField(
-    tag = 11,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    jsonName = "periodOverdue",
-    schemaIndex = 10,
-  )
-  public val period_overdue: Boolean = false,
   /**
    * This computer serves as a hub of the group.
    */
@@ -131,25 +91,17 @@ public class Away(
     tag = 12,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 11,
+    schemaIndex = 7,
   )
   public val serving: Boolean = false,
   /**
-   * On a hub: its tunnel hides as AmneziaWG, and its clients may come over
-   * VLESS to its forwarder.
+   * On a hub: its clients may come over VLESS.
    */
-  @field:WireField(
-    tag = 13,
-    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
-    label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 12,
-  )
-  public val obfuscated: Boolean = false,
   @field:WireField(
     tag = 14,
     adapter = "com.squareup.wire.ProtoAdapter#BOOL",
     label = WireField.Label.OMIT_IDENTITY,
-    schemaIndex = 13,
+    schemaIndex = 8,
   )
   public val vless: Boolean = false,
   unknownFields: ByteString = ByteString.EMPTY,
@@ -166,17 +118,12 @@ public class Away(
     if (unknownFields != other.unknownFields) return false
     if (on != other.on) return false
     if (hub != other.hub) return false
-    if (standby != other.standby) return false
     if (through != other.through) return false
     if (relay != other.relay) return false
     if (forwarder != other.forwarder) return false
-    if (keys_in_file != other.keys_in_file) return false
     if (error != other.error) return false
     if (detail != other.detail) return false
-    if (period_due != other.period_due) return false
-    if (period_overdue != other.period_overdue) return false
     if (serving != other.serving) return false
-    if (obfuscated != other.obfuscated) return false
     if (vless != other.vless) return false
     return true
   }
@@ -187,17 +134,12 @@ public class Away(
       result = unknownFields.hashCode()
       result = result * 37 + on.hashCode()
       result = result * 37 + (hub?.hashCode() ?: 0)
-      result = result * 37 + standby.hashCode()
       result = result * 37 + (through?.hashCode() ?: 0)
       result = result * 37 + (relay?.hashCode() ?: 0)
       result = result * 37 + (forwarder?.hashCode() ?: 0)
-      result = result * 37 + keys_in_file.hashCode()
       result = result * 37 + error.hashCode()
       result = result * 37 + detail.hashCode()
-      result = result * 37 + period_due.hashCode()
-      result = result * 37 + period_overdue.hashCode()
       result = result * 37 + serving.hashCode()
-      result = result * 37 + obfuscated.hashCode()
       result = result * 37 + vless.hashCode()
       super.hashCode = result
     }
@@ -208,17 +150,12 @@ public class Away(
     val result = mutableListOf<String>()
     result += """on=$on"""
     if (hub != null) result += """hub=$hub"""
-    result += """standby=$standby"""
     if (through != null) result += """through=$through"""
     if (relay != null) result += """relay=$relay"""
     if (forwarder != null) result += """forwarder=$forwarder"""
-    result += """keys_in_file=$keys_in_file"""
     result += """error=${sanitize(error)}"""
     result += """detail=${sanitize(detail)}"""
-    result += """period_due=$period_due"""
-    result += """period_overdue=$period_overdue"""
     result += """serving=$serving"""
-    result += """obfuscated=$obfuscated"""
     result += """vless=$vless"""
     return result.joinToString(prefix = "Away{", separator = ", ", postfix = "}")
   }
@@ -226,20 +163,15 @@ public class Away(
   public fun copy(
     on: Boolean = this.on,
     hub: DeviceRef? = this.hub,
-    standby: Boolean = this.standby,
     through: DeviceRef? = this.through,
     relay: Endpoint? = this.relay,
     forwarder: Endpoint? = this.forwarder,
-    keys_in_file: Boolean = this.keys_in_file,
     error: String = this.error,
     detail: String = this.detail,
-    period_due: Boolean = this.period_due,
-    period_overdue: Boolean = this.period_overdue,
     serving: Boolean = this.serving,
-    obfuscated: Boolean = this.obfuscated,
     vless: Boolean = this.vless,
     unknownFields: ByteString = this.unknownFields,
-  ): Away = Away(on, hub, standby, through, relay, forwarder, keys_in_file, error, detail, period_due, period_overdue, serving, obfuscated, vless, unknownFields)
+  ): Away = Away(on, hub, through, relay, forwarder, error, detail, serving, vless, unknownFields)
 
   public companion object {
     @JvmField
@@ -259,9 +191,6 @@ public class Away(
         if (value.hub != null) {
           size += DeviceRef.ADAPTER.encodedSizeWithTag(2, value.hub)
         }
-        if (value.standby != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(3, value.standby)
-        }
         if (value.through != null) {
           size += DeviceRef.ADAPTER.encodedSizeWithTag(4, value.through)
         }
@@ -271,26 +200,14 @@ public class Away(
         if (value.forwarder != null) {
           size += Endpoint.ADAPTER.encodedSizeWithTag(6, value.forwarder)
         }
-        if (value.keys_in_file != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(7, value.keys_in_file)
-        }
         if (value.error != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(8, value.error)
         }
         if (value.detail != "") {
           size += ProtoAdapter.STRING.encodedSizeWithTag(9, value.detail)
         }
-        if (value.period_due != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(10, value.period_due)
-        }
-        if (value.period_overdue != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(11, value.period_overdue)
-        }
         if (value.serving != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(12, value.serving)
-        }
-        if (value.obfuscated != false) {
-          size += ProtoAdapter.BOOL.encodedSizeWithTag(13, value.obfuscated)
         }
         if (value.vless != false) {
           size += ProtoAdapter.BOOL.encodedSizeWithTag(14, value.vless)
@@ -305,9 +222,6 @@ public class Away(
         if (value.hub != null) {
           DeviceRef.ADAPTER.encodeWithTag(writer, 2, value.hub)
         }
-        if (value.standby != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.standby)
-        }
         if (value.through != null) {
           DeviceRef.ADAPTER.encodeWithTag(writer, 4, value.through)
         }
@@ -317,26 +231,14 @@ public class Away(
         if (value.forwarder != null) {
           Endpoint.ADAPTER.encodeWithTag(writer, 6, value.forwarder)
         }
-        if (value.keys_in_file != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 7, value.keys_in_file)
-        }
         if (value.error != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 8, value.error)
         }
         if (value.detail != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 9, value.detail)
         }
-        if (value.period_due != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 10, value.period_due)
-        }
-        if (value.period_overdue != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.period_overdue)
-        }
         if (value.serving != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 12, value.serving)
-        }
-        if (value.obfuscated != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.obfuscated)
         }
         if (value.vless != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.vless)
@@ -349,26 +251,14 @@ public class Away(
         if (value.vless != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 14, value.vless)
         }
-        if (value.obfuscated != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 13, value.obfuscated)
-        }
         if (value.serving != false) {
           ProtoAdapter.BOOL.encodeWithTag(writer, 12, value.serving)
-        }
-        if (value.period_overdue != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 11, value.period_overdue)
-        }
-        if (value.period_due != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 10, value.period_due)
         }
         if (value.detail != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 9, value.detail)
         }
         if (value.error != "") {
           ProtoAdapter.STRING.encodeWithTag(writer, 8, value.error)
-        }
-        if (value.keys_in_file != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 7, value.keys_in_file)
         }
         if (value.forwarder != null) {
           Endpoint.ADAPTER.encodeWithTag(writer, 6, value.forwarder)
@@ -378,9 +268,6 @@ public class Away(
         }
         if (value.through != null) {
           DeviceRef.ADAPTER.encodeWithTag(writer, 4, value.through)
-        }
-        if (value.standby != false) {
-          ProtoAdapter.BOOL.encodeWithTag(writer, 3, value.standby)
         }
         if (value.hub != null) {
           DeviceRef.ADAPTER.encodeWithTag(writer, 2, value.hub)
@@ -393,22 +280,17 @@ public class Away(
       override fun decode(reader: ProtoReader): Away {
         var on: Boolean = false
         var hub: DeviceRef? = null
-        var standby: Boolean = false
         var through: DeviceRef? = null
         var relay: Endpoint? = null
         var forwarder: Endpoint? = null
-        var keys_in_file: Boolean = false
         var error: String = ""
         var detail: String = ""
-        var period_due: Boolean = false
-        var period_overdue: Boolean = false
         var serving: Boolean = false
-        var obfuscated: Boolean = false
         var vless: Boolean = false
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              1, 3, 7, 10, 11, 12, 13, 14 -> {
+              1, 12, 14 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -417,17 +299,12 @@ public class Away(
           when (tag) {
             1 -> on = ProtoAdapter.BOOL.decode(reader)
             2 -> hub = decodeMessageOrMerge(DeviceRef.ADAPTER, reader, hub)
-            3 -> standby = ProtoAdapter.BOOL.decode(reader)
             4 -> through = decodeMessageOrMerge(DeviceRef.ADAPTER, reader, through)
             5 -> relay = decodeMessageOrMerge(Endpoint.ADAPTER, reader, relay)
             6 -> forwarder = decodeMessageOrMerge(Endpoint.ADAPTER, reader, forwarder)
-            7 -> keys_in_file = ProtoAdapter.BOOL.decode(reader)
             8 -> error = ProtoAdapter.STRING.decode(reader)
             9 -> detail = ProtoAdapter.STRING.decode(reader)
-            10 -> period_due = ProtoAdapter.BOOL.decode(reader)
-            11 -> period_overdue = ProtoAdapter.BOOL.decode(reader)
             12 -> serving = ProtoAdapter.BOOL.decode(reader)
-            13 -> obfuscated = ProtoAdapter.BOOL.decode(reader)
             14 -> vless = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
@@ -435,17 +312,12 @@ public class Away(
         return Away(
           on = on,
           hub = hub,
-          standby = standby,
           through = through,
           relay = relay,
           forwarder = forwarder,
-          keys_in_file = keys_in_file,
           error = error,
           detail = detail,
-          period_due = period_due,
-          period_overdue = period_overdue,
           serving = serving,
-          obfuscated = obfuscated,
           vless = vless,
           unknownFields = unknownFields
         )

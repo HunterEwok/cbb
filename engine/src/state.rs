@@ -91,6 +91,7 @@ fn new_epoch(old: u64) -> u64 {
 enum Outcome {
     Hub(bool),
     Admin(bool),
+    KeepsCopy(bool),
     Name(String),
     Gone,
     /// The answer is the outcome: the state shows nothing of it.
@@ -112,6 +113,9 @@ impl Outcome {
             (_, None) => false,
             (Outcome::Hub(on), Some(d)) => (d.relay || d.hub_rank > 0) == *on,
             (Outcome::Admin(on), Some(d)) => d.admin == *on,
+            (Outcome::KeepsCopy(on), Some(d)) => {
+                d.actions.iter().any(|a| a == if *on { "drop_copy" } else { "keep_copy" })
+            }
             (Outcome::Name(n), Some(d)) => shown_name(d) == n,
         }
     }
@@ -127,6 +131,7 @@ impl Outcome {
                 }
             }
             Outcome::Admin(on) => d.admin = !on,
+            Outcome::KeepsCopy(_) => {}
             Outcome::Name(_) | Outcome::Gone | Outcome::Answer => {}
         }
     }
@@ -162,28 +167,6 @@ fn spec(op: &Op, state: &api::AppState) -> Option<Spec> {
             if !a.on {
                 let back = api::AwayServe { device: a.device.clone(), on: true, ..Default::default() };
                 Some(s("stop_hub", &a.device, Outcome::Hub(false), Some(Op::AwayServe(back))))
-            } else if a.keep {
-                // How the hub hid its tunnel before is in the state when it
-                // is the hub this device goes through: the reverse sets that
-                // again (DC20). Of another hub the state does not know it.
-                let before = state
-                    .internet
-                    .as_ref()
-                    .filter(|i| i.hub.as_ref().is_some_and(|h| h.id == a.device))
-                    .map(|i| (i.obfuscated, i.vless));
-                let back = before.map(|(obfuscated, vless)| {
-                    Op::AwayServe(api::AwayServe {
-                        device: a.device.clone(),
-                        on: true,
-                        keep: true,
-                        obfuscate_on: obfuscated,
-                        obfuscate_off: !obfuscated,
-                        vless_on: vless,
-                        vless_off: !vless,
-                        ..Default::default()
-                    })
-                });
-                Some(s("strict_networks", &a.device, Outcome::Answer, back))
             } else {
                 let back = api::AwayServe { device: a.device.clone(), on: false, force: true, ..Default::default() };
                 Some(s("make_hub", &a.device, Outcome::Hub(true), Some(Op::AwayServe(back))))
@@ -196,6 +179,10 @@ fn spec(op: &Op, state: &api::AppState) -> Option<Spec> {
         Op::AdminsTake(a) => {
             let back = Op::AdminsMake(api::AdminsMake { device: a.device.clone() });
             Some(s("take_admin", &a.device, Outcome::Admin(false), Some(back)))
+        }
+        Op::MembersKeepCopy(k) => {
+            let back = Op::MembersKeepCopy(api::MembersKeepCopy { device: k.device.clone(), on: !k.on });
+            Some(s(if k.on { "keep_copy" } else { "drop_copy" }, &k.device, Outcome::KeepsCopy(k.on), Some(back)))
         }
         Op::DevicesDisplayName(r) if other(&r.device) => {
             let before = state.devices.iter().find(|d| d.id == r.device).map(|d| shown_name(d).to_string());
@@ -733,7 +720,7 @@ impl Keeper {
         st.unhubbed.retain(|id, _| devices.iter().any(|d| &d.id == id));
 
         // The internet: its connection's changes wait to last; on and off
-        // and the server credentials show at once.
+        // show at once.
         let mut internet = raw.internet;
         if let Some(a) = &mut internet {
             for e in [&mut a.relay, &mut a.forwarder].into_iter().flatten() {
@@ -742,9 +729,7 @@ impl Keeper {
         }
         if internet != st.internet {
             let at_once = match (&internet, &st.internet) {
-                (Some(a), Some(b)) => {
-                    a.on != b.on || a.period_due != b.period_due || a.period_overdue != b.period_overdue
-                }
+                (Some(a), Some(b)) => a.on != b.on,
                 _ => true,
             };
             let lasting = match &st.internet_next {
@@ -779,7 +764,6 @@ impl Keeper {
             notices,
             pending: st.intents.iter().map(Intent::pending).collect(),
             capabilities: Some(capabilities(me.as_ref(), &st.abilities)),
-            duties: duties(me.as_ref(), st.internet.as_ref()),
             entered_until_ms: st.entered_until_ms,
             engine: Some(status),
             can: None,
@@ -831,6 +815,7 @@ fn reverse_outcome(o: &Outcome) -> Outcome {
     match o {
         Outcome::Hub(on) => Outcome::Hub(!on),
         Outcome::Admin(on) => Outcome::Admin(!on),
+        Outcome::KeepsCopy(on) => Outcome::KeepsCopy(!on),
         // The name before is what the reverse sets; any name shows it done.
         Outcome::Name(_) | Outcome::Gone | Outcome::Answer => Outcome::Answer,
     }
@@ -850,14 +835,6 @@ fn capabilities(me: Option<&api::Device>, host: &api::HostAbilities) -> api::Cap
     }
 }
 
-/// HM21: a main phone renews the group's server credentials at the app's
-/// entry when the period ends within 14 days.
-fn duties(me: Option<&api::Device>, internet: Option<&api::Away>) -> Vec<String> {
-    let phone = me.is_some_and(|d| d.root && d.kind == api::DeviceKind::Phone as i32);
-    let due = internet.is_some_and(|a| a.period_due || a.period_overdue);
-    if phone && due { vec!["renew_server_keys".into()] } else { Vec::new() }
-}
-
 /// The actions of a device a screen offers, in pairs by its state.
 fn offered(d: &api::Device) -> Vec<&'static str> {
     let muted = d.standing.as_ref().is_some_and(|s| s.muted);
@@ -871,6 +848,7 @@ fn offered(d: &api::Device) -> Vec<&'static str> {
         out.extend(["paste", "actions"]);
     }
     out.push(if d.admin { "take_admin" } else { "make_admin" });
+    out.extend(["keep_copy", "drop_copy"].into_iter().filter(|a| d.actions.iter().any(|b| a == b)));
     out
 }
 

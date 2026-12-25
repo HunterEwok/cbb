@@ -294,23 +294,31 @@ fn a_removed_device_loses_its_connections() {
 }
 
 /// Somebody who only repeats the announcement of a device takes nothing from
-/// its connection, and ends.
+/// its connection, and ends: soon when its own is the worse one, and later when
+/// it is the better one, which a device keeps in the end.
 #[test]
 fn a_repeated_announcement_takes_no_place() {
     let mut l = device();
-    let real = taken(&mut l, 0, 9);
-    whose(&mut l, 0, real, B, true);
-    let liar = taken(&mut l, 0, 1);
-    whose(&mut l, 1, liar, B, false);
-    l.send(1, To::Device(B, None), b"for b").unwrap();
-    assert_eq!(acts(&mut l), [Act::Write(real, frame(b"for b"))]);
-    for at in (1_000..=DOUBLE_MS + 1_000).step_by(1_000) {
-        l.came(at, real, &frame(b""));
-        l.came(at, liar, &frame(b""));
-        l.tick(at);
+    for (real, liar, lives) in [(1, 9, LEAVE_MS), (9, 1, DOUBLE_MS)] {
+        l = device();
+        let real = taken(&mut l, 0, real);
+        whose(&mut l, 0, real, B, true);
+        let liar = taken(&mut l, 0, liar);
+        whose(&mut l, 0, liar, B, false);
+        l.send(1, To::Device(B, None), b"for b").unwrap();
+        assert_eq!(acts(&mut l), [Act::Write(real, frame(b"for b"))]);
+        // The real one says something once a second, and the other as often.
+        for at in (1_000..lives).step_by(1_000).chain([lives - 1]) {
+            l.came(at, real, &frame(b""));
+            l.came(at, liar, &frame(b""));
+            l.tick(at);
+            assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))), "at {at}");
+        }
+        l.tick(lives);
+        assert!(acts(&mut l).contains(&Act::Close(liar, Why::Double)));
+        assert_eq!(l.reached(), path(B, true));
     }
-    assert!(acts(&mut l).contains(&Act::Close(liar, Why::Double)));
-    assert_eq!(l.reached(), path(B, true));
+    let real = 1;
 
     // Nor does it get another device's name for its connection.
     assert!(!whose(&mut l, 0, real, A, false));
@@ -331,6 +339,40 @@ fn a_dead_connection_makes_room() {
     assert_eq!(l.reached(), path(B, false));
     whose(&mut l, 7_100, new, B, true);
     assert_eq!(l.reached(), path(B, true));
+}
+
+/// Two connections of one device: each has a sign of life every second, so
+/// both ends soon know which one is alive. One alone is left in peace.
+#[test]
+fn two_connections_speak_often() {
+    let mut l = device();
+    let old = taken(&mut l, 0, 1);
+    whose(&mut l, 0, old, B, true);
+    assert_eq!(l.tick(0), Some(PING_MS));
+    let new = taken(&mut l, 0, 2);
+    whose(&mut l, 0, new, B, false);
+    acts(&mut l);
+    assert_eq!(l.tick(0), Some(PING_BESIDE_MS));
+    l.tick(PING_BESIDE_MS);
+    let mut told = acts(&mut l);
+    told.sort_by_key(|a| format!("{a:?}"));
+    assert_eq!(told, [Act::Write(old, frame(b"")), Act::Write(new, frame(b""))]);
+}
+
+/// A proven connection that said nothing since the other one came may be dead:
+/// the other one stays until that shows.
+#[test]
+fn a_silent_connection_ends_no_other_one() {
+    let mut l = device();
+    let old = taken(&mut l, 0, 1);
+    whose(&mut l, 0, old, B, true);
+    let new = taken(&mut l, 5_000, 2);
+    whose(&mut l, 5_000, new, B, false);
+    // What was on its way when the old one broke off says nothing.
+    l.came(5_000 + LEAVE_MS / 2, old, &frame(b""));
+    acts(&mut l);
+    l.tick(5_000 + LEAVE_MS);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))));
 }
 
 /// A silent connection is found out, one with nothing to say speaks.
@@ -804,7 +846,7 @@ fn slept(n: u16) -> DeviceId {
 /// A host that waits for the devices `0..count`.
 fn host(count: u16) -> Links {
     let by = knows(Some(1), None, None);
-    let keys = |n| (slept(n), vec![return_key(&secret(9), slept(n))]);
+    let keys = |n| (slept(n), return_key(&secret(9), slept(n)));
     by.lock().wait_for((0..count).map(keys));
     let mut l = Links::default();
     l.recognize(&by);
@@ -875,7 +917,7 @@ fn a_device_that_slept_calls_the_host() {
         l.closed(0, c);
     }
     assert_eq!(answered, 1);
-    assert_eq!(l.tried, Some(slept(2_500)));
+    assert_eq!(l.tried, Some((slept(2_500), 0)));
 }
 
 /// The end that was dialed goes first when its secret is the older one, and

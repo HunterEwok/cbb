@@ -355,3 +355,19 @@ fn a_named_place_of_another_group() {
     until("the end that was called is rid of it", || b.lan.state().lines.is_empty());
     assert!(a.takes().is_empty() && b.takes().is_empty());
 }
+
+/// Another device names addresses for this one to connect to: none of them is
+/// this one's own.
+#[test]
+fn a_door_that_another_device_names_leads_to_no_own_address() {
+    let (mut a, b) = (end(A, home()), end(B, home()));
+    b.lan.listen(0).unwrap();
+    let to = b.local();
+    assert!(this_device(to.ip()) && !this_device("192.0.2.1".parse().unwrap()));
+    a.lan.door(Door::Named(vec![to]));
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(a.lan.guests().is_empty() && b.lan.guests().is_empty());
+    // A person at this device may name it.
+    a.lan.door(Door::To(vec![to]));
+    until("it comes to the door", || !a.lan.guests().is_empty());
+}

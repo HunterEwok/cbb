@@ -48,7 +48,7 @@ pub(crate) const SECRET_AT: Range<usize> = 7..39;
 /// The most addresses a link names.
 const MAX_ADDRS: usize = 6;
 /// The longest link anybody makes.
-const MAX_LINK: usize = 1024;
+pub(crate) const MAX_LINK: usize = 1024;
 
 /// What a QR code says, or the same line typed.
 #[derive(Clone, PartialEq, Eq)]
@@ -118,6 +118,13 @@ impl Link {
         text.push_str(start);
         URL_SAFE_NO_PAD.encode_string(bytes.as_slice(), &mut text);
         text
+    }
+
+    /// Whether a new device made it: the host takes no other one.
+    pub(crate) fn is_joiner(&self) -> Result<(), Error> {
+        let message = "This is the code of a group. Scan it with the new device.";
+        let joiner = matches!(self, Link::Joiner { .. });
+        if joiner { Ok(()) } else { Err(Error::Rule { code: "join/group_code", message }) }
     }
 
     /// Reads the line of a QR code.
@@ -220,6 +227,9 @@ pub(crate) enum Word {
     Refused,
     /// What the new device is, right before its answer to the host.
     Says(Says),
+    /// The digits of this new device are of no more use: another host tried
+    /// them, or their time is over.
+    Spent,
 }
 
 impl Word {
@@ -236,6 +246,7 @@ impl Word {
                 says = [s.key.number(), s.kind.number()];
                 (7, &says)
             }
+            Word::Spent => (8, &[]),
         };
         [&[0, kind], rest].concat()
     }
@@ -250,6 +261,7 @@ impl Word {
             ([0, 4], code) => Some(Word::Rest(code.to_vec())),
             ([0, 5], []) => Some(Word::Wrong),
             ([0, 6], []) => Some(Word::Refused),
+            ([0, 8], []) => Some(Word::Spent),
             // What a later version names is nothing this one knows.
             ([0, 7], [key, kind]) => Some(Word::Says(Says {
                 key: KeyPlace::from_number(*key).unwrap_or_default(),
@@ -268,36 +280,6 @@ pub(crate) fn is_word(message: &[u8]) -> bool {
 
 fn is_one_of(message: &[u8], kinds: &[MessageKind]) -> bool {
     message.get(2).is_some_and(|k| kinds.iter().any(|a| a.value() == *k))
-}
-
-/// Whether `message` is one that a new device says to the host while it joins.
-/// Nothing else of a guest reaches the bus of the host. The content of a packet
-/// is sealed, and only one with the keys of a joining opens.
-pub(crate) fn is_of_new(message: &[u8]) -> bool {
-    is_one_of(
-        message,
-        &[
-            MessageKind::NewDeviceAnnouncement,
-            MessageKind::BootstrapDeviceAnnouncement,
-            MessageKind::ShortCodeAnnouncement,
-            MessageKind::ShortCodeDeviceAnnouncement,
-            MessageKind::ShortCodeDeviceConfirmation,
-            MessageKind::Packet,
-        ],
-    )
-}
-
-/// Whether `message` is one that the host says to a new device while it joins.
-pub(crate) fn is_of_host(message: &[u8]) -> bool {
-    is_one_of(
-        message,
-        &[
-            MessageKind::BootstrapHostAnnouncement,
-            MessageKind::ShortCodeHostAnnouncement,
-            MessageKind::ShortCodeConfirmation,
-            MessageKind::Packet,
-        ],
-    )
 }
 
 /// Whether `message` begins the joining of a new device: everybody at its door
@@ -324,6 +306,9 @@ pub enum Step {
         name: String,
         /// What else it says of itself. Nothing proves it.
         says: Says,
+        /// The admin that brought its code; None when the person at the host has
+        /// it from the device itself.
+        by: Option<DeviceId>,
     },
     /// On the new device: the host knows it, and the person there decides.
     Waits,

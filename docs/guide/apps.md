@@ -137,7 +137,7 @@ with the group or any server.
 Tap any device on **Home** to view its status, role, operating system, and Connect Beyond Borders
 version, with extra technical details (device type, MAC address, device ID) under **More**.
 
-If your phone is the main device or an admin, a device's page lets you:
+A device's page has the buttons that your phone may use on it:
 
 - **Sync** or **Mute / Unmute:** Turn sync on or off on a connected computer, or mute any device
   for 15 minutes, 1 hour, 8 hours, or until it is unmuted (you can also mute directly from
@@ -146,18 +146,20 @@ If your phone is the main device or an admin, a device's page lets you:
   remote paste enabled ([Remote paste](remote-paste.md)).
 - **Quick actions:** Run allowed actions such as locking or sleeping a computer
   ([Quick actions](quick-actions.md)).
-- **Make it an admin** (main device only): Let another phone or computer add and remove devices.
-  Macs with Apple silicon or a T2 chip keep their keys in the Secure Enclave, and Linux and
+- **Make it an admin** (main device only): An admin computer
+  [starts adding devices with `cbb pair`](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe), and you
+  confirm each one on the main device. The apps add devices on the main device alone. Macs with
+  Apple silicon or a T2 chip keep their keys in the Secure Enclave, and Linux and
   Windows PCs with a TPM keep them in the TPM. Whoever copies the keys of a device that keeps them in a
   file can act as this admin, and the app says so first
   ([Keys and attestation](keys.md#admins-and-attestation)).
 - **Make it a hub:** Turn an admin computer into a hub for syncing over the internet (a phone is
   never a hub).
-- **Remove:** Remove a device from the group immediately.
+- **Rename** and **Remove** (main device only): Give a device another name, or remove it from the
+  group.
 
-Every action that changes the group asks for your face, fingerprint, passcode, or (on an Aurora OS
-5 main device) your admin PIN. On Aurora OS 5, only the main device asks for the admin PIN; an
-admin phone that is not the main device does not. The phone's secure element enforces the PIN, and
+Every action that changes the group asks for your face, fingerprint, passcode, or (on Aurora OS 5) your
+admin PIN. The phone's secure element enforces the PIN, and
 seven wrong PINs permanently lock the key storage behind it. The phone cannot change the group any
 more. Because the lock outlives leaving the group, the phone can be a main device again only after
 **CBB** is reinstalled. On the main device, the app also asks to renew the group's server
@@ -166,9 +168,8 @@ credentials for sync over the internet every 30 days.
 ### A second phone and a lost phone
 
 - **Add a second phone:** On the second phone tap **Join a group**, then **Show QR Code**. On your
-  main phone tap **+**, choose **Add a device** and scan that code. The second phone joins as a member. Open it on **Home** on your
-  main phone and tap **Make it an admin** so you have a second admin phone.
-- **If a phone is lost:** Remove it from **Home** on another admin phone. Your other devices stay
+  main phone tap **+**, choose **Add a device** and scan that code. The second phone joins as a member.
+- **If a phone is lost:** Remove it from **Home** on the main device. Your other devices stay
   in the group. If the lost phone was the **main device**, open **Settings > Move the group to
   this phone** on another device in the group, provide your recovery key (sheet or YubiKey), and
   leave the lost phone unticked so the group refuses it. See
@@ -267,9 +268,9 @@ Both desktop apps provide:
   **Join with an invitation**, and **Move the group to this computer** (using a recovery key).
   On the group's main device, **+** adds a device by the eight digits it shows, or shows a QR
   code for a phone to scan, or sends an invitation.
-- **Admin and hub controls:** Lets you mute, remove, promote admins, configure
-  the computer as a hub, and adjust group
-  lifetimes and attestation. Actions that change the group ask for your administrator password or
+- **Admin and hub controls:** Lets you mute devices and configure the computer as a hub. On the main
+  device it also removes and renames devices, makes admins, and sets the group's lifetimes and
+  attestation. Actions that change the group ask for your administrator password or
   system confirmation (Touch ID, Windows Hello, or polkit).
 - **Remote paste on macOS:** The Mac app acts as the remote paste receiver while open, once you
   grant it Accessibility permission in **System Settings > Privacy & Security > Accessibility**.

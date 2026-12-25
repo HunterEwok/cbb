@@ -305,16 +305,24 @@ public class ProcessOpen(
   }
 
   /**
-   * Add a device on the local network (the main device alone). The device
-   * joins as a plain member; the main device makes it an admin later. With
-   * the code or the digits of the new device this one looks for it
-   * (connecting); with neither it shows a code of its own (show_code).
-   * confirm asks about the device that came. done: it is in the group and
-   * has all it needs.
+   * Add a device on the local network. The device joins as a plain member;
+   * the main device makes it an admin later.
+   *
+   * On the main device: with the code or the digits of the new device this
+   * one looks for it (connecting); with neither it shows a code of its own
+   * (show_code). confirm asks about the device that came. done: it is in
+   * the group and has all it needs.
+   *
+   * On an admin: with neither it waits for the code of the new device
+   * (need_code), or goes on with one that the main device still has. The
+   * code or the digits go to the main device (carried), once, and the
+   * person there decides. The app opens it with a code only after the
+   * person at the admin confirmed that. A failure takes another code.
    */
   public class AddDevice(
     /**
-     * 0 for the default (5 minutes); at most an hour.
+     * How long the code of this device is good; 0 for the longest, 5 minutes.
+     * A new device looks for this one no longer than that.
      */
     @field:WireField(
       tag = 1,
@@ -948,9 +956,14 @@ public class ProcessOpen(
   }
 
   /**
-   * Answer a join request on the main device (core cpb).
+   * On the main device: the question (confirm) about a new device whose
+   * code an admin brought. A closed process leaves the request open, and
+   * its notice stays until the person answers or its time is up.
    */
   public class AdmitRequest(
+    /**
+     * As the notice asks_to_join names it.
+     */
     @field:WireField(
       tag = 1,
       adapter = "com.squareup.wire.ProtoAdapter#STRING",
@@ -1191,12 +1204,24 @@ public class ProcessOpen(
   }
 
   /**
-   * Make this device the main device with the recovery key. On a device
-   * in no group it restores the group: the app answers need_key with the
-   * sheet, and the engine takes the group from a device of it on the local network (connecting,
-   * with browse); done when this device is the group's main device.
+   * Make this device the main device with the recovery key, whether it is
+   * in the group or in none. The app answers need_key with the key, preview
+   * with the devices that leave and a yes, and show_recovery, which has the
+   * new recovery key; done when this device is the group's main device.
    */
   public class ChangeRoot(
+    /**
+     * The person agreed that the keys of the group lie in a file, as with
+     * create_group.
+     */
+    @field:WireField(
+      tag = 1,
+      adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+      label = WireField.Label.OMIT_IDENTITY,
+      jsonName = "keysInFile",
+      schemaIndex = 0,
+    )
+    public val keys_in_file: Boolean = false,
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<ChangeRoot, Nothing>(ADAPTER, unknownFields) {
     @Deprecated(
@@ -1209,14 +1234,27 @@ public class ProcessOpen(
       if (other === this) return true
       if (other !is ChangeRoot) return false
       if (unknownFields != other.unknownFields) return false
+      if (keys_in_file != other.keys_in_file) return false
       return true
     }
 
-    override fun hashCode(): Int = unknownFields.hashCode()
+    override fun hashCode(): Int {
+      var result = super.hashCode
+      if (result == 0) {
+        result = unknownFields.hashCode()
+        result = result * 37 + keys_in_file.hashCode()
+        super.hashCode = result
+      }
+      return result
+    }
 
-    override fun toString(): String = "ChangeRoot{}"
+    override fun toString(): String {
+      val result = mutableListOf<String>()
+      result += """keys_in_file=$keys_in_file"""
+      return result.joinToString(prefix = "ChangeRoot{", separator = ", ", postfix = "}")
+    }
 
-    public fun copy(unknownFields: ByteString = this.unknownFields): ChangeRoot = ChangeRoot(unknownFields)
+    public fun copy(keys_in_file: Boolean = this.keys_in_file, unknownFields: ByteString = this.unknownFields): ChangeRoot = ChangeRoot(keys_in_file, unknownFields)
 
     public companion object {
       @JvmField
@@ -1228,19 +1266,46 @@ public class ProcessOpen(
         null,
         "cbb/api/v1/process.proto"
       ) {
-        override fun encodedSize(`value`: ChangeRoot): Int = value.unknownFields.size
+        override fun encodedSize(`value`: ChangeRoot): Int {
+          var size = value.unknownFields.size
+          if (value.keys_in_file != false) {
+            size += ProtoAdapter.BOOL.encodedSizeWithTag(1, value.keys_in_file)
+          }
+          return size
+        }
 
         override fun encode(writer: ProtoWriter, `value`: ChangeRoot) {
+          if (value.keys_in_file != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.keys_in_file)
+          }
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: ChangeRoot) {
           writer.writeBytes(value.unknownFields)
+          if (value.keys_in_file != false) {
+            ProtoAdapter.BOOL.encodeWithTag(writer, 1, value.keys_in_file)
+          }
         }
 
         override fun decode(reader: ProtoReader): ChangeRoot {
-          val unknownFields = reader.forEachTag(reader::readUnknownField)
+          var keys_in_file: Boolean = false
+          val unknownFields = reader.forEachTag { tag ->
+            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+              when (tag) {
+                1 -> {
+                  reader.readUnknownField(tag)
+                  return@forEachTag Unit
+                }
+              }
+            }
+            when (tag) {
+              1 -> keys_in_file = ProtoAdapter.BOOL.decode(reader)
+              else -> reader.readUnknownField(tag)
+            }
+          }
           return ChangeRoot(
+            keys_in_file = keys_in_file,
             unknownFields = unknownFields
           )
         }

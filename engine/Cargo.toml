@@ -19,7 +19,7 @@ name = "cbb_engine"
 
 [dependencies]
 cbb-api = { path = "../api" }
-cbb-core = { path = "../core", features = ["std"], optional = true }
+cbb-core = { path = "../core", features = ["std"] }
 # whole: the random name of a file being written.
 getrandom = { version = "0.4", optional = true }
 # mailbox: TLS with the trust of the system (src/mailbox/trust.rs).
@@ -44,7 +44,7 @@ cpb = ["json", "cbb-core/web", "dep:getrandom", "dep:rustls", "dep:rustls-platfo
 # (src/whole.rs); never in a release.
 faults = []
 # json: reading the answers of the core's JSON entry point (src/json.rs).
-json = ["dep:cbb-core", "dep:serde_json"]
+json = ["dep:serde_json"]
 
 [dev-dependencies]
 # The test group of four devices (core/tests/group), which the tests of the
@@ -56,6 +56,7 @@ cbb-core = { path = "../core", features = ["std", "testkit"] }
 # Windows runs no server.
 [target.'cfg(not(windows))'.dev-dependencies]
 cbb-mailbox = { path = "../mailbox" }
+hkdf = { version = "0.13", default-features = false }
 
 [[test]]
 name = "cpb"
@@ -75,6 +76,10 @@ required-features = ["cpb", "faults"]
 
 [[test]]
 name = "joining"
+required-features = ["cpb"]
+
+[[test]]
+name = "memory"
 required-features = ["cpb"]
 
 [[test]]

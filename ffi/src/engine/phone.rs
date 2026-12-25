@@ -18,15 +18,19 @@ use cbb_api::v1::{self as api, process_answer, request::Op, response::Result as 
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::About;
+use cbb_core::bus::moving::Key;
 use cbb_core::bytes::b64;
+use cbb_core::sheet::secret;
+use cbb_core::sheet::yubikey::{self, Which};
 use cbb_engine::cpb::disk::{Disk, KeyStore, Over, Vault};
-use cbb_engine::cpb::lan::{Lan, PORT};
+use cbb_engine::cpb::lan::{Home as Local, Lan, PORT};
+use cbb_engine::cpb::moving::Copies;
 use cbb_engine::cpb::{Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::json::{At, Kind, b64_field, json_answer, put};
 use cbb_engine::{Answer, Log, capability};
 use cbb_member::bugs::Bugs;
-use cbb_member::nearby::{self, of_phone};
+use cbb_member::nearby::{self, Around, of_phone};
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
@@ -184,6 +188,12 @@ fn of_card(e: api::Error) -> api::Error {
     if e.code == "core/failed" { api::Error { code: "recovery/card".into(), ..e } } else { e }
 }
 
+/// Where the recovery key is, as a step on the YubiKey says.
+fn place_of(answer: &Value) -> Result<yubikey::Place, api::Error> {
+    let place = b64_field(answer.at("place")).as_slice().try_into().ok().and_then(yubikey::Place::read);
+    place.ok_or_else(|| error::bug("recovery/card", "the YubiKey step names no place"))
+}
+
 impl Place for App {
     fn call(&self, op: Op, names: &dyn Fn() -> Vec<String>) -> Answer {
         let done = || Ok(R::Done(api::Done {}));
@@ -251,9 +261,9 @@ impl Place for App {
     }
 
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error> {
-        cbb_member::files::write_atomic(&self.dir.join(ARRANGEMENT), bytes, 0o600).map_err(|e| {
-            error::failed("devices/arrange", "The order of the devices could not be kept.").details(e.for_log())
-        })
+        use cbb_member::files;
+        files::write_atomic(&self.dir.join(ARRANGEMENT), bytes, 0o600)
+            .map_err(|e| files::not_kept("devices/arrange", "The order of the devices could not be kept.", &e))
     }
 
     fn qr_rows(&self, text: &str) -> Vec<String> {
@@ -275,6 +285,13 @@ impl Place for App {
         Ok(Box::new(Person(self.host)))
     }
 
+    fn copies(&self) -> Box<dyn Copies> {
+        // An app that finds the devices itself names them as its peers.
+        let peers = self.config.peers.iter().filter_map(|p| p.parse().ok()).collect();
+        let (at, mdns) = (of_phone(), !self.config.no_mdns);
+        Box::new(Around { at, peers, mdns, home: Local { cgnat: false }, log: self.log.clone() })
+    }
+
     fn reached(&self, lan: &Lan) -> Vec<SocketAddr> {
         nearby::reached(lan, &of_phone(), PORT, &*self.log)
     }
@@ -290,20 +307,33 @@ impl Place for App {
         Ok(start)
     }
 
-    fn seal(&self, card: &process_answer::Card, recovery: &Recovery) -> Result<(), api::Error> {
+    fn seal(&self, card: &process_answer::Card, recovery: &Recovery) -> Result<yubikey::Place, api::Error> {
         let mut req = json!({
-            "op": "seal", "pin": card.pin, "recovery": { "secret": b64::encode(&*recovery.seed) },
+            "op": "seal", "pin": card.pin, "recovery": { "secret": b64::encode(recovery.seed.as_slice()) },
             "management": (!card.management.is_empty()).then(|| b64::encode(&card.management)),
         });
-        self.on_card(&mut req, &recovery.tag(), &card.transport).map(drop).map_err(of_card)
+        let sealed = self.on_card(&mut req, &recovery.tag(), &card.transport).map_err(of_card)?;
+        place_of(&sealed)
     }
 
-    fn unseal(&self, card: &process_answer::Card, tag: Option<&str>) -> Result<Zeroizing<[u8; 32]>, api::Error> {
-        let mut req = json!({ "op": "open", "pin": card.pin });
-        let opened = self.on_card(&mut req, tag.unwrap_or_default(), &card.transport).map_err(of_card)?;
-        let secret = Zeroizing::new(b64_field(opened.at("secret")));
-        let seed = <[u8; 32]>::try_from(secret.as_slice());
-        seed.map(Zeroizing::new).map_err(|_| error::bug("recovery/card", "the secret is not 32 bytes"))
+    fn unseal(&self, card: &process_answer::Card, which: Which<'_>) -> Result<Key, api::Error> {
+        let mut req = json!({ "op": "open", "pin": card.pin, "not": which.not, "slot": which.slot });
+        let opened = self.on_card(&mut req, which.tag.unwrap_or_default(), &card.transport).map_err(of_card)?;
+        let seed = Zeroizing::new(b64_field(opened.at("secret")));
+        let seed = seed.as_slice().try_into().map(secret);
+        let seed = seed.map_err(|_| error::bug("recovery/card", "the secret is not 32 bytes"))?;
+        Ok(Key { seed, place: Some(place_of(&opened)?) })
+    }
+
+    fn erase(
+        &self,
+        card: &process_answer::Card,
+        place: &yubikey::Place,
+        is: &dyn Fn(&[u8; 32]) -> bool,
+    ) -> Result<(), api::Error> {
+        let app = (self.transmit()?, self.host.ctx as usize);
+        crate::piv::erase(card, place, is, app)
+            .map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
     }
 
     fn over(&self) -> Option<Over> {
@@ -344,12 +374,15 @@ impl App {
         self.near.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    fn transmit(&self) -> Result<crate::piv::TransmitFn, api::Error> {
+        self.host.transmit.ok_or_else(|| error::unavailable("recovery.card: the app has no card callback"))
+    }
+
     /// One step on the YubiKey at the phone, for the group with this tag.
     fn on_card(&self, req: &mut Value, group: &str, transport: &str) -> Result<Value, api::Error> {
         put(req, "group", json!(group));
         put(req, "transport", json!(if transport.is_empty() { "apdu" } else { transport }));
-        let transmit =
-            self.host.transmit.ok_or_else(|| error::unavailable("recovery.card: the app has no card callback"))?;
+        let transmit = self.transmit()?;
         let asked = Zeroizing::new(req.to_string());
         json_answer(&crate::piv::run(asked.as_bytes(), transmit, self.host.ctx as usize), Kind::Failed)
     }

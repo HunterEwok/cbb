@@ -246,10 +246,10 @@ which must hold the right `tools.cbb.admin` for 30 seconds, or for an operation 
 each time `tools.cbb.admin.each.` and the operation (`tools.cbb.admin.each` for one not
 listed). One
 confirmation covers the group's everyday changes for 30 seconds (`sync` of another device,
-`mute`, `unmute`, `rename`, `remove`, `ttl`, `network`,
-`paste_on`, the quick actions' operations, `release_file`, `release_want` and `update_way`);
+`mute`, `unmute`, `rename`, `remove`, `ttl`, `ask_again`, `network`,
+`paste_on`, the quick actions' operations, `release_file` and `release_want`);
 every other operation, such as `new`, `leave`, `take_over`, `recover`, `hand_over`,
-`key_level`, `takeover_delay`, `make_admin`, `take_admin`, `pair`, `join`, `invite`, `away`, `hubs`,
+`key_level`, `takeover_delay`, `make_admin`, `take_admin`, `group_copy`, `admins_alone`, `recovery_erase`, `pair`, `join`, `invite`, `away`, `hubs`,
 `paste_receive`, `keyboard` and `remote`, is confirmed each time, and `confirm_key` only on
 the admin socket. On Linux polkit
 must authorize the calling process for the action of the same name each time, and the service
@@ -469,11 +469,11 @@ point) ‖ the ciphertext (49 bytes), 119 bytes in all.
   way). A slot that holds either is never touched, whoever put it there; a slot with a key but
   no cbb certificate (another tool's, or a seal that stopped before its last write) stays
   taken for good. When every slot is taken the card is refused ("every retired PIV slot of
-  this YubiKey is in use"); a card that holds this group's recovery key already is opened,
-  never sealed again. Before anything is written the firmware must be 5.3 or later (GET
+  this YubiKey is in use"); a card that holds this very recovery key already is opened,
+  never sealed again. The new recovery key of a move goes into another slot than the used one. Before anything is written the firmware must be 5.3 or later (GET
   VERSION). The writes go in this order: GENERATE in the slot (PIN policy always, touch
-  policy always, checked by GET METADATA), then the container, read back. Nothing is
-  overwritten, reset or deleted.
+  policy always, checked by GET METADATA), then the container, read back. Sealing
+  overwrites, resets and deletes nothing.
 - **Opening.** The device reads the 14 certificate objects without the PIN and keeps the
   ones whose CN carries the group's tag: none is "this YubiKey holds no recovery key of
   cbb", two are refused ("two recovery keys for this group"). The slot's key must be one cbb
@@ -481,7 +481,7 @@ point) ‖ the ciphertext (49 bytes), 119 bytes in all.
   names; then the PIN, and the card gives Z for E after a touch, and the device does the rest.
   The secret is checked against the group's recovery keys and serves one signing. A computer
   that opens a card without naming the group (`cbb recovery -yubikey`) takes the one cbb
-  container on the one such card and refuses a card with several.
+  container on the one such card. On a card with several the person names the slot (`-slot`).
 - **Reading.** A value that does not start with `CBBR` is not cbb's, whatever follows. A later
   version is "this YubiKey needs a newer cbb", and nothing else of it is read. cbb's prefix and
   version with bytes that do not read, or a point off the curve, is damaged. A value that does
@@ -495,6 +495,22 @@ point) ‖ the ciphertext (49 bytes), 119 bytes in all.
   other key typed by the person, three tries at most. A key derived from the PIN is refused.
   Nothing resets PIV. The YubiKey and the sheet hold the same secret: one lost or spoiled does
   no harm while the other is whole.
+
+#### Erasing a used recovery key
+
+cbb notes where it put a recovery key: the YubiKey's serial number, the slot, and the SHA-256 of the
+slot's public key. The note lies in the [copy of the group](bus-owner.md#the-copy-of-the-group). Once the key moved
+the group and is no longer needed, cbb erases that one slot and no other, after the person's yes, the PIN and
+a touch:
+
+1. The serial number, the slot and its public key must be the noted ones, and the slot must open to the
+   secret that moved the group. Otherwise nothing is written.
+2. An empty value takes the place of the container.
+3. DELETE KEY removes the key (firmware 5.7 and later). An older YubiKey cannot do that: GENERATE puts a new
+   key in its place, to which nothing was ever sealed, and the slot stays taken.
+
+An erasure that was cut short goes on when it is called again. A recovery key that cbb read from a YubiKey without a note
+of it, one that another device put there, is noted when it is read.
 
 The vectors are in `testdata/sheet/vectors.json`, `yubikey`.
 

@@ -181,7 +181,20 @@ fn cases() -> Vec<(&'static str, Case)> {
                 }),
             ),
         ),
-        ("members.remove", req(10, request::Op::MembersRemove(api::MembersRemove { device: vec![4; 16] }))),
+        (
+            "members.remove",
+            req(10, request::Op::MembersRemove(api::MembersRemove { device: vec![4; 16], ..Default::default() })),
+        ),
+        (
+            "members.remove several",
+            req(
+                10,
+                request::Op::MembersRemove(api::MembersRemove {
+                    device: vec![4; 16],
+                    others: vec![vec![5; 16], vec![6; 16]],
+                }),
+            ),
+        ),
         (
             "members.rights",
             req(
@@ -196,6 +209,22 @@ fn cases() -> Vec<(&'static str, Case)> {
             "group.lifetimes",
             req(12, request::Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None })),
         ),
+        (
+            "members.keep_copy",
+            req(13, request::Op::MembersKeepCopy(api::MembersKeepCopy { device: vec![5; 16], on: true })),
+        ),
+        (
+            "recovery.erase",
+            req(
+                13,
+                request::Op::RecoveryErase(api::RecoveryErase {
+                    id: "former_recovery_key/05".into(),
+                    card: Some(api::process_answer::Card { pin: "123456".into(), slot: 0x94, ..Default::default() }),
+                }),
+            ),
+        ),
+        ("admins.alone", req(13, request::Op::AdminsAlone(api::AdminsAlone { on: true }))),
+        ("admins.ask_again", req(13, request::Op::AdminsAskAgain(api::AdminsAskAgain { device: vec![5; 16] }))),
         ("admins.make", req(13, request::Op::AdminsMake(api::AdminsMake { device: vec![5; 16] }))),
         (
             "command.send paste",
@@ -251,6 +280,7 @@ fn cases() -> Vec<(&'static str, Case)> {
                     accepted_by: Some(dev(1, "Mac")),
                     key: api::KeyLevel::KeyFiles as i32,
                     kind: api::DeviceKind::Phone as i32,
+                    then_alone: true,
                 })),
             })),
         ),
@@ -348,7 +378,6 @@ fn cases() -> Vec<(&'static str, Case)> {
                     }],
                     group: vec![api::Allowed { action: "add_device".into(), allowed: true, why: String::new() }],
                 }),
-                duties: vec!["renew_server_keys".into()],
                 ..Default::default()
             })),
         ),

@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicI32, AtomicU8, AtomicUsize, Ordering};
 
 use cbb_api::v1::{self as api, request::Op, response::Result as R};
 use cbb_core::bus::group::Recovery;
+use cbb_core::sheet::yubikey::Which;
 use cbb_engine::cpb::disk::{Disk, KeyStore};
 use cbb_member::piv::recovery::{self, fake::Yubi};
 use prost::Message;
@@ -107,10 +108,12 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     assert_eq!(c.code(process(K::CreateGroup(Default::default()))), "records/key");
     let invite = api::process_open::join::Code::Invite("x".into());
     let join = K::Join(api::process_open::Join { code: Some(invite), ..Default::default() });
-    for (kind, code) in [(join, "engine/not_written"), (K::ChangeRoot(Default::default()), "bus/not_built")] {
-        let e = c.call(process(kind)).unwrap_err();
-        assert_eq!((e.code.as_str(), e.message.as_str()), (code, "CBB cannot do this yet."));
-    }
+    let e = c.call(process(join)).unwrap_err();
+    assert_eq!((e.code.as_str(), e.message.as_str()), ("engine/not_written", "CBB cannot do this yet."));
+    // To take a group over it asks for the recovery key first.
+    let R::ProcessOpen(o) = c.ok(process(K::ChangeRoot(Default::default()))) else { panic!("no process") };
+    let asks = o.state.and_then(|s| s.state);
+    assert!(matches!(asks, Some(api::process_state::State::NeedKey(_))), "{asks:?}");
     let settings = c.call(Op::SettingsGet(Default::default())).unwrap_err();
     assert_eq!((settings.code.as_str(), settings.kind), ("engine/unavailable", api::error::Kind::Unavailable as i32));
     c.e.close();
@@ -317,9 +320,11 @@ fn a_computer_opens_the_yubikey_a_phone_sealed_and_a_phone_a_computers() {
     let sheet = cbb_core::sheet::read(&shown.qr).unwrap();
     c.ok(answer(&process, A::Card(Card { pin: PIN.into(), ..Default::default() })));
     assert!(c.hello().in_group);
-    let recovery = Recovery { seed: sheet.secret, mark: sheet.group.unwrap() };
-    let opened = recovery::open(&mut Reader(&phone.card), PIN, Some(&recovery.tag())).unwrap();
-    assert_eq!(*opened, *recovery.seed);
+    let recovery = Recovery { seed: sheet.secret, mark: sheet.group.unwrap(), place: None };
+    let tag = recovery.tag();
+    let of = |tag| Which { tag, ..Default::default() };
+    let opened = recovery::open(&mut Reader(&phone.card), PIN, of(Some(&tag))).unwrap();
+    assert_eq!(*opened.secret, **recovery.seed);
 
     *phone.card.lock().unwrap() = Some(Yubi::new([5, 7, 2]));
     let mut never = |_: u8| panic!("the factory management key needs nobody to type it");
@@ -329,16 +334,29 @@ fn a_computer_opens_the_yubikey_a_phone_sealed_and_a_phone_a_computers() {
     let R::HostCard(o) = c.ok(Op::HostCard(api::HostCard { group, op: Some(open), ..Default::default() })) else {
         panic!()
     };
-    assert_eq!(o.secret, *recovery.seed);
+    assert_eq!(o.secret, **recovery.seed);
     c.done();
 
     // For a move: a device of the group names it, one in no group cannot.
     let app = super::App::new(&config(&d), phone.host(), d.clone().into(), Default::default(), None).unwrap();
     let card = Card { pin: PIN.into(), ..Default::default() };
-    for tag in [Some(recovery.tag()), None] {
-        assert_eq!(*app.unseal(&card, tag.as_deref()).unwrap(), *recovery.seed);
+    for tag in [Some(tag.as_str()), None] {
+        let key = app.unseal(&card, of(tag)).unwrap();
+        assert_eq!(key.seed, recovery.seed);
+        assert_eq!(key.place.map(|p| p.slot), Some(0x95), "the phone says where it lies");
     }
-    let other = app.unseal(&card, Some("0123456789abcdef")).unwrap_err();
+    let place = app.unseal(&card, of(Some(&tag))).unwrap().place.unwrap();
+    let is = |secret: &[u8; 32]| *secret == **recovery.seed;
+    let elsewhere = cbb_core::sheet::yubikey::Place { serial: place.serial + 1, ..place };
+    for refused in [app.erase(&card, &elsewhere, &is), app.erase(&card, &place, &|_| false)] {
+        assert_eq!(refused.err().unwrap().code, "recovery/card");
+        app.unseal(&card, of(Some(&tag))).unwrap();
+    }
+    phone.card.lock().unwrap().as_mut().unwrap().lets_erase(place.slot);
+    app.erase(&card, &place, &is).unwrap();
+    let Err(gone) = app.unseal(&card, of(Some(&tag))) else { panic!("the recovery key is erased") };
+    assert_eq!(gone.code, "recovery/card");
+    let Err(other) = app.unseal(&card, of(Some("0123456789abcdef"))) else { panic!() };
     assert_eq!(other.code, "recovery/card");
     drop(app);
     let _ = std::fs::remove_dir_all(&d);

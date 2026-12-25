@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 0823629d76d3 -->
+<!-- source: d554f7756d56 -->
 # Las apps
 
 Para cualquiera que use las apps de Connect Beyond Borders en un teléfono, una tableta, un reloj, un televisor o un ordenador. Para instalar el servicio en segundo plano en ordenadores, routers y servidores, consulta [Instalación](install.md). Para los detalles técnicos, consulta [Especificación de las apps](../apps.md).
@@ -90,7 +90,7 @@ Si tu teléfono es el dispositivo principal o un administrador, la página de un
 - **Pegar:** Enviar texto, imágenes o archivos directamente a la app activa de un ordenador que tenga activado el pegado remoto ([Pegado remoto](remote-paste.md)).
 - **Acciones rápidas:** Ejecutar acciones permitidas como bloquear o suspender un ordenador ([Acciones rápidas](quick-actions.md)).
 - **Renombrar:** Cambiar el nombre del dispositivo en todo el grupo.
-- **Hacerlo administrador** (solo dispositivo principal): Permitir que otro teléfono u ordenador añada y quite dispositivos. Los Mac con chip de Apple o chip T2 guardan sus claves en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Un ordenador que guarda sus claves en un archivo nunca es administrador; aun así puede ser hub ([Claves y atestación](keys.md#admins-and-attestation)).
+- **Hacerlo administrador** (solo dispositivo principal): Un ordenador administrador [empieza a añadir dispositivos con `cbb pair`](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe) y tú confirmas cada uno en el dispositivo principal. Las apps añaden dispositivos solo en el dispositivo principal. Los Mac con chip de Apple o chip T2 guardan sus claves en el Secure Enclave, y los PC con Linux y Windows con TPM las guardan en el TPM. Un ordenador que guarda sus claves en un archivo nunca es administrador; aun así puede ser hub ([Claves y atestación](keys.md#admins-and-attestation)).
 - **Convertirlo en hub:** Convertir un ordenador administrador en un hub para sincronizar por internet (un teléfono nunca es un hub).
 - **Congelar / Descongelar:** Congelar un ordenador administrador robado para que nada de lo que firme cuente hasta que el dispositivo principal lo descongele o lo quite.
 - **Quitar:** Quitar un dispositivo del grupo de inmediato.

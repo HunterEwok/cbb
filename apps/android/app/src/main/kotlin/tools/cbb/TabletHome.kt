@@ -205,7 +205,7 @@ internal fun TabletHome(model: AppModel, open: (HomePage) -> Unit) {
                     choose(TabletSection.Settings(SettingsPart.LOOK))
                     true
                 }
-                ctrl && e.key == Key.N && model.isAdmin -> {
+                ctrl && e.key == Key.N && model.isRoot -> {
                     open(HomePage.ADD)
                     true
                 }
@@ -549,10 +549,10 @@ private fun DevicesMenu(model: AppModel, section: TabletSection, layout: DeviceL
     }
 }
 
-/** + on an admin device: scan a code (Ctrl+N), or, on the main one, send an invitation. */
+/** + on the main device: scan a code (Ctrl+N), or send an invitation. */
 @Composable
 private fun AddButton(model: AppModel, open: (HomePage) -> Unit) {
-    if (!model.isAdmin) return
+    if (!model.isRoot) return
     var adding by remember { mutableStateOf(false) }
     Spacer(Modifier.width(Tokens.spacingSmall))
     Box {
@@ -562,12 +562,10 @@ private fun AddButton(model: AppModel, open: (HomePage) -> Unit) {
                 adding = false
                 open(HomePage.ADD)
             })
-            if (model.isRoot) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
-                    adding = false
-                    open(HomePage.INVITE)
-                })
-            }
+            DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
+                adding = false
+                open(HomePage.INVITE)
+            })
         }
     }
 }

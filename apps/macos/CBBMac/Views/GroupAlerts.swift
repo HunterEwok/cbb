@@ -45,9 +45,6 @@ struct GroupAlerts: View {
     static func lines(_ st: Status?) -> [Line] {
         guard let st else { return [] }
         var out: [Line] = []
-        if st.stop == .full {
-            out.append(Line(text: String(localized: "The group is stopped: its devices exchange only their records, no clipboard, until the group's main device decides.")))
-        }
         if st.muted {
             if let until = MacModel.date(ms: st.mutedUntilMS) {
                 out.append(Line(text: String(localized: "This device is muted until \(until.formatted(date: .abbreviated, time: .shortened)): its copies do not reach the group."), unmute: true))

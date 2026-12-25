@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 0823629d76d3 -->
+<!-- source: d554f7756d56 -->
 # 应用
 
 写给在手机、平板电脑、手表、电视或电脑上使用 Connect Beyond Borders 应用的人。在电脑、路由器和服务器上安装后台服务见[安装](install.md)。工程细节见[应用规格说明](../apps.md)。
@@ -90,7 +90,7 @@ Connect Beyond Borders 为手机、平板电脑、手表、Android TV 和桌面�
 - **粘贴**：将文本、图片或文件直接发送到已开启远程粘贴的电脑上当前获得焦点的应用中（[远程粘贴](remote-paste.md)）。
 - **快捷操作**：运行允许的操作，例如锁定电脑或让电脑进入睡眠（[快捷操作](quick-actions.md)）。
 - **重命名**：在整个群组中更改该设备的名称。
-- **设为管理员**（仅限主设备）：让另一部手机或电脑可以添加和移除设备。配备 Apple 芯片或 T2 芯片的 Mac 将自己的密钥保存在 Secure Enclave 中，带 TPM 的 Linux 和 Windows 电脑则保存在 TPM 中。把密钥保存在文件中的电脑绝不会成为管理员，但仍可以作为中心节点（[密钥与认证](keys.md#admins-and-attestation)）。
+- **设为管理员**（仅限主设备）：管理员电脑可以[用 `cbb pair` 发起添加设备](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe)，每台设备都由你在主设备上确认。应用只能在主设备上添加设备。配备 Apple 芯片或 T2 芯片的 Mac 将自己的密钥保存在 Secure Enclave 中，带 TPM 的 Linux 和 Windows 电脑则保存在 TPM 中。把密钥保存在文件中的电脑绝不会成为管理员，但仍可以作为中心节点（[密钥与认证](keys.md#admins-and-attestation)）。
 - **设为中心节点**：将管理员电脑设为用于通过互联网同步的中心节点（手机从不担任中心节点）。
 - **冻结 / 解冻**：冻结被盗的管理员电脑，使其签署的任何内容在主设备解冻或移除它之前均无效。
 - **移除**：立即将设备从群组中移除。

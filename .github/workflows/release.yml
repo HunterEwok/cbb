@@ -415,7 +415,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false # a release builds from scratch
-      - name: build the Rust core, with the phones' tunnel, which the app links
+      - name: build the Rust core, which the app links
         # And the watch's, the core alone.
         run: |
           sh ffi/bind.sh ios apps/ios/CbbCore
@@ -643,8 +643,8 @@ jobs:
           else
             echo "::warning::no AppGallery upload key in the secrets; no bundle for AppGallery"
           fi
-          # What the three are built from (tools/sbom); the Rust core and the Go
-          # tunnel inside them are in the release's other bills of materials. The play
+          # What the three are built from (tools/sbom); the Rust core inside
+          # them is in the release's other bills of materials. The play
           # build carries the same libraries as the full one.
           ./gradlew --no-daemon --no-configuration-cache --init-script ../../packaging/sbom.init.gradle.kts \
             -Pcbb.sbom.configs=fullReleaseRuntimeClasspath,fdroidReleaseRuntimeClasspath,releaseRuntimeClasspath :app:cbbSbom :wear:cbbSbom

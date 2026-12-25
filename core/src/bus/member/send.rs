@@ -15,6 +15,7 @@ use alloc::vec::Vec;
 
 use super::Member;
 use crate::bus::DeviceId;
+use crate::bus::carried::Asks;
 use crate::bus::clip::{Goes, goes};
 use crate::bus::command::{End, Order, Outcome, Paste, What as Pastes};
 use crate::bus::error::Error;
@@ -50,6 +51,8 @@ pub(super) enum What {
     Arrived(Id, Arrived),
     /// A command. The answer says how it ended.
     Do(Order),
+    /// The code of a new device, or the question how one stands.
+    Code(Asks),
     /// The question what it is, in the words of the bus.
     Version,
     /// This device leaves the group.
@@ -140,7 +143,7 @@ impl Member<'_> {
     /// `what` goes to `to` from now on.
     pub(super) fn send(&mut self, now: u64, to: DeviceId, what: What) {
         let wait = match what {
-            What::Do(_) => COMMAND_MS,
+            What::Do(_) | What::Code(Asks::Code(_)) => COMMAND_MS,
             What::Arrived(..) => OUTCOME_MS,
             What::Leave => LEAVE_MS,
             _ => SESSION_MS,
@@ -273,7 +276,8 @@ impl Member<'_> {
     fn lost(&self, now: u64, s: &mut Sending) -> Option<Fate> {
         s.exchange = None;
         s.pause(now);
-        matches!(s.what, What::Do(_) | What::Offer(_)).then_some(Fate::Silent { went: true })
+        matches!(s.what, What::Do(_) | What::Offer(_) | What::Code(Asks::Code(_)))
+            .then_some(Fate::Silent { went: true })
     }
 
     /// Keeps what the bus sealed.
@@ -372,6 +376,10 @@ impl Member<'_> {
             return Ok(self.post(now, s, x, life));
         }
         s.went = true;
+        if let (What::Code(Asks::Code(number)), Some(c)) = (&s.what, &mut self.carrying) {
+            // From here on the bus says it again.
+            c.went(now, s.to, *number);
+        }
         let lies = self.life(now, s).is_some() && self.fits(s);
         self.wait(now, s, lies);
         Ok(None)
@@ -388,7 +396,9 @@ impl Member<'_> {
             What::Do(Order::Paste(Paste { what: Pastes::Offer(_), .. })) => return None,
             What::Do(_) => COMMAND_MS.saturating_sub(now.saturating_sub(s.born)),
             What::Leave => LEAVE_LIES_MS,
-            What::Clock | What::Secret(_) | What::Offer(_) | What::Arrived(..) | What::Version => return None,
+            What::Clock | What::Secret(_) | What::Offer(_) | What::Arrived(..) | What::Code(_) | What::Version => {
+                return None;
+            }
         };
         Some(ms / 1000).filter(|s| *s > 0)
     }
@@ -407,6 +417,10 @@ impl Member<'_> {
             What::Offer(o) => Request::Offer(Offer { made, ..o.clone() }),
             What::Arrived(id, how) => Request::Done(*id, *how),
             What::Do(order) => Request::Do(Do { made, order: order.clone() }),
+            What::Code(Asks::Code(number)) => {
+                Request::Code(self.carrying.as_ref().and_then(|c| c.request(*number, Made { age: 0, clock: now }))?)
+            }
+            What::Code(Asks::State(number)) => Request::CodeState(*number),
             What::Leave => Request::Leave,
             What::Version => return None,
         };
@@ -500,6 +514,7 @@ impl Member<'_> {
             What::Secret(number) => self.secret_came(now, to, number, &fate),
             What::Copy(id) => self.copy_went(id, &fate),
             What::Offer(o) => self.offer_went(to, o.id, fate),
+            What::Code(asks) => self.carry_came(now, asks, asked, &fate),
             What::Version => self.version_came(now, to, &fate),
             What::Do(_) => {
                 let outcome = match fate {
@@ -546,6 +561,8 @@ fn name(what: &What) -> &'static str {
         What::Offer(_) => "files",
         What::Arrived(..) => "the word that its files arrived",
         What::Do(..) => "a command",
+        What::Code(Asks::Code(_)) => "the code of a new device",
+        What::Code(Asks::State(_)) => "a question how a code stands",
         What::Version => "a question what it is",
         What::Leave => "the word that this device leaves",
     }

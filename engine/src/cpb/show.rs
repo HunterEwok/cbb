@@ -6,9 +6,11 @@
 use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use cbb_api::v1::{self as api, engine_hello_result::Role, group_snapshot_result::Stop, why::Level};
+use cbb_api::v1::{self as api, engine_hello_result::Role, why::Level};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Held;
+use cbb_core::bus::error::FULL;
+use cbb_core::bus::group_copy::{Former, NAME};
 use cbb_core::bus::mark::{DeviceKind, KeyPlace};
 use cbb_core::bus::member::{Member, Met, Waiting};
 use cbb_core::bus::message::{Carries, Mac};
@@ -127,16 +129,14 @@ pub fn group(m: &Member<'_>, names: &Names) -> String {
 
 pub fn snapshot(m: &Member<'_>, names: &Names) -> api::GroupSnapshotResult {
     let halted = matches!(m.waiting(), Some(Waiting::Stopped(_)));
-    // In a closed group no main device decides any more.
-    let decides = halted && m.waiting() != Some(Waiting::Stopped(StopReason::GroupClosed));
     api::GroupSnapshotResult {
         group: group(m, names),
         root: host(m, names),
         role: role(m) as i32,
-        stop: if decides { Stop::Full } else { Stop::None } as i32,
         halted,
         copy_ttl_ms: m.settings().copy_ms,
         secret_ttl_ms: m.settings().hidden_ms,
+        admins_alone: m.settings().alone,
         ..Default::default()
     }
 }
@@ -192,9 +192,12 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     // The bus has the person's changes of the group on its host alone. A
     // new name for a device is not among them: it is not built yet.
     let host = m.standing().role == BusRole::Host;
-    let actions = |admin: bool, near: bool, muted: bool, hub: Option<&str>, carries: Carries| -> Vec<String> {
-        let mark = if admin { "take_admin" } else { "make_admin" };
-        let owner = ["remove", mark].into_iter().filter(|_| host);
+    let actions = |d: DeviceId, near: bool, muted: bool, hub: Option<&str>, carries: Carries| -> Vec<String> {
+        let mark = if m.settings().is_admin(d) { "take_admin" } else { "make_admin" };
+        let copy = if m.settings().lets_keep(d) { "drop_copy" } else { "keep_copy" };
+        let copy = m.settings().says(d).kind.keeps_copy().then_some(copy);
+        let ask = m.adds_alone(d).then_some("ask_again");
+        let owner = ["remove", mark].into_iter().chain(copy).chain(ask).filter(|_| host);
         // Any device mutes another one that hears it now.
         let mute = near.then_some(if muted { "unmute" } else { "mute" });
         let does = [("paste", carries.paste), ("actions", carries.actions)];
@@ -215,7 +218,7 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         let computer = form == DeviceKind::Computer;
         // What the main device noted at its admission stays, whatever the
         // device says of itself later.
-        let noted = m.settings().says(d.peer.id);
+        let noted = m.says_now(d.peer.id);
         let is = if noted.kind == DeviceKind::Unknown { form } else { noted.kind };
         let serves = about.os != "windows";
         let hub = computer.then_some(if relay { Some("stop_hub") } else { serves.then_some("make_hub") }).flatten();
@@ -243,7 +246,9 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
             admin,
             relay,
             leaving: d.left,
-            actions: actions(admin, d.near, muted.is_some(), hub, d.carries),
+            group_copy: d.copy,
+            adds_alone: m.adds_alone(d.peer.id),
+            actions: actions(d.peer.id, d.near, muted.is_some(), hub, d.carries),
             standing: (d.off || muted.is_some()).then_some(standing),
             ..Default::default()
         }
@@ -254,7 +259,9 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
     [me].into_iter().chain(others).collect()
 }
 
-/// What the group tells the person: which devices left it by themselves.
+/// What the group tells the person: which devices left it by themselves, whose
+/// key another device uses too, and after a move that the recovery key of before is needed until another device
+/// has the new copy of the group.
 pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
     let left = m.devices().into_iter().filter(|d| d.left).map(|d| {
         let device = cbb_core::bytes::hex(&d.peer.id.0);
@@ -266,7 +273,57 @@ pub fn notices(m: &Member<'_>) -> Vec<api::Notice> {
             dismissable: true,
         }
     });
-    left.collect()
+    let here = |kind: &str| {
+        let device = m.standing().me.map(|d| cbb_core::bytes::hex(&d.0)).unwrap_or_default();
+        api::Notice { id: format!("{kind}/{device}"), kind: kind.into(), args: Default::default(), dismissable: false }
+    };
+    let last = m.needs_last_key().then(|| here("last_recovery_key"));
+    let former = former_keys(m);
+    let copied = m.devices().into_iter().filter(|d| d.peer.copied && !d.left).map(|d| {
+        let (kind, device) = ("device_key_copied", cbb_core::bytes::hex(&d.peer.id.0));
+        api::Notice {
+            id: format!("{kind}/{device}"),
+            kind: kind.into(),
+            args: [("device".to_owned(), device), ("name".to_owned(), d.peer.name)].into(),
+            dismissable: false,
+        }
+    });
+    last.into_iter().chain(former).chain(copied).chain(left).collect()
+}
+
+/// The recovery keys that moved the group here act for it until the person is
+/// rid of them, which they can be once another device has the copy that the new
+/// one opens.
+fn former_keys(m: &Member<'_>) -> Vec<api::Notice> {
+    if m.standing().role != BusRole::Host || m.needs_last_key() {
+        return Vec::new();
+    }
+    let fresh = m.fresh_copy_on().and_then(|d| m.devices().into_iter().find(|x| x.peer.id == d));
+    let fresh = fresh.map(|d| ("name".to_owned(), d.peer.name));
+    let former = m.group_copy().map_or(&[][..], |c| c.recoveries.former());
+    let one = |f: &Former| {
+        let card = f
+            .place
+            .map(|p| [("yubikey".to_owned(), p.serial.to_string()), ("slot".to_owned(), format!("{:02X}", p.slot))]);
+        api::Notice {
+            id: format!("{FORMER}/{}", cbb_core::bytes::hex(&f.name)),
+            kind: FORMER.into(),
+            args: fresh.clone().into_iter().chain(card.into_iter().flatten()).collect(),
+            dismissable: true,
+        }
+    };
+    former.iter().map(one).collect()
+}
+
+const FORMER: &str = "former_recovery_key";
+
+/// The recovery key that such a notice is about.
+pub fn former_key(id: &str) -> Option<[u8; NAME]> {
+    let name = id.strip_prefix(FORMER)?.strip_prefix('/')?;
+    let (pairs, rest) = name.as_bytes().as_chunks::<2>();
+    let byte = |p: &[u8; 2]| u8::from_str_radix(std::str::from_utf8(p).ok()?, 16).ok();
+    let name: Option<Vec<u8>> = pairs.iter().map(byte).collect();
+    name.filter(|_| rest.is_empty())?.try_into().ok()
 }
 
 /// The person made the group and kept no recovery key: only this device can
@@ -294,13 +351,16 @@ pub fn over(over: Over) -> api::Why {
 }
 
 /// The group stopped on this device by an error. A key that is lost has a
-/// reason of its own, and so has a group of an earlier CBB: the person leaves
-/// the group, and joins it again or makes a new one.
+/// reason of its own, and so have damaged records and a group of an earlier
+/// CBB: the person leaves the group, and joins it again or makes a new one. A
+/// full disk is one that they put right themselves.
 pub fn broken(e: &api::Error) -> api::Why {
     let detail = format!("{}: {} ({})", e.code, e.message, e.details);
     let code = match e.code.as_str() {
         KEY_LOST => "key_lost",
         "records/older" => "group_older",
+        "records/damaged" | "bus/broken_record" => "damaged",
+        FULL => "disk_full",
         _ => "broken",
     };
     api::Why { value: e.code.clone(), detail, ..reason(code, Level::Stop) }
@@ -319,9 +379,17 @@ pub struct Network {
     pub unproven: Vec<String>,
 }
 
-/// After so many days without its group a device says so: it may have been
-/// removed while it was off, and nobody tells it.
-const UNMET_DAYS: u64 = 14;
+/// After so many days without the host a device says so: a weekend may pass
+/// without it. The device may have been removed while it was off, or the group
+/// went on with another host that it cannot follow, and nobody tells it.
+const UNMET_DAYS: u64 = 3;
+
+/// Whether this device did not meet its host for days.
+fn unmet(m: &Member<'_>, now: u64) -> Option<api::Why> {
+    let (met, days) = m.met(now).filter(|(_, days)| *days >= UNMET_DAYS && role(m) != Role::Root)?;
+    let detail = format!("last met at {met} ms since 1970");
+    Some(api::Why { value: days.to_string(), detail, ..reason("not_met", Level::Stop) })
+}
 
 /// Why nobody of the group is here, what the person can change first.
 fn nobody(m: &Member<'_>, now: u64, net: &Network) -> Vec<api::Why> {
@@ -334,9 +402,7 @@ fn nobody(m: &Member<'_>, now: u64, net: &Network) -> Vec<api::Why> {
     if !net.quiet.is_empty() {
         all.push(api::Why { devices: net.quiet.iter().map(named).collect(), ..reason("new_network", Level::Stop) });
     }
-    if let Some((met, days)) = m.met(now).filter(|(_, days)| *days >= UNMET_DAYS && role(m) != Role::Root) {
-        all.push(api::Why { value: days.to_string(), ..stop("not_met", format!("last met at {met} ms since 1970")) });
-    }
+    all.extend(unmet(m, now));
     all
 }
 
@@ -355,7 +421,9 @@ pub fn why(m: &Member<'_>, now: u64, names: &Names, net: &Network) -> Vec<api::W
         Some(Waiting::Stopped(StopReason::Removed)) => return vec![reason(REMOVED, Level::Stop)],
         Some(Waiting::Stopped(StopReason::GroupClosed)) => return vec![reason(CLOSED, Level::Stop)],
         Some(Waiting::Stopped(r)) => {
-            return vec![api::Why { detail: r.name().to_owned(), ..reason("stopped", Level::Stop) }];
+            // The bus stops for one reason more, a boot count at its end, which
+            // only a copy of the key that counted on brings about.
+            return vec![api::Why { detail: r.name().to_owned(), ..reason("key_copied", Level::Stop) }];
         }
         Some(Waiting::Behind) => {
             return vec![api::Why { detail: "CPB_EVENT_UPDATE_UNAVAILABLE".into(), ..reason("behind", Level::Stop) }];
@@ -369,6 +437,9 @@ pub fn why(m: &Member<'_>, now: u64, names: &Names, net: &Network) -> Vec<api::W
         _ if !here.is_empty() => return here,
         // The host answers each session of a device before it exchanges.
         Some(Waiting::Host) => {
+            if let Some(w) = unmet(m, now) {
+                return vec![w];
+            }
             return vec![api::Why { device: host(m, names), ..reason("host_silent", Level::Stop) }];
         }
         None => {}

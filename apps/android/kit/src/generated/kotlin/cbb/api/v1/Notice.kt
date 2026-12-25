@@ -41,6 +41,11 @@ public class Notice(
     schemaIndex = 0,
   )
   public val id: String = "",
+  /**
+   * One of them is asks_to_join, on the main device: an admin brought the code
+   * of a new device, and the person decides (process.open admit_request). Its
+   * args: request, name (what the new device calls itself) and by (the admin).
+   */
   @field:WireField(
     tag = 2,
     adapter = "com.squareup.wire.ProtoAdapter#STRING",

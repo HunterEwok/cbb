@@ -148,15 +148,13 @@ struct AddMenu: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        if model.isAdmin {
+        if model.isRoot {
             Menu {
                 Button { adding = true } label: {
                     Label { Text("Add a device") } icon: { Image(systemName: "qrcode.viewfinder") }
                 }
-                if model.isRoot {
-                    Button { inviting = true } label: {
-                        Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
-                    }
+                Button { inviting = true } label: {
+                    Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
                 }
             } label: {
                 Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
@@ -312,7 +310,8 @@ struct SyncSwitches: View {
     @AppStorage("InternetConsented") private var consented = false
 
     var body: some View {
-        let off = model.syncOff != nil
+        // A closed group syncs nothing, whatever the switch was.
+        let off = model.syncOff != nil || model.groupClosed
         HStack(spacing: 10) {
             if let away = model.away {
                 RoundSwitch(kind: .internet, on: away.on, ink: palette.accent, ground: palette.soft) { on in
@@ -325,6 +324,7 @@ struct SyncSwitches: View {
                 .disabled(off || model.busy)
             }
             RoundSwitch(kind: .power, on: !off, ink: palette.accent, ground: palette.soft) { model.turnSync($0) }
+                .disabled(model.groupClosed)
         }
         .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
             Button {

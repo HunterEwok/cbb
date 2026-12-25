@@ -22,17 +22,19 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
 pub use cbb_api::v1::command_send::Command;
-use cbb_api::v1::{self as api, event::Event as E, request::Op, response::Result as R};
+use cbb_api::v1::{self as api, engine_hello_result::Role, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::{Content, Held};
 use cbb_core::bus::error::{Error as BusError, Kind};
 use cbb_core::bus::group::{Missing, Recovery};
+use cbb_core::bus::group_copy::{Beside, NAME, Opens};
 use cbb_core::bus::member::{About, Event, Member, Waiting};
 use cbb_core::bus::message::{Carries, Id};
-use cbb_core::bus::node::{Role as BusRole, StopReason};
-use cbb_core::bus::owner::SEED;
+use cbb_core::bus::moving::Key;
+use cbb_core::bus::node::{Role as BusRole, Signer, StopReason};
 use cbb_core::bus::switch::Off;
 use cbb_core::mailbox::address::{Address, Host};
+use cbb_core::sheet::yubikey::{self, Which};
 use zeroize::Zeroizing;
 
 use crate::error::{self, Details, not_written};
@@ -41,11 +43,13 @@ use crate::{Answer, Engine, Events, Log};
 
 mod away;
 mod button;
+mod carried;
 pub mod content;
 pub mod disk;
 mod files;
 mod joining;
 pub mod lan;
+mod locks;
 pub mod moving;
 mod orders;
 pub mod owner;
@@ -60,7 +64,8 @@ use away::{Mail, Want};
 use content::{Fetched, Outgoing, Shelf};
 use disk::{Disk, Over, Vault};
 use lan::Lan;
-use moving::Copies;
+use lan::copies::Gives;
+use moving::{Copies, Own};
 use owner::Safe;
 use running::Running;
 pub use running::{Clock, Door, Start, Waker};
@@ -161,21 +166,33 @@ pub trait Place: Send + Sync {
         Vec::new()
     }
 
-    /// Keeps the recovery key on a YubiKey, which asks for a touch.
-    fn seal(&self, _: &api::process_answer::Card, _: &Recovery) -> Result<(), api::Error> {
+    /// Keeps the recovery key on a YubiKey, which asks for a touch. The answer
+    /// is where.
+    fn seal(&self, _: &api::process_answer::Card, _: &Recovery) -> Result<yubikey::Place, api::Error> {
         Err(error::unavailable("a YubiKey"))
     }
 
-    /// Opens the recovery key on a YubiKey, which asks for a touch: the one that
-    /// `tag` names ([`Recovery::tag`]), or the only one there.
-    fn unseal(&self, _: &api::process_answer::Card, _tag: Option<&str>) -> Result<Zeroizing<[u8; SEED]>, api::Error> {
+    /// Opens the recovery key on a YubiKey that `which` means, by its
+    /// [`Recovery::tag`]. The YubiKey asks for a touch.
+    fn unseal(&self, _: &api::process_answer::Card, _which: Which<'_>) -> Result<Key, api::Error> {
+        Err(error::unavailable("a YubiKey"))
+    }
+
+    /// Erases the recovery key at `place`, if the YubiKey opens it, after a
+    /// touch, to the one that `is` knows. Everything else there stays.
+    fn erase(
+        &self,
+        _: &api::process_answer::Card,
+        _place: &yubikey::Place,
+        _is: &dyn Fn(&[u8; 32]) -> bool,
+    ) -> Result<(), api::Error> {
         Err(error::unavailable("a YubiKey"))
     }
 
     /// Where the copies of the group are that this device can take over with
-    /// the recovery key.
-    fn copies(&self) -> Result<Box<dyn Copies>, api::Error> {
-        Err(bus_error(&Missing::Move.error()))
+    /// the recovery key: at least the one it keeps itself.
+    fn copies(&self) -> Box<dyn Copies> {
+        Box::new(Own)
     }
 
     /// This device left its group, or the group is over for it as `over`
@@ -303,6 +320,8 @@ struct Inner {
     owner: Mutex<Option<Arc<Safe>>>,
     offers: files::Offers,
     processes: process::Processes,
+    /// On the host, the new device that came by the code of an admin.
+    request: Mutex<Option<carried::Request>>,
     /// The mailbox of this device.
     mail: Mail,
     /// Held from a question to the place whether the connections go on until
@@ -334,6 +353,10 @@ fn done() -> Answer {
     Ok(R::Done(api::Done {}))
 }
 
+fn no_notice() -> api::Error {
+    error::refused("notice/unknown", "There is no such notice.")
+}
+
 fn args(message: &str) -> api::Error {
     error::refused("api/args", message)
 }
@@ -358,6 +381,7 @@ impl Cpb {
             owner: Mutex::default(),
             offers: files::Offers::default(),
             processes: process::Processes::default(),
+            request: Mutex::default(),
             linking: Mutex::default(),
             leaving: Mutex::default(),
             erasing: Mutex::default(),
@@ -435,7 +459,10 @@ impl Inner {
         self.hub();
         // Err: as above.
         let me = self.clone();
-        let _ = self.ask(move |m, _, _| me.away_came(m));
+        let _ = self.ask(move |m, _, _| {
+            me.gives(m);
+            me.away_came(m);
+        });
     }
 
     /// Stops the group, if one runs.
@@ -489,6 +516,7 @@ impl Inner {
                 }
             }
             Event::Standing | Event::Devices | Event::Settings => {
+                self.gives(m);
                 self.emit(E::GroupChanged(show::snapshot(m, &self.names(m))));
             }
             Event::Ended(_) => {}
@@ -499,6 +527,7 @@ impl Inner {
             Event::Away | Event::Entry => self.away_came(m),
             Event::Over(_) => self.over(),
             Event::Joining(step) => self.lets_in(m, step),
+            Event::Carried(c) => self.carried(m, c),
             Event::Order { from, request, order } => self.asked(m, from, request, order),
             Event::Offer { from, id, purpose, media } => self.offered(m, from, id, purpose, media),
             Event::Problem(e) => {
@@ -626,6 +655,17 @@ impl Inner {
         self.link(|place| place.exchanges(on));
     }
 
+    /// Has the way over the local network give the copy of the group to whoever
+    /// has the recovery key. A group that is closed has none.
+    fn gives(&self, m: &Member<'_>) {
+        let s = m.standing();
+        let copy = m.group_copy().filter(|_| s.role != BusRole::HostAfterClosure).cloned();
+        let (name, settings) = (self.names(m).me().name, m.settings().clone());
+        let beside = Beside { name, state: s.group, settings, local: m.present_secret() };
+        let gives = copy.map(|copy| Gives { copy, beside });
+        self.way(|lan| lan.gives(gives.clone()));
+    }
+
     /// Has the connections go on, or closes them, as the place says.
     fn link(&self, asks: impl FnOnce(&dyn Place) -> Option<bool>) {
         let _held = lock(&self.linking);
@@ -739,9 +779,7 @@ impl Inner {
     /// things meanwhile.
     fn opened(&self) -> Result<owner::Open, api::Error> {
         let vault = self.place.owner()?;
-        let safe = lock(&self.owner).clone();
-        let safe = safe.ok_or_else(|| disk::damaged("the keys of the group owner: there is no record of them"))?;
-        safe.open(&*vault)
+        self.safe()?.open(&*vault)
     }
 
     /// What the group tells the person, but what they closed.
@@ -756,7 +794,33 @@ impl Inner {
         })?;
         let closed = lock(&self.closed_notices);
         notices.retain(|n| !closed.contains(&n.id));
+        drop(closed);
+        notices.extend(lock(&self.request).as_ref().map(carried::Request::notice));
         Ok(notices)
+    }
+
+    /// The recovery key that moved the group here goes from its YubiKey.
+    fn erase_key(self: &Arc<Self>, e: &api::RecoveryErase) -> Result<(), api::Error> {
+        let card = e.card.as_ref().ok_or_else(|| args("Give the YubiKey's PIN."))?;
+        let there = self.notices()?.iter().any(|n| n.id == e.id);
+        let name = show::former_key(&e.id).filter(|_| there).ok_or_else(no_notice)?;
+        let place = self.ask(move |m, _, _| {
+            let copy = m.group_copy()?;
+            copy.recoveries.former().iter().find(|f| f.name == name)?.place
+        })?;
+        let place = place.ok_or_else(|| {
+            error::refused("recovery/no_yubikey", "CBB put this recovery key on no YubiKey: destroy its sheet.")
+        })?;
+        self.place.erase(card, &place, &|seed| Opens::of(seed).name() == name)?;
+        (self.setup.log)(&cbb_core::said!("the former recovery key is gone from the YubiKey {}", place.serial));
+        self.recovery_key_gone(name)
+    }
+
+    /// The person is rid of this recovery key, which moved the group here.
+    fn recovery_key_gone(self: &Arc<Self>, name: [u8; NAME]) -> Result<(), api::Error> {
+        self.ask(move |m, _, _| m.recovery_key_gone(&name))?.map(drop).map_err(|e| bus_error(&e))?;
+        self.poke();
+        Ok(())
     }
 
     fn device_names(self: &Arc<Self>) -> Vec<String> {
@@ -785,7 +849,11 @@ impl Inner {
         if let Some(w) = why.iter().find(|w| w.code == "not_met")
             && let Ok(lan) = self.lan()
         {
-            lan.log_once(&cbb_core::said!("this device has not met its group for {} days: {}", w.value, w.detail));
+            lan.log_once(&cbb_core::said!(
+                "this device has not met the host of its group for {} days: {}",
+                w.value,
+                w.detail
+            ));
         }
         Ok(why)
     }
@@ -845,6 +913,10 @@ impl Engine for Cpb {
             | Op::GroupKeyLevel(_)
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
+            | Op::MembersKeepCopy(_)
+            | Op::RecoveryErase(_)
+            | Op::AdminsAlone(_)
+            | Op::AdminsAskAgain(_)
             | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::AwayStatus(_) => self.away(),
@@ -910,11 +982,6 @@ impl Engine for Cpb {
             Op::HostAttestEvidence(_) | Op::HostAttestStatus(_) | Op::HostAttestVerify(_) => {
                 s.group()?;
                 Err(not_written("the proof that a device's key is in its hardware"))
-            }
-            // The bus renews a group's keys by itself: nothing is ever due.
-            Op::HostPeriod(_) => {
-                s.group()?;
-                Ok(R::HostPeriod(api::HostPeriodResult::default()))
             }
             op => s.place.call(op, &|| s.device_names()),
         }
@@ -1186,7 +1253,7 @@ impl Cpb {
         }
     }
 
-    /// Changes the group's settings.
+    /// Changes the group on this device, which is its host.
     fn set<T: Send + 'static>(
         &self,
         f: impl FnOnce(&mut Member<'_>, u64, &show::Names) -> Result<T, BusError> + Send + 'static,
@@ -1194,20 +1261,28 @@ impl Cpb {
         self.inner.ask(f)?.map_err(|e| bus_error(&e))
     }
 
-    /// Makes a device an admin, or takes that back.
-    fn admin(&self, device: &[u8], on: bool) -> Result<api::DeviceRef, api::Error> {
+    /// The keys of the group owner, for a change of the group on its host. The
+    /// person confirmed it to the program around the engine, so they open.
+    fn signs(&self) -> Result<Box<dyn Signer>, api::Error> {
         self.host()?;
-        let id = device_id(device)?;
-        self.set(move |m, now, names| m.set_admin(now, id, on).map(|()| names.device(id)))
+        Ok(Box::new(self.inner.opened()?.key))
     }
 
-    /// Removes a device from the group. The person confirmed it to the program
-    /// around the engine, so the keys of the group owner open for it.
-    fn remove(&self, device: &[u8]) -> Result<api::DeviceRef, api::Error> {
-        self.host()?;
-        let id = device_id(device)?;
-        let open = self.inner.opened()?;
-        self.set(move |m, now, names| m.remove(now, Box::new(open.key), id).map(|()| names.device(id)))
+    /// Makes a device an admin, or takes that back.
+    fn admin(&self, device: &[u8], on: bool) -> Result<api::DeviceRef, api::Error> {
+        let (key, id) = (self.signs()?, device_id(device)?);
+        self.set(move |m, now, names| m.set_admin(now, key, id, on).map(|()| names.device(id)))
+    }
+
+    /// Removes devices from the group, in one change.
+    fn remove(&self, r: &api::MembersRemove) -> Result<api::MembersRemoveResult, api::Error> {
+        let key = self.signs()?;
+        let ids = [&r.device].into_iter().chain(&r.others).map(|d| device_id(d)).collect::<Result<Vec<_>, _>>()?;
+        let mut removed = self.set(move |m, now, names| {
+            let removed = ids.iter().map(|d| names.device(*d)).collect::<Vec<_>>();
+            m.remove(now, key, &ids).map(|()| removed.into_iter())
+        })?;
+        Ok(api::MembersRemoveResult { device: removed.next(), others: removed.collect() })
     }
 
     /// This device leaves its group: it tells the devices it reaches, stops,
@@ -1278,12 +1353,19 @@ impl Cpb {
             Op::GroupDismiss(d) => {
                 if !s.place.dismiss(&d.id) {
                     if !s.notices()?.iter().any(|n| n.id == d.id) {
-                        return Err(error::refused("notice/unknown", "There is no such notice."));
+                        return Err(no_notice());
+                    }
+                    if let Some(name) = show::former_key(&d.id) {
+                        s.recovery_key_gone(name)?;
                     }
                     lock(&s.closed_notices).push(d.id);
                 }
                 s.poke();
                 R::Done(api::Done {})
+            }
+            Op::RecoveryErase(e) => {
+                s.erase_key(&e)?;
+                R::RecoveryErase(api::RecoveryEraseResult {})
             }
             Op::GroupRootChangeSeen(_) => {
                 s.group()?;
@@ -1291,9 +1373,9 @@ impl Cpb {
             }
             Op::GroupLeave(l) => R::GroupLeave(api::GroupLeaveResult { closed: self.leave(l)? }),
             Op::GroupLifetimes(l) => {
-                self.host()?;
+                let key = self.signs()?;
                 R::GroupLifetimes(self.set(move |m, now, _| {
-                    m.set_lifetimes(now, l.copy_ms, l.secret_ms)?;
+                    m.set_lifetimes(now, key, l.copy_ms, l.secret_ms)?;
                     Ok(api::GroupLifetimesResult { copy_ms: m.settings().copy_ms, secret_ms: m.settings().hidden_ms })
                 })?)
             }
@@ -1301,11 +1383,29 @@ impl Cpb {
                 self.host()?;
                 return Err(not_written("the proof that a device's key is in its hardware"));
             }
-            Op::MembersRemove(r) => {
-                R::MembersRemove(api::MembersRemoveResult { device: Some(self.remove(&r.device)?) })
+            Op::MembersRemove(r) => R::MembersRemove(self.remove(&r)?),
+            Op::MembersKeepCopy(k) => {
+                let (key, id) = (self.signs()?, device_id(&k.device)?);
+                let device =
+                    self.set(move |m, now, names| m.set_copy(now, key, id, k.on).map(|()| names.device(id)))?;
+                R::MembersKeepCopy(api::MembersKeepCopyResult { device: Some(device) })
             }
             Op::AdminsMake(a) => R::AdminsMake(api::AdminsMakeResult { device: Some(self.admin(&a.device, true)?) }),
             Op::AdminsTake(a) => R::AdminsTake(api::AdminsTakeResult { device: Some(self.admin(&a.device, false)?) }),
+            Op::AdminsAlone(a) => {
+                let key = self.signs()?;
+                self.set(move |m, now, _| m.set_alone(now, key, a.on))?;
+                R::AdminsAlone(api::AdminsAloneResult { on: a.on })
+            }
+            Op::AdminsAskAgain(a) => {
+                let id = device_id(&a.device)?;
+                let device =
+                    self.set(move |m, _, names| m.erase_lock(id).map(|there| there.then(|| names.device(id))))?;
+                let device = device.ok_or_else(|| {
+                    error::refused("rights/asks", "This device asks you about each device it brings already.")
+                })?;
+                R::AdminsAskAgain(api::AdminsAskAgainResult { device: Some(device) })
+            }
             _ => return Err(route("the group")),
         })
     }
@@ -1331,20 +1431,24 @@ impl Cpb {
             }
             K::CreateGroup(c) => self.create(c),
             K::Join(j) => self.join(j),
-            K::AddDevice(a) => {
-                self.host()?;
-                self.add_device(a)
-            }
+            K::AddDevice(a) => match self.inner.ask(|m, _, _| show::role(m))? {
+                Role::Admin => self.carry(a),
+                Role::Member => Err(error::not_admin()),
+                _ => {
+                    self.host()?;
+                    self.add_device(a)
+                }
+            },
             // The recovery key moves the group to a device of the group, or
             // to one that is in none.
-            K::ChangeRoot(_) => self.change_root(),
+            K::ChangeRoot(c) => self.change_root(c.keys_in_file),
             K::Invite(_) => {
                 self.host()?;
                 Err(not_written("invitations"))
             }
-            K::AdmitRequest(_) => {
+            K::AdmitRequest(a) => {
                 self.host()?;
-                Err(not_written("a confirmation on a watch"))
+                self.admit_request(&a)
             }
         }
     }

@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>一次主设备更换已在途中，其记录尚未全部到达。请先连接你的设备；只有在那次更换永远不会到达时才覆盖它，例如发起它的手机已丢失。</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>继续</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>留下</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>留下，仍是管理员</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>留下，但不再是管理员：之后可再设为管理员</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey 已打开恢复密钥。</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>用群组的恢复密钥，这部手机可以成为主设备，例如旧的主设备丢失时。</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>用新的更换覆盖它</translation>
     </message>
 </context>
 <context>
@@ -444,6 +428,10 @@
         <translation>群组将没有中心节点</translation>
     </message>
     <message>
+        <source>The group was closed.</source>
+        <translation>群组已关闭。</translation>
+    </message>
+    <message>
         <source>Type</source>
         <translation>类型</translation>
     </message>
@@ -617,16 +605,12 @@
         <translation>%1 上只打开了文本控制台，而那里关闭了向控制台粘贴。</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>只有管理员才能执行此操作。</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>只有群组管理员可以更改其设备。</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>只有群组的主设备可以执行此操作。</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>只有主设备或管理员才能执行此操作。</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -789,6 +773,10 @@
         <translation>手机的安全元件中有一个损坏的密钥。</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>此设备保存的群组已损坏。请在此处退出群组，然后重新加入。</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>这不是新设备的数字。请输入它显示的全部数字。</translation>
     </message>
@@ -851,6 +839,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>此设备的安全芯片中没有其群组的密钥。</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>此设备的存储空间已满。请释放一些空间，然后重试。如果仍无效，请重启此设备。</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -1432,6 +1424,10 @@
     <message>
         <source>Sync is on</source>
         <translation>同步已开启</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>群组已关闭。</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>
@@ -2051,6 +2047,10 @@
         <translation>一切都在同步。</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>请释放一些空间，然后重启此设备。</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>如果你信任此网络，请将其标记为受信任。</translation>
     </message>
@@ -2131,16 +2131,16 @@
         <translation>群组的主设备 %1 没有响应。</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>群组的主设备没有响应。</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>在此网络中，群组的其他电脑找不到这台电脑。</translation>
     </message>
     <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>由群组的所有者决定其提醒。</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>交换因群组的记录而停止。</translation>
+        <source>The saved group of this device is damaged.</source>
+        <translation>此设备保存的群组已损坏。</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2163,8 +2163,16 @@
         <translation>此设备已被移出群组。</translation>
     </message>
     <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>此设备的密钥已被复制：另一台设备也在使用它。</translation>
+    </message>
+    <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>此设备的安全芯片中没有其群组的密钥。</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>此设备的存储空间已满。</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

@@ -491,15 +491,18 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
             assert_eq!(d.name, format!("device {line}"), "the name the group owner gave");
             if line == OUTSIDE {
                 assert!(me == HOST && !d.online && d.last_seen_ms == 0, "{d:?}");
-                assert_eq!((d.version.as_str(), d.actions), ("", vec!["remove".into(), "make_admin".into()]));
+                assert_eq!(
+                    (d.version.as_str(), d.actions),
+                    ("", vec!["remove".into(), "make_admin".into(), "drop_copy".into()])
+                );
                 continue;
             }
             assert_eq!((d.version.as_str(), d.form.as_str()), ("0.7.0", "laptop"));
             assert_eq!((d.os.as_str(), d.os_version.as_str()), ("linux", "Debian 13"));
             assert_eq!(d.mac, "02:00:00:00:0a:ff");
             assert_eq!(d.kind, api::DeviceKind::Computer as i32);
-            let host = ["remove", "make_admin", "mute", "make_hub"];
-            assert_eq!(d.actions, if me == HOST { &host[..] } else { &host[2..] }, "only the host changes the group");
+            let host = ["remove", "make_admin", "drop_copy", "mute", "make_hub"];
+            assert_eq!(d.actions, if me == HOST { &host[..] } else { &host[3..] }, "only the host changes the group");
         }
     }
 }
@@ -856,11 +859,10 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     assert_eq!((e.code.as_str(), e.message.as_str()), ("bus/not_built", "CBB cannot do this yet."));
     assert!(e.details.contains("the bus has no function"), "{e:?}");
     assert_eq!(member.code(rename), "rights/not_root");
-    for op in [open(K::Invite(p::Invite::default())), open(K::AdmitRequest(p::AdmitRequest::default()))] {
-        assert_eq!((host.code(op.clone()), member.code(op)), ("engine/not_written".into(), "rights/not_root".into()));
-    }
+    let op = open(K::Invite(p::Invite::default()));
+    assert_eq!((host.code(op.clone()), member.code(op)), ("engine/not_written".into(), "rights/not_root".into()));
     let add = p::AddDevice { digits: "55667788".into(), ..Default::default() };
-    assert_eq!(member.code(open(K::AddDevice(add))), "rights/not_root");
+    assert_eq!(member.code(open(K::AddDevice(add))), "rights/not_admin");
     for a in [&host, &member] {
         for op in unwritten() {
             let e = a.call(op.clone()).unwrap_err();
@@ -869,7 +871,6 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         }
         assert_eq!(a.code(open(K::CreateGroup(p::CreateGroup::default()))), "group/already");
         assert_eq!(a.code(open(K::Join(p::Join::default()))), "group/already");
-        assert_eq!(a.code(open(K::ChangeRoot(p::ChangeRoot {}))), "bus/not_built");
         assert_eq!(a.code(Op::ProcessOpen(api::ProcessOpen { kind: None, ..Default::default() })), "api/args");
         assert_eq!(a.code(Op::ProcessNext(api::ProcessNext::default())), "process/unknown");
         assert_eq!(a.code(Op::GroupDismiss(api::GroupDismiss::default())), "notice/unknown");
@@ -887,7 +888,7 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
 }
 
 fn remove(device: Vec<u8>) -> Op {
-    Op::MembersRemove(api::MembersRemove { device })
+    Op::MembersRemove(api::MembersRemove { device, ..Default::default() })
 }
 
 /// The person removes a device that is connected and one that is off: the
@@ -1015,11 +1016,7 @@ fn the_main_device_closes_its_group() {
     });
     assert!(a.hello().in_group);
     let shown = a.snapshot();
-    assert_eq!(
-        (shown.halted, shown.stop),
-        (true, api::group_snapshot_result::Stop::None as i32),
-        "nobody decides in a closed group"
-    );
+    assert!(shown.halted);
     assert_eq!(a.why().iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), ["group_closed"]);
     assert!(a.devices().iter().filter(|d| d.id != me).all(|d| !d.actions.iter().any(|a| a == "remove")));
     assert_eq!(a.code(remove(a.id(ONE))), "group/closed");
@@ -1396,7 +1393,7 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
     let lives = |copy_ms, secret_ms| Op::GroupLifetimes(api::GroupLifetimes { copy_ms, secret_ms });
     let make = |device: &[u8]| Op::AdminsMake(api::AdminsMake { device: device.to_vec() });
     let take = |device: &[u8]| Op::AdminsTake(api::AdminsTake { device: device.to_vec() });
-    let mut host = App::start(HOST, &[ONE]);
+    let mut host = App::hosts(&[ONE], Chip::default());
     host.meet(1);
     let one = host.id(ONE);
     let snapshot = host.snapshot();
@@ -1413,7 +1410,10 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
         let d = a.devices().into_iter().find(|d| d.id == one).unwrap();
         (d.admin, d.actions)
     };
-    assert_eq!(shown(&host), (true, ["remove", "take_admin", "mute", "make_hub"].map(String::from).to_vec()));
+    assert_eq!(
+        shown(&host),
+        (true, ["remove", "take_admin", "drop_copy", "mute", "make_hub"].map(String::from).to_vec())
+    );
     host.until("the admin has the settings", |a| {
         let s = a.group.member(ONE).settings().clone();
         (s.copy_ms == 600_000 && s.is_admin(a.group.ids[ONE])).then_some(())
@@ -1427,10 +1427,11 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
 /// An admin sees that it is one, and still changes nothing itself.
 #[test]
 fn an_admin_knows_it_and_changes_no_settings() {
-    let mut a = App::start(ONE, &[HOST]);
+    let mut group = Group::new();
+    group.change_owner_key(1);
+    let mut a = App::of(group, ONE, &[HOST], None, |t| t);
     a.meet(1);
-    let (now, one) = (a.group.now, a.group.ids[ONE]);
-    a.group.member(HOST).set_admin(now, one, true).unwrap();
+    a.group.set_admin(ONE, true).unwrap();
     a.until("the app is an admin's", |a| (a.snapshot().role == Role::Admin as i32).then_some(()));
     assert_eq!((a.hello().role, a.status().role), (Role::Admin as i32, Role::Admin as i32));
     assert!(a.devices()[0].admin && a.devices()[1].actions == ["mute", "make_hub"]);
@@ -1457,7 +1458,6 @@ fn a_device_in_no_group_says_what_it_can_begin() {
         (join(None), "api/args"),
         (join(Some(Code::Digits("55667788".into()))), "join/host_digits"),
         (join(Some(Code::Invite("x".into()))), "engine/not_written"),
-        (open(K::ChangeRoot(p::ChangeRoot {})), "bus/not_built"),
     ] {
         assert_eq!(a.code(op), code);
     }
@@ -1565,12 +1565,31 @@ fn a_group_that_does_not_start_says_why_and_the_app_goes_on() {
     assert!(a.hello().in_group && !a.status().group.is_empty(), "the device is in its group still");
     assert_eq!(a.call(send("lost")).unwrap_err(), e);
     let why = a.why();
-    assert_eq!(why[0].code, "broken");
+    assert_eq!((why[0].code.as_str(), why[0].value.as_str()), ("damaged", "records/damaged"));
     assert!(why[0].detail.contains("records/damaged") && why[0].detail.contains("2-0.record"), "{why:?}");
     assert!(a.lines.lock().unwrap().iter().any(|l| l.contains("2-0.record is missing")), "it is in the log");
     // What is about no group works.
     assert!(a.call(Op::EngineBug(api::EngineBug {})).is_ok());
     a.d.close();
+}
+
+/// A restart mends neither damaged records nor a full disk, so each has a
+/// reason of its own, and the person can do what it says, on the main device
+/// too.
+#[test]
+fn what_a_restart_does_not_mend_says_what_does() {
+    for (code, reason) in
+        [("records/damaged", "damaged"), ("bus/broken_record", "damaged"), ("records/full", "disk_full")]
+    {
+        let e = error::Details::details(error::failed(code, "No."), "why");
+        let a = App::open(Group::new(), HOST, Some(Err(e)));
+        let why = a.why();
+        assert_eq!((why[0].code.as_str(), why[0].value.as_str()), (reason, code));
+        assert!(why[0].detail.ends_with("(why)"), "{why:?}");
+        let R::GroupLeave(left) = a.call(Op::GroupLeave(api::GroupLeave::default())).unwrap() else { panic!() };
+        assert!(!left.closed && !a.hello().in_group, "{code}");
+        a.d.close();
+    }
 }
 
 /// Waiting does not help there, so the person is told another thing.

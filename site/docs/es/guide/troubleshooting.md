@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d073c6ccadc7 -->
+<!-- source: 9a271cc0a223 -->
 # Solución de problemas
 
 Para cualquiera cuyos dispositivos no se sincronicen, no consigan emparejarse o devuelvan errores. Cada entrada siguiente indica el **síntoma**, la **causa** y la **solución**.
@@ -34,6 +34,16 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 - **Causa:** El instalador añadió tu cuenta de usuario al grupo `cbb` (`_cbb` en macOS), y las nuevas pertenencias a grupos solo surten efecto tras tu siguiente inicio de sesión.
 - **Solución:** Cierra sesión y vuelve a iniciarla (en Windows, abre una ventana de terminal nueva). Hasta que vuelvas a iniciar sesión, ejecuta los comandos con `sudo cbb ...`.
 
+### "This device's storage is full" (El almacenamiento de este dispositivo está lleno)
+
+- **Causa:** No queda espacio en el disco o has agotado tu cuota, así que CBB no guarda cambios ni envía copias.
+- **Solución:** Libera espacio y repite la acción. Si no funciona, reinicia el dispositivo; en un ordenador basta con reiniciar el servicio: un grupo que no se inició por falta de espacio solo se inicia entonces.
+
+### "The saved group of this device is damaged" (El grupo guardado en este dispositivo está dañado)
+
+- **Causa:** Falta un archivo del grupo en este dispositivo, o no se abre. Los demás dispositivos no se ven afectados.
+- **Solución:** Ejecuta `sudo cbb leave` en el ordenador (o toca **Abandonar el grupo** en la app) y vuelve a emparejar el dispositivo. En el dispositivo principal, en cambio, recupera el grupo con su clave de recuperación: `sudo cbb recovery` ([Si se pierde o roban un dispositivo](lost-device.md)).
+
 ## Los dispositivos no se ven entre sí en la red local
 
 ### `cbb status` avisa de que los dispositivos de la red local no pueden conectarse a este ordenador
@@ -65,7 +75,7 @@ Antes de cambiar ajustes, comprueba qué informa Connect Beyond Borders:
 
 ### `cbb status` o la app dice que este dispositivo se quitó del grupo
 
-- **Causa:** Un administrador quitó este dispositivo, así que todos los demás miembros del grupo rechazan sus conexiones.
+- **Causa:** El dispositivo principal del grupo quitó este dispositivo, así que todos los demás miembros del grupo rechazan sus conexiones.
 - **Solución:** Ejecuta `sudo cbb leave` en el ordenador (o toca **Abandonar el grupo** en la app del teléfono o de escritorio) y vuelve a emparejar el dispositivo como un dispositivo nuevo.
 
 ## El emparejamiento falla

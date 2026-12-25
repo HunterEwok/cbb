@@ -358,7 +358,7 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
   /// What this device may do to it now, as the records and its state allow,
   /// so that a screen shows exactly these actions and no others: "rename",
   /// "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
-  /// "take_admin", and "paste" and "actions" while its user lets others
+  /// "take_admin", "keep_copy", "drop_copy", "ask_again", and "paste" and "actions" while its user lets others
   /// paste there and run a quick action; a name this version does not know
   /// is left out by a screen.
   public var actions: [String] {
@@ -381,6 +381,26 @@ public nonisolated struct Cbb_Api_V1_Device: @unchecked Sendable {
   public var hubStage: Cbb_Api_V1_HubStage {
     get {_storage._hubStage}
     set {_uniqueStorage()._hubStage = newValue}
+  }
+
+  /// On the main device, for a phone or a computer: whether it keeps the
+  /// present copy of the group, as it said last (docs/bus-owner.md, "The copy
+  /// of the group"). Absent for one that keeps none, for a group without a
+  /// recovery key, and on any other device.
+  public var groupCopy: Bool {
+    get {_storage._groupCopy ?? false}
+    set {_uniqueStorage()._groupCopy = newValue}
+  }
+  /// Returns true if `groupCopy` has been explicitly set.
+  public var hasGroupCopy: Bool {_storage._groupCopy != nil}
+  /// Clears the value of `groupCopy`. Subsequent reads from it will return its default value.
+  public mutating func clearGroupCopy() {_uniqueStorage()._groupCopy = nil}
+
+  /// On the main device, for an admin: the devices it brings come in without a
+  /// question to the person here (admins.alone).
+  public var addsAlone: Bool {
+    get {_storage._addsAlone}
+    set {_uniqueStorage()._addsAlone = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -825,7 +845,7 @@ nonisolated extension Cbb_Api_V1_KeyLevel: SwiftProtobuf._ProtoNameProviding {
 
 nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Device"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{2}\u{2}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{4}\u{2}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0\u{1}actions\0\u{1}near\0\u{3}hub_stage\0\u{b}frozen\0\u{b}offers_admin\0\u{c}\u{c}\u{1}\u{c}\u{15}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{3}display_name\0\u{1}kind\0\u{1}os\0\u{3}os_version\0\u{1}version\0\u{1}online\0\u{3}last_seen_ms\0\u{1}root\0\u{1}admin\0\u{2}\u{2}relay\0\u{3}hub_rank\0\u{1}rights\0\u{1}standing\0\u{1}key\0\u{1}self\0\u{1}unlisted\0\u{1}leaving\0\u{4}\u{2}through_hub\0\u{1}rootless\0\u{3}may_hub\0\u{3}forward_only\0\u{1}mode\0\u{1}mac\0\u{1}caps\0\u{1}form\0\u{1}actions\0\u{1}near\0\u{3}hub_stage\0\u{3}group_copy\0\u{3}adds_alone\0\u{b}frozen\0\u{b}offers_admin\0\u{c}\u{c}\u{1}\u{c}\u{15}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: Data = Data()
@@ -858,6 +878,8 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
     var _actions: [String] = []
     var _near: Bool = false
     var _hubStage: Cbb_Api_V1_HubStage = .unspecified
+    var _groupCopy: Bool? = nil
+    var _addsAlone: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -898,6 +920,8 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       _actions = source._actions
       _near = source._near
       _hubStage = source._hubStage
+      _groupCopy = source._groupCopy
+      _addsAlone = source._addsAlone
     }
   }
 
@@ -946,6 +970,8 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         case 30: try { try decoder.decodeRepeatedStringField(value: &_storage._actions) }()
         case 31: try { try decoder.decodeSingularBoolField(value: &_storage._near) }()
         case 32: try { try decoder.decodeSingularEnumField(value: &_storage._hubStage) }()
+        case 33: try { try decoder.decodeSingularBoolField(value: &_storage._groupCopy) }()
+        case 34: try { try decoder.decodeSingularBoolField(value: &_storage._addsAlone) }()
         default: break
         }
       }
@@ -1048,6 +1074,12 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
       if _storage._hubStage != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._hubStage, fieldNumber: 32)
       }
+      try { if let v = _storage._groupCopy {
+        try visitor.visitSingularBoolField(value: v, fieldNumber: 33)
+      } }()
+      if _storage._addsAlone != false {
+        try visitor.visitSingularBoolField(value: _storage._addsAlone, fieldNumber: 34)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1087,6 +1119,8 @@ nonisolated extension Cbb_Api_V1_Device: SwiftProtobuf.Message, SwiftProtobuf._M
         if _storage._actions != rhs_storage._actions {return false}
         if _storage._near != rhs_storage._near {return false}
         if _storage._hubStage != rhs_storage._hubStage {return false}
+        if _storage._groupCopy != rhs_storage._groupCopy {return false}
+        if _storage._addsAlone != rhs_storage._addsAlone {return false}
         return true
       }
       if !storagesAreEqual {return false}

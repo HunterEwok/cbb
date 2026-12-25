@@ -66,7 +66,7 @@ func newServer() *helper.Server {
 		peripheral.AppleTVName = func(context.Context, string) string { return name }
 	}
 	s := helper.New(version.String())
-	s.HandleKeys()
+	s.HandleAttestation()
 	s.HandlePeripherals(os.Stderr)
 	s.HandleAgent(os.Stderr)
 	return s

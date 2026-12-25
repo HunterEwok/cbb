@@ -39,6 +39,8 @@ All notable changes to cbb are documented in this file. The format follows
   with both lengths.
 - The copies of a group stand in the order of one time that its devices agree on: the date of a device
   may be wrong.
+- When a device's key was copied, the other devices of its group say so, and `cbb status` says what to
+  do ([docs/bus-group.md](docs/bus-group.md#a-key-that-is-copied)).
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of
   the network card ([docs/bus-exchange.md](docs/bus-exchange.md)), and the apps show them with each
   device.
@@ -64,6 +66,17 @@ All notable changes to cbb are documented in this file. The format follows
 - The Android, HarmonyOS and Aurora OS apps and the window on Linux and Windows have **Remove admin
   rights** on an admin's page, on the main device, as the iPhone and Mac apps do: the device stays in
   the group.
+- An admin computer adds a device with the main device out of hand: `cbb pair` there takes the digits or the code of
+  the new one, and `cbb pair` on the main device says who forwarded it and asks whether to add it. Nothing is
+  accepted without the person there, unless they allowed it. The admin sees how it goes on: the main device is out of
+  reach, looks for the new one, asks, and how it ended ([docs/bus-joining.md](docs/bus-joining.md), "An
+  admin carries the code"). The new device and the main one have to be on one local network. The apps have no
+  screens for it yet and offer **Add a device** on the main device alone.
+- The main device takes in the devices that admins add without a question there, once the group owner allows it with
+  `cbb admin -alone on` ([docs/bus-owner.md](docs/bus-owner.md), "The locks of the admins"). It is off by default. The
+  main device asks once for each admin, and again after a move of the group; `cbb admin -ask` has it ask about one
+  admin again. The key of the group opens for that only with what the admin sends, after its person confirmed it. An admin
+  with its keys in a file is always asked about. The apps have no screens for it yet.
 - A new device says what it is and where its key is. The main device shows both with the question whether
   to add it, then on the device's page and in `cbb devices`, as the device's own word
   ([docs/bus-group.md](docs/bus-group.md), "The marks of the devices").
@@ -108,8 +121,27 @@ All notable changes to cbb are documented in this file. The format follows
   ([docs/bus-owner.md](docs/bus-owner.md), "Moving the group"): that device becomes the main one with a
   new recovery key, the main device before it becomes an ordinary one, and a power cut leaves the group as it was or
   moved. The engine and `cbb recovery` lead the person through it: they see the devices of the group, take
-  out those that do not stay, and keep the new recovery key. Nothing brings the copy to another device yet,
-  so it answers "CBB cannot do this yet.".
+  out those that do not stay, and keep the new recovery key. The list marks the old main device, a computer
+  without a TPM or Secure Enclave asks first whether the keys may lie in a file, and `cbb recovery` says at
+  the end when to destroy the used key.
+- A main device that is lost right after a move does not split the group ([docs/bus-owner.md](docs/bus-owner.md),
+  "When the new host is lost too"): with the recovery keys of both moves another device takes the group
+  over, and the devices that went along with the first move follow. `cbb recovery` asks for the second key, or takes
+  it with `-again`.
+- CBB remembers on which YubiKey and in which slot it put a recovery key. After a move the new key goes into another
+  slot, and `cbb recovery -destroy` erases the used one, that slot alone and only while it holds that key, or
+  asks whether the sheet is destroyed. `cbb status` says so once another device has the new copy of the group.
+- A device that slept through a removal and then through a move of the group finds the new main device on the home
+  network again.
+- The phones and computers of a group keep the copy of the group that a move needs
+  ([docs/bus-owner.md](docs/bus-owner.md), "The copy of the group"), and no server has one. A change of the
+  group is in force at once, also when no other device is on; the main device shows which devices have the newest copy
+  (`cbb status`, `cbb group-copy`), and its person may take a device off those that keep one. A device in no
+  group, such as a new phone, asks for the copy on the home network with the recovery key alone.
+- The group owner signs the settings of the group: how long copies live, who is an admin and which devices keep a
+  copy of the group ([docs/bus-group.md](docs/bus-group.md), "The settings of the group"). Each change of them asks
+  for the confirmation of the main device's person.
+- `cbb remove` takes several devices out of the group in one change.
 - A device joins the group again ([docs/bus-joining.md](docs/bus-joining.md)), in every app and with
   `cbb pair`: the new device shows a QR code and eight digits, the main device scans the code or takes the
   digits, or shows a code of its own for a new device with a camera, and the person there confirms the
@@ -142,10 +174,9 @@ All notable changes to cbb are documented in this file. The format follows
   hub, and on Linux and Windows `cbb global allow` lets the service reach the hubs as they are now.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
-- The group's recovery key restores the group on a device in no group, without joining first:
-  `cbb recovery` on a computer in no group, and the change of the main device in the app engine,
-  take the group from a device of it on the home network and make this device the main device.
-  The iPhone, iPad and Mac offer it on Start as **Restore a group**.
+- The group's recovery key restores the group on a device in no group, without joining first, with the
+  same steps as on a device of the group. The iPhone, iPad and Mac offer it on Start as
+  **Restore a group**.
 - Apple Watch without its iPhone: with **Sync without iPhone** on and the iPhone out of reach, the
   watch shows the state of its own engine and runs an admin watch's actions, their cancel and
   **Leave the group** on it, signed with the watch's own keys after its passcode.
@@ -305,6 +336,8 @@ All notable changes to cbb are documented in this file. The format follows
   [Releases and their checks](docs/releases.md) how to check a release, and
   [Settings files](docs/reference/config.md) leaves out what only the project's own servers and stores
   read. `tools/repocheck` fails on a decision cited by its number.
+- While a code is open, the core hands on to the bus every message of a new device within the limits of the
+  door, and the bus alone decides what it takes ([docs/bus-joining.md](docs/bus-joining.md), "The door").
 - Joining a group asks nothing about becoming an admin, and no face or finger for it.
 - The texts about remote paste, the quick actions and the hub say that any device of the group may use
   them while they are on, as it is; they named the admins alone.
@@ -314,6 +347,10 @@ All notable changes to cbb are documented in this file. The format follows
   device alone, and a refusal says that only the main device can do it.
 - The card **Lost a phone?** stands on the main device and says that only the recovery key moves the
   group to another device; it advised a second admin, which cannot do that.
+- In a closed group nothing says any more that sync is on: `cbb status`, `cbb sync` and the apps say that the
+  group was closed, and the switches there are off.
+- `cbb` says **the main device** where its texts said the group's root, as the apps do.
+- The code that adds a device is good for 5 minutes at most, as long as a new device looks for it.
 - On Aurora OS 5 the admin PIN is asked on the main device only. Seven wrong PINs lock it for good: the
   phone cannot change the group any more, and can be a main device again only after CBB is reinstalled.
 - On a Mac set up with the `.pkg`, `cbb update` updates the app together with the service, by hand
@@ -600,6 +637,7 @@ All notable changes to cbb are documented in this file. The format follows
   build whose Gradle cache is empty. Builds outside CI, F-Droid's too, use Maven Central as before.
 
 ### Removed
+- The words of `cbb status` for ten reasons that nothing gives any more, such as a hub that was not met.
 - Freezing an admin and the conflicts of a group's records, which the bus does not have: `cbb freeze`,
   `cbb unfreeze` and `cbb resolve`, **Freeze** and **Unfreeze** in the apps with their mark, notices,
   switch and the filter **Needs attention**, and `admins.freeze`, `admins.thaw`, `admins.resolve`,
@@ -635,12 +673,29 @@ All notable changes to cbb are documented in this file. The format follows
   admin key that an earlier version made. An Apple Watch approves nothing for its iPhone yet.
 - The app API's `host.group_key`, `Device.offers_admin`, `DevicesAddWatch.watch` and the process
   `watch_sign`, which served the admin key ([docs/api.md](docs/api.md)).
+- The last names of the tunnel of 0.6 in the app API ([docs/api.md](docs/api.md)): `obfuscated`,
+  `keys_in_file`, `standby`, `period_due` and `period_overdue` of `Away`; `obfuscate_on`,
+  `obfuscate_off` and `keep` of `AwayServe`; `AppState.duties`; the pending action `strict_networks`;
+  `host.period` and `host.release.update_way`, with the control socket's `update_way`.
+- `cbb next link -udp` on the ZX Spectrum Next, which only the tunnel used. The link carries TCP, as
+  before.
 
 ### Fixed
 - On the iPhone, the iPad and the Watch the ✕ and the link of the cards on the home screen are as large as
   a finger needs, and on the Mac the ✕ is as large as a pointer needs.
 - With the largest text sizes the sidebar of the iPad shows its symbols above the words, so that no name is
   cut off.
+- `install.sh` run several times within ten seconds works each time: it clears the start limit of every
+  systemd unit that it restarts, the hub's socket among them. The sixth run failed with "Failed to
+  start cbb-hub.socket". Moving the hub to another port does the same for the service.
+- `uninstall.sh` removes the polkit folders that `install.sh` made under `/etc`.
+- `-h`, `-help` and `--help` after any `cbb` command print its usage and do nothing else. `cbb version
+  -h` printed the version, `cbb service -h` and `cbb agent -h` failed.
+- A command whose output nobody reads any more, as in `cbb new -yes | head`, ends at once with the exit
+  code `141`. `cbb` crashed with a report instead.
+- With a full disk every app and `cbb` say that the storage of this device is full and what to do; only
+  the details had it. For damaged records of the group they say to leave and join again, and `cbb` also
+  that the main device takes the group back with its recovery key.
 - With `CBB_HOME_CGNAT=1` a computer makes a group, joins one and announces itself in a network of
   `100.64.0.0/10` too. It took and made connections there, but said "this device is on no local
   network".

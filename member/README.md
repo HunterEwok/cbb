@@ -263,8 +263,6 @@ cbb next link -to 192.168.0.10:8764 -serve 8764:8764 -zone +01:00 -log /ram/link
   see only ciphertext.
 - `-serve esp-port:local-port`: the ESP takes connections on its own port and leads each
   to the local one, where `cbb` listens: phones that sync with it.
-- `-udp local-port:host:port`: a local UDP port that leads, through one UDP connection
-  of the ESP, to host:port.
 - `-join code`: join the group with the code of `cbb pair` on the computer at `-to`,
   through a connection to the link's own port, once the Pi's clock is set; the service
   starts after it has joined. `.cbb pair CODE` on the Next runs the link with it.

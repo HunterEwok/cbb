@@ -155,6 +155,9 @@ pub enum Happened {
     Later(DeviceId),
     /// The group owner's name of `device` came.
     Name(DeviceId, String),
+    /// The key of this device is copied, or a new host does not hold it for
+    /// one any more.
+    Copied(DeviceId, bool),
     /// The group changed: who is in it, what they may do, its host, or its
     /// epoch; or it ended, and this host only tells the others.
     Group,
@@ -290,6 +293,9 @@ pub struct Peer {
     pub heard: Option<u64>,
     /// The number of its session, which grows with each; 0 before one came.
     pub boots: u32,
+    /// Another device uses its key too: the bus lets nothing through to it or
+    /// from it.
+    pub copied: bool,
 }
 
 /// The messages of the bus itself that a device may not have.
@@ -667,28 +673,37 @@ impl<'m> Node<'m> {
     /// The devices whose sessions this one holds. One that only asks to join is
     /// none of them.
     pub fn peers(&self) -> Vec<Peer> {
+        (0..self.core.peer_count()).filter_map(|i| self.peer_at(i, None)).collect()
+    }
+
+    /// The device `id`, if this one holds a session of it.
+    pub fn peer(&self, id: DeviceId) -> Option<Peer> {
+        (0..self.core.peer_count()).find_map(|i| self.peer_at(i, Some(id)))
+    }
+
+    /// The peer at the place `i` of the bus's table, when it is in the group
+    /// and is `only`.
+    fn peer_at(&self, i: u32, only: Option<DeviceId>) -> Option<Peer> {
         // The bus names a device once it checked the name in the session it has.
         // On the host the group state says it before.
         let named = |id: DeviceId| {
             let h = self.hosted()?;
             h.devices.iter().zip(&h.names).find(|(d, _)| **d == id).map(|(_, name)| name.clone())
         };
-        (0..self.core.peer_count())
-            .filter_map(|i| {
-                let p = self.core.peer(i).ok().filter(|p| in_group(p.link))?;
-                let id = DeviceId::from_reference(p.device.as_bytes())?;
-                Some(Peer {
-                    id,
-                    name: match p.display_name {
-                        [] => named(id).unwrap_or_default(),
-                        name => String::from_utf8_lossy(name).into_owned(),
-                    },
-                    host: p.link.is_host,
-                    heard: Some(p.last_received),
-                    boots: p.boot_count,
-                })
-            })
-            .collect()
+        let p = self.core.peer(i).ok().filter(|p| in_group(p.link))?;
+        let id = DeviceId::from_reference(p.device.as_bytes()).filter(|id| only.is_none_or(|d| d == *id))?;
+        Some(Peer {
+            id,
+            name: match p.display_name {
+                [] => named(id).unwrap_or_default(),
+                name => String::from_utf8_lossy(name).into_owned(),
+            },
+            host: p.link.is_host,
+            heard: Some(p.last_received),
+            boots: p.boot_count,
+            // The host revokes a key only when it is copied.
+            copied: p.marks.key_copied || p.marks.key_revoked,
+        })
     }
 
     /// What the group in force says of `device`, when the bus has a session of
@@ -703,6 +718,12 @@ impl<'m> Node<'m> {
         let s = self.core.state();
         let current = |h: &&Hosted| h.state == (s.epoch, s.group_state_number);
         self.hosted.as_ref().filter(|_| s.role == Role::Host).filter(current)
+    }
+
+    /// The hash of the settings that belong to the group state this device has;
+    /// zeros when they are the first ones, and in no group.
+    pub fn settings_hash(&self) -> [u8; 32] {
+        self.core.state().application_data_hash.as_bytes().try_into().unwrap_or_default()
     }
 
     /// Whether the group in force on this host has `device`.
@@ -1370,17 +1391,26 @@ impl<'m> Node<'m> {
             | BusEvent::ShortCodeWindowClosed { .. } => return self.joining_event(event),
             // The window it was in says how it ended.
             BusEvent::ShortCodeAttemptFailed { .. } => {}
-            // The transfers were seen to before; the rest is in the standing and
-            // the log.
+            BusEvent::KeyRevocationChanged { device, revoked } => self.key_copied(&device, revoked),
+            BusEvent::CopiedKeyEvidence { device } => self.key_copied(&device, true),
+            // The transfers were seen to before. The log of the bus says which key
+            // it dropped, and the devices make another.
             BusEvent::TransferOpened { .. }
             | BusEvent::PacketAccepted { .. }
             | BusEvent::TransferEnded { .. }
             | BusEvent::TransferWritable { .. }
-            | BusEvent::KeyRevocationChanged { .. }
-            | BusEvent::CopiedKeyEvidence { .. }
             | BusEvent::KeyDropped { .. } => {}
         }
         Ok(())
+    }
+
+    fn key_copied(&mut self, device: &KeyReference, copied: bool) {
+        let Some(device) = DeviceId::from_reference(device.as_bytes()) else { return };
+        self.say(&match copied {
+            true => format!("bus: another device uses the key of {device:?} too: nothing goes to it or comes from it"),
+            false => format!("bus: the host no longer says that the key of {device:?} is copied"),
+        });
+        self.happened.push_back(Happened::Copied(device, copied));
     }
 
     fn sign(&mut self) -> Result<bool, Error> {

@@ -3,6 +3,8 @@
 # excuses a test only in the change that adds it, so the lines of a release go
 # once it is out.
 
+core/src/bus/joining/tests.rs only_messages_of_a_joining_pass: the bus gets every message of a guest and decides itself; no_message_of_the_bus_is_a_word keeps the rest
+core/tests/joining.rs a_guest_says_nothing_else_to_the_bus: the bus gets every message of a guest; the_bus_decides_about_every_message_of_a_guest
 internal/service/service_test.go TestAdminsShareTheIPhoneCA: no iPhone CA is shared now; TestAnAdminRemovesAnAdmin keeps its check on removing admins
 apps/android/kit/src/test/kotlin/tools/cbb/kit/CoreTest.kt panicIsAnAnswer: its place is taken by ffi/src/guard.rs a_panic_is_an_answer
 apps/ios/CBBKit/Tests/CBBKitTests/CoreTests.swift testPanicIsAnAnswer: its place is taken by ffi/src/guard.rs a_panic_is_an_answer
@@ -1951,3 +1953,19 @@ member/src/service/media/tests.rs files_copied_here_go_to_the_group_and_into_the
 member/src/service/media/tests.rs images_of_another_device_come_when_a_program_asks: files_of_another_device_wait_until_somebody_saves_them tests the same now
 member/src/service/orders/tests.rs another_device_pastes_the_groups_copy_here: another_device_pastes_images_here tests the same now
 member/tests/cli_commands.rs copy_files: files_go_to_a_device tests the same now
+core/src/bus/local/tests.rs a_former_host_is_found_after_two_moves: the return secrets of former hosts come from their recovery keys; the_recovery_keys_find_the_devices_of_the_hosts_before
+core/src/bus/local/tests.rs a_host_after_a_move_knows_the_devices_by_the_earlier_one: the return secret comes from the recovery key; the_recovery_keys_find_the_devices_of_the_hosts_before
+core/src/bus/settings.rs a_host_begins_each_epoch_and_forgets_who_left: the group owner signs the settings with each change of the group; the_next_settings_are_of_the_devices_that_stay
+core/tests/moving.rs the_newer_settings_go_along: those that the group owner signed with the copy count, not the newer ones; the_settings_that_were_signed_with_the_copy_go_along
+core/tests/moving.rs the_return_secrets_go_along: the copy of the group holds none, they come from the recovery keys; a_device_that_slept_through_a_removal_and_a_move_comes_back
+member/tests/cli_commands.rs stop_lines: no group stops until somebody decides, and cbb status has no such line
+internal/helper/keys_test.go TestKeysInTPM: the bus makes the keys of a device and signs with them, so the helper no longer holds any; core/tests/bus.rs and member/src/tpm/tests.rs test the keys there are
+internal/helper/keys_test.go TestKeysWithoutHardware: the helper no longer holds the keys of a device; member/src/vault/tests.rs tests a computer without hardware
+internal/helper/keys_test.go TestKeyRequestsNotUnderstood: the requests about keys are gone from the helper
+core/tests/moving.rs a_move_the_owner_does_not_sign_changes_nothing: the recovery keys that the person gave sign in memory, so there is no signature to wait for; a_move_that_is_given_up_leaves_no_trace
+engine/tests/scenario.rs dc20_cancel_of_strict_networks_sets_the_hubs_tunnel_back: no hub has a tunnel, so nothing hides or shows one
+engine/tests/scenario.rs hm21_a_main_phone_renews_the_server_keys_when_due: the group has no credentials for servers, so nothing is due
+engine/tests/scenario.rs hm21_the_entry_into_the_app_shows_in_the_state_with_the_duty: the state has no duties; the_entry_into_the_app_shows_in_the_state tests the entry
+member/src/nextlink/esp.rs datagrams_stay_whole: the link carries no UDP, which only the tunnel used
+member/src/nextlink/link.rs away_the_home_peer_is_dialled_rarely: only the tunnel's answers told the link that it was on another network; a_peer_that_does_not_answer_is_dialled_less_often tests the waits
+member/src/nextlink/link.rs udp_through_the_esp: the link carries no UDP, which only the tunnel used

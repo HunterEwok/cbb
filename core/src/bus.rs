@@ -32,23 +32,31 @@
 //! - [`member`] puts them together: one device of the group;
 //! - [`group`] makes and changes the group, and is the one place that says
 //!   what CBB cannot do yet;
-//! - [`moving`] makes another device the host with the recovery key.
+//! - [`moving`] makes another device the host with the recovery key;
+//! - [`group_copy`] is what it takes the group from, and [`keeping`] how the
+//!   phones and computers of the group come to have it;
+//! - [`known`] is what a device remembers of the others over a restart.
 //!
 //! Every error of the bus reaches the caller with its code and its cause
 //! ([`error`]).
 
 pub mod away;
 pub mod card;
+pub mod carried;
 pub mod clip;
 pub mod command;
 pub mod content;
 pub mod error;
 pub mod group;
+pub mod group_copy;
 pub mod group_time;
 pub mod joining;
+pub mod keeping;
+pub mod known;
 pub mod limits;
 pub mod link;
 pub mod local;
+pub mod locks;
 pub mod mail;
 pub mod mark;
 pub mod member;

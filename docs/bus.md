@@ -55,10 +55,11 @@ twice as many devices as it knows, 16 at least. The stack comes on top.
 | 65,535 | 2.7 GiB | 0.6 GiB |
 
 - **Records.** The bus gives a record to write, and sends nothing that depends on it before the
-  store confirms it. Six records are CBB's own: `Copies` has the newest stamp and the correction of the clock,
+  store confirms it. Eight records are CBB's own: `Copies` has the newest stamp and the correction of the clock,
   `Local` [the local secret](#the-local-secret), `Devices`, at the host, who has that secret,
   `Settings` and `Switch` [the settings and what is turned off](bus-group.md), and `Owner`, at the host,
-  [the keys of the group owner](bus-owner.md).
+  [the keys of the group owner](bus-owner.md), with `Locks` there and `AdminSecret` at an admin
+  [beside them](bus-owner.md#the-locks-of-the-admins).
   The service and the phones keep them [on a disk](#records-on-a-disk).
 - **The device's key** is in the records, or outside behind the trait `Signer`: in a secure element,
   where a signature may wait for a person.
@@ -75,7 +76,7 @@ the state folder of the service or the folder of the app.
 
 | File | Holds |
 |---|---|
-| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record`, `away.record`, `owner.record`, `group-copy.record` | One record each. |
+| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `next-settings.record`, `switch.record`, `away.record`, `owner.record`, `locks.record`, `admin-secret.record`, `group-copy.record`, `kept-copy.record` | One record each. |
 | `index` | The names of the records there are, and the number of their set. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |
@@ -103,19 +104,20 @@ the state folder of the service or the folder of the app.
 - **No copy is kept.** The clipboard stays in memory. A copy that did not reach another device
   before this one stopped is lost. Images and files are too large for memory: their content lies in a
   file that nobody can open after the program ends ([Files and long texts](bus-exchange.md#files-and-long-texts)).
-- **Backups.** A device that starts from older records looks to its group like a copied key, and
-  stops. So the folder stays out of the iPhone's, the watch's and Android's backups and out of Time
+- **Backups.** A device that starts from older records looks to its group like
+  [a copied key](bus-group.md#a-key-that-is-copied), and nobody exchanges with it. So the folder stays out of the iPhone's, the watch's and Android's backups and out of Time
   Machine. The other systems have no mark that all backup programs read: exclude the folder there
   ([upgrades and backups](admin/upgrade-and-backup.md#decide-what-to-back-up)).
 
 | Code | When |
 |---|---|
-| `records/damaged` | A file is missing, or does not open under the key of the folder. |
+| `records/damaged` | A file is missing, or does not open under the key of the folder. The device leaves the group and joins it again; the main device takes the group back with its recovery key. |
 | `records/newer` | A later CBB wrote it. |
 | `records/key` | The system does not give the key back now: its hardware does not answer, fails, or is closed to CBB. |
 | `records/key_lost` | The key is gone for good: another TPM or Secure Enclave than the one that sealed it, or a phone's key store without it. The device leaves the group and joins it again. |
 | `records/in_use` | Another program has the folder. |
-| `records/files` | The system refuses to read or write a file; `details` has its error. |
+| `records/full` | The disk has no room for a record, or its owner's quota is used up. Free some, then try again. |
+| `records/files` | The system refuses to read or write a file for another reason; `details` has its error. |
 
 ## Over the local network
 
@@ -126,7 +128,8 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
 
 - **A message** goes with its length before it, 4 bytes, big-endian; at most 256 KiB. A length of 0
   is a sign of life. A connection sends one after 5 seconds without a message, and ends after 15
-  seconds without anything from the other end.
+  seconds without anything from the other end. Beside another connection of the same device it is each
+  second, and 7 seconds: so one whose other end is gone keeps nobody waiting.
 - **Who speaks first.** The first two messages are [the proof](#the-proof), which also says which end
   announces itself first. The other end says nothing of its own until the bus took an announcement of
   a device of the group from that connection; then it answers with its own. A stranger has
@@ -141,7 +144,8 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
   as many of its own; the next one takes the place of the oldest one from the address that has the
   most. While the host is away nothing is proven, and the devices connect again each minute.
 - **One connection** stays between two devices that connected to each other: the one whose
-  certificate has the lesser SHA-256. The other one ends after 2 seconds.
+  certificate has the lesser SHA-256. The other one ends 2 seconds after the bus proved the first. Beside a
+  proven one that is alive, one that nobody proves ends as well: the worse one after 2 seconds, the better one after 10.
 - **Connecting.** The caller names places, up to 1,024, each with up to 8 addresses (`host.found`,
   `cbb service -peer`, mDNS). A place where nobody answers is tried again after 1 second, then twice as
   long each time, up to 60.
@@ -163,10 +167,12 @@ the group gets no copy, no name and no key.
 |---|---|---|
 | **The local secret** | every device of the group | at each removal and each new owner key |
 | **A return key** of each device | that device and the host | with the host |
-| **The return secret** | the host, and the copy of the group for a new host | with the host |
+| **The return secret** | the host | with the host |
 
-- **What they are.** 32 bytes each. The host makes the two secrets at random. A return key is
-  HKDF-SHA256 of the return secret with the info `cbb local return v1` followed by the ID of the device.
+- **What they are.** 32 bytes each. The host makes the local secret at random. The return secret is
+  HKDF-SHA256 of the [recovery key's](bus-owner.md#the-keys-of-the-group-owner) 32 bytes with the info
+  `cbb local return secret v1`; the host makes it when it makes that key, whether or not the person keeps the key.
+  A return key is HKDF-SHA256 of the return secret with the info `cbb local return v1` followed by the ID of the device.
   The local secret and a return key each give two keys by HKDF-SHA256, with the info
   `cbb local mark v1` and `cbb local proof v1`.
 - **The number** of a local secret is the epoch of the group and a count within it. The greater one is
@@ -184,9 +190,14 @@ the group gets no copy, no name and no key.
   devices that did not answer for the present secret, and of those it removed while the secret before is
   taken, and of no others. The device has to announce
   itself for that, so on a phone the app has to be open once.
-- **Another host** takes the return secret from the copy of the group (`local::inherited`), finds each
-  device by it, and gives it a new return key. It keeps the return secrets of up to 16 hosts until
-  every device answered.
+- **Another host** makes both secrets anew and takes the former local secret until every device of the group has
+  come and 24 hours more, at most 35 days (`Times::moved`). A removal meanwhile leaves it in its place, for 24 hours
+  at least. The host has that secret from its own records, or
+  from the device that gave it [the copy of the group](bus-owner.md#for-a-device-outside-the-group). A device that
+  missed a change before the move too knows an older one. For it the new host makes the return secrets of the hosts
+  before from the recovery keys that the person gave, and erases them with the former local secret. A device that
+  was off while the group moved twice, each time to a host that was not lost, does not find it on the local network:
+  it says `not_met` after 3 days, and is added again.
 
 ### The proof
 
@@ -225,8 +236,8 @@ derives it from the secret rustls hands to a key log. A test compares it with ru
 For 24 hours after the last removal it can still see that a device of the group is near, by its old
 secret or, at the host, by its return key, and hears from the bus that it was removed: at once when it is
 connected ([bus-group.md](bus-group.md#removing-a-device)). After that nobody on the local network
-answers it. A device that met no other one of its group for 14 days says so with the reason `not_met`;
-the person turns on another device, or leaves the group on this one. The host does not say it of itself.
+answers it. A device that did not meet the host for 3 days says so with the reason `not_met`;
+the person turns on the host, or leaves the group on this device. The host does not say it of itself.
 
 A device that heard it, or that its group is closed, erases the group by itself
 ([bus-group.md](bus-group.md#when-the-group-is-over)).
@@ -322,7 +333,7 @@ of the oldest, and the log says so.
 
 A group that changes just while two members begin a pipe can keep them apart until the next session
 of either: the bus of one discards the answer of the other as one of an earlier group state, and makes
-no new one. The simulation allows this one case (`apart` in `core/tests/sim/mod.rs`).
+no new one. The simulation allows this one case (`apart` in `core/tests/sim`).
 
 ## The end of a group and a new owner key
 
@@ -351,10 +362,7 @@ The rest that CBB has not written yet:
 - a hub at a server that is not in the group, and one that hides what it is;
 - a user of its own for the server of a hub;
 - pushes and waking: the phones hand their push token to the core already, and a sleeping phone gets
-  what lies in its mailbox once it wakes up by itself;
-- the sealed copy of the group, which has the return secret, on other devices of the group, and the
-  keys that open it, which come from the recovery key. Until then the host alone has the copy ([The owner of a group](bus-owner.md#not-kept-elsewhere-yet)),
-  and CBB is not released.
+  what lies in its mailbox once it wakes up by itself.
 
 ## Tests
 

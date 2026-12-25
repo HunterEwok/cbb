@@ -195,7 +195,7 @@ public:
     // cancelChangeRoot ends a change the person left. The recovery is the
     // sheet, or a YubiKey on USB-C (openCard).
     Q_INVOKABLE void changePreview(const QVariantMap &recovery, const QStringList &leaveOut);
-    Q_INVOKABLE void changeRoot(const QVariantMap &recovery, const QStringList &leaveOut, bool overWaiting);
+    Q_INVOKABLE void changeRoot(const QVariantMap &recovery, const QStringList &leaveOut);
     Q_INVOKABLE void cancelChangeRoot();
     // The recovery key on a YubiKey plugged into the USB-C port, through the
     // system's pcscd (the engine's card transport pcsc; docs/apps.md):
@@ -260,7 +260,7 @@ signals:
     void managed(const QString &action, const QString &device, bool ok);
     void waitingChanged();
     void coveringChanged();
-    void changePreviewed(bool ok, const QVariantList &rows, bool waiting);
+    void changePreviewed(bool ok, const QVariantList &rows);
     void rootChangedHere(bool ok);
     void cardOpened(bool ok);
     void cardSealed(bool ok);

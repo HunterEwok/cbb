@@ -37,7 +37,7 @@ Please keep the details private until the advisory is published.
 
 ## Scope
 
-In scope: the programs and apps in this repository, the pairing, sync and tunnel
+In scope: the programs and apps in this repository, the pairing and sync
 protocols, the installers, the release files (archives, the Android APK, the Homebrew
 formula, the OpenWrt package feed, the signed release lists).
 

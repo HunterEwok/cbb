@@ -19,10 +19,12 @@ use cbb_api::v1::{self as api, event::Event as E};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::group::Came;
 use cbb_core::bus::joining::{CODE_S, Over, Step};
+use cbb_core::bus::mark::Says;
 use cbb_core::bus::member::{Event, Member};
 use cbb_core::names::device_ok;
 use zeroize::Zeroizing;
 
+use super::carried::over as request_over;
 use super::content::Shelf;
 use super::disk::{Begins, Disk};
 use super::lan::Lan;
@@ -32,16 +34,37 @@ use super::{Cpb, Inner, args, bus_error, done, lock, show};
 use crate::Answer;
 use crate::error::{self, not_written};
 
-/// The longest a code of the host is good, in seconds.
-const MAX_CODE_S: u32 = 3600;
-
 /// What the host does with a new device.
 #[derive(Default)]
 pub(super) struct LetsIn {
+    /// The core lets a device in for this process: what happens at the door is
+    /// about it. Without that the person has given no code yet.
+    begun: bool,
     /// The device that waits for the person, and its name.
     asks: Option<(DeviceId, String)>,
     /// It is in the group: it gets what it needs, also without a screen.
     admitted: bool,
+    /// An admin brought its code, so the request does not go with the screen.
+    of_admin: bool,
+}
+
+impl LetsIn {
+    /// The answer to a request that an admin brought.
+    pub fn of_admin(device: DeviceId, name: String) -> LetsIn {
+        LetsIn { begun: true, asks: Some((device, name)), admitted: false, of_admin: true }
+    }
+}
+
+/// Asks the person about a new device, whose code the admin `by` brought, which
+/// may add devices alone after a yes (`then_alone`).
+pub(super) fn question(name: &str, says: Says, by: Option<api::DeviceRef>, then_alone: bool) -> State {
+    let (key, kind) = (show::key(says.key) as i32, show::kind(says.kind) as i32);
+    State::Confirm(state::Confirm { name: name.into(), key, kind, accepted_by: by, then_alone, ..Default::default() })
+}
+
+pub(super) fn wrong_digits() -> api::Error {
+    let m = "These are not the digits of the new device. Show new digits on it, and type them here.";
+    error::failed("join/wrong_digits", m)
 }
 
 /// A device that joins.
@@ -95,6 +118,7 @@ impl Cpb {
             |p| p.id == id,
             |p| match (&p.doing, kind) {
                 (Doing::LetsIn(_), api::process_open::Kind::AddDevice(_)) => Some(Doing::LetsIn(LetsIn::default())),
+                (Doing::Carries, api::process_open::Kind::AddDevice(_)) => Some(Doing::Carries),
                 (Doing::Joins(_), api::process_open::Kind::Join(_)) => Some(Doing::Joins(None)),
                 _ => None,
             },
@@ -185,7 +209,7 @@ impl Cpb {
             let _alone = s.processes.alone()?;
             s.end_process();
         }
-        let seconds = if a.expires_s == 0 { CODE_S } else { a.expires_s.min(MAX_CODE_S) };
+        let seconds = if a.expires_s == 0 { CODE_S } else { a.expires_s.min(CODE_S) };
         let (link, digits) = (Zeroizing::new(a.joiner), Zeroizing::new(a.digits));
         let own = link.is_empty() && digits.is_empty();
         let (addrs, strange) = if own { (s.reached(&a.addrs)?, s.place.strange()) } else { Default::default() };
@@ -201,7 +225,10 @@ impl Cpb {
                 let came = if link.is_empty() { Came::Digits(&digits) } else { Came::Link(&link) };
                 m.take_code(now, seconds, came).map(|()| State::Connecting(state::Connecting::default()))
             };
-            let p = Process::new(id, state.map_err(|e| bus_error(&e))?, Doing::LetsIn(LetsIn::default()));
+            // It takes the place of a code that an admin brought.
+            let state = state.map_err(|e| bus_error(&e))?;
+            *lock(&me.request) = None;
+            let p = Process::new(id, state, Doing::LetsIn(LetsIn { begun: true, ..LetsIn::default() }));
             let opened = p.opened();
             me.processes.begin(p);
             opened
@@ -225,25 +252,40 @@ impl Cpb {
         );
         let (device, name) = asks.ok_or_else(unknown)??;
         if !yes {
-            s.ask(|m, now, _| m.stop_joining(now))?.map_err(|e| bus_error(&e))?;
+            s.ask(|m, now, _| m.refuse(now))?.map_err(|e| bus_error(&e))?;
+            *lock(&s.request) = None;
             s.end(process, State::Closed(state::Closed { reason: "refused".into() }));
             return done();
         }
-        let owner = s.opened()?.key;
-        let (me, id) = (s.clone(), process.to_owned());
-        s.ask(move |m, now, _| {
-            m.admit(now, Box::new(owner), device, &name).map_err(|e| bus_error(&e))?;
+        let open = s.opened()?;
+        let (me, id, owner) = (s.clone(), process.to_owned(), open.key);
+        let locks = s.ask(move |m, now, _| {
+            // Whose code it is, with what may open the lock of that one.
+            let brought = lock(&me.request).as_mut().filter(|r| r.device == device).map(|r| (r.admin, r.secret.take()));
+            let brought = brought.and_then(|(admin, s)| Some((admin, s.or_else(|| m.take_secret(admin))?)));
+            if let Err(e) = m.admit(now, Box::new(owner), device, &name) {
+                // The person may try again.
+                if let (Some((_, s)), Some(r)) = (brought, &mut *lock(&me.request)) {
+                    r.secret = Some(s);
+                }
+                return Err(bus_error(&e));
+            }
+            *lock(&me.request) = None;
             me.processes.with(
                 |p| p.id == id,
                 |p| {
                     if let Doing::LetsIn(l) = &mut p.doing {
                         (l.asks, l.admitted) = (None, true);
                     }
-                    p.go(State::Connecting(state::Connecting { name, browse: None }));
+                    p.go(State::Connecting(state::Connecting { name }));
                 },
             );
-            done()
-        })?
+            Ok(brought)
+        })??;
+        if let Some((admin, secret)) = locks {
+            s.locks(&open.safe, admin, &secret);
+        }
+        done()
     }
 }
 
@@ -460,7 +502,7 @@ impl Inner {
     /// The host closes the door, unless the device is in the group: that one
     /// gets what it needs.
     pub(super) fn stop_letting_in(self: &Arc<Self>, l: &LetsIn) {
-        if l.admitted {
+        if l.admitted || l.of_admin || !l.begun {
             return;
         }
         // Err: the group stopped, and says why.
@@ -472,20 +514,24 @@ impl Inner {
 
     /// The joining of another device got to `step`. It runs on the group's
     /// thread.
-    pub(super) fn lets_in(&self, m: &Member<'_>, step: Step) {
+    pub(super) fn lets_in(self: &Arc<Self>, m: &Member<'_>, step: Step) {
+        if let Step::Asks { device, name, says, by: Some(by) } = step {
+            return self.brought(m, device, name, says, by);
+        }
+        if matches!(step, Step::Over(_) | Step::In(_)) {
+            *lock(&self.request) = None;
+        }
         let state = |l: &mut LetsIn, was: &State| match step {
-            Step::Asks { device, name, says } => {
-                l.asks = Some((device, name.clone()));
-                let (key, kind) = (show::key(says.key) as i32, show::kind(says.kind) as i32);
-                Some(State::Confirm(state::Confirm { name, key, kind, ..Default::default() }))
+            Step::Asks { device, name, says, by: _ } => {
+                let asks = question(&name, says, None, false);
+                l.asks = Some((device, name));
+                Some(asks)
             }
             // Any new device nearby may say so, and the right one ask later.
-            Step::Wrong if matches!(was, State::Connecting(_)) => {
-                let m = "These are not the digits of the new device. Show new digits on it, and type them here.";
-                Some(failed(error::failed("join/wrong_digits", m), true))
-            }
+            Step::Wrong if matches!(was, State::Connecting(_)) => Some(failed(wrong_digits(), true)),
             Step::Over(over) => {
                 let e = match over {
+                    Over::Late if l.of_admin => request_over(),
                     Over::Late => error::failed("join/late", "No device joined in time. Add the device again."),
                     Over::Unsaved => error::failed(
                         "join/not_saved",
@@ -508,7 +554,7 @@ impl Inner {
             Step::Wrong | Step::Waits | Step::Digits(_) | Step::Refused => None,
         };
         let ended = self.processes.with(
-            |p| matches!(p.doing, Doing::LetsIn(_)),
+            |p| matches!(&p.doing, Doing::LetsIn(l) if l.begun),
             |p| {
                 let Doing::LetsIn(l) = &mut p.doing else { return None };
                 let next = state(l, &p.state)?;
@@ -519,9 +565,11 @@ impl Inner {
         ended.flatten().into_iter().for_each(|s| self.emit(E::Process(s)));
     }
 
-    /// The group stopped by `e` or is closed, so it lets nobody in.
+    /// The group stopped by `e` or is closed, so nobody comes into it.
     pub(super) fn lets_nobody_in(&self, e: &api::Error) {
-        let id = self.processes.with(|p| matches!(p.doing, Doing::LetsIn(_)), |p| p.id.clone());
+        *lock(&self.request) = None;
+        let adds = |p: &Process| matches!(p.doing, Doing::LetsIn(_) | Doing::Carries);
+        let id = self.processes.with(adds, |p| p.id.clone());
         id.into_iter().for_each(|id| self.end(&id, failed(e.clone(), false)));
     }
 }

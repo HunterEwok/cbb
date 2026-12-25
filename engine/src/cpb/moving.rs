@@ -22,37 +22,53 @@ use cbb_api::v1::{self as api};
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::error::Error as BusError;
 use cbb_core::bus::group::Recovery;
-use cbb_core::bus::moving::{self, Copy, Listed, Means, Offer, Refused};
+use cbb_core::bus::group_copy::{Held, Opens};
+use cbb_core::bus::local::Present;
+use cbb_core::bus::mark::Says;
+use cbb_core::bus::moving::{self, Key, Listed, Means, Offer, Refused};
 use cbb_core::bus::node::{DeviceKey, Role, Signer as _};
-use cbb_core::bus::owner::{OwnerKey, SEED};
+use cbb_core::bus::owner::{SEED, Seed};
 use cbb_core::bus::records::{RecordName, Records as _, Stored};
 use cbb_core::sheet;
-use zeroize::Zeroizing;
+use cbb_core::sheet::yubikey::Which;
 
 use super::disk::Disk;
 use super::owner::Lock;
 use super::process::{Doing, NOW, Process, random_id, sheet, unfit, unknown};
-use super::running::{Running, diagnostics};
-use super::{Cpb, Home, Inner, bus_error, device_id, done, lock};
+use super::running::{Running, diagnostics, says};
+use super::{Cpb, Home, Inner, Setup, bus_error, device_id, done, lock};
 use crate::error;
 use crate::{Answer, Log};
 
-type Seed = Zeroizing<[u8; SEED]>;
-
-/// A copy of the group that this device got.
+/// What a place has for a recovery key.
+#[derive(Clone)]
 pub struct Found {
-    pub copy: Copy,
-    /// When the host made it, in milliseconds since 1970; 0 when nobody knows.
-    pub made_ms: u64,
-    /// The name of the place that had it.
+    /// The name of the place.
     pub from: String,
+    /// The state of the group that it knows.
+    pub state: (u16, u32),
+    /// What the devices of the group recognize each other by on a local network,
+    /// if it said that.
+    pub local: Option<Present>,
+    /// The copy; None when the key moved the group before.
+    pub copy: Option<Held>,
 }
 
 /// Where the copies of a group are.
 pub trait Copies: Send {
     /// The copies there are for the recovery key with the seed `key`, in any
-    /// order. Nothing says yet that they are good, or that it opens them.
-    fn find(&self, key: &[u8; SEED]) -> Result<Vec<Found>, api::Error>;
+    /// order; `own` is the one that this device keeps itself. Nothing says yet
+    /// that they are good, or that it opens them.
+    fn find(&self, key: &[u8; SEED], own: Option<Found>) -> Result<Vec<Found>, api::Error>;
+}
+
+/// The copy that this device keeps, and no other.
+pub struct Own;
+
+impl Copies for Own {
+    fn find(&self, _: &[u8; SEED], own: Option<Found>) -> Result<Vec<Found>, api::Error> {
+        Ok(own.into_iter().collect())
+    }
 }
 
 /// What the process does.
@@ -60,15 +76,22 @@ pub(super) struct Takes {
     copies: Box<dyn Copies>,
     /// This device, by the name it has in the group or comes in with.
     me: api::DeviceRef,
+    /// The person agreed that the keys of the group lie in a file.
+    in_file: bool,
     /// The group, once a recovery key opened it.
     group: Option<Group>,
 }
 
 struct Group {
-    key: Seed,
+    key: Key,
+    /// The recovery keys that moves on devices which are lost now made, the one
+    /// of the move with `key` first, as the person says.
+    again: Vec<Key>,
     offer: Offer,
     made_ms: u64,
     from: String,
+    /// Some device knows a later state of the group than the copy has.
+    older: bool,
     /// The devices that do not stay.
     without: Vec<DeviceId>,
     /// The new recovery key, which stays the same when the list is shown again.
@@ -100,27 +123,23 @@ impl Takes {
 impl Group {
     /// The devices as they are signed.
     fn preview(&self, me: &api::DeviceRef) -> state::Preview {
-        let row = |device: api::DeviceRef, out: bool| state::preview::Row {
+        let row = |device: api::DeviceRef, out: bool, main: bool| state::preview::Row {
             device: Some(device),
             outcome: if out { "out" } else { "stays" }.into(),
+            main,
             ..Default::default()
         };
         let listed = self.offer.devices();
         let one = |d: &Listed| {
             let device = api::DeviceRef { id: d.id.0.to_vec(), name: d.name.clone() };
-            row(device, self.without.contains(&d.id))
+            row(device, self.without.contains(&d.id), d.host)
         };
         let mut rows: Vec<_> = listed.iter().map(one).collect();
         if !listed.iter().any(|d| d.me) {
-            rows.push(row(me.clone(), false));
+            rows.push(row(me.clone(), false, false));
         }
-        state::Preview {
-            rows,
-            made_ms: self.made_ms,
-            from: self.from.clone(),
-            older: self.offer.older(),
-            ..Default::default()
-        }
+        let again = !self.again.is_empty();
+        state::Preview { rows, made_ms: self.made_ms, from: self.from.clone(), older: self.older, again }
     }
 
     /// Another device than this one that the list has.
@@ -133,7 +152,7 @@ impl Group {
 fn fits(state: &State, answer: &A) -> bool {
     match state {
         State::NeedKey(_) => matches!(answer, A::Sheet(_) | A::Card(_)),
-        State::Preview(_) => matches!(answer, A::Confirm(true) | A::LeaveOut(_)),
+        State::Preview(_) => matches!(answer, A::Confirm(true) | A::LeaveOut(_) | A::Sheet(_) | A::Card(_)),
         State::ShowRecovery(_) => matches!(answer, A::Saved(true) | A::Skip(true) | A::Card(_)),
         _ => false,
     }
@@ -148,11 +167,11 @@ fn read(sheet: &api::process_answer::Sheet) -> Result<Seed, api::Error> {
 }
 
 impl Cpb {
-    /// This device begins to take a group over.
-    pub(super) fn change_root(&self) -> Answer {
+    /// This device begins to take a group over. `in_file`: the person agreed
+    /// that the keys of the group lie in a file.
+    pub(super) fn change_root(&self, in_file: bool) -> Answer {
         let s = &self.inner;
-        // The one place that says whether there are any copies to take.
-        let copies = s.place.copies()?;
+        let copies = s.place.copies();
         let _held = lock(&s.processes.making);
         {
             let _alone = s.processes.alone()?;
@@ -172,8 +191,8 @@ impl Cpb {
             }
         }
         // Whether this device may have the keys of a group owner.
-        s.place.owner()?;
-        let takes = Takes { copies, me, group: None };
+        s.owner_vault(in_file)?;
+        let takes = Takes { copies, me, in_file, group: None };
         let p = Process::new(random_id()?, takes.state(s), Doing::Takes(Some(Box::new(takes))));
         let opened = p.opened();
         s.processes.begin(p);
@@ -239,18 +258,20 @@ impl Inner {
     /// Does what the answer says; true once this device is the host.
     fn step(self: &Arc<Self>, process: &str, takes: &mut Takes, answer: &A) -> Result<bool, api::Error> {
         let Some(group) = &mut takes.group else {
-            let key = match answer {
-                A::Sheet(sheet) => read(sheet)?,
-                A::Card(card) => {
-                    let tag = moving::tag(&self.kept()?);
-                    let key = self.place.unseal(card, tag.as_deref())?;
-                    self.processes.with(|p| p.id == process, |p| p.go(works())).ok_or_else(unknown)?;
-                    key
-                }
-                _ => return Err(unfit()),
-            };
+            let tag = moving::tag(&self.kept()?);
+            let key = self.given(process, answer, Which { tag: tag.as_deref(), ..Which::default() })?;
             return self.look(takes, key).map(|()| false);
         };
+        if group.asks != Asks::Keep && matches!(answer, A::Sheet(_) | A::Card(_)) {
+            let had = || [&group.key].into_iter().chain(&group.again);
+            let not = had().map(Key::tag).collect::<Result<Vec<_>, _>>().map_err(|e| bus_error(&e))?;
+            let again = self.given(process, answer, Which { not: &not, ..Which::default() })?;
+            if had().any(|k| k.seed == again.seed) {
+                return Err(error::refused("move/same_key", moving::SAME_KEY));
+            }
+            group.again.push(again);
+            return Ok(false);
+        }
         let without = match answer {
             A::LeaveOut(l) => {
                 let ids = l.devices.iter().map(|d| device_id(d)).collect::<Result<Vec<_>, _>>()?;
@@ -269,7 +290,7 @@ impl Inner {
                 }
             },
             A::Card(card) => {
-                self.place.seal(card, &group.next)?;
+                group.next.place = Some(self.place.seal(card, &group.next)?);
                 self.processes.with(|p| p.id == process, |p| p.go(works())).ok_or_else(unknown)?;
                 false
             }
@@ -277,7 +298,7 @@ impl Inner {
         };
         // They have it from here on: what fails now does not ask for it again.
         group.asks = Asks::Again { without };
-        let taken = self.take(process, group, &takes.me.name, without);
+        let taken = self.take(process, group, &takes.me.name, takes.in_file, without);
         let changed = |e: &api::Error| e.code == Refused::Changed.code();
         if taken.as_ref().is_err_and(changed) {
             let key = group.key.clone();
@@ -290,6 +311,20 @@ impl Inner {
         taken.map(|()| true)
     }
 
+    /// The recovery key that the person gives; `which` is meant on a YubiKey.
+    fn given(self: &Arc<Self>, process: &str, answer: &A, which: Which<'_>) -> Result<Key, api::Error> {
+        match answer {
+            A::Sheet(sheet) => Ok(Key { seed: read(sheet)?, place: None }),
+            A::Card(card) => {
+                let slot = u8::try_from(card.slot).ok().filter(|s| *s > 0);
+                let key = self.place.unseal(card, Which { slot, ..which })?;
+                self.processes.with(|p| p.id == process, |p| p.go(works())).ok_or_else(unknown)?;
+                Ok(key)
+            }
+            _ => Err(unfit()),
+        }
+    }
+
     /// The records of this device; none in no group.
     fn kept(self: &Arc<Self>) -> Result<Vec<Stored>, api::Error> {
         if !self.in_group() {
@@ -299,18 +334,25 @@ impl Inner {
     }
 
     /// Finds the newest group that the recovery key opens for this device.
-    fn look(self: &Arc<Self>, takes: &mut Takes, key: Seed) -> Result<(), api::Error> {
+    fn look(self: &Arc<Self>, takes: &mut Takes, key: Key) -> Result<(), api::Error> {
         let kept = self.kept()?;
-        let (mut offers, mut later, mut why) = (Vec::new(), Vec::new(), None);
-        for Found { copy, made_ms, from } in takes.copies.find(&key)? {
-            let owners = copy.owners();
-            match moving::look(NOW, means(&self.setup.log), &kept, copy, key.clone()) {
-                Ok(offer) => offers.push((offer, made_ms, from, owners)),
+        let own = own_copy(&kept, &takes.me.name, &Opens::of(&key.seed))?;
+        let found = takes.copies.find(&key.seed, own)?;
+        if let Some(f) = found.iter().find(|f| f.copy.is_none()) {
+            let cause = cbb_core::said!("{} says that it moved the group before", f.from);
+            return Err(bus_error(&BusError::NotMoved { why: Refused::Used, cause }));
+        }
+        let known = found.iter().map(|f| f.state).max();
+        let (mut offers, mut why) = (Vec::new(), None);
+        for Found { from, local, copy, .. } in found {
+            let Some(copy) = copy else { continue };
+            let made_ms = copy.made_ms;
+            // A look says nothing of this device.
+            let means = means(&self.setup.log, Says::default());
+            match moving::look(NOW, means, &kept, copy, key.clone()) {
+                Ok(offer) => offers.push((offer, made_ms, from, local)),
                 Err(e) => {
                     let e = bus_error(&e);
-                    if e.code == Refused::Key.code() {
-                        later.push(owners);
-                    }
                     let line =
                         cbb_core::said!("a copy of the group from {} is no good: {} ({})", from, e.code, e.details);
                     (self.setup.log)(&line);
@@ -322,26 +364,22 @@ impl Inner {
                 }
             }
         }
-        // The key opens a copy from before it was used, and a later one says so.
-        offers.retain(|(_, _, from, owners)| {
-            let used = later.iter().any(|l| l.come_after(owners));
-            if used {
-                (self.setup.log)(&cbb_core::said!(
-                    "a copy of the group from {} is passed over: this recovery key was used since",
-                    from
-                ));
-            }
-            !used
-        });
         offers.sort_by_key(|(offer, made_ms, ..)| Reverse((offer.state(), *made_ms)));
+        // Those with a copy as new know the group as it is, this device too, and
+        // the newest secret of the local network counts.
+        let newest = offers.first().map(|(offer, ..)| offer.state());
+        let new = offers.iter().filter(|(offer, ..)| Some(offer.state()) == newest);
+        let local = new.filter_map(|(.., local)| local.clone()).max_by_key(|l| l.number);
         let Some((offer, made_ms, from, _)) = offers.into_iter().next() else {
             return Err(why.unwrap_or_else(no_copy));
         };
-        let (next, asks, mut without) = match takes.group.take() {
-            Some(g) => (g.next, g.asks, g.without),
-            None => (Recovery::random().map_err(|e| bus_error(&e))?.0, Asks::List, Vec::new()),
+        let offer = offer.with_local(local);
+        let older = offer.older() || known.is_some_and(|k| k > offer.state());
+        let (next, asks, mut without, again) = match takes.group.take() {
+            Some(g) => (g.next, g.asks, g.without, g.again),
+            None => (Recovery::random().map_err(|e| bus_error(&e))?.0, Asks::List, Vec::new(), Vec::new()),
         };
-        let mut group = Group { key, offer, made_ms, from, without: Vec::new(), next, asks };
+        let mut group = Group { key, again, offer, made_ms, from, older, without: Vec::new(), next, asks };
         let others = group.others();
         without.retain(|d| others.contains(d));
         group.without = without;
@@ -350,8 +388,15 @@ impl Inner {
     }
 
     /// Makes this device the host. After an error it is what it was.
-    fn take(self: &Arc<Self>, process: &str, group: &Group, name: &str, unkept: bool) -> Result<(), api::Error> {
-        let (home, vault) = (self.place.home()?, self.place.owner()?);
+    fn take(
+        self: &Arc<Self>,
+        process: &str,
+        group: &Group,
+        name: &str,
+        in_file: bool,
+        unkept: bool,
+    ) -> Result<(), api::Error> {
+        let (home, vault) = (self.place.home()?, self.owner_vault(in_file)?);
         // Here the person confirms it, while the device goes on.
         let keys = Lock::new(&*vault)?;
         // Nobody closes the process from here on.
@@ -365,7 +410,7 @@ impl Inner {
             if inside {
                 self.pause();
             }
-            sign(&home, inside, group, keys, name, unkept, &self.setup.log)
+            sign(&home, inside, group, keys, name, unkept, &self.setup)
         };
         // The disk says what this device is now, also when the write failed.
         match Disk::open(&home.dir, &*home.vault) {
@@ -392,7 +437,7 @@ impl Inner {
     /// Stops the group for a moment. Whoever asks for it meanwhile hears so.
     /// Whoever calls holds `erasing`.
     fn pause(&self) {
-        let m = "This device is taking the group over. Try again in a moment.";
+        let m = "The group is moving to this device. Try again in a moment.";
         let paused = Arc::new(Running::failed(error::refused("move/going", m)));
         let group = lock(&self.group).replace(paused);
         self.way(super::Lan::close);
@@ -409,7 +454,7 @@ fn sign(
     keys: Lock,
     name: &str,
     unkept: bool,
-    log: &Log,
+    setup: &Setup,
 ) -> Result<(), api::Error> {
     let mut disk = if inside {
         Disk::open(&home.dir, &*home.vault)?.ok_or_else(error::no_group)?
@@ -418,22 +463,40 @@ fn sign(
     };
     let bus = |e: BusError| bus_error(&e);
     let kept = disk.load().map_err(|error| bus(BusError::Record { name: RecordName::GroupCopy, error }))?;
-    let owner = OwnerKey::random().map_err(bus)?;
-    let signs = OwnerKey::of(owner.private(), owner.public_key()).ok_or_else(|| error::bug("group/owner", "a key"))?;
-    let moved = group.offer.take(NOW, means(log), &kept, Box::new(signs), &group.next, &group.without, name);
-    let moved = moved.map_err(bus)?;
-    let mut safe = keys.close(owner.private(), owner.public_key(), &moved.closure)?;
+    let says = says(&disk, &setup.about.form);
+    if !group.offer.has_settings() {
+        (setup.log)(
+            "the settings of the group did not come with its copy; it goes on with the first ones, without admins",
+        );
+    }
+    let means = means(&setup.log, says);
+    let moved = group.offer.take(NOW, means, &kept, &group.again, &group.next, &group.without, name);
+    let mut moved = moved.map_err(bus)?;
+    if unkept {
+        moved.without_recovery().map_err(bus)?;
+    }
+    let mut safe = keys.close(moved.owner.private(), moved.owner.public_key(), &moved.closure)?;
     safe.set_unkept(unkept);
     moved.keep(&mut disk, &safe.record()?).map_err(bus)?;
     disk.stand()
 }
 
-fn means(log: &Log) -> Means {
+fn means(log: &Log, says: Says) -> Means {
     let log = log.clone();
-    Means { key: DeviceKey::InRecords, log: Box::new(move |l: &str| log(l)), diagnostics: diagnostics() }
+    Means { key: DeviceKey::InRecords, log: Box::new(move |l: &str| log(l)), diagnostics: diagnostics(), says }
+}
+
+/// What the records `kept` of the device `name` have for the recovery key.
+fn own_copy(kept: &[Stored], name: &str, opens: &Opens) -> Result<Option<Found>, api::Error> {
+    let of = |name| kept.iter().find(|(n, _)| *n == name).map(|(_, bytes)| bytes.as_slice());
+    let Some(record) = of(RecordName::KeptCopy) else { return Ok(None) };
+    let held = Held::read(record).map_err(|e| bus_error(&e))?;
+    let state = (held.edition.epoch, held.edition.state);
+    let copy = (!held.is_used(&opens.name())).then_some(held);
+    Ok(Some(Found { from: name.to_owned(), state, local: None, copy }))
 }
 
 fn no_copy() -> api::Error {
-    let m = "CBB found no copy of the group. Turn on another device of the group, then try again.";
+    let m = "CBB found no copy of the group for this recovery key. Turn on a phone or a computer of the group in this local network, then try again.";
     error::refused("move/no_copy", m)
 }

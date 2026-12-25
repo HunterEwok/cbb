@@ -758,6 +758,7 @@ func (w *window) admin(t *testing.T) {
 	}()
 	w.open("en")
 	w.wait(`$q("#alerts .alert")?.textContent.includes("The group was closed.") && $q("#settings-leave").textContent !== "Close the group"`)
+	w.wait(`$q("#sync").getAttribute("aria-pressed") === "false" && $q("#sync").disabled && $q("#sync").title === "The group was closed."`)
 	w.eval(`$clickText("#alerts .buttons button", "Leave the group")`, nil)
 	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.startsWith("The group is closed.")`)
 	w.eval(`$clickText("#confirm menu button", "Leave")`, nil)

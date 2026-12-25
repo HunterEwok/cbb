@@ -11,7 +11,7 @@ use cbb_core::bytes::hex;
 use cbb_core::refusal;
 use cbb_engine::Engine as _;
 use cbb_engine::cpb::{Command, Commander};
-use cbb_engine::error::{self, Details};
+use cbb_engine::error;
 
 use super::*;
 
@@ -65,7 +65,7 @@ fn outcome(e: Ended) -> Result<(), api::Error> {
 }
 
 fn not_saved(e: &Error) -> api::Error {
-    error::failed("computer/save", "This computer could not keep the setting.").details(e.for_log())
+    crate::files::not_kept("computer/save", "This computer could not keep the setting.", e)
 }
 
 impl Service {

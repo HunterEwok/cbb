@@ -123,9 +123,9 @@ pub struct Header {
     /// In rename, the device's new name.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub new_name: String,
-    /// In remote code: the code a TV shows. In recovery_key, and in the answer
-    /// to new and to recover: which group is being made or taken over. In process, and in the answers to
-    /// pair and join: which process it is.
+    /// In remote code: the code a TV shows. In recovery_key, and in the answers
+    /// to new and recover: which group is being made or taken over. In process,
+    /// and in the answers to pair and join: which process it is.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub code: String,
     /// In away hub: the hub's addresses on the internet.
@@ -156,8 +156,8 @@ pub struct Header {
     /// In hubs: the table of main hubs, names or device IDs in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hubs: Vec<String>,
-    /// In recovery_key leave: the devices that do not stay in the group, names
-    /// or device IDs.
+    /// In recovery_key leave: the devices that do not stay in the group, and in
+    /// remove the ones beside `device`: names or device IDs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub leave: Vec<String>,
     /// In an inject to a desktop session, the grant its desktop connector
@@ -268,7 +268,9 @@ pub struct Process {
     pub version: u64,
     /// show (a code), connecting, confirm (the person decides), asked (the
     /// person at the main device does), failed (another try may do), done or
-    /// closed.
+    /// closed. On an admin that adds a device also code (the person gives the
+    /// code of the new one), waits (the main device is out of reach), looks (the
+    /// main device looks for the new one) and asks (its person decides).
     pub state: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub qr: String,
@@ -280,6 +282,16 @@ pub struct Process {
     /// The other device's name.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// On an admin that adds a device, the name of the main one, which decides.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub main: String,
+    /// With the question whether to let a device in, the admin that brought its
+    /// code; empty when the person has it from the device itself.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub by: String,
+    /// After a yes the next devices of that admin come in without a question.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub then_alone: bool,
     /// What a new device says it is, with the question whether to let it in:
     /// computer, phone, watch or board; empty when it does not say.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -317,6 +329,9 @@ pub struct Moving {
     /// This computer knows of a later state of the group than the copy has.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub older: bool,
+    /// The person gave the recovery key of a move to a device that is lost now.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub again: bool,
 }
 
 /// A device in [`Moving`].
@@ -329,6 +344,9 @@ pub struct MovingDevice {
     /// It does not stay.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub out: bool,
+    /// It is the main device in this copy of the group.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub main: bool,
 }
 
 /// A part of a copy of images or files on the socket, as Go's
@@ -500,22 +518,21 @@ pub struct Status {
     /// This device's quick actions, the presets in their order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<Action>,
-    /// "full" while the group's records stop the exchange,
-    /// empty when nothing stops (docs/protocol.md, section 10).
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub stop: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<Media>,
-    /// The group's key level: proven when it requires attestation of its
-    /// root's and admins' keys, else hardware.
+    /// The group's key level: proven when it requires attestation of the
+    /// main device's and admins' keys, else hardware.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub key_level: String,
-    /// How long a copy lives in the group, by the root's word.
+    /// How long a copy lives in the group, by the main device's word.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub ttl_ms: i64,
     /// How long a secret lives in the group.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub secret_ttl_ms: i64,
+    /// The main device may take in what admins bring without asking its person.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub admins_alone: bool,
     /// Why this device does not sync, the reason that stops the most first
     /// (cbb_core::why; docs/apps.md, "Why it does not sync"); empty when
     /// everything syncs.
@@ -591,7 +608,7 @@ pub struct Device {
     pub muted_until_ms: i64,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub admin: bool,
-    /// It holds the group's root.
+    /// It is the main device.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub root: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -611,6 +628,14 @@ pub struct Device {
     /// hub, or a hub whose offer it keeps.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hub: bool,
+    /// On the main device, whether this phone or computer keeps the present
+    /// copy of the group; absent for one that keeps none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_copy: Option<bool>,
+    /// On the main device, the devices that this admin brings come in without a
+    /// question here.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub adds_alone: bool,
     /// What this device may do to it now (`roster::actions`), so that the
     /// apps show these actions and no others.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -815,7 +840,11 @@ pub mod op {
     pub const KEY_LEVEL: &str = "key_level";
     pub const MAKE_ADMIN: &str = "make_admin";
     pub const TAKE_ADMIN: &str = "take_admin";
+    pub const GROUP_COPY: &str = "group_copy";
+    pub const ADMINS_ALONE: &str = "admins_alone";
+    pub const ASK_AGAIN: &str = "ask_again";
     pub const RECOVERY_KEY: &str = "recovery_key";
+    pub const RECOVERY_ERASE: &str = "recovery_erase";
     pub const PROCESS: &str = "process";
 }
 
@@ -884,8 +913,10 @@ pub fn is_admin(op: &str) -> bool {
 /// own sync on or off, which changes nothing for the group (design.md,
 /// "Sync on or off"), and reading how the way over the internet stands.
 pub fn needs_admin(h: &Header) -> bool {
+    // The person is rid of the key that moved the group here: nobody else says so.
+    let destroyed = h.op == "dismiss" && h.value.starts_with("former_recovery_key/");
     let reads = matches!(h.op.as_str(), "hub_allow" | "away") && h.name.is_empty();
-    !(h.op == "sync" && h.device.is_empty()) && !reads && is_admin(&h.op)
+    !(h.op == "sync" && h.device.is_empty()) && !reads && (destroyed || is_admin(&h.op))
 }
 
 /// Whether op answers this device's bug report: on the control socket the

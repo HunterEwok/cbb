@@ -11,7 +11,7 @@ For normative wire bounds, see [Protocol](../protocol.md).
 |---|---|---|
 | Plain text copy | 1 MiB (`1,048,576` bytes) of UTF-8 | No |
 | Images and files on the local network | 100 MiB default | Yes: `cbb config max-copy SIZE` (`1 MiB` to `1 GiB`) |
-| Images and files through the group's tunnel | 25 MiB default | Yes: `cbb config max-copy-away SIZE` (`1 MiB` to `max-copy`; hub limit caps devices that connect over the internet reaching only that hub) |
+| Images and files over the internet | 25 MiB default | Yes: `cbb config max-copy-away SIZE` (`1 MiB` to `max-copy`; hub limit caps devices that connect over the internet reaching only that hub) |
 | Media copy wire ceiling | 1 GiB total, 10,000 parts, 8 clipboard types, 2 MiB combined path bytes | No |
 | File name and path length | 765 bytes per name (255 UTF-8 characters up to 3 bytes each); 16 KiB (`16,384` bytes) per path | No |
 | Phone share and send limit | 100 MiB on Android; 50 MiB on iPhone, Aurora OS, and HarmonyOS | No |
@@ -68,7 +68,7 @@ For normative wire bounds, see [Protocol](../protocol.md).
 
 | What | Limit |
 |---|---|
-| Devices per group | 3,743: the [marks](../bus-group.md#the-marks-of-the-devices) of all of them go in one message |
+| Devices per group | 65,535, as many as the bus takes |
 | Known local networks per computer | 64 |
 | Places of other devices a device keeps on the local network | 1,024 |
 | Difference of two clocks up to which devices find each other on the local network | 10 minutes |

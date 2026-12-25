@@ -73,7 +73,6 @@ const OPS: &[&str] = &[
     "take_admin",
     "ttl",
     "unmute",
-    "update_way",
     "version",
     "view",
     "watch",

@@ -322,9 +322,15 @@ pub fn no_dumps() {}
 #[cfg(unix)]
 struct User {
     uid: libc::uid_t,
-    #[cfg_attr(target_os = "macos", allow(dead_code, reason = "only run_as asks for it"))]
+    #[cfg_attr(
+        not(any(target_os = "linux", target_os = "freebsd")),
+        allow(dead_code, reason = "only run_as asks for it")
+    )]
     gid: libc::gid_t,
-    #[cfg_attr(target_os = "macos", allow(dead_code, reason = "only run_as asks for it"))]
+    #[cfg_attr(
+        not(any(target_os = "linux", target_os = "freebsd")),
+        allow(dead_code, reason = "only run_as asks for it")
+    )]
     home: String,
 }
 

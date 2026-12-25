@@ -81,11 +81,14 @@ fn a_damaged_group_is_said_and_the_service_runs() {
         let (svc, lines) = dir.start();
         assert!(svc.in_group(), "it does not take itself for a new device");
         let st = svc.status().unwrap();
-        assert_eq!(st.why[0].code, "broken");
+        assert_eq!(st.why[0].code, "damaged");
+        let line = crate::status_text::why_line(&st.why[0]);
+        assert!(line.contains("is damaged.") && line.contains("cbb leave") && line.contains("cbb recovery"), "{line}");
         assert!(st.why[0].detail.contains("records/damaged"), "{:?}", st.why);
         assert!(lines.lock().unwrap().iter().any(|l| l.contains("records/damaged") && l.contains("index")));
         let e = svc.send("lost".into(), Kind::Text, Via::Copy).unwrap_err();
         assert_eq!(e.code, "records/damaged");
+        assert!(e.message.contains("Leave the group here"), "{}", e.message);
         cbb_engine::Engine::close(svc.engine());
     }
     assert_eq!(std::fs::read(&file).unwrap(), b"no index");
@@ -162,9 +165,14 @@ fn a_computer_makes_a_group() {
 struct Given(Vec<cbb_core::bus::records::Stored>);
 
 impl cbb_engine::cpb::moving::Copies for Given {
-    fn find(&self, _: &[u8; 32]) -> Result<Vec<cbb_engine::cpb::moving::Found>, api::Error> {
-        let copy = cbb_core::bus::moving::Copy::of(&self.0).unwrap();
-        Ok(vec![cbb_engine::cpb::moving::Found { copy, made_ms: 5, from: "desk".into() }])
+    fn find(
+        &self,
+        key: &[u8; 32],
+        _: Option<cbb_engine::cpb::moving::Found>,
+    ) -> Result<Vec<cbb_engine::cpb::moving::Found>, api::Error> {
+        use cbb_core::bus::group_copy::{Held, Recoveries};
+        let copy = Held::of_host(&self.0, 5, &Recoveries::new(Some(key))).unwrap();
+        Ok(vec![cbb_engine::cpb::moving::Found { from: "desk".into(), state: (0, 1), local: None, copy }])
     }
 }
 
@@ -195,8 +203,7 @@ fn a_computer_takes_a_group_over() {
             code.unwrap_or_else(|| e.message().to_owned())
         })
     };
-    let begins = || Header { op: control::op::RECOVER.into(), ..Default::default() };
-    assert_eq!(call(begins(), "").err().unwrap(), "bus/not_built", "nothing brings a copy here");
+    let begins = || Header { op: control::op::RECOVER.into(), consent: true, ..Default::default() };
     *svc.copies.lock().unwrap() = Some(Box::new(Given(copy)));
     let begun = call(begins(), "").unwrap().header;
     assert_eq!(begun.name, "key");
@@ -219,6 +226,7 @@ fn a_computer_takes_a_group_over() {
     assert_eq!((shown.made_ms, shown.from.as_str(), shown.older), (5, "desk", false));
     let rows = |l: &control::Moving| l.devices.iter().map(|d| (d.id.clone(), d.out)).collect::<Vec<_>>();
     assert_eq!(rows(&shown), [(device.clone(), false), (String::new(), false)]);
+    assert_eq!(shown.devices.iter().map(|d| d.main).collect::<Vec<_>>(), [true, false]);
 
     // Both are "desk", so the lost one goes by its ID.
     let leaves = |who: &str| Header { leave: vec![who.into()], ..says("leave") };

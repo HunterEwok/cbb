@@ -8,9 +8,9 @@ import { t } from '../core/Text';
 import { Why } from '../model/Member';
 
 // The codes with a title and an action of their own.
-const TITLED: string[] = ['not_in_group', 'removed', 'group_closed', 'stopped', 'behind', 'nothing_here', 'sync_off', 'away_off', 'new_network',
-  'clock_off', 'no_proof', 'not_met', 'no_hub', 'host_silent', 'broken', 'key_lost', 'alone', 'muted', 'group_older', 'newer', 'devices_offline',
-  'devices_sync_off', 'devices_muted', 'update'];
+const TITLED: string[] = ['not_in_group', 'removed', 'group_closed', 'key_copied', 'behind', 'nothing_here', 'sync_off', 'away_off', 'new_network',
+  'clock_off', 'no_proof', 'not_met', 'no_hub', 'host_silent', 'broken', 'key_lost', 'damaged', 'disk_full', 'alone', 'muted', 'group_older', 'newer',
+  'devices_offline', 'devices_sync_off', 'devices_muted', 'update'];
 const NO_ACTION: string[] = ['devices_offline', 'devices_sync_off', 'devices_muted', 'update'];
 
 // What is wrong.
@@ -23,7 +23,7 @@ export function whyTitle(r: Why): string {
   const names = (r.devices ?? []).join(', ');
   switch (r.code) {
     case 'host_silent':
-      return t(`why_${r.code}_t`, r.device ?? '');
+      return r.device ? t(`why_${r.code}_t`, r.device) : t('why_host_silent_unknown_t');
     case 'sync_off':
     case 'muted':
       return until > 0 ? t(`why_${r.code}_until_t`, date) : t(`why_${r.code}_t`);
@@ -45,7 +45,14 @@ export function whyAction(r: Why): string {
   if (!TITLED.includes(r.code) || NO_ACTION.includes(r.code)) {
     return '';
   }
-  return t(`why_${r.code === 'removed' ? 'not_in_group' : r.code}_d`);
+  switch (r.code) {
+    case 'removed':
+      return t('why_not_in_group_d');
+    case 'damaged':
+      return t('why_key_lost_d');
+    default:
+      return t(`why_${r.code}_d`);
+  }
 }
 
 // The code and the core's detail, for the error details.

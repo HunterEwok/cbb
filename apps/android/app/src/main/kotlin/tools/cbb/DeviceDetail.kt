@@ -253,9 +253,9 @@ private fun DeviceMenu(model: AppModel, d: LiveGroup.Device) {
 @Composable
 private fun SyncCard(model: AppModel, d: LiveGroup.Device) {
     val scope = rememberCoroutineScope()
-    val on = if (d.isSelf) model.syncOff == null else d.mode != "own"
+    val on = !model.groupClosed && if (d.isSelf) model.syncOff == null else d.mode != "own"
     if (!d.isSelf && (!model.isAdmin || d.mode == null)) return
-    val enabled = d.isSelf || d.online
+    val enabled = !model.groupClosed && (d.isSelf || d.online)
     Row(
         Modifier.fillMaxWidth().card().toggleable(value = on, enabled = enabled, role = Role.Switch) { v ->
             scope.launch { if (d.isSelf) model.turnSync(v) else model.setSync(d.id, v) }

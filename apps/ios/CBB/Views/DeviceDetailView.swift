@@ -43,7 +43,7 @@ struct DeviceDetailView: View {
                     DisclosureGroup(isExpanded: $more) { summary(d).padding(.top, Tokens.spacingSmall) } label: { Text("More") }
                         .tint(palette.text)
                     if !model.isAdmin, !d.isSelf {
-                        Text("This device is no admin of the group: the main device or an admin adds and removes devices.")
+                        Text("This device is no admin of the group: only the main device and admins add devices.")
                             .font(.footnote).foregroundStyle(palette.textDim)
                     }
                     if let message = model.message {
@@ -78,10 +78,10 @@ struct DeviceDetailView: View {
             // An admin with its keys in a file is weaker: the person learns it
             // before the yes.
             device?.keys == "file"
-                ? Text("It can then add and remove devices.") + Text(verbatim: " ") + Text("Its keys are in a file: whoever copies that file can act as this admin.")
+                ? Text("It can then start adding devices; you confirm each one on the main device.") + Text(verbatim: " ") + Text("Its keys are in a file: whoever copies that file can act as this admin.")
                 : device?.role == "phone" || device?.keys == nil
-                ? Text("It can then add and remove devices.")
-                : Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
+                ? Text("It can then start adding devices; you confirm each one on the main device.")
+                : Text("It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.")
         }
         .alert(Text("Rename \(device?.name ?? "")"), isPresented: $renaming) {
             TextField(text: $newName) { Text("Name") }
@@ -119,7 +119,7 @@ struct DeviceDetailView: View {
             } label: { Text("Remove admin rights") }
             Button(role: .cancel) {} label: { Text("Cancel") }
         } message: {
-            Text("It stays in the group and syncs as before, but no longer adds or removes devices.")
+            Text("It stays in the group and syncs as before, but no longer adds devices.")
         }
         .alert(Text("Stop \(device?.name ?? "") being a hub?"), isPresented: $unhubbing) {
             Button(role: .destructive) {

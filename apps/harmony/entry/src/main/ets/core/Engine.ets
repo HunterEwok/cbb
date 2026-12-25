@@ -104,6 +104,12 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'records/key_lost') {
     return t('why_key_lost_t');
   }
+  if (code === 'records/damaged' || code === 'bus/broken_record') {
+    return t('error_saved_damaged');
+  }
+  if (code === 'records/full') {
+    return t('error_storage_full');
+  }
   if (code === 'group/already') {
     return t('error_in_group');
   }

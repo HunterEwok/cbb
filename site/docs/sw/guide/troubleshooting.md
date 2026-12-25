@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: d073c6ccadc7 -->
+<!-- source: 9a271cc0a223 -->
 # Utatuzi wa matatizo
 
 Kwa yeyote ambaye vifaa vyake havisawazishi, vinashindwa kuoanishwa, au vinatoa hitilafu. Kila kipengee hapa chini kinaorodhesha **dalili**, **chanzo**, na **suluhisho**.
@@ -34,6 +34,16 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 - **Chanzo:** Kisakinishi kiliongeza akaunti yako ya mtumiaji kwenye kikundi `cbb` (`_cbb` kwenye macOS), na uanachama mpya wa kikundi huanza kufanya kazi baada ya kuingia kwako kunakofuata pekee.
 - **Suluhisho:** Toka na uingie tena (kwenye Windows, fungua dirisha jipya la terminal). Hadi utakapoingia tena, endesha amri kwa `sudo cbb ...`.
 
+### "This device's storage is full" (Hifadhi ya kifaa hiki imejaa)
+
+- **Chanzo:** Hakuna nafasi iliyobaki kwenye diski, au mgao wako umeisha, kwa hiyo CBB haihifadhi mabadiliko wala haitumi nakala.
+- **Suluhisho:** Ondoa baadhi ya vitu ili kupata nafasi, kisha ujaribu tena. Isiposaidia, washa upya kifaa; kwenye kompyuta inatosha kuwasha upya huduma: kikundi ambacho hakikuanza kwa kukosa nafasi huanza wakati huo tu.
+
+### "The saved group of this device is damaged" (Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika)
+
+- **Chanzo:** Faili ya kikundi kwenye kifaa hiki haipo au haifunguki. Vifaa vingine haviathiriki.
+- **Suluhisho:** Endesha `sudo cbb leave` kwenye kompyuta (au gusa **Ondoka kwenye kikundi** katika programu), kisha uoanishe kifaa tena. Kwenye kifaa kikuu, badala yake rudisha kikundi kwa ufunguo wake wa urejeshaji: `sudo cbb recovery` ([Kifaa kikipotea au kuibwa](lost-device.md)).
+
 ## Vifaa havionani kwenye mtandao wa karibu
 
 ### `cbb status` inaonya kuwa vifaa kwenye mtandao wa karibu haviwezi kuunganishwa na kompyuta hii
@@ -65,7 +75,7 @@ Kabla ya kubadilisha mipangilio, angalia kile Connect Beyond Borders inaripoti:
 
 ### `cbb status` au programu inasema kifaa hiki kiliondolewa kwenye kikundi
 
-- **Chanzo:** Msimamizi aliondoa kifaa hiki, kwa hiyo wanachama wengine wote wa kikundi wanakataa miunganisho yake.
+- **Chanzo:** Kifaa kikuu cha kikundi kiliondoa kifaa hiki, kwa hiyo wanachama wengine wote wa kikundi wanakataa miunganisho yake.
 - **Suluhisho:** Endesha `sudo cbb leave` kwenye kompyuta (au gusa **Ondoka kwenye kikundi** katika programu ya simu au kompyuta), kisha uoanishe kifaa tena kama kifaa kipya.
 
 ## Kuoanisha kunashindwa
