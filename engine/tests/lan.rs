@@ -198,6 +198,12 @@ impl Device {
         self.call(Op::ClipSend(api::ClipSend { text: text.into(), secret: false }));
     }
 
+    /// Copies `text` while nobody is there to take it.
+    fn copies_alone(&self, text: &str) {
+        let op = Op::ClipSend(api::ClipSend { text: text.into(), secret: false });
+        assert_eq!(self.engine.as_ref().unwrap().call(op).unwrap_err().code, "clip/unsent");
+    }
+
     fn has(&self, text: &str) -> bool {
         self.copies.lock().unwrap().iter().any(|c| c == text)
     }
@@ -282,9 +288,12 @@ fn a_pause() {
     meet(&[&host, &one]);
     one.call(Op::HostPause(api::HostPause {}));
     until("both know", &[&host, &one], || !host.sees(&one) && !one.sees(&host));
-    host.copy("meanwhile");
+    host.copies_alone("meanwhile");
     one.call(Op::HostResume(api::HostResume {}));
-    until("what it missed arrives", &[&host, &one], || one.has("meanwhile"));
+    meet(&[&host, &one]);
+    host.copy("the next one");
+    until("the next one arrives", &[&host, &one], || one.has("the next one"));
+    assert!(!one.has("meanwhile"), "a copy goes once");
     one.call(Op::HostLost(api::HostLost { key: "host".into() }));
     assert!(one.sees(&host), "a place that goes takes no connection with it");
     let e = one.engine.as_ref().unwrap().call(Op::HostListen(api::HostListen { port: 70_000 })).unwrap_err();
@@ -319,7 +328,7 @@ fn the_exchange_is_off() {
     until("the host knows", &[&host, &one], || why(&host).contains(&off));
     let R::DevicesList(l) = host.call(Op::DevicesList(api::DevicesList::default())) else { panic!("no list") };
     assert!(l.devices.iter().any(|d| d.id == one.id && d.online && d.standing.as_ref().is_some_and(|s| s.sync_off)));
-    host.copy("not for one");
+    host.copies_alone("not for one");
     one.off();
     one.on();
     one.found("host", at);
@@ -330,7 +339,10 @@ fn the_exchange_is_off() {
     let (off, end) = turn(&one, false, 300);
     assert!(off && end > 1_700_000_000_000, "{end}");
     until("it is on again by itself", &[&host, &one], || why(&one).is_empty());
-    until("the group's copy comes", &[&host, &one], || one.has("not for one"));
+    until("the host knows", &[&host, &one], || why(&host).is_empty());
+    host.copy("for one");
+    until("the next copy comes", &[&host, &one], || one.has("for one"));
+    assert!(!one.has("not for one"));
     assert_eq!(turn(&one, true, 0), (false, 0));
     assert_eq!(*one.exchanges.lock().unwrap(), [true, false, false, false, true, true]);
 }
@@ -358,9 +370,12 @@ fn a_phone_with_its_exchange_off_is_away() {
     one.off();
     one.on();
     away(&one);
-    host.copy("meanwhile");
+    host.copies_alone("meanwhile");
     switch(&one, true);
-    until("what it missed arrives", &[&host, &one], || one.has("meanwhile"));
+    meet(&[&host, &one]);
+    host.copy("the next one");
+    until("the next one arrives", &[&host, &one], || one.has("the next one"));
+    assert!(!one.has("meanwhile"), "a copy goes once");
 }
 
 /// The background of a phone waits for a device to connect.

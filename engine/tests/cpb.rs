@@ -511,7 +511,7 @@ fn the_app_sees_its_group_and_what_the_devices_are() {
 fn a_copy_goes_from_the_app_to_the_others_and_back() {
     let mut a = App::start(ONE, &[HOST, TWO]);
     a.meet(2);
-    let Ok(R::ClipSend(sent)) = a.call(send("from the app")) else { panic!("not sent") };
+    let Ok(R::ClipSend(sent)) = a.wait(send("from the app")) else { panic!("not sent") };
     let sent = sent.copy.unwrap();
     assert_eq!((sent.text.as_str(), sent.kind), ("from the app", api::CopyKind::Text as i32));
     assert_eq!(sent.origin.unwrap().name, "This phone");
@@ -547,7 +547,7 @@ fn a_secret_is_shown_as_one() {
     let mut a = App::start(ONE, &[HOST, TWO]);
     a.meet(2);
     let secret = Op::ClipSend(api::ClipSend { text: "from the app".into(), secret: true });
-    let Ok(R::ClipSend(sent)) = a.call(secret) else { panic!("not sent") };
+    let Ok(R::ClipSend(sent)) = a.wait(secret) else { panic!("not sent") };
     let sent = sent.copy.unwrap();
     assert_eq!((sent.text.as_str(), sent.ttl_ms), ("from the app", 60_000));
     assert_eq!((sent.kind(), sent.unread), (api::CopyKind::Secret, false));
@@ -1400,7 +1400,7 @@ fn the_host_sets_the_lifetimes_and_the_admins() {
     assert_eq!((snapshot.copy_ttl_ms, snapshot.secret_ttl_ms), (300_000, 60_000));
     let set = host.call(lives(Some(600_000), None)).unwrap();
     assert_eq!(set, R::GroupLifetimes(api::GroupLifetimesResult { copy_ms: 600_000, secret_ms: 60_000 }));
-    host.call(send("ten minutes")).unwrap();
+    host.wait(send("ten minutes")).unwrap();
     let Ok(R::ClipCurrent(c)) = host.call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!("no copy") };
     assert!(c.copy.unwrap().ttl_ms > 590_000);
     assert_eq!(host.code(lives(Some(1), None)), "group/lifetime");

@@ -33,8 +33,8 @@ func memoryOf(ctx context.Context, d *Device) (int, error) {
 }
 
 // slowPeer (D14): a device whose peer stops reading holds a few of the copies
-// it makes, not all of them, and ends the connection after 15 seconds of
-// silence; the peer, back, gets the latest copy.
+// it makes, not all of them, says that nobody took them, and ends the connection
+// after 15 seconds of silence; the peer, back, gets the next copy.
 func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/D14-queue/"
 	// The copies are 60 KB each, 60 MB together; 4 MiB of them may wait.
@@ -44,13 +44,20 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	a, b := g.members[0], g.members[1]
-	script := fmt.Sprintf(`for i in $(seq 1 %d); do head -c 45000 /dev/urandom | base64 -w0 | cbb copy || exit 1; done`, copies)
+	// Each cbb copy waits until it knows whether somebody has the text, so 50 run
+	// at once. The script prints how many said that nobody has.
+	script := fmt.Sprintf(`one() { head -c 45000 /dev/urandom | base64 -w0 | cbb copy 2>&1; }
+for i in $(seq 1 %d); do one & [ $((i %% 50)) = 0 ] && wait; done | grep -c %s || true`, copies, shellQuote(unsent))
 	var before int
 	if r.Do(p+"connected", func() error {
 		// The same copies with a peer that reads: what the service holds then
 		// has nothing to do with the peer.
-		if _, err := RunFor(ctx, a, script, "", 3*time.Minute); err != nil {
+		out, err := RunFor(ctx, a, script, "", 3*time.Minute)
+		if err != nil {
 			return err
+		}
+		if strings.TrimSpace(out) != "0" {
+			return fmt.Errorf("%s of the copies did not reach %s, which reads", strings.TrimSpace(out), b.Name)
 		}
 		if err := syncs(ctx, g, a, b, "before", timeout); err != nil {
 			return err
@@ -58,7 +65,6 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err := oneLink(ctx, a, b, nil, timeout); err != nil {
 			return err
 		}
-		var err error
 		before, err = memoryOf(ctx, a)
 		return err
 	}) != nil {
@@ -75,8 +81,12 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		}
 		defer func() { _ = signalService(context.WithoutCancel(ctx), b, "CONT") }()
-		if _, err := RunFor(ctx, a, script, "", 3*time.Minute); err != nil {
+		out, err := RunFor(ctx, a, script, "", 3*time.Minute)
+		if err != nil {
 			return err
+		}
+		if strings.TrimSpace(out) == "0" {
+			return fmt.Errorf("%s does not say that %s, which reads nothing, has no copy", a.Name, b.Name)
 		}
 		after, err := memoryOf(ctx, a)
 		if err != nil {
@@ -86,7 +96,7 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if after > before+holds {
 			return fmt.Errorf("%s holds the copies that %s does not read: %d MiB, %d MiB before", a.Name, b.Name, after, before)
 		}
-		if err := Copy(ctx, a, text); err != nil {
+		if err := copyAlone(ctx, a, text, false); err != nil {
 			return err
 		}
 		// The kernel of the frozen one goes on taking connections, so the
@@ -99,7 +109,12 @@ func slowPeer(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		})
 	})
-	r.Case("fleet/D14-catches-up", func() error { return arrives(ctx, b, text, 2*timeout) })
+	r.Case("fleet/D14-catches-up", func() error {
+		if err := online(ctx, a, b, true, time.Minute); err != nil {
+			return err
+		}
+		return syncs(ctx, g, a, b, "after the peer read again", 2*timeout)
+	})
 }
 
 // servicePID is the process ID of d's cbb service.

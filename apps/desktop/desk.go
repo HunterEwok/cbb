@@ -639,6 +639,8 @@ func (d *Desk) engineText(details string) string {
 		return d.T("This text is too long.")
 	case "clip/over_limit":
 		return d.T("Not sent: this text is too large for the free server. More goes through your own hub.")
+	case "clip/unsent":
+		return d.T("Not sent: no other device got this copy.")
 	case "clip/no_files":
 		return d.T("Not sent: images and files do not go through the free server. They go inside one network or through your own hub.")
 	case "process/unknown":

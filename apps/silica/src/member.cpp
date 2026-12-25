@@ -25,6 +25,8 @@ namespace {
 
 // The most bytes the phone fetches of a copy, or sends of shared files.
 const qint64 maxFetchBytes = 200ll << 20;
+// An app that comes to the front waits this long for its connections.
+const uint32_t connectWaitMs = 5000;
 const qint64 maxSendBytes = 50ll << 20;
 
 // How often the main page's devices are brought up to date.
@@ -381,16 +383,22 @@ void Member::copyReceived()
 
 void Member::sendBoardText(const QString &text, bool secret)
 {
-    Api::Arena arena;
-    cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_send_tag);
-    r.op.clip_send.text = arena.str(text);
-    r.op.clip_send.secret = secret;
-    Api::Response a(cbb_api_v1_Response_fields);
-    Failure failure;
-    if (!ask(r, a, &failure))
-        return showError(failure);
-    m_error.clear();
-    setLast(text, secret);
+    // A text goes out once, and an app that comes to the front has no
+    // connection yet. Off the GUI thread: both answers wait for the network.
+    cbb_api_v1_Request w = Api::request(cbb_api_v1_Request_host_wait_tag);
+    w.op.host_wait.timeout_ms = connectWaitMs;
+    EngineThread::launch(m_engine, w, this, [this, text, secret](EngineThread &) {
+        Api::Arena arena;
+        cbb_api_v1_Request r = Api::request(cbb_api_v1_Request_clip_send_tag);
+        r.op.clip_send.text = arena.str(text);
+        r.op.clip_send.secret = secret;
+        EngineThread::launch(m_engine, r, this, [this, text, secret](EngineThread &t) {
+            if (!t.failure.isNull())
+                return showError(t.failure);
+            m_error.clear();
+            setLast(text, secret);
+        });
+    });
 }
 
 void Member::sendText(const QString &text, bool secret)

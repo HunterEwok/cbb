@@ -1867,13 +1867,13 @@ engine/tests/fake.rs a_new_device_joins_and_sees_the_fingerprint_to_compare: no 
 tools/repocheck/decisions_test.go TestCheckDecisions: the repository holds no register of decisions, so nothing checks one
 tools/repocheck/decisions_test.go TestCheckReplacedCites: no file cites a decision by its number any more; TestCheckInternal checks that
 core/src/bus/clip.rs a_copy_made_during_a_meeting_is_left_alone: two devices that meet do not compare their copies any more: each copy goes once, to each device
-core/src/bus/clip.rs a_copy_nobody_took_is_unsent_after_30_seconds: it is known after 7 seconds now; core/src/bus/clip/tests.rs a_copy_nobody_took_is_unsent
+core/src/bus/clip.rs a_copy_nobody_took_is_unsent_after_30_seconds: it is known at once or after the 2 seconds of the answer; core/src/bus/clip/tests.rs a_copy_nobody_took_is_unsent
 core/src/bus/clip.rs a_copy_that_is_gone_ends_an_older_one_once: nobody tells the others of a copy that is gone: it goes once, to each device
 core/src/bus/clip.rs a_gone_copy_that_is_new_here_takes_the_place_of_an_older_one: nobody tells the others of a copy that is gone: it goes once, to each device
 core/src/bus/clip.rs a_secret_is_offered_by_its_source_alone_and_fills_what_was_known_of_it: a hidden text goes like any other and nobody asks for it; core/src/bus/clip/tests.rs a_hidden_text_can_be_only_known
 core/src/bus/clip.rs a_secret_or_a_gone_copy_that_wins_takes_the_older_one_away: nobody tells the others of a copy that is gone: it goes once, to each device
 core/src/bus/clip.rs a_start_keeps_the_numbers_and_the_ids_and_lets_the_living_copy_come_again: a start keeps no copy; core/src/bus/clip/tests.rs a_start_keeps_older_copies_away_and_not_the_copy
-core/src/bus/clip.rs an_unsent_copy_goes_only_when_the_group_copied_nothing_meanwhile: an unsent copy stays on its device; core/tests/bus.rs a_copy_made_without_a_path_waits_for_it_some_seconds
+core/src/bus/clip.rs an_unsent_copy_goes_only_when_the_group_copied_nothing_meanwhile: an unsent copy stays on its device; core/tests/bus.rs a_copy_made_without_a_path_goes_to_nobody
 core/src/bus/clip.rs both_sides_of_every_meeting_decide_the_same: copies stand in the order of the group's time and not of their ages; core/src/bus/clip/tests.rs an_older_copy_that_comes_late_does_not_replace_a_younger_one and core/tests/bus.rs a_copy_that_comes_late_does_not_return_an_old_clipboard test it
 core/src/bus/clip.rs numbers_and_ids_keep_old_copies_away: copies stand in the order of the group's time and not of their ages; core/src/bus/clip/tests.rs an_older_copy_that_comes_late_does_not_replace_a_younger_one and core/tests/bus.rs a_copy_that_comes_late_does_not_return_an_old_clipboard test it
 core/src/bus/clip.rs the_copy_made_after_the_other_wins_whatever_the_ages_say: copies stand in the order of the group's time and not of their ages; core/src/bus/clip/tests.rs an_older_copy_that_comes_late_does_not_replace_a_younger_one and core/tests/bus.rs a_copy_that_comes_late_does_not_return_an_old_clipboard test it
@@ -1883,7 +1883,7 @@ core/src/bus/clip.rs two_copies_of_one_second_that_are_gone_do_not_take_turns: c
 core/src/bus/clip.rs what_arrives_last_is_on_the_clipboard: copies stand in the order of the group's time and not of their ages; core/src/bus/clip/tests.rs an_older_copy_that_comes_late_does_not_replace_a_younger_one and core/tests/bus.rs a_copy_that_comes_late_does_not_return_an_old_clipboard test it
 core/src/bus/command.rs a_device_carries_out_a_few_things_at_once: core/tests/commands.rs a_device_carries_out_only_so_much_at_once tests it between two devices
 core/src/bus/command.rs a_reason_is_cut_at_a_letter: a reason goes as a code of the bus; core/src/bus/message/tests.rs a_word_goes_as_a_code_and_comes_back
-core/src/bus/command.rs a_ticket_is_good_once_for_one_device_and_a_short_while: the bus gives a request once at most, so there are no tickets; core/tests/commands.rs a_command_whose_messages_get_lost_happens_once and a_command_that_comes_late_is_refused
+core/src/bus/command.rs a_ticket_is_good_once_for_one_device_and_a_short_while: the bus gives a request once at most, so there are no tickets; core/tests/commands.rs a_command_whose_messages_get_lost_goes_once and a_command_that_comes_late_is_refused
 core/src/bus/command.rs an_answer_nobody_waits_for_ends_nothing: the bus matches answers to requests
 core/src/bus/content.rs what_is_given_at_once_has_a_limit_for_one_device_and_for_all: core/tests/content.rs a_device_gives_only_so_much_at_once tests it between two devices
 core/src/bus/message.rs a_command_is_whole_and_its_text_never_shown: core/src/bus/message/tests.rs every_message_reads_back and a_message_never_shows_what_is_in_it
@@ -1898,18 +1898,18 @@ core/src/mailbox/answer.rs a_head_has_the_id_and_the_time: nothing on the server
 core/src/mailbox/ask.rs only_a_message_is_not_asked_twice: every request may be asked twice, for the bus drops what comes again; every_request_of_a_mailbox_may_be_asked_twice
 core/src/mailbox/place.rs a_change_of_a_place_is_written_as_the_page_says: the server keeps no copy of a group
 core/src/mailbox/place.rs an_entry_reads_as_it_is_written: the server keeps no copy of a group
-core/tests/bus.rs a_copy_made_without_a_path_goes_later_only_when_the_group_copied_nothing_new: an unsent copy stays on its device; a_copy_made_without_a_path_waits_for_it_some_seconds
+core/tests/bus.rs a_copy_made_without_a_path_goes_later_only_when_the_group_copied_nothing_new: an unsent copy stays on its device; a_copy_made_without_a_path_goes_to_nobody
 core/tests/bus.rs a_copy_whose_number_cannot_be_written_does_not_go: copies have no numbers that a start needs; copies_go_and_come_without_a_disk
 core/tests/bus.rs a_device_that_takes_no_secrets_hears_that_there_is_one: a_device_that_takes_no_hidden_texts_hears_that_there_is_one tests the same now
 core/tests/bus.rs a_device_that_was_away_gets_the_groups_copy: a copy goes once; a_device_that_was_away_gets_the_next_copy, and with a server core/tests/away.rs a_device_that_sleeps_finds_the_copy_in_its_mailbox
 core/tests/bus.rs a_long_secret_waits_longer_for_its_answer: every text has one rule; a_long_text_waits_longer_for_its_answer
 core/tests/bus.rs a_message_whose_packets_stop_gives_its_place_back: messages_whose_packets_stop_give_their_place_back tests it with many of them
-core/tests/bus.rs a_secret_made_alone_goes_while_it_lives: an unsent copy stays on its device; a_copy_made_without_a_path_waits_for_it_some_seconds
+core/tests/bus.rs a_secret_made_alone_goes_while_it_lives: an unsent copy stays on its device; a_copy_made_without_a_path_goes_to_nobody
 core/tests/bus.rs a_secret_reaches_the_others_and_ends_after_a_minute: a_hidden_text_reaches_the_others_and_ends_after_a_minute tests the same now
 core/tests/bus.rs only_its_source_gives_a_secret: a hidden text goes to each device like any other; a_hidden_text_goes_once
 core/tests/bus.rs the_longest_secret_goes_whole_and_a_longer_one_is_refused: the_longest_hidden_text_goes_whole_and_a_longer_one_is_refused tests the same now
 core/tests/bus.rs two_copies_at_almost_the_same_moment_end_with_the_last_that_arrived: the order is that of the making; two_copies_at_almost_the_same_moment_end_with_the_last_that_was_made
-core/tests/commands.rs a_command_whose_messages_get_lost_happens_once_at_most: the bus repeats a request without doing it twice, so it happens for certain; a_command_whose_messages_get_lost_happens_once
+core/tests/commands.rs a_command_whose_messages_get_lost_happens_once_at_most: a command goes once; a_command_whose_messages_get_lost_goes_once
 core/tests/content.rs a_long_list_goes_whole: files go to one device; ten_thousand_files_go_at_once and a_list_reads_as_it_was_written
 core/tests/content.rs another_device_gives_what_the_source_no_longer_can: files come from the device that sends them alone; files_are_given_to_nobody_else
 core/tests/content.rs files_are_listed_and_come_when_a_device_asks: files_are_offered_and_come_when_the_device_asks tests the same now

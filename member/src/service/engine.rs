@@ -33,8 +33,6 @@ use zeroize::Zeroizing;
 
 /// The order of the tiles, in the service's state folder.
 const ARRANGEMENT: &str = "arrangement.json";
-/// The code of a text that the only server takes no more of.
-const OVER_LIMIT: &str = "clip/over_limit";
 /// The files of other devices that nobody took yet, in the same folder.
 const RECEIVED: &str = "received";
 
@@ -329,23 +327,18 @@ impl Service {
     /// clipboard, unless it is there.
     pub(super) fn send(&self, text: String, kind: Kind, via: Via) -> Result<Option<api::Copy>, api::Error> {
         crate::clip::check_text(&text).map_err(|e| error::refused("clip/text", e.message()).details(e.details()))?;
-        let sent = self.engine().call(Op::ClipSend(api::ClipSend { text: text.clone(), secret: kind == Kind::Secret }));
-        // A text that no server takes is this computer's copy all the same.
-        if let Err(e) = &sent
-            && e.code != OVER_LIMIT
-        {
-            return Err(e.clone());
-        }
+        let (copy, sent) = self.engine().copy_text(text.clone(), kind == Kind::Secret)?;
+        // One that was hidden lately stays hidden, whatever the person says now.
+        let kind = copy.as_ref().filter(|c| c.kind() == api::CopyKind::Secret).map_or(kind, |_| Kind::Secret);
         if self.clipboard.write(&text, kind) {
             self.deliver(WriteReq { text, kind, media: None, via, seq: self.next_write(), ttl: None });
         }
-        let cbb_api::v1::response::Result::ClipSend(sent) = sent? else {
-            return Err(error::bug("engine/answer", "clip.send"));
-        };
-        if let Some(c) = &sent.copy {
+        if let Some(c) = &copy {
             self.clipboard.lives(c);
         }
-        Ok(sent.copy)
+        // It is this computer's copy also when nobody else gets it.
+        sent.wait()?;
+        Ok(copy)
     }
 
     /// A watcher reported a copy of this computer's user.
@@ -354,12 +347,9 @@ impl Service {
         if !self.clipboard.copied(text, kind) || !self.in_group() {
             return Ok(());
         }
-        let c = api::ClipSend { text: text.to_owned(), secret: kind == Kind::Secret };
-        if let api::response::Result::ClipSend(api::ClipSendResult { copy: Some(c) }) =
-            self.engine().call(Op::ClipSend(c)).map_err(group::error)?
-        {
-            self.clipboard.lives(&c);
-        }
+        // Nobody waits here to hear whether a device got it; the log says that.
+        let (copy, _) = self.engine().copy_text(text.to_owned(), kind == Kind::Secret).map_err(group::error)?;
+        copy.iter().for_each(|c| self.clipboard.lives(c));
         Ok(())
     }
 

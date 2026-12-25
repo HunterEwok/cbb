@@ -80,6 +80,9 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'clip/over_limit') {
     return t('error_over_limit');
   }
+  if (code === 'clip/unsent') {
+    return t('error_unsent');
+  }
   if (code === 'clip/no_files') {
     return t('error_no_files');
   }

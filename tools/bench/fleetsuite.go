@@ -372,7 +372,7 @@ func partition(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		tl, tr, err := copies("without a server")
 		err = errors.Join(err, arrives(ctx, left[1], tl, timeout), arrives(ctx, right[1], tr, timeout))
-		// A copy waits 7 s for a device that is away, and goes no more then.
+		// A copy goes to no device that comes later.
 		time.Sleep(10 * time.Second)
 		if err := errors.Join(err, heal(ctx, g.members...)); err != nil {
 			return err

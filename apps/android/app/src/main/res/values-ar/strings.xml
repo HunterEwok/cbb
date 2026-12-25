@@ -157,6 +157,7 @@
     <string name="error_unavailable_here">لا يستطيع هذا الهاتف فعل ذلك بعد.</string>
     <string name="error_unfinished">لم يُحفظ التغيير بعد. سيُكمله CBB تلقائيًا.</string>
     <string name="error_unreachable">تعذّر الوصول إلى الحاسوب. هل هو على الشبكة نفسها التي عليها هذا الهاتف، وهل يسمح جداره الناري لـCBB؟</string>
+    <string name="error_unsent">لم يُرسل: لم يتلقَّ أي جهاز آخر هذه النسخة.</string>
     <string name="error_yubikey">لم يُجب YubiKey كما هو متوقع. أبقِه ثابتًا على الهاتف وحاول مرة أخرى.</string>
     <string name="error_yubikey_blocked">رمز PIN لـ YubiKey محظور. ألغِ حظره بالـ PUK الخاص به في Yubico Authenticator، ثم حاول مرة أخرى.</string>
     <string name="error_yubikey_holds_one">يحمل هذا الـ YubiKey مفتاح الاسترداد لهذه المجموعة بالفعل.</string>

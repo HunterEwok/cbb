@@ -150,6 +150,7 @@
     {"name": "error_too_long", "value": "This text is too long."},
     {"name": "error_unavailable_here", "value": "This phone cannot do this yet."},
     {"name": "error_unfinished", "value": "The change is not saved yet. CBB will finish it by itself."},
+    {"name": "error_unsent", "value": "Not sent: no other device got this copy."},
     {"name": "error_yubikey", "value": "The YubiKey did not answer as expected. Hold it still against the phone and try again."},
     {"name": "error_yubikey_blocked", "value": "The YubiKey's PIN is blocked. Unblock it with its PUK in Yubico Authenticator, then try again."},
     {"name": "error_yubikey_holds_one", "value": "This YubiKey holds this group's recovery key already."},

@@ -178,7 +178,7 @@ there is nothing to renew, and the main device alone signs who is in the group.
 | D11 | A member whose firewall drops the member port still syncs: it connects to the others itself | real, fleet | |
 | D12 | A sign of life after 5 s of silence; a connection that is silent for 15 s ends, and the device shows as offline; a network that comes back sooner breaks nothing, right after a joining too; a large message over a slow network does not end the connection | fleet | |
 | D13 | Strangers at the port: 4 connections from one address and 16 in all, the next is closed, and the group's devices connect again once they are gone; with no file descriptors left the service says so in its log and recovers | fleet | |
-| D14 | A member that reads nothing: the others' memory stays bounded and the group goes on; it shows as offline and gets the latest copy when it is back | fleet | |
+| D14 | A member that reads nothing: the others' memory stays bounded, `cbb copy` says that nobody has the text, and the group goes on; it shows as offline and gets the next copy when it is back | fleet | |
 | D15 | Junk on the member port: random bytes, plain HTTP, a broken TLS hello, a length far beyond any message: each closed or dropped, the service unharmed [S14] | fleet | |
 | D16 | Address change: a member's DHCP address changes; a device over the internet moves between networks and stays in the group [F11] | fleet, real | |
 | D17 | mDNS records: a random name that changes at each start, `v=3` and the marks (`m=`), new marks every 10 min under the same name; no device ID, name or group in them; an announcement at the start, a goodbye at the stop; queries answered and announcements of others found | fleet | |

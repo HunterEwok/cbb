@@ -4,24 +4,24 @@
 //! What this device sends to one other device, from the moment it wants to
 //! until it knows what came of it (docs/bus-exchange.md, "How a thing goes").
 //!
-//! Straight comes first. A device that gives no answer in time, or is not
-//! there, finds the same packets in its mailbox, if the thing is one that may lie
-//! there; a thing without a life is only passed on, to a device that is connected
-//! to its server. Whichever way they come, the bus takes them once. Nothing goes
-//! to a device again that begins a new session later.
+//! A thing goes once. Straight comes first. A device that gives no answer in
+//! time, or is not there, finds the same packets in its mailbox, if the thing is
+//! one that may lie there; a thing without a life is only passed on, to a device
+//! that is connected to its server. Whichever way they come, the bus takes them
+//! once. Where neither way is open the thing is forgotten: nothing waits for a
+//! device to come, and nothing goes to one again that begins a session later.
 
 use alloc::format;
 use alloc::vec::Vec;
 
-use super::Member;
+use super::{Event, Member};
 use crate::bus::DeviceId;
 use crate::bus::carried::Asks;
 use crate::bus::clip::{Goes, goes};
 use crate::bus::command::{End, Order, Outcome, Paste, What as Pastes};
 use crate::bus::error::Error;
 use crate::bus::limits::{
-    ANSWER_MS, COMMAND_MS, INSIDE, LEAVE_MS, LONG_MS, LONG_STEP, MESSAGE, OUTCOME_MS, SESSION_MS, TRIES_MS, room,
-    room_again,
+    ANSWER_MS, COMMAND_MS, INSIDE, LEAVE_MS, LONG_MS, LONG_STEP, MESSAGE, OUTCOME_MS, TAKES_MS, room, room_again,
 };
 use crate::bus::local::Number;
 use crate::bus::mail::Posted;
@@ -70,7 +70,7 @@ pub(super) struct Sending {
     until: u64,
     /// How long it waited for the bus last.
     paused: u64,
-    /// The request on its way, and when it went first.
+    /// The request on its way, and when it went.
     pub exchange: Option<ExchangeId>,
     asked: u64,
     /// How long it is, its messages as the bus sealed them, and in which session
@@ -80,7 +80,6 @@ pub(super) struct Sending {
     seal: (u32, (u16, u32)),
     /// How much longer the answer to a long one takes.
     long: u64,
-    tries: usize,
     /// The units on their way to the mailbox.
     pub token: Option<u64>,
     /// It lies in the mailbox, and only the answer is waited for.
@@ -144,9 +143,8 @@ impl Member<'_> {
     pub(super) fn send(&mut self, now: u64, to: DeviceId, what: What) {
         let wait = match what {
             What::Do(_) | What::Code(Asks::Code(_)) => COMMAND_MS,
-            What::Arrived(..) => OUTCOME_MS,
             What::Leave => LEAVE_MS,
-            _ => SESSION_MS,
+            _ => TAKES_MS,
         };
         self.sendings.push(Sending {
             to,
@@ -161,7 +159,6 @@ impl Member<'_> {
             sealed: Vec::new(),
             seal: (0, (0, 0)),
             long: 0,
-            tries: 0,
             token: None,
             lies: false,
             went: false,
@@ -183,11 +180,11 @@ impl Member<'_> {
         self.sendings.iter().any(|s| s.to == to && what(&s.what))
     }
 
-    /// The way to `to` is another one now: what waits for one or for an answer
-    /// looks again.
+    /// The way to `to` is another one now, or it said what it takes: what did not
+    /// go out yet and what waits for an answer looks again.
     pub(super) fn wake(&mut self, now: u64, to: DeviceId) {
         self.sendings.iter_mut().filter(|s| s.to == to && s.token.is_none() && !s.lies).for_each(|s| {
-            (s.next, s.tries, s.paused) = (now, 0, 0);
+            (s.next, s.paused) = (now, 0);
         });
     }
 
@@ -199,7 +196,7 @@ impl Member<'_> {
     /// Does what is due. True when something changed.
     pub(super) fn send_due(&mut self, now: u64) -> Result<bool, Error> {
         let mut moved = false;
-        let mut stay = Vec::new();
+        let (mut stay, mut ended) = (Vec::new(), Vec::new());
         for mut s in core::mem::take(&mut self.sendings) {
             if s.next.min(s.until) > now {
                 stay.push(s);
@@ -208,15 +205,42 @@ impl Member<'_> {
             moved = true;
             match self.step(now, &mut s)? {
                 None => stay.push(s),
-                Some(fate) => self.fate(now, s, fate),
+                Some(fate) => ended.push((s, fate)),
             }
         }
         stay.append(&mut self.sendings);
         self.sendings = stay;
+        // What still goes to others counts for what became of a copy.
+        ended.into_iter().for_each(|(s, fate)| self.fate(now, s, fate));
         Ok(moved)
     }
 
     fn step(&mut self, now: u64, s: &mut Sending) -> Result<Option<Fate>, Error> {
+        let Some(o) = self.others.get(&s.to).filter(|o| !o.left) else { return Ok(Some(Fate::Gone)) };
+        let (session, straight, passed) = (o.session, o.near, o.relay);
+        // A copy needs the word of the device whether it takes one.
+        let ready = o.takes.is_some() || !matches!(s.what, What::Copy(_));
+        let there = s.token.is_some() || s.lies;
+        let life = if there { None } else { self.life(now, s).filter(|_| self.node.card(s.to).is_some()) };
+        if let Some(x) = s.exchange.filter(|_| !there) {
+            let answer = s.asked.saturating_add(ANSWER_MS).saturating_add(s.long);
+            if let Some(life) = life.filter(|_| answer <= now || !straight) {
+                if self.fits(s) {
+                    return self.leave_there(now, s, x, life);
+                }
+                // What a mailbox does not take whole may go there without its
+                // formatting. The device knows a copy by its ID, should it have it.
+                if matches!(s.what, What::Copy(_)) && (!s.asks_back || !straight) {
+                    self.node.stop(now, x);
+                    (s.exchange, s.until) = (None, now.saturating_add(TAKES_MS));
+                    return self.ask(now, s, Some(life));
+                }
+            }
+            if s.until > now {
+                s.next = if life.is_some() && answer > now { s.until.min(answer) } else { s.until };
+                return Ok(None);
+            }
+        }
         if s.until <= now {
             if let Some(x) = s.exchange.take() {
                 self.node.stop(now, x);
@@ -224,60 +248,22 @@ impl Member<'_> {
             return Ok(Some(Fate::Silent { went: s.went }));
         }
         s.next = s.until;
-        let Some(o) = self.others.get(&s.to).filter(|o| !o.left) else { return Ok(Some(Fate::Gone)) };
-        // A copy waits for the word of the device whether it takes one.
-        let ready = o.takes.is_some() || !matches!(s.what, What::Copy(_));
-        if s.token.is_some() || s.lies || !o.session || !ready || self.waiting.is_some() {
+        if there {
             return Ok(None);
         }
-        let (straight, passed) = (o.near, o.relay);
-        let life = self.life(now, s).filter(|_| self.node.card(s.to).is_some());
-        let Some(x) = s.exchange else {
-            return match life {
-                _ if straight => self.ask(now, s, None),
-                Some(life) => self.ask(now, s, Some(life)),
-                None if passed => self.ask(now, s, None),
-                None => Ok(None),
-            };
-        };
-        let late = s.asked.saturating_add(ANSWER_MS).saturating_add(s.long) <= now;
-        if let Some(life) = life.filter(|_| late || !straight) {
-            if self.fits(s) {
-                return self.leave_there(now, s, x, life);
-            }
-            // What a mailbox does not take whole may go there without its
-            // formatting. The device knows a copy by its ID, should it have it.
-            if matches!(s.what, What::Copy(_)) && (!s.asks_back || !straight) {
-                self.node.stop(now, x);
-                s.exchange = None;
-                return self.ask(now, s, Some(life));
-            }
+        if !session {
+            // There is nothing to seal it with.
+            return Ok(Some(Fate::Silent { went: s.went }));
         }
-        if (straight || passed) && s.tries < TRIES_MS.len() {
-            match self.node.again(now, s.to, x, Way::Now) {
-                Ok(sealed) => {
-                    s.tries = s.tries.saturating_add(1);
-                    self.sealed(s, sealed);
-                }
-                Err(e) if e.may_pass() => {
-                    s.pause(now);
-                    return Ok(None);
-                }
-                Err(Error::Protocols { .. }) => return Ok(self.lost(now, s)),
-                Err(e) => return Err(e),
-            }
-            self.wait(now, s, life.is_some());
+        if !ready || self.waiting.is_some() {
+            return Ok(None);
         }
-        Ok(None)
-    }
-
-    /// The bus has the request of `s` no longer. What must not be done twice may
-    /// have been done; anything else goes anew.
-    fn lost(&self, now: u64, s: &mut Sending) -> Option<Fate> {
-        s.exchange = None;
-        s.pause(now);
-        matches!(s.what, What::Do(_) | What::Offer(_) | What::Code(Asks::Code(_)))
-            .then_some(Fate::Silent { went: true })
+        match life {
+            _ if straight => self.ask(now, s, None),
+            Some(life) => self.ask(now, s, Some(life)),
+            None if passed => self.ask(now, s, None),
+            None => Ok(Some(Fate::Silent { went: s.went })),
+        }
     }
 
     /// Keeps what the bus sealed.
@@ -296,6 +282,9 @@ impl Member<'_> {
     /// same request again.
     fn leave_there(&mut self, now: u64, s: &mut Sending, x: ExchangeId, life: u64) -> Result<Option<Fate>, Error> {
         let standing = self.node.standing();
+        // The bus may have no room for it at once.
+        let most = s.asked.saturating_add(ANSWER_MS).saturating_add(s.long).saturating_add(TAKES_MS);
+        s.until = s.until.max(most);
         if s.seal != (standing.boots, standing.group) || s.sealed.is_empty() {
             match self.node.again(now, s.to, x, Way::Held) {
                 Ok(sealed) => self.sealed(s, sealed),
@@ -303,7 +292,12 @@ impl Member<'_> {
                     s.pause(now);
                     return Ok(None);
                 }
-                Err(Error::Protocols { .. }) => return Ok(self.lost(now, s)),
+                // The device began a new session, and what went to it went.
+                Err(Error::Protocols { .. }) => {
+                    self.node.stop(now, x);
+                    s.exchange = None;
+                    return Ok(Some(Fate::Silent { went: s.went }));
+                }
                 Err(e) => return Err(e),
             }
         }
@@ -322,17 +316,6 @@ impl Member<'_> {
         s.until = s.until.max(now.saturating_add(POST_MS));
         s.next = s.until;
         s.token.is_none().then_some(Fate::TooLong { length: s.length, limit })
-    }
-
-    /// When to look at a request that went out.
-    fn wait(&self, now: u64, s: &mut Sending, lies: bool) {
-        // After the last try only the answer is waited for.
-        let wait = TRIES_MS.get(s.tries).map(|t| now.saturating_add(*t).saturating_add(s.long));
-        s.next = wait.unwrap_or(s.until).min(s.until);
-        let post = s.asked.saturating_add(ANSWER_MS).saturating_add(s.long);
-        if lies && post > now {
-            s.next = s.next.min(post);
-        }
     }
 
     /// Gives the thing to the bus: on its way, or with `life` in seconds into the
@@ -366,22 +349,21 @@ impl Member<'_> {
             Err(e) => return Err(e),
         };
         self.sealed(s, sealed);
-        (s.exchange, s.asked, s.tries, s.paused) = (Some(x), now, 0, 0);
+        (s.exchange, s.asked, s.paused) = (Some(x), now, 0);
         // The outcome of a command is its answer, and what the device has to ask
         // for takes as long as that.
         let slow = s.asks_back || matches!(s.what, What::Do(_));
-        let more = if slow { OUTCOME_MS } else { TRIES_MS.iter().sum() };
+        let more = if slow { OUTCOME_MS } else { ANSWER_MS };
         s.until = now.saturating_add(more).saturating_add(s.long);
         if let Some(life) = life {
             return Ok(self.post(now, s, x, life));
         }
         s.went = true;
         if let (What::Code(Asks::Code(number)), Some(c)) = (&s.what, &mut self.carrying) {
-            // From here on the bus says it again.
             c.went(now, s.to, *number);
         }
-        let lies = self.life(now, s).is_some() && self.fits(s);
-        self.wait(now, s, lies);
+        // The next look says how long the answer is waited for.
+        s.next = now;
         Ok(None)
     }
 
@@ -506,8 +488,13 @@ impl Member<'_> {
     }
 
     fn fate(&mut self, now: u64, Sending { to, what, asked, end, .. }: Sending, fate: Fate) {
-        if let Fate::Answer(Answer::Error { code, reason }) = &fate {
-            self.node.log(&format!("{to:?} did not take {}: {code:?} {reason}", name(&what)));
+        match &fate {
+            Fate::Answer(Answer::Error { code, reason }) => {
+                self.node.log(&format!("{to:?} did not take {}: {code:?} {reason}", name(&what)));
+            }
+            Fate::Silent { went: true } => self.node.log(&format!("{to:?} did not answer {}", name(&what))),
+            Fate::Silent { went: false } => self.node.log(&format!("no way to {to:?} for {}", name(&what))),
+            _ => {}
         }
         match what {
             What::Clock => self.clock_came(now, to, asked, &fate),
@@ -540,13 +527,20 @@ impl Member<'_> {
 
     fn copy_went(&mut self, id: Id, fate: &Fate) {
         match fate {
-            Fate::Answer(Answer::Body(_)) | Fate::Lies => self.clip.shared(id),
-            Fate::TooLong { length, limit } => self.too_long = Some((*length, *limit)),
+            Fate::Answer(Answer::Body(_)) | Fate::Lies => {
+                if self.clip.shared(id) {
+                    self.push(Event::Sent { id, reached: true });
+                }
+            }
+            Fate::TooLong { length, limit } => {
+                self.node.log(&format!("a copy of {length} bytes does not go over the server, which takes {limit}"));
+                self.too_long = Some((*length, *limit));
+            }
             _ => {}
         }
         if !self.sendings.iter().any(|s| s.what == What::Copy(id)) {
             // Whoever took it before said so.
-            self.clip.lost(id);
+            self.no_more(id);
         }
     }
 }

@@ -35,6 +35,8 @@ use crate::mailbox::tiers::Tier;
 /// What the host gave that did not go into a record is asked for again after
 /// this long, and so is a clock that did not answer.
 const AGAIN_MS: u64 = 60_000;
+/// The same for a clock that something waits for.
+const AGAIN_SOON_MS: u64 = 1_000;
 
 /// This device says its state to another one, until that one answers.
 pub(super) struct Meeting {
@@ -361,7 +363,7 @@ impl Member<'_> {
         };
         let Some(o) = self.others.get_mut(&from) else { return };
         let Some(r) = read else {
-            o.clock_next = now.saturating_add(AGAIN_MS);
+            o.clock_next = now.saturating_add(if o.early.is_empty() { AGAIN_MS } else { AGAIN_SOON_MS });
             return;
         };
         let clock = Clock::new(asked, r.clock);

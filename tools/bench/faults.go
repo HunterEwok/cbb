@@ -325,7 +325,12 @@ func stoppedService(ctx context.Context, r *Report, g *benchGroup, timeout time.
 				from = g.members[len(g.members)-1]
 			}
 			text := fmt.Sprintf("cbb-bench %s U5 after %s started", g.run, d.Name)
-			if r.Do(p+"copy-after", func() error { return Copy(ctx, from, text) }) == nil {
+			if r.Do(p+"copy-after", func() error {
+				if err := online(ctx, from, d, true, time.Minute); err != nil {
+					return err
+				}
+				return Copy(ctx, from, text)
+			}) == nil {
 				r.Case(p+"sync", func() error { return arrives(ctx, d, seen(text, from, d), 2*timeout) })
 			}
 		}
@@ -392,7 +397,12 @@ func damagedState(ctx context.Context, r *Report, g *benchGroup, timeout time.Du
 			from = g.members[len(g.members)-1]
 		}
 		text := fmt.Sprintf("cbb-bench %s U7 after the restore", g.run)
-		if r.Do(p+"copy-after", func() error { return Copy(ctx, from, text) }) == nil {
+		if r.Do(p+"copy-after", func() error {
+			if err := online(ctx, from, d, true, time.Minute); err != nil {
+				return err
+			}
+			return Copy(ctx, from, text)
+		}) == nil {
 			r.Case(p+"sync", func() error { return arrives(ctx, d, seen(text, from, d), 2*timeout) })
 		}
 	}

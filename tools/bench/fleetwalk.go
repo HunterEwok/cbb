@@ -89,6 +89,16 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 		}
 		return Copy(ctx, w.d, text)
 	}
+	// copyPast copies on from while w hears nothing. A copy goes once, so w may
+	// have it or not, and with nobody else there cbb says that it went nowhere.
+	copyPast := func(step int, w, from *walker) error {
+		text := fmt.Sprintf("cbb-bench G40 step %d from %s", step, from.name)
+		for _, x := range live {
+			x.text = text
+		}
+		w.text = ""
+		return copyAlone(ctx, from.d, text, true)
+	}
 	drop := func(w *walker) {
 		live = slices.DeleteFunc(slices.Clone(live), func(x *walker) bool { return x == w })
 		spares = append(spares, w.d)
@@ -206,7 +216,7 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 				return "", err
 			}
 			from := pick(slices.DeleteFunc(slices.Clone(live), func(x *walker) bool { return x == w }))
-			err := copyFrom(step, from)
+			err := copyPast(step, w, from)
 			time.Sleep(time.Duration(rng.IntN(20)) * time.Second)
 			if _, uerr := docker(ctx, "unpause", w.d.Container); uerr != nil {
 				return "", uerr
@@ -219,7 +229,7 @@ func randomWalk(ctx context.Context, r *Report, f *Fleet, timeout time.Duration)
 				return "", err
 			}
 			from := pick(slices.DeleteFunc(slices.Clone(live), func(x *walker) bool { return x == w }))
-			err := copyFrom(step, from)
+			err := copyPast(step, w, from)
 			time.Sleep(time.Duration(rng.IntN(40)) * time.Second)
 			return w.name + ", copied on " + from.name, errors.Join(err, heal(ctx, w.d))
 		}},

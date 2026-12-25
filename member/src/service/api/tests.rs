@@ -116,9 +116,13 @@ fn an_app_runs_on_the_service_socket() {
     };
     assert_eq!((arrived.text.as_str(), arrived.origin.unwrap().id), ("over", w.id(TWO)));
     w.group.now += 1_000;
-    let R::ClipSend(sent) = app.ok(Op::ClipSend(api::ClipSend { text: "mine".into(), secret: false })) else {
-        panic!()
-    };
+    let mine = Op::ClipSend(api::ClipSend { text: "mine".into(), secret: false });
+    let sent = std::thread::scope(|s| {
+        let asked = s.spawn(|| app.ok(mine));
+        w.until("the copy went", |_| asked.is_finished().then_some(()));
+        asked.join().unwrap()
+    });
+    let R::ClipSend(sent) = sent else { panic!() };
     assert_eq!(sent.copy.unwrap().text, "mine");
     w.until("the others have it", |w| {
         [HOST, TWO].into_iter().all(|d| w.group.shown(d).as_deref() == Some("mine")).then_some(())

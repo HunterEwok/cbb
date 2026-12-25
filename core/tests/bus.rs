@@ -226,24 +226,53 @@ fn a_copy_that_comes_late_does_not_return_an_old_clipboard() {
     }
 }
 
+/// What became of the copies made on `device`.
+fn sent(g: &mut Group, device: usize) -> Vec<(cbb_core::bus::message::Id, bool)> {
+    let of = |e: &Event| if let Event::Sent { id, reached } = e { Some((*id, *reached)) } else { None };
+    g.events[device].iter().filter_map(of).collect()
+}
+
+/// A copy goes once. Where nobody has a mailbox, one whose answer did not come
+/// within two seconds is given up, and the person hears it, whether the copy
+/// arrived or not.
 #[test]
-fn an_answer_that_is_lost_brings_the_copy_again_and_it_is_taken_once() {
-    let mut g = Group::with(&[HOST, ONE]);
-    let now = g.now;
-    let id = g.copy(ONE, "once");
-    // The host takes it and answers; its answer, a setup and a data packet,
-    // is lost.
-    g.net.lose(2);
-    g.member(HOST).drive(now).unwrap();
+fn a_copy_goes_once_whatever_is_lost() {
+    for arrives in [true, false] {
+        let mut g = Group::with(&[HOST, ONE]);
+        // The copy or its answer: a setup and a data packet.
+        if !arrives {
+            g.net.lose(2);
+        }
+        let id = g.copy(ONE, "once");
+        let now = g.now;
+        if arrives {
+            g.net.lose(2);
+            g.member(HOST).drive(now).unwrap();
+        }
+        g.settle();
+        let has = arrives.then_some("once");
+        let count = g.net.sent();
+        g.pass(1_900);
+        assert_eq!((g.shown(HOST).as_deref(), sent(&mut g, ONE), g.member(ONE).unsent()), (has, vec![], false));
+        g.pass(200);
+        assert_eq!((sent(&mut g, ONE), g.member(ONE).unsent()), (vec![(id, false)], true));
+        g.pass(60_000);
+        assert_eq!(g.net.sent(), count, "nothing goes again");
+        assert_eq!((g.shown(HOST).as_deref(), g.arrived(HOST).len()), (has, usize::from(arrives)));
+    }
+}
+
+/// The person hears once that a copy reached somebody, however many devices
+/// took it.
+#[test]
+fn the_first_device_that_takes_a_copy_counts() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.path(TWO, false);
     g.settle();
-    assert_eq!(g.shown(HOST).as_deref(), Some("once"));
-    let sent = g.net.sent();
-    g.pass(5_100);
-    assert!(g.net.sent() > sent, "the copy went again");
-    let sent = g.net.sent();
+    let id = g.copy(ONE, "for who is there");
     g.pass(60_000);
-    assert_eq!(g.net.sent(), sent, "and no more after the answer");
-    assert_eq!(g.arrived(HOST), [id]);
+    assert_eq!((sent(&mut g, ONE), g.member(ONE).unsent()), (vec![(id, true)], false));
+    assert_eq!((g.shown(HOST).as_deref(), g.shown(TWO)), (Some("for who is there"), None));
 }
 
 /// A copy goes out once: whoever is not there and has no mailbox does not get
@@ -262,30 +291,36 @@ fn a_device_that_was_away_gets_the_next_copy() {
     assert_eq!(g.arrived(TWO), [next]);
 }
 
-/// A copy waits some seconds for a path, a hidden one as well: a laptop was
-/// opened and its network comes. After that it goes to nobody, and the person
-/// hears so.
+/// A copy waits for no path, a hidden one as little: without one and without a
+/// mailbox the person hears at once that it was not sent, and it goes to nobody
+/// later.
 #[test]
-fn a_copy_made_without_a_path_waits_for_it_some_seconds() {
+fn a_copy_made_without_a_path_goes_to_nobody() {
     for hidden in [false, true] {
-        for (alone, comes) in [(6_000, true), (8_000, false)] {
-            let mut g = Group::with(&[HOST, ONE, TWO]);
-            g.path(ONE, false);
-            g.settle();
-            let _ = if hidden { g.hidden_copy(ONE, "made alone") } else { g.copy(ONE, "made alone") };
-            g.pass(alone);
-            let now = g.now;
-            assert_eq!(g.member(ONE).unsent(now), !comes, "after {alone} ms");
-            g.path(ONE, true);
-            g.pass(30_000);
-            for d in [HOST, TWO] {
-                let text = comes.then_some("made alone");
-                assert_eq!(g.shown(d).as_deref(), text, "device {d} after {alone} ms, hidden: {hidden}");
-            }
-            let now = g.now;
-            assert_eq!(g.member(ONE).unsent(now), !comes, "it goes to nobody later");
+        let mut g = Group::with(&[HOST, ONE, TWO]);
+        g.path(ONE, false);
+        g.settle();
+        let id = if hidden { g.hidden_copy(ONE, "made alone") } else { g.copy(ONE, "made alone") };
+        assert!(g.member(ONE).unsent(), "hidden: {hidden}");
+        g.settle();
+        assert_eq!(sent(&mut g, ONE), [(id, false)]);
+        g.path(ONE, true);
+        g.pass(30_000);
+        for d in [HOST, TWO] {
+            assert_eq!(g.shown(d), None, "device {d}, hidden: {hidden}");
         }
+        assert!(g.member(ONE).unsent(), "it goes to nobody later");
     }
+}
+
+/// Who begins a session after a copy was made does not get it, however soon.
+#[test]
+fn a_device_that_begins_a_session_a_moment_later_gets_no_earlier_copy() {
+    let mut g = Group::with(&[HOST, ONE]);
+    g.copy(ONE, "before it");
+    g.start(TWO).unwrap();
+    g.pass(10_000);
+    assert_eq!((g.shown(HOST).as_deref(), g.shown(TWO)), (Some("before it"), None));
 }
 
 /// Nobody sends a copy to a device whose exchange is off, nor the mark of a

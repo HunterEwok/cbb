@@ -35,7 +35,7 @@ use crate::bus::group_time::{Clock, GroupTime};
 use crate::bus::joining::{self, CODE_S, Link};
 use crate::bus::keeping::Keeping;
 use crate::bus::known::Known;
-use crate::bus::limits::{CLOCK_WAIT_MS, CLOCK_WAITING, COMMAND_MS, SESSION_MS};
+use crate::bus::limits::{CLOCK_WAIT_MS, CLOCK_WAITING, COMMAND_MS};
 use crate::bus::local::{DAY_MS, Local, Number, Present, Time};
 use crate::bus::locks::{AdminSecret, Locks};
 use crate::bus::mark::{DeviceKind, KeyPlace, Says};
@@ -144,6 +144,14 @@ pub enum Event {
     /// A copy of another device is on the clipboard; of a hidden text that this
     /// device does not take, only that there is one.
     Arrived(Id),
+    /// What became of the copy made here, once: the first device, or its mailbox,
+    /// has it, or none does and none gets it any more.
+    Sent {
+        /// The copy.
+        id: Id,
+        /// Whether it reached one.
+        reached: bool,
+    },
     /// The copy ended: its lifetime is over.
     Ended(Id),
     /// The exchange turned on or off on this device, or it was muted or no
@@ -280,8 +288,6 @@ pub struct Member<'m> {
     pub(super) locks: Locks,
     /// What goes to the others now.
     sendings: Vec<Sending>,
-    /// Who the current copy goes to, or went.
-    given: BTreeSet<DeviceId>,
     /// Its text and its formatting, when no message holds them.
     long_copy: [Option<Object>; 2],
     /// The copy is longer than the only way to a device takes: how long, and
@@ -441,7 +447,6 @@ impl<'m> Member<'m> {
             commands: Commands::default(),
             contents: Box::new(Nothing),
             sendings: Vec::new(),
-            given: BTreeSet::new(),
             long_copy: [None, None],
             too_long: None,
             lent: Vec::new(),
@@ -523,8 +528,8 @@ impl<'m> Member<'m> {
 
     /// Whether the copy made here reached nobody. It goes to nobody any more:
     /// the person copies it again.
-    pub fn unsent(&self, now: u64) -> bool {
-        self.clip.unsent(now)
+    pub fn unsent(&self) -> bool {
+        self.clip.unsent()
     }
 
     /// On the host, the devices of the group and how many of them have the
@@ -1111,7 +1116,6 @@ impl<'m> Member<'m> {
             self.clip.stays();
         }
         self.keep();
-        self.given.clear();
         self.long_copy = [None, None];
         self.too_long = None;
         let texts = self.clip.held().filter(|h| !h.stays()).map(|h| (h.text.clone(), h.html.clone()));
@@ -1120,24 +1124,33 @@ impl<'m> Member<'m> {
             let beside = if self.long_copy[0].is_some() { 0 } else { text.len() };
             self.long_copy[1] = html.and_then(|h| self.long(now, None, &h, beside));
         }
+        self.give(now, id);
         self.drive(now)?;
         match self.too_long {
-            Some((length, limit)) if self.clip.unsent(now) => Err(Error::OverLimit { length, limit }),
+            Some((length, limit)) if self.clip.unsent() => Err(Error::OverLimit { length, limit }),
             _ => Ok(id),
         }
     }
 
-    /// The copy made here goes to the devices that did not get it yet, also to
-    /// one that this device meets a moment later.
-    fn give(&mut self, now: u64) {
-        let held = self.clip.held().filter(|h| !h.stays() && h.text.is_some() && h.here(now) < SESSION_MS);
-        let me = self.node.standing().me;
-        let Some(id) = held.filter(|h| Some(h.source) == me).map(|h| h.id) else { return };
-        let takes = |o: &Other| !o.left && o.takes.is_none_or(|t| t.copies);
-        let to = self.others.iter().filter(|(d, o)| takes(o) && !self.given.contains(d)).map(|(d, _)| *d);
-        for d in to.collect::<Vec<_>>() {
-            self.given.insert(d);
-            self.send(now, d, What::Copy(id));
+    /// The copy `id` made here goes to every device that has a session with this
+    /// one now, once, and to no other later.
+    fn give(&mut self, now: u64, id: Id) {
+        if self.clip.held().is_none_or(Held::stays) {
+            return;
+        }
+        let ends = self.leaving || self.over();
+        let takes = |o: &Other| !ends && o.session && !o.left && o.takes.is_none_or(|t| t.copies);
+        let to: Vec<DeviceId> = self.others.iter().filter(|(_, o)| takes(o)).map(|(d, _)| *d).collect();
+        if to.is_empty() {
+            self.no_more(id);
+        }
+        to.into_iter().for_each(|d| self.send(now, d, What::Copy(id)));
+    }
+
+    /// Nobody is asked any more to take the copy `id`.
+    pub(super) fn no_more(&mut self, id: Id) {
+        if self.clip.lost(id) {
+            self.events.push_back(Event::Sent { id, reached: false });
         }
     }
 
@@ -1200,7 +1213,6 @@ impl<'m> Member<'m> {
                 self.events.push_back(Event::Ended(h.id));
             }
             if !self.leaving && !self.over() {
-                self.give(now);
                 self.ask_around(now);
                 moved |= self.meet_due(now)?;
                 moved |= self.files_due(now)?;
@@ -1208,7 +1220,7 @@ impl<'m> Member<'m> {
             }
             moved |= self.send_due(now)?;
             if !moved {
-                return Ok(self.deadline(now, bus));
+                return Ok(self.deadline(bus));
             }
         }
     }
@@ -1249,13 +1261,12 @@ impl<'m> Member<'m> {
         self.problem(Error::Record { name, error });
     }
 
-    fn deadline(&self, now: u64, bus: Option<u64>) -> Option<u64> {
+    fn deadline(&self, bus: Option<u64>) -> Option<u64> {
         let stopped = matches!(self.waiting, Some(Waiting::Stopped(_)));
         let quiet = self.over() || self.leaving;
         let others = self.others.values().filter(|o| !quiet && (o.near || o.relay) && !o.left);
         let meetings = others.filter_map(|o| o.meeting.as_ref().map(Meeting::due));
         let early = self.others.values().flat_map(|o| &o.early).map(|e| e.at.saturating_add(CLOCK_WAIT_MS));
-        let unsent = self.clip.unsent_at().filter(|t| *t > now);
         let ends = [self.switches.off, self.switches.muted].map(|o| o.and_then(|o| o.until));
         // After a failure nothing of it is done before it is tried again.
         let local = self.local_again.or_else(|| self.local.deadline().into_iter().chain(self.note_at).min());
@@ -1273,7 +1284,6 @@ impl<'m> Member<'m> {
             .chain(bus)
             .chain(self.sendings_due())
             .chain(self.clip.deadline())
-            .chain(unsent)
             .chain(ends.into_iter().flatten())
             .chain(self.commands.deadline())
             .chain(kept)

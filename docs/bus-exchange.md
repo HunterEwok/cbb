@@ -104,15 +104,16 @@ on it, so a second more or less does no harm.
 
 ## How a thing goes
 
-A copy, a command, an offer of files or a word that a device leaves goes from the moment somebody
-wants it until the sender knows what came of it.
+A copy, a command and its outcome, an offer of files or a word that a device leaves goes once.
 
-1. **Straight first.** With a path to the device it goes there. Without an answer it goes again after 1, 2 and
-   4 seconds, as the same request: the bus of the receiver takes it once.
+1. **Straight first.** With a path to the device it goes there, one time.
 2. **Then the mailbox.** After 2 seconds without an answer, or at once where there is no path, the same packets
-   go to the mailbox of the device with the time the thing has left. When both arrive, the bus drops
-   the second.
-3. **Without a life there** a thing is only passed on, to a device that is connected to its server now: the
+   go to the mailbox of the device, one time, with the time the thing has left. When both arrive, the bus
+   drops the second.
+3. **Then it is forgotten.** Where the device has no mailbox, or the server does not answer, nobody tries
+   again. The person hears that a copy that no device and no mailbox took was not sent, that the device of a command
+   is away, or that a command that went out may have been carried out.
+4. **Without a life there** a thing is only passed on, to a device that is connected to its server now: the
    clocks, the states, files, and what the bus itself says.
 
 | Thing | Lies in the mailbox |
@@ -122,10 +123,11 @@ wants it until the sender knows what came of it.
 | The word of a device that leaves | 1 hour |
 | Everything else | Not at all |
 
-- **A device that starts later** gets nothing of before: the keys of its old session are gone, and what lay in
-  its mailbox does not open. A copy goes out once, when it is made.
-- **A session that changed** ends what was on its way in it. The sender gives the request to the bus again in the
-  new one, but a command never: it may have been carried out, so the person hears that nobody knows.
+- **A device without a session** gets nothing: a copy goes to those that have one when it is made. Who begins a
+  session later, new or started again, gets nothing of before: what lay in its mailbox does not open.
+- **A session that changed** ends what was on its way in it, and nothing goes again in the new one.
+- **What did not go out yet** waits up to 10 seconds, because the bus has no room for it, the group is changing,
+  or the device has not said what it takes. That is no second time.
 - **A device that wakes up** takes its mailbox first and waits up to 2 seconds for it before it hears the others.
   Otherwise an older copy could come after a newer one, and what the bus says of a new session could end
   the one that the mailbox needs.
@@ -180,8 +182,8 @@ knew then. Of two alike, the greater ID wins.
   say, counted by each device from the age in the message.
 - **Two copies made at once** on two devices, within some tens of milliseconds, may stand in the other order: no
   clock is better than that.
-- **An unsent copy** is one that no device and no mailbox took within 7 seconds. The person hears so, and it stays
-  on this device.
+- **An unsent copy** is one that no device and no mailbox took. The person hears so at once, or after the 2
+  seconds of the answer, and it stays on this device.
 - **Only text goes to all.** Images and files that somebody copies stay on that device until the person sends
   them to another one.
 
@@ -233,7 +235,7 @@ named by its SHA-256, and the receiver asks for it.
 | What | How much |
 |---|---|
 | A thing waits for the answer before it goes to the mailbox | 2 s, and 1 s more for each 64 KiB |
-| A thing waits for a session with its device | 7 s |
+| A thing that the bus does not take yet waits | 10 s |
 | A command is begun only when it is at most this old | 10 s |
 | The outcome of a command is waited for | 30 s |
 | Commands of others that a device carries out at once | 8 |

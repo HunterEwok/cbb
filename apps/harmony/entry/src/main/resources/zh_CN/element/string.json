@@ -149,6 +149,7 @@
     {"name": "error_too_long", "value": "此文本过长。"},
     {"name": "error_unavailable_here", "value": "这部手机暂时还不能这样做。"},
     {"name": "error_unfinished", "value": "更改尚未保存。CBB 会自动完成。"},
+    {"name": "error_unsent", "value": "未发送：没有其他设备收到此次拷贝的内容。"},
     {"name": "error_yubikey", "value": "YubiKey 的响应不符合预期。请将它稳稳贴住手机，然后重试。"},
     {"name": "error_yubikey_blocked", "value": "YubiKey 的 PIN 已被锁定。请在 Yubico Authenticator 中用 PUK 解锁，然后重试。"},
     {"name": "error_yubikey_holds_one", "value": "这个 YubiKey 上已有本群组的恢复密钥。"},

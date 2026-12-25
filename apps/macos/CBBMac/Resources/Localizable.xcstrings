@@ -9707,6 +9707,52 @@
         }
       }
     },
+    "Not sent: no other device got this copy.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُرسل: لم يتلقَّ أي جهاز آخر هذه النسخة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se envió: ningún otro dispositivo recibió esta copia."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "לא נשלח: אף מכשיר אחר לא קיבל את ההעתקה הזו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नहीं भेजा गया: किसी दूसरे डिवाइस को यह कॉपी नहीं मिली।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не отправлено: копию не получило ни одно другое устройство."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haikutumwa: hakuna kifaa kingine kilichopokea nakala hii."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发送：没有其他设备收到此次拷贝的内容。"
+          }
+        }
+      }
+    },
     "Not sent: this text is too large for the free server. More goes through your own hub.": {
       "localizations": {
         "ar": {

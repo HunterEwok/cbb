@@ -43,7 +43,7 @@ func offline(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		}
 		from, to := "cbb-bench "+g.run+" from a removed device", "cbb-bench "+g.run+" past a removed device"
-		if err := Copy(ctx, gone, from); err != nil {
+		if err := copyAlone(ctx, gone, from, false); err != nil {
 			return err
 		}
 		if err := errors.Join(staysAway(ctx, m, from), hasNot(ctx, late, from)); err != nil {

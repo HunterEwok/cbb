@@ -266,15 +266,15 @@ fn the_sender_hears_how_the_files_arrived() {
         f.g.settle();
         assert_eq!(ends(&e), Some(ended));
     }
-    // The first words get lost, so they go again. A device that says nothing is
-    // waited for a minute from the last part.
+    // Each word goes once: one that is lost does not come, and nobody knows.
     let mut f = Folder::new(&[300]);
     let (id, e) = f.send(TWO);
     f.g.settle();
     f.g.net.lose(2);
     f.says(TWO, id, Arrived::Saved);
-    f.g.pass(5_000);
-    assert_eq!(ends(&e), Some(Outcome::Done));
+    f.g.pass(61_000);
+    assert_eq!(ends(&e), Some(Outcome::Unknown));
+    // A device that says nothing is waited for a minute from the last part.
     let (_, e) = f.send(TWO);
     f.g.settle();
     f.g.pass(50_000);
@@ -330,8 +330,7 @@ fn a_copy_of_files_goes_to_nobody() {
     f.g.member(ONE).copy(now + 1_000, copy).unwrap();
     f.g.pass(60_000);
     assert_eq!(f.g.shown(TWO).as_deref(), Some("a text"));
-    let now = f.g.now;
-    assert!(!f.g.member(ONE).unsent(now), "nobody missed it");
+    assert!(!f.g.member(ONE).unsent(), "nobody missed it");
     let held = format!("{:?}", f.g.member(ONE).current().unwrap());
     assert!(held.contains("parts: 2") && !held.contains("file 0"), "no name of a file is printed: {held}");
     f.g.pass(300_000);

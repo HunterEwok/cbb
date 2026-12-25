@@ -1542,8 +1542,8 @@ final class LiveGroup: GroupController {
     // MARK: Syncing
 
     /// Sends what Share handed the app (ShareQueue), oldest first, once a
-    /// device of the group is connected; what does not go stays for the
-    /// next time.
+    /// device of the group is connected. Each goes once: one that no device
+    /// got is gone, and the user hears so.
     private func sendShared() async {
         let waiting = ShareQueue.items()
         guard !waiting.isEmpty, inGroup, await connected() else { return }
@@ -1554,6 +1554,9 @@ final class LiveGroup: GroupController {
                 s.secret = item.secret ?? false
                 try await call(.clipSend(s))
                 ShareQueue.remove(folder)
+            } catch let f as ApiFailure where f.code == "clip/unsent" {
+                ShareQueue.remove(folder)
+                onUnsent?(f)
             } catch {
                 syncLog.error("sending what was shared: \(String(reflecting: error), privacy: .public)")
                 return
@@ -1785,6 +1788,8 @@ final class LiveGroup: GroupController {
     private(set) var lastReceived: AppModel.Received?
     /// Tells the app the last received copy changed.
     var onReceived: ((AppModel.Received?) -> Void)?
+    /// What Share handed the app reached no device.
+    var onUnsent: ((Error) -> Void)?
 
     /// The group's current copy, as the member holds it; nil before any.
     private func current() async throws -> Cbb_Api_V1_Copy? {
@@ -1884,9 +1889,8 @@ final class LiveGroup: GroupController {
         return got
     }
 
-    /// Sends the text that the clipboard held to the group. It goes without a
-    /// connection: the member keeps it as the group's copy and hands it to each
-    /// peer as its connection opens.
+    /// Sends the text that the clipboard held to the group, once: a device that
+    /// is not connected finds it in its mailbox. Throws when no device got it.
     private func send(_ board: AppModel.Board) async throws -> AppModel.SyncResult {
         try notMuted()
         if let t = board.text {

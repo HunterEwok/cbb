@@ -149,6 +149,7 @@
     {"name": "error_too_long", "value": "यह टेक्स्ट बहुत लंबा है।"},
     {"name": "error_unavailable_here", "value": "यह फ़ोन अभी ऐसा नहीं कर सकता।"},
     {"name": "error_unfinished", "value": "बदलाव अभी सहेजा नहीं गया है। CBB इसे अपने-आप पूरा कर देगा।"},
+    {"name": "error_unsent", "value": "नहीं भेजा गया: किसी दूसरे डिवाइस को यह कॉपी नहीं मिली।"},
     {"name": "error_yubikey", "value": "YubiKey ने अपेक्षित जवाब नहीं दिया। इसे फ़ोन से सटाकर स्थिर रखें और दोबारा कोशिश करें।"},
     {"name": "error_yubikey_blocked", "value": "YubiKey का PIN ब्लॉक है। Yubico Authenticator में उसके PUK से इसे अनब्लॉक करें, फिर दोबारा कोशिश करें।"},
     {"name": "error_yubikey_holds_one", "value": "इस YubiKey पर इस समूह की रिकवरी कुंजी पहले से है।"},

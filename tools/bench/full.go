@@ -235,7 +235,12 @@ func killService(ctx context.Context, r *Report, g *benchGroup, timeout time.Dur
 			from = g.members[len(g.members)-1]
 		}
 		text := fmt.Sprintf("cbb-bench %s after killing %s", g.run, d.Name)
-		if r.Do("full/F1-kill/"+d.Name+"/copy", func() error { return Copy(ctx, from, text) }) != nil {
+		if r.Do("full/F1-kill/"+d.Name+"/copy", func() error {
+			if err := online(ctx, from, d, true, time.Minute); err != nil {
+				return err
+			}
+			return Copy(ctx, from, text)
+		}) != nil {
 			continue
 		}
 		r.Case("full/F1-kill/"+d.Name+"/sync", func() error { return arrives(ctx, d, text, 2*timeout) })
@@ -338,7 +343,12 @@ func containerCases(ctx context.Context, r *Report, g *benchGroup, d *Device, ti
 			from = g.members[0]
 		}
 		text := fmt.Sprintf("cbb-bench %s after the %s of %s", g.run, step.name, d.Name)
-		if r.Do(prefix+step.name+"/copy", func() error { return Copy(ctx, from, text) }) != nil {
+		if r.Do(prefix+step.name+"/copy", func() error {
+			if err := online(ctx, from, d, true, time.Minute); err != nil {
+				return err
+			}
+			return Copy(ctx, from, text)
+		}) != nil {
 			continue
 		}
 		spread(ctx, r, prefix+step.name+"/sync/", g.members, from, text, 2*timeout)

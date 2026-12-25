@@ -93,6 +93,7 @@ func TestDescribe(t *testing.T) {
 		"commands/not_done":   "The device is not connected. Try again when it shows as connected.",
 		"clip/too_long":       "This text is too long.",
 		"clip/over_limit":     "Not sent: this text is too large for the free server. More goes through your own hub.",
+		"clip/unsent":         "Not sent: no other device got this copy.",
 		"clip/no_files":       "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.",
 		"process/unknown":     "This was not finished. Start it again.",
 		"records/newer":       "A newer version of CBB saved this group. Update CBB on this device.",

@@ -92,12 +92,12 @@ fn a_paste_and_an_action_are_carried_out_once_and_their_outcome_comes_back() {
     assert!(!g.log(TWO).contains("ls") && !g.log(ONE).contains("ls\n"));
 }
 
-/// Whatever is lost on the way goes again, and what comes twice the bus gives
-/// once: the command, and the answer with its outcome.
+/// A command goes once, and so does its outcome. Whichever of the two is lost
+/// where no mailbox is, the person hears after half a minute that nobody knows.
 #[test]
-fn a_command_whose_messages_get_lost_happens_once() {
+fn a_command_whose_messages_get_lost_goes_once() {
     for lost in 0..2 {
-        for packets in 1..=4 {
+        for packets in 1..=2 {
             let mut g = group();
             let lose = |g: &mut Group, message| g.net.lose(if lost == message { packets } else { 0 });
             lose(&mut g, 0);
@@ -112,13 +112,12 @@ fn a_command_whose_messages_get_lost_happens_once() {
                 }
                 g.pass(1_000);
             }
-            assert_eq!((times, outcome(&e)), (1, Some(Outcome::Done)), "{packets} packets of message {lost}");
+            assert_eq!((times, outcome(&e)), (lost, Some(Outcome::Unknown)), "{packets} packets of message {lost}");
         }
     }
 }
 
-/// The app takes its time: copies of the request that come meanwhile change
-/// nothing, and the outcome comes when it is there.
+/// The app takes its time, and the outcome comes when it is there.
 #[test]
 fn a_command_that_takes_long_happens_once() {
     let mut g = group();
@@ -149,10 +148,9 @@ fn a_command_is_not_done_again_after_a_start() {
 fn a_device_that_is_not_there_is_not_reached() {
     let mut g = group();
     g.stop(TWO);
+    g.settle();
     let e = [paste("x"), turn(Switch::Mute, true, 0)].map(|o| tell(&mut g, ONE, TWO, o));
-    g.pass(9_000);
-    assert_eq!(e.each_ref().map(outcome), [None, None]);
-    g.pass(1_000);
+    // Nothing went out, so nobody waits.
     assert_eq!(e.each_ref().map(outcome), [Some(Outcome::Away), Some(Outcome::Away)]);
     // One that goes while it is at it: nobody knows.
     let e = tell(&mut g, ONE, HOST, paste("x"));
@@ -266,24 +264,21 @@ fn a_copy_nobody_has_stays_when_the_device_is_muted() {
     }
 }
 
-/// The switches of the computer itself are the app's; the same message again
-/// asks it no second time.
+/// The switches of the computer itself are the app's. The way breaks while the
+/// app is at it: the command does not come again, and its outcome does.
 #[test]
 fn a_switch_of_the_app_is_turned_once() {
     let mut g = group();
     let e = tell(&mut g, ONE, TWO, turn(Switch::Actions, false, 0));
-    g.settle();
-    // Its answer is late, so the same request comes again.
     g.pass(10_000);
     let got = asked(&mut g, TWO);
     assert_eq!(got.len(), 1);
-    g.net.lose(1);
-    done(&mut g, TWO, got[0].0, Outcome::Done);
-    g.pass(1_000);
     g.path(TWO, false);
-    g.settle();
+    g.pass(1_000);
     assert_eq!(outcome(&e), None);
     g.path(TWO, true);
+    g.pass(1_000);
+    done(&mut g, TWO, got[0].0, Outcome::Done);
     g.pass(5_000);
     assert_eq!((outcome(&e), asked(&mut g, TWO)), (Some(Outcome::Done), vec![]));
 }

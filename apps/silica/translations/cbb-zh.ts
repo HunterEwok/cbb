@@ -593,6 +593,10 @@
         <translation>未发送：图片和文件不通过免费服务器传输。它们可在同一网络内或通过您自己的中心节点传输。</translation>
     </message>
     <message>
+        <source>Not sent: no other device got this copy.</source>
+        <translation>未发送：没有其他设备收到此次拷贝的内容。</translation>
+    </message>
+    <message>
         <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
         <translation>未发送：此文本对免费服务器来说过大。更大的文本可通过您自己的中心节点传输。</translation>
     </message>

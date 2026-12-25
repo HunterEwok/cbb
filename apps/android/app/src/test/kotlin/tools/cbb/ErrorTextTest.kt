@@ -39,6 +39,7 @@ class ErrorTextTest {
         assertEquals(R.string.error_device_not_connected, text("commands/not_done", Error.Kind.FAILED))
         assertEquals(R.string.error_too_long, text("clip/too_long", Error.Kind.REFUSED))
         assertEquals(R.string.error_over_limit, text("clip/over_limit", Error.Kind.REFUSED))
+        assertEquals(R.string.error_unsent, text("clip/unsent", Error.Kind.FAILED))
         assertEquals(R.string.error_no_files, text("clip/no_files", Error.Kind.REFUSED))
         assertEquals(R.string.error_saved_newer, text("records/newer", Error.Kind.REFUSED))
         assertEquals(R.string.why_key_lost_t, text("records/key_lost", Error.Kind.REFUSED))

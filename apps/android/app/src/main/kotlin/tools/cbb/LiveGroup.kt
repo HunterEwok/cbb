@@ -1421,9 +1421,12 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             notMuted()
             when (b) {
                 // A secret when the copying app marked it so, or the user sent it as one.
-                // Text goes without a connection: the member keeps it as the group's
-                // copy and hands it to each peer as its connection opens.
-                is Clipboard.Board.Text -> call(Request(clip_send = ClipSend(text = b.text, secret = b.secret || secret)))
+                // It goes once, to who is there or into the mailboxes, so an app that
+                // just opened waits for its connections first.
+                is Clipboard.Board.Text -> {
+                    if (opening) connected()
+                    call(Request(clip_send = ClipSend(text = b.text, secret = b.secret || secret)))
+                }
                 // An image goes to one device, from its page: it stays in the clipboard.
                 is Clipboard.Board.Image -> {
                     if (!opening) throw Failure(Failure.Kind.MEDIA_ONE_DEVICE)

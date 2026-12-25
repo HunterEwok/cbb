@@ -157,6 +157,7 @@
     <string name="error_unavailable_here">Этот телефон пока так не умеет.</string>
     <string name="error_unfinished">Изменение ещё не сохранено. CBB завершит его автоматически.</string>
     <string name="error_unreachable">Не удалось связаться с компьютером. Находится ли он в той же сети, что и телефон, и пропускает ли его файрвол CBB?</string>
+    <string name="error_unsent">Не отправлено: копию не получило ни одно другое устройство.</string>
     <string name="error_yubikey">YubiKey ответил не так, как ожидалось. Держите его неподвижно у телефона и попробуйте снова.</string>
     <string name="error_yubikey_blocked">PIN YubiKey заблокирован. Разблокируйте его PUK-кодом в Yubico Authenticator и попробуйте снова.</string>
     <string name="error_yubikey_holds_one">На этом YubiKey уже есть ключ восстановления этой группы.</string>

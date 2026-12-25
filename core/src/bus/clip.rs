@@ -20,7 +20,7 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
 use crate::bus::group_time::GroupTime;
-use crate::bus::limits::{AHEAD_MS, HIDDEN_KNOWN, SESSION_MS};
+use crate::bus::limits::{AHEAD_MS, HIDDEN_KNOWN};
 use crate::bus::message::{Code, Id, code};
 use crate::bus::recognition::{keyed, mac};
 use crate::cbor::{self, Value};
@@ -34,8 +34,6 @@ pub struct Times {
     pub life: u64,
     /// A hidden text lives this long.
     pub hidden: u64,
-    /// A copy that nobody took for this long is unsent.
-    pub unsent: u64,
     /// A new host takes the secret of the local network from before it became
     /// the host for this long at most: a device that slept through that knows
     /// no other one.
@@ -47,7 +45,7 @@ pub struct Times {
 
 impl Default for Times {
     fn default() -> Times {
-        Times { life: 300_000, hidden: 60_000, unsent: SESSION_MS, moved: 35 * DAY_MS, copies: 10 }
+        Times { life: 300_000, hidden: 60_000, moved: 35 * DAY_MS, copies: 10 }
     }
 }
 
@@ -275,18 +273,18 @@ impl Clip {
         }
     }
 
-    /// Another device has copy `id`, or its mailbox.
-    pub fn shared(&mut self, id: Id) {
-        if let Some(h) = self.held.as_mut().filter(|h| h.id == id) {
-            h.shared = true;
-        }
+    /// Another device has copy `id`, or its mailbox. True for the first one.
+    pub fn shared(&mut self, id: Id) -> bool {
+        self.held.as_mut().filter(|h| h.id == id).is_some_and(|h| !core::mem::replace(&mut h.shared, true))
     }
 
-    /// Nobody took copy `id`, and nobody is asked any more.
-    pub fn lost(&mut self, id: Id) {
+    /// Nobody is asked any more to take copy `id`. True when that makes it
+    /// unsent.
+    pub fn lost(&mut self, id: Id) -> bool {
         if let Some(h) = self.held.as_mut().filter(|h| h.id == id) {
-            h.lost = true;
+            return !core::mem::replace(&mut h.lost, true) && self.unsent();
         }
+        false
     }
 
     /// Ends what is over. True when the copy's lifetime ended now.
@@ -308,18 +306,10 @@ impl Clip {
         Some(h.at.saturating_add(h.life(&self.times).saturating_sub(h.age)))
     }
 
-    fn waits(&self) -> Option<&Held> {
-        self.held.as_ref().filter(|h| h.source == self.me && !h.shared && !h.home && h.text.is_some())
-    }
-
-    /// Whether the copy made here reached nobody.
-    pub fn unsent(&self, now: u64) -> bool {
-        self.waits().is_some_and(|h| h.lost || h.here(now) >= self.times.unsent)
-    }
-
-    /// When the copy turns unsent, if nobody takes it before.
-    pub fn unsent_at(&self) -> Option<u64> {
-        self.waits().map(|h| h.at.saturating_add(self.times.unsent))
+    /// Whether the copy made here reached nobody, and goes to nobody any more.
+    pub fn unsent(&self) -> bool {
+        let own = |h: &&Held| h.source == self.me && !h.home && h.text.is_some();
+        self.held.as_ref().filter(own).is_some_and(|h| h.lost && !h.shared)
     }
 
     /// Whether the copy is a hidden text that lives and this device only knows

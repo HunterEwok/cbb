@@ -157,6 +157,7 @@
     <string name="error_unavailable_here">Simu hii bado haiwezi kufanya hivi.</string>
     <string name="error_unfinished">Badiliko bado halijahifadhiwa. CBB italikamilisha kiotomatiki.</string>
     <string name="error_unreachable">Haikuweza kufikia kompyuta. Je, iko kwenye mtandao mmoja na simu hii, na ngome yake inaruhusu CBB?</string>
+    <string name="error_unsent">Haikutumwa: hakuna kifaa kingine kilichopokea nakala hii.</string>
     <string name="error_yubikey">YubiKey haikujibu kama ilivyotarajiwa. Ishikilie bila kusogea dhidi ya simu na ujaribu tena.</string>
     <string name="error_yubikey_blocked">PIN ya YubiKey imezuiwa. Ifungue kwa PUK yake katika Yubico Authenticator, kisha ujaribu tena.</string>
     <string name="error_yubikey_holds_one">YubiKey hii tayari ina ufunguo wa urejeshaji wa kikundi hiki.</string>

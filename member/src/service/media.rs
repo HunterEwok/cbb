@@ -184,7 +184,7 @@ impl Service {
             return Err(Error::msg(cbb_core::en!("the copy has no parts")));
         }
         // The same content reported again is no copy of the user's.
-        self.engine().copy_media(text.clone(), media, !reported).map_err(group::error)?;
+        let (_, sent) = self.engine().copy_media(text.clone(), media, !reported).map_err(group::error)?;
         self.clipboard.media(&text);
         if !reported {
             // It goes into this computer's own clipboard too, as a text does.
@@ -196,6 +196,7 @@ impl Service {
                 seq: self.next_write(),
                 ttl: None,
             });
+            sent.wait().map_err(group::error)?;
         }
         Ok(())
     }

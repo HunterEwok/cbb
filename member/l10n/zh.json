@@ -991,6 +991,7 @@
  "a paste is a text or a hidden text, not {}": "粘贴内容只能是文本或隐藏文本，而不是 {}",
  "files go to another device; this one has them": "文件应发送到另一台设备；此设备已有这些文件",
  "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": "未发送：图片和文件不通过免费服务器传输。它们可在同一网络内或通过您自己的中心节点传输。",
+ "Not sent: no other device got this copy.": "未发送：没有其他设备收到此次拷贝的内容。",
  "Not sent: the text is {} KB, and the free server passes up to {} KB. More goes through your own hub.": "未发送：文本为 {} KB，而免费服务器最多传输 {} KB。更大的文本可通过您自己的中心节点传输。",
  "Created the group {}; this computer is its main device.": "已创建群组 {}；本电脑是它的主设备。",
  "The group's keys are in a file here: guard this computer, since whoever copies the file can act as the group's main device. A group made on a phone keeps them in the phone's hardware.": "群组的密钥保存在这里的一个文件中：请保护好这台电脑，因为任何复制该文件的人都能以群组主设备的身份行事。在手机上创建的群组把密钥保存在手机的硬件中。",

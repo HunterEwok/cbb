@@ -593,6 +593,10 @@
         <translation>नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने हब से जाती हैं।</translation>
     </message>
     <message>
+        <source>Not sent: no other device got this copy.</source>
+        <translation>नहीं भेजा गया: किसी दूसरे डिवाइस को यह कॉपी नहीं मिली।</translation>
+    </message>
+    <message>
         <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
         <translation>नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने हब से जाता है।</translation>
     </message>

@@ -10,18 +10,16 @@ use cpb::codec::MAX_PAYLOAD_LENGTH;
 use cpb_application_protocols::REQUEST_HEADER_LENGTH;
 
 /// A thing that was not answered for this long goes to the mailbox of the
-/// device.
+/// device, or is given up where it has none.
 pub const ANSWER_MS: u64 = 2_000;
-/// Where a device has no mailbox, a thing goes again after each of these times,
-/// and is given up after the last.
-pub const TRIES_MS: [u64; 3] = [1_000, 2_000, 4_000];
 /// A long thing takes this much longer for each 64 KiB.
 pub const LONG_MS: u64 = 1_000;
 /// The bytes of such a step.
 pub const LONG_STEP: usize = 64 << 10;
-/// A thing waits this long for a session with its device to begin, when one is
-/// on its way.
-pub const SESSION_MS: u64 = 7_000;
+/// A thing that did not go out yet, because the bus has no room for it, the
+/// group is changing or the device has not said what it takes, waits this long.
+/// Nothing waits for a device to come.
+pub const TAKES_MS: u64 = 10_000;
 
 /// What a device says of itself is asked again after this long when no answer
 /// came, then after twice the time, up to [`STATE_MOST_MS`].

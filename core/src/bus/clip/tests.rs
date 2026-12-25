@@ -138,26 +138,24 @@ fn a_hidden_text_can_be_only_known() {
 
 #[test]
 fn a_copy_nobody_took_is_unsent() {
-    let wait = Times::default().unsent;
     let mut c = clip();
     c.copy(0, NOON, id(1), text("a"));
-    assert_eq!((c.unsent_at(), c.unsent(wait - 1), c.unsent(wait)), (Some(wait), false, true));
-    c.shared(id(9));
-    assert!(c.unsent(wait), "another one went");
-    c.shared(id(1));
-    assert_eq!((c.unsent_at(), c.unsent(wait)), (None, false));
+    assert!(!c.unsent(), "it is on its way");
+    assert!(!c.shared(id(9)) && !c.lost(id(9)), "another one went");
+    assert_eq!((c.shared(id(1)), c.shared(id(1))), (true, false), "the first device counts");
+    // The last of the others did not take it.
+    assert!(!c.lost(id(1)) && !c.unsent());
 
     c.copy(0, NOON, id(2), text("b"));
-    c.lost(id(2));
-    assert!(c.unsent(1), "nobody is asked any more");
+    assert_eq!((c.lost(id(2)), c.lost(id(2)), c.unsent()), (true, false, true));
     // What stays here on purpose is not unsent.
     c.stays();
-    assert!(c.held().unwrap().stays() && !c.unsent(wait));
+    assert!(c.held().unwrap().stays() && !c.unsent());
     let media = Some(Arc::new(Manifest { size: 1, parts: Vec::from([Part { path: "a".into(), ..Part::default() }]) }));
     c.copy(0, NOON, id(3), Content { media, ..text("") });
-    assert!(c.held().unwrap().stays() && !c.unsent(wait));
+    assert!(c.held().unwrap().stays() && !c.lost(id(3)));
     c.take(0, Some(NOON), came(4, NOON + 9, "d"));
-    assert!(!c.unsent(wait), "it came from another device");
+    assert!(!c.lost(id(4)), "it came from another device");
 }
 
 #[test]

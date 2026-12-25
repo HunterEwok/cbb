@@ -275,7 +275,7 @@ func removal(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return fmt.Errorf("it heard of the removal, so this proves nothing: %w", err)
 		}
 		text := "cbb-bench " + g.run + " from a removed device that does not know"
-		if err := Copy(ctx, deaf, text); err != nil {
+		if err := copyAlone(ctx, deaf, text, false); err != nil {
 			return err
 		}
 		if _, err := Run(ctx, deaf, "cbb sync -on "+stays.Name+" off", ""); err == nil {

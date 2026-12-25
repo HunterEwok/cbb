@@ -139,6 +139,7 @@ what this device can do.
 | `group/keys_in_file` | `create_group` without `keys_in_file` on a computer with no hardware for the keys: the client asks the person and opens it again ([The keys of the group owner](bus-owner.md)). |
 | `rights/admins` | The group has 16 admins already. |
 | `records/older` | An earlier version of CBB made the group: it is left on every device and made anew. |
+| `clip/unsent` | No other device of the group and no mailbox took the copy. It is on this device all the same, and nothing sends it later. |
 | `clip/over_limit` | A text is longer than the mailbox of a sleeping device takes: it did not go to that device. `details` has both lengths. |
 | `clip/no_files` | Files for a device that only a server with a limit reaches. |
 | `clip/away` | The other device went away before everything was there. |

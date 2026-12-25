@@ -40,6 +40,23 @@ func cbbCmd(d *Device) string {
 	return "cbb"
 }
 
+// unsent is what cbb copy says of a text that no other device took.
+const unsent = "Not sent: no other device got this copy."
+
+// copyAlone is Copy with cbb where the text reaches nobody: cbb says so, and the
+// text stays on the device. With maybe somebody may have it as well.
+func copyAlone(ctx context.Context, d *Device, text string, maybe bool) error {
+	_, err := Run(ctx, d, cbbCmd(d)+" copy", text)
+	var re *RunError
+	switch {
+	case errors.As(err, &re) && strings.Contains(re.Output, unsent):
+		return nil
+	case err == nil && !maybe:
+		return fmt.Errorf("cbb copy on %s does not say that nobody has the text", d.Name)
+	}
+	return err
+}
+
 // Copy puts text on the device's clipboard the way a user would: on the
 // desktop clipboard where the device has one, else with cbb copy.
 func Copy(ctx context.Context, d *Device, text string) error {

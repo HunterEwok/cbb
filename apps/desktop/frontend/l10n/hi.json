@@ -184,6 +184,7 @@
   "No permission to use the service: add your user to the cbb group and sign in again.": "सेवा इस्तेमाल करने की अनुमति नहीं: अपने उपयोगकर्ता को cbb समूह में जोड़ें और फिर से साइन इन करें।",
   "Not authorized to run cbb as the administrator.": "cbb को व्यवस्थापक के रूप में चलाने की अनुमति नहीं।",
   "Not sent: images and files do not go through the free server. They go inside one network or through your own hub.": "नहीं भेजा गया: तस्वीरें और फ़ाइलें मुफ़्त सर्वर से नहीं जातीं। वे एक ही नेटवर्क के अंदर या आपके अपने हब से जाती हैं।",
+  "Not sent: no other device got this copy.": "नहीं भेजा गया: किसी दूसरे डिवाइस को यह कॉपी नहीं मिली।",
   "Not sent: this text is too large for the free server. More goes through your own hub.": "नहीं भेजा गया: यह टेक्स्ट मुफ़्त सर्वर के लिए बहुत बड़ा है। इससे बड़ा आपके अपने हब से जाता है।",
   "Not this one": "यह नहीं",
   "OK": "ठीक है",

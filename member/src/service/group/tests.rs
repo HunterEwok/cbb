@@ -179,9 +179,8 @@ fn the_tiles_are_arranged_and_kept() {
 #[test]
 fn copies_go_both_ways() {
     let mut w = World::with("copy", ONE, &[HOST, TWO]);
-    let copy = |h: Header, text: &[u8]| Message::new(h, text.to_vec());
     w.refused(op("paste"), "clipboard is empty");
-    w.svc.request(&Message::new(op("copy"), b"from the desk".to_vec())).unwrap();
+    w.copy(op("copy"), b"from the desk").unwrap();
     w.until("the others have it", |w| {
         [HOST, TWO].into_iter().all(|d| w.group.shown(d).as_deref() == Some("from the desk")).then_some(())
     });
@@ -193,7 +192,7 @@ fn copies_go_both_ways() {
     });
     assert!(w.said("wrote a text of 15 bytes from device 2"));
     w.group.now += 1_000;
-    w.svc.request(&copy(Header { kind: "secret".into(), ..op("copy") }, b"hunter2")).unwrap();
+    w.copy(Header { kind: "secret".into(), ..op("copy") }, b"hunter2").unwrap();
     w.until("the others have the hidden text", |w| {
         let now = w.group.now;
         let mut has = |d| w.group.member(d).shown(now).is_some_and(|h| h.hidden && h.text.is_some());
@@ -201,7 +200,7 @@ fn copies_go_both_ways() {
     });
 
     let bad = |h: Header, text: &[u8], why: &str| {
-        let e = w.svc.request(&copy(h, text)).unwrap_err();
+        let e = w.svc.request(&Message::new(h, text.to_vec())).unwrap_err();
         assert!(e.message().contains(why), "{}", e.for_log());
     };
     bad(op("copy"), &[0xff, 0xfe], "not UTF-8");
@@ -377,7 +376,7 @@ fn the_host_sets_the_lifetimes_and_makes_admins() {
 fn a_command_goes_to_another_device_and_its_end_is_said() {
     let mut w = World::with("commands", ONE, &[HOST, TWO]);
     let (two, done) = ("device 2", Outcome::Done);
-    w.svc.request(&Message::new(op("copy"), b"from the desk".to_vec())).unwrap();
+    w.copy(op("copy"), b"from the desk").unwrap();
     let Ok(R::ClipCurrent(now)) = w.svc.engine().call(Op::ClipCurrent(api::ClipCurrent {})) else { panic!() };
     let current = cbb_core::bytes::hex(&now.copy.unwrap().id);
     let turn = |switch, on, for_ms| Order::Set(Set { switch, on, for_ms });

@@ -149,6 +149,7 @@
     {"name": "error_too_long", "value": "הטקסט הזה ארוך מדי."},
     {"name": "error_unavailable_here", "value": "הטלפון הזה עדיין לא יכול לעשות זאת."},
     {"name": "error_unfinished", "value": "השינוי עדיין לא נשמר. CBB ישלים אותו אוטומטית."},
+    {"name": "error_unsent", "value": "לא נשלח: אף מכשיר אחר לא קיבל את ההעתקה הזו."},
     {"name": "error_yubikey", "value": "ה-YubiKey לא ענה כמצופה. החזיקו אותו יציב צמוד לטלפון ונסו שוב."},
     {"name": "error_yubikey_blocked", "value": "ה-PIN של ה-YubiKey חסום. שחררו אותו עם ה-PUK שלו ב-Yubico Authenticator ונסו שוב."},
     {"name": "error_yubikey_holds_one", "value": "ב-YubiKey הזה כבר יש את מפתח השחזור של הקבוצה הזו."},

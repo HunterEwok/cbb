@@ -593,6 +593,10 @@
         <translation>Не отправлено: картинки и файлы через бесплатный сервер не идут. Они идут внутри одной сети или через свой хаб.</translation>
     </message>
     <message>
+        <source>Not sent: no other device got this copy.</source>
+        <translation>Не отправлено: копию не получило ни одно другое устройство.</translation>
+    </message>
+    <message>
         <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
         <translation>Не отправлено: этот текст слишком велик для бесплатного сервера. Больше можно через свой хаб.</translation>
     </message>

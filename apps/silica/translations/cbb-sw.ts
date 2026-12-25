@@ -593,6 +593,10 @@
         <translation>Haikutumwa: picha na faili hazipiti kwenye seva ya bure. Hupitia ndani ya mtandao mmoja au kitovu chako mwenyewe.</translation>
     </message>
     <message>
+        <source>Not sent: no other device got this copy.</source>
+        <translation>Haikutumwa: hakuna kifaa kingine kilichopokea nakala hii.</translation>
+    </message>
+    <message>
         <source>Not sent: this text is too large for the free server. More goes through your own hub.</source>
         <translation>Haikutumwa: maandishi haya ni makubwa mno kwa seva ya bure. Makubwa zaidi hupitia kitovu chako mwenyewe.</translation>
     </message>

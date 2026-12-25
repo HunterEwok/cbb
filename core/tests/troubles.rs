@@ -727,9 +727,10 @@ fn managed(devices: &[usize]) -> Group<'static> {
 
 /// A text is copied while the group changes: some devices have the new group
 /// already and others do not, whom the bus lets hear nothing of each other for
-/// that moment. The text comes all the same.
+/// that moment. The text goes once: who hears it then has it, the person hears
+/// whether anybody has, and the next one reaches everybody.
 #[test]
-fn a_copy_made_while_the_group_changes_arrives() {
+fn a_copy_made_while_the_group_changes_goes_once() {
     for step in 0..12 {
         let mut g = managed(&[HOST, ONE, TWO]);
         g.remove(OUTSIDE).unwrap();
@@ -737,10 +738,16 @@ fn a_copy_made_while_the_group_changes_arrives() {
         for d in [HOST, ONE, TWO].into_iter().cycle().take(step) {
             g.member(d).drive(now).unwrap();
         }
-        g.copy(ONE, "meanwhile");
-        g.pass(10_000);
+        let id = g.copy(ONE, "meanwhile");
+        g.pass(30_000);
+        let has = [HOST, TWO].map(|d| g.shown(d).is_some());
+        let of = |e: &Event| if let Event::Sent { id, reached } = e { Some((*id, *reached)) } else { None };
+        let sent: Vec<_> = g.events[ONE].iter().filter_map(of).collect();
+        assert_eq!(sent, [(id, has.contains(&true))], "after {step}: {}", g.log(ONE));
+        g.copy(ONE, "after it");
+        g.pass(3_000);
         for d in [HOST, TWO] {
-            assert_eq!(g.shown(d).as_deref(), Some("meanwhile"), "{d} after {step}: {}", g.log(ONE));
+            assert_eq!(g.shown(d).as_deref(), Some("after it"), "{d} after {step}: {}", g.log(ONE));
         }
     }
 }
