@@ -1,0 +1,296 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 HunterEwok
+
+"""Mistakes to put into the code one at a time: the tests named with each must
+catch it. Every one is a name, the tests, their environment, and the changes: a
+file, the text that is there once, and what takes its place."""
+
+CORE = [
+    "-p", "cbb-core", "--all-features", "--lib", "--test", "moving", "--test", "bus", "--test", "copies",
+    "--test", "carried", "--test", "joining",
+]
+ENGINE = [
+    "-p", "cbb-engine", "--features", "cpb,faults", "--lib", "--test", "moving", "--test", "lan", "--test",
+    "joining",
+]
+YUBIKEY = ["-p", "cbb-member", "--lib", "recovery"]
+SIMULATION = ["--release", "-p", "cbb-core", "--test", "simulation", "devices_that"]
+BUS = ["-p", "cbb-core", "--all-features", "--lib", "bus"]
+AWAY = ["-p", "cbb-core", "--all-features", "--test", "away"]
+CONTENT = ["-p", "cbb-core", "--all-features", "--test", "content"]
+COMMANDS = ["-p", "cbb-core", "--all-features", "--test", "commands"]
+TROUBLES = ["-p", "cbb-core", "--all-features", "--test", "troubles"]
+SERVER = ["-p", "cbb-mailbox", "--lib"]
+CLIENT = ["-p", "cbb-engine", "--all-features", "--test", "mailbox"]
+GROUP = ["-p", "cbb-core", "--all-features", "--test", "bus"]
+
+PLANTED = [
+    ("copy 1: the time of the former secret starts anew", [CORE], {}, [
+        ("core/src/bus/local.rs", "if is_new { None } else { self.stays(t) }", "None::<Before>"),
+    ]),
+    ("copy 2: the former secret goes early", [CORE], {}, [
+        ("core/src/bus/local.rs", "left: left.max(BEFORE_MS)", "left"),
+    ]),
+    ("copy 3: the move is not noted", [CORE], {}, [
+        ("core/src/bus/local.rs", "m.extend(b.moved.then_some((10, Value::Uint(1))));", ""),
+    ]),
+    ("copy 4: any device near counts as the host", [CORE], {}, [
+        ("core/src/bus/member.rs",
+         "host.is_some_and(|o| o.near && o.proven);",
+         "self.others.values().any(|o| o.near && o.proven);"),
+    ]),
+    ("copy 5: settings that the owner did not sign", [CORE], {}, [
+        ("core/src/bus/member/state.rs", "let signed = s.hash() == self.node.settings_hash();", "let signed = true;"),
+    ]),
+    ("copy 6: the next settings without their hash", [CORE], {}, [
+        ("core/src/bus/member.rs",
+         "self.next.as_ref().filter(|next| next.hash() == hash)",
+         "self.next.as_ref().filter(|_| hash != [0; 32])"),
+    ]),
+    ("copy 7: every key is a used one", [CORE], {}, [
+        ("core/src/bus/group_copy.rs",
+         "ct_eq(&used(&self.mark, exported), answer).then_some(Answered::Used)",
+         "Some(Answered::Used)"),
+    ]),
+    ("copy 8: any key asks for the copy", [CORE], {}, [
+        ("core/src/bus/group_copy.rs", "filter(|k| sha256(k) == *name) else {", "filter(|_| true) else {"),
+    ]),
+    ("copy 9: an answer that fits any connection", [CORE], {}, [
+        ("core/src/bus/group_copy.rs", "[ANSWER, exported].concat()", "[ANSWER, &[0; 32]].concat()"),
+    ]),
+    ("copy 10: used keys without a limit", [CORE], {}, [
+        ("core/src/bus/group_copy.rs", "used.drain(..used.len().saturating_sub(MAX_USED));", ""),
+    ]),
+    ("copy 11: a copy of another edition counts", [CORE], {}, [
+        ("core/src/bus/keeping.rs",
+         "h.edition == Edition { epoch, state } && h.settings.hash() == signed && dated(h)",
+         "h.edition.epoch == epoch && h.settings.hash() == signed && dated(h)"),
+    ]),
+    ("copy 12: the copy stays when it may not", [CORE], {}, [
+        ("core/src/bus/keeping.rs", "return self.drop_copy(now);", "return;"),
+    ]),
+    ("move 1: a used key moves the group", [ENGINE], {}, [
+        ("engine/src/cpb/moving.rs", "(!held.is_used(&opens.name())).then_some(held)", "Some(held)"),
+    ]),
+    ("move 2: the oldest copy first", [ENGINE], {}, [
+        ("engine/src/cpb/moving.rs", "Reverse((offer.state(), *made_ms))", "(offer.state(), *made_ms)"),
+    ]),
+    ("move 3: nobody hears of a newer copy", [ENGINE], {}, [
+        ("engine/src/cpb/moving.rs", "offer.older() || known.is_some_and(|k| k > offer.state())", "offer.older()"),
+    ]),
+    ("move 4: a device that is not there is left out", [ENGINE], {}, [
+        ("engine/src/cpb/moving.rs", "without.retain(|d| others.contains(d));", ""),
+    ]),
+    ("move 5: the local secret stays behind", [ENGINE], {}, [
+        ("engine/src/cpb/moving.rs", "offer.with_local(local)", "offer.with_local(local.filter(|_| false))"),
+    ]),
+    ("move 6: the copy goes to any key", [ENGINE], {}, [
+        ("engine/src/cpb/lan/copies.rs", "gives.filter(|g| g.copy.knows(&name))", "gives.filter(|_| true)"),
+    ]),
+    ("move 7: copies without a limit", [ENGINE], {}, [
+        ("engine/src/cpb/lan/copies.rs",
+         "!lock(&self.0.given).begins(Instant::now(), Times::default().copies)",
+         "false"),
+    ]),
+    ("move 8: two askers at once", [ENGINE], {}, [
+        ("engine/src/cpb/lan/copies.rs", "!self.busy && ", ""),
+    ]),
+    ("move 9: the word of a missing main device comes late", [ENGINE], {}, [
+        ("engine/src/cpb/show.rs", "const UNMET_DAYS: u64 = 3;", "const UNMET_DAYS: u64 = 4;"),
+    ]),
+    ("repeat 1: the same key twice", [CORE], {}, [
+        ("core/src/bus/moving.rs",
+         "if keys.iter().enumerate().any(|(at, key)| keys.iter().take(at).any(|k| k == key)) {",
+         "if false {"),
+    ]),
+    ("repeat 2: only the first of the given keys finds devices", [CORE], {}, [
+        ("core/src/bus/moving.rs", "given.iter().map(|k| &**k.seed)", "given.iter().take(1).map(|k| &**k.seed)"),
+    ]),
+    ("repeat 3: the used keys are not told", [CORE], {}, [
+        ("core/src/bus/group_copy.rs",
+         "former.push(Former { name: by.name(), place: at.or(known) });",
+         "let _ = at.or(known);"),
+    ]),
+    ("return 1: every host has the same return secret", [CORE], {}, [
+        ("core/src/bus/recognition.rs",
+         "derived(recovery, &[b\"cbb local return secret v1\"])",
+         "derived(&[0; 32], &[b\"cbb\", &recovery[..0]])"),
+    ]),
+    ("return 2: the former return secrets stay for good", [CORE], {}, [
+        ("core/src/bus/local.rs",
+         "let had = !core::mem::take(&mut self.returns.former).is_empty();\n            ",
+         "let had = false;\n            "),
+    ]),
+    ("yubikey 1: any card", [YUBIKEY], {}, [
+        ("member/src/piv/recovery.rs", "if serial(c)? != place.serial {", "if serial(c)? == 0 {"),
+    ]),
+    ("yubikey 2: any container in the slot", [YUBIKEY], {}, [
+        ("member/src/piv/recovery.rs",
+         "Some(container.filter(|c| noted(&c.point)).ok_or_else(other)?)",
+         "Some(container.ok_or_else(other)?)"),
+    ]),
+    ("yubikey 3: any key in the slot", [YUBIKEY], {}, [
+        ("member/src/piv/recovery.rs",
+         "Some(m) if !ours(m) || !m.point.as_deref().is_some_and(noted) => return Err(other()),",
+         "Some(m) if !ours(m) => return Err(other()),"),
+    ]),
+    ("yubikey 4: what the slot holds is not looked at", [YUBIKEY], {}, [
+        ("member/src/piv/recovery.rs",
+         "&& !is(&*opened(c, slot, container)?)",
+         "&& opened(c, slot, container)?.len() == is(&[0; 32]) as usize"),
+    ]),
+    ("code 1: an admin's code is never over", [CORE], {}, [
+        ("core/src/bus/carried.rs", "now < given.saturating_add(2 * LIVES_MS);", "now >= given || now < given;"),
+    ]),
+    ("code 2: an admin's code is over too early", [CORE], {}, [
+        ("core/src/bus/carried.rs", "given.saturating_add(2 * LIVES_MS)", "given.saturating_add(LIVES_MS)"),
+    ]),
+    ("door 1: a guest goes when the new device knows the host", [CORE], {}, [
+        ("core/src/bus/transport.rs", "(self.at_door(a, b) || stays)", "(self.at_door(a, b) || stays && a == b)"),
+    ]),
+    ("door 2: a guest at a closed door", [CORE], {}, [
+        ("core/src/bus/transport.rs",
+         "let waits = self.ports.get(a).is_some_and(|p| p.door != Door::Closed);",
+         "let waits = self.ports.get(a).is_some();"),
+    ]),
+    ("door 3: the meeting that waits for the bus", [SIMULATION], {"CBB_SIM_JOINED": "83001"}, [
+        ("core/tests/sim/joined.rs",
+         "self.watch.missed(&a, &b, in_b) || self.watch.missed(&b, &a, in_a)",
+         "false && (self.watch.missed(&a, &b, in_b) || self.watch.missed(&b, &a, in_a))"),
+    ]),
+    ("lock 1: also without the owner's word", [CORE], {}, [
+        ("core/src/bus/locks.rs", "self.settings().alone && self.may_bring(admin)", "self.may_bring(admin)"),
+    ]),
+    ("lock 2: also with a key in a file", [CORE], {}, [
+        ("core/src/bus/locks.rs", "&& one && hardware", "&& one && (hardware || one)"),
+    ]),
+    ("lock 3: also for a member that is no admin", [CORE], {}, [
+        ("core/src/bus/locks.rs", "&& self.may_bring(admin) &&", "&&"),
+    ]),
+    ("lock 4: the secret stays after it was taken", [CORE], {}, [
+        ("core/src/bus/carried.rs", "b.secret.take()", "b.secret.clone()"),
+    ]),
+    ("lock 5: the secret stays when the code is over", [CORE], {}, [
+        ("core/src/bus/carried.rs", "(b.stands, b.secret) = (stands, None);", "b.stands = stands;"),
+        ("core/src/bus/carried.rs",
+         "(b.stands, b.secret) = (Stands::Closed(Why::Late), None);",
+         "b.stands = Stands::Closed(Why::Late);"),
+    ]),
+    ("lock 6: a lock outlives the trust", [CORE], {}, [
+        ("core/src/bus/locks.rs", "if left.len() < self.locks.host.len() {", "if false {"),
+    ]),
+    ("lock 7: the secret of a former admin stays", [CORE], {}, [
+        ("core/src/bus/locks.rs", "if self.locks.secret.is_some() && !self.is_trusted() {", "if false {"),
+    ]),
+    ("lock 8: a lock that any secret opens", [ENGINE], {}, [
+        ("engine/src/cpb/locks.rs",
+         "let inner = store_key(secret)?.seal(",
+         "let _ = secret;\n        let inner = store_key(&AdminSecret::from_bytes(&[0; 32]).unwrap())?.seal("),
+        ("engine/src/cpb/locks.rs",
+         "let safe = store_key(secret)?.open(",
+         "let _ = secret;\n        let safe = store_key(&AdminSecret::from_bytes(&[0; 32]).unwrap())?.open("),
+    ]),
+    ("lock 9: a lock with the key of its safe in the open", [ENGINE], {}, [
+        ("engine/src/cpb/locks.rs",
+         "let sealed = key.seal(LOCK, &inner).map_err(|e| bus_error(&e))?;",
+         "let mut sealed = key.seal(LOCK, &inner).map_err(|e| bus_error(&e))?;\n        sealed.extend(safe.as_bytes());"),
+    ]),
+    ("lock 10: an admin with its key in a file sends a secret", [ENGINE], {}, [
+        ("engine/src/cpb/locks.rs", "if !matches!(kept.secret, How::Wrapped(_)) {", "if false {"),
+    ]),
+    ("answers push out what the bus says once", [TROUBLES], {}, [
+        ("core/src/bus/node.rs",
+         "let taken = own.and_then(|_| self.transmit_fed());",
+         "let taken = own.and_then(|_| self.transmit());"),
+    ]),
+    ("the number of units tells the length", [BUS], {}, [
+        ("core/src/bus/unit.rs",
+         "let n = if kept { filled(n, to.packets) } else {",
+         "let _ = filled(n, to.packets);\n    let n = if kept { Some(n) } else {"),
+    ]),
+    ("the shares of two things of a device mix", [BUS], {}, [
+        ("core/src/bus/unit.rs", "position(|h| h.from == from && h.thing == thing)", "position(|h| h.from == from)"),
+    ]),
+    ("whoever sends many halves pushes out the others", [BUS], {}, [
+        ("core/src/bus/unit.rs", "position(|h| of(h.from) == most)", "position(|h| of(h.from) <= most)"),
+    ]),
+    ("a new copy is older than the one it replaces", [BUS], {}, [
+        ("core/src/bus/clip.rs", "let time = group.max(self.last.time.saturating_add(1));", "let time = group;"),
+    ]),
+    ("a hidden text that is copied back is not hidden", [BUS], {}, [
+        ("core/src/bus/clip.rs", "(c.hidden || self.was_hidden(&c.text))", "c.hidden"),
+    ]),
+    ("a copy from far ahead is taken", [BUS], {}, [
+        ("core/src/bus/clip.rs", "g.saturating_add(AHEAD_MS)", "g.saturating_add(AHEAD_MS * 1000)"),
+    ]),
+    ("a late command is carried out", [COMMANDS, AWAY], {}, [
+        ("core/src/bus/member.rs", "&& age > COMMAND_MS {", "&& age > COMMAND_MS * 1000 {"),
+    ]),
+    ("settings are taken from any device", [BUS, AWAY, TROUBLES, GROUP], {}, [
+        ("core/src/bus/member/state.rs", "s.kept.filter(|_| newer && self.is_host(from))", "s.kept.filter(|_| newer)"),
+        ("core/src/bus/member/state.rs",
+         "if !self.is_host(from) || s.number <= self.settings.number && self.has_signed() {",
+         "if s.number <= self.settings.number && self.has_signed() {"),
+    ]),
+    ("files go over a server with a limit", [CONTENT], {}, [
+        ("core/src/bus/member/send.rs", "self.most(to, false).is_none()", "self.most(to, false).is_none_or(|_| true)"),
+    ]),
+    ("a device has a built-in number of packets", [AWAY, CONTENT], {}, [
+        ("core/src/bus/member/send.rs", "self.node.card(to).map(|c| c.packets)?", "self.node.card(to).map(|_| 64)?"),
+    ]),
+    ("lost packets are not named", [CONTENT], {}, [
+        ("core/src/bus/content.rs", "if *packet > next {", "if *packet > next && count == 0 {"),
+        ("core/src/bus/content.rs", "if rest && next <= count {", "if rest && next <= count && count == 0 {"),
+    ]),
+    ("a file with another hash is taken", [CONTENT], {}, [
+        ("core/src/bus/content.rs",
+         "if self.hash.finalize_reset()[..] != i.sha256 {",
+         "if self.hash.finalize_reset()[..] != i.sha256 && i.size == 0 {"),
+    ]),
+    ("the last packet goes before the others are there", [CONTENT], {}, [
+        ("core/src/bus/content.rs", "if last { self.up_to.saturating_add(1) == next }", "if last { true }"),
+    ]),
+    ("a file is given to another device than it was offered to", [CONTENT], {}, [
+        ("core/src/bus/member/files.rs",
+         "find(|f| f.to == from && f.files.contains(o))",
+         "find(|f| f.files.contains(o))"),
+    ]),
+    ("a putter has a built-in number of packets", [CLIENT], {}, [
+        ("core/src/mailbox/ask.rs",
+         "packets: tier.packets }",
+         "packets: crate::mailbox::tiers::Tier::NO_PASS.packets }"),
+    ]),
+    ("a device sends all and lets the server refuse", [CLIENT], {}, [
+        ("engine/src/mailbox.rs", "if n > most {", "if n > most && n == 0 {"),
+    ]),
+    ("a hub takes settings that do not read for empty ones", [SERVER], {}, [
+        ("mailbox/src/settings.rs",
+         "            Err(e) => Err(Error::with(cbb_core::en!(\"cannot read the settings {}\", file.display()), e)),",
+         "            Err(_) => Ok(Settings::hub()),"),
+    ]),
+    ("a mailbox takes more than its room", [SERVER], {}, [
+        ("mailbox/src/boxes.rs", "if b.used + bytes > b.tier.room {", "if b.used > b.tier.room {"),
+    ]),
+    ("the unit that was taken stays", [SERVER], {}, [
+        ("mailbox/src/boxes.rs", "partition_point(|u| u.number <= upto)", "partition_point(|u| u.number < upto)"),
+    ]),
+    ("a unit outlives its life", [SERVER], {}, [
+        ("mailbox/src/boxes.rs",
+         "arrived.saturating_add(life.saturating_mul(1000))",
+         "arrived.saturating_add(life.saturating_mul(1100))"),
+    ]),
+    ("a put cut short keeps its room", [SERVER], {}, [
+        ("mailbox/src/boxes.rs", "b.used -= self.left * UNIT as u64;", "b.used -= 0;"),
+    ]),
+    ("the connection before stays", [SERVER], {}, [
+        ("mailbox/src/boxes.rs", "                old.end(SUPERSEDED);", "                let _ = (&old, SUPERSEDED);"),
+    ]),
+    ("a connection hears nothing of what lies there", [SERVER], {}, [
+        ("mailbox/src/boxes.rs", "q.begin(b.units.back().map(|u| u.number));", "q.begin(None);"),
+    ]),
+    ("a put goes on into a mailbox opened anew", [SERVER], {}, [
+        ("mailbox/src/boxes.rs",
+         "filter(|b| b.generation == self.generation && b.until > now)",
+         "filter(|b| b.until > now)"),
+    ]),
+]
