@@ -217,7 +217,7 @@ final class CBBMacTests: XCTestCase {
     /// English only in the details.
     func testEngineErrorsInOwnWords() {
         let root = ApiFailure(code: "rights/not_root", kind: .refused, message: "only the main device does this")
-        XCTAssertEqual(MacModel.ownText(root), "Only the group's main device can do this.")
+        XCTAssertEqual(MacModel.ownText(root), String(localized: "Only the group's main device can do this."))
         let rights = ApiFailure(code: "rights/admin", kind: .refused, message: "only an admin does this")
         let (text, detail) = MacModel.summary(rights)
         XCTAssertEqual(text, String(localized: "Only the main device or an admin can do this."))
