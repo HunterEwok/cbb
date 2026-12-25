@@ -109,15 +109,24 @@ impl World {
         names.sort_unstable();
         assert_eq!(group(host), names, "run {}", self.run);
         for d in &all {
-            self.texts += 1;
-            let text = format!("text {}", self.texts);
             let to: Vec<_> = if d.name == host.name { others.iter().collect() } else { vec![host] };
-            let what = format!("run {}: {text} of {}", self.run, d.name);
-            until(&format!("{what} goes"), &all, || {
+            until(&format!("run {}: {} sees the others", self.run, d.name), &all, || {
                 to.iter().all(|t| t.online().contains(&d.name.to_owned()) && d.online().contains(&t.name.to_owned()))
             });
-            d.copy(&text);
-            until(&what, &all, || to.iter().all(|t| t.came(&text) == 1));
+            // A person does not copy on two devices in the same moment, and this
+            // test may: then the copy goes again.
+            loop {
+                self.texts += 1;
+                let text = format!("text {}", self.texts);
+                let what = format!("run {}: {text} of {}", self.run, d.name);
+                let before: Vec<_> = to.iter().map(|t| t.older()).collect();
+                let late = || to.iter().zip(&before).any(|(t, n)| t.older() > *n);
+                d.copy(&text);
+                until(&what, &all, || late() || to.iter().all(|t| t.came(&text) == 1));
+                if !late() {
+                    break;
+                }
+            }
         }
         // No recovery key is anywhere on a disk or in a log.
         for key in self.used.iter().chain([&self.key]) {

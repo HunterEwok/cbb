@@ -7,11 +7,12 @@
 use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
-use cbb_core::bus::clip::Times;
-use cbb_core::bus::error::{Error, Kind};
+use cbb_core::bus::clip::{Content, Times};
+use cbb_core::bus::error::Error;
 use cbb_core::bus::group::{self, Came, Meet};
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::local::Time;
+use cbb_core::bus::mail::NoMail;
 use cbb_core::bus::mark::{KeyPlace, Says};
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::{Memory, Room};
@@ -19,7 +20,6 @@ use cbb_core::bus::node::joining::Shown;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer as _};
 use cbb_core::bus::owner::OwnerKey;
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
-use cbb_core::bus::settings::Settings;
 use cbb_core::bus::transport::{Door, Network, Nowhere, To, Transport};
 use cpb::codec::MessageKind;
 use zeroize::Zeroizing;
@@ -33,6 +33,7 @@ fn parts(records: &MemoryRecords, transport: Box<dyn Transport>, log: &Lines, na
     Parts {
         records: Box::new(records.clone()),
         transport,
+        mail: Box::new(NoMail),
         key: DeviceKey::InRecords,
         log: Box::new(move |l| log.lock().unwrap().push(format!("{name}: {l}"))),
         diagnostics: Diagnostics::Release,
@@ -264,7 +265,7 @@ impl Home {
         assert_eq!(new.last(), Some(&Step::In(id)), "{new:?}\n{}", self.said());
         assert_eq!(host, [Step::In(id)], "{}", self.said());
         let now = self.now;
-        self.host().copy(now, Zeroizing::new("hello".into())).unwrap();
+        self.host().copy(now, Content { text: Zeroizing::new("hello".into()), ..Content::default() }).unwrap();
         self.run();
         let text = self.devices[at].member.current().and_then(|h| h.text.as_ref().map(|t| t.to_string()));
         assert_eq!(text.as_deref(), Some("hello"), "{}", self.said());
@@ -410,7 +411,7 @@ fn a_device_that_is_not_let_in_is_not_noted() {
     let settings = |home: &mut Home| {
         let kept = home.devices[HOST].records.load().unwrap();
         let (_, kept) = kept.into_iter().find(|(name, _)| *name == RecordName::Settings).unwrap();
-        assert_eq!(*kept, home.host().settings().keep());
+        assert_eq!(*kept, *home.host().settings().keep());
         home.host().settings().clone()
     };
     let before = settings(&mut home);
@@ -428,33 +429,6 @@ fn a_device_that_is_not_let_in_is_not_noted() {
     assert!(matches!(e, Error::Record { name: RecordName::Settings, .. }), "{e:?}");
     disk.slip(usize::MAX, 28);
     assert_eq!((settings(&mut home), home.host().devices().len()), (before, 0));
-    home.admit(id, "Phone");
-    home.is_in(new);
-}
-
-/// A group whose settings no message would carry with one more device takes
-/// none: the person hears it before the code, and at the decision too.
-#[test]
-fn a_group_without_room_in_its_settings_takes_no_device() {
-    let mut home = Home::new();
-    let (new, shown) = home.new_device("Phone", None);
-    let now = home.now;
-    let full = |e: Error| assert_eq!((e.code().as_str(), e.kind()), ("group/settings_full", Kind::Refused));
-    home.host().set_settings_room(Settings::longest(2) - 1);
-    full(home.host().make_code(now, CODE_S, Vec::new()).map(drop).unwrap_err());
-    full(home.host().take_code(now, CODE_S, Came::Link(&shown.link)).unwrap_err());
-    assert!(home.said().contains("the settings of 1 and one more may have 99 bytes, at most 98"), "{}", home.said());
-
-    home.host().set_settings_room(Settings::longest(2));
-    home.take(Came::Link(&shown.link));
-    let (id, _) = home.asks();
-    home.host().set_settings_room(Settings::longest(2) - 1);
-    let owner = home.owner();
-    full(home.host().admit(now, owner, id, "Phone").unwrap_err());
-    home.run();
-    assert_eq!((home.host().devices(), home.host().settings().mark(id)), (vec![], None));
-
-    home.host().set_settings_room(Settings::longest(2));
     home.admit(id, "Phone");
     home.is_in(new);
 }

@@ -5,16 +5,18 @@
 
 use std::sync::{Arc, Mutex};
 
+use cbb_core::bus::DeviceId;
+use cbb_core::bus::clip::{Content, Times};
 use cbb_core::bus::error::Error;
 use cbb_core::bus::group::{Made, create};
 use cbb_core::bus::local::Time;
+use cbb_core::bus::mail::NoMail;
 use cbb_core::bus::member::{About, Member};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Role, Signer};
 use cbb_core::bus::owner::OwnerKey;
 use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
 use cbb_core::bus::transport::{Nowhere, Transport};
-use cbb_core::bus::{DeviceId, clip::Times};
 use cpb::device::names::RecordKind;
 
 type Lines = Arc<Mutex<Vec<String>>>;
@@ -26,6 +28,7 @@ fn parts(records: &MemoryRecords, transport: Box<dyn Transport>, log: &Lines) ->
     Parts {
         records: Box::new(records.clone()),
         transport,
+        mail: Box::new(NoMail),
         key: DeviceKey::InRecords,
         log: Box::new(move |line| log.lock().unwrap().push(line.to_owned())),
         diagnostics: Diagnostics::Debug,
@@ -63,7 +66,7 @@ fn a_new_group_has_its_host_alone_and_goes_on_after_a_start() {
             assert_eq!((s.role, s.group, s.ready, m.waiting()), (Role::Host, (0, 1), true, None));
             assert!(s.boots >= starts, "start {starts} is number {}", s.boots);
             assert_eq!(m.devices(), []);
-            m.copy(NOW, "a text".to_owned().into()).unwrap();
+            m.copy(NOW, Content { text: "a text".to_owned().into(), ..Content::default() }).unwrap();
         });
     }
 }

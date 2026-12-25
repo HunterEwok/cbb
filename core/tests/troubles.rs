@@ -195,7 +195,7 @@ fn a_key_that_refuses_for_long_ends_no_session() {
     assert!(parts.len() > 10, "{} parts", parts.len());
     for m in &parts {
         g.net.deliver(m);
-        g.now += 20_000;
+        g.now += 4_000;
         let now = g.now;
         g.member(OUTSIDE).drive(now).unwrap();
     }
@@ -380,22 +380,22 @@ fn a_lost_certificate_comes_again() {
     }
 }
 
-/// A number of a copy that is not on the disk is said to nobody: after a
-/// start the device gives it again.
+/// A device whose disk kept nothing of its last copy takes its place in the
+/// order again after a start: what it copies then is the newest everywhere.
 #[test]
-fn a_copy_number_that_was_not_written_is_not_said() {
+fn a_copy_that_was_not_noted_does_no_harm_after_a_start() {
     let mut g = Group::with(&[HOST, ONE]);
     g.records[ONE].fail(Some(28));
     let now = g.now;
-    g.member(ONE).copy(now, zeroize::Zeroizing::new("not written".into())).unwrap_err();
-    g.path(ONE, false);
+    g.member(ONE).copy(now, group::plain("not written")).unwrap();
     g.settle();
-    g.path(ONE, true);
-    g.pass(MINUTE);
+    assert_eq!(g.shown(HOST).as_deref(), Some("not written"));
     g.records[ONE].fail(None);
+    g.now += 1_000;
     g.start(ONE).unwrap();
     g.settle();
     reaches(&mut g, ONE, HOST);
+    reaches(&mut g, HOST, ONE);
 }
 
 /// Somebody sends the host an old announcement of a device, and it answers
@@ -725,6 +725,26 @@ fn managed(devices: &[usize]) -> Group<'static> {
     g
 }
 
+/// A text is copied while the group changes: some devices have the new group
+/// already and others do not, whom the bus lets hear nothing of each other for
+/// that moment. The text comes all the same.
+#[test]
+fn a_copy_made_while_the_group_changes_arrives() {
+    for step in 0..12 {
+        let mut g = managed(&[HOST, ONE, TWO]);
+        g.remove(OUTSIDE).unwrap();
+        let now = g.now;
+        for d in [HOST, ONE, TWO].into_iter().cycle().take(step) {
+            g.member(d).drive(now).unwrap();
+        }
+        g.copy(ONE, "meanwhile");
+        g.pass(10_000);
+        for d in [HOST, TWO] {
+            assert_eq!(g.shown(d).as_deref(), Some("meanwhile"), "{d} after {step}: {}", g.log(ONE));
+        }
+    }
+}
+
 /// The host removes a device while all are connected: it knows at once, and
 /// the others go on.
 #[test]
@@ -990,4 +1010,37 @@ fn a_removed_device_learns_it_whatever_message_was_lost() {
         }
     }
     assert_eq!(late, 3);
+}
+
+/// The word of the bus that brings the line of a device to another one is lost,
+/// and that one asks and asks meanwhile. The answers do not take its place among
+/// what goes again.
+#[test]
+fn answers_do_not_push_out_what_the_bus_says_once() {
+    let mut g = Group::with(&[HOST, ONE, TWO]);
+    g.net.hold();
+    g.start(ONE).unwrap();
+    let mut answers = 0;
+    for n in 0..120 {
+        g.now += 500;
+        let now = g.now;
+        if n % 4 == 0 {
+            g.copy(TWO, &format!("copy {n}"));
+        }
+        for d in [HOST, ONE, TWO] {
+            g.member(d).drive(now).unwrap();
+        }
+        for m in g.net.take_held() {
+            let packet = m.bytes.get(2) == Some(&MessageKind::Packet.value());
+            if packet && (m.from, m.to) == (g.ids[ONE], g.ids[TWO]) {
+                answers += 1;
+            } else {
+                g.net.deliver(&m);
+            }
+        }
+    }
+    assert!(answers > 50, "{answers} packets");
+    g.net.release(false);
+    g.pass(2 * MINUTE);
+    reaches(&mut g, ONE, TWO);
 }

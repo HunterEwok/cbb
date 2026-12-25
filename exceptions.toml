@@ -845,6 +845,13 @@ review = 2027-06-01
 
 [[exception]]
 kind = "rust-allow"
+file = "core/tests/away.rs"
+what = "dead_code"
+reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
 file = "core/tests/troubles.rs"
 what = "dead_code"
 reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
@@ -855,6 +862,13 @@ kind = "rust-allow"
 file = "engine/tests/disk.rs"
 what = "dead_code"
 reason = "the ready-made group of core/tests/group is shared; each test file uses a part of it"
+review = 2027-06-01
+
+[[exception]]
+kind = "rust-allow"
+file = "member/src/hub/nowhere.rs"
+what = "dead_code"
+reason = "the service hears a hub the same way on every system; on Windows, which runs none, nothing tells it"
 review = 2027-06-01
 
 [[exception]]

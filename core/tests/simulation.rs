@@ -11,13 +11,14 @@ mod sim;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use sim::{Done, Failure, Joined, Life, joined, made, moved, run};
+use sim::{Distant, Done, Failure, Joined, Life, distant, joined, made, moved, run};
 
 /// The runs of an ordinary `cargo test`.
 const RUNS: u64 = 40;
 
 /// The first number that fails without the fix of a bug the simulation found.
-const FOUND: [(u64, &str); 8] = [
+const FOUND: [(u64, &str); 9] = [
+    (210, "a device that waited for room at one that went did not come to rest"),
     (3, "a removed device did not start"),
     (6, "a busy loop for a stalled message"),
     (10, "no new session after a refused signature"),
@@ -28,9 +29,17 @@ const FOUND: [(u64, &str); 8] = [
     (465, "a busy loop on a host with a full disk"),
 ];
 
+/// Those of devices far from each other.
+const FOUND_DISTANT: [(u64, &str); 1] = [(1706, "what the bus says once pushed out by the answers of the core")];
+
+/// The same of devices that join.
+const FOUND_JOINING: [(u64, &str); 1] = [(89, "what a new device said of itself forgotten when its connection ended")];
+
 /// The same of a group that moves.
-const FOUND_MOVED: [(u64, &str); 2] = [
+const FOUND_MOVED: [(u64, &str); 4] = [
+    (38, "no place left for transfers after hours of lost packets"),
     (128, "the word that brings a device to the new host lost"),
+    (1044, "the way into the group state forgotten with a session of the host"),
     (1116, "the closure lost on the way from a host whose device key is outside"),
 ];
 
@@ -169,7 +178,7 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
         println!("run {n}: {:?}", runs(&[n], |n| joined(n, true)));
         return;
     }
-    let numbers = numbers();
+    let numbers = numbers_and(&FOUND_JOINING);
     let done = runs(&numbers, |n| joined(n, false));
     let sum = |of: fn(&Joined) -> usize| done.iter().map(of).sum::<usize>();
     println!(
@@ -187,6 +196,35 @@ fn devices_that_join_in_any_trouble_are_in_or_out() {
     );
 }
 
+/// Whatever goes wrong while the devices are in different networks, sleep or
+/// restart, and also when the host is lost and a new device takes the group:
+/// nothing happens twice, what a device says of a command is true, and once all
+/// are awake they exchange over their servers.
+#[test]
+fn devices_far_from_each_other_come_together() {
+    if let Some(n) = number("CBB_SIM_DISTANT") {
+        println!("run {n}: {:?}", runs(&[n], distant));
+        return;
+    }
+    let numbers = numbers_and(&FOUND_DISTANT);
+    let done = runs(&numbers, distant);
+    let sum = |of: fn(&Distant) -> usize| done.iter().map(of).sum::<usize>();
+    println!(
+        "{} groups over servers: {} texts, {} commands of which {} were done, {} times a device slept, {} starts, \
+         {} hosts lost and replaced, {} groups closed, {} units kept, {} passed on",
+        numbers.len(),
+        sum(|d| d.copies),
+        sum(|d| d.commands),
+        sum(|d| d.done),
+        sum(|d| d.slept),
+        sum(|d| d.starts),
+        sum(|d| d.recovered),
+        sum(|d| d.closed),
+        sum(|d| d.kept),
+        sum(|d| d.passed),
+    );
+}
+
 /// The same number is the same run, to the last byte on the network.
 #[test]
 fn a_number_repeats_its_run() {
@@ -199,5 +237,7 @@ fn a_number_repeats_its_run() {
         assert_eq!(a, b, "run {n} of a new group");
         let [a, b] = [0; 2].map(|_| joined(n, false).unwrap_or_else(|f| panic!("{f}")));
         assert_eq!(a, b, "run {n} of a group that others join");
+        let [a, b] = [0; 2].map(|_| distant(n).unwrap_or_else(|f| panic!("{f}")));
+        assert_eq!(a, b, "run {n} of a group over servers");
     }
 }

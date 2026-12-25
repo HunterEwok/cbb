@@ -4,6 +4,7 @@
 //! One run of the simulation (docs/testing.md, "The simulation"): the group of
 //! `tests/group` in troubles that all come from one number.
 
+mod distant;
 mod joined;
 mod made;
 mod moved;
@@ -14,7 +15,7 @@ use std::fmt::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::Ordering::Relaxed;
 
-use cbb_core::bus::clip::Times;
+use cbb_core::bus::clip::{Content, Times};
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::member::{Event, Waiting};
 use cbb_core::bus::memory::{Memory, Plan, Room};
@@ -25,7 +26,8 @@ use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, RecordKind, Role, StopReason};
 use cpb::status::Status;
 
-use crate::group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO};
+use crate::group::{Change, EPOCH, Group, HOST, ONE, OUTSIDE, Says, TWO, plain};
+pub use distant::{Distant, distant};
 pub use joined::{Joined, joined};
 pub use made::{Life, made};
 use moved::Road;
@@ -212,7 +214,7 @@ struct World<'m> {
 }
 
 impl<'m> World<'m> {
-    fn new(number: u64, close: bool, moves: bool, spare: [Vec<&'m mut Memory>; 4]) -> World<'m> {
+    fn new(number: u64, close: bool, moves: bool, spare: [Vec<&'m mut Memory<'m>>; 4]) -> World<'m> {
         let mut g = Group::new();
         g.spare = spare;
         g.times = Times::default();
@@ -527,16 +529,13 @@ impl<'m> World<'m> {
     }
 
     fn copy(&mut self, d: usize) -> Result<(), String> {
-        let secret = self.random.of(25);
+        let hidden = self.random.of(25);
         self.copies += 1;
         let text = self.watch.text(self.copies);
         if self.on(d) {
-            self.tell(format!("{} copies number {}, secret: {secret}", NAMES[d], self.copies));
+            self.tell(format!("{} copies number {}, hidden: {hidden}", NAMES[d], self.copies));
         }
-        self.act(d, |m, now| {
-            let text = zeroize::Zeroizing::new(text);
-            if secret { m.secret(now, text) } else { m.copy(now, text) }.map(drop)
-        })
+        self.act(d, |m, now| m.copy(now, Content { hidden, ..plain(&text) }).map(drop))
     }
 
     fn settings(&mut self) -> Result<(), String> {
@@ -937,7 +936,7 @@ impl<'m> World<'m> {
         let last = self.watch.text(self.copies);
         self.tell(format!("{} copies number {}, the last", NAMES[from], self.copies));
         let text = last.clone();
-        self.act(from, |m, now| m.copy(now, zeroize::Zeroizing::new(text)).map(drop))?;
+        self.act(from, |m, now| m.copy(now, plain(&text)).map(drop))?;
         // A copy lives a minute at least.
         self.pass(MINUTE / 2)?;
         let mut all = true;
@@ -1038,7 +1037,8 @@ impl<'m> World<'m> {
                 return Err(format!("{} is in {:?}, the host in {:?}", NAMES[d], standing.group, host.group));
             }
             if *self.g.member(d).settings() != settings {
-                return Err(format!("{} has other settings than the host", NAMES[d]));
+                let has = self.g.member(d).settings();
+                return Err(format!("{} has other settings than the host: {has:?}, and not {settings:?}", NAMES[d]));
             }
         }
         self.check_moves(&there)?;

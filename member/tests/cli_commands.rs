@@ -435,7 +435,7 @@ fn device_commands() {
                 args: &["ttl", "90s", "-"],
                 answer: status(json!({"group": "g", "ttl_ms": 90_000, "secret_ttl_ms": 60_000})),
                 sent: Some(("ttl", Some(|s| s.s("value") == "90s -"))),
-                stdout: "A copy lives 1m30s in the group and a secret 1m",
+                stdout: "A copy lives 1m30s in the group and a hidden text 1m",
                 ..Case::default()
             },
             Case {
@@ -443,7 +443,7 @@ fn device_commands() {
                 args: &["ttl"],
                 answer: status(json!({"group": "g", "ttl_ms": 3_600_000, "secret_ttl_ms": 5_000})),
                 sent: Some(("status", None)),
-                stdout: "A copy lives 1h in the group and a secret 5s",
+                stdout: "A copy lives 1h in the group and a hidden text 5s",
                 ..Case::default()
             },
             Case {
@@ -454,10 +454,10 @@ fn device_commands() {
                 ..Case::default()
             },
             Case {
-                name: "ttl of a secret past a minute",
-                args: &["ttl", "5m", "2m"],
+                name: "ttl of a hidden text past two minutes",
+                args: &["ttl", "5m", "3m"],
                 code: 2,
-                stderr: "a secret lives from 5s to 1m",
+                stderr: "a hidden text lives from 5s to 2m",
                 ..Case::default()
             },
             Case {
@@ -891,14 +891,19 @@ fn ops(r: &Run) -> Vec<&str> {
     r.sent.iter().map(|s| s.op()).collect()
 }
 
+/// The answer to a copy: whether the exchange is off, or this device muted.
+fn standing(sync_off: bool, muted: bool) -> Value {
+    json!({"sync_off": sync_off, "sync_off_ms": 0, "muted": muted, "muted_ms": 0})
+}
+
 #[test]
 fn copy() {
     run_cases(
         "copy",
         vec![
             Case {
-                name: "copy -secret",
-                args: &["copy", "-secret"],
+                name: "copy -hidden",
+                args: &["copy", "-hidden"],
                 stdin: "hunter2",
                 sent: Some(("copy", Some(|s| s.s("kind") == "secret" && s.payload == b"hunter2"))),
                 ..Case::default()
@@ -910,26 +915,44 @@ fn copy() {
                 sent: Some(("copy", Some(|s| matches!(s.s("kind"), "" | "text") && s.payload == b"plain"))),
                 ..Case::default()
             },
-            // An argument is a file to send, never a text.
             Case {
-                name: "copy -secret FILE",
-                args: &["copy", "-secret", "hello"],
-                code: 2,
-                stderr: "not for files",
+                name: "copy with the exchange off",
+                args: &["copy"],
+                stdin: "plain",
+                answer: standing(true, false),
+                sent: Some(("copy", None)),
+                stdout: "Sync is off: the copy stayed on this device.",
                 ..Case::default()
             },
             Case {
-                name: "copy -type without a file",
-                args: &["copy", "-type", "png"],
-                code: 2,
-                stderr: "go with FILE",
+                name: "copy on a muted device",
+                args: &["copy"],
+                stdin: "plain",
+                answer: standing(false, true),
+                sent: Some(("copy", None)),
+                stdout: "This device is muted: the copy stayed on it.",
                 ..Case::default()
             },
+            // An argument is a file, which goes to one device alone.
             Case {
-                name: "copy of a missing file",
-                args: &["copy", "no-such-file"],
+                name: "copy FILE",
+                args: &["copy", "-hidden", "hello", "world"],
                 code: 1,
-                stderr: "no-such-file",
+                stderr: "send files to one device: cbb send -on DEVICE hello world",
+                ..Case::default()
+            },
+            Case {
+                name: "copy -image FILE",
+                args: &["copy", "-image", "shot.png"],
+                code: 1,
+                stderr: "cbb send -on DEVICE shot.png",
+                ..Case::default()
+            },
+            Case {
+                name: "copy -type of an image",
+                args: &["copy", "-type", "png", "-text", "a cat", "shot.png"],
+                code: 2,
+                stderr: "cbb copy -type html -text TEXT FILE",
                 ..Case::default()
             },
         ],
@@ -1137,9 +1160,15 @@ fn paste_terminal() {
     let dir = tempdir("paste-terminal");
     let secret = || handler(|_| vec![(json!({"kind": "secret", "done": true}), b"hunter2\n".to_vec())]);
     let r = run_with(&dir, &["paste", "-terminal"], "", secret(), &[]);
-    assert!(r.code == 1 && r.stdout.is_empty(), "a secret without -secret: {} {:?} {:?}", r.code, r.stdout, r.stderr);
-    let r = run_with(&dir, &["paste", "-terminal", "-secret"], "", secret(), &[]);
-    assert!(r.code == 0 && r.stdout == "hunter2", "a secret with -secret: {} {:?}", r.code, r.stdout);
+    assert!(
+        r.code == 1 && r.stdout.is_empty(),
+        "a hidden text without -hidden: {} {:?} {:?}",
+        r.code,
+        r.stdout,
+        r.stderr
+    );
+    let r = run_with(&dir, &["paste", "-terminal", "-hidden"], "", secret(), &[]);
+    assert!(r.code == 0 && r.stdout == "hunter2", "a hidden text with -hidden: {} {:?}", r.code, r.stdout);
     let r = run_in(&dir, &["paste", "-terminal"], "", json!({}), b"cd /tmp\nrm -rf *\n");
     assert!(
         r.code == 0 && r.stdout == "cd /tmp" && r.stderr.contains("1 more"),
@@ -1559,8 +1588,8 @@ fn paste_on_another_device() {
                 ..Case::default()
             },
             Case {
-                name: "typed secret with Enter",
-                args: &["paste", "-on", "desk", "-type", "-enter", "-secret"],
+                name: "a hidden text typed, with Enter",
+                args: &["paste", "-on", "desk", "-type", "-enter", "-hidden"],
                 stdin: "pw",
                 sent: Some(("paste_on", Some(|s| s.s("method") == "type" && s.s("kind") == "secret" && s.b("enter")))),
                 ..Case::default()
@@ -1627,8 +1656,8 @@ fn paste_on_another_device() {
                 ..Case::default()
             },
             Case {
-                name: "-secret and files",
-                args: &["paste", "-on", "desk", "-secret", "a.txt"],
+                name: "-hidden and files",
+                args: &["paste", "-on", "desk", "-hidden", "a.txt"],
                 code: 2,
                 ..Case::default()
             },
@@ -1946,17 +1975,16 @@ fn stop_lines() {
 /// The service's side of cbb copy FILE: it takes the copy-media request, its
 /// parts and their bytes, and answers once the last part came (with refused
 /// as the error, if any).
-fn copy_service(refused: &'static str) -> Handler {
+fn media_service(refused: &'static str) -> Handler {
     handler(move |s| match (s.op(), s.b("done")) {
-        ("part", true) if refused.is_empty() => vec![done(json!({}))],
+        ("part", true) if refused.is_empty() => vec![done(json!({"name": "Desk"}))],
         ("part", true) => vec![done(err(refused))],
         _ => vec![],
     })
 }
 
-/// What cbb copy sent: the text alternative and each part with its bytes.
-fn copied(r: &Run) -> (String, Vec<(Value, Vec<u8>)>) {
-    let text = r.sent.iter().find(|s| s.op() == "copy_media").map(text).unwrap_or_default();
+/// What cbb sent: the request, and each part with its bytes.
+fn uploaded(r: &Run) -> (&Sent, Vec<(Value, Vec<u8>)>) {
     let mut parts: Vec<(Value, Vec<u8>)> = Vec::new();
     for s in &r.sent {
         match s.op() {
@@ -1965,12 +1993,14 @@ fn copied(r: &Run) -> (String, Vec<(Value, Vec<u8>)>) {
             _ => {}
         }
     }
-    (text, parts)
+    (r.sent.iter().find(|s| s.op().ends_with("_media")).expect("a request with parts"), parts)
 }
 
+/// cbb send -on DEVICE FILE..., the files of cbb paste -on, and the formatting
+/// of cbb copy -type html.
 #[test]
-fn copy_files() {
-    let dir = tempdir("copy-files");
+fn files_go_to_a_device() {
+    let dir = tempdir("send-files");
     let write = |name: &str, body: &str| {
         let p = dir.join(name);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -1982,66 +2012,67 @@ fn copy_files() {
     write("photos/deep/b.jpg", "more bytes");
     let photos = dir.join("photos").to_str().unwrap().to_string();
 
-    let r = run_with(&dir, &["copy", "-text", "alt", &notes], "", copy_service(""), &[]);
-    want("copy FILE", &r, 0, "Copied notes.txt (5 bytes) to the group.", "");
-    let (text, parts) = copied(&r);
-    assert!(
-        text == "alt" && parts.len() == 1 && parts[0].0["path"] == "notes.txt" && parts[0].1 == b"hello",
-        "{text:?} {parts:?}"
-    );
+    let r = run_with(&dir, &["send", "-on", "desk", &notes], "", media_service(""), &[]);
+    want("send FILE", &r, 0, "Delivered to Desk.", "");
+    let (asked, parts) = uploaded(&r);
+    assert_eq!((asked.op(), asked.s("device"), asked.s("method")), ("send_media", "desk", ""));
+    assert!(parts.len() == 1 && parts[0].0["path"] == "notes.txt" && parts[0].1 == b"hello", "{parts:?}");
 
-    let r = run_with(&dir, &["copy", &photos, &notes], "", copy_service(""), &[]);
-    want("copy DIR FILE", &r, 0, "Copied 3 files in 2 folders", "");
-    let (_, parts) = copied(&r);
+    let r = run_with(&dir, &["send", &photos, &notes, "-on", "desk"], "", media_service(""), &[]);
+    want("send DIR FILE", &r, 0, "Delivered to Desk.", "");
+    let (_, parts) = uploaded(&r);
     let body = |p: &str| parts.iter().find(|(h, _)| h["path"] == p).map(|(_, b)| b.clone()).unwrap_or_default();
     assert!(body("photos/deep/b.jpg") == b"more bytes" && body("photos/a.jpg") == b"jpeg bytes", "{parts:?}");
 
-    let r = run_with(&dir, &["copy", "-type", "JPG", &notes], "", copy_service(""), &[]);
-    want("copy -type", &r, 0, "Copied the image/jpeg (5 bytes)", "");
-    let (_, parts) = copied(&r);
-    assert!(parts.len() == 1 && parts[0].0["type"] == "image/jpeg" && parts[0].1 == b"hello", "{parts:?}");
-
-    let r = run_with(&dir, &["copy", &notes], "", copy_service("this device sends copies of at most 1 MiB"), &[]);
-    want("a refused copy", &r, 1, "", "at most 1 MiB");
+    let r = run_with(&dir, &["send", "-on", "desk", &notes], "", media_service("Desk has no room"), &[]);
+    want("files that do not arrive", &r, 1, "", "Desk has no room");
+    assert!(!r.stdout.contains("Delivered"), "{:?}", r.stdout);
 
     for (what, args, code, stderr) in [
-        ("-type with two files", vec!["copy", "-type", "png", &notes, &notes], 2, "takes one file"),
-        ("-type of a stranger", vec!["copy", "-type", "webp", &notes], 2, "-type is png, jpeg, gif or html"),
-        ("-type of a folder", vec!["copy", "-type", "html", &photos], 1, "is not a file"),
-        ("-type of nothing", vec!["copy", "-type", "png", "none"], 1, ""),
-        ("a special file", vec!["copy", "/dev/null"], 1, "/dev/null is not a file or a folder"),
+        ("no device", vec!["send", &notes], 2, "cbb send -on DEVICE FILE..."),
+        ("no file", vec!["send", "-on", "desk"], 2, "cbb send -on DEVICE FILE..."),
+        ("-on of nothing", vec!["send", "-on"], 2, "cbb send -on DEVICE FILE..."),
+        ("an unknown flag", vec!["send", "-hidden", "-on", "desk", &notes], 2, "cbb send -on DEVICE FILE..."),
+        ("a missing file", vec!["send", "-on", "desk", "none"], 1, "none"),
+        ("a special file", vec!["send", "-on", "desk", "/dev/null"], 1, "/dev/null is not a file or a folder"),
+        ("-type of a folder", vec!["copy", "-type", "html", "-text", "x", &photos], 1, "is not a file"),
     ] {
-        let r = run_with(&dir, &args, "", copy_service(""), &[]);
+        let r = run_with(&dir, &args, "", media_service(""), &[]);
         want(what, &r, code, "", stderr);
         assert!(r.sent.is_empty(), "{what}: sent {:?}", ops(&r));
     }
 
     // A link in a folder is neither followed nor sent, and cbb says so.
     std::os::unix::fs::symlink(&notes, dir.join("photos/link.txt")).unwrap();
-    let r = run_with(&dir, &["copy", &photos], "", copy_service(""), &[]);
-    want("a folder with a link", &r, 0, "Copied 2 files", "left out 1 links and special files");
-    let (_, parts) = copied(&r);
+    let r = run_with(&dir, &["send", "-on", "desk", &photos], "", media_service(""), &[]);
+    want("a folder with a link", &r, 0, "Delivered", "left out 1 links and special files");
+    let (_, parts) = uploaded(&r);
     assert!(!parts.iter().any(|(h, _)| h["path"] == "photos/link.txt"), "{parts:?}");
 
-    // cbb paste -on DEVICE -image FILE copies the image, then pastes the
-    // group's copy there; -image takes a .png or .jpg file alone.
+    // The formatting of a text goes with the text to the whole group.
+    let r = run_with(&dir, &["copy", "-type", "HTML", "-text", "alt", &notes], "", media_service(""), &[]);
+    want("copy -type html", &r, 0, "", "");
+    let (asked, parts) = uploaded(&r);
+    assert_eq!((asked.op(), text(asked)), ("copy_media", "alt".to_string()));
+    assert!(parts.len() == 1 && parts[0].0["type"] == "text/html" && parts[0].1 == b"hello", "{parts:?}");
+
+    // cbb paste -on DEVICE FILE... pastes them there, and -image an image as
+    // what it is; -image takes a .png or .jpg file alone.
+    let r = run_with(&dir, &["paste", "-on", "desk", "-enter", &notes], "", media_service(""), &[]);
+    want("paste -on FILE", &r, 0, "Pasted on desk.", "");
+    let (asked, parts) = uploaded(&r);
+    assert_eq!((asked.op(), asked.s("device"), asked.s("method")), ("send_media", "desk", "paste"));
+    assert!(asked.b("enter") && parts[0].0["path"] == "notes.txt", "{:?} {parts:?}", asked.h);
     let shot = write("shot.PNG", "png bytes");
-    let paste_on = || {
-        handler(|s| match (s.op(), s.b("done")) {
-            ("part", true) | ("paste_on", _) => vec![done(json!({}))],
-            _ => vec![],
-        })
-    };
-    let r = run_with(&dir, &["paste", "-on", "desk", "-image", &shot], "", paste_on(), &[]);
+    let r = run_with(&dir, &["paste", "-on", "desk", "-image", &shot], "", media_service(""), &[]);
     want("paste -on -image", &r, 0, "Pasted on desk.", "");
-    let (_, parts) = copied(&r);
+    let (_, parts) = uploaded(&r);
     assert!(parts.len() == 1 && parts[0].0["type"] == "image/png" && parts[0].1 == b"png bytes", "{parts:?}");
-    let pasted = r.sent.iter().find(|s| s.op() == "paste_on").expect("a paste_on");
-    assert!(pasted.s("kind") == "media" && pasted.s("device") == "desk", "{:?}", pasted.h);
-    let r = run_with(&dir, &["paste", "-on", "desk", "-image", &notes], "", paste_on(), &[]);
+    let r = run_with(&dir, &["paste", "-on", "desk", "-image", &notes], "", media_service(""), &[]);
     want("paste -on -image of a text", &r, 1, "", "-image takes a .png or .jpg file");
     assert!(r.sent.is_empty(), "sent {:?}", ops(&r));
-    // At a terminal cbb pastes this device's clipboard there, a secret as one.
+    // At a terminal cbb pastes this device's clipboard there, a hidden text as
+    // one.
     let clipboard = handler(|s| match s.op() {
         "paste" => vec![(json!({"kind": "secret", "done": true}), b"pw".to_vec())],
         _ => vec![done(json!({}))],
@@ -2063,8 +2094,8 @@ fn paste_files() {
     let o = out.to_str().unwrap().to_string();
     let serve = |parts: Vec<(Value, &'static [u8])>| {
         handler(move |s| {
-            if s.op() != "paste_media" {
-                return vec![];
+            if s.op() == "files" {
+                return vec![done(json!({}))];
             }
             let mut a = vec![(json!({}), Vec::new())];
             for (h, b) in &parts {
@@ -2094,23 +2125,42 @@ fn paste_files() {
     assert_eq!(std::fs::read(out.join("image.png")).unwrap(), b"pn");
     assert_eq!(r.stdout, format!("{}\n{}\n", out.join("docs").display(), out.join("image.png").display()));
 
-    // Again: image.png is there now, so nothing is replaced and what the
-    // second paste made is taken away.
-    let r = run_with(
-        &dir,
-        &["paste", "-o", &o],
-        "",
-        serve(vec![
-            part(json!({"path": "b.txt", "size": 1})),
-            data(b"b"),
-            part(json!({"type": "image/png", "size": 2})),
-            data(b"xx"),
-        ]),
-        &[],
-    );
-    assert_eq!(r.code, 1, "paste -o over a file: {:?}", r.stderr);
+    // Again: image.png is there now, so the second one gets a number.
+    let image = |b| serve(vec![part(json!({"type": "image/png", "size": 2})), data(b)]);
+    let r = run_with(&dir, &["paste", "-o", &o], "", image(b"xx"), &[]);
+    want("paste -o beside a file", &r, 0, "image (2).png", "");
     assert_eq!(std::fs::read(out.join("image.png")).unwrap(), b"pn");
+    assert_eq!(std::fs::read(out.join("image (2).png")).unwrap(), b"xx");
+
+    // What a paste made is taken away when it fails.
+    let breaks =
+        vec![part(json!({"path": "b.txt", "size": 1})), data(b"b"), part(json!({"path": "none/c.txt", "size": 1}))];
+    let r = run_with(&dir, &["paste", "-o", &o], "", serve(breaks), &[]);
+    want("paste -o of a copy that breaks", &r, 1, "", "in a folder it does not hold");
     assert!(!out.join("b.txt").exists(), "the failed paste left b.txt");
+
+    // Files that other devices sent come first, one lot after the other, and
+    // the service hears that they are saved.
+    let left = std::sync::Mutex::new(vec!["02", "01"]);
+    let lots = handler(move |s| {
+        let mut left = left.lock().unwrap();
+        match s.op() {
+            "files" => vec![done(json!({"value": left.last().copied().unwrap_or("")}))],
+            "files_took" => {
+                assert_eq!(left.pop(), Some(s.s("value")));
+                vec![done(json!({}))]
+            }
+            _ => {
+                let name = format!("lot {}.txt", s.s("value"));
+                vec![(json!({}), vec![]), (json!({"part": {"path": name, "size": 0}}), vec![]), done(json!({}))]
+            }
+        }
+    });
+    let r = run_with(&dir, &["paste", "-o", &o], "", lots, &[]);
+    want("paste -o of files that wait", &r, 0, "lot 02.txt", "");
+    assert_eq!(ops(&r), ["files", "paste_media", "files_took", "files", "paste_media", "files_took", "files"]);
+    assert!(out.join("lot 01.txt").exists() && out.join("lot 02.txt").exists());
+
     let a = out.join("docs/a.txt");
     let r = run_in(&dir, &["paste", "-o", a.to_str().unwrap()], "", json!({}), b"");
     want("paste -o FILE", &r, 1, "", "is not a folder");
@@ -2347,8 +2397,8 @@ fn next_commands() {
                 ..Case::default()
             },
             Case {
-                name: "next copy -secret",
-                args: &["next", "copy", "-secret", "5", "3610a686"],
+                name: "next copy -hidden",
+                args: &["next", "copy", "-hidden", "5", "3610a686"],
                 stdin: "hello",
                 sent: Some(("copy", Some(|s| s.s("kind") == "secret"))),
                 stdout: "CBBOK",
@@ -2970,21 +3020,21 @@ fn usage_and_refusals() {
                 name: "copy, an unknown flag",
                 args: &["copy", "-bogus"],
                 code: 2,
-                stderr: "cbb copy [-secret]",
+                stderr: "cbb copy [-hidden]",
                 ..Case::default()
             },
             Case {
                 name: "copy, -type without its value",
                 args: &["copy", "-type"],
                 code: 2,
-                stderr: "cbb copy [-secret]",
+                stderr: "cbb copy [-hidden]",
                 ..Case::default()
             },
             Case {
                 name: "paste, an unknown flag",
                 args: &["paste", "-bogus"],
                 code: 2,
-                stderr: "cbb paste [-terminal [-lines] [-secret]]",
+                stderr: "cbb paste [-terminal [-lines] [-hidden]]",
                 ..Case::default()
             },
             Case {
