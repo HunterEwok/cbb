@@ -123,7 +123,7 @@ catalogue.
 | G.49 | Removing a phone (both keys) | G23 |
 | G.50 | Connections of a removed device closed at once | G23 |
 | G.52 | A removal reaching a device that was off, and a removed one that was off | G25 |
-| G.53 | Moving the group with the recovery key (`cbb recovery`) | G26 |
+| G.53 | Moving the group with the recovery key (`cbb recovery`) | G26, G48 |
 | G.55 | A phone moves the group to itself | G28 |
 | G.57 | `cbb rename` and the phones' rename | G30, A1 |
 | G.58 | Name lengths and Unicode names | G30 |

@@ -110,6 +110,7 @@ member without `cbb-helper`, an admin, and a removed device.
 | G15 | Joining with the hub's addresses only: the service may reach them for the join and a failed join takes them back | real | |
 | G16 | A joining broken off: the service of the new or of the main device killed at the question and through the joining, the network cut after the question and back; the new device is whole in the group or keeps nothing of it, the main device lists every device that is in, and after a removal of what it lists the same device joins again | fleet | |
 | G47 | An admin takes the code of a new device to the main device with `cbb pair`: the digits, or the line of its QR code; `cbb pair` there names the admin and what the new device says of itself, and asks; nothing happens without a yes. The admin says how it ends: a no, wrong digits, a main device that adds another one, is away (the code waits for it) or started again; when the main device does not reach the new one, that the time is over, no reason and not earlier; the command may end on the admin once the code is there, the next one goes on with it, and another code is refused until then; one whose rights were taken back is refused; no log has a code | fleet | |
+| G48 | A device that slept through a removal and then through a move of the group, with no server between them: it does not follow on the local network; after 3 days `cbb status` says since when it has not met the main device, and to leave and be added again, which brings it back | time | |
 
 ### 2.2 Admins, the root and removal
 

@@ -81,7 +81,7 @@ var automated = map[string][]string{
 	// The published workflow's check of every release (release-check).
 	"I22": {"ci"},
 	// Containers with a clock of their own.
-	"K6": {"time"}, "Y13": {"time"}, "Y14": {"time"}, "T8": {"time"},
+	"G48": {"time"}, "K6": {"time"}, "Y13": {"time"}, "Y14": {"time"}, "T8": {"time"},
 }
 
 // suites lists every suite `testbench` runs, in the order `all` runs them.

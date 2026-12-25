@@ -45,6 +45,7 @@ func TimeSuite(ctx context.Context, r *Report, cbb string, timeout time.Duration
 	}{
 		{"K6-clock", func() { clocks(ctx, r, f, timeout) }},
 		{"Y13-ages", func() { agesOnly(ctx, r, f, timeout) }},
+		{"G48-out-of-touch", func() { outOfTouch(ctx, r, f, timeout) }},
 	} {
 		if ctx.Err() == nil && scenario(s.name) {
 			r.Whole("time/"+s.name, s.run)
@@ -263,5 +264,74 @@ func agesOnly(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		}
 		return errors.Join(everywhere(c, "after the kill, with the clock back"), everywhere(a, "last"))
+	})
+}
+
+// outOfTouch (G48): a device sleeps through a removal and then through a move of
+// the group to another main device. Without a server between them the two know no
+// common secret of the local network (docs/bus.md, "The local secret"), so it
+// does not follow; after three days it tells the person what to do, and that
+// brings it back.
+func outOfTouch(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
+	const p = "time/G48-out-of-touch/"
+	g := fleetGroup(ctx, r, f, "time/G48-out-of-touch", 5, clockEnv...)
+	if g == nil || len(g.members) < 5 {
+		return
+	}
+	root, taker, m, gone, late := g.members[0], g.members[1], g.members[2], g.members[3], g.members[4]
+	if r.Do(p+"removal-then-move", func() error {
+		if err := f.stop(ctx, late); err != nil {
+			return err
+		}
+		if err := succeeds(ctx, root, "cbb remove "+gone.Name, "", "Removed "); err != nil {
+			return err
+		}
+		if err := errors.Join(overFor(ctx, gone, wasRemoved, timeout), listsAs(ctx, []*Device{taker, m}, gone.Name, "", true, timeout), f.stop(ctx, root)); err != nil {
+			return err
+		}
+		if err := recoverAs(ctx, g, taker, root.Name); err != nil {
+			return err
+		}
+		return g.moved(ctx, []*Device{taker, m}, timeout)
+	}) != nil {
+		return
+	}
+	if r.Do(p+"does-not-follow", func() error {
+		if err := f.start(ctx, late); err != nil {
+			return err
+		}
+		if err := eventually(ctx, timeout, func() error { return succeeds(ctx, late, "cbb status", "", "(Linux, member), group") }); err != nil {
+			return err
+		}
+		if err := refusedSync(ctx, g, taker, late, "after a move it cannot follow", 2*quiet); err != nil {
+			return err
+		}
+		return succeeds(ctx, late, "cbb status", "", "(Linux, member), group")
+	}) != nil {
+		return
+	}
+	r.Case(p+"says-so-after-three-days", func() error {
+		for _, d := range []*Device{taker, m, late} {
+			if err := setClock(ctx, d, "+4d"); err != nil {
+				return err
+			}
+		}
+		return eventually(ctx, time.Minute, func() error {
+			for _, want := range []string{"Days since this device last met the main device of its group: 4.", "leave the group on it and add it again"} {
+				if err := succeeds(ctx, late, "cbb status", "", want); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	})
+	r.Case(p+"added-again", func() error {
+		if err := succeeds(ctx, late, "cbb leave -yes", "", "Left the group"); err != nil {
+			return err
+		}
+		if _, err := pairOne(ctx, taker, late); err != nil {
+			return err
+		}
+		return bothWays(ctx, g, late, m, "after it was added again", timeout)
 	})
 }
