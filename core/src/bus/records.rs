@@ -90,6 +90,21 @@ pub struct RecordError {
     pub doing: &'static str,
 }
 
+impl RecordError {
+    /// Whether the disk has no room left, or the user's part of it: the
+    /// person can free some, and then it works. The small devices' stores
+    /// have no such code.
+    pub fn full(&self) -> bool {
+        #[cfg(any(test, feature = "std"))]
+        {
+            use std::io::{Error, ErrorKind};
+            matches!(Error::from_raw_os_error(self.code).kind(), ErrorKind::StorageFull | ErrorKind::QuotaExceeded)
+        }
+        #[cfg(not(any(test, feature = "std")))]
+        false
+    }
+}
+
 impl fmt::Display for RecordError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}, code {}", self.doing, self.code)

@@ -1124,6 +1124,8 @@ final class MacModel: ObservableObject {
         case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.")
         case "records/older": return String(localized: "An earlier version of CBB made this group.")
         case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.")
+        case "records/damaged", "bus/broken_record": return String(localized: "The saved group of this device is damaged. Leave the group here, then join again.")
+        case "records/full": return String(localized: "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.")
         case "group/already": return String(localized: "This device is already in a group.")
         case "group/settings_full": return String(localized: "The group has no room for another device.")
         case "group/closed": return String(localized: "The group is closed.")

@@ -325,7 +325,7 @@ fn a_change_with_its_copy_survives_any_record_that_fails_once() {
             break;
         }
         if g.listed(TWO) {
-            assert_eq!(answer, Err("bus/record".into()), "{after}: {}", g.log(HOST));
+            assert_eq!(answer, Err("records/full".into()), "{after}: {}", g.log(HOST));
             removes(&mut g, &[TWO]).unwrap();
             g.pass(LONG);
         }

@@ -1351,6 +1351,8 @@ class AppModel(private val app: Context) {
                 e.code == "records/newer" -> R.string.error_saved_newer
                 e.code == "records/older" -> R.string.why_group_older_t
                 e.code == "records/key_lost" -> R.string.why_key_lost_t
+                e.code == "records/damaged" || e.code == "bus/broken_record" -> R.string.error_saved_damaged
+                e.code == "records/full" -> R.string.error_storage_full
                 e.code == "process/unknown" || e.code == "process/closed" -> R.string.error_not_finished
                 e.code in JOINING -> JOINING.getValue(e.code)
                 e.code == "records/key" -> R.string.error_chip

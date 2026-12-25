@@ -2065,6 +2065,8 @@ final class AppModel: ObservableObject {
             case "records/newer": return String(localized: "A newer version of CBB saved this group. Update CBB on this device.", bundle: .app)
             case "records/older": return String(localized: "An earlier version of CBB made this group.", bundle: .app)
             case "records/key_lost": return String(localized: "This device's security chip does not have the key to its group.", bundle: .app)
+            case "records/damaged", "bus/broken_record": return String(localized: "The saved group of this device is damaged. Leave the group here, then join again.", bundle: .app)
+            case "records/full": return String(localized: "This device's storage is full. Free up some space, then try again. If that does not help, restart this device.", bundle: .app)
             case "join/not_code": return String(localized: "This is not a code of CBB.", bundle: .app)
             case "join/newer": return String(localized: "This code is of a newer version of CBB. Update CBB on this device.", bundle: .app)
             case "join/digits": return String(localized: "These are not the digits of a new device. Type all that it shows.", bundle: .app)

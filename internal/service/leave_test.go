@@ -73,7 +73,7 @@ func TestLeaveDamaged(t *testing.T) {
 		t.Fatal(err)
 	}
 	pi = restartService(t, pi)
-	if w := pi.why(t); w.Code != "broken" {
+	if w := pi.why(t); w.Code != "damaged" {
 		t.Fatalf("with damaged records: %+v", w)
 	}
 	leaveOn(t, pi)

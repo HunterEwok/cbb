@@ -749,6 +749,10 @@
         <translation>В защищённом элементе телефона повреждённый ключ.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>Сохранённая группа этого устройства повреждена. Выйдите здесь из группы и вступите снова.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Это не цифры нового устройства. Введите все, которые оно показывает.</translation>
     </message>
@@ -811,6 +815,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>В чипе безопасности этого устройства нет ключа к его группе.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>Хранилище этого устройства заполнено. Освободите место и попробуйте снова. Если не поможет, перезагрузите это устройство.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -2011,6 +2019,10 @@
         <translation>Всё синхронизируется.</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>Освободите место и перезагрузите это устройство.</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>Если вы доверяете этой сети, отметьте её как доверенную.</translation>
     </message>
@@ -2099,6 +2111,10 @@
         <translation>В этой сети другие компьютеры группы не могут найти этот.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged.</source>
+        <translation>Сохранённая группа этого устройства повреждена.</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>Это устройство не в группе.</translation>
     </message>
@@ -2125,6 +2141,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>В чипе безопасности этого устройства нет ключа к его группе.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>Хранилище этого устройства заполнено.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

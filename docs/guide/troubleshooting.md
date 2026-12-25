@@ -44,6 +44,21 @@ Before changing settings, check what Connect Beyond Borders reports:
 - **Fix:** Log out and log back in (on Windows, open a new terminal window). Until you sign in
   again, run commands with `sudo cbb ...`.
 
+### "This device's storage is full"
+
+- **Cause:** The disk has no room left, or your quota on it is used up, so CBB saves no change
+  and sends no copy.
+- **Fix:** Free up some space and do it again. If that does not help, restart the device, or on a
+  computer the service: a group that did not start for lack of room starts only then.
+
+### "The saved group of this device is damaged"
+
+- **Cause:** A file of the group on this device is missing or does not open. The other devices are not
+  affected.
+- **Fix:** Run `sudo cbb leave` on the computer (or tap **Leave the group** in the app), then pair the
+  device again. On the main device take the group back with its recovery key instead:
+  `sudo cbb recovery` ([If a device is lost or stolen](lost-device.md)).
+
 ## Devices do not see each other on the local network
 
 ### `cbb status` warns that devices on the local network cannot connect to this computer

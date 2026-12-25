@@ -7,9 +7,10 @@ installer option.
 
 Run `cbb help` for the commands most people need, `cbb help advanced` for the admins',
 internet-sync and remote-control commands, `cbb help all` for every command a person types, and
-`cbb help COMMAND` for one command. The commands that systems and installers start (`service`,
-`agent`, `paste-helper`, `next`) are only on this page. `cbb version` prints the version,
-platform, and core ABI.
+`cbb help COMMAND` for one command. `-h`, `-help` or `--help` after any command prints the same and
+does nothing else. The lists leave out the commands that systems and installers start (`service`,
+`agent`, `paste-helper`, `next`); `cbb help` with the name of one prints its usage. `cbb version`
+prints the version, platform, and core ABI.
 
 ## Sockets, permissions, and language
 

@@ -749,6 +749,10 @@
         <translation>El elemento seguro del teléfono guarda una clave dañada.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>El grupo guardado en este dispositivo está dañado. Sal del grupo aquí y vuelve a unirte.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>Estos no son los dígitos de un dispositivo nuevo. Escribe todos los que muestra.</translation>
     </message>
@@ -811,6 +815,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>El chip de seguridad de este dispositivo no tiene la clave de su grupo.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>El almacenamiento de este dispositivo está lleno. Libera espacio e inténtalo de nuevo. Si no funciona, reinicia este dispositivo.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -2011,6 +2019,10 @@
         <translation>Todo se sincroniza.</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>Libera espacio y reinicia este dispositivo.</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>Si confías en esta red, márcala como de confianza.</translation>
     </message>
@@ -2099,6 +2111,10 @@
         <translation>En esta red, los demás ordenadores del grupo no pueden encontrar este.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged.</source>
+        <translation>El grupo guardado en este dispositivo está dañado.</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>Este dispositivo no está en ningún grupo.</translation>
     </message>
@@ -2125,6 +2141,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>El chip de seguridad de este dispositivo no tiene la clave de su grupo.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>El almacenamiento de este dispositivo está lleno.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

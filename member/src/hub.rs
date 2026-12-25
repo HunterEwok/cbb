@@ -257,9 +257,9 @@ impl Hub {
         if a.on && next.address.is_empty() && self.0.state().own.is_none() {
             return Err(no_address());
         }
-        self.0.save(|s| *s = next).map_err(|e| {
-            error::failed("computer/save", "This computer could not keep the setting.").details(e.for_log())
-        })
+        self.0
+            .save(|s| *s = next)
+            .map_err(|e| files::not_kept("computer/save", "This computer could not keep the setting.", &e))
     }
 
     /// The public address of this computer's own is this one now. True when

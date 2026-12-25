@@ -145,7 +145,9 @@
     <string name="error_old_key">La clave de grupo de este teléfono la creó una versión anterior de la app. Abandona el grupo en este teléfono y vuelve a configurarlo.</string>
     <string name="error_paste_refused">El dispositivo no pegó.</string>
     <string name="error_root_leaves">Este es el dispositivo principal del grupo: en vez de abandonarlo, cierra el grupo.</string>
+    <string name="error_saved_damaged">El grupo guardado en este dispositivo está dañado. Sal del grupo aquí y vuelve a unirte.</string>
     <string name="error_saved_newer">Una versión más nueva de CBB guardó este grupo. Actualiza CBB en este dispositivo.</string>
+    <string name="error_storage_full">El almacenamiento de este dispositivo está lleno. Libera espacio e inténtalo de nuevo. Si no funciona, reinicia este dispositivo.</string>
     <string name="error_timed_out">Ningún teléfono escaneó el código en cinco minutos. Vuelve a intentarlo.</string>
     <string name="error_too_long">Este texto es demasiado largo.</string>
     <string name="error_too_many_codes">Demasiados códigos incorrectos. Vuelve a intentarlo con un código nuevo.</string>
@@ -570,9 +572,12 @@
     <string name="why_broken_t">Un error detuvo el grupo en este dispositivo.</string>
     <string name="why_clock_off_d">Activa el ajuste automático de fecha y hora en ambos.</string>
     <string name="why_clock_off_t">La fecha o la hora no es correcta en este dispositivo o en otro del grupo.</string>
+    <string name="why_damaged_t">El grupo guardado en este dispositivo está dañado.</string>
     <string name="why_devices_muted_t">Silenciados: %1$s.</string>
     <string name="why_devices_offline_t">Sin conexión: %1$s.</string>
     <string name="why_devices_sync_off_t">La sincronización está desactivada en: %1$s.</string>
+    <string name="why_disk_full_d">Libera espacio y reinicia este dispositivo.</string>
+    <string name="why_disk_full_t">El almacenamiento de este dispositivo está lleno.</string>
     <string name="why_group_closed_d">Los dispositivos que estaban apagados lo sabrán por este dispositivo. Cuando todos hayan estado encendidos, abandona el grupo aquí.</string>
     <string name="why_group_closed_t">El grupo se cerró.</string>
     <string name="why_group_older_d">Sal del grupo en todos los dispositivos y crea uno nuevo.</string>

@@ -749,6 +749,10 @@
         <translation>يحتوي العنصر الآمن في الهاتف على مفتاح تالف.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>المجموعة المحفوظة على هذا الجهاز تالفة. غادر المجموعة هنا ثم انضم مجددًا.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>هذه ليست أرقام جهاز جديد. اكتب كل الأرقام التي يعرضها.</translation>
     </message>
@@ -811,6 +815,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>مساحة التخزين على هذا الجهاز ممتلئة. وفّر بعض المساحة ثم حاول مرة أخرى. إذا لم ينجح ذلك، فأعد تشغيل هذا الجهاز.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -2011,6 +2019,10 @@
         <translation>كل شيء تتم مزامنته.</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>وفّر بعض المساحة ثم أعد تشغيل هذا الجهاز.</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>إن كنت تثق بهذه الشبكة، فحدّدها كشبكة موثوقة.</translation>
     </message>
@@ -2099,6 +2111,10 @@
         <translation>لا تستطيع حواسيب المجموعة الأخرى العثور على هذا الحاسوب على هذه الشبكة.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged.</source>
+        <translation>المجموعة المحفوظة على هذا الجهاز تالفة.</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>هذا الجهاز ليس في أي مجموعة.</translation>
     </message>
@@ -2125,6 +2141,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>مساحة التخزين على هذا الجهاز ممتلئة.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

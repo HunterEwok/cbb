@@ -147,7 +147,9 @@
     <string name="error_old_key">This phone\'s group key was made by an earlier version of the app. Leave the group on this phone and set it up again.</string>
     <string name="error_paste_refused">The device did not paste.</string>
     <string name="error_root_leaves">This is the group\'s main device: close the group instead of leaving it.</string>
+    <string name="error_saved_damaged">The saved group of this device is damaged. Leave the group here, then join again.</string>
     <string name="error_saved_newer">A newer version of CBB saved this group. Update CBB on this device.</string>
+    <string name="error_storage_full">This device\'s storage is full. Free up some space, then try again. If that does not help, restart this device.</string>
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>
     <string name="error_too_long">This text is too long.</string>
     <string name="error_too_many_codes">Too many wrong codes. Try again with a new code.</string>
@@ -573,9 +575,12 @@
     <string name="why_broken_t">An error stopped the group on this device.</string>
     <string name="why_clock_off_d">Set the date and time to automatic on both.</string>
     <string name="why_clock_off_t">The date or time is wrong on this device or on another one of the group.</string>
+    <string name="why_damaged_t">The saved group of this device is damaged.</string>
     <string name="why_devices_muted_t">Muted: %1$s.</string>
     <string name="why_devices_offline_t">Offline: %1$s.</string>
     <string name="why_devices_sync_off_t">Sync is off on: %1$s.</string>
+    <string name="why_disk_full_d">Free up some space, then restart this device.</string>
+    <string name="why_disk_full_t">This device\'s storage is full.</string>
     <string name="why_group_closed_d">Devices that were off learn it from this device. When they have all been on, leave the group here.</string>
     <string name="why_group_closed_t">The group was closed.</string>
     <string name="why_group_older_d">Leave the group on every device, then make a new one.</string>

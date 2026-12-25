@@ -66,7 +66,7 @@ fn outcome(e: Ended) -> Result<(), api::Error> {
 }
 
 fn not_saved(e: &Error) -> api::Error {
-    error::failed("computer/save", "This computer could not keep the setting.").details(e.for_log())
+    crate::files::not_kept("computer/save", "This computer could not keep the setting.", e)
 }
 
 impl Service {

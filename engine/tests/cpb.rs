@@ -1509,12 +1509,31 @@ fn a_group_that_does_not_start_says_why_and_the_app_goes_on() {
     assert!(a.hello().in_group && !a.status().group.is_empty(), "the device is in its group still");
     assert_eq!(a.call(send("lost")).unwrap_err(), e);
     let why = a.why();
-    assert_eq!(why[0].code, "broken");
+    assert_eq!((why[0].code.as_str(), why[0].value.as_str()), ("damaged", "records/damaged"));
     assert!(why[0].detail.contains("records/damaged") && why[0].detail.contains("2-0.record"), "{why:?}");
     assert!(a.lines.lock().unwrap().iter().any(|l| l.contains("2-0.record is missing")), "it is in the log");
     // What is about no group works.
     assert!(a.call(Op::EngineBug(api::EngineBug {})).is_ok());
     a.d.close();
+}
+
+/// A restart mends neither damaged records nor a full disk, so each has a
+/// reason of its own, and the person can do what it says, on the main device
+/// too.
+#[test]
+fn what_a_restart_does_not_mend_says_what_does() {
+    for (code, reason) in
+        [("records/damaged", "damaged"), ("bus/broken_record", "damaged"), ("records/full", "disk_full")]
+    {
+        let e = error::Details::details(error::failed(code, "No."), "why");
+        let a = App::open(Group::new(), HOST, Some(Err(e)));
+        let why = a.why();
+        assert_eq!((why[0].code.as_str(), why[0].value.as_str()), (reason, code));
+        assert!(why[0].detail.ends_with("(why)"), "{why:?}");
+        let R::GroupLeave(left) = a.call(Op::GroupLeave(api::GroupLeave::default())).unwrap() else { panic!() };
+        assert!(!left.closed && !a.hello().in_group, "{code}");
+        a.d.close();
+    }
 }
 
 /// Waiting does not help there, so the person is told another thing.

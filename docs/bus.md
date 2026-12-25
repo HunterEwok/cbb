@@ -107,12 +107,13 @@ the state folder of the service or the folder of the app.
 
 | Code | When |
 |---|---|
-| `records/damaged` | A file is missing, or does not open under the key of the folder. |
+| `records/damaged` | A file is missing, or does not open under the key of the folder. The device leaves the group and joins it again; the main device takes the group back with its recovery key. |
 | `records/newer` | A later CBB wrote it. |
 | `records/key` | The system does not give the key back now: its hardware does not answer, fails, or is closed to CBB. |
 | `records/key_lost` | The key is gone for good: another TPM or Secure Enclave than the one that sealed it, or a phone's key store without it. The device leaves the group and joins it again. |
 | `records/in_use` | Another program has the folder. |
-| `records/files` | The system refuses to read or write a file; `details` has its error. |
+| `records/full` | The disk has no room for a record, or its owner's quota is used up. Free some, then try again. |
+| `records/files` | The system refuses to read or write a file for another reason; `details` has its error. |
 
 ## Over the local network
 

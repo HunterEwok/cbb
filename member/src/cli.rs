@@ -72,12 +72,6 @@ pub(crate) fn refusal(why: &str) -> Option<&'static str> {
     })
 }
 
-/// Whether a command's only argument asks for its usage, which no device's
-/// name or ID can be taken for (Go's helpFlag).
-fn help_flag(a: &str) -> bool {
-    matches!(a, "-h" | "-help" | "--help")
-}
-
 /// One request with the header h, its answer.
 fn ask(g: &Global, h: Header) -> Result<Message> {
     request(g, &Message::new(h, Vec::new()))
@@ -89,7 +83,7 @@ fn header(op: &str) -> Header {
 
 /// cbb remove.
 pub(crate) fn remove(g: &Global, args: &[String]) -> Result<()> {
-    let Some((name, others)) = args.split_first().filter(|_| !args.iter().any(|a| help_flag(a))) else {
+    let Some((name, others)) = args.split_first().filter(|_| !args.iter().any(|a| crate::help::is_flag(a))) else {
         return Err(usage(tr!("cbb remove <name or device ID>...; cbb status lists them")));
     };
     let m = ask(g, Header { device: name.clone(), leave: others.to_vec(), ..header("remove") })?;
@@ -131,7 +125,6 @@ pub(crate) fn ttl(g: &Global, args: &[String]) -> Result<()> {
     }
     match args {
         [] => {}
-        [a, ..] if help_flag(a) => return Err(usage(use_text())),
         [_] | [_, _] => {
             let value = args.join(" ");
             crate::service::group::ttl_values(&value).map_err(|e| usage(format!("{}: {e}", use_text())))?;
@@ -219,7 +212,7 @@ pub(crate) fn key_level_line(level: &str) -> &'static str {
 
 /// cbb global hubs: the group's main hubs, in the order they serve.
 pub(crate) fn hubs(g: &Global, args: &[String]) -> Result<()> {
-    if args.is_empty() || matches!(args, [a] if help_flag(a)) {
+    if args.is_empty() || args.iter().any(|a| crate::help::is_flag(a)) {
         return Err(usage(tr!("cbb global hubs <name or ID>..., the group's main hubs in the order they serve")));
     }
     ask(g, Header { hubs: args.to_vec(), ..header("hubs") })?;

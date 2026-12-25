@@ -85,8 +85,10 @@ impl Limits {
         l.check()?;
         let mut data = serde_json::to_vec(&l).context(cbb_core::en!("cannot encode the limits"))?;
         data.push(b'\n');
-        crate::files::write_atomic(&state_dir.join(LIMITS_FILE), &data, 0o600)
-            .map_err(|e| e.context(cbb_core::en!("cannot save the setting")))?;
+        crate::files::write_atomic(&state_dir.join(LIMITS_FILE), &data, 0o600).map_err(|e| {
+            // A full disk says what to do.
+            if e.message() == crate::files::FULL { e } else { e.context(cbb_core::en!("cannot save the setting")) }
+        })?;
         Ok(l)
     }
 }

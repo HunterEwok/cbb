@@ -115,6 +115,8 @@ struct WhyList: View {
         case "host_silent": device.isEmpty ? Text("The group's main device does not answer.") : Text("The group's main device \(device) does not answer.")
         case "broken": Text("An error stopped the group on this device.")
         case "key_lost": Text("This device's security chip does not have the key to its group.")
+        case "damaged": Text("The saved group of this device is damaged.")
+        case "disk_full": Text("This device's storage is full.")
         case "alone": Text("Connected, but no other device of the group is online.")
         case "muted": r.until == nil ? Text("This device is muted: its copies do not reach the group.") : Text("This device is muted until \(date): its copies do not reach the group.")
         case "group_older": Text("An earlier version of CBB made this group.")
@@ -148,6 +150,8 @@ struct WhyList: View {
         case "no_hub": Text("Make one of your computers the hub, on its page in the app.")
         case "host_silent": Text("Turn it on and bring it to this network.")
         case "broken": Text("Restart this device. To see the cause, turn on Show error details.")
+        case "damaged": Text("Leave the group on this device, then join again.")
+        case "disk_full": Text("Free up some space, then restart this device.")
         case "key_lost":
             #if os(macOS)
             Text("If its disk was in another computer, put it back there. Otherwise leave the group on this device, then join again.")

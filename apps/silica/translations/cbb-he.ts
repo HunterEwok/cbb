@@ -749,6 +749,10 @@
         <translation>הרכיב המאובטח של הטלפון מחזיק מפתח פגום.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged. Leave the group here, then join again.</source>
+        <translation>הקבוצה השמורה במכשיר הזה פגומה. צאו מהקבוצה כאן והצטרפו שוב.</translation>
+    </message>
+    <message>
         <source>These are not the digits of a new device. Type all that it shows.</source>
         <translation>אלה לא הספרות של מכשיר חדש. הקלידו את כל הספרות שהוא מציג.</translation>
     </message>
@@ -811,6 +815,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full. Free up some space, then try again. If that does not help, restart this device.</source>
+        <translation>האחסון במכשיר הזה מלא. פנו מקום ונסו שוב. אם זה לא עוזר, הפעילו מחדש את המכשיר הזה.</translation>
     </message>
     <message>
         <source>This is not a CBB invitation.</source>
@@ -2011,6 +2019,10 @@
         <translation>הכול מסתנכרן.</translation>
     </message>
     <message>
+        <source>Free up some space, then restart this device.</source>
+        <translation>פנו מקום והפעילו מחדש את המכשיר הזה.</translation>
+    </message>
+    <message>
         <source>If you trust this network, mark it as trusted.</source>
         <translation>אם אתם סומכים על הרשת הזו, סמנו אותה כמהימנה.</translation>
     </message>
@@ -2099,6 +2111,10 @@
         <translation>המחשבים האחרים של הקבוצה לא יכולים למצוא את המחשב הזה ברשת הזו.</translation>
     </message>
     <message>
+        <source>The saved group of this device is damaged.</source>
+        <translation>הקבוצה השמורה במכשיר הזה פגומה.</translation>
+    </message>
+    <message>
         <source>This device is in no group.</source>
         <translation>המכשיר הזה לא בשום קבוצה.</translation>
     </message>
@@ -2125,6 +2141,10 @@
     <message>
         <source>This device's security chip does not have the key to its group.</source>
         <translation>בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</translation>
+    </message>
+    <message>
+        <source>This device's storage is full.</source>
+        <translation>האחסון במכשיר הזה מלא.</translation>
     </message>
     <message>
         <source>Turn it on and bring it to this network.</source>

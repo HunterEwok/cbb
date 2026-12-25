@@ -73,7 +73,8 @@ touch: then it is refused until that ended.
 | `owner/declined` | The person did not confirm on the phone. Nothing changed. |
 | `records/key` | The hardware did not answer now; it can be tried again. |
 | `records/key_lost` | The hardware does not have the key of the owner's keys any more. |
-| `bus/record`, `records/files` | The disk refused a record. |
+| `records/full` | The disk has no room for a record. |
+| `bus/record`, `records/files` | The disk refused a record for another reason. |
 | `recovery/card` | The YubiKey did not take the key; the details say why. |
 | `process/unknown` | The process is over, or another one took its place. |
 | `process/answer` | The process waits for something else. |

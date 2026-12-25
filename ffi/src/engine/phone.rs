@@ -261,9 +261,9 @@ impl Place for App {
     }
 
     fn keep_arrangement(&self, bytes: &[u8]) -> Result<(), api::Error> {
-        cbb_member::files::write_atomic(&self.dir.join(ARRANGEMENT), bytes, 0o600).map_err(|e| {
-            error::failed("devices/arrange", "The order of the devices could not be kept.").details(e.for_log())
-        })
+        use cbb_member::files;
+        files::write_atomic(&self.dir.join(ARRANGEMENT), bytes, 0o600)
+            .map_err(|e| files::not_kept("devices/arrange", "The order of the devices could not be kept.", &e))
     }
 
     fn qr_rows(&self, text: &str) -> Vec<String> {

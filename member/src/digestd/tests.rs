@@ -708,3 +708,12 @@ fn github_is_asked_from_an_hour_before_its_cursor() {
     assert_eq!(ids.len(), 1, "{ids:?}");
     assert!(ids[0].contains('1'), "{ids:?}");
 }
+
+/// Who asks for help gets it on the standard output, and no error.
+#[test]
+fn help_is_no_error() {
+    for asks in ["-h", "--help"] {
+        let mut err = Vec::new();
+        assert_eq!((command(&[asks.to_string()], &mut err), err.len()), (0, 0), "{asks}");
+    }
+}

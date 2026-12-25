@@ -1473,6 +1473,52 @@
         }
       }
     },
+    "Free up some space, then restart this device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وفّر بعض المساحة ثم أعد تشغيل هذا الجهاز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libera espacio y reinicia este dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פנו מקום והפעילו מחדש את המכשיר הזה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुछ जगह खाली करें, फिर यह डिवाइस रीस्टार्ट करें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Освободите место и перезагрузите это устройство."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ondoa baadhi ya vitu ili kupata nafasi, kisha uwashe upya kifaa hiki."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请释放一些空间，然后重启此设备。"
+          }
+        }
+      }
+    },
     "Hub": {
       "localizations": {
         "ar": {
@@ -4647,6 +4693,52 @@
         }
       }
     },
+    "The saved group of this device is damaged.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة المحفوظة على هذا الجهاز تالفة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo guardado en este dispositivo está dañado."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "הקבוצה השמורה במכשיר הזה פגומה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस पर सहेजा गया समूह खराब हो गया है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённая группа этого устройства повреждена."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kikundi kilichohifadhiwa kwenye kifaa hiki kimeharibika."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备保存的群组已损坏。"
+          }
+        }
+      }
+    },
     "This device is in no group.": {
       "localizations": {
         "ar": {
@@ -4965,6 +5057,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备的安全芯片中没有其群组的密钥。"
+          }
+        }
+      }
+    },
+    "This device's storage is full.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مساحة التخزين على هذا الجهاز ممتلئة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El almacenamiento de este dispositivo está lleno."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "האחסון במכשיר הזה מלא."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस डिवाइस का स्टोरेज भर गया है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранилище этого устройства заполнено."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hifadhi ya kifaa hiki imejaa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备的存储空间已满。"
           }
         }
       }

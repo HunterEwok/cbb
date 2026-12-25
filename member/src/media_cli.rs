@@ -316,7 +316,7 @@ fn save(r: &mut Reader<crate::sys::UnixStream>, dir: &Path, made: &mut Vec<PathB
         o.write(true).create_new(true);
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o644);
-        let mut f = o.open(&target).context(tr!("cannot write {}", target.display()))?;
+        let mut f = o.open(&target).map_err(|e| crate::files::cannot_write(&target, e))?;
         made.push(target.clone());
         let mut got = 0i64;
         while got < p.size {
@@ -325,10 +325,10 @@ fn save(r: &mut Reader<crate::sys::UnixStream>, dir: &Path, made: &mut Vec<PathB
             if d.header.part.is_some() || d.header.done || n == 0 || n > p.size - got {
                 return Err(Error::msg(tr!("the service sent the bytes of a part not as said")));
             }
-            f.write_all(&d.payload).context(tr!("cannot write {}", target.display()))?;
+            f.write_all(&d.payload).map_err(|e| crate::files::cannot_write(&target, e))?;
             got += n;
         }
-        f.sync_all().context(tr!("cannot write {}", target.display()))?;
+        f.sync_all().map_err(|e| crate::files::cannot_write(&target, e))?;
         drop(f);
         // From another device: the system checks it before it first opens.
         crate::files::mark_download(&target)?;

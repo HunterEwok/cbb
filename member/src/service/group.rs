@@ -124,6 +124,11 @@ pub(super) fn error(e: api::Error) -> Error {
         "move/used" => {
             cbb_core::en!("this recovery key was used already, and opens nothing now; use the newer one").into()
         }
+        "records/full" => crate::files::FULL.into(),
+        "records/damaged" | "bus/broken_record" => cbb_core::en!(
+            "the saved group of this device is damaged: leave the group here (cbb leave), then join it again; on the main device take the group back with its recovery key (cbb recovery)"
+        )
+        .into(),
         "group/unfinished" => cbb_core::en!("the change is not saved yet; cbb will finish it by itself").into(),
         _ => e.message.clone(),
     };
@@ -864,7 +869,10 @@ impl Service {
             return Err(other_answer("engine.status"));
         };
         // Why a group stopped by an error says the error (`here`).
-        let broken = here.why.iter().any(|w| ["broken", "key_lost", "group_older"].contains(&w.code.as_str()));
+        let broken = here
+            .why
+            .iter()
+            .any(|w| ["broken", "damaged", "disk_full", "key_lost", "group_older"].contains(&w.code.as_str()));
         let g = match self.ask(Op::GroupSnapshot(api::GroupSnapshot {})) {
             Ok(R::GroupSnapshot(g)) => g,
             Ok(_) => return Err(other_answer("group.snapshot")),

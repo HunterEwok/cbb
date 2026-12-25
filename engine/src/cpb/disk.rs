@@ -29,6 +29,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use cbb_api::v1 as api;
+use cbb_core::bus::error::DAMAGED_SAYS;
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::records::{RecordError, RecordName, Records, Stored};
 use cbb_core::bus::sealed::{Closed, StoreKey};
@@ -288,19 +289,25 @@ fn record_name(name: &str) -> Option<RecordName> {
 }
 
 fn files_error(doing: &str, path: &Path, e: &std::io::Error) -> api::Error {
-    error::failed("records/files", "This device cannot read its saved group.").details(format!(
-        "{doing} {}: {e} ({:?})",
-        path.display(),
-        e.kind()
-    ))
+    let details = format!("{doing} {}: {e} ({:?})", path.display(), e.kind());
+    if error::no_room(e) {
+        return error::full(details);
+    }
+    error::failed("records/files", "This device cannot read its saved group.").details(details)
 }
 
-pub(super) fn unsaved(what: impl Into<String>) -> api::Error {
+fn unsaved(what: impl Into<String>) -> api::Error {
     error::failed("records/files", "This device cannot save its group.").details(what)
 }
 
+/// The error of a write of `what`.
+pub(super) fn unwritten(what: &str, e: RecordError) -> api::Error {
+    let details = format!("{what}: {e}");
+    if e.full() { error::full(details) } else { unsaved(details) }
+}
+
 pub(super) fn damaged(what: impl Into<String>) -> api::Error {
-    error::failed("records/damaged", "The saved group of this device is damaged.").details(what)
+    error::failed("records/damaged", DAMAGED_SAYS).details(what)
 }
 
 pub(super) fn newer(what: impl Into<String>) -> api::Error {
@@ -465,7 +472,7 @@ impl Disk {
         write_key(&folder, &How::Erased { over })?;
         let begun = Arc::new(Mutex::new(Some(Begun { how, over })));
         let disk = Disk::of(folder, key, by, begun, held);
-        disk.write_index(disk.set, &disk.names).map_err(|e| unsaved(e.to_string()))?;
+        disk.write_index(disk.set, &disk.names).map_err(|e| unwritten("the index", e))?;
         Ok(disk)
     }
 
@@ -612,7 +619,7 @@ fn write_key(folder: &Path, how: &How) -> Result<(), api::Error> {
     let path = folder.join(KEY);
     let file = serde_json::to_vec(&Written { version: VERSION, key: how });
     let file = Zeroizing::new(file.map_err(|e| error::bug("records/key", e.to_string()))?);
-    whole::write(&path, &file, MODE).map_err(|e| unsaved(format!("write {}: {e} ({:?})", path.display(), e.kind())))
+    whole::write(&path, &file, MODE).map_err(|e| unwritten(&format!("{}: {e}", path.display()), failed("write", &e)))
 }
 
 /// Erases the group of `folder`: first the key, without which nothing here

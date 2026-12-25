@@ -5,7 +5,11 @@
 //! kind, a short English message the app replaces with its translation, and
 //! the details under it in debug mode.
 
+use std::io::ErrorKind;
+
 use cbb_api::v1::{self as api, error::Kind};
+#[cfg(feature = "cpb")]
+use cbb_core::bus::error::{FULL, FULL_SAYS};
 
 /// Adds details to an error.
 pub trait Details {
@@ -31,6 +35,17 @@ pub fn refused(code: &str, message: &str) -> api::Error {
 /// The network, a card or a timeout: it may work when tried again.
 pub fn failed(code: &str, message: &str) -> api::Error {
     new(code, Kind::Failed, message)
+}
+
+/// The disk has no room for what this device keeps.
+#[cfg(feature = "cpb")]
+pub fn full(details: impl Into<String>) -> api::Error {
+    failed(FULL, FULL_SAYS).details(details)
+}
+
+/// Whether an error of a file is that the disk has no room ([`full`]).
+pub fn no_room(e: &std::io::Error) -> bool {
+    matches!(e.kind(), ErrorKind::StorageFull | ErrorKind::QuotaExceeded)
 }
 
 /// This engine cannot do it on this device; `what` names it in the details.

@@ -524,6 +524,10 @@ pub fn read(secret: &Path, paths: &[PathBuf], out: &mut impl Write, err: &mut im
     Ok(opened)
 }
 
+const SERVES: &str =
+    "usage: cbb-bug [-listen 127.0.0.1:8791] [-dir /var/lib/cbb-bug] [-feed 127.0.0.1:8792] [-not-loopback]";
+const BY_HAND: &str = "usage: cbb-bug keygen SECRET | cbb-bug read SECRET FOLDER...";
+
 /// cbb-bug's command line: `cbb-bug [-listen ADDRESS:PORT] [-dir FOLDER]
 /// [-feed ADDRESS:PORT] [-not-loopback]` serves, and gives the sealed
 /// reports to cbb-digest on the loopback address of `-feed`; on a loopback address unless `-not-loopback`
@@ -531,6 +535,10 @@ pub fn read(secret: &Path, paths: &[PathBuf], out: &mut impl Write, err: &mut im
 /// `cbb-bug read SECRET FOLDER...` opens the reports by hand.
 pub fn command(args: &[String], err: &mut impl Write) -> i32 {
     match args.first().map(String::as_str) {
+        Some(a) if crate::help::is_flag(a) => {
+            println!("{SERVES}\n{BY_HAND}");
+            return 0;
+        }
         Some("keygen") if args.len() == 2 => {
             return match keygen(Path::new(&args[1])) {
                 Ok(public) => {
@@ -554,7 +562,7 @@ pub fn command(args: &[String], err: &mut impl Write) -> i32 {
             };
         }
         Some("keygen" | "read") => {
-            let _ = writeln!(err, "usage: cbb-bug keygen SECRET | cbb-bug read SECRET FOLDER...");
+            let _ = writeln!(err, "{BY_HAND}");
             return 2;
         }
         _ => {}
@@ -588,10 +596,7 @@ pub fn command(args: &[String], err: &mut impl Write) -> i32 {
                 }
             },
             _ => {
-                let _ = writeln!(
-                    err,
-                    "usage: cbb-bug [-listen 127.0.0.1:8791] [-dir /var/lib/cbb-bug] [-feed 127.0.0.1:8792] [-not-loopback]"
-                );
+                let _ = writeln!(err, "{SERVES}");
                 return 2;
             }
         }
@@ -1137,6 +1142,15 @@ mod tests {
             write_answer(&mut out, &Answer::error(status, "x")).unwrap();
             let out = String::from_utf8(out).unwrap();
             assert!(out.starts_with(&format!("HTTP/1.1 {status} {reason}\r\n")), "{out}");
+        }
+    }
+
+    /// Who asks for help gets it on the standard output, and no error.
+    #[test]
+    fn help_is_no_error() {
+        for asks in ["-h", "--help"] {
+            let mut err = Vec::new();
+            assert_eq!((command(&[asks.to_string()], &mut err), err.len()), (0, 0), "{asks}");
         }
     }
 

@@ -145,7 +145,7 @@ fn a_group_cut_short_at_any_record_gives_no_recovery_key() {
     }
     let (records, log) = (MemoryRecords::default(), Lines::default());
     records.fail(Some(28));
-    assert_eq!(make(&records, owner(), &log).err().unwrap().code(), "bus/record");
+    assert_eq!(make(&records, owner(), &log).err().unwrap().code(), "records/full");
 }
 
 /// An owner key that does not sign as it should.

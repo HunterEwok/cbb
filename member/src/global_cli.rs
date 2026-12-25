@@ -22,7 +22,7 @@ use crate::{Global, flag};
 const BACK: Duration = Duration::from_secs(15);
 
 /// What cbb global takes.
-fn global_usage() -> &'static str {
+pub(crate) fn global_usage() -> &'static str {
     tr!("cbb global                     show sync over the internet
        cbb global on [-yes] [-firewall ask|yes|no]
                                       turn it on here; -firewall: whether to open the port
