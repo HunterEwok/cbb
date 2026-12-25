@@ -30,7 +30,7 @@ All notable changes to cbb are documented in this file. The format follows
   if the group says so, no screen shows it, and a device recognizes it when a clipboard manager offers it again.
 - Texts of up to 1 MiB with their formatting go to every device of the group, and files to the one that
   the person names: `cbb send -on DEVICE FILE...`. A computer with a desktop saves them in `CBB` in its
-  downloads folder, one without keeps them for `cbb paste -o DIR`. What a broken connection stopped goes on where it was.
+  downloads folder, one without keeps them sealed for `cbb paste -o DIR`, also over a restart. What a broken connection stopped goes on where it was.
   Images and files that somebody copies stay on that device.
 - Copies and commands go over the internet: straight where the devices reach each other, and otherwise
   through the server with mailboxes of a hub, sealed by the bus and in a wrapper that hides from the

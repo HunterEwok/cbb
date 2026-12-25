@@ -228,6 +228,11 @@ named by its SHA-256, and the receiver asks for it.
 - **On the disk** (`engine/src/cpb/content.rs`) what is on its way is one file, `NAME.content` in the folder of the
   records, sealed in pieces of 64 KiB under a random key that is only in memory. A start removes what a
   power cut left.
+- **Files that wait for the person** (`engine/src/cpb/received.rs`) stay sealed until they are saved, also over a
+  restart. A folder for each lot has the sealed content and the sealed `about`: who sent them, when, their names and
+  the key of the content. `key.json` beside the folders has the key of all `about`, wrapped as the
+  [key of the records](bus.md#records-on-a-disk) is. When the hardware does not have that key any more, the lots go,
+  the log says so, and the next ones come under a new key.
 
 ## Times and limits
 

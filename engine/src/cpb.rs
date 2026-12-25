@@ -337,10 +337,12 @@ struct Inner {
     tiles: Mutex<()>,
     /// The devices the app reaches now over a link of its own (host.near).
     near: Mutex<Vec<Vec<u8>>>,
-    /// The IDs of the group's notices that the person closed.
     /// The copy made here last, and who waits to hear whether it reached a
     /// device.
     sending: Mutex<Option<(Id, Sender<bool>)>>,
+    /// Under it lie the files that others sent, until the person has them.
+    received_key: received::Key,
+    /// The IDs of the group's notices that the person closed.
     closed_notices: Mutex<Vec<String>>,
     poke: Mutex<Option<Poke>>,
     /// Counts what happened in the group, for those who wait for it.
@@ -425,6 +427,7 @@ impl Cpb {
             tiles: Mutex::default(),
             near: Mutex::default(),
             sending: Mutex::default(),
+            received_key: received::Key::default(),
             closed_notices: Mutex::default(),
             poke: Mutex::default(),
             happened: Mutex::default(),

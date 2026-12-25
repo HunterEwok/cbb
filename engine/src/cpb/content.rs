@@ -6,7 +6,7 @@
 //! another device. They may have a gigabyte, so its content is in a file:
 //! sealed, under a key that is only in memory. The file goes with the copy,
 //! and one that a power cut leaves nobody can open; the next start removes
-//! it.
+//! it. Of what waits for the person ([`super::received`]) the key is kept, sealed.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
@@ -23,11 +23,14 @@ use cbb_core::bus::error::Error;
 use cbb_core::bus::message::Id;
 use cbb_core::bus::records::RecordError;
 use cbb_core::bus::sealed::{OVERHEAD, StoreKey};
+use cbb_core::bytes::b64;
 use cbb_core::media::{MAX_MEDIA, MAX_PARTS, Manifest, Part, save_path};
 use cbb_core::names::sent_path;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use zeroize::Zeroizing;
 
+use super::disk::unwrapped;
 use super::{bus_error, lock};
 use crate::error::{self, Details as _};
 
@@ -74,10 +77,48 @@ pub(super) struct Blob {
     length: u64,
     /// Where each image or file begins.
     items: BTreeMap<Hash, (u64, u64)>,
-    _path: Temporary,
+    path: PathBuf,
+    /// The file goes with this, unless it waits for the person.
+    _goes: Option<Temporary>,
+}
+
+/// What opens a [`Blob`] that waits for the person. It is secret.
+#[derive(Serialize, Deserialize)]
+pub(super) struct Opens {
+    #[serde(serialize_with = "b64::serialize", deserialize_with = "unwrapped")]
+    key: Zeroizing<Vec<u8>>,
+    length: u64,
+    /// Each image or file: its SHA-256 in base64, where it begins and its size.
+    items: Vec<(String, u64, u64)>,
 }
 
 impl Blob {
+    /// Puts the same file at `at`, where a power cut takes nothing of it. What
+    /// opens it there.
+    fn keep(&self, at: &Path) -> io::Result<Opens> {
+        fs::copy(&self.path, at)?;
+        OpenOptions::new().write(true).open(at)?.sync_all()?;
+        let items = self.items.iter().map(|(sha256, (begins, size))| (b64::encode(sha256), *begins, *size));
+        Ok(Opens { key: Zeroizing::new(self.key.as_bytes().to_vec()), length: self.length, items: items.collect() })
+    }
+
+    /// The file at `at`, as it was [kept](Blob::keep).
+    fn kept(at: &Path, opens: &Opens) -> io::Result<Blob> {
+        let other = || io::Error::new(io::ErrorKind::InvalidData, "what opens it is of another form");
+        let item = |(sha256, begins, size): &(String, u64, u64)| {
+            let begins = (*begins, begins.checked_add(*size).filter(|end| *end <= opens.length).map(|_| *size)?);
+            Some((b64::decode_str(sha256)?.try_into().ok()?, begins))
+        };
+        Ok(Blob {
+            file: Mutex::new(File::open(at)?),
+            key: StoreKey::from_bytes(&opens.key).ok_or_else(other)?,
+            length: opens.length,
+            items: opens.items.iter().map(item).collect::<Option<_>>().ok_or_else(other)?,
+            path: at.to_owned(),
+            _goes: None,
+        })
+    }
+
     /// `length` bytes from `offset` of an image or a file, fewer at its end;
     /// None when it is not here.
     fn read(&self, sha256: &Hash, offset: u64, length: usize) -> Result<Option<Zeroizing<Vec<u8>>>, RecordError> {
@@ -179,7 +220,7 @@ impl Writer {
             self.seal()?;
         }
         let Writer { file, key, length, items, path, .. } = self;
-        Ok(Blob { file: Mutex::new(file), key, length, items, _path: path })
+        Ok(Blob { file: Mutex::new(file), key, length, items, path: path.0.clone(), _goes: Some(path) })
     }
 }
 
@@ -479,8 +520,6 @@ enum Lies {
     Sealed(Option<Arc<Blob>>),
     /// In memory: the formatting of a text, the only part.
     Here(Zeroizing<Vec<u8>>),
-    /// In the files of this folder, as [`Fetched::save`] writes them.
-    Saved(PathBuf),
 }
 
 /// The images or files of a copy, or the formatting of a text, on this device.
@@ -508,8 +547,19 @@ impl Fetched {
         Fetched { text, manifest, lies: Lies::Here(Zeroizing::new(bytes.as_bytes().to_vec())) }
     }
 
-    pub(super) fn saved(manifest: Manifest, folder: PathBuf) -> Fetched {
-        Fetched { text: Zeroizing::default(), manifest: Arc::new(manifest), lies: Lies::Saved(folder) }
+    /// Keeps the content for the person in the file `at`. What opens it there; None
+    /// when there is nothing in it, and no file.
+    pub(super) fn keep(&self, at: &Path) -> io::Result<Option<Opens>> {
+        match &self.lies {
+            Lies::Sealed(blob) => blob.as_ref().map(|b| b.keep(at)).transpose(),
+            Lies::Here(_) => Err(io::Error::other("the formatting of a text is no file")),
+        }
+    }
+
+    /// The content in the file `at`, as it was [kept](Fetched::keep).
+    pub(super) fn kept(manifest: Manifest, at: &Path, opens: Option<Opens>) -> io::Result<Fetched> {
+        let blob = opens.map(|o| Blob::kept(at, &o).map(Arc::new)).transpose()?;
+        Ok(Fetched::sealed(Arc::new(manifest), blob))
     }
 
     /// `length` bytes from `offset` of a part, fewer at its end.
@@ -528,19 +578,6 @@ impl Fetched {
                 let to = from.saturating_add(length).min(bytes.len());
                 Ok(Zeroizing::new(bytes[from..to].to_vec()))
             }
-            Lies::Saved(folder) => {
-                let n = self.manifest.parts.iter().position(|p| p == part).ok_or_else(gone)?;
-                let at = at(n, part, folder);
-                let unread = |e: io::Error| unread(&at, &e);
-                let mut file = File::open(&at).map_err(unread)?;
-                file.seek(SeekFrom::Start(offset)).map_err(unread)?;
-                let mut bytes = Zeroizing::new(Vec::new());
-                file.take(length as u64).read_to_end(&mut bytes).map_err(unread)?;
-                if bytes.is_empty() && length > 0 && offset < part.size.unsigned_abs() {
-                    return Err(unread(io::ErrorKind::UnexpectedEof.into()));
-                }
-                Ok(bytes)
-            }
         }
     }
 
@@ -548,28 +585,19 @@ impl Fetched {
     /// files and folders under their names as this system takes them. Each
     /// part with where it is. After an error there is no folder.
     pub fn save(&self, into: &Path) -> Result<Vec<api::MediaPart>, api::Error> {
-        self.saves(into, false)
-    }
-
-    /// The same, and after it a power cut takes nothing of them.
-    pub(super) fn save_for_good(&self, into: &Path) -> Result<Vec<api::MediaPart>, api::Error> {
-        self.saves(into, true)
-    }
-
-    fn saves(&self, into: &Path, sync: bool) -> Result<Vec<api::MediaPart>, api::Error> {
         // The folder it goes in, such as a phone's Downloads/CBB, may not be
         // there yet.
         into.parent().map_or(Ok(()), fs::create_dir_all).map_err(unsaved(into))?;
         fs::create_dir(into).map_err(unsaved(into))?;
         let saved: Result<_, _> =
-            self.manifest.parts.iter().enumerate().map(|(n, p)| self.save_part(n, p, into, sync)).collect();
+            self.manifest.parts.iter().enumerate().map(|(n, p)| self.save_part(n, p, into)).collect();
         if saved.is_err() {
             drop(fs::remove_dir_all(into));
         }
         saved
     }
 
-    fn save_part(&self, n: usize, p: &Part, into: &Path, sync: bool) -> Result<api::MediaPart, api::Error> {
+    fn save_part(&self, n: usize, p: &Part, into: &Path) -> Result<api::MediaPart, api::Error> {
         let at = at(n, p, into);
         let part = api::MediaPart { file: at.to_string_lossy().into_owned(), ..shown(p) };
         if p.dir {
@@ -584,9 +612,6 @@ impl Fetched {
             let bytes = self.read(p, offset, SEGMENT)?;
             f.write_all(&bytes).map_err(unsaved(&at))?;
             offset += bytes.len() as u64;
-        }
-        if sync {
-            f.sync_all().map_err(unsaved(&at))?;
         }
         Ok(part)
     }

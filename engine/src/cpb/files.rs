@@ -147,8 +147,8 @@ impl Inner {
     }
 
     /// Where the files wait that others send, if this device takes any.
-    pub(super) fn received(&self) -> Option<Received> {
-        self.place.received().map(Received::new)
+    pub(super) fn received(&self) -> Option<Received<'_>> {
+        Some(Received::new(self.place.received()?, &*self.place, &self.received_key, &self.setup.log))
     }
 
     /// What this device takes of the others' images and files.

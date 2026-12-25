@@ -1000,7 +1000,9 @@ Connect Beyond Borders is the wrong tool.
 #### Protection of images and files
 
 They go between two devices in the sessions of the bus, sealed like a text, and only a device of the
-group gets them. Who watches the network sees that roughly so many megabytes went.
+group gets them. Who watches the network sees that roughly so many megabytes went. On the disk they are
+sealed until the person saves them, the ones that wait over a restart as well
+([bus-exchange.md](bus-exchange.md#files-and-long-texts)).
 
 ### Sync over the internet
 

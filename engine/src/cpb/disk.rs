@@ -194,7 +194,7 @@ impl How {
     }
 }
 
-fn unwrapped<'de, D: Deserializer<'de>>(d: D) -> Result<Zeroizing<Vec<u8>>, D::Error> {
+pub(super) fn unwrapped<'de, D: Deserializer<'de>>(d: D) -> Result<Zeroizing<Vec<u8>>, D::Error> {
     b64::deserialize(d).map(Zeroizing::new)
 }
 
@@ -401,33 +401,19 @@ impl Disk {
             return Ok(None);
         }
         let held = lock(&folder)?;
-        let path = folder.join(KEY);
-        let Some(kept) = read(&path)? else {
+        let Some(key) = read_key(&folder)? else {
             let mut files = fs::read_dir(&folder).map_err(|e| files_error("list", &folder, &e))?;
             if files.any(|f| is_record(&f)) {
-                return Err(damaged(format!("{} is missing", path.display())));
+                return Err(damaged(format!("{} is missing", folder.join(KEY).display())));
             }
             // The coming of a group was cut short, or the end of one's erasing.
             return sweep(&folder, |_| false).map(|()| None);
         };
-        let file: KeyFile = serde_json::from_slice(&kept).map_err(|e| {
-            #[derive(Deserialize)]
-            struct Version {
-                version: u32,
-            }
-            match serde_json::from_slice::<Version>(&kept) {
-                Ok(v) if v.version > VERSION => newer(format!("{} is of version {}", path.display(), v.version)),
-                _ => damaged(format!("{}: {e}", path.display())),
-            }
-        })?;
-        if file.version > VERSION {
-            return Err(newer(format!("{} is of version {}", path.display(), file.version)));
-        }
-        if let How::Erased { over } = file.key {
+        if let How::Erased { over } = key {
             finish(&folder, over)?;
             return Ok(None);
         }
-        let Some((key, by)) = file.key.key(vault)? else { return Ok(None) };
+        let Some((key, by)) = key.key(vault)? else { return Ok(None) };
         let mut disk = Disk::of(folder, key, by, Arc::default(), held);
         (disk.set, disk.names) = disk.index()?;
         if disk.names.is_empty() {
@@ -614,7 +600,27 @@ fn is_record(entry: &std::io::Result<fs::DirEntry>) -> bool {
     entry.as_ref().is_ok_and(|e| e.file_name().to_str().is_some_and(|n| n.ends_with(RECORD) && !n.starts_with('.')))
 }
 
-fn write_key(folder: &Path, how: &How) -> Result<(), api::Error> {
+/// How the key of `folder` lies in it; None without one.
+pub(super) fn read_key(folder: &Path) -> Result<Option<How>, api::Error> {
+    let path = folder.join(KEY);
+    let Some(kept) = read(&path)? else { return Ok(None) };
+    let file: KeyFile = serde_json::from_slice(&kept).map_err(|e| {
+        #[derive(Deserialize)]
+        struct Version {
+            version: u32,
+        }
+        match serde_json::from_slice::<Version>(&kept) {
+            Ok(v) if v.version > VERSION => newer(format!("{} is of version {}", path.display(), v.version)),
+            _ => damaged(format!("{}: {e}", path.display())),
+        }
+    })?;
+    if file.version > VERSION {
+        return Err(newer(format!("{} is of version {}", path.display(), file.version)));
+    }
+    Ok(Some(file.key))
+}
+
+pub(super) fn write_key(folder: &Path, how: &How) -> Result<(), api::Error> {
     #[derive(Serialize)]
     struct Written<'a> {
         version: u32,

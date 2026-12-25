@@ -103,7 +103,8 @@ the state folder of the service or the folder of the app.
   is in its group still and answers everything about it with the error; the service and the app go on.
 - **No copy is kept.** The clipboard stays in memory. A copy that did not reach another device
   before this one stopped is lost. Images and files are too large for memory: their content lies in a
-  file that nobody can open after the program ends ([Files and long texts](bus-exchange.md#files-and-long-texts)).
+  file that nobody can open after the program ends. Only files that another device sent and that wait for the person
+  outlast it, sealed ([Files and long texts](bus-exchange.md#files-and-long-texts)).
 - **Backups.** A device that starts from older records looks to its group like
   [a copied key](bus-group.md#a-key-that-is-copied), and nobody exchanges with it. So the folder stays out of the iPhone's, the watch's and Android's backups and out of Time
   Machine. The other systems have no mark that all backup programs read: exclude the folder there

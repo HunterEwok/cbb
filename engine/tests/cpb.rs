@@ -44,7 +44,8 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// operation of its own, and carries out the quick action `lock` and pastes.
 /// The third says how forgetting the group ends, the fourth is its hub, the
 /// fifth why the last group is over, the sixth what keeps the owner's keys, the
-/// last where files of the others wait, and the most bytes of them.
+/// seventh where files of the others wait, and the most bytes of them, and the
+/// last what keeps the key of those.
 #[derive(Clone, Default)]
 struct Around(
     Arc<Mutex<Option<Vec<u8>>>>,
@@ -54,6 +55,7 @@ struct Around(
     Arc<Mutex<Option<Over>>>,
     Arc<Mutex<Option<Chip>>>,
     Arc<Mutex<Option<(PathBuf, u64)>>>,
+    Arc<Mutex<Chip>>,
 );
 
 /// Keeps each key as it is, counts how often one is asked back, and may
@@ -161,7 +163,8 @@ impl Place for Around {
     }
 
     fn home(&self) -> Result<Home, api::Error> {
-        Ok(Home { dir: PathBuf::new(), vault: Box::new(Closed) })
+        let chip = self.received().map(|_| Box::new(self.7.lock().unwrap().clone()) as Box<dyn Vault>);
+        Ok(Home { dir: PathBuf::new(), vault: chip.unwrap_or_else(|| Box::new(Closed)) })
     }
 
     fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
@@ -588,6 +591,12 @@ fn picture(length: usize) -> Vec<u8> {
     (0..length as u32).map(|n| (n.wrapping_mul(2_654_435_761) >> 13) as u8).collect()
 }
 
+/// The files in a folder and in those in it.
+fn all_in(at: &File) -> Vec<PathBuf> {
+    let all = std::fs::read_dir(at).unwrap().map(|f| f.unwrap().path());
+    all.flat_map(|p| if p.is_dir() { all_in(&p) } else { vec![p] }).collect()
+}
+
 /// The device `other` offers `media` to the app, for a paste or to save.
 fn offers(a: &mut App, other: usize, pastes: bool, media: &Manifest) -> Arc<Mutex<Option<Outcome>>> {
     let ended = Arc::new(Mutex::new(None));
@@ -641,8 +650,19 @@ fn files_of_another_device_wait_for_the_person() {
     let current = a.call(Op::ClipCurrent(api::ClipCurrent {}));
     assert_eq!(current, Ok(R::ClipCurrent(api::ClipCurrentResult { copy: None })), "they are no copy");
 
-    // They are here, so nobody is needed.
+    // Whoever has the disk finds neither what is in them nor their names.
+    for file in all_in(&at) {
+        let has = std::fs::read(&file).unwrap();
+        let shows = |what: &[u8]| has.windows(what.len()).any(|w| w == what);
+        assert!(!shows(&png[..64]) && !shows(b"cat.png") && !shows(b"device"), "{}", file.display());
+    }
+    // They are here, so nobody is needed, and the program may have begun again.
     a.group.stop(TWO);
+    let again = Cpb::open(setup(&a.events, &a.lines), Box::new(a.around.clone()), None);
+    assert_eq!(again.files(), all);
+    assert!(again.waiting(&all[0].id).unwrap().save(&out.join("again")).is_ok());
+    assert!(std::fs::read(out.join("again/Trip/cat.png")).unwrap() == png);
+    drop(again);
     let save = |into: &str, max| {
         Op::ClipMedia(api::ClipMedia { copy: all[0].id.clone(), into: out.join(into).display().to_string(), max })
     };
@@ -656,6 +676,47 @@ fn files_of_another_device_wait_for_the_person() {
     a.call(took.clone()).unwrap();
     assert_eq!(listed(&a), []);
     assert_eq!((a.code(took), a.code(save("late", 0))), ("clip/gone".into(), "clip/gone".into()));
+}
+
+/// The chip lost the key that the received files lie under. Nobody opens them any
+/// more, and the next ones come all the same.
+#[test]
+fn files_come_after_the_chip_lost_their_key() {
+    let mut a = App::start(ONE, &[HOST, TWO]);
+    let (at, there) = (folder(), folder());
+    *a.around.6.lock().unwrap() = Some((at.to_path_buf(), 1 << 20));
+    a.engine.carries_changed();
+    a.meet(2);
+    let shelf = Shelf::new(there.to_path_buf());
+    a.group.member(TWO).gives(Box::new(shelf.clone()));
+    let gives = |a: &mut App, name: &str| {
+        let mut picked = shelf.outgoing(u64::MAX).unwrap();
+        picked.part("", name).unwrap();
+        picked.write(name.as_bytes()).unwrap();
+        let ended = offers(a, TWO, false, &shelf.put(picked).unwrap());
+        a.until("the outcome", |_| ended.lock().unwrap().clone())
+    };
+    assert_eq!(gives(&mut a, "one"), Outcome::Done);
+    let names = |e: &Cpb| e.files().iter().map(|f| f.parts[0].path.clone()).collect::<Vec<_>>();
+    assert_eq!(names(&a.engine), ["one"]);
+
+    // It has the files at another place, so that it asks for the key anew.
+    let moved = folder();
+    let now = moved.join("now");
+    std::fs::rename(&*at, &now).unwrap();
+    *a.around.6.lock().unwrap() = Some((now, 1 << 20));
+    *a.around.7.lock().unwrap() = Chip(Arc::default(), Some(Unopened::Now("busy".into())), Arc::default());
+    assert_eq!(names(&a.engine), [""; 0]);
+    assert!(matches!(gives(&mut a, "two"), Outcome::Refused { .. }), "the chip may give it later");
+    *a.around.7.lock().unwrap() = Chip::default();
+    assert_eq!(names(&a.engine), ["one"]);
+
+    let lost = moved.join("lost");
+    std::fs::rename(moved.join("now"), &lost).unwrap();
+    *a.around.6.lock().unwrap() = Some((lost, 1 << 20));
+    *a.around.7.lock().unwrap() = Chip(Arc::default(), Some(Unopened::Lost("reset".into())), Arc::default());
+    assert_eq!(gives(&mut a, "three"), Outcome::Done);
+    assert_eq!(names(&a.engine), ["three"]);
 }
 
 /// Files for a paste come before the paste, which the program around does with
