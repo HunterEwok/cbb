@@ -62,7 +62,7 @@ BRANCHES = {"one": ONE} if ONE else {
 EXCHANGED = "one" if ONE else "exchange"
 # The first letter of a scenario says what it is about (testbench-catalogue.md);
 # these are about the exchange too.
-EXCHANGE = re.compile(r"[EMOQTY]|G20-|K6-|D14-")
+EXCHANGE = re.compile(r"[EMOQTY]|G20-|K6-|D14-|U9-")
 # How many times a scenario runs that depends on chance; the others run once.
 TIMES = {"G7-two-at-once": 22, "G26-slept": 3, "G26-again": 3, "G48-out-of-touch": 3, "Y37-mailbox": 3}
 # These take longest, so they start first.
@@ -204,7 +204,14 @@ test -x {shlex.quote(str(self.static))}/cbb
 """
         target = {"CARGO_TARGET_DIR": str(self.tree / "target"), "CARGO_TERM_COLOR": "never"}
         path, wrong = run(f"build of {self.name}", ["bash", "-c", script], self.tree, target)
-        return f"does not build, {wrong}, see {path}: {last_line(path)}" if wrong else None
+        if wrong:
+            return f"does not build, {wrong}, see {path}: {last_line(path)}"
+        # The scenarios run in this tree and build the forge from it, but theirs is the one
+        # of the bench: an older one speaks another protocol and finds no device.
+        forge = self.tree / "tools/bench/forge"
+        shutil.rmtree(forge)
+        shutil.copytree(ROOT / "tools/bench/forge", forge)
+        return None
 
 
 def fetch(names):
