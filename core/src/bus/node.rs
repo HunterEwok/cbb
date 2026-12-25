@@ -1336,13 +1336,9 @@ impl<'m> Node<'m> {
             };
             self.unfinished.event(now, &event);
             match self.protocols.handle_event(&mut self.core, now, &event, version) {
-                // The library may have answered.
-                Handled::Taken => {
-                    let caught = self.caught.take();
-                    let sent = self.transmit_fed();
-                    self.caught = caught;
-                    sent?;
-                }
+                // The library may have answered, or given the next packets of the
+                // request that is caught: the bus takes 32 at a time.
+                Handled::Taken => drop(self.transmit_fed()?),
                 Handled::ForApplication => {
                     self.content_event(&event, payload);
                     self.event(event, name)?;

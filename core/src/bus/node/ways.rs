@@ -96,6 +96,8 @@ pub(super) struct Ways {
     unread: bool,
     /// Until when the straight ways wait for what lies in the mailbox.
     first: Option<u64>,
+    /// This device has all that lay in its mailbox when that opened last.
+    taken: bool,
 }
 
 impl Ways {
@@ -103,6 +105,12 @@ impl Ways {
     pub fn first(&mut self, now: u64) -> bool {
         self.first = self.first.filter(|until| *until > now);
         self.first.is_some()
+    }
+
+    /// Whether something may lie in the mailbox that this device did not take yet;
+    /// after it `slept` nobody knows whether the connection still stands.
+    pub fn lies(&self, slept: bool) -> bool {
+        self.was && (slept || !self.taken)
     }
 
     /// When they wait no longer.
@@ -273,7 +281,7 @@ impl Node<'_> {
                     self.happened.push_back(Happened::Mailbox(Some((address, tier))));
                 }
                 Came::Closed => {
-                    self.ways.open = false;
+                    (self.ways.open, self.ways.taken) = (false, false);
                     self.ways.near.clear();
                     // It may have slept: what it hears first is what lies there.
                     self.ways.first = Some(now.saturating_add(MAILBOX_FIRST_MS));
@@ -335,7 +343,7 @@ impl Node<'_> {
                     self.came_from(now, from, card);
                 }
                 Inside::Took(number) => self.parts.mail.took(number),
-                Inside::All => self.ways.first = None,
+                Inside::All => (self.ways.first, self.ways.taken) = (None, true),
             }
         }
     }

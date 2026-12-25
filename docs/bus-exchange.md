@@ -242,5 +242,5 @@ named by its SHA-256, and the receiver asks for it.
 | A device that leaves waits for the others | 3 s |
 | The clock of another device is read again after | 1 h |
 | The longest message, text or paste | 128 packets, 1 MiB |
-| A transfer without packets is dropped, once such ones take half of the places | 2 min |
+| A transfer without packets is dropped, once such ones take half of the places, or three quarters while the mailbox was not taken yet | 2 min |
 | A request that the bus does not take now goes again | after 250 ms, then twice as long, up to 8 s |
