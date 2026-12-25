@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>שינוי של המכשיר הראשי כבר בדרך, ולא כל הרשומות שלו הגיעו. התחברו קודם למכשירים שלכם; דרסו אותו רק אם השינוי הזה לא יגיע לעולם, למשל כי הטלפון שיצר אותו אבד.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>המשך</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>נשאר</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>נשאר, ונשאר מנהל</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>נשאר, אבל כבר לא מנהל: הפכו אותו למנהל שוב מאוחר יותר</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>ה-YubiKey פתח את מפתח השחזור.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>בעזרת מפתח השחזור של הקבוצה, הטלפון הזה הופך למכשיר הראשי, למשל כשהקודם אבד.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>לדרוס אותו בשינוי חדש</translation>
     </message>
 </context>
 <context>
@@ -442,6 +426,10 @@
     <message>
         <source>The group then has no hub</source>
         <translation>לקבוצה לא תישאר רכזת</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>הקבוצה נסגרה.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -1408,6 +1396,10 @@
     <message>
         <source>Sync is on</source>
         <translation>הסנכרון פועל</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>הקבוצה נסגרה.</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>

@@ -32,9 +32,6 @@ use super::{Cpb, Inner, args, bus_error, done, lock, show};
 use crate::Answer;
 use crate::error::{self, not_written};
 
-/// The longest a code of the host is good, in seconds.
-const MAX_CODE_S: u32 = 3600;
-
 /// What the host does with a new device.
 #[derive(Default)]
 pub(super) struct LetsIn {
@@ -185,7 +182,7 @@ impl Cpb {
             let _alone = s.processes.alone()?;
             s.end_process();
         }
-        let seconds = if a.expires_s == 0 { CODE_S } else { a.expires_s.min(MAX_CODE_S) };
+        let seconds = if a.expires_s == 0 { CODE_S } else { a.expires_s.min(CODE_S) };
         let (link, digits) = (Zeroizing::new(a.joiner), Zeroizing::new(a.digits));
         let own = link.is_empty() && digits.is_empty();
         let (addrs, strange) = if own { (s.reached(&a.addrs)?, s.place.strange()) } else { Default::default() };
@@ -239,7 +236,7 @@ impl Cpb {
                     if let Doing::LetsIn(l) = &mut p.doing {
                         (l.asks, l.admitted) = (None, true);
                     }
-                    p.go(State::Connecting(state::Connecting { name, browse: None }));
+                    p.go(State::Connecting(state::Connecting { name }));
                 },
             );
             done()

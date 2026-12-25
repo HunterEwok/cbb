@@ -812,7 +812,7 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
         }
         assert_eq!(a.code(open(K::CreateGroup(p::CreateGroup::default()))), "group/already");
         assert_eq!(a.code(open(K::Join(p::Join::default()))), "group/already");
-        assert_eq!(a.code(open(K::ChangeRoot(p::ChangeRoot {}))), "bus/not_built");
+        assert_eq!(a.code(open(K::ChangeRoot(p::ChangeRoot::default()))), "bus/not_built");
         assert_eq!(a.code(Op::ProcessOpen(api::ProcessOpen { kind: None, ..Default::default() })), "api/args");
         assert_eq!(a.code(Op::ProcessNext(api::ProcessNext::default())), "process/unknown");
         assert_eq!(a.code(Op::GroupDismiss(api::GroupDismiss::default())), "notice/unknown");
@@ -1401,7 +1401,7 @@ fn a_device_in_no_group_says_what_it_can_begin() {
         (join(None), "api/args"),
         (join(Some(Code::Digits("55667788".into()))), "join/host_digits"),
         (join(Some(Code::Invite("x".into()))), "engine/not_written"),
-        (open(K::ChangeRoot(p::ChangeRoot {})), "bus/not_built"),
+        (open(K::ChangeRoot(p::ChangeRoot::default())), "bus/not_built"),
     ] {
         assert_eq!(a.code(op), code);
     }

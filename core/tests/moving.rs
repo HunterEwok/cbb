@@ -272,6 +272,7 @@ fn the_person_sees_the_devices_that_are_signed() {
     let devices = offer.devices();
     assert_eq!(devices.iter().map(|d| d.id).collect::<Vec<_>>(), g.ids);
     assert_eq!(devices.iter().map(|d| d.me).collect::<Vec<_>>(), [false, true, false, false]);
+    assert_eq!(devices.iter().map(|d| d.host).collect::<Vec<_>>(), [true, false, false, false]);
     assert!(devices.iter().all(|d| !d.name.is_empty()) && !offer.older());
     // Neither this device nor one that is not there goes.
     for id in [g.ids[ONE], DeviceId([9; 32])] {

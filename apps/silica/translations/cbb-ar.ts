@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>تغيير للجهاز الرئيسي في الطريق بالفعل، ولم تصل كل سجلاته بعد. اتصل بأجهزتك أولًا؛ ولا تكتب فوقه إلا إذا كان ذلك التغيير لن يصل أبدًا، مثلًا لأن الهاتف الذي أجراه قد فُقد.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>متابعة</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>يبقى</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>يبقى، ويبقى مشرفًا</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>يبقى، لكنه لم يعد مشرفًا: اجعله مشرفًا مرة أخرى لاحقًا</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>فتح YubiKey مفتاح الاسترداد.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>بمفتاح استرداد المجموعة، يصبح هذا الهاتف الجهاز الرئيسي، مثلًا عند فقدان الجهاز السابق.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>اكتب تغييرًا جديدًا فوقه</translation>
     </message>
 </context>
 <context>
@@ -442,6 +426,10 @@
     <message>
         <source>The group then has no hub</source>
         <translation>لن يبقى للمجموعة محور</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>أُغلقت المجموعة.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -1408,6 +1396,10 @@
     <message>
         <source>Sync is on</source>
         <translation>المزامنة تعمل</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>أُغلقت المجموعة.</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>

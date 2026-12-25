@@ -42,7 +42,8 @@ message ProcessOpen {
   message AddDevice {
     reserved 3;
     reserved "admin";
-    // 0 for the default (5 minutes); at most an hour.
+    // How long the code of this device is good; 0 for the longest, 5 minutes.
+    // A new device looks for this one no longer than that.
     uint32 expires_s = 1;
     // The addresses of this device for its QR code, without a port, best
     // first, where the app looks for the devices itself
@@ -102,11 +103,15 @@ message ProcessOpen {
     bool keys_in_file = 2;
   }
 
-  // Make this device the main device with the recovery key. On a device
-  // in no group it restores the group: the app answers need_key with the
-  // sheet, and the engine takes the group from a device of it on the local network (connecting,
-  // with browse); done when this device is the group's main device.
-  message ChangeRoot {}
+  // Make this device the main device with the recovery key, whether it is
+  // in the group or in none. The app answers need_key with the key, preview
+  // with the devices that leave and a yes, and show_recovery, which has the
+  // new recovery key; done when this device is the group's main device.
+  message ChangeRoot {
+    // The person agreed that the keys of the group lie in a file, as with
+    // create_group.
+    bool keys_in_file = 1;
+  }
 }
 
 message ProcessOpenResult {
@@ -144,11 +149,8 @@ message ProcessAnswer {
     Card card = 5;
     // show_recovery: no YubiKey.
     bool skip = 6;
-    // preview: devices to leave out of the new root's group, replacing
-    // the earlier list; the preview shows the outcome again. need_key
-    // (where the engine shows no preview, the service): the devices that
-    // leave with the change once the key comes, replacing the earlier
-    // list.
+    // preview: the devices that leave the group with the change, replacing
+    // the earlier list; the preview shows the outcome again.
     LeaveOut leave_out = 7;
     // show_code of a join by this device's own code, on a host that
     // browses itself: the window it found.
@@ -169,8 +171,7 @@ message ProcessAnswer {
     }
   }
   message Found {
-    // Where the window, or a member a restore looks for, listens,
-    // host:port each.
+    // Where the window listens, host:port each.
     repeated string addrs = 1;
     // The hash of its member's key in hex, as its announcement gives it
     // (TXT f).
@@ -257,17 +258,9 @@ message ProcessState {
   }
 
   message Connecting {
+    reserved 2;
+    reserved "browse";
     string name = 1;
-    // A change of the main device on a device in no group, which restores
-    // the group with its recovery key, looks for a device of the group at
-    // home. A host that browses itself (EngineConfig.no_mdns) finds the
-    // members that announce this group's tag (TXT g; any member when it
-    // is empty) and hands each with process.answer found.
-    Browse browse = 2;
-
-    message Browse {
-      string group = 1;
-    }
   }
 
   // Ask the person; answer with process.answer confirm.
@@ -308,10 +301,9 @@ message ProcessState {
   message TouchCard {}
 
   message Preview {
+    reserved 2;
+    reserved "waiting";
     repeated Row rows = 1;
-    // An earlier change of the main device whose records never came; the
-    // person's yes writes over it, so screens ask for that first.
-    bool waiting = 2;
     // When the main device made the copy of the group that has these
     // devices, in Unix milliseconds; 0 when nobody knows.
     uint64 made_ms = 3;
@@ -324,8 +316,11 @@ message ProcessState {
     message Row {
       DeviceRef device = 1;
       string os = 2;
-      // "stays", "out", "admin_kept" or "admin_lost".
+      // "stays" or "out".
       string outcome = 3;
+      // The main device in this copy of the group. Screens begin with it
+      // left out (leave_out), since most often it is the lost one.
+      bool main = 4;
     }
   }
 

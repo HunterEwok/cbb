@@ -192,8 +192,8 @@ pub(crate) fn go_duration(ms: i64) -> String {
     }
 }
 
-/// cbb keys: shows whether the group requires attestation of its root's
-/// and admins' keys, or sets it on the root.
+/// cbb keys: shows whether the group requires attestation of the main
+/// device's and admins' keys, or sets it on the main device.
 pub(crate) fn keys(g: &Global, args: &[String]) -> Result<()> {
     match args {
         [] => {
@@ -214,7 +214,7 @@ pub(crate) fn keys(g: &Global, args: &[String]) -> Result<()> {
 pub(crate) fn key_level_line(level: &str) -> &'static str {
     match level {
         "proven" => tr!(
-            "Attestation required: only keys that attestation proves are in hardware may be the group's root or an admin."
+            "Attestation required: only keys that attestation proves are in hardware may be the group's main device or an admin."
         ),
         "hardware" => tr!(
             "Admins keep their keys in hardware (a TPM, the Secure Enclave, a phone's keystore); cbb keys proven requires attestation of them too."
@@ -236,7 +236,7 @@ pub(crate) fn hubs(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// cbb admin, on the group's root.
+/// cbb admin, on the main device.
 pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
     fn use_text() -> &'static str {
         tr!("cbb admin [-revoke] <name or device ID>; cbb status lists them")
@@ -474,15 +474,15 @@ fn new_usage() -> &'static str {
 /// This computer has no hardware for the group's keys, and the person did not
 /// agree to a file: the window asks them ([`crate::confirm::exit_code`]).
 pub(crate) const NEEDS_FILE: &str = cbb_core::en!(
-    "this computer has no hardware for the group's keys, so they would lie in a file, and whoever copies that file can act as the main device; cbb new -keys-in-file agrees to that"
+    "this computer has no hardware for the group's keys, so they would lie in a file, and whoever copies that file can act as the main device; -keys-in-file agrees to that"
 );
 
-/// Begins a group. The person agrees first to keys in a file where this
-/// computer has nothing better: `agreed` says that they did, and only one who
-/// is asked can do it now.
-fn begin(g: &Global, mut agreed: bool, asks: bool) -> Result<Option<Message>> {
+/// Begins a group here, or its move here, as `op` says. The person agrees
+/// first to keys in a file where this computer has nothing better: `agreed`
+/// says that they did, and only one who is asked can do it now.
+fn begin(g: &Global, op: &str, mut agreed: bool, asks: bool) -> Result<Option<Message>> {
     loop {
-        match ask(g, Header { consent: agreed, ..header(crate::control::op::NEW) }) {
+        match ask(g, Header { consent: agreed, ..header(op) }) {
             Err(e) if !agreed && e.details().starts_with("group/keys_in_file") => {
                 if !asks {
                     return Err(e.context(NEEDS_FILE));
@@ -491,7 +491,7 @@ fn begin(g: &Global, mut agreed: bool, asks: bool) -> Result<Option<Message>> {
                     "This computer has no hardware that keeps the group's keys (a TPM, or a Mac's Secure Enclave), so
 they would lie in a file here. Whoever copies that file can act as the group's main device.
 A group made on a phone keeps them in the phone's hardware.
-Make the group here, with its keys in a file? [y/N] "
+Go on, with the group's keys in a file here? [y/N] "
                 ))?;
                 if !agreed {
                     return Ok(None);
@@ -502,7 +502,7 @@ Make the group here, with its keys in a file? [y/N] "
     }
 }
 
-/// cbb new: a group with this computer as its root, once the person kept its
+/// cbb new: a group with this computer as its main device, once the person kept its
 /// recovery key. With -app the window that runs it shows the key: the file
 /// gets the code of the group being made, with which the window asks for it.
 pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
@@ -522,7 +522,7 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     }
     // A window that cannot get the code needs no group.
     let window = app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
-    let Some(m) = begin(g, in_file, asks && window.is_none())? else { return none_made() };
+    let Some(m) = begin(g, crate::control::op::NEW, in_file, asks && window.is_none())? else { return none_made() };
     let code = m.header.code.clone();
     if let Some((app, file)) = window {
         return hand_over(app, file, &code).inspect_err(|_| {
@@ -537,7 +537,7 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
         return none_made();
     };
     let s = made.header.status.unwrap_or_default();
-    println!("{}", tr!("Created the group {}; this computer is its root.", s.group));
+    println!("{}", tr!("Created the group {}; this computer is its main device.", s.group));
     if s.keys_in == "file" {
         println!("{}", root_key_in_file());
     }
@@ -552,7 +552,7 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
 
 fn root_key_in_file() -> &'static str {
     tr!(
-        "Its root key is a file here: guard this computer, since whoever copies the file can act as the group's root. A group made on a phone keeps its root key in the phone's hardware."
+        "The group's keys are in a file here: guard this computer, since whoever copies the file can act as the group's main device. A group made on a phone keeps them in the phone's hardware."
     )
 }
 
@@ -590,19 +590,21 @@ fn read_secret_line(limit: usize) -> Result<String> {
 }
 
 fn recovery_usage() -> &'static str {
-    tr!("cbb recovery [-yes | -yubikey] [-leave NAME]...
+    tr!("cbb recovery [-yes | -yubikey] [-keys-in-file] [-leave NAME]...
   It asks for the group's recovery key: type it from the sheet, or paste the text of its QR code.
-  -leave    names a device that does not stay in the group, such as the lost main device
-  -yubikey  reads the recovery key from the YubiKey plugged in here and puts the new one there; it asks for the PIN
-  -yes      asks nothing: whoever reads the output keeps the new recovery key")
+  -leave         names a device that does not stay in the group, such as the lost main device
+  -yubikey       reads the recovery key from the YubiKey plugged in here and puts the new one there; it asks for the PIN
+  -yes           asks nothing: whoever reads the output keeps the new recovery key
+  -keys-in-file  agrees that the group's keys lie in a file, where this computer has no hardware for them")
 }
 
 /// cbb recovery: this computer takes the group over with its recovery key.
 /// The key comes from standard input, never from the command line, or from a
 /// YubiKey. The person looks at the devices and keeps the new recovery key;
-/// until then nothing changes.
+/// until then nothing changes. With -app the window that runs it leads them
+/// through it: the file gets the code of the move, as with cbb new.
 pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
-    let (mut asks, mut card, mut leave) = (true, false, Vec::new());
+    let (mut asks, mut card, mut in_file, mut app, mut leave) = (true, false, false, None, Vec::new());
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
@@ -612,36 +614,52 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
                 let name = it.next().filter(|n| !n.starts_with('-')).ok_or_else(|| usage(recovery_usage()))?;
                 leave.push(name.clone());
             }
+            Some("keys-in-file") => in_file = true,
+            Some("app") => app = Some(it.next().ok_or_else(|| usage(recovery_usage()))?),
             _ => return Err(usage(recovery_usage())),
         }
     }
-    if card && !asks {
+    if card && !asks || app.is_some() && (card || !asks || !leave.is_empty()) {
         return Err(usage(recovery_usage()));
     }
-    let code = ask(g, header(crate::control::op::RECOVER))?.header.code;
+    // A window that cannot get the code moves nothing.
+    let window = app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
+    let Some(begun) = begin(g, crate::control::op::RECOVER, in_file, asks && window.is_none())? else {
+        return nothing_changed();
+    };
+    let code = begun.header.code;
+    if let Some((app, file)) = window {
+        return hand_over(app, file, &code).inspect_err(|_| {
+            let _ = recovery_key(g, &code, "close", Vec::new());
+        });
+    }
     let moved = give_key(g, &code, card).and_then(|list| moves(g, &code, list, leave, asks, card));
     let Ok(Some(moved)) = moved else {
         // Else the service lets go of it when it begins another one or stops.
         let _ = recovery_key(g, &code, "close", Vec::new());
         moved?;
-        println!("{}", tr!("Nothing changed."));
-        std::process::exit(1)
+        return nothing_changed();
     };
     let Some(now) = moved.header.status.filter(|s| !s.group.is_empty()) else {
         return Err(Error::msg(tr!(
-            "the service did not make this device the group's root; cbb status shows the group"
+            "the service did not make this device the group's main device; cbb status shows the group"
         )));
     };
     println!(
         "{}",
         tr!(
-            "This computer is the group's root now. The recovery key you used opens nothing any more: destroy it, and keep the new one."
+            "This computer is the group's main device now. The recovery key you used opens nothing any more: destroy it, and keep the new one."
         )
     );
     if now.keys_in == "file" {
         println!("{}", root_key_in_file());
     }
     Ok(())
+}
+
+fn nothing_changed() -> Result<()> {
+    println!("{}", tr!("Nothing changed."));
+    std::process::exit(1)
 }
 
 /// Takes the group over in the process `code`, which gave the list `now`: the
@@ -660,7 +678,7 @@ fn moves(
     }
     loop {
         let version = show_moving(&now)?;
-        if asks && !yes(tr!("Make this computer the group's root, with these devices? [y/N] "))? {
+        if asks && !yes(tr!("Make this computer the group's main device, with these devices? [y/N] "))? {
             return Ok(None);
         }
         let seen =
@@ -730,7 +748,8 @@ fn moving_lines(list: &crate::control::Moving) -> Vec<String> {
         // Devices of one name are told apart by their IDs.
         let name = |d: &crate::control::MovingDevice| {
             let twice = list.devices.iter().filter(|o| o.name == d.name).count() > 1;
-            if twice && !d.id.is_empty() { format!("{} ({:.8})", d.name, d.id) } else { d.name.clone() }
+            let name = if twice && !d.id.is_empty() { format!("{} ({:.8})", d.name, d.id) } else { d.name.clone() };
+            if d.main { tr!("{} (the main device)", name) } else { name }
         };
         list.devices.iter().filter(|d| d.out == out).map(name).collect::<Vec<_>>().join(", ")
     };
@@ -967,12 +986,13 @@ mod tests {
     #[test]
     fn the_devices_of_a_group_that_moves_are_shown() {
         use crate::control::{Moving, MovingDevice};
-        let device = |id: &str, name: &str, out| MovingDevice { id: id.repeat(32), name: name.into(), out };
+        let device =
+            |id: &str, name: &str, out| MovingDevice { id: id.repeat(32), name: name.into(), out, main: name == "Mac" };
         let mut list = Moving {
             devices: vec![device("a1", "Mac", true), device("b2", "Phone", false), device("", "desk", false)],
             ..Default::default()
         };
-        assert_eq!(moving_lines(&list), ["Stays in the group: Phone, desk", "Leaves the group: Mac"]);
+        assert_eq!(moving_lines(&list), ["Stays in the group: Phone, desk", "Leaves the group: Mac (the main device)"]);
         list.devices = vec![device("a1", "Phone", false), device("b2", "Phone", false)];
         (list.made_ms, list.from, list.older) = (1_766_600_000_000, "Mac".into(), true);
         let lines = moving_lines(&list);
@@ -995,7 +1015,7 @@ mod tests {
             let h = &m.header;
             assert_eq!((h.op.as_str(), h.code.as_str()), (op::RECOVERY_KEY, "moves"));
             seen.lock().unwrap().push((h.name.clone(), h.seq, h.leave.clone()));
-            let mac = MovingDevice { id: "a1".repeat(32), name: "Mac".into(), out: h.name == "leave" };
+            let mac = MovingDevice { id: "a1".repeat(32), name: "Mac".into(), out: h.name == "leave", main: true };
             let list = Moving { version: 7, devices: vec![mac], ..Default::default() };
             let list = serde_json::to_vec(&list).unwrap();
             let named = |name: &str| Header { code: "moves".into(), name: name.into(), ..Default::default() };
@@ -1024,7 +1044,7 @@ mod tests {
         std::fs::remove_dir_all(&g.state).unwrap();
     }
 
-    /// cbb recovery takes only -yes, -yubikey and -leave NAME
+    /// cbb recovery takes only -yes, -yubikey, -keys-in-file, -app FILE and -leave NAME
     /// (docs/reference/cli.md): any other argument, or -leave without a
     /// name, is a usage error before the service is asked or a key read.
     #[test]

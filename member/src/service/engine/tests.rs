@@ -195,7 +195,7 @@ fn a_computer_takes_a_group_over() {
             code.unwrap_or_else(|| e.message().to_owned())
         })
     };
-    let begins = || Header { op: control::op::RECOVER.into(), ..Default::default() };
+    let begins = || Header { op: control::op::RECOVER.into(), consent: true, ..Default::default() };
     assert_eq!(call(begins(), "").err().unwrap(), "bus/not_built", "nothing brings a copy here");
     *svc.copies.lock().unwrap() = Some(Box::new(Given(copy)));
     let begun = call(begins(), "").unwrap().header;
@@ -219,6 +219,7 @@ fn a_computer_takes_a_group_over() {
     assert_eq!((shown.made_ms, shown.from.as_str(), shown.older), (5, "desk", false));
     let rows = |l: &control::Moving| l.devices.iter().map(|d| (d.id.clone(), d.out)).collect::<Vec<_>>();
     assert_eq!(rows(&shown), [(device.clone(), false), (String::new(), false)]);
+    assert_eq!(shown.devices.iter().map(|d| d.main).collect::<Vec<_>>(), [true, false]);
 
     // Both are "desk", so the lost one goes by its ID.
     let leaves = |who: &str| Header { leave: vec![who.into()], ..says("leave") };

@@ -77,6 +77,18 @@ pub(super) fn error(e: api::Error) -> Error {
         "join/refused" => cbb_core::en!("the person at the main device did not let this device in").into(),
         "join/lost" => cbb_core::en!("the main device is out of reach; add this device once more").into(),
         "group/closed" => cbb_core::en!("the group is closed").into(),
+        "move/host" => cbb_core::en!("this is the group's main device already").into(),
+        "move/key" => cbb_core::en!("this recovery key does not open this group").into(),
+        "move/removed" => cbb_core::en!(
+            "this device was removed from the group: leave the group here, then use the recovery key again"
+        )
+        .into(),
+        "move/other" => cbb_core::en!("the copy of the group is too old, or of another group").into(),
+        "move/damaged" => cbb_core::en!("the copy of the group is damaged").into(),
+        "move/changed" => cbb_core::en!("the group has changed; look at its devices again").into(),
+        "move/no_copy" => {
+            cbb_core::en!("no copy of the group was found; turn on another device of the group, then try again").into()
+        }
         "group/unfinished" => cbb_core::en!("the change is not saved yet; cbb will finish it by itself").into(),
         _ => e.message.clone(),
     };
@@ -265,7 +277,7 @@ fn fitting<'a, T>(all: &'a [T], target: &str, of: impl Fn(&T) -> (&str, &str)) -
 fn moving(version: u64, p: api::process_state::Preview) -> control::Moving {
     let device = |r: api::process_state::preview::Row| {
         let d = r.device.unwrap_or_default();
-        control::MovingDevice { id: hex(&d.id), name: d.name, out: r.outcome == "out" }
+        control::MovingDevice { id: hex(&d.id), name: d.name, out: r.outcome == "out", main: r.main }
     };
     let devices = p.rows.into_iter().map(device).collect();
     control::Moving { version, devices, made_ms: p.made_ms, from: p.from, older: p.older }
@@ -383,9 +395,10 @@ impl Service {
 
     /// cbb recovery: this computer takes the group over once the person gave
     /// the recovery key, looked at the devices and kept the new recovery key.
-    /// They say each of it with `recovery_key`.
-    fn recover(&self) -> Result<Message> {
-        self.keys(process_open::Kind::ChangeRoot(process_open::ChangeRoot::default()))
+    /// They say each of it with `recovery_key`. `keys_in_file`: the person
+    /// agreed to that.
+    fn recover(&self, keys_in_file: bool) -> Result<Message> {
+        self.keys(process_open::Kind::ChangeRoot(process_open::ChangeRoot { keys_in_file }))
     }
 
     /// Opens a process about the recovery key. Nobody has to follow it: the
@@ -663,7 +676,7 @@ impl Service {
                 may.and_then(|()| self.new_group(h.consent))
             }
             op::RECOVERY_KEY => self.recovery_key(h, &m.payload),
-            op::RECOVER => self.recover(),
+            op::RECOVER => self.recover(h.consent),
             "pair" => self.pair(&m.payload),
             "join" => self.join(h, &m.payload),
             op::PROCESS => self.process(h, &m.payload),

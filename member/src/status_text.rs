@@ -41,9 +41,9 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
         let _ = writeln!(w, "{}", crate::cli::key_level_line(&st.key_level));
     }
     if st.stop == "full" {
-        w.push_str(tr!("The group is stopped until its root decides.\n"));
+        w.push_str(tr!("The group is stopped until its main device decides.\n"));
     }
-    if !st.mode.is_empty() {
+    if !st.mode.is_empty() && closed(st).is_none() {
         let _ = writeln!(w, "{}", sync_line(st));
     }
     // The first reason the screen in the apps shows, unless a line above
@@ -90,15 +90,15 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "nothing_here" => format!(
             "{} {}",
             tr!("The group's records give this device nothing."),
-            tr!("Ask the group's root about this device.")
+            tr!("Ask the group's main device about this device.")
         ),
         "change_arriving" => {
-            tr!("A change of the group's root is arriving: CBB asks the other devices for it.").to_string()
+            tr!("A change of the group's main device is arriving: CBB asks the other devices for it.").to_string()
         }
         "stopped" => format!(
             "{} {}",
             tr!("The group's records stop the exchange."),
-            tr!("The group's root decides on its alerts.")
+            tr!("The group's main device decides on its alerts.")
         ),
         "behind" => format!(
             "{} {}",
@@ -262,8 +262,16 @@ pub fn os_name(os: &str) -> &'static str {
     }
 }
 
+/// Why nothing syncs any more, in a group that was closed.
+fn closed(st: &Status) -> Option<&cbb_core::why::Reason> {
+    st.why.first().filter(|r| r.code == "group_closed")
+}
+
 /// Whether sync is on, and until when it is off, as Go's syncLine.
 pub fn sync_line(st: &Status) -> String {
+    if let Some(r) = closed(st) {
+        return why_line(r);
+    }
     if st.mode == "shared" {
         return tr!("Sync is on: copies here go to the group, and the group's copies come here.").to_string();
     }
@@ -382,7 +390,7 @@ fn write_devices(w: &mut String, devs: &[Device], newest: &str, now_ms: i64) {
     }
     table(w, &rows);
     if unlisted {
-        w.push_str(tr!("* not in the devices list yet; the group's root adds it when they meet.\n"));
+        w.push_str(tr!("* not in the devices list yet; the group's main device adds it when they meet.\n"));
     }
     if old {
         let _ = writeln!(
@@ -547,7 +555,7 @@ mod tests {
             "NAME              SYSTEM  VERSION      ROLE    ADMIN  KEYS       SYNC       SEEN     ID\n\
              pi (this device)  Linux   0.6.0        member  root   hardware   on         online   aa\n\
              phone *           iOS     0.5.0 (old)  phone          in a file  off muted  3 h ago  bb\n\
-             * not in the devices list yet; the group's root adds it when they meet.\n\
+             * not in the devices list yet; the group's main device adds it when they meet.\n\
              (old): below CBB 0.6.0, the newest release the group passed around; update it.\n"
         );
     }
@@ -697,7 +705,7 @@ mod tests {
         assert!(line("never").contains("not seen here") && line("never").contains(" unknown "), "{w}");
     }
 
-    /// The key level the group's root set is said under the device's line.
+    /// The key level that the main device set is said under the device's line.
     #[test]
     fn the_key_level_is_said() {
         let of = |level: &str| {

@@ -129,6 +129,8 @@ pub struct Hosted {
     pub devices: Vec<DeviceId>,
     /// The name the group owner gave each of them.
     pub names: Vec<String>,
+    /// The place of the host among them.
+    pub host: usize,
 }
 
 /// The group a host has, from the record of its whole state; None for any
@@ -169,7 +171,7 @@ fn listed(suite: CipherSuite, full: &FullGroupState<'_>) -> Option<Hosted> {
     let name = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
     let names = full.display_names.member_names.iter().map(|n| Some(name(n.ok()?.name.0))).collect::<Option<_>>()?;
     let state = (full.group_state.group.epoch, full.group_state.group_state_number);
-    Some(Hosted { state, devices, names })
+    Some(Hosted { state, devices, names, host: full.group_state.host.into() })
 }
 
 /// Packet numbers a core remembers per transfer: a message of any protocol

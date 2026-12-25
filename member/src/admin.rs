@@ -2,7 +2,7 @@
 // Copyright (C) 2026 HunterEwok
 
 //! What a computer says about itself to its group, how long a quick action
-//! may take, and whether it may hold the keys of the group's root or an
+//! may take, and whether it may hold the keys of the group's owner or of an
 //! admin (docs/design.md, "Full members, admins and the operating
 //! system").
 
@@ -90,27 +90,33 @@ pub const ACTION_WAIT: Duration = Duration::from_secs(20);
 /// The image sets CBB_CONTAINER (packaging/docker/Dockerfile). A container
 /// keeps its keys in a file in its volume, which whoever copies the volume
 /// has, so it holds no key that admits or removes devices: it is never the
-/// group's root and takes no admin key, unless the user allowed it with
+/// main device and takes no admin key, unless the user allowed it with
 /// CBB_KEYS_IN_FILE=yes after reading why not, as Go's keysAllowed.
 const CONTAINER_ENV: &str = "CBB_CONTAINER";
 const KEYS_IN_FILE_ENV: &str = "CBB_KEYS_IN_FILE";
 
 fn container() -> bool {
-    std::env::var_os(CONTAINER_ENV).is_some_and(|v| !v.is_empty())
+    in_container(std::env::var_os(CONTAINER_ENV).as_deref())
 }
 
-fn in_file() -> bool {
-    std::env::var(KEYS_IN_FILE_ENV).as_deref() == Ok("yes")
+fn in_container(name: Option<&OsStr>) -> bool {
+    name.is_some_and(|v| !v.is_empty())
 }
 
 /// Whether the owner of a container allowed the group's keys in a file of its
 /// volume.
 pub(crate) fn keys_in_file() -> bool {
-    container() && in_file()
+    allowed(std::env::var_os(CONTAINER_ENV).as_deref(), std::env::var_os(KEYS_IN_FILE_ENV).as_deref())
 }
 
-/// Why this device may not hold a key that admits devices (the group's
-/// root's, an admin's, a recovery claim's): a rootless install never, a
+/// The consent holds only in a container: anywhere else a person is there to
+/// be asked, and a variable left in the environment is not their word.
+fn allowed(container: Option<&OsStr>, consent: Option<&OsStr>) -> bool {
+    in_container(container) && consent == Some(OsStr::new("yes"))
+}
+
+/// Why this device may not hold a key that admits devices (the group
+/// owner's, an admin's): a rootless install never, a
 /// container only with its user's consent.
 pub(crate) fn keys_allowed() -> Result<()> {
     if crate::rootless::is() {
@@ -118,9 +124,9 @@ pub(crate) fn keys_allowed() -> Result<()> {
             "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys"
         )));
     }
-    if container() && !in_file() {
+    if container() && !keys_in_file() {
         return Err(Error::msg(cbb_core::en!(
-            "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment",
+            "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's main device and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment",
             KEYS_IN_FILE_ENV
         )));
     }
@@ -130,6 +136,20 @@ pub(crate) fn keys_allowed() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keys_in_a_file_are_allowed_ahead_only_in_a_container() {
+        let allowed = |container: Option<&str>, consent: Option<&str>| {
+            super::allowed(container.map(OsStr::new), consent.map(OsStr::new))
+        };
+        assert!(allowed(Some("docker"), Some("yes")));
+        for container in [None, Some("")] {
+            assert!(!allowed(container, Some("yes")), "no container: the person is asked");
+        }
+        for consent in [None, Some(""), Some("no"), Some("YES"), Some("1")] {
+            assert!(!allowed(Some("docker"), consent), "{consent:?}");
+        }
+    }
 
     /// A folder like /sys/class/net, with these cards: name, state, address.
     fn cards(test: &str, cards: &[(&str, &str, &str)]) -> std::path::PathBuf {

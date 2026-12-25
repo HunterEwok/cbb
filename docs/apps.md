@@ -256,7 +256,7 @@ In the user interface, the device that holds the group's root key is called the 
      one dialog either way, since a second one opened from the
      first does not show on every system. A person confirms it (Face ID, BiometricPrompt, the
      HarmonyOS prompt or the Aurora admin PIN) and the phone stays in the closed group
-     ([Closing the group](bus-group.md#closing-the-group)): Home says **The group was closed.** and
+     ([Closing the group](bus-group.md#closing-the-group)): Home says **The group was closed.**, its switches for sync and Internet are off, and
      what to do, with **Leave the group**, whose question warns that devices that were off learn it
      from this phone alone. No text says which devices know. When closing fails with
      `records/key_lost`, the app asks **Leave the group without closing it?**, with the group's recovery key
@@ -383,18 +383,16 @@ operation. On the iPhone, iPad and Mac the text goes into the sheet's own grid o
 groups of four characters (`RecoveryKeyField`): a full group moves on to the next, letters become
 capitals, and a key pasted as one line into any group spreads over all of them.
 
-The core previews the resulting device list (`change_preview`), labeling each device's outcome
-(stays, stays an admin, loses admin rights, removed, or already removed). The user can
-uncheck devices to remove them in the same operation; the previous main device starts unchecked. If
-another main-device change is already arriving, the screen warns and requires an explicit toggle
-(**Replace it** on the iPhone) to overwrite it. Biometric, passcode, or PIN confirmation signs the change (`change_root`). On Android,
+The engine's `change_root` lists the devices of the group, each as it stays or leaves. The user can
+uncheck devices to remove them in the same operation; the previous main device starts unchecked.
+Biometric, passcode, or PIN confirmation signs the change. The process and its new recovery key are in
+[Moving the group](bus-owner.md#moving-the-group); the apps' screens end at the list and do not show that key, and
+until they do the start of the process answers `bus/not_built` there. On Android,
 the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECURE`) to prevent
 screenshots.
 
-On a device in no group, **Restore a group** on Start takes the same key and restores the group
-there: the engine finds a device of the group on the local network, takes the group from it and makes this device the main device. Every device stays, so nothing is
-previewed; a lost one is removed from Home afterward. A YubiKey works on the Mac; on the iPhone the
-sheet's QR code or text.
+On a device in no group, **Restore a group** on Start takes the same key. A YubiKey works on the Mac; on
+the iPhone the sheet's QR code or text.
 
 Every device in the group displays a notice naming the new and previous main devices until dismissed,
 with a **This wasn't me** button that explains someone holds the recovery key and offers

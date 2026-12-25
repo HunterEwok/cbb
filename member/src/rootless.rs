@@ -5,7 +5,7 @@
 //! as the full member's internal/rootless tells it: the service runs as the
 //! user's own systemd user unit, with its files in the user's home, so every
 //! program of the user can read its keys. A rootless member is never the
-//! group's root, an admin or a hub; it says so in its hello, and it has no
+//! main device, an admin or a hub; it says so in its hello, and it has no
 //! console helper and no polkit rule.
 
 use std::path::PathBuf;

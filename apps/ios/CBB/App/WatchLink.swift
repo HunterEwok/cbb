@@ -195,7 +195,7 @@ final class WatchLink: NSObject {
             case .off, .waitingForHub: return .waiting
             }
         }
-        s.sync = s.hasGroup ? model.syncOff == nil : nil
+        s.sync = s.hasGroup ? model.syncOff == nil && !model.groupClosed : nil
         s.why = s.hasGroup ? model.warnings : nil
         s.theme = UserDefaults.standard.string(forKey: ThemeChoice.key) ?? Tokens.themes[0].name
         s.dark = dark()

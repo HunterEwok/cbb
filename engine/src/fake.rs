@@ -120,6 +120,8 @@ struct State {
     tunnel: (bool, bool),
     settings: api::Settings,
     processes: BTreeMap<String, Process>,
+    /// The devices that leave with the change of the main device.
+    left_out: Vec<Vec<u8>>,
     next_process: u64,
     next_copy: u8,
     next_device: u8,
@@ -333,6 +335,7 @@ fn scenario(name: &str, my_name: &str, my_os: &str) -> Result<State, api::Error>
         processes: BTreeMap::new(),
         next_process: 0,
         next_copy: 0,
+        left_out: Vec::new(),
         next_device: 10,
         bug: None,
         near: Vec::new(),
@@ -596,11 +599,8 @@ fn finish(st: &mut State, kind: Kind) {
             st.devices.push(Dev::new(st.next_device, "Pixel", api::DeviceKind::Phone, "android"));
         }
         Kind::Join => {
-            let mut mac = Dev::new(2, "Mac", api::DeviceKind::Computer, "macos");
-            mac.root = true;
-            mac.rights.relay = true;
             st.devices.truncate(1);
-            st.devices.push(mac);
+            st.devices.push(mac());
             st.in_group = true;
             st.root_generation = 1;
         }
@@ -613,15 +613,46 @@ fn finish(st: &mut State, kind: Kind) {
             st.root_generation = 1;
         }
         Kind::ChangeRoot => {
-            for d in &mut st.devices {
-                d.root = false;
+            if !st.in_group {
+                st.devices.truncate(1);
+                st.devices.push(mac());
+                st.in_group = true;
             }
-            let me = st.me;
-            st.devices[me].root = true;
-            st.devices[me].admin = false;
+            let me = st.me().id.clone();
+            let out = std::mem::take(&mut st.left_out);
+            st.devices.retain(|d| d.id == me || !out.contains(&d.id));
+            for (place, d) in st.devices.iter_mut().enumerate() {
+                d.root = d.id == me;
+                if d.root {
+                    d.admin = false;
+                    st.me = place;
+                }
+            }
             st.root_generation += 1;
         }
     }
+}
+
+/// The main device of the group that this one joins or takes over.
+fn mac() -> Dev {
+    let mut mac = Dev::new(2, "Mac", api::DeviceKind::Computer, "macos");
+    mac.root = true;
+    mac.rights.relay = true;
+    mac
+}
+
+/// The recovery key of a group.
+fn sheet() -> Ps {
+    Ps::ShowRecovery(api::process_state::ShowRecovery {
+        text: vec![
+            "ABCD EFGH IJKL MNOP".into(),
+            "QRST UVWX YZ23 4567".into(),
+            "ABCD EFGH IJKL MNOP".into(),
+            "QRST UVWX YZ23 4567".into(),
+        ],
+        qr: "cbb://recovery#fake".into(),
+        modules: Vec::new(),
+    })
 }
 
 /// A failure after which the person may try again is no end.
@@ -683,7 +714,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 let e = error::failed("join/wrong_digits", "These are not the digits of the new device.");
                 return Ok((Kind::AddDevice, vec![waits(Ps::Failed(s::Failed { error: Some(e), retry: true }))]));
             };
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
             let added = done(pixel, Some(me), st.root_generation);
             (
                 Kind::AddDevice,
@@ -697,7 +728,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 expires_ms: NOW_MS + 3_600_000,
                 ..Default::default()
             });
-            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into(), browse: None });
+            let connecting = Ps::Connecting(s::Connecting { name: "Pixel".into() });
             let added = done(pixel, Some(me), st.root_generation);
             (Kind::Invite, vec![step(code), step(connecting), waits(confirm("Pixel", "android", None)), step(added)])
         }
@@ -722,7 +753,7 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
                 }
                 Some(Code::Invite(_)) => vec![
                     step(Ps::Starting(s::Starting {})),
-                    step(Ps::Connecting(s::Connecting { name: "Mac".into(), browse: None })),
+                    step(Ps::Connecting(s::Connecting { name: "Mac".into() })),
                     step(Ps::ShowFingerprint(s::ShowFingerprint { fingerprint: FINGERPRINT.into() })),
                 ],
                 _ => vec![step(Ps::Connecting(Default::default()))],
@@ -737,37 +768,30 @@ fn script(st: &State, kind: &api::process_open::Kind) -> Result<(Kind, Vec<Step>
             if st.in_group {
                 return Err(error::refused("group/already", "This device is already in a group."));
             }
-            let sheet = Ps::ShowRecovery(s::ShowRecovery {
-                text: vec![
-                    "ABCD EFGH IJKL MNOP".into(),
-                    "QRST UVWX YZ23 4567".into(),
-                    "ABCD EFGH IJKL MNOP".into(),
-                    "QRST UVWX YZ23 4567".into(),
-                ],
-                qr: "cbb://recovery#fake".into(),
-                modules: Vec::new(),
-            });
-            (Kind::CreateGroup, vec![waits(sheet), step(done(me, None, 1))])
+            (Kind::CreateGroup, vec![waits(sheet()), step(done(me, None, 1))])
         }
         K::ChangeRoot(_) => {
-            st.in_group()?;
             if st.me().root {
-                return Err(error::refused("group/is_root", "This device is already the main device."));
+                return Err(error::refused("move/host", "This device is the group's main device already."));
             }
-            let rows = st
-                .devices
-                .iter()
-                .map(|d| s::preview::Row {
-                    device: Some(d.r()),
-                    os: d.os.clone(),
-                    outcome: if d.admin { "admin_lost" } else { "stays" }.into(),
-                })
-                .collect();
-            let preview = Ps::Preview(s::Preview { rows, ..Default::default() });
-            (
-                Kind::ChangeRoot,
-                vec![waits(Ps::NeedKey(s::NeedKey {})), waits(preview), step(done(me, None, st.root_generation + 1))],
-            )
+            let row = |d: &Dev| s::preview::Row {
+                device: Some(d.r()),
+                os: d.os.clone(),
+                outcome: "stays".into(),
+                main: d.root,
+            };
+            let mut rows: Vec<_> = st.devices.iter().map(row).collect();
+            if !st.in_group {
+                rows = vec![row(&mac()), row(st.me())];
+            }
+            let preview = s::Preview { rows, made_ms: NOW_MS - 3_600_000, from: "Mac".into(), older: false };
+            let steps = vec![
+                waits(Ps::NeedKey(s::NeedKey {})),
+                waits(Ps::Preview(preview)),
+                waits(sheet()),
+                step(done(me, None, st.root_generation + 1)),
+            ];
+            (Kind::ChangeRoot, steps)
         }
         K::AdmitRequest(_) => {
             return Err(error::unavailable("process admit_request: join requests come with the cpb core"));
@@ -819,9 +843,9 @@ impl Fake {
             if !fits || !p.waits {
                 return Err(error::refused("process/answer", "This step does not take that answer."));
             }
-            // A confirm answers the question it names by version, never a
-            // later one.
-            if matches!(p.state, Ps::Confirm(_)) && a.version != p.version {
+            // A confirm answers the question or the list it names by version,
+            // never a later one.
+            if matches!(answer, A::Confirm(_)) && a.version != p.version {
                 return Err(error::refused(
                     "process/stale",
                     "The question this answers has changed: answer the one shown now.",
@@ -842,6 +866,7 @@ impl Fake {
                         row.outcome = "stays".into();
                     }
                 }
+                st.left_out = l.devices.clone();
                 waits(Ps::Preview(again))
             } else {
                 let p = st.processes.get_mut(&a.process).ok_or_else(|| error::bug("engine/process", "lost"))?;

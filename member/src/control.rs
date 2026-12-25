@@ -123,9 +123,9 @@ pub struct Header {
     /// In rename, the device's new name.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub new_name: String,
-    /// In remote code: the code a TV shows. In recovery_key, and in the answer
-    /// to new and to recover: which group is being made or taken over. In process, and in the answers to
-    /// pair and join: which process it is.
+    /// In remote code: the code a TV shows. In recovery_key, and in the answers
+    /// to new and recover: which group is being made or taken over. In process,
+    /// and in the answers to pair and join: which process it is.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub code: String,
     /// In away hub: the hub's addresses on the internet.
@@ -329,6 +329,9 @@ pub struct MovingDevice {
     /// It does not stay.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub out: bool,
+    /// It is the main device in this copy of the group.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub main: bool,
 }
 
 /// A part of a copy of images or files on the socket, as Go's
@@ -502,11 +505,11 @@ pub struct Status {
     pub stop: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<Media>,
-    /// The group's key level: proven when it requires attestation of its
-    /// root's and admins' keys, else hardware.
+    /// The group's key level: proven when it requires attestation of the
+    /// main device's and admins' keys, else hardware.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub key_level: String,
-    /// How long a copy lives in the group, by the root's word.
+    /// How long a copy lives in the group, by the main device's word.
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub ttl_ms: i64,
     /// How long a secret lives in the group.
@@ -587,7 +590,7 @@ pub struct Device {
     pub muted_until_ms: i64,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub admin: bool,
-    /// It holds the group's root.
+    /// It is the main device.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub root: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

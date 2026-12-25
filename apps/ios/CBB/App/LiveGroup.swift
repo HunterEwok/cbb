@@ -1336,9 +1336,19 @@ final class LiveGroup: GroupController {
 
     // MARK: Changing the root
 
-    /// The change of root under way: its process, the recovery key it read
-    /// and the devices left out last; nil when none is.
-    private var changing: (process: String, recovery: RecoveryInput, leftOut: [String])?
+    /// The change of root under way: its process, the recovery key it read,
+    /// the devices left out last and the version of the list shown; nil when
+    /// none is.
+    private var changing: (process: String, recovery: RecoveryInput, leftOut: [String], version: UInt64)?
+
+    /// The engine asks for a step that no screen here shows yet, as the
+    /// group's new recovery key.
+    private static func notYet(_ step: String) -> Engine.Failure {
+        var e = Cbb_Api_V1_Error()
+        (e.code, e.kind, e.message) = ("bus/not_built", .refused, "This app has no screen for this step yet.")
+        e.details = "change_root: \(step)"
+        return Engine.Failure(e)
+    }
 
     /// Who stays after moving the group's root to this phone with the
     /// recovery key (docs/design.md, "Changing the root"): the list the
@@ -1352,7 +1362,7 @@ final class LiveGroup: GroupController {
             var open = Cbb_Api_V1_ProcessOpen()
             open.changeRoot = .init()
             let p = try await ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o.process } else { nil } }
-            changing = (p, recovery, [])
+            changing = (p, recovery, [], 0)
             do {
                 var a = Cbb_Api_V1_ProcessAnswer()
                 a.process = p
@@ -1387,26 +1397,27 @@ final class LiveGroup: GroupController {
         let st = try await next(c.process, 0, timeoutMS: 0)
         if case let .failed(f)? = st.state { throw Engine.Failure(f.error) }
         guard case let .preview(p)? = st.state else { throw Engine.Mismatch("process.next change_root") }
+        changing?.version = st.version
         return p
     }
 
     /// Moves the group's root to this phone as the preview of recovery and
     /// leaveOut showed it: a new key in the Secure Enclave behind Face
     /// ID for the keys of the group owner, which the recovery key gives.
-    /// The screen lets the person
-    /// confirm only with overWaiting when a change already waits for its
-    /// records; the engine then writes over it.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting _: Bool) async throws {
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws {
         _ = try await changePreview(recovery, leaveOut: leaveOut, plugged: {})
-        guard let p = changing?.process else { throw Failure.unreachable }
+        guard let c = changing else { throw Failure.unreachable }
+        let p = c.process
         let token = try await unlockOwnerKey(reason: String(localized: "Make this phone the group's main device", bundle: .app))
         defer { host.lock(token) }
         var a = Cbb_Api_V1_ProcessAnswer()
-        (a.process, a.confirm) = (p, true)
+        (a.process, a.version, a.confirm) = (p, c.version, true)
         try await call(.processAnswer(a))
         let st = try await next(p, 0, timeoutMS: 0)
         if case let .failed(f)? = st.state { throw Engine.Failure(f.error) }
+        // Whatever else it is, the group has not moved.
         cancelChangeRoot()
+        guard case .done? = st.state else { throw Self.notYet("after the list") }
         await refresh()
     }
 
@@ -1455,6 +1466,8 @@ final class LiveGroup: GroupController {
                     throw Engine.Failure(f.error)
                 case .closed?:
                     throw Failure.timedOut
+                case .preview?, .showRecovery?:
+                    throw Self.notYet("the list and the new recovery key")
                 default:
                     break
                 }

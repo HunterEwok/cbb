@@ -69,8 +69,6 @@
     <string name="camera_failed">相机未启动。请改为粘贴 cbb pair 二维码的文本。</string>
     <string name="cancel">取消</string>
     <string name="change_root">把群组移到这部手机</string>
-    <string name="change_root_admin_kept">留下，仍是管理员</string>
-    <string name="change_root_admin_lost">留下，但不再是管理员：之后可再设为管理员</string>
     <string name="change_root_cannot_undo">此操作无法撤销。由指纹或屏幕锁确认，群组的设备一连接就会跟随这部手机。</string>
     <string name="change_root_confirm">把这部手机设为主设备</string>
     <string name="change_root_key_hint">扫描群组恢复单上的二维码，或输入其文字。密钥只为这次更换留在这部手机上。</string>
@@ -78,11 +76,8 @@
     <string name="change_root_next">下一步</string>
     <string name="change_root_online">现在 %2$d 台设备中有 %1$d 台已连接。其他设备连接时会得知这次更换。未勾选的设备会被移除，只能作为新设备重新加入。</string>
     <string name="change_root_out">已移除</string>
-    <string name="change_root_over_waiting">用新的更换覆盖它</string>
-    <string name="change_root_removed_earlier">此前已移除</string>
     <string name="change_root_stays">留下</string>
     <string name="change_root_tip">用群组的恢复密钥，这部手机可以成为主设备，例如旧的主设备丢失时。</string>
-    <string name="change_root_waiting_body">一次主设备更换已在途中，其记录尚未全部到达。请先连接你的设备；只有在那次更换永远不会到达时才覆盖它，例如发起它的手机已丢失。</string>
     <string name="change_root_who_stays">谁留在群组里</string>
     <string name="channel_events">群组事件</string>
     <string name="channel_sync">正在与你的电脑同步</string>

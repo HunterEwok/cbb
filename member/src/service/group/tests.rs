@@ -95,7 +95,8 @@ fn the_host_closes_its_group_and_leaves_later() {
     assert!(!s.group.is_empty());
     let text = crate::status_text::write_status(&s, &[], 0, "");
     assert!(text.contains("Why it does not sync: The group was closed. Devices that were off learn it"), "{text}");
-    assert!(!text.contains("until its root decides"), "{text}");
+    assert!(!text.contains("until its main device decides") && !text.contains("Sync is on"), "{text}");
+    assert!(crate::status_text::sync_line(&s).starts_with("The group was closed. Devices that were off learn it"));
     w.refused(on("device 1", op("remove")), "the group is closed");
     assert!(!header(&w, op(op::LEAVE)).close);
     let s = header(&w, op("status")).status.unwrap();

@@ -14,6 +14,8 @@ struct SyncSwitches: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
+        // A closed group syncs nothing, whatever the switch was.
+        let off = model.syncOff || model.groupClosed
         HStack(spacing: 10) {
             RoundSwitch(kind: .internet, on: model.awayOn, ink: palette.accent, ground: palette.soft) { on in
                 // The question only the first time (HM8).
@@ -23,12 +25,12 @@ struct SyncSwitches: View {
                     Task { await model.setAway(on) }
                 }
             }
-            .disabled(model.busy || model.syncOff)
+            .disabled(model.busy || off)
             .help(Text("Sync with your devices over the internet when they are not on the local network"))
-            RoundSwitch(kind: .power, on: !model.syncOff, ink: palette.accent, ground: palette.soft) { on in
+            RoundSwitch(kind: .power, on: !off, ink: palette.accent, ground: palette.soft) { on in
                 Task { await model.turnSync(on) }
             }
-            .disabled(model.busy)
+            .disabled(model.busy || model.groupClosed)
             .help(Text(verbatim: "CBB"))
         }
         .fixedSize()

@@ -69,8 +69,6 @@
     <string name="camera_failed">Kamera haikuanza. Bandika maandishi ya msimbo wa QR wa cbb pair badala yake.</string>
     <string name="cancel">Ghairi</string>
     <string name="change_root">Hamishia kikundi kwenye simu hii</string>
-    <string name="change_root_admin_kept">Kinabaki, na kinabaki msimamizi</string>
-    <string name="change_root_admin_lost">Kinabaki, si msimamizi tena: kifanye msimamizi tena baadaye</string>
     <string name="change_root_cannot_undo">Hili haliwezi kutenduliwa. Alama ya kidole au kufuli ya skrini inalithibitisha, na vifaa vya kikundi vinafuata simu hii mara tu vinapounganishwa.</string>
     <string name="change_root_confirm">Fanya simu hii kuwa kifaa kikuu</string>
     <string name="change_root_key_hint">Changanua msimbo ulio kwenye karatasi ya urejeshaji ya kikundi, au andika maandishi yake. Ufunguo unabaki kwenye simu hii kwa mabadiliko haya tu.</string>
@@ -78,11 +76,8 @@
     <string name="change_root_next">Endelea</string>
     <string name="change_root_online">Vifaa %1$d kati ya %2$d vimeunganishwa sasa. Vingine vitajua mabadiliko vikiunganishwa. Kifaa kisichowekewa alama kinaondolewa, na kinajiunga tena kama kifaa kipya tu.</string>
     <string name="change_root_out">Kimeondolewa</string>
-    <string name="change_root_over_waiting">Andika mabadiliko mapya juu yake</string>
-    <string name="change_root_removed_earlier">Kiliondolewa awali</string>
     <string name="change_root_stays">Kinabaki</string>
     <string name="change_root_tip">Kwa ufunguo wa urejeshaji wa kikundi, simu hii inakuwa kifaa kikuu, kwa mfano kifaa cha zamani kikipotea.</string>
-    <string name="change_root_waiting_body">Mabadiliko ya kifaa kikuu tayari yako njiani, na rekodi zake hazijafika zote. Unganisha vifaa vyako kwanza; andika juu yake tu ikiwa mabadiliko hayo hayatafika kamwe, kwa mfano kwa sababu simu iliyoyafanya imepotea.</string>
     <string name="change_root_who_stays">Nani anabaki kwenye kikundi</string>
     <string name="channel_events">Matukio ya kikundi</string>
     <string name="channel_sync">Inasawazisha na kompyuta zako</string>

@@ -69,8 +69,6 @@
     <string name="camera_failed">המצלמה לא הופעלה. הדביקו במקום זאת את הטקסט של קוד ה-QR של cbb pair.</string>
     <string name="cancel">ביטול</string>
     <string name="change_root">להעביר את הקבוצה לטלפון הזה</string>
-    <string name="change_root_admin_kept">נשאר, ונשאר מנהל</string>
-    <string name="change_root_admin_lost">נשאר, אבל כבר לא מנהל: הפכו אותו למנהל שוב מאוחר יותר</string>
     <string name="change_root_cannot_undo">אי אפשר לבטל את זה. טביעת האצבע או נעילת המסך מאשרות זאת, ומכשירי הקבוצה עוברים לטלפון הזה ברגע שהם מתחברים.</string>
     <string name="change_root_confirm">להפוך את הטלפון הזה למכשיר הראשי</string>
     <string name="change_root_key_hint">סרקו את הקוד שבדף השחזור של הקבוצה, או הקלידו את הטקסט שלו. המפתח נשאר בטלפון הזה רק לצורך השינוי הזה.</string>
@@ -78,11 +76,8 @@
     <string name="change_root_next">הבא</string>
     <string name="change_root_online">%1$d מתוך %2$d מכשירים מחוברים עכשיו. האחרים יידעו על השינוי כשיתחברו. מכשיר שלא מסומן מוסר, ומצטרף שוב רק כמכשיר חדש.</string>
     <string name="change_root_out">הוסר</string>
-    <string name="change_root_over_waiting">לדרוס אותו בשינוי חדש</string>
-    <string name="change_root_removed_earlier">הוסר קודם</string>
     <string name="change_root_stays">נשאר</string>
     <string name="change_root_tip">בעזרת מפתח השחזור של הקבוצה, הטלפון הזה הופך למכשיר הראשי, למשל כשהקודם אבד.</string>
-    <string name="change_root_waiting_body">שינוי של המכשיר הראשי כבר בדרך, ולא כל הרשומות שלו הגיעו. התחברו קודם למכשירים שלכם; דרסו אותו רק אם השינוי הזה לא יגיע לעולם, למשל כי הטלפון שיצר אותו אבד.</string>
     <string name="change_root_who_stays">מי נשאר בקבוצה</string>
     <string name="channel_events">אירועי הקבוצה</string>
     <string name="channel_sync">מסנכרן עם המחשבים שלכם</string>

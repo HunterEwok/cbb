@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>一次主设备更换已在途中，其记录尚未全部到达。请先连接你的设备；只有在那次更换永远不会到达时才覆盖它，例如发起它的手机已丢失。</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>继续</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>留下</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>留下，仍是管理员</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>留下，但不再是管理员：之后可再设为管理员</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey 已打开恢复密钥。</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>用群组的恢复密钥，这部手机可以成为主设备，例如旧的主设备丢失时。</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>用新的更换覆盖它</translation>
     </message>
 </context>
 <context>
@@ -442,6 +426,10 @@
     <message>
         <source>The group then has no hub</source>
         <translation>群组将没有中心节点</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>群组已关闭。</translation>
     </message>
     <message>
         <source>Type</source>
@@ -1408,6 +1396,10 @@
     <message>
         <source>Sync is on</source>
         <translation>同步已开启</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>群组已关闭。</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>

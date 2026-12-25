@@ -101,7 +101,9 @@ All notable changes to cbb are documented in this file. The format follows
   ([docs/bus-owner.md](docs/bus-owner.md), "Moving the group"): that device becomes the main one with a
   new recovery key, the main device before it becomes an ordinary one, and a power cut leaves the group as it was or
   moved. The engine and `cbb recovery` lead the person through it: they see the devices of the group, take
-  out those that do not stay, and keep the new recovery key. Nothing brings the copy to another device yet,
+  out those that do not stay, and keep the new recovery key. The list marks the old main device, a computer
+  without a TPM or Secure Enclave asks first whether the keys may lie in a file, and `cbb recovery` says at
+  the end to destroy the used key. Nothing brings the copy to another device yet,
   so it answers "CBB cannot do this yet.".
 - A device joins the group again ([docs/bus-joining.md](docs/bus-joining.md)), in every app and with
   `cbb pair`: the new device shows a QR code and eight digits, the main device scans the code or takes the
@@ -133,10 +135,9 @@ All notable changes to cbb are documented in this file. The format follows
   hub, and on Linux and Windows `cbb global allow` lets the service reach the hubs as they are now.
 - A Mac with a camera offers **Scan QR Code** on **Join a group** and **Add a device**; computers
   still show their own code or the window first. The app asks for the camera only then.
-- The group's recovery key restores the group on a device in no group, without joining first:
-  `cbb recovery` on a computer in no group, and the change of the main device in the app engine,
-  take the group from a device of it on the home network and make this device the main device.
-  The iPhone, iPad and Mac offer it on Start as **Restore a group**.
+- The group's recovery key restores the group on a device in no group, without joining first, with the
+  same steps as on a device of the group. The iPhone, iPad and Mac offer it on Start as
+  **Restore a group**.
 - Apple Watch without its iPhone: with **Sync without iPhone** on and the iPhone out of reach, the
   watch shows the state of its own engine and runs an admin watch's actions, their cancel and
   **Leave the group** on it, signed with the watch's own keys after its passcode.
@@ -305,6 +306,10 @@ All notable changes to cbb are documented in this file. The format follows
   device alone, and a refusal says that only the main device can do it.
 - The card **Lost a phone?** stands on the main device and says that only the recovery key moves the
   group to another device; it advised a second admin, which cannot do that.
+- In a closed group nothing says any more that sync is on: `cbb status`, `cbb sync` and the apps say that the
+  group was closed, and the switches there are off.
+- `cbb` says **the main device** where its texts said the group's root, as the apps do.
+- The code that adds a device is good for 5 minutes at most, as long as a new device looks for it.
 - On Aurora OS 5 the admin PIN is asked on the main device only. Seven wrong PINs lock it for good: the
   phone cannot change the group any more, and can be a main device again only after CBB is reinstalled.
 - On a Mac set up with the `.pkg`, `cbb update` updates the app together with the service, by hand

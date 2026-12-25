@@ -69,8 +69,6 @@
     <string name="camera_failed">Камера не запустилась. Вставьте вместо этого текст QR-кода cbb pair.</string>
     <string name="cancel">Отмена</string>
     <string name="change_root">Перенести группу на этот телефон</string>
-    <string name="change_root_admin_kept">Остаётся и остаётся администратором</string>
-    <string name="change_root_admin_lost">Остаётся, но уже не администратор: сделайте его администратором позже</string>
     <string name="change_root_cannot_undo">Это нельзя отменить. Отпечаток пальца или блокировка экрана подтверждают это, и устройства группы переходят к этому телефону, как только подключатся.</string>
     <string name="change_root_confirm">Сделать этот телефон главным устройством</string>
     <string name="change_root_key_hint">Отсканируйте код с листа восстановления группы или введите его текст. Ключ остаётся на этом телефоне только на время этой смены.</string>
@@ -78,11 +76,8 @@
     <string name="change_root_next">Далее</string>
     <string name="change_root_online">Сейчас подключено %1$d из %2$d устройств. Остальные узнают о смене, когда подключатся. Устройство без галочки удаляется и вернётся только как новое.</string>
     <string name="change_root_out">Удалено</string>
-    <string name="change_root_over_waiting">Записать поверх новую смену</string>
-    <string name="change_root_removed_earlier">Удалено раньше</string>
     <string name="change_root_stays">Остаётся</string>
     <string name="change_root_tip">С ключом восстановления группы этот телефон становится главным устройством, например когда прежнее потеряно.</string>
-    <string name="change_root_waiting_body">Смена главного устройства уже в пути, и её записи пришли не все. Сначала подключитесь к своим устройствам; записывайте поверх, только если та смена никогда не придёт, например, потому что телефон, который её сделал, потерян.</string>
     <string name="change_root_who_stays">Кто остаётся в группе</string>
     <string name="channel_events">События группы</string>
     <string name="channel_sync">Синхронизация с компьютерами</string>

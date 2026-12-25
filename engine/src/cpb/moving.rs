@@ -60,6 +60,8 @@ pub(super) struct Takes {
     copies: Box<dyn Copies>,
     /// This device, by the name it has in the group or comes in with.
     me: api::DeviceRef,
+    /// The person agreed that the keys of the group lie in a file.
+    in_file: bool,
     /// The group, once a recovery key opened it.
     group: Option<Group>,
 }
@@ -100,27 +102,22 @@ impl Takes {
 impl Group {
     /// The devices as they are signed.
     fn preview(&self, me: &api::DeviceRef) -> state::Preview {
-        let row = |device: api::DeviceRef, out: bool| state::preview::Row {
+        let row = |device: api::DeviceRef, out: bool, main: bool| state::preview::Row {
             device: Some(device),
             outcome: if out { "out" } else { "stays" }.into(),
+            main,
             ..Default::default()
         };
         let listed = self.offer.devices();
         let one = |d: &Listed| {
             let device = api::DeviceRef { id: d.id.0.to_vec(), name: d.name.clone() };
-            row(device, self.without.contains(&d.id))
+            row(device, self.without.contains(&d.id), d.host)
         };
         let mut rows: Vec<_> = listed.iter().map(one).collect();
         if !listed.iter().any(|d| d.me) {
-            rows.push(row(me.clone(), false));
+            rows.push(row(me.clone(), false, false));
         }
-        state::Preview {
-            rows,
-            made_ms: self.made_ms,
-            from: self.from.clone(),
-            older: self.offer.older(),
-            ..Default::default()
-        }
+        state::Preview { rows, made_ms: self.made_ms, from: self.from.clone(), older: self.offer.older() }
     }
 
     /// Another device than this one that the list has.
@@ -148,8 +145,9 @@ fn read(sheet: &api::process_answer::Sheet) -> Result<Seed, api::Error> {
 }
 
 impl Cpb {
-    /// This device begins to take a group over.
-    pub(super) fn change_root(&self) -> Answer {
+    /// This device begins to take a group over. `in_file`: the person agreed
+    /// that the keys of the group lie in a file.
+    pub(super) fn change_root(&self, in_file: bool) -> Answer {
         let s = &self.inner;
         // The one place that says whether there are any copies to take.
         let copies = s.place.copies()?;
@@ -172,8 +170,8 @@ impl Cpb {
             }
         }
         // Whether this device may have the keys of a group owner.
-        s.place.owner()?;
-        let takes = Takes { copies, me, group: None };
+        s.owner_vault(in_file)?;
+        let takes = Takes { copies, me, in_file, group: None };
         let p = Process::new(random_id()?, takes.state(s), Doing::Takes(Some(Box::new(takes))));
         let opened = p.opened();
         s.processes.begin(p);
@@ -277,7 +275,7 @@ impl Inner {
         };
         // They have it from here on: what fails now does not ask for it again.
         group.asks = Asks::Again { without };
-        let taken = self.take(process, group, &takes.me.name, without);
+        let taken = self.take(process, group, &takes.me.name, takes.in_file, without);
         let changed = |e: &api::Error| e.code == Refused::Changed.code();
         if taken.as_ref().is_err_and(changed) {
             let key = group.key.clone();
@@ -350,8 +348,15 @@ impl Inner {
     }
 
     /// Makes this device the host. After an error it is what it was.
-    fn take(self: &Arc<Self>, process: &str, group: &Group, name: &str, unkept: bool) -> Result<(), api::Error> {
-        let (home, vault) = (self.place.home()?, self.place.owner()?);
+    fn take(
+        self: &Arc<Self>,
+        process: &str,
+        group: &Group,
+        name: &str,
+        in_file: bool,
+        unkept: bool,
+    ) -> Result<(), api::Error> {
+        let (home, vault) = (self.place.home()?, self.owner_vault(in_file)?);
         // Here the person confirms it, while the device goes on.
         let keys = Lock::new(&*vault)?;
         // Nobody closes the process from here on.
@@ -392,7 +397,7 @@ impl Inner {
     /// Stops the group for a moment. Whoever asks for it meanwhile hears so.
     /// Whoever calls holds `erasing`.
     fn pause(&self) {
-        let m = "This device is taking the group over. Try again in a moment.";
+        let m = "The group is moving to this device. Try again in a moment.";
         let paused = Arc::new(Running::failed(error::refused("move/going", m)));
         let group = lock(&self.group).replace(paused);
         self.way(super::Lan::close);

@@ -97,11 +97,8 @@ public class ProcessAnswer(
   )
   public val skip: Boolean? = null,
   /**
-   * preview: devices to leave out of the new root's group, replacing
-   * the earlier list; the preview shows the outcome again. need_key
-   * (where the engine shows no preview, the service): the devices that
-   * leave with the change once the key comes, replacing the earlier
-   * list.
+   * preview: the devices that leave the group with the change, replacing
+   * the earlier list; the preview shows the outcome again.
    */
   @field:WireField(
     tag = 7,
@@ -539,8 +536,7 @@ public class ProcessAnswer(
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<Found, Nothing>(ADAPTER, unknownFields) {
     /**
-     * Where the window, or a member a restore looks for, listens,
-     * host:port each.
+     * Where the window listens, host:port each.
      */
     @field:WireField(
       tag = 1,

@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>Смена главного устройства уже в пути, и её записи пришли не все. Сначала подключитесь к своим устройствам; записывайте поверх, только если та смена никогда не придёт, например, потому что телефон, который её сделал, потерян.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Продолжить</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>Остаётся</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>Остаётся и остаётся администратором</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>Остаётся, но уже не администратор: сделайте его администратором позже</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey открыл ключ восстановления.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>С ключом восстановления группы этот телефон становится главным устройством, например когда прежнее потеряно.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>Записать поверх новую смену</translation>
     </message>
 </context>
 <context>
@@ -442,6 +426,10 @@
     <message>
         <source>The group then has no hub</source>
         <translation>В группе не останется хаба</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>Группа закрыта.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -1408,6 +1396,10 @@
     <message>
         <source>Sync is on</source>
         <translation>Синхронизация включена</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>Группа закрыта.</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>

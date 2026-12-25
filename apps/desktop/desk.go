@@ -11,6 +11,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -793,12 +794,16 @@ func (d *Desk) trayMenu(s State) *application.Menu {
 	inGroup := s.Problem == "" && s.Status != nil && s.Status.Group != ""
 	if inGroup {
 		menu.AddSeparator()
-		on := s.Status.Mode != "own"
+		// A closed group syncs nothing, whatever the switch was.
+		over := slices.ContainsFunc(s.Status.Why, func(w control.WhyReason) bool { return w.Code == "group_closed" })
+		on := s.Status.Mode != "own" && !over
 		label := d.T("Sync")
-		if !on && s.Status.SyncUntilMS > 0 {
+		if over {
+			label = d.T("The group was closed.")
+		} else if !on && s.Status.SyncUntilMS > 0 {
 			label = fmt.Sprintf(d.T("Sync off until %s"), time.UnixMilli(s.Status.SyncUntilMS).Format("15:04"))
 		}
-		menu.AddCheckbox(label, on).SetEnabled(!s.Busy).OnClick(func(*application.Context) { go d.SetSync("", !on, 0) })
+		menu.AddCheckbox(label, on).SetEnabled(!s.Busy && !over).OnClick(func(*application.Context) { go d.SetSync("", !on, 0) })
 		if on {
 			off := menu.AddSubmenu(d.T("Turn sync off"))
 			for _, t := range syncTimes {

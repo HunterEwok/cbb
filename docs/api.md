@@ -71,7 +71,7 @@ the process. Its clock stands at `NOW_MS`.
 Its processes follow the states of the real ones: adding a device shows a code or
 takes the digits `12345678` and waits for the person's `confirm`; joining by its own code shows it with those
 digits, waits for the main device and finishes; inviting shows a code, connects and waits for `confirm`; creating a group waits until the recovery sheet is `saved`; changing the main device waits
-for the recovery key and for the preview's answer. A step that does not wait moves on with
+for the recovery key, for the preview's answer and until the new recovery sheet is `saved`. A step that does not wait moves on with
 `process.next`, or by itself every `step_ms` when that is not 0. Operations the fake does not have
 answer `engine/unavailable`.
 
@@ -202,9 +202,7 @@ new group and a new main device are processes; their states arrive as `process` 
 through `process.next`. A process belongs to the user who opened it, whom the system names at
 the other end of the connection: its name is 128 random bits, its states go only to that user's
 subscribers, and `process.next`, `process.answer` and `process.close` from another user find no
-such process (`process/unknown`). A new main device shows no preview there: the
-devices that leave the group with the change come as `leave_out` while the process waits for the
-key. `devices.display_name` renames another device, as the root or an admin, in its record.
+such process (`process/unknown`). `devices.display_name` renames another device, as the root or an admin, in its record.
 
 The service files its own break when it broke and started again, and posts its reports itself
 ([Bug reports](#bug-reports)). `engine.status` also names the
@@ -261,8 +259,9 @@ takes the person's answers with `process.answer`, and ends `done`, `failed` or `
 engine without an event stream answers `process.next`. Before the person joins by a remote invitation,
 `process.read_invite` says whether its text is one; any device joins by an invitation. Changing the main
 device shows a preview of who stays; leaving devices out (`leave_out`) shows it again, and
-`confirm` writes the change as the last preview showed it. An answer to a `confirm` state (a
-device that used an invitation) carries that state's `version`; one for another version is
+`confirm` accepts the list with the `version` it showed. The process then shows a new recovery key, and the change
+is written once that is `saved` or skipped ([Moving the group](bus-owner.md#moving-the-group)). An answer to
+a `confirm` state (a device that used an invitation) carries that state's `version` too; one for another version is
 refused with `process/stale`, so a late answer never admits the next device. The core binds the
 answer to the device's fingerprint as well, and on a computer `cbb invite` answers with the
 device's ID.

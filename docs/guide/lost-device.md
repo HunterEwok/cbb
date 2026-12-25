@@ -36,8 +36,11 @@ device.
 ## 2. If it was the main device: move the group
 
 The **main device** holds the group's main key. If the main device is lost or broken, move the
-group to another device that is already in the group using your group's **recovery key**—the
-printed recovery sheet or the YubiKey you saved when you created the group.
+group to another device using your group's **recovery key**—the printed recovery sheet or the YubiKey
+you saved when you created the group. A device that is in no group can take the group over too.
+
+The move gives the group a new recovery key. The used one opens nothing afterwards: destroy that
+sheet, and keep the new one in a safe place.
 
 Nobody can move the group without the recovery key, not even an admin. If you do not have the
 recovery key, you cannot move the group: leave the old group on each remaining device (`sudo cbb
@@ -60,9 +63,9 @@ leave` or **Leave the group** in the app), create a new group, and pair your dev
 ticked device stays in the group and follows the new main device as soon as it connects; every
 unticked device is excluded and refused by the group.
 
-### Move the group to a computer in the group
+### Move the group to a computer
 
-1. On another computer in your group, open a terminal (as administrator on Windows) and run:
+1. On another computer, in your group or in none, open a terminal (as administrator on Windows) and run:
    - **With the recovery sheet:**
 
      ```sh
@@ -75,14 +78,17 @@ unticked device is excluded and refused by the group.
      sudo cbb recovery -yubikey -leave LOST-DEVICE
      ```
 
-   Repeat `-leave NAME` for each device you want to exclude. You can also start this flow in the
-   Mac app or tray app with **Move the group to this device** / **Move the group to this computer**.
-2. Review who stays and who leaves, confirm, and then type the recovery key from the sheet on
-   standard input (or enter the YubiKey's PIN and touch it when it blinks).
+   Repeat `-leave NAME` for each device you want to exclude.
+2. If the computer has no security chip, `cbb` asks whether the group's main key may lie in a file.
+   Whoever copies that file can act as your main device, so answer yes only on a computer you trust.
+3. Type the recovery key from the sheet, or enter the YubiKey's PIN and touch it when it blinks.
+4. Review who stays and who leaves, and confirm. The list marks the old main device.
+5. Print or write down the new recovery key, and confirm that you kept it. With `-yubikey` the new key goes
+   onto the YubiKey in place of the sheet.
 
-**Result:** The computer's service restarts as the group's new main device, keeps every listed
-device, and refuses every excluded device. The computer discards the recovery key after the
-change.
+**Result:** The computer is the group's new main device. Every listed device stays and follows it as
+soon as it connects, and every excluded device is refused. Until the last step nothing changes, so you can
+stop at any time.
 
 ## 3. Turn off remote features if needed
 

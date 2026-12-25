@@ -297,20 +297,22 @@ describe('the app on the fake engine', () => {
     assert.strictEqual(a.error, '');
   });
 
-  it('a member becomes the root with the recovery key', async () => {
+  it('a member sees who stays, and is not the root before the new recovery key', async () => {
     const a = await started('member', Membership.of(ME, GROUP, false));
     const preview = await a.changePreview({ text: 'ABCD EFGH' }, []);
     assert.ok(preview !== undefined, a.error);
     assert.deepStrictEqual(preview.rows.map((r) => [r.name, r.outcome]), [['Mate', 'stays'], ['Mac', 'stays'], ['Office PC', 'stays']]);
-    assert.strictEqual(preview.waiting, false);
     // Leaving the Office PC out marks it so.
     const again = await a.changePreview({ text: 'ABCD EFGH' }, [OFFICE]);
     assert.strictEqual(again.rows[2].outcome, 'out');
-    assert.strictEqual(await a.changeRoot({ text: 'ABCD EFGH' }, [OFFICE], false), true, a.error);
-    await until(() => a.isRoot());
-    assert.strictEqual(a.member.role, 'root');
-    // Already the root: no second change.
-    assert.strictEqual(await a.changeRoot({}, [], false), false);
+    // The engine shows the group's new recovery key next, which the app has
+    // no page for yet: it says so and never that the group moved.
+    assert.strictEqual(await a.changeRoot({ text: 'ABCD EFGH' }, [OFFICE]), false);
+    assert.match(a.error, /^error_not_yet/);
+    assert.strictEqual(a.changing, '');
+    assert.strictEqual(a.isRoot(), false);
+    // The change is over: nothing is left to confirm.
+    assert.strictEqual(await a.changeRoot({}, []), false);
   });
 
   it('a change of root the person left ends', async () => {
@@ -328,7 +330,7 @@ describe('the app on the fake engine', () => {
   it('the root may not change the root', async () => {
     const a = await started('root', Membership.of(ME, GROUP, true));
     assert.strictEqual(await a.changePreview({ text: 'x' }, []), undefined);
-    assert.match(a.error, /This device is already the main device/);
+    assert.match(a.error, /This device is the group's main device already/);
   });
 
   it('invites a phone from afar, which joins once the person says yes', async () => {
@@ -750,21 +752,20 @@ describe('the app on a scripted engine', () => {
     const { a } = onScript({
       processOpen: () => ({ processOpen: { process: 'c1', state: { process: 'c1', needKey: {} } } }),
       processAnswer: (r) => (r.confirm ? confirm() : done()),
-      processNext: () => ({ processState: { process: 'c1', preview: { rows: [{ device: { id: Buffer.from(MAC, 'hex') }, outcome: 'admin_lost' }], waiting: true } } }),
+      processNext: () => ({ processState: { process: 'c1', preview: { rows: [{ device: { id: Buffer.from(MAC, 'hex') }, outcome: 'stays' }] } } }),
       processClose: () => done(),
     }, Membership.of(ME, GROUP, false));
     a.member.devices = [{ id: MAC, name: 'Mac' }];
     const p = await a.changePreview({ text: 'x' }, []);
-    assert.deepStrictEqual(p.rows, [{ device: MAC, name: 'Mac', os: '', outcome: 'admin_lost' }]);
-    assert.strictEqual(p.waiting, true);
-    assert.strictEqual(await a.changeRoot({ text: 'x' }, [], true), false);
+    assert.deepStrictEqual(p.rows, [{ device: MAC, name: 'Mac', os: '', outcome: 'stays' }]);
+    assert.strictEqual(await a.changeRoot({ text: 'x' }, []), false);
     assert.match(a.error, /^refused change\/x/);
     // A failed state of the process fails it too.
     confirm = () => done();
     a.member.engine.call = ((orig) => async (r, w) => (r.processNext ? Result.of(V1.Response.create({ processState: { failed: { error: { code: 'root/x', message: 'Root failed.' } } } })) : orig(r, w)))(a.member.engine.call);
     a.membership = Membership.of(ME, GROUP, false);
     a.membership.member.admin = true;
-    assert.strictEqual(await a.changeRoot({ text: 'x' }, [], false), false);
+    assert.strictEqual(await a.changeRoot({ text: 'x' }, []), false);
     assert.match(a.error, /^error_generic\n/);
     assert.match(a.error, /\nRoot failed\.$/);
   });

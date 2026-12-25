@@ -69,8 +69,6 @@
     <string name="camera_failed">La cámara no se inició. Pega en su lugar el texto del código QR de cbb pair.</string>
     <string name="cancel">Cancelar</string>
     <string name="change_root">Mover el grupo a este teléfono</string>
-    <string name="change_root_admin_kept">Se queda, y sigue siendo administrador</string>
-    <string name="change_root_admin_lost">Se queda, ya sin ser administrador: hazlo administrador de nuevo más tarde</string>
     <string name="change_root_cannot_undo">Esto no se puede deshacer. La huella o el bloqueo de pantalla lo confirman, y los dispositivos del grupo siguen a este teléfono en cuanto se conectan.</string>
     <string name="change_root_confirm">Hacer de este teléfono el dispositivo principal</string>
     <string name="change_root_key_hint">Escanea el código de la hoja de recuperación del grupo o escribe su texto. La clave se queda en este teléfono solo para este cambio.</string>
@@ -78,11 +76,8 @@
     <string name="change_root_next">Siguiente</string>
     <string name="change_root_online">Ahora hay %1$d de %2$d dispositivos conectados. Los demás sabrán del cambio cuando se conecten. Un dispositivo sin marcar se quita y solo vuelve a unirse como dispositivo nuevo.</string>
     <string name="change_root_out">Quitado</string>
-    <string name="change_root_over_waiting">Sobrescribir con un cambio nuevo</string>
-    <string name="change_root_removed_earlier">Quitado antes</string>
     <string name="change_root_stays">Se queda</string>
     <string name="change_root_tip">Con la clave de recuperación del grupo, este teléfono pasa a ser el dispositivo principal, por ejemplo cuando se pierde el anterior.</string>
-    <string name="change_root_waiting_body">Ya hay un cambio del dispositivo principal en camino y no han llegado todos sus registros. Conéctate primero a tus dispositivos; sobrescríbelo solo si ese cambio nunca va a llegar, por ejemplo porque se perdió el teléfono que lo hizo.</string>
     <string name="change_root_who_stays">Quién se queda en el grupo</string>
     <string name="channel_events">Eventos del grupo</string>
     <string name="channel_sync">Sincronizando con tus ordenadores</string>

@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>Mabadiliko ya kifaa kikuu tayari yako njiani, na rekodi zake hazijafika zote. Unganisha vifaa vyako kwanza; andika juu yake tu ikiwa mabadiliko hayo hayatafika kamwe, kwa mfano kwa sababu simu iliyoyafanya imepotea.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Endelea</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>Kinabaki</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>Kinabaki, na kinabaki msimamizi</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>Kinabaki, si msimamizi tena: kifanye msimamizi tena baadaye</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>YubiKey imefungua ufunguo wa urejeshaji.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>Kwa ufunguo wa urejeshaji wa kikundi, simu hii inakuwa kifaa kikuu, kwa mfano kifaa cha zamani kikipotea.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>Andika mabadiliko mapya juu yake</translation>
     </message>
 </context>
 <context>
@@ -442,6 +426,10 @@
     <message>
         <source>The group then has no hub</source>
         <translation>Kikundi hakitabaki na kitovu</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>Kikundi kimefungwa.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -1408,6 +1396,10 @@
     <message>
         <source>Sync is on</source>
         <translation>Usawazishaji umewashwa</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>Kikundi kimefungwa.</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>

@@ -140,11 +140,12 @@ fn help_advanced() -> &'static str {
                           copy 1m to 1h (5m by default), a secret 5s to 1m (1m by
                           default); every device's copies then carry it; - keeps a
                           value as it is.
-  recovery [-yubikey] [-leave <name or ID>]...
+  recovery [-yes | -yubikey] [-leave <name or ID>]...
                           Make this computer the group's main device with the recovery
                           key, typed from the sheet or sealed on a YubiKey, when the main
                           device is lost; -leave names a device, such as the lost one,
-                          to remove from the group.
+                          to remove from the group. You get a new recovery key: with -yes
+                          it is printed and nothing is asked.
 
 Over the internet
   global [on|off]         Show, or turn on or off, sync over the internet on this device;

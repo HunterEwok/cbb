@@ -71,8 +71,6 @@
     <string name="cancel">Cancel</string>
     <string name="cbb_name" translatable="false">CBB</string>
     <string name="change_root">Move the group to this phone</string>
-    <string name="change_root_admin_kept">Stays, and stays an admin</string>
-    <string name="change_root_admin_lost">Stays, no longer an admin: make it an admin again later</string>
     <string name="change_root_cannot_undo">This cannot be undone. The fingerprint or the screen lock confirms it, and the group\'s devices follow this phone as soon as they connect.</string>
     <string name="change_root_confirm">Make this phone the main device</string>
     <string name="change_root_key_hint">Scan the code on the group\'s recovery sheet, or type its text. The key stays on this phone only for this change.</string>
@@ -80,11 +78,8 @@
     <string name="change_root_next">Next</string>
     <string name="change_root_online">%1$d of %2$d devices are connected now. The others learn of the change when they connect. An unticked device is removed, and joins again only as a new device.</string>
     <string name="change_root_out">Removed</string>
-    <string name="change_root_over_waiting">Write a new change over it</string>
-    <string name="change_root_removed_earlier">Removed earlier</string>
     <string name="change_root_stays">Stays</string>
     <string name="change_root_tip">With the group\'s recovery key, this phone becomes the main device, for example when the old one is lost.</string>
-    <string name="change_root_waiting_body">A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</string>
     <string name="change_root_who_stays">Who stays in the group</string>
     <string name="channel_events">The group\'s events</string>
     <string name="channel_sync">Syncing with your computers</string>

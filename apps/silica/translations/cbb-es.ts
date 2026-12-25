@@ -189,10 +189,6 @@
 <context>
     <name>ChangeRootPage</name>
     <message>
-        <source>A change of the main device is already on its way, and its records have not all arrived. Connect to your devices first; write over it only if that change will never arrive, for example because the phone that made it is lost.</source>
-        <translation>Ya hay un cambio del dispositivo principal en camino y no han llegado todos sus registros. Conéctate primero a tus dispositivos; sobrescríbelo solo si ese cambio nunca va a llegar, por ejemplo porque se perdió el teléfono que lo hizo.</translation>
-    </message>
-    <message>
         <source>Continue</source>
         <translation>Continuar</translation>
     </message>
@@ -225,14 +221,6 @@
         <translation>Se queda</translation>
     </message>
     <message>
-        <source>Stays, and stays an admin</source>
-        <translation>Se queda, y sigue siendo administrador</translation>
-    </message>
-    <message>
-        <source>Stays, no longer an admin: make it an admin again later</source>
-        <translation>Se queda, ya sin ser administrador: hazlo administrador de nuevo más tarde</translation>
-    </message>
-    <message>
         <source>The YubiKey opened the recovery key.</source>
         <translation>La YubiKey abrió la clave de recuperación.</translation>
     </message>
@@ -259,10 +247,6 @@
     <message>
         <source>With the group's recovery key, this phone becomes the main device, for example when the old one is lost.</source>
         <translation>Con la clave de recuperación del grupo, este teléfono pasa a ser el dispositivo principal, por ejemplo cuando se pierde el anterior.</translation>
-    </message>
-    <message>
-        <source>Write a new change over it</source>
-        <translation>Sobrescribir con un cambio nuevo</translation>
     </message>
 </context>
 <context>
@@ -442,6 +426,10 @@
     <message>
         <source>The group then has no hub</source>
         <translation>El grupo se queda sin hub</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>El grupo se cerró.</translation>
     </message>
     <message>
         <source>Type</source>
@@ -1408,6 +1396,10 @@
     <message>
         <source>Sync is on</source>
         <translation>La sincronización está activada</translation>
+    </message>
+    <message>
+        <source>The group was closed.</source>
+        <translation>El grupo se cerró.</translation>
     </message>
     <message>
         <source>The group was closed. This device can join a group again.</source>

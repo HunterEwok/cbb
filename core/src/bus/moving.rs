@@ -230,6 +230,8 @@ pub struct Listed {
     pub name: String,
     /// It is this one, which cannot be left out.
     pub me: bool,
+    /// It is the host in this copy of the group.
+    pub host: bool,
 }
 
 /// A group that this device can take.
@@ -260,8 +262,14 @@ impl Offer {
     /// The devices of the group. The copy may be older than the group: then a
     /// device that was removed after it is in it again.
     pub fn devices(&self) -> Vec<Listed> {
-        let one = |(id, name): (&DeviceId, &String)| Listed { id: *id, name: name.clone(), me: Some(*id) == self.me };
-        self.listed.devices.iter().zip(&self.listed.names).map(one).collect()
+        let Hosted { devices, names, host, .. } = &self.listed;
+        let one = |(place, (id, name)): (usize, (&DeviceId, &String))| Listed {
+            id: *id,
+            name: name.clone(),
+            me: Some(*id) == self.me,
+            host: place == *host,
+        };
+        devices.iter().zip(names).enumerate().map(one).collect()
     }
 
     /// The epoch and the number of the group state in the copy.

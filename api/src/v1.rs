@@ -2486,7 +2486,8 @@ pub mod process_open {
     /// has all it needs.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct AddDevice {
-        /// 0 for the default (5 minutes); at most an hour.
+        /// How long the code of this device is good; 0 for the longest, 5 minutes.
+        /// A new device looks for this one no longer than that.
         #[prost(uint32, tag = "1")]
         pub expires_s: u32,
         /// The addresses of this device for its QR code, without a port, best
@@ -2564,12 +2565,17 @@ pub mod process_open {
         #[prost(bool, tag = "2")]
         pub keys_in_file: bool,
     }
-    /// Make this device the main device with the recovery key. On a device
-    /// in no group it restores the group: the app answers need_key with the
-    /// sheet, and the engine takes the group from a device of it on the local network (connecting,
-    /// with browse); done when this device is the group's main device.
+    /// Make this device the main device with the recovery key, whether it is
+    /// in the group or in none. The app answers need_key with the key, preview
+    /// with the devices that leave and a yes, and show_recovery, which has the
+    /// new recovery key; done when this device is the group's main device.
     #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-    pub struct ChangeRoot {}
+    pub struct ChangeRoot {
+        /// The person agreed that the keys of the group lie in a file, as with
+        /// create_group.
+        #[prost(bool, tag = "1")]
+        pub keys_in_file: bool,
+    }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Kind {
         #[prost(message, tag = "1")]
@@ -2637,8 +2643,7 @@ pub mod process_answer {
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
     pub struct Found {
-        /// Where the window, or a member a restore looks for, listens,
-        /// host:port each.
+        /// Where the window listens, host:port each.
         #[prost(string, repeated, tag = "1")]
         pub addrs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
         /// The hash of its member's key in hex, as its announcement gives it
@@ -2680,11 +2685,8 @@ pub mod process_answer {
         /// show_recovery: no YubiKey.
         #[prost(bool, tag = "6")]
         Skip(bool),
-        /// preview: devices to leave out of the new root's group, replacing
-        /// the earlier list; the preview shows the outcome again. need_key
-        /// (where the engine shows no preview, the service): the devices that
-        /// leave with the change once the key comes, replacing the earlier
-        /// list.
+        /// preview: the devices that leave the group with the change, replacing
+        /// the earlier list; the preview shows the outcome again.
         #[prost(message, tag = "7")]
         LeaveOut(LeaveOut),
         /// show_code of a join by this device's own code, on a host that
@@ -2779,21 +2781,6 @@ pub mod process_state {
     pub struct Connecting {
         #[prost(string, tag = "1")]
         pub name: ::prost::alloc::string::String,
-        /// A change of the main device on a device in no group, which restores
-        /// the group with its recovery key, looks for a device of the group at
-        /// home. A host that browses itself (EngineConfig.no_mdns) finds the
-        /// members that announce this group's tag (TXT g; any member when it
-        /// is empty) and hands each with process.answer found.
-        #[prost(message, optional, tag = "2")]
-        pub browse: ::core::option::Option<connecting::Browse>,
-    }
-    /// Nested message and enum types in `Connecting`.
-    pub mod connecting {
-        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-        pub struct Browse {
-            #[prost(string, tag = "1")]
-            pub group: ::prost::alloc::string::String,
-        }
     }
     /// Ask the person; answer with process.answer confirm.
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2847,10 +2834,6 @@ pub mod process_state {
     pub struct Preview {
         #[prost(message, repeated, tag = "1")]
         pub rows: ::prost::alloc::vec::Vec<preview::Row>,
-        /// An earlier change of the main device whose records never came; the
-        /// person's yes writes over it, so screens ask for that first.
-        #[prost(bool, tag = "2")]
-        pub waiting: bool,
         /// When the main device made the copy of the group that has these
         /// devices, in Unix milliseconds; 0 when nobody knows.
         #[prost(uint64, tag = "3")]
@@ -2871,9 +2854,13 @@ pub mod process_state {
             pub device: ::core::option::Option<super::super::DeviceRef>,
             #[prost(string, tag = "2")]
             pub os: ::prost::alloc::string::String,
-            /// "stays", "out", "admin_kept" or "admin_lost".
+            /// "stays" or "out".
             #[prost(string, tag = "3")]
             pub outcome: ::prost::alloc::string::String,
+            /// The main device in this copy of the group. Screens begin with it
+            /// left out (leave_out), since most often it is the lost one.
+            #[prost(bool, tag = "4")]
+            pub main: bool,
         }
     }
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -294,7 +294,7 @@ App::App(QObject *parent)
         show(Errors::shown(card ? cardFailure(f) : f));
         if (card)
             emit cardOpened(false);
-        emit changePreviewed(false, QVariantList(), false);
+        emit changePreviewed(false, QVariantList());
         m_change.close();
     });
 }
@@ -632,7 +632,7 @@ void App::onChange(const cbb_api_v1_ProcessState &st)
             };
         }
         show(QString());
-        emit changePreviewed(true, rows, p.waiting);
+        emit changePreviewed(true, rows);
         return;
     }
     case cbb_api_v1_ProcessState_done_tag:
@@ -660,10 +660,19 @@ void App::onChange(const cbb_api_v1_ProcessState &st)
         } else {
             if (card)
                 emit cardOpened(false);
-            emit changePreviewed(false, QVariantList(), false);
+            emit changePreviewed(false, QVariantList());
         }
         return;
     }
+    case cbb_api_v1_ProcessState_show_recovery_tag:
+        // The group's new recovery key, which no page here shows yet: the
+        // group has not moved.
+        cancelChangeRoot();
+        show(Errors::shown({QCoreApplication::translate("Errors", "CBB cannot do this yet."),
+                            QStringLiteral("change_root: this app has no screen for the new recovery key yet"),
+                            QStringLiteral("bus/not_built")}));
+        emit rootChangedHere(false);
+        return;
     case cbb_api_v1_ProcessState_closed_tag:
         m_busy = false;
         emit keyChanged();
@@ -673,17 +682,14 @@ void App::onChange(const cbb_api_v1_ProcessState &st)
     }
 }
 
-void App::changeRoot(const QVariantMap &recovery, const QStringList &leaveOut, bool overWaiting)
+void App::changeRoot(const QVariantMap &recovery, const QStringList &leaveOut)
 {
     Q_UNUSED(recovery);
     Q_UNUSED(leaveOut);
-    // The engine writes over a change that waits as the preview said; the
-    // page asked the person first (overWaiting).
-    Q_UNUSED(overWaiting);
     if (m_node.isRoot() || !m_change.active() || m_busy)
         return;
     // The new key in the TEE that keeps the owner's keys is behind the PIN.
-    if (askPin([this, recovery, leaveOut, overWaiting]() { changeRoot(recovery, leaveOut, overWaiting); },
+    if (askPin([this, recovery, leaveOut]() { changeRoot(recovery, leaveOut); },
                [this]() { emit rootChangedHere(false); }))
         return;
     m_busy = true;

@@ -305,7 +305,8 @@ struct SyncSwitches: View {
     @AppStorage("InternetConsented") private var consented = false
 
     var body: some View {
-        let off = model.syncOff != nil
+        // A closed group syncs nothing, whatever the switch was.
+        let off = model.syncOff != nil || model.groupClosed
         HStack(spacing: 10) {
             if let away = model.away {
                 RoundSwitch(kind: .internet, on: away.on, ink: palette.accent, ground: palette.soft) { on in
@@ -318,6 +319,7 @@ struct SyncSwitches: View {
                 .disabled(off || model.busy)
             }
             RoundSwitch(kind: .power, on: !off, ink: palette.accent, ground: palette.soft) { model.turnSync($0) }
+                .disabled(model.groupClosed)
         }
         .alert(Text("Turn sync over the internet on?"), isPresented: $askingAway) {
             Button {

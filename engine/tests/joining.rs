@@ -8,11 +8,13 @@
 mod devices;
 
 use std::sync::atomic::Ordering;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use cbb_api::v1::process_answer::Answer as A;
 use cbb_api::v1::process_open::{AddDevice, Join, Kind, join};
 use cbb_api::v1::process_state::State;
 use cbb_api::v1::{self as api, DeviceKind, KeyLevel, event::Event as E, request::Op, response::Result as R};
+use cbb_core::bus::joining::CODE_S;
 use cbb_engine::Engine;
 use devices::{Device, exchange, let_in, scanned, until};
 
@@ -30,6 +32,23 @@ fn finds(host: &Device, new: &Device) {
     let found =
         api::HostFound { key: "new".into(), addrs: vec![format!("127.0.0.1:{}", l.port)], ..Default::default() };
     host.engine.call(Op::HostFound(found)).unwrap();
+}
+
+/// A new device looks for the code of the host for no longer than that.
+#[test]
+fn a_code_is_good_for_five_minutes_at_most() {
+    let host = Device::host("term");
+    let now = || SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64;
+    let most = u64::from(CODE_S);
+    for (asked, good) in [(0, most), (60, 60), (300, most), (3600, most), (u32::MAX, most)] {
+        let begun = now();
+        let (process, state) =
+            host.open_process(Kind::AddDevice(AddDevice { expires_s: asked, ..Default::default() })).unwrap();
+        let State::ShowCode(code) = state else { panic!("{state:?}") };
+        let until = begun + good * 1000..=now() + good * 1000;
+        assert!(until.contains(&code.expires_ms), "{asked}: {} is not in {until:?}", code.expires_ms);
+        host.close(&process);
+    }
 }
 
 #[test]
@@ -246,7 +265,7 @@ fn a_new_device_does_not_look_forever() {
     };
     host.close(&adds);
     let (joins, _) = new.open_process(by(&pair.qr)).unwrap();
-    new.ahead.store(u64::from(cbb_core::bus::joining::CODE_S) * 1000, Ordering::SeqCst);
+    new.ahead.store(u64::from(CODE_S) * 1000, Ordering::SeqCst);
     assert_eq!(new.fails(&joins), "join/no_answer");
     assert_eq!(new.files(), ["lock"]);
     assert!(!new.hello().in_group);

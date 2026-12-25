@@ -25,7 +25,7 @@ use cbb_engine::whole::faults::{self, How};
 use cbb_engine::{Engine, error};
 use devices::{Device, File, exchange, let_in, scanned, until};
 
-const CHANGE: Kind = Kind::ChangeRoot(ChangeRoot {});
+const CHANGE: Kind = Kind::ChangeRoot(ChangeRoot { keys_in_file: true });
 
 fn typed(key: &str) -> A {
     A::Sheet(Sheet { sheet: Some(answer::sheet::Sheet::Text(key.into())) })
@@ -106,6 +106,11 @@ fn outcomes(p: &Preview) -> Vec<(&str, &str)> {
         p.rows.iter().map(|r| (r.device.as_ref().unwrap().name.as_str(), r.outcome.as_str())).collect();
     all.sort_unstable();
     all
+}
+
+/// The main device, as the list says it.
+fn main(p: &Preview) -> Vec<&str> {
+    p.rows.iter().filter(|r| r.main).map(|r| r.device.as_ref().unwrap().name.as_str()).collect()
 }
 
 fn id(p: &Preview, name: &str) -> Vec<u8> {
@@ -194,6 +199,7 @@ fn a_member_becomes_the_main_device() {
     let (process, version, preview) = shown(&one, &key);
     assert_eq!(outcomes(&preview), [("Mac", "stays"), ("Pixel", "stays")]);
     assert_eq!((preview.made_ms, preview.from.as_str(), preview.older), (7, "Mac", false));
+    assert_eq!(main(&preview), ["Mac"]);
     refused(one.answer(&process, version - 1, A::Confirm(true)), "process/stale");
     assert_eq!(list(&one, &process), (version, preview));
     one.answer(&process, version, A::Confirm(true)).unwrap();
@@ -236,6 +242,9 @@ fn a_member_becomes_the_main_device() {
     finds(&host, &[(&records(&one), 8, "Pixel")]);
     let (process, _) = host.open_process(CHANGE).unwrap();
     refused(host.answer(&process, 0, typed(&key)), "move/key");
+    host.close(&process);
+    let (process, _, preview) = shown(&host, &new);
+    assert_eq!(main(&preview), ["Pixel"]);
     host.close(&process);
     moves(&host, &new);
     found(&one, &host);
@@ -342,6 +351,21 @@ fn a_move_that_is_given_up_changes_nothing() {
     assert!(!records(&one).iter().any(|(n, _)| of_a_host(n)));
     exchange(&host, &one, "as before");
     // The recovery key is still good.
+    moves(&one, &key);
+}
+
+/// These devices have no hardware for the keys of the group.
+#[test]
+fn keys_lie_in_a_file_only_if_the_person_agrees() {
+    let (_host, one, key) = two("in-a-file");
+    let new = Device::new("in-a-file", "Phone");
+    finds(&new, &[(&records(&one), 0, "Pixel")]);
+    for d in [&one, &new] {
+        let e = d.open_process(Kind::ChangeRoot(ChangeRoot::default())).map(drop);
+        refused(e, "group/keys_in_file");
+    }
+    member(&one);
+    assert!(!new.hello().in_group);
     moves(&one, &key);
 }
 

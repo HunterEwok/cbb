@@ -1286,7 +1286,7 @@ impl Cpb {
             }
             // The recovery key moves the group to a device of the group, or
             // to one that is in none.
-            K::ChangeRoot(_) => self.change_root(),
+            K::ChangeRoot(c) => self.change_root(c.keys_in_file),
             K::Invite(_) => {
                 self.host()?;
                 Err(not_written("invitations"))

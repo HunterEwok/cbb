@@ -27,7 +27,7 @@ All owner keys are ML-DSA-87, and 32 random bytes make each of them.
 - **A computer without such hardware** has both keys in files that only the service and the system's administrator
   read, as `keys_in` in the [status](core-api.md) says. That needs the direct consent of the person, asked
   before anything is made: `create_group` without `keys_in_file` answers `group/keys_in_file`, and the app
-  asks and opens it again with the consent. One call in the engine decides it
+  asks and opens it again with the consent. `change_root` asks for the same consent. One call in the engine decides it
   (`owner_vault` in `engine/src/cpb/owner.rs`): it tries whether hardware seals a key. In a container
   `CBB_KEYS_IN_FILE=yes` is that consent, and without it the service makes no group; without root it makes none
   at all.
@@ -127,13 +127,18 @@ in no group. `core/src/bus/moving.rs` does it, and the process `change_root` (`e
 leads the person through it. `cbb recovery` opens that process. Nothing brings the copy to another device
 yet, so it [answers `bus/not_built`](#not-built).
 
+A computer without hardware for the keys asks first whether they may lie in a file, as at
+[a new group](#the-keys-of-the-group-owner) (`keys_in_file` in `change_root`).
+
 1. The person types the recovery key or holds a YubiKey that has it (`need_key`). `look` checks the key
    with each copy that is found, and the newest good one counts.
 2. They see the devices of the group, when the copy was made and who had it (`preview`), and take out the
-   devices they do not want (`leave_out`). The former host stays unless they take it out. `confirm` names
-   the version of the list they saw.
+   devices they do not want (`leave_out`). The list marks the former host (`main`), which stays unless they
+   take it out: most often it is the lost device, so an app shows it unticked. `confirm` names the version
+   of the list they saw. The list says also when this device knows of a later state of the group than the
+   copy has (`older`): a device removed since then may be in it again.
 3. They keep a new recovery key, which is good for nothing yet (`show_recovery`): on the sheet, on a YubiKey,
-   or they go on without it.
+   or they go on without it. Whoever shows it says that the old key is to be destroyed after the move.
 4. The vault asks for its [confirmation](#on-a-phone). The member that runs on this device stops, so
    that nothing changes its records.
 5. `Offer::take` signs for exactly the devices the person saw, and `Moved::keep` writes the records.
@@ -189,6 +194,7 @@ recovery key divide the group for good: so the person destroys the old key once 
 | `move/other` | The copy is of another group, or this device cannot get from its state to that of the copy. |
 | `move/damaged` | The copy does not read, or a signature in it does not hold. |
 | `move/changed` | The group or the records changed after the person saw the list. |
+| `group/keys_in_file`, `group/keys` | As at [a new group](#making-a-group): no hardware here for the keys, or no such keys on this device. |
 
 ## Not built
 

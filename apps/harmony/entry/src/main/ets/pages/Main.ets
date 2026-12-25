@@ -325,6 +325,9 @@ struct Main {
   }
 
   syncLine(): string {
+    if (app.member.groupClosed()) {
+      return t('why_group_closed_t');
+    }
     if (!app.member.paused) {
       return t('main_sync_on');
     }
@@ -604,7 +607,7 @@ struct Main {
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
-      this.switchFace(t('main_switch_sync'), !app.member.paused, app.member.running, () => {
+      this.switchFace(t('main_switch_sync'), !app.member.paused && !app.member.groupClosed(), app.member.running && !app.member.groupClosed(), () => {
         if (app.member.paused) {
           app.member.resume();
         } else {

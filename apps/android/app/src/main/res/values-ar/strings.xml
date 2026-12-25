@@ -69,8 +69,6 @@
     <string name="camera_failed">لم تبدأ الكاميرا. الصق نص رمز QR الخاص بـ cbb pair بدلًا من ذلك.</string>
     <string name="cancel">إلغاء</string>
     <string name="change_root">نقل المجموعة إلى هذا الهاتف</string>
-    <string name="change_root_admin_kept">يبقى، ويبقى مشرفًا</string>
-    <string name="change_root_admin_lost">يبقى، لكنه لم يعد مشرفًا: اجعله مشرفًا مرة أخرى لاحقًا</string>
     <string name="change_root_cannot_undo">لا يمكن التراجع عن هذا. تؤكده البصمة أو قفل الشاشة، وتتبع أجهزة المجموعة هذا الهاتف فور اتصالها.</string>
     <string name="change_root_confirm">اجعل هذا الهاتف الجهاز الرئيسي</string>
     <string name="change_root_key_hint">امسح الرمز الموجود على ورقة استرداد المجموعة أو اكتب نصه. يبقى المفتاح على هذا الهاتف لهذا التغيير فقط.</string>
@@ -78,11 +76,8 @@
     <string name="change_root_next">التالي</string>
     <string name="change_root_online">%1$d من %2$d أجهزة متصلة الآن. تعلم الأجهزة الأخرى بالتغيير عند اتصالها. يُزال الجهاز غير المحدد، ولا ينضم مجددًا إلا كجهاز جديد.</string>
     <string name="change_root_out">يُزال</string>
-    <string name="change_root_over_waiting">اكتب تغييرًا جديدًا فوقه</string>
-    <string name="change_root_removed_earlier">أُزيل سابقًا</string>
     <string name="change_root_stays">يبقى</string>
     <string name="change_root_tip">بمفتاح استرداد المجموعة، يصبح هذا الهاتف الجهاز الرئيسي، مثلًا عند فقدان الجهاز السابق.</string>
-    <string name="change_root_waiting_body">تغيير للجهاز الرئيسي في الطريق بالفعل، ولم تصل كل سجلاته بعد. اتصل بأجهزتك أولًا؛ ولا تكتب فوقه إلا إذا كان ذلك التغيير لن يصل أبدًا، مثلًا لأن الهاتف الذي أجراه قد فُقد.</string>
     <string name="change_root_who_stays">من يبقى في المجموعة</string>
     <string name="channel_events">أحداث المجموعة</string>
     <string name="channel_sync">جارٍ المزامنة مع حواسيبك</string>

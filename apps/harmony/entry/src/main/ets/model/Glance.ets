@@ -74,7 +74,7 @@ export class Glance {
         online++;
       }
     }
-    const state: WidgetState = { group: app.membership !== undefined, syncOn: !app.member.paused, online: online };
+    const state: WidgetState = { group: app.membership !== undefined, syncOn: !app.member.paused && !app.member.groupClosed(), online: online };
     const text = `${state.group} ${state.syncOn} ${state.online}`;
     if (text !== this.shown) {
       this.shown = text;

@@ -3821,10 +3821,12 @@ export namespace cbb {
                 }
 
                 interface IChangeRoot {
+                    keysInFile?: (boolean|null);
                 }
 
                 class ChangeRoot implements IChangeRoot {
                     constructor(properties?: cbb.api.v1.ProcessOpen.IChangeRoot);
+                    public keysInFile: boolean;
                     public static create(properties?: cbb.api.v1.ProcessOpen.IChangeRoot): cbb.api.v1.ProcessOpen.ChangeRoot;
                     public static encode(message: cbb.api.v1.ProcessOpen.IChangeRoot, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.ChangeRoot;
@@ -4123,33 +4125,15 @@ export namespace cbb {
 
                 interface IConnecting {
                     name?: (string|null);
-                    browse?: (cbb.api.v1.ProcessState.Connecting.IBrowse|null);
                 }
 
                 class Connecting implements IConnecting {
                     constructor(properties?: cbb.api.v1.ProcessState.IConnecting);
                     public name: string;
-                    public browse?: (cbb.api.v1.ProcessState.Connecting.IBrowse|null);
                     public static create(properties?: cbb.api.v1.ProcessState.IConnecting): cbb.api.v1.ProcessState.Connecting;
                     public static encode(message: cbb.api.v1.ProcessState.IConnecting, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Connecting;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
-                }
-
-                namespace Connecting {
-
-                    interface IBrowse {
-                        group?: (string|null);
-                    }
-
-                    class Browse implements IBrowse {
-                        constructor(properties?: cbb.api.v1.ProcessState.Connecting.IBrowse);
-                        public group: string;
-                        public static create(properties?: cbb.api.v1.ProcessState.Connecting.IBrowse): cbb.api.v1.ProcessState.Connecting.Browse;
-                        public static encode(message: cbb.api.v1.ProcessState.Connecting.IBrowse, writer?: $protobuf.Writer): $protobuf.Writer;
-                        public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Connecting.Browse;
-                        public static getTypeUrl(typeUrlPrefix?: string): string;
-                    }
                 }
 
                 interface IConfirm {
@@ -4242,7 +4226,6 @@ export namespace cbb {
 
                 interface IPreview {
                     rows?: (cbb.api.v1.ProcessState.Preview.IRow[]|null);
-                    waiting?: (boolean|null);
                     madeMs?: (number|null);
                     from?: (string|null);
                     older?: (boolean|null);
@@ -4251,7 +4234,6 @@ export namespace cbb {
                 class Preview implements IPreview {
                     constructor(properties?: cbb.api.v1.ProcessState.IPreview);
                     public rows: cbb.api.v1.ProcessState.Preview.IRow[];
-                    public waiting: boolean;
                     public madeMs: number;
                     public from: string;
                     public older: boolean;
@@ -4267,6 +4249,7 @@ export namespace cbb {
                         device?: (cbb.api.v1.IDeviceRef|null);
                         os?: (string|null);
                         outcome?: (string|null);
+                        main?: (boolean|null);
                     }
 
                     class Row implements IRow {
@@ -4274,6 +4257,7 @@ export namespace cbb {
                         public device?: (cbb.api.v1.IDeviceRef|null);
                         public os: string;
                         public outcome: string;
+                        public main: boolean;
                         public static create(properties?: cbb.api.v1.ProcessState.Preview.IRow): cbb.api.v1.ProcessState.Preview.Row;
                         public static encode(message: cbb.api.v1.ProcessState.Preview.IRow, writer?: $protobuf.Writer): $protobuf.Writer;
                         public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Preview.Row;

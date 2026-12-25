@@ -69,8 +69,6 @@
     <string name="camera_failed">कैमरा शुरू नहीं हुआ। इसकी जगह cbb pair के QR कोड का टेक्स्ट पेस्ट करें।</string>
     <string name="cancel">रद्द करें</string>
     <string name="change_root">समूह को इस फ़ोन पर ले आएँ</string>
-    <string name="change_root_admin_kept">रहेगा, और एडमिन बना रहेगा</string>
-    <string name="change_root_admin_lost">रहेगा, पर एडमिन नहीं रहेगा: बाद में फिर से एडमिन बनाएँ</string>
     <string name="change_root_cannot_undo">इसे पलटा नहीं जा सकता। फ़िंगरप्रिंट या स्क्रीन लॉक इसकी पुष्टि करता है, और समूह के डिवाइस जुड़ते ही इस फ़ोन का अनुसरण करते हैं।</string>
     <string name="change_root_confirm">इस फ़ोन को मुख्य डिवाइस बनाएँ</string>
     <string name="change_root_key_hint">समूह की रिकवरी शीट पर दिया कोड स्कैन करें, या उसका पाठ टाइप करें। कुंजी इस फ़ोन पर केवल इस बदलाव के लिए रहती है।</string>
@@ -78,11 +76,8 @@
     <string name="change_root_next">आगे</string>
     <string name="change_root_online">अभी %2$d में से %1$d डिवाइस जुड़े हैं। बाकी जुड़ने पर बदलाव के बारे में जानेंगे। बिना टिक वाला डिवाइस हटा दिया जाता है, और केवल नए डिवाइस के रूप में फिर जुड़ सकता है।</string>
     <string name="change_root_out">हटाया जाएगा</string>
-    <string name="change_root_over_waiting">उसके ऊपर नया बदलाव लिखें</string>
-    <string name="change_root_removed_earlier">पहले हटाया गया</string>
     <string name="change_root_stays">रहेगा</string>
     <string name="change_root_tip">समूह की रिकवरी कुंजी से यह फ़ोन मुख्य डिवाइस बन जाता है, जैसे जब पुराना खो जाए।</string>
-    <string name="change_root_waiting_body">मुख्य डिवाइस का एक बदलाव पहले से रास्ते में है, और उसके सारे रिकॉर्ड अभी नहीं आए हैं। पहले अपने डिवाइस से जुड़ें; उसके ऊपर तभी लिखें जब वह बदलाव कभी नहीं आएगा, जैसे कि उसे करने वाला फ़ोन खो गया हो।</string>
     <string name="change_root_who_stays">समूह में कौन रहेगा</string>
     <string name="channel_events">समूह की घटनाएँ</string>
     <string name="channel_sync">आपके कंप्यूटरों के साथ सिंक हो रहा है</string>

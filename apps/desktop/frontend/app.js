@@ -286,18 +286,19 @@ function renderSwitches(inGroup) {
   $("switches").hidden = !inGroup;
   if (!inGroup) return;
   const st = state.status;
-  const on = st.mode !== "own";
+  const over = groupClosed(st);
+  const on = st.mode !== "own" && !over;
   const sync = $("sync");
   sync.setAttribute("aria-pressed", String(on));
-  sync.disabled = state.busy;
-  const syncText = on ? t("Sync is on") : st.sync_until_ms ? t("Sync off until %s", clock(st.sync_until_ms)) : t("Sync off");
+  sync.disabled = state.busy || over;
+  const syncText = over ? t("The group was closed.") : on ? t("Sync is on") : st.sync_until_ms ? t("Sync off until %s", clock(st.sync_until_ms)) : t("Sync off");
   sync.title = syncText;
   sync.setAttribute("aria-label", syncText);
   const away = st.away;
   const globe = $("away");
   globe.setAttribute("aria-pressed", String(!!away));
   globe.disabled = state.busy || (!on && !away);
-  const awayText = away ? t("Internet is on") : on ? t("Internet is off") : t("Internet waits while sync is off");
+  const awayText = over ? t("The group was closed.") : away ? t("Internet is on") : on ? t("Internet is off") : t("Internet waits while sync is off");
   globe.title = awayText;
   globe.setAttribute("aria-label", awayText);
   const badge = $("away-badge");
@@ -563,6 +564,7 @@ const mayMute = (d) => d.self || !!state.devices.find((x) => x.self)?.admin;
 
 // muteLabel is what the corner button says it is.
 function muteLabel(d, muted) {
+  if (d.self && groupClosed(state.status)) return t("The group was closed.");
   if (d.self) return !muted ? t("Sync is on") : state.status?.sync_until_ms ? t("Sync off until %s", clock(state.status.sync_until_ms)) : t("Sync off");
   return muted ? t("Unmute") : t("Mute");
 }
@@ -849,8 +851,9 @@ function renderDetail() {
   const busy = state.busy ? "disabled" : "";
   // The house: this computer's own sync, or, on an admin, another
   // member's that is online; the phones refuse.
-  const syncOn = d.self ? state.status?.mode !== "own" : d.mode !== "own";
-  const mayTurn = d.self || (me?.admin && d.online && d.role === "member");
+  const over = groupClosed(state.status);
+  const syncOn = !over && (d.self ? state.status?.mode : d.mode) !== "own";
+  const mayTurn = !over && (d.self || (me?.admin && d.online && d.role === "member"));
   const house = (d.self || d.mode) ? `<label class="switch row-switch"><span>${icon("house", 18)} ${esc(t("Sync"))}</span>` +
     `<input type="checkbox" data-sync-for="${esc(d.self ? "" : d.id)}" ${syncOn ? "checked" : ""} ${mayTurn && !state.busy ? "" : "disabled"}></label>` : "";
   // The row of icons: mute.

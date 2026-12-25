@@ -344,19 +344,36 @@ fn a_member_takes_the_main_device_with_its_recovery_key() {
     app.answer(&p.process, api::process_answer::Answer::Sheet(sheet)).unwrap();
     let preview = app.process_events().pop().unwrap();
     let Some(Ps::Preview(rows)) = preview.state else { panic!("{preview:?}") };
-    assert_eq!(rows.rows.len(), 3);
-    // Leaving a device out shows the preview again; the yes writes it.
-    let out = rows.rows[0].device.clone().unwrap().id;
+    assert_eq!(rows.rows.iter().map(|r| r.main).collect::<Vec<_>>(), [false, true, false]);
+    // Leaving a device out shows the preview again; the yes is to that list.
+    let out = rows.rows[1].device.clone().unwrap().id;
     let leave = api::process_answer::LeaveOut { devices: vec![out] };
     app.answer(&p.process, api::process_answer::Answer::LeaveOut(leave)).unwrap();
     let again = app.process_events().pop().unwrap();
     let Some(Ps::Preview(again)) = again.state else { panic!("{again:?}") };
-    assert_eq!(again.rows[0].outcome, "out");
+    assert_eq!(again.rows.iter().map(|r| r.outcome.as_str()).collect::<Vec<_>>(), ["stays", "out", "stays"]);
+    let stale = app.answer_at(&p.process, preview.version, api::process_answer::Answer::Confirm(true));
+    assert_eq!(stale.unwrap_err().code, "process/stale");
     app.answer(&p.process, api::process_answer::Answer::Confirm(true)).unwrap();
+    assert_eq!(app.hello().role, role(Role::Member), "the new recovery key comes first");
+    app.answer(&p.process, api::process_answer::Answer::Saved(true)).unwrap();
     let h = app.hello();
-    assert_eq!(h.role, role(Role::Root));
+    assert_eq!((h.role, app.devices().len()), (role(Role::Root), 2));
     let R::GroupSnapshot(g) = app.ok(Op::GroupSnapshot(Default::default())) else { panic!() };
     assert_eq!(g.root_generation, 2);
+}
+
+#[test]
+fn a_device_in_no_group_takes_the_group_with_its_recovery_key() {
+    use api::engine_hello_result::Role;
+    use api::process_answer::{Answer as A, Card};
+    let mut app = App::new("no_group");
+    let p = app.open(api::process_open::Kind::ChangeRoot(Default::default()));
+    app.answer(&p.process, A::Card(Card::default())).unwrap();
+    app.answer(&p.process, A::Confirm(true)).unwrap();
+    app.answer(&p.process, A::Skip(true)).unwrap();
+    let h = app.hello();
+    assert_eq!((h.in_group, h.role, app.devices().len()), (true, role(Role::Root), 2));
 }
 
 #[test]

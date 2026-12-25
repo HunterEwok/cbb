@@ -167,8 +167,8 @@ protocol GroupController: AnyObject {
                        plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview
     /// Moves the group's root to this phone with the recovery key: a new
     /// root key in the Secure Enclave, Face ID, and leaveOut removed in the
-    /// same act; overWaiting writes over a change whose records never came.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async throws
+    /// same act.
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws
     /// Begins to make a group on this phone and returns its recovery sheet,
     /// which the app shows once: the phone is in the group after `sheetKept`
     /// or `sealOnCard`.
@@ -218,7 +218,7 @@ extension GroupController {
     func rootChangeSeen() {}
     func changePreview(_ recovery: RecoveryInput, leaveOut: [String],
                        plugged: @escaping @MainActor () -> Void) async throws -> ChangePreview { throw LiveGroup.Failure.noGroup }
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async throws { throw LiveGroup.Failure.noGroup }
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async throws { throw LiveGroup.Failure.noGroup }
     /// A stand-in tag for the tests' and previews' groups.
     var groupTag: String? { hasGroup ? "group" : nil }
     func view(_ op: Arrangement.Op?) throws -> Arrangement.View<String>? { nil }
@@ -443,7 +443,7 @@ final class AppModel: ObservableObject {
         didSet {
             // A change the card shows now waits no more.
             loadTiles()
-            SyncSwitch.publish(group.hasGroup ? syncOff == nil : nil)
+            SyncSwitch.publish(group.hasGroup ? syncOff == nil && !groupClosed : nil)
         }
     }
     /// The devices and collections, this phone among them, in the user's
@@ -1473,11 +1473,11 @@ final class AppModel: ObservableObject {
     }
 
     /// Moves the group's root to this phone; true once it is the root.
-    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String], overWaiting: Bool) async -> Bool {
+    func changeRoot(_ recovery: RecoveryInput, leaveOut: [String]) async -> Bool {
         busy = true
         defer { busy = false }
         do {
-            try await group.changeRoot(recovery, leaveOut: leaveOut, overWaiting: overWaiting)
+            try await group.changeRoot(recovery, leaveOut: leaveOut)
             message = String(localized: "This phone is now the group's main device. The other devices hear of it as soon as they connect.", bundle: .app)
             await refresh()
             return true

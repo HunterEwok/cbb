@@ -337,7 +337,8 @@ Page {
                     Label {
                         textFormat: Text.PlainText
                         width: parent.width
-                        text: !app.member.paused ? qsTr("Sync is on")
+                        text: app.member.closed ? qsTr("The group was closed.")
+                            : !app.member.paused ? qsTr("Sync is on")
                             : app.member.pausedUntil.getTime() > 0
                               ? qsTr("Sync is off until %1").arg(Qt.formatTime(app.member.pausedUntil, "hh:mm"))
                               : qsTr("Sync is off")
@@ -375,7 +376,8 @@ Page {
                     anchors.right: globe.left
                     anchors.verticalCenter: parent.verticalCenter
                     glyph: "house"
-                    on: !app.member.paused
+                    on: !app.member.paused && !app.member.closed
+                    enabled: !app.member.closed
                     action: on ? qsTr("Turn sync off") : qsTr("Turn sync on")
                     onClicked: app.member.paused ? app.member.resume() : app.member.pause(0)
                     onPressAndHold: if (!app.member.paused) syncMenu.open(summary)
