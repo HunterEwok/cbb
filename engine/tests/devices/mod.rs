@@ -466,9 +466,9 @@ pub fn let_in((host, adds): (&Device, &str), (new, joins): (&Device, &str)) {
 pub fn exchange(host: &Device, new: &Device, tag: &str) {
     let all = [host, new];
     until("they see each other", &all, || host.online() == ["Mac", new.name] && new.online() == ["Mac", new.name]);
-    for d in all {
-        assert_eq!(d.keys(), [(KeyLevel::KeyFiles, DeviceKind::Computer); 2], "{}", d.name);
-    }
+    // What each is comes with the settings of the group, a moment after the list.
+    let is = [(KeyLevel::KeyFiles, DeviceKind::Computer); 2];
+    until("they know what each other is", &all, || all.iter().all(|d| d.keys() == is));
     let (from, to) = (format!("{tag} from the host"), format!("{tag} from the new device"));
     host.copy(&from);
     until("the copy of the host", &all, || new.came(&from) == 1);

@@ -306,7 +306,7 @@ impl Pace {
 /// Marks the prompts for the catalogs, which take what tr! names
 /// (l10n.rs, catalogs_are_complete).
 #[cfg(test)]
-fn _catalog_marks() -> [&'static str; 18] {
+fn _catalog_marks() -> [&'static str; 19] {
     [
         tr!("Confirm a change to your CBB group."),
         tr!("Confirm an important change to your CBB group: it cannot be undone."),
@@ -317,6 +317,7 @@ fn _catalog_marks() -> [&'static str; 18] {
         tr!("CBB: make a device an admin of the group."),
         tr!("CBB: take a device's admin rights back."),
         tr!("CBB: change which devices keep a copy of the group."),
+        tr!("CBB: erase a used recovery key from a YubiKey. It cannot be undone."),
         tr!("CBB: admit a new device to the group."),
         tr!("CBB: join this computer to a group."),
         tr!("CBB: admit new devices to the group by an invitation."),
