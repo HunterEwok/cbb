@@ -56,6 +56,9 @@ pub enum Error {
     Random(String),
     /// A record of the core does not read: the rule it breaks.
     Broken(&'static str),
+    /// An earlier version of CBB made the group, whose settings this one does
+    /// not read.
+    Older,
     /// A copy is longer than a message holds.
     TooLong {
         /// Its length in bytes.
@@ -130,6 +133,7 @@ impl Error {
             Error::Record { .. } => "bus/record".into(),
             Error::Random(_) => "bus/random".into(),
             Error::Broken(_) => "bus/broken_record".into(),
+            Error::Older => "records/older".into(),
             Error::TooLong { .. } => "clip/too_long".into(),
             Error::Away => "clip/away".into(),
             Error::Damaged => "clip/damaged".into(),
@@ -152,6 +156,7 @@ impl Error {
                 ErrorClass::Unrecoverable => Kind::Bug,
             },
             Error::Stopped(_)
+            | Error::Older
             | Error::TooLong { .. }
             | Error::Unsaved
             | Error::Unsigned
@@ -176,6 +181,7 @@ impl Error {
             Error::Record { .. } => "This device could not save its state.".into(),
             Error::Random(_) => "This device has no random numbers now.".into(),
             Error::Broken(_) => "This device cannot read its saved state.".into(),
+            Error::Older => "An earlier version of CBB made this group. Leave it here, then make a new one.".into(),
             Error::TooLong { .. } => "This text is too long to send.".into(),
             Error::Away => "The device that has these files is not here now.".into(),
             Error::Damaged => "The files did not come whole.".into(),
@@ -199,6 +205,7 @@ impl Error {
             Error::Record { name, error } => format!("{name}: {error}"),
             Error::Random(e) => e.clone(),
             Error::Broken(rule) => format!("breaks {rule}"),
+            Error::Older => "the settings of the group are of an earlier version of the record".into(),
             Error::TooLong { length, limit } => format!("{length} bytes, at most {limit}"),
             Error::Away => "no device near has the content of the copy".into(),
             Error::Damaged => "the SHA-256 of what came is another one".into(),

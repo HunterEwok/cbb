@@ -436,8 +436,7 @@ fi
 
 # A TPM keeps the key of the group's records (docs/tpm.md). The unit's
 # sandbox hides the devices, so a drop-in lets the service open the kernel's
-# resource manager, which the group tss may use. CBB_TPM=off in the
-# environment file keeps a new key in a file.
+# resource manager, which the group tss may use.
 tpmconf=/etc/systemd/system/cbb.service.d/tpm.conf
 if [ -c /dev/tpmrm0 ] && getent group tss >/dev/null 2>&1; then
 	install -d -m 0755 "${tpmconf%/*}"

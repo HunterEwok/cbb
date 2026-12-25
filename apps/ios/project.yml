@@ -244,11 +244,12 @@ targets:
         buildPhase: resources
       - Watch
       - Shared/WatchState.swift
-      # The phone's colours, the connection symbol with the two switches, and
-      # the reasons in words.
+      # The phone's colours, the connection symbol with the two switches, the
+      # reasons in words, and what a new device says.
       - CBB/Theme
       - CBB/Views/ConnectionMark.swift
       - CBB/Views/WhyView.swift
+      - CBB/Views/DeviceSays.swift
     dependencies:
       # The kit's engine, for the watch's own network.
       - package: CBBKit

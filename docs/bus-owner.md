@@ -25,8 +25,12 @@ All owner keys are ML-DSA-87, and 32 random bytes make each of them.
   it is wrapped by a [key of its own](#on-a-phone). The start
   of the group opens the outer seal only. The inner one opens for one change that the person confirmed.
 - **A computer without such hardware** has both keys in files that only the service and the system's administrator
-  read, as `keys_in` in the [status](core-api.md) says. In a container the service makes a group only
-  with `CBB_KEYS_IN_FILE=yes`, and never without root.
+  read, as `keys_in` in the [status](core-api.md) says. That needs the direct consent of the person, asked
+  before anything is made: `create_group` without `keys_in_file` answers `group/keys_in_file`, and the app
+  asks and opens it again with the consent. One call in the engine decides it
+  (`owner_vault` in `engine/src/cpb/owner.rs`): it tries whether hardware seals a key. In a container
+  `CBB_KEYS_IN_FILE=yes` is that consent, and without it the service makes no group; without root it makes none
+  at all.
 
 ## Making a group
 
@@ -64,6 +68,7 @@ touch: then it is refused until that ended.
 |---|---|
 | `group/already` | This device is in a group. |
 | `group/unsigned` | A key of the group owner did not sign. Nothing changed. |
+| `group/keys_in_file` | No hardware here keeps the keys of the group owner, and the person has not agreed to a file. Nothing was made. |
 | `group/keys` | This device keeps no such keys: a container without `CBB_KEYS_IN_FILE=yes`, a service without root, or a phone without hardware for them. |
 | `owner/declined` | The person did not confirm on the phone. Nothing changed. |
 | `records/key` | The hardware did not answer now; it can be tried again. |

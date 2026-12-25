@@ -1665,6 +1665,7 @@ export namespace cbb {
                 fake?: (cbb.api.v1.EngineConfig.IFake|null);
                 keysInFile?: (boolean|null);
                 folderKey?: (Uint8Array|null);
+                emulator?: (boolean|null);
             }
 
             class EngineConfig implements IEngineConfig {
@@ -1681,6 +1682,7 @@ export namespace cbb {
                 public fake?: (cbb.api.v1.EngineConfig.IFake|null);
                 public keysInFile: boolean;
                 public folderKey: Uint8Array;
+                public emulator: boolean;
                 public static create(properties?: cbb.api.v1.IEngineConfig): cbb.api.v1.EngineConfig;
                 public static encode(message: cbb.api.v1.IEngineConfig, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.EngineConfig;
@@ -3805,11 +3807,13 @@ export namespace cbb {
 
                 interface ICreateGroup {
                     name?: (string|null);
+                    keysInFile?: (boolean|null);
                 }
 
                 class CreateGroup implements ICreateGroup {
                     constructor(properties?: cbb.api.v1.ProcessOpen.ICreateGroup);
                     public name: string;
+                    public keysInFile: boolean;
                     public static create(properties?: cbb.api.v1.ProcessOpen.ICreateGroup): cbb.api.v1.ProcessOpen.CreateGroup;
                     public static encode(message: cbb.api.v1.ProcessOpen.ICreateGroup, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessOpen.CreateGroup;
@@ -4153,6 +4157,8 @@ export namespace cbb {
                     os?: (string|null);
                     fingerprint?: (string|null);
                     acceptedBy?: (cbb.api.v1.IDeviceRef|null);
+                    key?: (cbb.api.v1.KeyLevel|null);
+                    kind?: (cbb.api.v1.DeviceKind|null);
                 }
 
                 class Confirm implements IConfirm {
@@ -4161,6 +4167,8 @@ export namespace cbb {
                     public os: string;
                     public fingerprint: string;
                     public acceptedBy?: (cbb.api.v1.IDeviceRef|null);
+                    public key: cbb.api.v1.KeyLevel;
+                    public kind: cbb.api.v1.DeviceKind;
                     public static create(properties?: cbb.api.v1.ProcessState.IConfirm): cbb.api.v1.ProcessState.Confirm;
                     public static encode(message: cbb.api.v1.ProcessState.IConfirm, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Confirm;

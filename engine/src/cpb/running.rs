@@ -18,6 +18,7 @@ use cbb_api::v1 as api;
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::group::Meet;
 use cbb_core::bus::local::Time;
+use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Member};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::node::joining::Shown;
@@ -91,6 +92,8 @@ pub struct Start {
     pub content: PathBuf,
     /// On the host, the keys of the group owner.
     pub owner: Option<Safe>,
+    /// Where the key of this device is, which it tells the others.
+    pub key: KeyPlace,
 }
 
 /// How much the core of a device says in the log.
@@ -116,8 +119,9 @@ impl Start {
         let lan = lan.map_err(|e| error::bug("engine/thread", e.to_string()))?;
         let (room, content) = (disk.room(), disk.folder().to_owned());
         let owner = disk.read(RecordName::Owner).map(Safe::read).transpose()?;
+        let key = if disk.kept_by().is_some() { KeyPlace::Hardware } else { KeyPlace::File };
         let parts = parts(Box::new(disk), lan.transport(), log);
-        Ok(Start { parts, room, times: Times::default(), clock, door, lan: Some(lan), content, owner })
+        Ok(Start { parts, room, times: Times::default(), clock, door, lan: Some(lan), content, owner, key })
     }
 }
 
@@ -239,7 +243,8 @@ fn run(
     told: &Told,
     ready: &Ready,
 ) -> Result<(), cbb_core::bus::error::Error> {
-    let Start { parts, room, times, clock, door, .. } = start;
+    let Start { parts, room, times, clock, door, key, .. } = start;
+    let about = About { key, ..about };
     let mut memory = parts.memory(room)?;
     let time = Time { now: clock(), wall: time_of_day() };
     let (mut m, shown) = match &joins {

@@ -34,6 +34,8 @@ message Device {
   uint32 hub_rank = 14;
   Rights rights = 15;
   Standing standing = 16;
+  // Where it said its key is when it was admitted; unspecified when it said
+  // nothing. It is its own word: nothing proves it.
   KeyLevel key = 17;
   // This device.
   bool self = 18;
@@ -122,7 +124,7 @@ enum KeyLevel {
   KEY_LEVEL_UNSPECIFIED = 0;
   // In a file.
   KEY_FILES = 1;
-  // In a hardware key store the device claims.
+  // In hardware, as the device says.
   KEY_HARDWARE = 2;
   // In hardware, proven by the platform's attestation.
   KEY_PROVEN = 3;

@@ -11,6 +11,7 @@ import { common } from '@kit.AbilityKit';
 import { router } from '@kit.ArkUI';
 import { Errors } from '../core/Errors';
 import { t } from '../core/Text';
+import { keyPlace, saidKind } from '../common/Devices';
 import { scanQr } from '../common/Scan';
 import { app } from '../model/AppModel';
 import { Joining, shownDigits, Step } from '../model/Joining';
@@ -103,6 +104,7 @@ struct JoiningPage {
         } })
         if (this.joining.step === Step.ASKS) {
           Text(t('join_add_name', this.joining.name)).fontSize(20).fontColor($r('app.color.text'))
+          Text(t('join_says', saidKind(this.joining.kind), keyPlace(this.joining.keys))).fontColor($r('app.color.secondary'))
           Button($r('app.string.add'), { type: ButtonType.Capsule })
             .width('100%')
             .onClick(() => {

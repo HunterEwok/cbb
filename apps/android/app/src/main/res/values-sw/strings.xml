@@ -111,9 +111,11 @@
     <string name="device_keys_file">Funguo kwenye faili</string>
     <string name="device_keys_hardware">Funguo kwenye maunzi</string>
     <string name="device_keys_proven">Funguo kwenye maunzi yaliyothibitishwa</string>
+    <string name="device_keys_unknown">Mahali pa funguo hapajulikani</string>
     <string name="devices">Vifaa</string>
     <string name="dont_show_again">Usionyeshe tena</string>
     <string name="error_action_refused">Kifaa hakikuendesha kitendo.</string>
+    <string name="error_admins_full">Kikundi kina wasimamizi 16, na hakiwezi kuwa na zaidi.</string>
     <string name="error_arrangement">Vigae vinabaki kama vilivyokuwa: badiliko hilo halifai.</string>
     <string name="error_chip">Chipu ya usalama ya simu hii haikujibu. Jaribu tena.</string>
     <string name="error_clipboard_unreadable">Ubao wa kunakili una kitu ambacho CBB haitumi kutoka ubao wa kunakili, kwa hiyo umeachwa kama ulivyo. Nakili maandishi au picha, au shiriki faili na CBB.</string>
@@ -123,9 +125,9 @@
     <string name="error_details_body">Ujumbe wa hitilafu huonyesha hitilafu chini yake, ili kujua kilichoshindwa. Gusa toleo mara saba ili kuona swichi hii.</string>
     <string name="error_details_switch">Onyesha maelezo ya hitilafu</string>
     <string name="error_device_not_connected">Kifaa hakijaunganishwa. Jaribu tena kitakapoonekana kimeunganishwa.</string>
-    <string name="error_file_key">Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuwa msimamizi. Bado kinaweza kuwa kitovu.</string>
     <string name="error_generic">Hitilafu imetokea. Jaribu tena.</string>
     <string name="error_group_closed">Kikundi kimefungwa.</string>
+    <string name="error_group_full">Kikundi hakina nafasi ya kifaa kingine.</string>
     <string name="error_group_keys">Kifaa hiki huweka funguo zake kwenye faili, kwa hiyo hakiwezi kuunda kikundi.</string>
     <string name="error_group_refused">Kikundi hakiruhusu hili sasa.</string>
     <string name="error_hub_unreachable">Kitovu cha kikundi hakikujibu. Hakikisha mwaliko bado ni halali na kitovu kimewashwa, kisha jaribu tena.</string>
@@ -148,7 +150,6 @@
     <string name="error_old_key">Ufunguo wa kikundi wa simu hii uliundwa na toleo la awali la programu. Ondoka kwenye kikundi kwenye simu hii na uiweke upya.</string>
     <string name="error_paste_refused">Kifaa hakikubandika.</string>
     <string name="error_root_leaves">Hiki ni kifaa kikuu cha kikundi: badala ya kuondoka, funga kikundi.</string>
-    <string name="error_rootless">Kompyuta hii imesakinishwa bila root, kwa hivyo programu yake yoyote inaweza kusoma funguo zake. Haiwezi kamwe kuwa msimamizi.</string>
     <string name="error_saved_newer">Toleo jipya zaidi la CBB lilihifadhi kikundi hiki. Sasisha CBB kwenye kifaa hiki.</string>
     <string name="error_timed_out">Hakuna simu iliyochanganua msimbo ndani ya dakika tano. Jaribu tena.</string>
     <string name="error_too_long">Maandishi haya ni marefu mno.</string>
@@ -237,6 +238,7 @@
     <string name="join_own_code">Huu ni msimbo wa kifaa kipya. Uchanganue kwa kifaa kilicho kwenye kikundi.</string>
     <string name="join_qr_label">Msimbo wa QR wa kujiunga na kikundi</string>
     <string name="join_refused">Mtu aliye kwenye kifaa kikuu hakukiruhusu kifaa hiki.</string>
+    <string name="join_says">Kifaa kinasema: %1$s · %2$s</string>
     <string name="join_title">Jiunge na kikundi</string>
     <string name="join_tried">Msimbo haukuwa sahihi mara nyingi mno. Ongeza kifaa tena.</string>
     <string name="join_tv">Jiunge na kikundi cha simu</string>
@@ -285,6 +287,7 @@
     <string name="kind_server">Seva</string>
     <string name="kind_tablet">Kompyuta kibao</string>
     <string name="kind_tv">TV</string>
+    <string name="kind_unknown">Aina haijulikani</string>
     <string name="kind_watch">Saa</string>
     <string name="lab">Maabara</string>
     <string name="language">Lugha</string>
@@ -311,6 +314,7 @@
     <string name="made_admin">Sasa ni msimamizi: huongeza na kuondoa vifaa kwa cbb pair na cbb remove.</string>
     <string name="made_hub">Sasa ni kitovu.</string>
     <string name="make_admin">Kifanye msimamizi</string>
+    <string name="make_admin_file_body">Funguo zake ziko kwenye faili: yeyote anayenakili faili hiyo anaweza kufanya kazi kama msimamizi huyu.</string>
     <string name="make_admin_hardware_body">Kisha kitaweza kuongeza na kuondoa vifaa kwa cbb pair na cbb remove. Funguo zake ziko kwenye maunzi yake, ambayo hayaziachi zitoke kamwe.</string>
     <string name="make_admin_phone_body">Kisha itaweza kuongeza na kuondoa vifaa.</string>
     <string name="make_admin_title">Ufanye %1$s kuwa msimamizi?</string>
@@ -576,6 +580,8 @@
     <string name="why_devices_sync_off_t">Usawazishaji umezimwa kwenye: %1$s.</string>
     <string name="why_group_closed_d">Vifaa vilivyokuwa vimezimwa vinajulishwa na kifaa hiki. Vyote vikishawashwa, ondoka kwenye kikundi hapa.</string>
     <string name="why_group_closed_t">Kikundi kimefungwa.</string>
+    <string name="why_group_older_d">Ondoka kwenye kikundi kwenye vifaa vyote, kisha unda kipya.</string>
+    <string name="why_group_older_t">Toleo la awali la CBB liliunda kikundi hiki.</string>
     <string name="why_host_silent_d">Kiwashe na ukiunganishe kwenye mtandao huu.</string>
     <string name="why_host_silent_t">Kifaa kikuu cha kikundi, %1$s, hakijibu.</string>
     <string name="why_key_lost_d">Ondoka kwenye kikundi kwenye kifaa hiki, kisha ujiunge tena.</string>

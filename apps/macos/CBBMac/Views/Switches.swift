@@ -148,6 +148,12 @@ struct StartView: View {
             }
             .frame(width: 260)
             .disabled(model.busy)
+            .alert(Text("Keep the group's keys in a file?"), isPresented: $model.askingKeysInFile) {
+                Button { Task { await model.createGroup(keysInFile: true) } } label: { Text("Create a group") }
+                Button(role: .cancel) {} label: { Text("Cancel") }
+            } message: {
+                Text("This computer has no hardware that keeps them. Whoever copies that file can act as the group's main device. A group made on a phone keeps its keys in the phone's hardware.")
+            }
             Button { recovering = true } label: { Text("Restore a group") }
                 .buttonStyle(.link)
                 .font(.callout)

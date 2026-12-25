@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 53ccc573df2d -->
+<!-- source: 77965a24711d -->
 # Kuanza haraka
 
 Kwa yeyote anayeweka Connect Beyond Borders kwa mara ya kwanza akiwa na simu na kompyuta kwenye mtandao wa karibu. Katika hatua nne, unasakinisha programu ya simu, unaunda kikundi, unaongeza kompyuta yako ya kwanza, na unashiriki ubao wako wa kunakili kati yao.

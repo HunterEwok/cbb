@@ -26,6 +26,7 @@ use crate::bus::joining::{
     CODE_S, LOST_MS, Link, MAX_DIGITS, NO_DIGITS, Over, ROUNDS, SECRET, SECRET_AT, Step, Word, clean, hails, is_answer,
     is_of_host, is_of_new, is_word, typed,
 };
+use crate::bus::mark::Says;
 use crate::bus::transport::{Address, Door, Guest, To};
 use crate::bytes::sha256;
 
@@ -41,6 +42,14 @@ pub(super) enum Joining {
     New(New),
 }
 
+/// A device that asks to join.
+pub(super) struct Request {
+    device: DeviceId,
+    /// By which the bus names the request.
+    number: Vec<u8>,
+    says: Says,
+}
+
 /// What the host has open.
 #[derive(Default)]
 pub(super) struct Host {
@@ -52,9 +61,10 @@ pub(super) struct Host {
     shown: Option<([u8; 32], Vec<u8>)>,
     /// The guests it has seen.
     met: Vec<Address>,
-    /// The device that has the code, and the number by which the bus names its
-    /// request.
-    asks: Option<(DeviceId, Vec<u8>)>,
+    /// What the guests said of themselves.
+    said: Vec<(Address, Says)>,
+    /// The device that has the code.
+    asks: Option<Request>,
     /// The device that is in the group, and until when the host waits for it to
     /// have everything.
     admitted: Option<(DeviceId, u64)>,
@@ -72,6 +82,8 @@ enum By {
 /// What a new device has open.
 pub(super) struct New {
     name: String,
+    /// What it says of itself beside the name.
+    says: Says,
     by: By,
     /// The guests it has seen.
     met: Vec<Address>,
@@ -107,11 +119,12 @@ pub struct Shown {
 }
 
 impl New {
-    fn begin(now: u64, name: &str, by: By) -> New {
+    fn begin(now: u64, name: &str, says: Says, by: By) -> New {
         let looks = matches!(by, By::Host { .. });
         New {
             until: looks.then(|| now.saturating_add(u64::from(CODE_S) * 1000)),
             name: name.into(),
+            says,
             by,
             met: Vec::new(),
             hears: Vec::new(),
@@ -159,14 +172,15 @@ impl Node<'_> {
         }
     }
 
-    /// Begins to join a group as a new device that calls itself `name`: with
-    /// the host's code, or with one of its own, which it shows with the
-    /// addresses `addrs` it listens at.
+    /// Begins to join a group as a new device that calls itself `name` and
+    /// `says` what it is: with the host's code, or with one of its own, which it
+    /// shows with the addresses `addrs` it listens at.
     pub(crate) fn join(
         &mut self,
         now: u64,
         link: Option<Link>,
         name: &str,
+        says: Says,
         addrs: Vec<SocketAddr>,
     ) -> Result<Shown, Error> {
         let mut shown = Shown { link: Zeroizing::default(), digits: Zeroizing::default() };
@@ -185,7 +199,7 @@ impl Node<'_> {
                 (By::Own(code), Door::Open)
             }
         };
-        self.joining = Some(Joining::New(New::begin(now, name, by)));
+        self.joining = Some(Joining::New(New::begin(now, name, says, by)));
         if door == Door::Open {
             shown.digits = self.show_digits(now)?;
         }
@@ -319,8 +333,8 @@ impl Node<'_> {
                 revoked => self.check("close a code", revoked)?,
             }
         }
-        if let Some((device, number)) = h.asks {
-            self.refuse(device, &number)?;
+        if let Some(r) = h.asks {
+            self.refuse(r.device, &r.number)?;
         }
         self.pump(now)
     }
@@ -369,13 +383,19 @@ impl Node<'_> {
     /// The number of the request of `device`, for the draft that admits it.
     pub(crate) fn request_of(&self, device: DeviceId) -> Option<Vec<u8>> {
         let Some(Joining::Host(h)) = &self.joining else { return None };
-        h.asks.as_ref().filter(|(d, _)| *d == device).map(|(_, number)| number.clone())
+        h.asks.as_ref().filter(|r| r.device == device).map(|r| r.number.clone())
+    }
+
+    /// What the new `device` said of itself at the door.
+    pub(crate) fn said_by(&self, device: DeviceId) -> Says {
+        let Some(Joining::Host(h)) = &self.joining else { return Says::default() };
+        h.asks.as_ref().filter(|r| r.device == device).map(|r| r.says).unwrap_or_default()
     }
 
     /// The group owner admitted the device that asked.
     pub(crate) fn admitted(&mut self, now: u64) {
         let Some(h) = self.lets_in() else { return };
-        let Some((device, _)) = h.asks.take() else { return };
+        let Some(Request { device, .. }) = h.asks.take() else { return };
         h.admitted = Some((device, now.saturating_add(LOST_MS)));
         // The bus told of its session while it was none of the group.
         if self.session_of(device).is_some() {
@@ -454,11 +474,15 @@ impl Node<'_> {
     /// Forgets the guests that are gone, once all they said is taken: the last
     /// word of one may be why it left.
     pub(super) fn forget_guests(&mut self) {
-        if self.is_new() {
-            let guests = self.parts.transport.guests();
-            if let Some(n) = self.joins() {
-                n.hears.retain(|a| guests.iter().any(|g| g.address == *a));
-            }
+        if self.joining.is_none() {
+            return;
+        }
+        let guests = self.parts.transport.guests();
+        let there = |a: &Address| guests.iter().any(|g| g.address == *a);
+        match &mut self.joining {
+            Some(Joining::Host(h)) => h.said.retain(|(a, _)| there(a)),
+            Some(Joining::New(n)) => n.hears.retain(there),
+            None => {}
         }
     }
 
@@ -507,6 +531,8 @@ impl Node<'_> {
         }
         n.renews.get_or_insert(now.saturating_add(RENEW_MS));
         if let Some(answer) = n.answer.clone() {
+            let says = Word::Says(n.says);
+            self.tell(a, &says);
             let _ = self.parts.transport.send(To::Reply(a), &answer);
         }
     }
@@ -541,7 +567,7 @@ impl Node<'_> {
         Ok(match &self.joining {
             Some(Joining::Host(h)) => {
                 let known =
-                    |d| h.asks.as_ref().is_some_and(|(a, _)| *a == d) || h.admitted.is_some_and(|(a, _)| a == d);
+                    |d| h.asks.as_ref().is_some_and(|r| r.device == d) || h.admitted.is_some_and(|(a, _)| a == d);
                 is_of_new(message) || said_by.is_some_and(known)
             }
             Some(Joining::New(n)) => is_of_host(message) || said_by.is_some() && said_by == n.host,
@@ -551,15 +577,20 @@ impl Node<'_> {
 
     fn word(&mut self, now: u64, from: Address, guest: bool, word: Word) -> Result<(), Error> {
         if let Some(h) = self.lets_in() {
-            if let (Word::Ask(hash), true) = (word, guest) {
-                match &h.shown {
+            match word {
+                Word::Ask(hash) if guest => match &h.shown {
                     Some((of, code)) if *of == hash => {
                         let rest = Word::Rest(code.clone());
                         self.tell(from, &rest);
                     }
                     // It scanned a code that is over.
                     _ => self.parts.transport.dismiss(&from),
+                },
+                Word::Says(says) if guest => {
+                    h.said.retain(|(a, _)| *a != from);
+                    h.said.push((from, says));
                 }
+                _ => {}
             }
             return Ok(());
         }
@@ -626,11 +657,17 @@ impl Node<'_> {
 
     /// The bus answers `device` at `to` for the first time, while it has no
     /// place for it among its peers yet: whose the connection is comes from it.
+    /// A new device says before its answer what it is, so that the host knows it
+    /// when it asks its owner.
     pub(super) fn names(&mut self, to: To, message: &[u8]) {
         if let Some(n) = self.joins()
             && is_answer(message)
         {
             n.answer = Some(message.to_vec());
+            let says = Word::Says(n.says);
+            if let To::Reply(at) | To::Device(_, Some(at)) = to {
+                self.tell(at, &says);
+            }
         }
         let (To::Device(device, Some(at)), Some((from, packet))) = (to, self.taken) else { return };
         if at == from && self.is_guest(&at) {
@@ -644,19 +681,24 @@ impl Node<'_> {
         match event {
             BusEvent::AdmissionRequestHeld { device, code_number, name } => {
                 let name = clean(&String::from_utf8_lossy(self.core.event_bytes(name)));
+                let at = self.core.peer_address(device.as_bytes(), 0).ok().map(|(a, _)| a);
+                let said = self.lets_in().and_then(|h| h.said.iter().find(|(a, _)| Some(*a) == at));
+                let says = said.map(|(_, says)| *says).unwrap_or_default();
                 // Which code it had comes next.
-                self.came = id(&device).map(|d| (d, code_number.as_bytes().to_vec(), name));
+                let number = code_number.as_bytes().to_vec();
+                self.came = id(&device).map(|device| (Request { device, number, says }, name));
             }
             BusEvent::BootstrappingCodeClosed { code_id, reason: CodeCloseReason::Used, .. } => {
-                let Some((device, number, name)) = self.came.take() else { return Ok(()) };
+                let Some((r, name)) = self.came.take() else { return Ok(()) };
                 let Some(h) = self.lets_in().filter(|h| h.code == Some(code_id)) else {
                     // The person closed that code before the request was on the
                     // disk.
-                    return self.refuse(device, &number);
+                    return self.refuse(r.device, &r.number);
                 };
-                (h.code, h.shown, h.asks) = (None, None, Some((device, number)));
+                let (device, says) = (r.device, r.says);
+                (h.code, h.shown, h.asks) = (None, None, Some(r));
                 self.say(&format!("{device:?} asks to join the group"));
-                self.step(Step::Asks { device, name });
+                self.step(Step::Asks { device, name, says });
             }
             BusEvent::BootstrappingCodeClosed { code_id, reason, .. } => {
                 let Some(h) = self.lets_in().filter(|h| h.code == Some(code_id)) else { return Ok(()) };

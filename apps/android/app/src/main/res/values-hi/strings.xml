@@ -111,9 +111,11 @@
     <string name="device_keys_file">कुंजियाँ फ़ाइल में</string>
     <string name="device_keys_hardware">कुंजियाँ हार्डवेयर में</string>
     <string name="device_keys_proven">कुंजियाँ प्रमाणित हार्डवेयर में</string>
+    <string name="device_keys_unknown">कुंजियों की जगह अज्ञात</string>
     <string name="devices">डिवाइस</string>
     <string name="dont_show_again">फिर से न दिखाएँ</string>
     <string name="error_action_refused">डिवाइस ने क्रिया नहीं चलाई।</string>
+    <string name="error_admins_full">समूह में 16 एडमिन हैं, इससे ज़्यादा नहीं हो सकते।</string>
     <string name="error_arrangement">टाइलें जैसी थीं वैसी ही रहती हैं: वह बदलाव फ़िट नहीं होता।</string>
     <string name="error_chip">इस फ़ोन की सुरक्षा चिप ने जवाब नहीं दिया। फिर से कोशिश करें।</string>
     <string name="error_clipboard_unreadable">क्लिपबोर्ड में कुछ ऐसा है जिसे CBB क्लिपबोर्ड से नहीं भेजता, इसलिए उसे वैसे ही छोड़ दिया गया। कोई टेक्स्ट या इमेज कॉपी करें, या फ़ाइलें CBB से साझा करें।</string>
@@ -123,9 +125,9 @@
     <string name="error_details_body">त्रुटि संदेशों के नीचे असली त्रुटि दिखती है, ताकि पता चले कि क्या विफल हुआ। यह स्विच देखने के लिए संस्करण पर सात बार टैप करें।</string>
     <string name="error_details_switch">त्रुटि का विवरण दिखाएँ</string>
     <string name="error_device_not_connected">डिवाइस कनेक्ट नहीं है। जब वह कनेक्ट दिखे, तब फिर से कोशिश करें।</string>
-    <string name="error_file_key">यह डिवाइस अपनी कुंजियाँ एक फ़ाइल में रखता है, इसलिए एडमिन नहीं हो सकता। यह फिर भी हब हो सकता है।</string>
     <string name="error_generic">कुछ गड़बड़ हो गई। दोबारा कोशिश करें।</string>
     <string name="error_group_closed">समूह बंद है।</string>
+    <string name="error_group_full">समूह में एक और डिवाइस के लिए जगह नहीं है।</string>
     <string name="error_group_keys">यह डिवाइस अपनी कुंजियाँ फ़ाइल में रखता है, इसलिए यह समूह नहीं बना सकता।</string>
     <string name="error_group_refused">समूह अभी इसकी अनुमति नहीं देता।</string>
     <string name="error_hub_unreachable">समूह के हब ने जवाब नहीं दिया। जाँचें कि निमंत्रण अभी मान्य है और हब चालू है, फिर दोबारा कोशिश करें।</string>
@@ -148,7 +150,6 @@
     <string name="error_old_key">इस फ़ोन की समूह कुंजी ऐप के पुराने संस्करण ने बनाई थी। इस फ़ोन पर समूह छोड़ें और इसे फिर से सेट करें।</string>
     <string name="error_paste_refused">डिवाइस ने पेस्ट नहीं किया।</string>
     <string name="error_root_leaves">यह समूह का मुख्य डिवाइस है: समूह छोड़ने के बजाय उसे बंद करें।</string>
-    <string name="error_rootless">यह कंप्यूटर बिना रूट के इंस्टॉल है, इसलिए इसका कोई भी प्रोग्राम इसकी कुंजियाँ पढ़ सकता है। यह कभी एडमिन नहीं बन सकता।</string>
     <string name="error_saved_newer">इस समूह को CBB के नए संस्करण ने सहेजा है। इस डिवाइस पर CBB अपडेट करें।</string>
     <string name="error_timed_out">पाँच मिनट में किसी फ़ोन ने कोड स्कैन नहीं किया। दोबारा कोशिश करें।</string>
     <string name="error_too_long">यह टेक्स्ट बहुत लंबा है।</string>
@@ -237,6 +238,7 @@
     <string name="join_own_code">यह नए डिवाइस का कोड है। इसे समूह में मौजूद डिवाइस से स्कैन करें।</string>
     <string name="join_qr_label">समूह से जुड़ने का QR कोड</string>
     <string name="join_refused">मुख्य डिवाइस पर मौजूद व्यक्ति ने इस डिवाइस को अनुमति नहीं दी।</string>
+    <string name="join_says">डिवाइस अपने बारे में कहता है: %1$s · %2$s</string>
     <string name="join_title">समूह से जुड़ें</string>
     <string name="join_tried">कोड बहुत ज़्यादा बार गलत था। डिवाइस को फिर से जोड़ें।</string>
     <string name="join_tv">किसी फ़ोन के समूह से जुड़ें</string>
@@ -285,6 +287,7 @@
     <string name="kind_server">सर्वर</string>
     <string name="kind_tablet">टैबलेट</string>
     <string name="kind_tv">टीवी</string>
+    <string name="kind_unknown">प्रकार अज्ञात</string>
     <string name="kind_watch">घड़ी</string>
     <string name="lab">प्रयोगशाला</string>
     <string name="language">भाषा</string>
@@ -311,6 +314,7 @@
     <string name="made_admin">अब यह एडमिन है: यह cbb pair और cbb remove से डिवाइस जोड़ता और हटाता है।</string>
     <string name="made_hub">अब यह हब है।</string>
     <string name="make_admin">इसे एडमिन बनाएँ</string>
+    <string name="make_admin_file_body">इसकी कुंजियाँ फ़ाइल में हैं: जो भी वह फ़ाइल कॉपी करता है, वह इस एडमिन की तरह काम कर सकता है।</string>
     <string name="make_admin_hardware_body">फिर वह cbb pair और cbb remove से डिवाइस जोड़ और हटा सकता है। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।</string>
     <string name="make_admin_phone_body">फिर वह डिवाइस जोड़ और हटा सकेगा।</string>
     <string name="make_admin_title">%1$s को एडमिन बनाएँ?</string>
@@ -576,6 +580,8 @@
     <string name="why_devices_sync_off_t">इन पर सिंक बंद है: %1$s।</string>
     <string name="why_group_closed_d">जो डिवाइस बंद थे, उन्हें यह इसी डिवाइस से पता चलता है। जब वे सभी एक बार चालू हो जाएँ, तो यहाँ समूह छोड़ें।</string>
     <string name="why_group_closed_t">समूह बंद कर दिया गया।</string>
+    <string name="why_group_older_d">सभी डिवाइसों पर समूह छोड़ें, फिर नया समूह बनाएँ।</string>
+    <string name="why_group_older_t">इस समूह को CBB के पुराने संस्करण ने बनाया है।</string>
     <string name="why_host_silent_d">उसे चालू करें और इस नेटवर्क से जोड़ें।</string>
     <string name="why_host_silent_t">समूह का मुख्य डिवाइस %1$s जवाब नहीं दे रहा।</string>
     <string name="why_key_lost_d">इस डिवाइस पर समूह छोड़ें, फिर दोबारा शामिल हों।</string>

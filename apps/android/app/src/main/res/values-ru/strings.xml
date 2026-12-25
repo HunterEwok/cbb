@@ -111,9 +111,11 @@
     <string name="device_keys_file">Ключи в файле</string>
     <string name="device_keys_hardware">Аппаратные ключи</string>
     <string name="device_keys_proven">Проверенные аппаратные ключи</string>
+    <string name="device_keys_unknown">Где ключи, неизвестно</string>
     <string name="devices">Устройства</string>
     <string name="dont_show_again">Больше не показывать</string>
     <string name="error_action_refused">Устройство не выполнило действие.</string>
+    <string name="error_admins_full">В группе 16 администраторов, больше быть не может.</string>
     <string name="error_arrangement">Плитки остались как были: такое изменение не подходит.</string>
     <string name="error_chip">Чип безопасности этого телефона не ответил. Попробуйте снова.</string>
     <string name="error_clipboard_unreadable">В буфере обмена то, что CBB из буфера не отправляет, поэтому он оставлен как есть. Скопируйте текст или картинку, а файлы отправьте в CBB через «Поделиться».</string>
@@ -123,9 +125,9 @@
     <string name="error_details_body">Под сообщением об ошибке показывается сама ошибка, чтобы понять, что не так. Этот переключатель появляется после семи нажатий на версию.</string>
     <string name="error_details_switch">Показывать подробности ошибок</string>
     <string name="error_device_not_connected">Устройство не подключено. Попробуйте ещё раз, когда оно будет на связи.</string>
-    <string name="error_file_key">Это устройство хранит ключи в файле, поэтому не может быть администратором. Хабом оно быть может.</string>
     <string name="error_generic">Что-то пошло не так. Попробуйте ещё раз.</string>
     <string name="error_group_closed">Группа закрыта.</string>
+    <string name="error_group_full">В группе нет места для ещё одного устройства.</string>
     <string name="error_group_keys">Это устройство хранит ключи в файле, поэтому создать группу на нём нельзя.</string>
     <string name="error_group_refused">Группа сейчас этого не разрешает.</string>
     <string name="error_hub_unreachable">Хаб группы не ответил. Проверьте, что приглашение ещё действует и хаб включён, и попробуйте снова.</string>
@@ -148,7 +150,6 @@
     <string name="error_old_key">Ключ группы на этом телефоне создан прежней версией приложения. Выйдите из группы на этом телефоне и настройте её заново.</string>
     <string name="error_paste_refused">Устройство не вставило текст.</string>
     <string name="error_root_leaves">Это главное устройство группы: вместо выхода закройте группу.</string>
-    <string name="error_rootless">Этот компьютер установлен без root, поэтому его ключи может прочитать любая его программа. Он никогда не станет администратором.</string>
     <string name="error_saved_newer">Эту группу сохранила более новая версия CBB. Обновите CBB на этом устройстве.</string>
     <string name="error_timed_out">За пять минут код никто не отсканировал. Попробуйте снова.</string>
     <string name="error_too_long">Этот текст слишком длинный.</string>
@@ -237,6 +238,7 @@
     <string name="join_own_code">Это код нового устройства. Отсканируйте его устройством, которое уже в группе.</string>
     <string name="join_qr_label">QR-код для вступления в группу</string>
     <string name="join_refused">Человек у главного устройства не принял это устройство.</string>
+    <string name="join_says">Устройство говорит о себе: %1$s · %2$s</string>
     <string name="join_title">Вступить в группу</string>
     <string name="join_tried">Код был неверным слишком много раз. Добавьте устройство ещё раз.</string>
     <string name="join_tv">Вступить в группу телефона</string>
@@ -285,6 +287,7 @@
     <string name="kind_server">Сервер</string>
     <string name="kind_tablet">Планшет</string>
     <string name="kind_tv">Телевизор</string>
+    <string name="kind_unknown">Вид неизвестен</string>
     <string name="kind_watch">Часы</string>
     <string name="lab">Лаборатория</string>
     <string name="language">Язык</string>
@@ -311,6 +314,7 @@
     <string name="made_admin">Теперь это администратор: он добавляет и удаляет устройства командами cbb pair и cbb remove.</string>
     <string name="made_hub">Теперь это хаб.</string>
     <string name="make_admin">Сделать администратором</string>
+    <string name="make_admin_file_body">Его ключи лежат в файле: кто скопирует этот файл, сможет действовать как этот администратор.</string>
     <string name="make_admin_hardware_body">Тогда он сможет добавлять и удалять устройства командами cbb pair и cbb remove. Его ключи аппаратные и никогда не покидают компьютер.</string>
     <string name="make_admin_phone_body">Тогда он сможет добавлять и удалять устройства.</string>
     <string name="make_admin_title">Сделать %1$s администратором?</string>
@@ -576,6 +580,8 @@
     <string name="why_devices_sync_off_t">Синхронизация выключена на: %1$s.</string>
     <string name="why_group_closed_d">Устройства, которые были выключены, узнают об этом от этого устройства. Когда все они побывают на связи, выйдите из группы здесь.</string>
     <string name="why_group_closed_t">Группа закрыта.</string>
+    <string name="why_group_older_d">Выйдите из группы на всех устройствах и создайте новую.</string>
+    <string name="why_group_older_t">Эту группу создала более ранняя версия CBB.</string>
     <string name="why_host_silent_d">Включите его и подключите к этой сети.</string>
     <string name="why_host_silent_t">Главное устройство группы, %1$s, не отвечает.</string>
     <string name="why_key_lost_d">Выйдите из группы на этом устройстве и вступите снова.</string>

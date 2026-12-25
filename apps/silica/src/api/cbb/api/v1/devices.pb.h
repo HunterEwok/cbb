@@ -37,7 +37,7 @@ typedef enum _cbb_api_v1_KeyLevel {
     cbb_api_v1_KeyLevel_KEY_LEVEL_UNSPECIFIED = 0,
     /* In a file. */
     cbb_api_v1_KeyLevel_KEY_FILES = 1,
-    /* In a hardware key store the device claims. */
+    /* In hardware, as the device says. */
     cbb_api_v1_KeyLevel_KEY_HARDWARE = 2,
     /* In hardware, proven by the platform's attestation. */
     cbb_api_v1_KeyLevel_KEY_PROVEN = 3
@@ -80,6 +80,8 @@ typedef struct _cbb_api_v1_Device {
     cbb_api_v1_Rights rights;
     bool has_standing;
     cbb_api_v1_Standing standing;
+    /* Where it said its key is when it was admitted; unspecified when it said
+ nothing. It is its own word: nothing proves it. */
     cbb_api_v1_KeyLevel key;
     /* This device. */
     bool self;

@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 1b8a5f370540 -->
+<!-- source: dd90be96a03e -->
 # Kupitia intaneti
 
 Kwa yeyote anayetaka vifaa vyake viendelee kusawazisha nje ya mtandao wake wa karibu. Kwenye ukurasa huu, unaweka kompyuta kwenye mtandao wa karibu kama **kitovu**, unawasha usawazishaji kupitia intaneti kwenye vifaa vyako vingine, kwa hiari unasanidi **kisambazaji** au **relei pofu**, na unaalika vifaa ambavyo haviko kwenye mtandao wa karibu.

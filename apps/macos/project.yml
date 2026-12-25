@@ -36,6 +36,8 @@ targets:
       # Why the device does not sync: the reasons' screen, shared with the
       # phone.
       - ../ios/CBB/Views/WhyView.swift
+      # What a new device says about itself, shared with the phone.
+      - ../ios/CBB/Views/DeviceSays.swift
       # How the exchange stands and the two round switches.
       - ../ios/CBB/Views/ConnectionMark.swift
       # The recovery key's grid of fields, shared with the phone.

@@ -360,6 +360,10 @@
         <translation>في المجموعة</translation>
     </message>
     <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>مفاتيحه في ملف: من ينسخ ذلك الملف يستطيع التصرف كهذا المشرف.</translation>
+    </message>
+    <message>
         <source>MAC address</source>
         <translation>عنوان MAC</translation>
     </message>
@@ -561,6 +565,10 @@
         <translation>اسمح بالمزامنة عبر الإنترنت أولًا.</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>أنشأ إصدار أقدم من CBB هذه المجموعة.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>لا يستطيع CBB فعل ذلك بعد.</translation>
     </message>
@@ -671,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>لا تسمح المجموعة بهذا الآن.</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>في المجموعة 16 مشرفًا، ولا يمكن أن يكون فيها أكثر.</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>لا مكان في المجموعة لجهاز آخر.</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -1116,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>رمز الجهاز الرئيسي</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>يقول الجهاز عن نفسه: %1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1967,6 +1987,10 @@
         <translation>أيضًا</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>أنشأ إصدار أقدم من CBB هذه المجموعة.</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>أوقف خطأ المجموعة على هذا الجهاز.</translation>
     </message>
@@ -2009,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>غادر المجموعة هنا، ثم أضف هذا الجهاز من جديد.</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>غادر المجموعة على كل الأجهزة، ثم أنشئ مجموعة جديدة.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2158,6 +2186,10 @@
         <translation>حاسوب</translation>
     </message>
     <message>
+        <source>Key location unknown</source>
+        <translation>مكان المفاتيح غير معروف</translation>
+    </message>
+    <message>
         <source>Keys in a file</source>
         <translation>المفاتيح في ملف</translation>
     </message>
@@ -2168,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>المفاتيح في عتاد موثَّق</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>النوع غير معروف</translation>
     </message>
     <message>
         <source>Main device</source>

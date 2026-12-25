@@ -32,6 +32,7 @@ Column {
         case "key_lost": return qsTr("This device's security chip does not have the key to its group.")
         case "alone": return qsTr("Connected, but no other device of the group is online.")
         case "muted": return r.until_ms ? qsTr("This device is muted until %1: its copies do not reach the group.").arg(date) : qsTr("This device is muted: its copies do not reach the group.")
+        case "group_older": return qsTr("An earlier version of CBB made this group.")
         case "newer": return qsTr("The group has records of a newer version.")
         case "devices_offline": return qsTr("Offline: %1.").arg(names)
         case "devices_sync_off": return qsTr("Sync is off on: %1.").arg(names)
@@ -61,6 +62,7 @@ Column {
         case "key_lost": return qsTr("Leave the group on this device, then join again.")
         case "alone": return qsTr("Turn on another device of the group.")
         case "muted": return qsTr("Unmute it from a trusted device of the group.")
+        case "group_older": return qsTr("Leave the group on every device, then make a new one.")
         case "newer": return qsTr("Update CBB on this device.")
         case "nothing_here": return qsTr("Ask the group's owner to restore its rights.")
         default: return ""

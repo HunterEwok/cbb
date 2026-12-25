@@ -120,16 +120,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     /** This phone is muted: its copies do not reach the group. */
     class Muted : Exception("an admin muted this phone: its copies do not reach the group")
 
-    /**
-     * The computer keeps its keys in a file, which a thief with it can copy
-     * and then act as an admin: the user allows it after a warning
-     * (docs/protocol.md, section 17).
-     */
-    class FileKey : Exception("its keys sit in a file")
-
-    /** The computer is a rootless install, which is never an admin. */
-    class Rootless : Exception("it is installed without root")
-
     /** The group's key level does not let the device's keys be an admin or the root; the root sets another level first. */
     class BelowKeyLevel : Exception("the group's key level does not let these keys in")
 
@@ -161,11 +151,9 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
         val isRoot: Boolean = false,
         /** A device this phone, the root, can make an admin. */
         val canMakeAdmin: Boolean = false,
-        /** Its keys sit in a file: a thief with it can copy them. */
-        val keysInFile: Boolean = false,
-        /** Where its keys are, as the group's records say: "file", "hardware" or "proven"; null if unknown. */
+        /** Where it says its keys are: "file", "hardware" or "proven"; null if it did not say. */
         val keys: String? = null,
-        /** It is a rootless install: never an admin or a hub. */
+        /** It is a rootless install: never a hub. */
         val rootless: Boolean = false,
         /** What the group knows of its device; this phone's own for itself. */
         val device: Member.DeviceInfo? = null,
@@ -360,7 +348,6 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
                     },
                     os = d.os.ifEmpty { null }, isSelf = self, admin = d.admin, isRoot = d.root,
                     canMakeAdmin = "make_admin" in d.actions,
-                    keysInFile = d.key == KeyLevel.KEY_FILES,
                     keys = when (d.key) {
                         KeyLevel.KEY_FILES -> "file"
                         KeyLevel.KEY_HARDWARE -> "hardware"
@@ -534,6 +521,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             version = ownDevice.version ?: "", errors = if (Settings(context).showsErrorDetails) ErrorMode.DEBUG else ErrorMode.RELEASE,
             host = listOf("recovery.card", "push", "attest"),
             folder_key = folderKey().toByteString(),
+            keys_in_file = Keys.keyInHardware() == false, emulator = Keys.isDebuggable(context),
         )
         val e = try {
             Engine.open(config, Host())
@@ -1149,16 +1137,10 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
 
     /**
      * Makes a device an admin (docs/bus-group.md): a mark that needs no key
-     * of it. A device whose keys are in a file is never one (FileKey),
-     * nor a rootless install (Rootless).
+     * of it, wherever its own is.
      */
     suspend fun makeAdmin(id: String) {
         if (!isRoot) throw Failure(Failure.Kind.ONLY_ROOT)
-        val d = withContext(Dispatchers.IO) { runCatching { call(Request(devices_list = DevicesList(offline = true))).devices_list?.devices }.getOrNull() }
-            ?.firstOrNull { it.id.hex() == id }
-        val phone = d?.kind == DeviceKind.PHONE
-        if (!phone && d?.rootless == true) throw Rootless()
-        if (d?.key == KeyLevel.KEY_FILES) throw FileKey()
         admin(R.string.reason_make_admin) {
             call(Request(admins_make = AdminsMake(device = id.decodeHex())))
         }

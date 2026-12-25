@@ -465,21 +465,54 @@ pub(crate) fn open_app_file(path: &Path) -> Result<std::fs::File> {
 }
 
 fn new_usage() -> &'static str {
-    tr!("cbb new [-yes | -yubikey]
-  -yes      asks nothing: whoever reads the output keeps the recovery key
-  -yubikey  puts the recovery key on the YubiKey plugged in here; it asks for the PIN")
+    tr!("cbb new [-yes | -yubikey] [-keys-in-file]
+  -yes           asks nothing: whoever reads the output keeps the recovery key
+  -yubikey       puts the recovery key on the YubiKey plugged in here; it asks for the PIN
+  -keys-in-file  agrees that the group's keys lie in a file, where this computer has no hardware for them")
+}
+
+/// This computer has no hardware for the group's keys, and the person did not
+/// agree to a file: the window asks them ([`crate::confirm::exit_code`]).
+pub(crate) const NEEDS_FILE: &str = cbb_core::en!(
+    "this computer has no hardware for the group's keys, so they would lie in a file, and whoever copies that file can act as the main device; cbb new -keys-in-file agrees to that"
+);
+
+/// Begins a group. The person agrees first to keys in a file where this
+/// computer has nothing better: `agreed` says that they did, and only one who
+/// is asked can do it now.
+fn begin(g: &Global, mut agreed: bool, asks: bool) -> Result<Option<Message>> {
+    loop {
+        match ask(g, Header { consent: agreed, ..header(crate::control::op::NEW) }) {
+            Err(e) if !agreed && e.details().starts_with("group/keys_in_file") => {
+                if !asks {
+                    return Err(e.context(NEEDS_FILE));
+                }
+                agreed = yes(tr!(
+                    "This computer has no hardware that keeps the group's keys (a TPM, or a Mac's Secure Enclave), so
+they would lie in a file here. Whoever copies that file can act as the group's main device.
+A group made on a phone keeps them in the phone's hardware.
+Make the group here, with its keys in a file? [y/N] "
+                ))?;
+                if !agreed {
+                    return Ok(None);
+                }
+            }
+            answer => return answer.map(Some),
+        }
+    }
 }
 
 /// cbb new: a group with this computer as its root, once the person kept its
 /// recovery key. With -app the window that runs it shows the key: the file
 /// gets the code of the group being made, with which the window asks for it.
 pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
-    let (mut asks, mut card, mut app) = (true, false, None);
+    let (mut asks, mut card, mut in_file, mut app) = (true, false, false, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match flag(a) {
             Some("yes") => asks = false,
             Some("yubikey") => card = true,
+            Some("keys-in-file") => in_file = true,
             Some("app") => app = Some(it.next().ok_or_else(|| usage(new_usage()))?),
             _ => return Err(usage(new_usage())),
         }
@@ -489,7 +522,7 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
     }
     // A window that cannot get the code needs no group.
     let window = app.map(|a| open_app_file(Path::new(a)).map(|f| (a, f))).transpose()?;
-    let m = ask(g, header(crate::control::op::NEW))?;
+    let Some(m) = begin(g, in_file, asks && window.is_none())? else { return none_made() };
     let code = m.header.code.clone();
     if let Some((app, file)) = window {
         return hand_over(app, file, &code).inspect_err(|_| {
@@ -501,8 +534,7 @@ pub(crate) fn new(g: &Global, args: &[String]) -> Result<()> {
         // Else the service lets go of it when it makes another one or stops.
         let _ = recovery_key(g, &code, "close", Vec::new());
         kept?;
-        println!("{}", tr!("No group was made."));
-        std::process::exit(1)
+        return none_made();
     };
     let s = made.header.status.unwrap_or_default();
     println!("{}", tr!("Created the group {}; this computer is its root.", s.group));
@@ -526,6 +558,11 @@ fn root_key_in_file() -> &'static str {
 
 fn sheet(m: &Message) -> Result<RecoverySheet> {
     serde_json::from_slice(&m.payload).map_err(|e| Error::with(tr!("the service gave no recovery key"), e))
+}
+
+fn none_made() -> Result<()> {
+    println!("{}", tr!("No group was made."));
+    std::process::exit(1)
 }
 
 /// The recovery key that cbb new and cbb recovery show once.

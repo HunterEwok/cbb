@@ -10,6 +10,9 @@
 # helper to check an attestation under roots CBB_TEST_ATTEST_ROOTS names,
 # which only a build with the hooks takes; a build that reads the hooks
 # fails this script with "the test hooks changed what it does".
+# A release also keeps its keys in the hardware whatever CBB_TPM says
+# (member/src/vault.rs); its service is started on Linux to say so, the code
+# is the same everywhere.
 # usage: release-ignores-hooks.sh CBB CBB-HELPER RELEASE-SIGN HOOKPROBE
 set -eu
 cbb=$1 helper=$2 sign=$3 probe=$4
@@ -49,3 +52,21 @@ case $said in
 *"cbb-helper refused an attestation"*) echo "$said" ;;
 *) echo "$said" >&2; echo "cbb-helper: the test hooks changed what it does" >&2; exit 1 ;;
 esac
+if [ "$(uname -s)" = Linux ]; then
+	mkdir "$work/service"
+	CBB_TPM=off "$cbb" -state "$work/service" -socket "$work/service/s" service -no-listen -no-mdns >"$work/service.log" 2>&1 &
+	service=$!
+	# The service says it before it says that it is in no group.
+	for _ in $(seq 100); do
+		grep -q "in no group yet" "$work/service.log" && break
+		sleep 0.1
+	done
+	kill "$service"
+	wait "$service" || true
+	if ! grep -q "CBB_TPM=off is ignored" "$work/service.log"; then
+		cat "$work/service.log" >&2
+		echo "cbb service obeys CBB_TPM=off, or did not start" >&2
+		exit 1
+	fi
+	echo "cbb service: CBB_TPM=off is ignored"
+fi

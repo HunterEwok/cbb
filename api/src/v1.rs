@@ -1077,6 +1077,10 @@ pub struct EngineConfig {
     /// no key store; the same key at every open.
     #[prost(bytes = "vec", tag = "14")]
     pub folder_key: ::prost::alloc::vec::Vec<u8>,
+    /// With keys_in_file: a debug build on an emulator, which may make a group
+    /// all the same.
+    #[prost(bool, tag = "15")]
+    pub emulator: bool,
 }
 /// Nested message and enum types in `EngineConfig`.
 pub mod engine_config {
@@ -1130,6 +1134,8 @@ pub struct Device {
     pub rights: ::core::option::Option<Rights>,
     #[prost(message, optional, tag = "16")]
     pub standing: ::core::option::Option<Standing>,
+    /// Where it said its key is when it was admitted; unspecified when it said
+    /// nothing. It is its own word: nothing proves it.
     #[prost(enumeration = "KeyLevel", tag = "17")]
     pub key: i32,
     /// This device.
@@ -1457,7 +1463,7 @@ pub enum KeyLevel {
     Unspecified = 0,
     /// In a file.
     KeyFiles = 1,
-    /// In a hardware key store the device claims.
+    /// In hardware, as the device says.
     KeyHardware = 2,
     /// In hardware, proven by the platform's attestation.
     KeyProven = 3,
@@ -2552,6 +2558,11 @@ pub mod process_open {
     pub struct CreateGroup {
         #[prost(string, tag = "1")]
         pub name: ::prost::alloc::string::String,
+        /// The person agreed that the keys of the group lie in a file. Without
+        /// it, a computer that has no hardware for them refuses with
+        /// group/keys_in_file, and the app asks.
+        #[prost(bool, tag = "2")]
+        pub keys_in_file: bool,
     }
     /// Make this device the main device with the recovery key. On a device
     /// in no group it restores the group: the app answers need_key with the
@@ -2797,6 +2808,12 @@ pub mod process_state {
         pub fingerprint: ::prost::alloc::string::String,
         #[prost(message, optional, tag = "4")]
         pub accepted_by: ::core::option::Option<super::DeviceRef>,
+        /// Where the new device says its key is, and what it says it is. It is
+        /// its own word, and unspecified when it says none.
+        #[prost(enumeration = "super::KeyLevel", tag = "5")]
+        pub key: i32,
+        #[prost(enumeration = "super::DeviceKind", tag = "6")]
+        pub kind: i32,
     }
     /// Of a join: the main device knows this one, and the person there decides
     /// about it.

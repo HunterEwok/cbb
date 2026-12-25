@@ -207,6 +207,9 @@ message EngineConfig {
   // alone, as a backup carries it, opens nothing. Empty for a host with
   // no key store; the same key at every open.
   bytes folder_key = 14;
+  // With keys_in_file: a debug build on an emulator, which may make a group
+  // all the same.
+  bool emulator = 15;
 
   message Fake {
     // "no_group", "member" or "root".

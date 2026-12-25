@@ -585,6 +585,16 @@ func (w *window) admin(t *testing.T) {
 		t.Errorf("make it an admin ran %q", r)
 	}
 
+	// One whose keys are in a file may be one too, after the window said what
+	// that means.
+	w.eval(`$click('.tile[data-id="tv"]')`, nil)
+	w.wait(`$q('[data-action="admin"]') && document.body.innerText.includes("Keys in a file")`)
+	w.eval(`$click('[data-action="admin"]')`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-text").textContent.includes("whoever copies that file") && !$q("#confirm-text").textContent.includes("hardware")`)
+	w.eval(`$clickText("#confirm menu button", "Cancel")`, nil)
+	w.wait(`!$q("#confirm").open`)
+	w.eval(`$settled()`, nil)
+
 	// Taking an admin's rights back, once the person said yes.
 	w.eval(`$click('.tile[data-id="win"]')`, nil)
 	w.wait(`$q('[data-action="take-admin"]') && !$q('[data-action="admin"]')`)
@@ -762,15 +772,22 @@ func (w *window) newGroup(t *testing.T) {
 	group := w.svc.status.Group
 	w.svc.status.Group = ""
 	w.svc.mu.Unlock()
-	old := adminRun
+	old, hardware := adminRun, true
 	adminRun = func(args []string, _ string, _ bool) error {
-		if len(args) != 3 || args[0] != "new" || args[1] != "-app" {
+		if len(args) == 3 && !hardware {
+			return errNeedsFile
+		}
+		want := []string{"new", "-app"}
+		if !hardware {
+			want = []string{"new", "-keys-in-file", "-app"}
+		}
+		if !slices.Equal(args[:len(args)-1], want) {
 			return fmt.Errorf("ran cbb %q", args)
 		}
 		w.svc.mu.Lock()
 		w.svc.making = "c0de"
 		w.svc.mu.Unlock()
-		return os.WriteFile(args[2], []byte("c0de"), 0o600)
+		return os.WriteFile(args[len(args)-1], []byte("c0de"), 0o600)
 	}
 	defer func() {
 		adminRun = old
@@ -822,6 +839,24 @@ func (w *window) newGroup(t *testing.T) {
 	w.eval(`$click("#confirm-ok")`, nil)
 	w.wait(made)
 
+	// A computer without hardware for the group's keys: nothing is made until
+	// the person agrees to a file.
+	hardware = false
+	w.wait(`$q("#create") && !$q("#create").disabled`)
+	w.eval(`$click("#create")`, nil)
+	w.wait(`$q("#confirm").open && $q("#confirm-title").textContent === "Keep the group's keys in a file?" && $q("#confirm-text").textContent.includes("Whoever copies that file")`)
+	w.eval(`$click('#confirm button[value="cancel"]')`, nil)
+	w.wait(`!$q("dialog[open]") && !$q("#create").disabled`)
+	w.eval(`$click("#create")`, nil)
+	w.wait(`$q("#confirm").open`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(`$q("#new-group-dialog").open`)
+	w.eval(`$clickText("#new-group-dialog menu button", "I kept it")`, nil)
+	w.wait(`$q("#confirm").open`)
+	w.eval(`$click("#confirm-ok")`, nil)
+	w.wait(made)
+	hardware = true
+
 	// The disk took nothing: the window says so, and shows the sheet again.
 	w.svc.mu.Lock()
 	w.svc.finish = "the disk is full"
@@ -844,7 +879,7 @@ func (w *window) newGroup(t *testing.T) {
 	w.eval(`$settled()`, nil)
 	w.wait(`!$q("dialog[open]") && $q("#message").textContent.startsWith("This was not finished. Start it again.")`)
 
-	want := "show saved show skip show saved show saved show"
+	want := "show saved show skip show saved show saved show saved show"
 	if got := strings.TrimSpace(strings.TrimPrefix(answers(), before)); got != want {
 		t.Errorf("the service heard %q, want %q", got, want)
 	}
@@ -1254,16 +1289,17 @@ func (w *window) add(t *testing.T) {
 	// Closed at the question: the device hears no.
 	w.svc.stands(pairingState{State: "confirm", Name: "laptop"})
 	w.wait(`$q("#add-say").textContent === "Add laptop?" && $q("#add-ok").textContent === "Add" && !$q("#add-ok").disabled`)
+	w.wait(`$q("#add-device").textContent === "The device says: Kind unknown · Key location unknown" && !$q("#add-device").hidden`)
 	w.eval(`$clickText("#add-dialog menu button", "Cancel")`, nil)
 	w.wait(`!$q("#add-dialog").open && $q("#message").textContent === ""`)
 	w.eval(`$settled()`, nil)
 
 	// Confirmed: the dialog closes once the device has all it needs.
 	open()
-	w.svc.stands(pairingState{State: "confirm", Name: "laptop"})
-	w.wait(`$q("#add-say").textContent === "Add laptop?"`)
+	w.svc.stands(pairingState{State: "confirm", Name: "laptop", Kind: "computer", Store: "file"})
+	w.wait(`$q("#add-say").textContent === "Add laptop?" && $q("#add-device").textContent === "The device says: Computer · Keys in a file"`)
 	w.eval(`$click("#add-ok")`, nil)
-	w.wait(`$q("#add-say").textContent === "Waiting for laptop…" && $q("#add-ok").hidden`)
+	w.wait(`$q("#add-say").textContent === "Waiting for laptop…" && $q("#add-ok").hidden && $q("#add-device").hidden`)
 	w.svc.stands(pairingState{State: "done", Name: "laptop"})
 	w.wait(`!$q("#add-dialog").open && $q("#message").textContent === "laptop joined the group."`)
 	w.eval(`$settled()`, nil)
@@ -1452,20 +1488,20 @@ func newFakeService(t *testing.T) *fakeService {
 	s := &fakeService{t: t, path: filepath.Join(dir, "c.sock"),
 		status: control.Status{Device: "self", Group: "cbb-7f3a", Role: "member", OS: "linux", Mode: "shared"},
 		devices: []control.Device{
-			{ID: "self", Name: "This PC", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Admin: true, Root: true, Self: true, Online: true, Listed: true},
-			{ID: "mac", Name: "MacBook", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "macos", OSVersion: "26.1", Online: true, Listed: true, MayHub: true},
-			{ID: "win", Name: "Windows PC", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "windows", Admin: true, Listed: true},
-			{ID: "iphone", Name: "iPhone", Role: "phone", OS: "ios", Admin: true, Online: true, Listed: true},
-			{ID: "pixel", Name: "Pixel", Role: "phone", OS: "android", Online: true, Listed: true},
-			{ID: "ipad", Name: "iPad", Role: "phone", OS: "ios", Form: "tablet", Listed: true},
-			{ID: "tv", Name: "Living room TV", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "tv", Online: true, Listed: true},
-			{ID: "nano", Name: "Nano", Role: "member", OS: "none", Listed: true},
-			{ID: "srv", Name: "Home server", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "server", Online: true, Listed: true, Hub: true},
-			{ID: "gate", Name: "Router", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "router", Listed: true},
-			{ID: "deck", Name: "Steam Deck", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "console", Online: true, Listed: true},
+			{ID: "self", Name: "This PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Admin: true, Root: true, Self: true, Online: true, Listed: true},
+			{ID: "mac", Name: "MacBook", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "macos", OSVersion: "26.1", Online: true, Listed: true, MayHub: true},
+			{ID: "win", Name: "Windows PC", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "windows", Admin: true, Listed: true},
+			{ID: "iphone", Name: "iPhone", Role: "phone", Store: "hardware", OS: "ios", Admin: true, Online: true, Listed: true},
+			{ID: "pixel", Name: "Pixel", Role: "phone", Store: "hardware", OS: "android", Online: true, Listed: true},
+			{ID: "ipad", Name: "iPad", Role: "phone", Store: "hardware", OS: "ios", Form: "tablet", Listed: true},
+			{ID: "tv", Name: "Living room TV", Role: "member", Store: "file", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "tv", Online: true, Listed: true},
+			{ID: "nano", Name: "Nano", Role: "member", Store: "file", OS: "none", Listed: true},
+			{ID: "srv", Name: "Home server", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "server", Online: true, Listed: true, Hub: true},
+			{ID: "gate", Name: "Router", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "router", Listed: true},
+			{ID: "deck", Name: "Steam Deck", Role: "member", Store: "hardware", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "console", Online: true, Listed: true},
 			{ID: "watch", Name: "Watch", Role: "watch", OS: "watchos", Listed: true},
 			{ID: "next", Name: "ZX Next", Role: "member", Form: "retro", Listed: true},
-			{ID: "box", Name: "Box", Role: "member", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "other", Listed: true},
+			{ID: "box", Name: "Box", Role: "member", Store: "file", Caps: []string{"admin", "dials", "hub"}, OS: "linux", Form: "other", Listed: true},
 		}}
 	for i := range s.devices {
 		s.devices[i].Actions = rootActions(s.devices[i])

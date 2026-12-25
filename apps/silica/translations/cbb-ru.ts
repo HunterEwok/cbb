@@ -360,6 +360,10 @@
         <translation>В группе</translation>
     </message>
     <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>Его ключи лежат в файле: кто скопирует этот файл, сможет действовать как этот администратор.</translation>
+    </message>
+    <message>
         <source>MAC address</source>
         <translation>MAC-адрес</translation>
     </message>
@@ -561,6 +565,10 @@
         <translation>Сначала разрешите синхронизацию через интернет.</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>Эту группу создала более ранняя версия CBB.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB пока этого не умеет.</translation>
     </message>
@@ -671,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>Группа сейчас этого не разрешает.</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>В группе 16 администраторов, больше быть не может.</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>В группе нет места для ещё одного устройства.</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -1116,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>Код главного устройства</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>Устройство говорит о себе: %1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1967,6 +1987,10 @@
         <translation>Ещё</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>Эту группу создала более ранняя версия CBB.</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>Ошибка остановила группу на этом устройстве.</translation>
     </message>
@@ -2009,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>Выйдите здесь из группы и добавьте это устройство заново.</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>Выйдите из группы на всех устройствах и создайте новую.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2158,6 +2186,10 @@
         <translation>Компьютер</translation>
     </message>
     <message>
+        <source>Key location unknown</source>
+        <translation>Где ключи, неизвестно</translation>
+    </message>
+    <message>
         <source>Keys in a file</source>
         <translation>Ключи в файле</translation>
     </message>
@@ -2168,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>Проверенные аппаратные ключи</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>Вид неизвестен</translation>
     </message>
     <message>
         <source>Main device</source>

@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use cbb_api::v1::{self as api, process_answer, request::Op, response::Result as R};
 use cbb_core::bus::group::Recovery;
+use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::About;
 use cbb_core::bytes::b64;
 use cbb_engine::cpb::disk::{Disk, KeyStore, Over, Vault};
@@ -78,11 +79,23 @@ impl App {
 fn start_of(disk: Disk, c: &api::EngineConfig, own: &Own, log: &Log) -> Result<Start, api::Error> {
     let clock = Arc::new(|| u64::try_from(cbb_member::uptime::now().as_millis()).unwrap_or(u64::MAX));
     let gate = OwnNetworks { own: own.clone(), anywhere: c.no_mdns };
-    Start::of(disk, Box::new(gate), clock, log.clone())
+    let mut start = Start::of(disk, Box::new(gate), clock, log.clone())?;
+    if c.keys_in_file {
+        // The key of the folder may lie with the system, which on this phone
+        // keeps it in software: only the app knows that.
+        start.key = KeyPlace::File;
+    }
+    Ok(start)
 }
 
 fn key_store(c: &api::EngineConfig) -> Result<KeyStore, api::Error> {
     KeyStore::new(&c.folder_key, c.keys_in_file)
+}
+
+/// Whether this phone may hold the keys of a group: never in a file, but for a
+/// debug build on an emulator, which has no hardware for them.
+fn may_own(c: &api::EngineConfig) -> bool {
+    !c.keys_in_file || c.emulator
 }
 
 /// What the group in the app's folder starts with; None in no group.
@@ -130,7 +143,7 @@ fn about(c: &api::EngineConfig) -> About {
         form: if c.os == "watchos" { "watch" } else { "phone" }.into(),
         os: c.os.clone(),
         os_version: c.os_version.clone(),
-        mac: None,
+        ..Default::default()
     }
 }
 
@@ -210,7 +223,7 @@ impl Place for App {
     }
 
     fn capabilities(&self) -> Vec<String> {
-        let creates = self.host.owner.is_some() && !self.config.keys_in_file;
+        let creates = self.host.owner.is_some() && may_own(&self.config);
         let own = [capability::RECOVERY_CARD, capability::PRESENCE];
         let own = own.into_iter().filter(|o| self.provides.iter().any(|p| p == o));
         [capability::QR_READ]
@@ -255,7 +268,7 @@ impl Place for App {
     }
 
     fn owner(&self) -> Result<Box<dyn Vault>, api::Error> {
-        if self.config.keys_in_file {
+        if !may_own(&self.config) {
             let m = "This device keeps its keys in a file, so it can be in a group and cannot make one.";
             return Err(error::refused("group/keys", m));
         }

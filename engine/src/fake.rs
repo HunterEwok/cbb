@@ -647,6 +647,8 @@ fn confirm(name: &str, os: &str, by: Option<api::DeviceRef>) -> Ps {
         os: os.into(),
         fingerprint: FINGERPRINT.into(),
         accepted_by: by,
+        key: api::KeyLevel::KeyHardware as i32,
+        kind: api::DeviceKind::Phone as i32,
     })
 }
 

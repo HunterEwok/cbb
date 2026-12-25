@@ -113,9 +113,11 @@
     <string name="device_keys_file">Keys in a file</string>
     <string name="device_keys_hardware">Keys in hardware</string>
     <string name="device_keys_proven">Keys in proven hardware</string>
+    <string name="device_keys_unknown">Key location unknown</string>
     <string name="devices">Devices</string>
     <string name="dont_show_again">Don\'t show again</string>
     <string name="error_action_refused">The device did not run the action.</string>
+    <string name="error_admins_full">The group has 16 admins, and it can have no more.</string>
     <string name="error_arrangement">The tiles stay as they were: that change does not fit.</string>
     <string name="error_chip">This phone\'s security chip did not answer. Try again.</string>
     <string name="error_clipboard_unreadable">The clipboard holds something CBB does not send from the clipboard, so it was left as it is. Copy a text or an image, or share files with CBB.</string>
@@ -125,9 +127,9 @@
     <string name="error_details_body">Error messages show the error underneath them, to find out what failed. Tap the version seven times to see this switch.</string>
     <string name="error_details_switch">Show error details</string>
     <string name="error_device_not_connected">The device is not connected. Try again when it shows as connected.</string>
-    <string name="error_file_key">This device keeps its keys in a file, so it cannot be an admin. It can still be a hub.</string>
     <string name="error_generic">Something went wrong. Try again.</string>
     <string name="error_group_closed">The group is closed.</string>
+    <string name="error_group_full">The group has no room for another device.</string>
     <string name="error_group_keys">This device keeps its keys in a file, so it cannot make a group.</string>
     <string name="error_group_refused">The group does not allow this now.</string>
     <string name="error_hub_unreachable">The group\'s hub did not answer. Check that the invitation is still valid and that the hub is on, then try again.</string>
@@ -150,7 +152,6 @@
     <string name="error_old_key">This phone\'s group key was made by an earlier version of the app. Leave the group on this phone and set it up again.</string>
     <string name="error_paste_refused">The device did not paste.</string>
     <string name="error_root_leaves">This is the group\'s main device: close the group instead of leaving it.</string>
-    <string name="error_rootless">This computer is installed without root, so any of its programs can read its keys. It can never be an admin.</string>
     <string name="error_saved_newer">A newer version of CBB saved this group. Update CBB on this device.</string>
     <string name="error_timed_out">No phone scanned the code in five minutes. Try again.</string>
     <string name="error_too_long">This text is too long.</string>
@@ -240,6 +241,7 @@
     <string name="join_own_code">This is the code of a new device. Scan it with a device that is in the group.</string>
     <string name="join_qr_label">QR code to join the group</string>
     <string name="join_refused">The person at the main device did not let this device in.</string>
+    <string name="join_says">The device says: %1$s · %2$s</string>
     <string name="join_title">Join a group</string>
     <string name="join_tried">The code was wrong too often. Add the device again.</string>
     <string name="join_tv">Join a phone\'s group</string>
@@ -288,6 +290,7 @@
     <string name="kind_server">Server</string>
     <string name="kind_tablet">Tablet</string>
     <string name="kind_tv">TV</string>
+    <string name="kind_unknown">Kind unknown</string>
     <string name="kind_watch">Watch</string>
     <string name="lab">Lab</string>
     <string name="language">Language</string>
@@ -314,6 +317,7 @@
     <string name="made_admin">It is an admin now: it adds and removes devices with cbb pair and cbb remove.</string>
     <string name="made_hub">It is a hub now.</string>
     <string name="make_admin">Make it an admin</string>
+    <string name="make_admin_file_body">Its keys are in a file: whoever copies that file can act as this admin.</string>
     <string name="make_admin_hardware_body">It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.</string>
     <string name="make_admin_phone_body">It can then add and remove devices.</string>
     <string name="make_admin_title">Make %1$s an admin?</string>
@@ -579,6 +583,8 @@
     <string name="why_devices_sync_off_t">Sync is off on: %1$s.</string>
     <string name="why_group_closed_d">Devices that were off learn it from this device. When they have all been on, leave the group here.</string>
     <string name="why_group_closed_t">The group was closed.</string>
+    <string name="why_group_older_d">Leave the group on every device, then make a new one.</string>
+    <string name="why_group_older_t">An earlier version of CBB made this group.</string>
     <string name="why_host_silent_d">Turn it on and bring it to this network.</string>
     <string name="why_host_silent_t">The group\'s main device %1$s does not answer.</string>
     <string name="why_key_lost_d">Leave the group on this device, then join again.</string>

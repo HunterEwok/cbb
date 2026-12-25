@@ -111,9 +111,11 @@
     <string name="device_keys_file">מפתחות בקובץ</string>
     <string name="device_keys_hardware">מפתחות בחומרה</string>
     <string name="device_keys_proven">מפתחות בחומרה מאומתת</string>
+    <string name="device_keys_unknown">מיקום המפתחות לא ידוע</string>
     <string name="devices">מכשירים</string>
     <string name="dont_show_again">אל תציג שוב</string>
     <string name="error_action_refused">המכשיר לא הפעיל את הפעולה.</string>
+    <string name="error_admins_full">בקבוצה יש 16 מנהלים, ואי אפשר להוסיף עוד.</string>
     <string name="error_arrangement">האריחים נשארים כמו שהיו: השינוי הזה לא מתאים.</string>
     <string name="error_chip">שבב האבטחה של הטלפון הזה לא ענה. נסו שוב.</string>
     <string name="error_clipboard_unreadable">בלוח ההעתקה יש משהו ש-CBB לא שולחת מלוח ההעתקה, ולכן הוא נשאר כמו שהוא. העתיקו טקסט או תמונה, או שתפו קבצים עם CBB.</string>
@@ -123,9 +125,9 @@
     <string name="error_details_body">הודעות שגיאה מציגות את השגיאה מתחתיהן, כדי לברר מה נכשל. הקישו על הגרסה שבע פעמים כדי לראות את המתג הזה.</string>
     <string name="error_details_switch">הצגת פרטי שגיאות</string>
     <string name="error_device_not_connected">המכשיר אינו מחובר. נסו שוב כשיופיע כמחובר.</string>
-    <string name="error_file_key">המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אינו יכול להיות מנהל. הוא עדיין יכול להיות רכזת.</string>
     <string name="error_generic">משהו השתבש. נסו שוב.</string>
     <string name="error_group_closed">הקבוצה סגורה.</string>
+    <string name="error_group_full">אין בקבוצה מקום למכשיר נוסף.</string>
     <string name="error_group_keys">המכשיר הזה שומר את המפתחות שלו בקובץ, ולכן אי אפשר ליצור בו קבוצה.</string>
     <string name="error_group_refused">הקבוצה לא מאפשרת זאת כרגע.</string>
     <string name="error_hub_unreachable">הרכזת של הקבוצה לא ענתה. ודאו שההזמנה עדיין בתוקף ושהרכזת פועלת, ונסו שוב.</string>
@@ -148,7 +150,6 @@
     <string name="error_old_key">מפתח הקבוצה של הטלפון הזה נוצר בגרסה קודמת של האפליקציה. עזבו את הקבוצה בטלפון הזה והגדירו אותו מחדש.</string>
     <string name="error_paste_refused">המכשיר לא הדביק.</string>
     <string name="error_root_leaves">זה המכשיר הראשי של הקבוצה: במקום לעזוב את הקבוצה, סגרו אותה.</string>
-    <string name="error_rootless">המחשב הזה מותקן ללא root, ולכן כל אחת מהתוכנות שלו יכולה לקרוא את המפתחות שלו. הוא לעולם לא יכול להיות מנהל.</string>
     <string name="error_saved_newer">גרסה חדשה יותר של CBB שמרה את הקבוצה הזו. עדכנו את CBB במכשיר הזה.</string>
     <string name="error_timed_out">אף טלפון לא סרק את הקוד בתוך חמש דקות. נסו שוב.</string>
     <string name="error_too_long">הטקסט הזה ארוך מדי.</string>
@@ -237,6 +238,7 @@
     <string name="join_own_code">זה קוד של מכשיר חדש. סרקו אותו במכשיר שכבר בקבוצה.</string>
     <string name="join_qr_label">קוד QR להצטרפות לקבוצה</string>
     <string name="join_refused">המכשיר הזה לא אושר במכשיר הראשי.</string>
+    <string name="join_says">המכשיר אומר על עצמו: %1$s · %2$s</string>
     <string name="join_title">הצטרפות לקבוצה</string>
     <string name="join_tried">הקוד היה שגוי יותר מדי פעמים. הוסיפו את המכשיר שוב.</string>
     <string name="join_tv">הצטרפות לקבוצה של טלפון</string>
@@ -285,6 +287,7 @@
     <string name="kind_server">שרת</string>
     <string name="kind_tablet">טאבלט</string>
     <string name="kind_tv">טלוויזיה</string>
+    <string name="kind_unknown">סוג לא ידוע</string>
     <string name="kind_watch">שעון</string>
     <string name="lab">מעבדה</string>
     <string name="language">שפה</string>
@@ -311,6 +314,7 @@
     <string name="made_admin">עכשיו הוא מנהל: הוא מוסיף ומסיר מכשירים עם cbb pair ו-cbb remove.</string>
     <string name="made_hub">עכשיו זו רכזת.</string>
     <string name="make_admin">הפיכה למנהל</string>
+    <string name="make_admin_file_body">המפתחות שלו בקובץ: מי שמעתיק את הקובץ הזה יכול לפעול כמנהל הזה.</string>
     <string name="make_admin_hardware_body">אז הוא יוכל להוסיף ולהסיר מכשירים עם cbb pair ו-cbb remove. המפתחות שלו בחומרה שלו, שלעולם לא מוציאה אותם.</string>
     <string name="make_admin_phone_body">אז הוא יוכל להוסיף ולהסיר מכשירים.</string>
     <string name="make_admin_title">להפוך את %1$s למנהל?</string>
@@ -576,6 +580,8 @@
     <string name="why_devices_sync_off_t">הסנכרון כבוי במכשירים: %1$s.</string>
     <string name="why_group_closed_d">מכשירים שהיו כבויים ילמדו על כך מהמכשיר הזה. אחרי שכולם היו דלוקים, עזבו את הקבוצה כאן.</string>
     <string name="why_group_closed_t">הקבוצה נסגרה.</string>
+    <string name="why_group_older_d">צאו מהקבוצה בכל המכשירים, ואז צרו חדשה.</string>
+    <string name="why_group_older_t">גרסה קודמת של CBB יצרה את הקבוצה הזו.</string>
     <string name="why_host_silent_d">הפעילו אותו וחברו אותו לרשת הזו.</string>
     <string name="why_host_silent_t">המכשיר הראשי של הקבוצה, %1$s, לא עונה.</string>
     <string name="why_key_lost_d">צאו מהקבוצה במכשיר הזה והצטרפו שוב.</string>

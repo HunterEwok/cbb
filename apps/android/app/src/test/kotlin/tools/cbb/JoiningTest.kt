@@ -3,8 +3,10 @@
 
 package tools.cbb
 
+import cbb.api.v1.DeviceKind
 import cbb.api.v1.DeviceRef
 import cbb.api.v1.Error
+import cbb.api.v1.KeyLevel
 import cbb.api.v1.ProcessOpenResult
 import cbb.api.v1.ProcessState
 import cbb.api.v1.Request
@@ -61,7 +63,10 @@ class JoiningTest {
         what
     }
 
-    private fun asks(name: String) = ProcessState(confirm = ProcessState.Confirm(name = name))
+    private fun asks(name: String) = ProcessState(confirm = ProcessState.Confirm(name = name, key = KeyLevel.KEY_FILES, kind = DeviceKind.PHONE))
+
+    /** The question about the device, with what it says of itself. */
+    private fun question(name: String) = Joining.Step.Asks(name, KeyLevel.KEY_FILES, DeviceKind.PHONE)
 
     private fun code(e: Exception?) = (e as? Engine.Failure)?.code
 
@@ -78,12 +83,12 @@ class JoiningTest {
         until("the next process") { run.at.qr == "cbb://joiner?2" }
 
         engine.says(asks("Pixel"))
-        until("the question") { run.at.step == Joining.Step.Asks("Pixel") }
+        until("the question") { run.at.step == question("Pixel") }
         // The person does not confirm it to the system, then does.
         engine.refuses += "owner/declined"
         run.answer(true)
         until("why") { code(run.at.why) == "owner/declined" }
-        assertEquals(Joining.Step.Asks("Pixel"), run.at.step)
+        assertEquals(question("Pixel"), run.at.step)
         run.answer(true)
         until("the yes") { engine.asked.size == 4 }
         assertEquals(Joining.Step.Adds("Pixel"), run.at.step)
@@ -99,9 +104,9 @@ class JoiningTest {
         val ends = async { run.run(Joining.add()) }
         until("the code") { run.at.step == Joining.Step.Shows }
         engine.says(asks("Pixel"))
-        until("the question") { run.at.step == Joining.Step.Asks("Pixel") }
+        until("the question") { run.at.step == question("Pixel") }
         engine.says(asks("Tablet"))
-        until("the next question") { run.at.step == Joining.Step.Asks("Tablet") }
+        until("the next question") { run.at.step == question("Tablet") }
         ends.cancel()
         ends.join()
         assertEquals(listOf("add  for ", "p1 no 3", "close p1"), engine.asked)

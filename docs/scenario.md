@@ -44,8 +44,8 @@ the screen reads them from the state.
 | Kind: phone, tablet, computer, watch, small device | The layout; a computer may be a hub, a phone or a watch never | everyone |
 | Screen | Without one, the scenario runs in the console `cbb` with the same steps | not small devices or servers |
 | Camera | Phones and tablets open the camera at once on JN and AD; their own code by "Show QR Code". Every other kind, a computer among them, shows its own code (JN) or the window (AD) at once, and has "Scan QR Code" only when a camera physically exists | phones, tablets, some computers |
-| Hardware key with human confirmation | May create a group, become an admin or the main device | Secure Enclave, Android Keystore with biometrics, HUKS, TPM, YubiKey |
-| Key in a file | Member only; "Make it an admin" is unavailable with a reason | Linux without a TPM, Aurora OS 4, Sailfish OS |
+| Hardware key with human confirmation | May create a group or become the main device | Secure Enclave, Android Keystore with biometrics, HUKS, TPM, YubiKey |
+| Key in a file | A computer makes a group only after the person agreed to a file (CR1), a phone makes none; "Make it an admin" says what such a key means before the yes | Linux without a TPM, Aurora OS 4, Sailfish OS |
 | Remote paste and quick actions | The device card has "Paste on NAME" and actions | computers, small devices |
 | Own internet access | Without it: works through its paired device | watches without their own network |
 | Clipboard in the background | Without it: sync when the app opens and with one tap from outside | phones |
@@ -101,7 +101,7 @@ Shows, step by step: human confirmation, the recovery key, done.
 
 | Row | Press or event | What happens |
 |---|---|---|
-| CR1 | The screen opens | The system asks for a face, a finger or a passcode; the engine makes the main device's key |
+| CR1 | The screen opens | The system asks for a face, a finger or a passcode; the engine makes the main device's key. A computer without hardware for it asks first: "Keep the group's keys in a file?", and "Cancel" leads back to ST |
 | CR2 | Confirmation refused | Back to ST, no group, one line with the reason |
 | CR3 | The key is made | The recovery key, shown once: a QR code and the text as a grid of four rows of four groups of four characters, the same grid it is typed into later (MV1). "Write on a sheet" and, with a YubiKey, "Write to YubiKey" |
 | CR4 | "Done", then "I kept it" | The group is made, HM opens |
@@ -184,7 +184,7 @@ go only this way, never from the group to the new device. The window lives 5 min
 | Row | Press or event | What happens |
 |---|---|---|
 | AD1 | The screen opens on a phone or tablet with a camera, or "Scan QR Code" | The camera is open |
-| AD2 | The joining device's code is scanned, or its eight digits typed | "Looking for the device…", then "Add NAME?" |
+| AD2 | The joining device's code is scanned, or its eight digits typed | "Looking for the device…", then "Add NAME?" and under it what the device says of itself: its kind and where its key is |
 | AD3 | "Add" | Human confirmation, then "Waiting for NAME…" |
 | AD4 | "Cancel" in AD2 | The new device hears that it was refused; the camera again |
 | AD5 | "Show QR Code", or no camera | The window: QR code, time left |
@@ -227,7 +227,7 @@ Anyone else sees no buttons and one line: only an admin adds and removes devices
 | DC3 | "Unmute" | The mark goes at once; on refusal it returns with the reason |
 | DC4 | "Paste on NAME" | PS |
 | DC5 | A quick action from the list | Human confirmation; restart and shut down ask twice; "Waiting for NAME…", then "Done" or the reason |
-| DC6 | "Make it an admin" (main device) | Human confirmation, "Waiting for NAME…", then the "Admin" mark and "Remove admin rights" |
+| DC6 | "Make it an admin" (main device) | Of a device with its key in a file, a line that whoever copies the file can act as this admin. Human confirmation, "Waiting for NAME…", then the "Admin" mark and "Remove admin rights" |
 | DC7 | "Remove admin rights" | The same, the other way |
 | DC8 | "Make it a hub" (a computer that stopped being one) | Confirmation, "Waiting for NAME…"; its "Hub" setting goes on, the hub starts, the "Hub" mark and "Stop being a hub" |
 | DC9 | "Stop being a hub" | If it is the last hub, a question about that; then "Waiting for NAME…", its "Hub" setting goes off, the mark goes; nobody goes through it until it is made a hub again |

@@ -45,7 +45,7 @@ struct JoiningSteps: View {
                 }
             } else {
                 switch step {
-                case let .asks(name): asks(name, yes: { model.joiningRun?.answer(true) }, no: stop)
+                case let .asks(name, kind, key): asks(name, says: DeviceSays(kind: kind, key: key), yes: { model.joiningRun?.answer(true) }, no: stop)
                 case .looks: ProgressView { Text("Looking for the device…") }
                 case let .adds(name): ProgressView { Text("Waiting for \(name)…") }
                 case .waits: ProgressView { Text("Confirm on the main device.") }
@@ -152,9 +152,10 @@ struct JoiningSteps: View {
             .foregroundStyle(palette.textDim)
     }
 
-    private func asks(_ name: String, yes: @escaping () -> Void, no: @escaping () -> Void) -> some View {
+    private func asks(_ name: String, says: DeviceSays? = nil, yes: @escaping () -> Void, no: @escaping () -> Void) -> some View {
         VStack(spacing: Tokens.spacingMedium) {
             Text("Add \(name)?").font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+            if let says { says.foregroundStyle(palette.textDim).multilineTextAlignment(.center) }
             Button(String(localized: "Add", bundle: .app), action: yes).buttonStyle(AccentButtonStyle())
             Button(String(localized: "Cancel", bundle: .app), role: .cancel, action: no).buttonStyle(GlassButtonStyle())
         }

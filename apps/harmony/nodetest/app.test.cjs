@@ -373,6 +373,7 @@ describe('the app on the fake engine', () => {
     await a.member.req({ processNext: { process: j.process, version: 1 } }, 'next');
     await until(() => j.step === 'asks');
     assert.strictEqual(j.name, 'Pixel');
+    assert.deepStrictEqual([j.kind, j.keys], [V1.DeviceKind.PHONE, 'hardware'], 'what it says of itself');
     // The person does not confirm it to the system, then does.
     const answer = a.member.answer;
     a.member.answer = async () => new Failure('error_not_confirmed_here', 'x', 'owner/declined', '');

@@ -260,7 +260,7 @@ object Keys {
      * where there is one, else a throwaway key made and removed at once,
      * which leaves the member key to be made with its group's challenge.
      */
-    private fun keyInHardware(): Boolean? = try {
+    fun keyInHardware(): Boolean? = try {
         val k = load(MEMBER) ?: generate(PROBE, strongBox = false, challenge = null)
         val i = try {
             info(k)
@@ -288,7 +288,7 @@ object Keys {
         return r == BiometricManager.BIOMETRIC_SUCCESS || r == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED
     }
 
-    private fun isDebuggable(context: Context): Boolean =
+    fun isDebuggable(context: Context): Boolean =
         context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
 }
 

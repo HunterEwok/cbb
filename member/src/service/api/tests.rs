@@ -164,8 +164,11 @@ fn a_process_begins_past_the_gate() {
     let (host, alone) = (World::with("api-open", HOST, &[ONE]), World::alone("api-open-alone"));
     let add = AddDevice { digits: "55667788".into(), ..Default::default() };
     let own = Join { code: Some(join::Code::OwnCode(join::OwnCode {})), ..Default::default() };
-    let kinds =
-        [(&host, Kind::AddDevice(add)), (&alone, Kind::Join(own)), (&alone, Kind::CreateGroup(CreateGroup::default()))];
+    let kinds = [
+        (&host, Kind::AddDevice(add)),
+        (&alone, Kind::Join(own)),
+        (&alone, Kind::CreateGroup(CreateGroup { keys_in_file: true, ..Default::default() })),
+    ];
     for (w, kind) in kinds {
         let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
         let open =

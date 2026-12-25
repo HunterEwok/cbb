@@ -11,11 +11,11 @@ All notable changes to cbb are documented in this file. The format follows
   core's module `bus` exchanges texts between the devices of a ready group, and the engine of the
   phones and of the computers' service runs on it. What CBB cannot do yet, renaming a device among
   it, answers "CBB cannot do this yet." and says why. A group may have
-  65,535 devices, the limit of the bus.
+  3,743 devices: what the main device notes of all of them goes in one message.
 - A device keeps its group over a restart and a power cut ([docs/bus.md](docs/bus.md), "Records on a
   disk"): each record is a sealed file, its key under the computer's TPM or Secure Enclave or the
   phone's key store. No computer needs `cbb-helper` for it. The key lies in a file only where there is
-  no such hardware, `cbb` may not open the TPM, or `CBB_TPM=off` is set; hardware that fails is an
+  no such hardware or `cbb` may not open the TPM; hardware that fails is an
   error. Records that are damaged or come from another device stop the exchange with their error, and
   the service and the app go on. A device whose security chip does not have the key any more says so,
   and what to do ([docs/tpm.md](docs/tpm.md)). The records stay out of the phones' backups and out of
@@ -57,6 +57,14 @@ All notable changes to cbb are documented in this file. The format follows
 - The Android, HarmonyOS and Aurora OS apps and the window on Linux and Windows have **Remove admin
   rights** on an admin's page, on the main device, as the iPhone and Mac apps do: the device stays in
   the group.
+- A new device says what it is and where its key is. The main device shows both with the question whether
+  to add it, then on the device's page and in `cbb devices`, as the device's own word
+  ([docs/bus-group.md](docs/bus-group.md), "The marks of the devices").
+- A device with its keys in a file may be an admin; the apps say first what that means.
+- A computer without a TPM or Secure Enclave makes a group only after the person agreed that its keys lie
+  in a file: the apps and `cbb new` ask, and scripts say `cbb new -yes -keys-in-file`. A group made before
+  this has settings that this version does not read; it says so, and the group is left and made anew.
+- `CBB_TPM=off` works in debug builds alone.
 - The settings of a group: the main device sets how long copies and secrets live (`cbb ttl`) and which
   devices are admins, and gives that to every device ([docs/bus-group.md](docs/bus-group.md)).
 - One device tells another what to do: a remote paste of a text, images or files, a quick action, sync

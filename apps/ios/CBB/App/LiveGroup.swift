@@ -66,9 +66,6 @@ final class LiveGroup: GroupController {
         case notConnected
         /// This phone is muted: its copies do not reach the group.
         case muted
-        /// The device keeps its keys in a file, or is a rootless
-        /// install: it is never an admin.
-        case fileKey, rootless
         /// The group requires attestation, which this phone's own key does
         /// not pass.
         case belowKeyLevel
@@ -575,14 +572,12 @@ final class LiveGroup: GroupController {
             c.isRoot = d.root
             c.may = Set(d.actions)
             c.hub = d.relay
-            c.keysInFile = d.key == .keyFiles
             c.keys = switch d.key {
             case .keyFiles: "file"
             case .keyHardware: "hardware"
             case .keyProven: "proven"
             default: nil
             }
-            c.rootless = d.rootless
             c.device = me ? Self.ownDevice : Member.DeviceInfo(osVersion: d.osVersion.isEmpty ? nil : d.osVersion,
                                                                version: d.version.isEmpty ? nil : d.version).cleaned
             c.mode = me ? syncMode : d.standing.syncOff ? "own" : nil
@@ -1282,13 +1277,9 @@ final class LiveGroup: GroupController {
     }
 
     /// Makes a phone or a computer an admin (docs/protocol.md, section 10): the root marks it in the group's
-    /// settings after Face ID. A device with its keys in a file is never an admin
-    /// (Failure.fileKey), nor a rootless install's (Failure.rootless).
+    /// settings after Face ID.
     func makeAdmin(_ id: String) async throws {
         guard isRoot else { throw Failure.notAdmin }
-        let d = list.first { $0.id.hex == id }
-        if d?.kind != .phone, d?.rootless == true { throw Failure.rootless }
-        if d?.key == .keyFiles { throw Failure.fileKey }
         try await asking(String(localized: "Make a device an admin", bundle: .app)) {
             var m = Cbb_Api_V1_AdminsMake()
             m.device = Data(hex: id) ?? Data()

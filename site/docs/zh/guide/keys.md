@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
-<!-- source: 9f8dbb353992 -->
+<!-- source: 98ebb423f0aa -->
 # 密钥与认证
 
 适合想了解每台设备在哪里存放加密密钥、设备如何证明密钥位于安全硬件中，以及何时在群组中**需要认证**的人。完整的线路规范见[协议](../protocol.md)第 17 节和[密码学](../cryptography.md)。

@@ -190,8 +190,8 @@ export struct SettingsBody {
         if (app.membership !== undefined && this.shows('group')) {
           this.section(t('settings_group'))
           if (app.isRoot() && app.member.running) {
-            // An admin's key is always in hardware; the root may
-            // require its maker's proof of it too.
+            // The root may require of each admin's key the proof of its
+            // maker that it is in hardware.
             this.switchRow(t('settings_require_attestation'), t('settings_require_attestation_note'),
               app.member.keyLevel === 'proven', (on: boolean) => {
                 app.setGroupKeyLevel(on ? 'proven' : 'hardware');

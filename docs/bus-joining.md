@@ -55,6 +55,7 @@ begins with. Nothing proves a word, so none of them lets anybody in.
 | 4 | the host | That code without its secret |
 | 5 | the host | The digits are not those of this device |
 | 6 | the host | The person did not let this device in |
+| 7 | the new device | Where its key is and what it is, one byte each, as in its [mark](bus-group.md#the-marks-of-the-devices) |
 
 **Finding the device of the digits.** A new device announces `_cbb._tcp` as [the others do](bus.md#finding-each-other),
 with `j=1` in place of the marks: that it is new, and nothing else. The host goes to such places one
@@ -63,8 +64,8 @@ after another until the digits fit one.
 ## From the code to the group
 
 1. The two go through the messages of the bus, which repeats what is lost.
-2. The host asks its person about the device by the name it gave itself. What a list must not show
-   is taken out of the name, and it has 64 bytes at most.
+2. The host asks its person about the device by the name it gave itself, and shows what the device says it is
+   and where its key is. What a list must not show is taken out of the name, and it has 64 bytes at most.
 3. The person confirms, and the owner key signs [the change](bus-owner.md). Every device may exchange with
    every other one. On **No** the host drops the request and says so to the device.
 4. The new device gets the group state and the local secret. Once it has both on its disk it is in, and

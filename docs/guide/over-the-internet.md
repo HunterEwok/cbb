@@ -29,7 +29,7 @@ Choose which kind of hub you want:
 
 - **A hub that reads copies:** Your group's **main device** (if it is a computer) or an **admin**
   computer. Devices seal copies to it like to any other reading device, so its keys must be in
-  hardware, as every admin's ([Keys and attestation](keys.md#admins-and-attestation)).
+  hardware ([Keys and attestation](keys.md#admins-and-attestation)).
 - **A hub that only passes copies on:** Any ordinary computer or small board in your group.
   Devices seal copies end to end past it, so it reads no copies, makes no copies of its own, takes
   no remote pastes or quick actions, and needs no hardware security chip. Only the group's main

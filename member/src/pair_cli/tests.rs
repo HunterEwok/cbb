@@ -114,7 +114,8 @@ fn a_new_device_shows_its_digits_until_it_is_in() {
 #[test]
 fn the_main_device_asks_before_it_lets_a_device_in() {
     let named = |version, s: &str| Process { name: "Laptop".into(), ..state(version, s) };
-    let says = || vec![state(1, "connecting"), named(2, "confirm"), named(3, "connecting"), named(4, "done")];
+    let asks = || Process { kind: "phone".into(), store: "file".into(), ..named(2, "confirm") };
+    let says = || vec![state(1, "connecting"), asks(), named(3, "connecting"), named(4, "done")];
     let (g, asked) = service("pair-host", "home", says());
     let (tx, rx) = channel();
     let (mut shown, out) = std::io::pipe().unwrap();
@@ -122,13 +123,14 @@ fn the_main_device_asks_before_it_lets_a_device_in() {
         let g = &g;
         let runs =
             s.spawn(move || Pairing { g, typed: rx, out, in_group: true, shown: String::new() }.run("5566 7788"));
-        let mut seen = String::new();
+        let mut seen = Vec::new();
         let mut byte = [0; 1];
-        while !seen.contains("[y/N]") {
+        while !seen.ends_with(b"[y/N]") {
             std::io::Read::read_exact(&mut shown, &mut byte).unwrap();
-            seen.push(char::from(byte[0]));
+            seen.push(byte[0]);
         }
-        assert!(seen.contains("Add Laptop to the group?"), "{seen}");
+        let seen = String::from_utf8(seen).unwrap();
+        assert!(seen.contains("The device says: Phone · Keys in a file\nAdd Laptop to the group?"), "{seen}");
         for line in ["what", "yes"] {
             tx.send(Zeroizing::new(line.to_owned())).unwrap();
         }
@@ -144,6 +146,14 @@ fn the_main_device_asks_before_it_lets_a_device_in() {
     assert!(ends.unwrap_err().message().contains("no answer"), "nobody is there to answer");
     assert_eq!(take(&asked).pop(), Some(did("process", "close", 0, "")));
     std::fs::remove_dir_all(&g.state).unwrap();
+}
+
+/// A device that says nothing is not shown as one with its keys in hardware.
+#[test]
+fn a_silent_device_is_shown_as_unknown() {
+    assert_eq!(says(&Process::default()), "The device says: Kind unknown · Key location unknown");
+    let p = Process { kind: "computer".into(), store: "hardware".into(), ..Default::default() };
+    assert_eq!(says(&p), "The device says: Computer · Keys in hardware");
 }
 
 /// Beside its own code the main device takes digits; ones that no device

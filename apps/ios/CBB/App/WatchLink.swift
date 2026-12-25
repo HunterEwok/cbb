@@ -221,10 +221,9 @@ extension WatchLink {
     static func nearCan(_ d: AppModel.Computer, _ model: AppModel) -> [String]? {
         guard model.group.watchActsNear, !d.isSelf, d.role != "watch" else { return nil }
         var can = d.may.intersection(WatchState.nearActions)
-        // The phone's card warns first before it makes a computer whose
-        // keys sit in a file an admin, and a rootless one never is: the
-        // watch leaves those to the phone.
-        if d.keysInFile || d.rootless { can.remove("make_admin") }
+        // The phone's card warns first before it makes a device whose keys
+        // sit in a file an admin: the watch leaves those to the phone.
+        if d.keys == "file" { can.remove("make_admin") }
         return can.isEmpty ? nil : can.sorted()
     }
 
@@ -302,8 +301,8 @@ extension WatchLink {
                             switch j.step {
                             case .shows:
                                 if once.take() { c.resume(returning: WatchState.Window(qr: j.qr)) }
-                            case let .asks(name):
-                                self.tell([WatchState.windowAskKey: name])
+                            case let .asks(name, kind, key):
+                                self.tell([WatchState.windowAskKey: name, WatchState.windowKindKey: kind.rawValue, WatchState.windowLevelKey: key.rawValue])
                             case .failed, .over:
                                 // The watch gives no code: it asks again.
                                 let why = j.why ?? Engine.Failure(code: "process/closed", kind: .failed, message: "it ended")

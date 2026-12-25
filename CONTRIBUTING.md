@@ -220,7 +220,8 @@ their clock (`CBB_TEST_AHEAD_FILE`, `CBB_RELEASE_ROOTS`, `CBB_HELPER`,
 and its log. Never install one; a release never has them. CI's `hooks` job runs
 `.github/release-ignores-hooks.sh` on `cbb` and `cbb-helper` built as the release builds them:
 with every hook set they answer as without, and `tools/hookprobe` checks that the helper still
-refuses an attestation under the roots `CBB_TEST_ATTEST_ROOTS` names. The release workflow does
+refuses an attestation under the roots `CBB_TEST_ATTEST_ROOTS` names. On Linux it also starts
+the service with `CBB_TPM=off` and checks that a release ignores it. The release workflow does
 not run them; it looks with `.github/hooks-marker.sh` for the line a hooks build says itself
 with in every program it publishes, and the `hooks` job checks that the same script finds that
 line in a hooks build. A new hook that changes whom they trust or their clock goes into the
@@ -237,6 +238,10 @@ group's root; it stops the TPM and removes its state when the command ends:
 ```sh
 go run ./tools/devtpm run -- cargo run -p cbb-member --features testhooks -- service
 ```
+
+A computer that has a TPM or a Secure Enclave tries keys in a file with `CBB_TPM=off` in the environment of
+the service: only a debug build and one with the test hooks obey it, for new keys. Any other build uses
+the hardware and says so in one line of its log.
 
 The Android app (`apps/android`, Gradle 9 with JDK 17 or later): the protocol core `kit` has
 no Android dependencies and builds anywhere with Rust, whose core its tests build (see below);

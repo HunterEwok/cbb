@@ -937,15 +937,20 @@ fn copy() {
 }
 
 /// The service while a group is made: `new` gives the recovery key and the
-/// code of the group, and what the person does with the key ends it.
-fn making() -> Handler {
-    group_then("", |s| {
+/// code of the group, and what the person does with the key ends it. Its
+/// computer has hardware for the keys, or the person agrees to a file.
+fn making(hardware: bool) -> Handler {
+    group_then("", move |s| {
         let made = |h: Value| {
             let (mut h, _) = done(h);
             h["name"] = json!("sheet");
             vec![(h, json!({"sheet": SHEET, "qr": "CBBR1XYZ"}).to_string().into_bytes())]
         };
         match (s.op(), s.h["name"].as_str()) {
+            ("new", _) if !hardware && s.h["consent"] != true => {
+                let e = json!({"error": "no hardware for the keys", "details": "group/keys_in_file"});
+                vec![(e, Vec::new())]
+            }
             ("new", _) | (_, Some("show")) => made(json!({"code": "c0de"})),
             (_, Some("close")) => vec![done(json!({}))],
             (_, Some("yubikey")) if s.payload != b"123456" => vec![(json!({"error": "wrong PIN"}), Vec::new())],
@@ -1007,17 +1012,38 @@ fn new_group() {
         // The card did not take it: the sheet is there still.
         (&["new", "-yubikey"], "000000\ny\n", 0, "group g1", &["yubikey", "show", "saved"]),
     ] {
-        let r = run_with(&dir, args, typed, making(), &[]);
+        let r = run_with(&dir, args, typed, making(true), &[]);
         want(&format!("{args:?} {typed:?}"), &r, code, out, "");
         assert_eq!(answers(&r), did, "{args:?} {typed:?}");
         let shown = r.stdout.contains("EEEE FFFF GGGG HHHH") && r.stdout.contains("recovery key");
         assert_eq!(shown, did != ["yubikey"], "{:?}", r.stdout);
         assert!(!r.stdout.contains("root key is a file"), "{:?}", r.stdout);
     }
+    // Without hardware the person is asked first, or agreed by a flag; a
+    // window asks by itself when it hears of it.
+    let file = dir.join("asks");
+    std::fs::write(&file, "").unwrap();
+    let window = ["new", "-app", file.to_str().unwrap()];
+    for (args, typed, code, out, err, news) in [
+        (&["new"][..], "y\ny\n", 0, "keys in a file? [y/N]", "", 2),
+        (&["new"], "n\n", 1, "No group was made", "", 1),
+        (&["new"], "", 1, "No group was made", "", 1),
+        (&["new", "-keys-in-file"], "y\n", 0, "group g1", "", 1),
+        (&["new", "-yes"], "", 79, "", "-keys-in-file", 1),
+        (&["new", "-yes", "-keys-in-file"], "", 0, "group g1", "", 1),
+        (&window, "", 79, "", "-keys-in-file", 1),
+        (&[window[0], "-keys-in-file", window[1], window[2]], "", 0, "", "", 1),
+    ] {
+        let r = run_with(&dir, args, typed, making(false), &[]);
+        want(&format!("{args:?} {typed:?}"), &r, code, out, err);
+        assert_eq!(r.sent.iter().filter(|s| s.op() == "new").count(), news, "{args:?} {typed:?}");
+        assert_eq!(answers(&r).is_empty(), code != 0 || args.contains(&"-app"), "{args:?} {typed:?}");
+    }
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "c0de");
     // A window shows the key itself.
     let file = dir.join("code");
     std::fs::write(&file, "what was in it before").unwrap();
-    let r = run_with(&dir, &["new", "-app", file.to_str().unwrap()], "", making(), &[]);
+    let r = run_with(&dir, &["new", "-app", file.to_str().unwrap()], "", making(true), &[]);
     want("new for a window", &r, 0, "", "");
     assert_eq!((std::fs::read_to_string(&file).unwrap().as_str(), answers(&r).len()), ("c0de", 0));
     assert!(!r.stdout.contains("AAAA"), "{:?}", r.stdout);
@@ -1030,7 +1056,7 @@ fn new_group() {
     std::os::unix::fs::symlink(dir.join("a file"), &there).unwrap();
     for (at, why) in [(&missing, "missing"), (&link, "regular file"), (&there, "regular file"), (&dir, "regular file")]
     {
-        let r = run_with(&dir, &["new", "-app", at.to_str().unwrap()], "", making(), &[]);
+        let r = run_with(&dir, &["new", "-app", at.to_str().unwrap()], "", making(true), &[]);
         want(&format!("new for a window at {at:?}"), &r, 1, "", why);
         assert!(r.sent.is_empty(), "no group is begun: {:?}", r.sent);
     }
@@ -1041,7 +1067,7 @@ fn new_group() {
     std::fs::create_dir(&full).unwrap();
     let sock = full.join("control.sock");
     for at in [&sock, &full.join("admin.sock")] {
-        serve(UnixListener::bind(at).unwrap(), making(), got.clone());
+        serve(UnixListener::bind(at).unwrap(), making(true), got.clone());
     }
     let mut full = Command::new("sh");
     full.args(["-c", "trap '' XFSZ; ulimit -f 0; exec \"$0\" new -app \"$1\""]).arg(bin::cbb()).arg(&file);
@@ -1053,7 +1079,7 @@ fn new_group() {
     assert_eq!(answers, ["close"]);
     for args in [&["new", "x"][..], &["new", "-app"], &["new", "-yes", "-yubikey"], &["new", "-yes", "-app", "x"]] {
         let r = run_in(&dir, args, "", json!({}), b"");
-        want(&format!("{args:?}"), &r, 2, "", "cbb new [-yes | -yubikey]");
+        want(&format!("{args:?}"), &r, 2, "", "cbb new [-yes | -yubikey] [-keys-in-file]");
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

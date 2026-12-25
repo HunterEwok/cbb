@@ -239,7 +239,7 @@ impl Cpb {
         if s.in_group() {
             return Err(error::refused("group/already", "This device is already in a group."));
         }
-        let (home, vault) = (s.place.home()?, s.place.owner()?);
+        let (home, vault) = (s.place.home()?, s.owner_vault(c.keys_in_file)?);
         let name = if c.name.is_empty() { &s.setup.name } else { &c.name };
         let owner = OwnerKey::random().map_err(|e| bus_error(&e))?;
         let signs =

@@ -128,7 +128,7 @@ Once your first phone and computer are syncing, consider these two additions:
   as a desktop, home server, or Raspberry Pi), open it on **Home** on your main phone and tap
   **Make it an admin**. An admin computer can add and remove devices (`sudo cbb pair` and
   `sudo cbb remove NAME`) when your phone is not at hand. A computer without a hardware security
-  chip (TPM or Secure Enclave) keeps its keys in a file and cannot be an admin, but it can be a hub
+  chip (TPM or Secure Enclave) keeps its keys in a file: whoever copies it can act as this admin
   ([Keys and attestation](keys.md#admins-and-attestation)). You can also make an always-on
   computer your group's **hub** so your devices keep syncing over the internet; see
   [Over the internet](over-the-internet.md).

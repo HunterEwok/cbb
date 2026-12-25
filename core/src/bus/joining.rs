@@ -19,6 +19,7 @@ use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
+use crate::bus::mark::{DeviceKind, KeyPlace, Says};
 use crate::bytes::sha256;
 use crate::names::{device_ok, is_hidden};
 
@@ -217,10 +218,13 @@ pub(crate) enum Word {
     Wrong,
     /// The host does not admit this new device.
     Refused,
+    /// What the new device is, right before its answer to the host.
+    Says(Says),
 }
 
 impl Word {
     pub(crate) fn encode(&self) -> Vec<u8> {
+        let says;
         let (kind, rest): (u8, &[u8]) = match self {
             Word::Code(hash) => (1, hash),
             Word::Digits => (2, &[]),
@@ -228,6 +232,10 @@ impl Word {
             Word::Rest(code) => (4, code),
             Word::Wrong => (5, &[]),
             Word::Refused => (6, &[]),
+            Word::Says(s) => {
+                says = [s.key.number(), s.kind.number()];
+                (7, &says)
+            }
         };
         [&[0, kind], rest].concat()
     }
@@ -242,6 +250,11 @@ impl Word {
             ([0, 4], code) => Some(Word::Rest(code.to_vec())),
             ([0, 5], []) => Some(Word::Wrong),
             ([0, 6], []) => Some(Word::Refused),
+            // What a later version names is nothing this one knows.
+            ([0, 7], [key, kind]) => Some(Word::Says(Says {
+                key: KeyPlace::from_number(*key).unwrap_or_default(),
+                kind: DeviceKind::from_number(*kind).unwrap_or_default(),
+            })),
             _ => None,
         }
     }
@@ -309,6 +322,8 @@ pub enum Step {
         device: DeviceId,
         /// Its own name for itself.
         name: String,
+        /// What else it says of itself. Nothing proves it.
+        says: Says,
     },
     /// On the new device: the host knows it, and the person there decides.
     Waits,

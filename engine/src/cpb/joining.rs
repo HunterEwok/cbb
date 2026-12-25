@@ -473,9 +473,10 @@ impl Inner {
     /// thread.
     pub(super) fn lets_in(&self, m: &Member<'_>, step: Step) {
         let state = |l: &mut LetsIn, was: &State| match step {
-            Step::Asks { device, name } => {
+            Step::Asks { device, name, says } => {
                 l.asks = Some((device, name.clone()));
-                Some(State::Confirm(state::Confirm { name, ..Default::default() }))
+                let (key, kind) = (show::key(says.key) as i32, show::kind(says.kind) as i32);
+                Some(State::Confirm(state::Confirm { name, key, kind, ..Default::default() }))
             }
             // Any new device nearby may say so, and the right one ask later.
             Step::Wrong if matches!(was, State::Connecting(_)) => {

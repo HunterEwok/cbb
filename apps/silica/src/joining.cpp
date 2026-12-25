@@ -17,6 +17,17 @@ Failure broken(const char *code, const char *english)
     return Api::failure(e);
 }
 
+QString kindOf(cbb_api_v1_DeviceKind kind)
+{
+    switch (kind) {
+    case cbb_api_v1_DeviceKind_COMPUTER: return QStringLiteral("computer");
+    case cbb_api_v1_DeviceKind_PHONE: return QStringLiteral("phone");
+    case cbb_api_v1_DeviceKind_WATCH: return QStringLiteral("watch");
+    case cbb_api_v1_DeviceKind_SMALL: return QStringLiteral("board");
+    default: return QString();
+    }
+}
+
 } // namespace
 
 Joining::Joining(QObject *parent) : QObject(parent)
@@ -124,6 +135,8 @@ void Joining::onState(const cbb_api_v1_ProcessState &st)
         return set(m_name.isEmpty() ? Looks : Adds);
     case cbb_api_v1_ProcessState_confirm_tag:
         m_name = Api::text(st.state.confirm.name);
+        m_kind = kindOf(st.state.confirm.kind);
+        m_store = Api::keyPlace(st.state.confirm.key);
         return set(Asks);
     case cbb_api_v1_ProcessState_sent_to_root_tag:
         return set(Waits);

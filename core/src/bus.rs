@@ -20,7 +20,8 @@
 //! - [`sealed`] is how a store seals the records;
 //! - [`message`] is CBB's messages, one per transfer;
 //! - [`clip`] is the rule of the current copy, without input or output;
-//! - [`settings`] is what the group owner set for the whole group;
+//! - [`settings`] is what the group owner set for the whole group, with a
+//!   [`mark`] for each device;
 //! - [`away`] is the way over the internet, and what a hub says of itself;
 //! - [`content`] is how its images and files go from one device to another;
 //! - [`command`] is what one device tells another to do;
@@ -41,6 +42,7 @@ pub mod group;
 pub mod joining;
 pub mod link;
 pub mod local;
+pub mod mark;
 pub mod member;
 pub mod memory;
 pub mod message;

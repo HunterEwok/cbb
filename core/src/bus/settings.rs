@@ -2,24 +2,28 @@
 // Copyright (C) 2026 HunterEwok
 
 //! The settings of the group the bus has no place for: how long a copy and a
-//! secret live, and which devices are admins. The person changes them on the
-//! host, the host gives them to every device, and nobody else may
-//! (docs/bus-group.md, "The settings of the group").
+//! secret live, and a [mark](crate::bus::mark) for each device. The person
+//! changes them on the host, the host gives them to every device, and nobody
+//! else may (docs/bus-group.md, "The settings of the group").
 
-use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::bus::DeviceId;
 use crate::bus::error::Error;
+use crate::bus::mark::{KeyPlace, MARK, Mark, Says};
 use crate::cbor::{self, Value};
 use crate::clip::{MAX_COPY_TTL_MS, MAX_SECRET_TTL_MS, MIN_COPY_TTL_MS, MIN_SECRET_TTL_MS};
 
 /// The most admins of a group.
 pub const MAX_ADMINS: usize = 16;
+/// The most devices of a group (format 7.2 of the bus).
+pub const MAX_DEVICES: usize = 65_535;
 /// How long a copy lives in a group whose owner said nothing else.
 pub const DEFAULT_COPY_MS: u64 = 300_000;
 /// How long a secret does.
 pub const DEFAULT_SECRET_MS: u64 = 60_000;
+/// The version of the record.
+const VERSION: u64 = 2;
 
 /// The settings of a group.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,13 +37,14 @@ pub struct Settings {
     pub copy_ms: u64,
     /// How long a secret lives, in milliseconds.
     pub secret_ms: u64,
-    /// The admins, each once.
-    pub admins: Vec<DeviceId>,
+    /// What the host notes of the devices: each device once, by its ID, and
+    /// none of which nothing is noted.
+    pub marks: Vec<Mark>,
 }
 
 impl Default for Settings {
     fn default() -> Settings {
-        Settings { number: 0, copy_ms: DEFAULT_COPY_MS, secret_ms: DEFAULT_SECRET_MS, admins: Vec::new() }
+        Settings { number: 0, copy_ms: DEFAULT_COPY_MS, secret_ms: DEFAULT_SECRET_MS, marks: Vec::new() }
     }
 }
 
@@ -48,64 +53,111 @@ const fn first(epoch: u16) -> u64 {
 }
 
 impl Settings {
-    /// The settings as the fields of a message or of the record.
-    pub fn fields(&self) -> [(u16, Value<'_>); 4] {
-        [
+    /// The settings as bytes, the same ones for the same settings: the record,
+    /// and what a message carries.
+    pub fn keep(&self) -> Vec<u8> {
+        let mut marks = Vec::with_capacity(self.marks.len().saturating_mul(MARK));
+        self.marks.iter().for_each(|m| m.write(&mut marks));
+        Value::Map(Vec::from([
+            (0, Value::Uint(VERSION)),
             (4, Value::Uint(self.number)),
             (5, Value::Uint(self.copy_ms)),
             (6, Value::Uint(self.secret_ms)),
-            (7, Value::Array(self.admins.iter().map(|d| Value::Bytes(&d.0)).collect())),
-        ]
+            (7, Value::Bytes(&marks)),
+        ]))
+        .encode()
     }
 
-    /// What [`Settings::fields`] wrote, or the field that is not as it has to
-    /// be.
-    pub fn read(m: &Value<'_>) -> Result<Settings, &'static str> {
-        let uint = |key| m.get(key).and_then(Value::as_uint);
-        let admins = m.get(7).and_then(Value::as_array).filter(|a| a.len() <= MAX_ADMINS).ok_or("settings/admins")?;
-        let mut s = Settings {
-            number: uint(4).ok_or("settings/number")?,
-            copy_ms: uint(5).filter(|ms| copy_ok(*ms)).ok_or("settings/copy")?,
-            secret_ms: uint(6).filter(|ms| secret_ok(*ms)).ok_or("settings/secret")?,
-            admins: Vec::with_capacity(admins.len()),
+    /// The settings that [`Settings::keep`] wrote, and no other bytes.
+    pub fn restore(bytes: &[u8]) -> Result<Settings, Error> {
+        if bytes.len() > Settings::longest(MAX_DEVICES) {
+            return Err(Error::Broken("settings/length"));
+        }
+        let v = cbor::decode(bytes).map_err(|_| Error::Broken("settings/cbor"))?;
+        let uint = |key| v.get(key).and_then(Value::as_uint);
+        match uint(0) {
+            Some(VERSION) => {}
+            Some(older) if older < VERSION => return Err(Error::Older),
+            _ => return Err(Error::Broken("settings/version")),
+        }
+        let marks = v.get(7).and_then(Value::as_bytes).ok_or(Error::Broken("settings/marks"))?;
+        let (marks, rest) = marks.as_chunks::<MARK>();
+        let marks: Option<Vec<Mark>> = marks.iter().map(Mark::read).collect();
+        let s = Settings {
+            number: uint(4).ok_or(Error::Broken("settings/number"))?,
+            copy_ms: uint(5).filter(|ms| copy_ok(*ms)).ok_or(Error::Broken("settings/copy"))?,
+            secret_ms: uint(6).filter(|ms| secret_ok(*ms)).ok_or(Error::Broken("settings/secret"))?,
+            marks: marks.filter(|_| rest.is_empty()).ok_or(Error::Broken("settings/marks"))?,
         };
-        for a in admins {
-            let d = a.as_bytes().and_then(DeviceId::from_reference).filter(|d| !s.is_admin(*d));
-            s.admins.push(d.ok_or("settings/admins")?);
+        let in_order = s.marks.is_sorted_by(|a, b| a.device < b.device) && !s.marks.iter().any(Mark::is_empty);
+        if !in_order || s.admins().count() > MAX_ADMINS {
+            return Err(Error::Broken("settings/marks"));
+        }
+        if s.keep() != bytes {
+            return Err(Error::Broken("settings/form"));
         }
         Ok(s)
     }
 
-    /// The record.
-    pub fn keep(&self) -> Vec<u8> {
-        let mut m = vec![(0, Value::Uint(1))];
-        m.extend(self.fields());
-        Value::Map(m).encode()
+    /// The length of the longest settings of a group of `devices`, in bytes.
+    pub const fn longest(devices: usize) -> usize {
+        // The other fields, and the head of the marks.
+        const REST: usize = 29;
+        devices.saturating_mul(MARK).saturating_add(REST)
     }
 
-    /// The settings a record holds.
-    pub fn restore(record: &[u8]) -> Result<Settings, Error> {
-        let v = cbor::decode(record).map_err(|_| Error::Broken("settings/cbor"))?;
-        if v.get(0).and_then(Value::as_uint) != Some(1) {
-            return Err(Error::Broken("settings/version"));
-        }
-        Settings::read(&v).map_err(Error::Broken)
+    /// The length of the longest settings with as many marks as these.
+    pub(crate) const fn length(&self) -> usize {
+        Settings::longest(self.marks.len())
+    }
+
+    /// The mark of `device`; None when nothing is noted of it.
+    pub fn mark(&self, device: DeviceId) -> Option<&Mark> {
+        self.place(device).ok().and_then(|at| self.marks.get(at))
+    }
+
+    /// What `device` said of itself, as the host noted it.
+    pub fn says(&self, device: DeviceId) -> Says {
+        self.mark(device).map(|m| m.says).unwrap_or_default()
     }
 
     /// Whether `device` is an admin.
     pub fn is_admin(&self, device: DeviceId) -> bool {
-        self.admins.contains(&device)
+        self.mark(device).is_some_and(|m| m.admin)
+    }
+
+    /// The admins.
+    pub fn admins(&self) -> impl Iterator<Item = DeviceId> {
+        self.marks.iter().filter(|m| m.admin).map(|m| m.device)
+    }
+
+    fn place(&self, device: DeviceId) -> Result<usize, usize> {
+        self.marks.binary_search_by_key(&device, |m| m.device)
+    }
+
+    /// These settings with another mark of `device`.
+    fn with(&self, device: DeviceId, change: impl FnOnce(&mut Mark)) -> Settings {
+        let mut s = self.clone();
+        let mut mark = self.mark(device).copied().unwrap_or(Mark::new(device));
+        change(&mut mark);
+        match (s.place(device), mark.is_empty()) {
+            (Ok(at), true) => drop(s.marks.remove(at)),
+            (Ok(at), false) => s.marks.iter_mut().skip(at).take(1).for_each(|m| *m = mark),
+            (Err(_), true) => {}
+            (Err(at), false) => s.marks.insert(at, mark),
+        }
+        s
     }
 
     /// What the host of the group in `epoch` with `devices` has to change by
-    /// itself: the first settings of an epoch are its own, and a device that
-    /// left is no admin.
-    pub fn hosted(&self, epoch: u16, devices: &[DeviceId]) -> Option<Settings> {
-        let mut s = self.clone();
-        s.admins.retain(|d| devices.contains(d));
+    /// itself: the first settings of an epoch are its own, nothing is noted of
+    /// a device that left, and of `me`, the host, it notes what it `says`.
+    pub fn hosted(&self, epoch: u16, devices: &[DeviceId], me: DeviceId, says: Says) -> Option<Settings> {
+        let mut s = self.with(me, |m| (m.admin, m.says) = (false, says));
+        s.marks.retain(|m| devices.contains(&m.device));
         let next = self.number.saturating_add(1);
         s.number = if self.number < first(epoch) { first(epoch) } else { next };
-        (self.number < first(epoch) || s.admins.len() != self.admins.len()).then_some(s)
+        (self.number < first(epoch) || s.marks != self.marks).then_some(s)
     }
 
     /// The settings after the person changed the lifetimes; None keeps one, 0
@@ -131,21 +183,26 @@ impl Settings {
     /// The settings after the person made `device` an admin, or took that
     /// back.
     pub fn with_admin(&self, device: DeviceId, on: bool) -> Result<Settings, Error> {
-        let mut s = self.clone();
-        s.admins.retain(|d| *d != device);
-        let was = s.admins.len() != self.admins.len();
-        if on && was {
-            return Ok(self.clone());
+        let was = self.is_admin(device);
+        if on && !was && self.admins().count() >= MAX_ADMINS {
+            return Err(Error::Rule { code: "rights/admins", message: "A group has at most 16 admins." });
         }
-        if on {
-            if s.admins.len() >= MAX_ADMINS {
-                return Err(Error::Rule { code: "rights/admins", message: "A group has at most 16 admins." });
-            }
-            s.admins.push(device);
-        } else if !was {
+        if !on && !was {
             return Err(Error::Rule { code: "rights/take_admin", message: "This device is no admin." });
         }
-        Ok(s)
+        Ok(self.with(device, |m| m.admin = on))
+    }
+
+    /// The settings with what a new device said of itself.
+    pub fn with_says(&self, device: DeviceId, says: Says) -> Settings {
+        self.with(device, |m| m.says = says)
+    }
+
+    /// The settings after `device`, which is in the group, said where its key
+    /// is: only for the worse, as nothing proves it. A key in a file does not
+    /// move into the hardware.
+    pub fn with_key(&self, device: DeviceId, key: KeyPlace) -> Settings {
+        if key == KeyPlace::File { self.with(device, |m| m.says.key = key) } else { self.clone() }
     }
 }
 
@@ -163,17 +220,38 @@ fn lifetime(message: &'static str) -> Error {
 
 #[cfg(test)]
 mod tests {
+    use alloc::vec;
+
     use super::*;
+    use crate::bus::mark::DeviceKind;
 
     const fn device(n: u8) -> DeviceId {
         DeviceId([n; 32])
     }
 
+    const PHONE: Says = Says { key: KeyPlace::Hardware, kind: DeviceKind::Phone };
+    const PC: Says = Says { key: KeyPlace::File, kind: DeviceKind::Computer };
+
+    fn marked() -> Settings {
+        let s = Settings { number: 7, copy_ms: 60_000, secret_ms: 5_000, ..Settings::default() };
+        s.with_says(device(2), PHONE).with_admin(device(2), true).unwrap().with_says(device(1), PC)
+    }
+
     #[test]
     fn the_record_keeps_them() {
-        let s = Settings { number: 7, copy_ms: 60_000, secret_ms: 5_000, admins: vec![device(2), device(1)] };
+        let s = marked();
         assert_eq!(Settings::restore(&s.keep()).unwrap(), s);
         assert_eq!(Settings::restore(&Settings::default().keep()).unwrap(), Settings::default());
+        assert_eq!((s.says(device(1)), s.says(device(2)), s.says(device(3))), (PC, PHONE, Says::default()));
+        assert_eq!(s.admins().collect::<Vec<_>>(), [device(2)]);
+    }
+
+    /// The bytes themselves, which every version of the record has to write.
+    #[test]
+    fn the_bytes_stay() {
+        let mut bytes = vec![0xa5, 0, 2, 4, 7, 5, 0x19, 0xea, 0x60, 6, 0x19, 0x13, 0x88, 7, 0x58, 70];
+        bytes.extend([&[1; 32][..], &[0, 1, 1], &[2; 32], &[1, 2, 2]].concat());
+        assert_eq!(marked().keep(), bytes);
     }
 
     #[test]
@@ -184,24 +262,85 @@ mod tests {
         assert_eq!(broken(Settings { copy_ms: 3_600_001, ..s() }), Error::Broken("settings/copy"));
         assert_eq!(broken(Settings { secret_ms: 4_999, ..s() }), Error::Broken("settings/secret"));
         assert_eq!(broken(Settings { secret_ms: 60_001, ..s() }), Error::Broken("settings/secret"));
-        let admins = Error::Broken("settings/admins");
-        assert_eq!(broken(Settings { admins: vec![device(1), device(1)], ..s() }), admins, "one twice");
-        assert_eq!(broken(Settings { admins: (0..17).map(device).collect(), ..s() }), admins, "too many");
         assert_eq!(Settings::restore(b"\xff").unwrap_err(), Error::Broken("settings/cbor"));
-        let other = Value::Map(vec![(0, Value::Uint(2))]).encode();
-        assert_eq!(Settings::restore(&other).unwrap_err(), Error::Broken("settings/version"));
-        let empty = Value::Map(vec![(0, Value::Uint(1)), (7, Value::Array(vec![]))]).encode();
-        assert_eq!(Settings::restore(&empty).unwrap_err(), Error::Broken("settings/number"));
+        let one = |key, value| {
+            let of = [(0, Value::Uint(VERSION)), (4, Value::Uint(1)), (5, Value::Uint(60_000))];
+            let mut m = Vec::from(of);
+            m.extend([(6, Value::Uint(5_000)), (7, Value::Bytes(&[]))]);
+            m.retain(|(k, _)| *k != key);
+            m.push((key, value));
+            Settings::restore(&Value::Map(m).encode()).unwrap_err()
+        };
+        assert_eq!(one(0, Value::Uint(3)), Error::Broken("settings/version"));
+        assert_eq!(one(0, Value::Uint(1)), Error::Older);
+        assert_eq!(one(4, Value::Text("1")), Error::Broken("settings/number"));
+        assert_eq!(one(7, Value::Bytes(&[1; 34])), Error::Broken("settings/marks"), "half a mark");
+        assert_eq!(one(8, Value::Uint(1)), Error::Broken("settings/form"), "a field nobody knows");
+        let long = vec![0; Settings::longest(MAX_DEVICES) + 1];
+        assert_eq!(Settings::restore(&long).unwrap_err(), Error::Broken("settings/length"));
+    }
+
+    /// The same marks have the same bytes: whatever else says the same is
+    /// refused.
+    #[test]
+    fn marks_have_one_form() {
+        let mark = |n, admin, says| Mark { device: device(n), admin, says };
+        let (a, b) = (mark(1, false, PC), mark(2, true, PHONE));
+        let read = |marks: &[Mark]| Settings::restore(&Settings { marks: marks.into(), ..marked() }.keep());
+        assert_eq!(read(&[a, b]).unwrap(), marked());
+        let refused = Err(Error::Broken("settings/marks"));
+        assert_eq!(read(&[b, a]), refused, "in another order");
+        assert_eq!(read(&[a, a]), refused, "one twice");
+        assert_eq!(read(&[mark(1, false, PC), mark(1, false, PHONE)]), refused, "two of one device");
+        assert_eq!(read(&[a, Mark::new(device(3))]), refused, "one that says nothing");
+        let admins: Vec<Mark> = (0..17).map(|n| mark(n, true, PC)).collect();
+        assert_eq!(read(&admins), refused, "too many admins");
+        assert!(read(&admins[..16]).is_ok());
+        for (at, wrong) in [(32, 2), (33, 3), (34, 5)] {
+            let mut bytes = marked().keep();
+            let first = bytes.len() - 2 * MARK;
+            bytes[first + at] = wrong;
+            assert_eq!(Settings::restore(&bytes), refused, "byte {at}");
+        }
+    }
+
+    /// A mark has one length whatever it says, so settings that change with
+    /// nobody joining stay within the length that joining looked at.
+    #[test]
+    fn no_settings_are_longer_than_the_longest() {
+        let mut s = Settings { number: cbor::MAX_INT, copy_ms: 3_600_000, ..Settings::default() };
+        for n in 0..u32::try_from(MAX_DEVICES).unwrap() {
+            let mut id = [0; 32];
+            id[..4].copy_from_slice(&n.to_be_bytes());
+            s.marks.push(Mark { device: DeviceId(id), admin: n < 16, says: PHONE });
+        }
+        assert_eq!(s.keep().len(), Settings::longest(MAX_DEVICES));
+        assert_eq!(Settings::restore(&s.keep()).unwrap(), s, "a full group reads");
+        s.marks.truncate(3);
+        let length = s.keep().len();
+        assert!(length <= Settings::longest(3));
+        let first = s.marks[0].device;
+        for changed in [s.with_key(first, KeyPlace::File), s.with_admin(first, false).unwrap(), s.with_says(first, PC)]
+        {
+            assert_eq!(changed.keep().len(), length);
+        }
     }
 
     #[test]
     fn a_host_begins_each_epoch_and_forgets_who_left() {
-        let s = Settings { number: 9, admins: vec![device(1), device(2)], ..Settings::default() };
-        let began = s.hosted(2, &[device(1), device(2)]).unwrap();
-        assert_eq!((began.number, began.admins.len()), (2 << 32 | 1, 2));
-        assert_eq!(began.hosted(2, &[device(1), device(2), device(3)]), None);
-        let left = began.hosted(2, &[device(2)]).unwrap();
-        assert_eq!((left.number, left.admins), (2 << 32 | 2, vec![device(2)]));
+        let (me, all) = (device(9), [device(1), device(2), device(9)]);
+        let mut s = Settings { number: 9, ..Settings::default() };
+        for d in all {
+            s = s.with_admin(d, true).unwrap();
+        }
+        let began = s.hosted(2, &all, me, PC).unwrap();
+        assert_eq!((began.number, began.admins().count()), (2 << 32 | 1, 2), "the host is no admin");
+        assert_eq!(began.says(me), PC);
+        let more = [&all[..], &[device(3)]].concat();
+        assert_eq!(began.hosted(2, &more, me, PC), None);
+        let left = began.hosted(2, &all[1..], me, PC).unwrap();
+        assert_eq!((left.number, left.admins().collect()), (2 << 32 | 2, vec![device(2)]));
+        assert_eq!(left.hosted(2, &all[1..], me, PHONE).unwrap().says(me), PHONE);
     }
 
     #[test]
@@ -221,5 +360,30 @@ mod tests {
         assert_eq!(code(full.with_admin(device(16), true)), "rights/admins");
         assert!(!full.with_admin(device(3), false).unwrap().is_admin(device(3)));
         assert_eq!(code(s.with_admin(device(3), false)), "rights/take_admin");
+    }
+
+    #[test]
+    fn a_mark_that_says_nothing_goes() {
+        let s = Settings::default();
+        let admin = s.with_admin(device(3), true).unwrap();
+        assert_eq!(admin.with_admin(device(3), false).unwrap(), s);
+        assert_eq!(s.with_says(device(3), Says::default()), s);
+        let noted = s.with_says(device(3), PHONE);
+        let taken = noted.with_admin(device(3), true).unwrap().with_admin(device(3), false).unwrap();
+        assert_eq!(taken, noted, "what it said stays");
+    }
+
+    #[test]
+    fn a_word_moves_a_key_into_a_file_and_never_out_of_it() {
+        let s = Settings::default().with_says(device(1), PC).with_says(device(2), PHONE);
+        for key in [KeyPlace::Hardware, KeyPlace::Unknown] {
+            assert_eq!(s.with_key(device(1), key), s);
+            assert_eq!(s.with_key(device(2), key), s);
+            assert_eq!(s.with_key(device(3), key), s);
+        }
+        for d in [device(2), device(3)] {
+            let kind = s.says(d).kind;
+            assert_eq!(s.with_key(d, KeyPlace::File).says(d), Says { key: KeyPlace::File, kind }, "the kind stays");
+        }
     }
 }

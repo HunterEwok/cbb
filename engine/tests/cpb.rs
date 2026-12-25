@@ -18,10 +18,12 @@ use std::time::{Duration, Instant};
 use cbb_api::v1::{self as api, engine_hello_result::Role, event::Event as E, request::Op, response::Result as R};
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::command::{Order, Outcome, Set, Switch};
+use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::{About, Event, Waiting};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::message::Carries;
 use cbb_core::bus::node::{Signer as _, StopReason};
+use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::{Address, Path, SendError, To, Transport};
 use cbb_core::mailbox::address::Address as Where;
 use cbb_engine::cpb::content::Shelf;
@@ -225,7 +227,7 @@ fn setup(events: &Arc<Mutex<Vec<E>>>, lines: &Arc<Mutex<Vec<String>>>) -> Setup 
             form: "phone".into(),
             os: "ios".into(),
             os_version: "26".into(),
-            mac: None,
+            ..Default::default()
         },
         events: Arc::new(move |e: api::Event| events.lock().unwrap().extend(e.event)),
         log: Arc::new(move |l: &str| lines.lock().unwrap().push(l.into())),
@@ -290,6 +292,7 @@ impl App {
             lan: None,
             content: content.to_path_buf(),
             owner,
+            key: KeyPlace::Hardware,
         };
         App { _content: Some(content), ..App::open(group, me, Some(Ok(start))) }
     }
@@ -1523,6 +1526,25 @@ fn a_lost_key_is_a_reason_of_its_own() {
     assert_eq!((why[0].code.as_str(), why[0].value.as_str()), ("key_lost", "records/key_lost"));
     assert!(why[0].detail.contains("another Name"), "{why:?}");
     a.d.close();
+}
+
+/// The records of an earlier version are not read: the person hears that the
+/// group is to be made anew, the log has the cause, and they can leave it.
+#[test]
+fn a_group_of_an_earlier_version_is_left() {
+    for me in [HOST, ONE] {
+        let mut group = Group::new();
+        let older = [0xA5, 0, 1, 4, 1, 5, 0x19, 0xEA, 0x60, 6, 0x19, 0x13, 0x88, 7, 0x80];
+        group.records[me].write(RecordName::Settings, false, &older).unwrap();
+        let a = App::of(group, me, &[], None, |t| t);
+        let why = a.why();
+        assert_eq!((why[0].code.as_str(), why[0].value.as_str()), ("group_older", "records/older"), "{why:?}");
+        assert!(a.lines.lock().unwrap().iter().any(|l| l.contains("records/older") && l.contains("version")));
+        assert_eq!(a.code(send("lost")), "records/older");
+        let R::GroupLeave(left) = a.call(Op::GroupLeave(api::GroupLeave::default())).unwrap() else { panic!() };
+        assert!(!left.closed && !a.hello().in_group);
+        a.d.close();
+    }
 }
 
 #[test]

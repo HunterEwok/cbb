@@ -360,6 +360,10 @@
         <translation>Katika kikundi</translation>
     </message>
     <message>
+        <source>Its keys are in a file: whoever copies that file can act as this admin.</source>
+        <translation>Funguo zake ziko kwenye faili: yeyote anayenakili faili hiyo anaweza kufanya kazi kama msimamizi huyu.</translation>
+    </message>
+    <message>
         <source>MAC address</source>
         <translation>Anwani ya MAC</translation>
     </message>
@@ -561,6 +565,10 @@
         <translation>Kwanza ruhusu usawazishaji kupitia intaneti.</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>Toleo la awali la CBB liliunda kikundi hiki.</translation>
+    </message>
+    <message>
         <source>CBB cannot do this yet.</source>
         <translation>CBB bado haiwezi kufanya hivi.</translation>
     </message>
@@ -671,6 +679,14 @@
     <message>
         <source>The group does not allow this now.</source>
         <translation>Kikundi hakiruhusu hili sasa.</translation>
+    </message>
+    <message>
+        <source>The group has 16 admins, and it can have no more.</source>
+        <translation>Kikundi kina wasimamizi 16, na hakiwezi kuwa na zaidi.</translation>
+    </message>
+    <message>
+        <source>The group has no room for another device.</source>
+        <translation>Kikundi hakina nafasi ya kifaa kingine.</translation>
     </message>
     <message>
         <source>The group is closed.</source>
@@ -1116,6 +1132,10 @@
     <message>
         <source>The code of the main device</source>
         <translation>Msimbo wa kifaa kikuu</translation>
+    </message>
+    <message>
+        <source>The device says: %1 · %2</source>
+        <translation>Kifaa kinasema: %1 · %2</translation>
     </message>
     <message>
         <source>The digits or the code of the new device</source>
@@ -1967,6 +1987,10 @@
         <translation>Pia</translation>
     </message>
     <message>
+        <source>An earlier version of CBB made this group.</source>
+        <translation>Toleo la awali la CBB liliunda kikundi hiki.</translation>
+    </message>
+    <message>
         <source>An error stopped the group on this device.</source>
         <translation>Hitilafu imesimamisha kikundi kwenye kifaa hiki.</translation>
     </message>
@@ -2009,6 +2033,10 @@
     <message>
         <source>Leave the group here, and add this device again.</source>
         <translation>Ondoka kwenye kikundi hapa, kisha uongeze kifaa hiki tena.</translation>
+    </message>
+    <message>
+        <source>Leave the group on every device, then make a new one.</source>
+        <translation>Ondoka kwenye kikundi kwenye vifaa vyote, kisha unda kipya.</translation>
     </message>
     <message>
         <source>Leave the group on this device, then join again.</source>
@@ -2158,6 +2186,10 @@
         <translation>Kompyuta</translation>
     </message>
     <message>
+        <source>Key location unknown</source>
+        <translation>Mahali pa funguo hapajulikani</translation>
+    </message>
+    <message>
         <source>Keys in a file</source>
         <translation>Funguo kwenye faili</translation>
     </message>
@@ -2168,6 +2200,10 @@
     <message>
         <source>Keys in proven hardware</source>
         <translation>Funguo kwenye maunzi yaliyothibitishwa</translation>
+    </message>
+    <message>
+        <source>Kind unknown</source>
+        <translation>Aina haijulikani</translation>
     </message>
     <message>
         <source>Main device</source>

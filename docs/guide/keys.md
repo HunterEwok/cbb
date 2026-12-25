@@ -30,18 +30,17 @@ tier: **proven** (`proven hardware`), **hardware** (`hardware`), **file** (`in a
 | **Intel Mac without T2 chip** | Service state files (`/Library/Application Support/cbb/state`) | macOS administrator password | `in a file` | A copy of the key files if disk is readable; encrypt with FileVault |
 | **Linux or Windows PC with TPM 2.0** | TPM 2.0 (hardware); local and tunnel secrets sealed by TPM | Linux polkit or Windows Hello / administrator prompt | `proven hardware` (with on-chip EK certificate) or `hardware` | Nothing to copy; keys sign only on that PC |
 | **Linux or Windows PC without TPM, FreeBSD, OpenWrt, OPNsense, small devices, Docker** | Service state files (readable only by the service account) | Administrator privileges (`sudo` or administrator terminal) | `in a file` | A copy of the key files if disk or volume is readable; encrypt the disk (LUKS, BitLocker) |
-| **Linux rootless install (`--rootless`)** | User files in `~/.local/state/cbb` | None (any program of your user can read them) | `in a file, rootless` | Any program running under your account can copy the key files; never main device, admin, or hub |
+| **Linux rootless install (`--rootless`)** | User files in `~/.local/state/cbb` | None (any program of your user can read them) | `in a file, rootless` | Any program running under your account can copy the key files; never main device or hub |
 
 An iPhone that joined its group with a version before 0.6.4 keeps its member key in the
 keychain, not in the Secure Enclave, until it leaves the group; the app makes the key again in
 the Secure Enclave before it joins again. Its record still says `hardware`.
 
-Setting `CBB_TPM=off` on a computer keeps newly generated keys in files instead of hardware. A
-Docker container refuses to hold the main key unless you set `CBB_KEYS_IN_FILE=yes` in its
+A Docker container refuses to hold the main key unless you set `CBB_KEYS_IN_FILE=yes` in its
 environment.
 
-A computer keeps a key in a file only when it has no TPM or Secure Enclave, when `cbb` may not open
-the TPM (as in most rootless installs), or with `CBB_TPM=off`. If the hardware is there and fails,
+A computer keeps a key in a file only when it has no TPM or Secure Enclave, or when `cbb` may not open
+the TPM (as in most rootless installs). If the hardware is there and fails,
 `cbb` reports the error and writes no key into a file.
 
 ### The recovery key
@@ -82,17 +81,26 @@ generated inside the chip and cannot leave it.
 
 Every device keeps its keys in the best store it has, and they stay there: a key made in hardware
 never moves to a file, and a key in a file never moves into hardware. Only a device whose keys
-live in hardware (`hardware` or `proven`) can be an **admin** or a **hub that reads copies**. A
-device whose keys live in a file can be a member or a **hub that only passes copies on**, but
-never an admin. A **rootless member** can never be the main device, an admin, or a hub.
+live in hardware (`hardware` or `proven`) can be a **hub that reads copies**. A
+device whose keys live in a file can be a member or a **hub that only passes copies on**. A
+**rootless member** can never be the main device or a hub.
+
+A new device says where its key is, and the main device shows that with the question whether to add it,
+then on the device's page and in `cbb devices`. It is the device's own word: a changed program could say
+"hardware" of a key in a file. A device that did not say shows **Key location unknown**.
+
+You can make a device with its keys in a file an admin. The app tells you first what that means: whoever
+copies that file can act as this admin.
 
 A hub that only passes copies on needs no key in hardware because every copy is sealed end to end
 past it: an attacker who copies its keys can delay traffic and observe metadata (see
 [Privacy: what the devices in between see](privacy.md#what-the-devices-in-between-see)), but
 cannot read or forge copies.
 
-A group made on a computer without a TPM or Secure Enclave keeps its main device's key in a file:
-`cbb new` warns about it, and the computer needs the same care as the file itself.
+A computer without a TPM or Secure Enclave keeps the keys of a group made on it in a file, and only if
+you agree: the app and `cbb new` ask before they make the group. Whoever copies that file can act as the
+group's main device, so the computer needs the same care as the file itself. A group made on a phone keeps
+its keys in the phone's hardware.
 
 ### Require attestation
 

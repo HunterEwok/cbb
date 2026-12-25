@@ -124,7 +124,7 @@ func TestNoTemporaryFolder(t *testing.T) {
 		"invite":    d.Invite,
 		"pairing":   func() { d.BeginPairing() },
 		"join":      func() { d.JoinInvite("cbb://join#x") },
-		"new group": func() { d.CreateGroup() },
+		"new group": func() { d.CreateGroup(false) },
 	} {
 		d.message = ""
 		do()

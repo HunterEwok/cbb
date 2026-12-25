@@ -111,9 +111,11 @@
     <string name="device_keys_file">المفاتيح في ملف</string>
     <string name="device_keys_hardware">المفاتيح في العتاد</string>
     <string name="device_keys_proven">المفاتيح في عتاد موثَّق</string>
+    <string name="device_keys_unknown">مكان المفاتيح غير معروف</string>
     <string name="devices">الأجهزة</string>
     <string name="dont_show_again">عدم الإظهار مرة أخرى</string>
     <string name="error_action_refused">لم يشغّل الجهاز الإجراء.</string>
+    <string name="error_admins_full">في المجموعة 16 مشرفًا، ولا يمكن أن يكون فيها أكثر.</string>
     <string name="error_arrangement">تبقى المربعات كما كانت: ذلك التغيير غير مناسب.</string>
     <string name="error_chip">لم تستجب شريحة الأمان في هذا الهاتف. حاول مرة أخرى.</string>
     <string name="error_clipboard_unreadable">تحتوي الحافظة على شيء لا يرسله CBB من الحافظة، فتُركت كما هي. انسخ نصًا أو صورة، أو شارك الملفات مع CBB.</string>
@@ -123,9 +125,9 @@
     <string name="error_details_body">تعرض رسائل الخطأ الخطأَ تحتها، لمعرفة ما الذي فشل. اضغط على الإصدار سبع مرات لرؤية هذا المفتاح.</string>
     <string name="error_details_switch">عرض تفاصيل الأخطاء</string>
     <string name="error_device_not_connected">الجهاز غير متصل. حاول مرة أخرى عندما يظهر متصلًا.</string>
-    <string name="error_file_key">يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكن أن يكون مشرفًا. لكن يمكن أن يكون مركزًا.</string>
     <string name="error_generic">حدث خطأ ما. حاول مرة أخرى.</string>
     <string name="error_group_closed">المجموعة مغلقة.</string>
+    <string name="error_group_full">لا مكان في المجموعة لجهاز آخر.</string>
     <string name="error_group_keys">يحفظ هذا الجهاز مفاتيحه في ملف، لذا لا يمكنه إنشاء مجموعة.</string>
     <string name="error_group_refused">لا تسمح المجموعة بهذا الآن.</string>
     <string name="error_hub_unreachable">لم يستجب محور المجموعة. تحقّق من أن الدعوة ما زالت صالحة وأن المحور يعمل، ثم حاول مجددًا.</string>
@@ -148,7 +150,6 @@
     <string name="error_old_key">أنشأ إصدار أقدم من التطبيق مفتاح المجموعة لهذا الهاتف. غادر المجموعة على هذا الهاتف وأعد إعداده.</string>
     <string name="error_paste_refused">لم يلصق الجهاز.</string>
     <string name="error_root_leaves">هذا هو الجهاز الرئيسي للمجموعة: أغلق المجموعة بدلًا من مغادرتها.</string>
-    <string name="error_rootless">ثُبّت CBB على هذا الحاسوب دون root، لذا يمكن لأي من برامجه قراءة مفاتيحه. لا يمكن أن يكون مشرفًا أبدًا.</string>
     <string name="error_saved_newer">حفظ إصدار أحدث من CBB هذه المجموعة. حدِّث CBB على هذا الجهاز.</string>
     <string name="error_timed_out">لم يمسح أي هاتف الرمز خلال خمس دقائق. حاول مرة أخرى.</string>
     <string name="error_too_long">هذا النص طويل جدًا.</string>
@@ -237,6 +238,7 @@
     <string name="join_own_code">هذا رمز جهاز جديد. امسحه بجهاز موجود في المجموعة.</string>
     <string name="join_qr_label">رمز QR للانضمام إلى المجموعة</string>
     <string name="join_refused">لم يسمح الشخص عند الجهاز الرئيسي بانضمام هذا الجهاز.</string>
+    <string name="join_says">يقول الجهاز عن نفسه: %1$s · %2$s</string>
     <string name="join_title">الانضمام إلى مجموعة</string>
     <string name="join_tried">كان الرمز خاطئًا مرات كثيرة جدًا. أضف الجهاز مرة أخرى.</string>
     <string name="join_tv">الانضمام إلى مجموعة هاتف</string>
@@ -285,6 +287,7 @@
     <string name="kind_server">خادم</string>
     <string name="kind_tablet">جهاز لوحي</string>
     <string name="kind_tv">تلفاز</string>
+    <string name="kind_unknown">النوع غير معروف</string>
     <string name="kind_watch">ساعة</string>
     <string name="lab">المختبر</string>
     <string name="language">اللغة</string>
@@ -311,6 +314,7 @@
     <string name="made_admin">أصبح الآن مشرفًا: يضيف الأجهزة ويزيلها باستخدام cbb pair وcbb remove.</string>
     <string name="made_hub">أصبح الآن محورًا.</string>
     <string name="make_admin">جعله مشرفًا</string>
+    <string name="make_admin_file_body">مفاتيحه في ملف: من ينسخ ذلك الملف يستطيع التصرف كهذا المشرف.</string>
     <string name="make_admin_hardware_body">يمكنه بعد ذلك إضافة الأجهزة وإزالتها باستخدام cbb pair وcbb remove. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا.</string>
     <string name="make_admin_phone_body">سيتمكن بعدها من إضافة الأجهزة وإزالتها.</string>
     <string name="make_admin_title">جعل %1$s مشرفًا؟</string>
@@ -576,6 +580,8 @@
     <string name="why_devices_sync_off_t">المزامنة متوقفة على: %1$s.</string>
     <string name="why_group_closed_d">الأجهزة التي كانت مطفأة تعرف ذلك من هذا الجهاز. بعد أن تعمل كلها مرة، غادر المجموعة هنا.</string>
     <string name="why_group_closed_t">أُغلقت المجموعة.</string>
+    <string name="why_group_older_d">غادر المجموعة على كل الأجهزة، ثم أنشئ مجموعة جديدة.</string>
+    <string name="why_group_older_t">أنشأ إصدار أقدم من CBB هذه المجموعة.</string>
     <string name="why_host_silent_d">شغّله وصِله بهذه الشبكة.</string>
     <string name="why_host_silent_t">الجهاز الرئيسي للمجموعة %1$s لا يستجيب.</string>
     <string name="why_key_lost_d">غادر المجموعة على هذا الجهاز ثم انضم مجددًا.</string>

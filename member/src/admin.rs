@@ -24,10 +24,14 @@ pub fn os_name() -> &'static str {
     }
 }
 
-/// What kind of computer this is, where it is not an ordinary one: "board"
-/// for a small one such as a Raspberry Pi or a router.
+/// What kind of computer this is: "board" for a small one such as a Raspberry
+/// Pi or a router; else what the apps draw for its system.
 pub(crate) fn form() -> &'static str {
-    if Path::new("/proc/device-tree/model").exists() { "board" } else { "" }
+    match os_name() {
+        "macos" => "laptop",
+        "linux" if Path::new("/proc/device-tree/model").exists() => "board",
+        _ => "desktop",
+    }
 }
 
 /// What this computer says of itself to its group.
@@ -38,6 +42,8 @@ pub(crate) fn about() -> About {
         os: os_name().into(),
         os_version: os_version(),
         mac: if cfg!(target_os = "linux") { mac(Path::new("/sys/class/net")) } else { None },
+        // The start of the group knows where its key is.
+        ..Default::default()
     }
 }
 
@@ -89,6 +95,20 @@ pub const ACTION_WAIT: Duration = Duration::from_secs(20);
 const CONTAINER_ENV: &str = "CBB_CONTAINER";
 const KEYS_IN_FILE_ENV: &str = "CBB_KEYS_IN_FILE";
 
+fn container() -> bool {
+    std::env::var_os(CONTAINER_ENV).is_some_and(|v| !v.is_empty())
+}
+
+fn in_file() -> bool {
+    std::env::var(KEYS_IN_FILE_ENV).as_deref() == Ok("yes")
+}
+
+/// Whether the owner of a container allowed the group's keys in a file of its
+/// volume.
+pub(crate) fn keys_in_file() -> bool {
+    container() && in_file()
+}
+
 /// Why this device may not hold a key that admits devices (the group's
 /// root's, an admin's, a recovery claim's): a rootless install never, a
 /// container only with its user's consent.
@@ -98,8 +118,7 @@ pub(crate) fn keys_allowed() -> Result<()> {
             "this device is installed without root, so every program of its user can read its keys; such a device never holds the group's keys"
         )));
     }
-    let container = std::env::var_os(CONTAINER_ENV).is_some_and(|v| !v.is_empty());
-    if container && std::env::var(KEYS_IN_FILE_ENV).as_deref() != Ok("yes") {
+    if container() && !in_file() {
         return Err(Error::msg(cbb_core::en!(
             "this device runs in a container, whose keys are in a file in its volume, where anyone who copies the volume has them; the group's root and admins belong on the devices you hold, so make the group or the admin there. To allow it here anyway, set {}=yes in the container's environment",
             KEYS_IN_FILE_ENV
