@@ -103,7 +103,7 @@ struct WhyList: View {
         case "not_in_group": Text("This device is in no group.")
         case "removed": Text("This device was removed from the group.")
         case "group_closed": Text("The group was closed.")
-        case "stopped": Text("The group's records stop the exchange.")
+        case "key_copied": Text("This device's key was copied: another device uses it too.")
         case "behind": Text("This device was away for too long.")
         case "sync_off": r.until == nil ? Text("Sync is off on this device.") : Text("Sync is off on this device until \(date).")
         case "away_off": Text("No device of the group is on this network.")
@@ -112,7 +112,7 @@ struct WhyList: View {
         case "no_proof": Text("\(value) is not a device of this group.")
         case "not_met": Text("Days since this device last met its group: \(value).")
         case "no_hub": Text("Internet is on, but the group has no hub.")
-        case "host_silent": Text("The group's main device \(device) does not answer.")
+        case "host_silent": device.isEmpty ? Text("The group's main device does not answer.") : Text("The group's main device \(device) does not answer.")
         case "broken": Text("An error stopped the group on this device.")
         case "key_lost": Text("This device's security chip does not have the key to its group.")
         case "alone": Text("Connected, but no other device of the group is online.")
@@ -138,8 +138,7 @@ struct WhyList: View {
             #else
             Text("Devices that were off learn it from this device. When they have all been on, leave the group here.")
             #endif
-        case "stopped": Text("The group's owner decides on its alerts.")
-        case "behind": Text("Leave the group here, and add this device again.")
+        case "key_copied", "behind": Text("Leave the group here, and add this device again.")
         case "sync_off": Text("Turn sync on.")
         case "away_off": Text("Turn on the Internet switch.")
         case "new_network": Text("If you trust this network, mark it as trusted.")

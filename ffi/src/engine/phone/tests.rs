@@ -107,10 +107,9 @@ fn an_app_in_no_group_hears_what_cbb_cannot_do_yet() {
     assert_eq!(c.code(process(K::CreateGroup(Default::default()))), "records/key");
     let invite = api::process_open::join::Code::Invite("x".into());
     let join = K::Join(api::process_open::Join { code: Some(invite), ..Default::default() });
-    for (kind, code) in [(join, "engine/not_written"), (K::ChangeRoot(Default::default()), "bus/not_built")] {
-        let e = c.call(process(kind)).unwrap_err();
-        assert_eq!((e.code.as_str(), e.message.as_str()), (code, "CBB cannot do this yet."));
-    }
+    let e = c.call(process(join)).unwrap_err();
+    assert_eq!((e.code.as_str(), e.message.as_str()), ("engine/not_written", "CBB cannot do this yet."));
+    assert_eq!(c.code(process(K::ChangeRoot(Default::default()))), "records/key");
     let settings = c.call(Op::SettingsGet(Default::default())).unwrap_err();
     assert_eq!((settings.code.as_str(), settings.kind), ("engine/unavailable", api::error::Kind::Unavailable as i32));
     c.e.close();

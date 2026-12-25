@@ -21,9 +21,8 @@ message GroupSnapshotResult {
   uint64 root_generation = 3;
   EngineHelloResult.Role role = 4;
   Rights rights = 5;
-  reserved 6, 15;
-  reserved "frozen", "conflicts";
-  Stop stop = 7;
+  reserved 6, 7, 15;
+  reserved "frozen", "stop", "conflicts";
   // The group's records stop the exchange, or the group is closed.
   bool halted = 8;
   // This device's rules are older than the group's: update cbb.
@@ -39,14 +38,6 @@ message GroupSnapshotResult {
   bool hardware_for_helpers = 13;
   // A root change is arriving.
   bool change_arriving = 14;
-
-  enum Stop {
-    reserved 2;
-    STOP_UNSPECIFIED = 0;
-    NONE = 1;
-    // Nothing flows until the main device decides.
-    FULL = 3;
-  }
 }
 
 // group.notices
@@ -130,10 +121,13 @@ message GroupHardwareForHelpersResult {
 // power to remove).
 message MembersRemove {
   bytes device = 1;
+  // More devices, removed in the same change.
+  repeated bytes others = 2;
 }
 
 message MembersRemoveResult {
   DeviceRef device = 1;
+  repeated DeviceRef others = 2;
 }
 
 // members.rights (the main device).
@@ -166,6 +160,18 @@ message MembersCommands {
 }
 
 message MembersCommandsResult {}
+
+// members.keep_copy (the main device): let a phone or a computer keep a copy
+// of the group (docs/bus-owner.md), or take that back; it erases its copy
+// then. A device keeps one unless this says otherwise.
+message MembersKeepCopy {
+  bytes device = 1;
+  bool on = 2;
+}
+
+message MembersKeepCopyResult {
+  DeviceRef device = 1;
+}
 
 // admins.make (the main device): make a device an admin, a mark in the
 // group's settings that needs no key (docs/bus-group.md).

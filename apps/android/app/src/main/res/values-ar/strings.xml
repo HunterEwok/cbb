@@ -579,6 +579,9 @@
     <string name="why_group_older_t">أنشأ إصدار أقدم من CBB هذه المجموعة.</string>
     <string name="why_host_silent_d">شغّله وصِله بهذه الشبكة.</string>
     <string name="why_host_silent_t">الجهاز الرئيسي للمجموعة %1$s لا يستجيب.</string>
+    <string name="why_host_silent_unknown_t">لا يستجيب الجهاز الرئيسي للمجموعة.</string>
+    <string name="why_key_copied_d">غادر المجموعة هنا، ثم أضف هذا الجهاز من جديد.</string>
+    <string name="why_key_copied_t">نُسخ مفتاح هذا الجهاز: يستخدمه جهاز آخر أيضًا.</string>
     <string name="why_key_lost_d">غادر المجموعة على هذا الجهاز ثم انضم مجددًا.</string>
     <string name="why_key_lost_t">شريحة الأمان في هذا الجهاز لا تحتوي على مفتاح مجموعته.</string>
     <string name="why_muted_d">ألغِ كتمه من جهاز موثوق في المجموعة.</string>
@@ -601,8 +604,6 @@
     <string name="why_ok">كل شيء تتم مزامنته.</string>
     <string name="why_removed_t">أُزيل هذا الجهاز من المجموعة.</string>
     <string name="why_screen">لماذا لا تتم المزامنة</string>
-    <string name="why_stopped_d">يقرر مالك المجموعة ذلك في تنبيهاته.</string>
-    <string name="why_stopped_t">سجلات المجموعة أوقفت التبادل.</string>
     <string name="why_sync_off_d">شغّل المزامنة.</string>
     <string name="why_sync_off_t">المزامنة متوقفة على هذا الجهاز.</string>
     <string name="why_sync_off_until_t">المزامنة متوقفة على هذا الجهاز حتى %1$s.</string>

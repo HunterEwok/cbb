@@ -47,14 +47,14 @@ pub const PROOF: usize = 32;
 const DIALS: &[u8] = b"cbb dial";
 const ANSWERS: &[u8] = b"cbb answer";
 
-type Hmac = hmac::Hmac<Sha256>;
+pub(super) type Hmac = hmac::Hmac<Sha256>;
 
 #[allow(clippy::expect_used, reason = "HMAC takes a key of any length")]
-fn keyed(key: &[u8]) -> Hmac {
+pub(super) fn keyed(key: &[u8]) -> Hmac {
     <Hmac as KeyInit>::new_from_slice(key).expect("HMAC takes any key")
 }
 
-fn mac(key: &Hmac, parts: &[&[u8]]) -> [u8; 32] {
+pub(super) fn mac(key: &Hmac, parts: &[&[u8]]) -> [u8; 32] {
     let mut m = key.clone();
     parts.iter().for_each(|p| m.update(p));
     m.finalize().into_bytes().into()

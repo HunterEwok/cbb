@@ -228,8 +228,7 @@ impl World {
         if trouble == Trouble::UsedKey {
             let used = &self.used[self.draws.below(self.used.len())];
             let e = d.answer(&process, 0, typed(used)).unwrap_err();
-            // Its own copy may be among those that are there.
-            assert!(["move/key", "move/other", "move/damaged"].contains(&e.code.as_str()), "{what}: {e:?}");
+            assert_eq!(e.code, "move/used", "{what}: {e:?}");
             d.close(&process);
             return None;
         }

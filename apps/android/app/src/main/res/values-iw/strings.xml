@@ -579,6 +579,9 @@
     <string name="why_group_older_t">גרסה קודמת של CBB יצרה את הקבוצה הזו.</string>
     <string name="why_host_silent_d">הפעילו אותו וחברו אותו לרשת הזו.</string>
     <string name="why_host_silent_t">המכשיר הראשי של הקבוצה, %1$s, לא עונה.</string>
+    <string name="why_host_silent_unknown_t">המכשיר הראשי של הקבוצה אינו מגיב.</string>
+    <string name="why_key_copied_d">עזבו כאן את הקבוצה והוסיפו את המכשיר הזה מחדש.</string>
+    <string name="why_key_copied_t">המפתח של המכשיר הזה הועתק: גם מכשיר אחר משתמש בו.</string>
     <string name="why_key_lost_d">צאו מהקבוצה במכשיר הזה והצטרפו שוב.</string>
     <string name="why_key_lost_t">בשבב האבטחה של המכשיר הזה אין את המפתח לקבוצה שלו.</string>
     <string name="why_muted_d">בטלו את ההשתקה שלו ממכשיר מהימן של הקבוצה.</string>
@@ -601,8 +604,6 @@
     <string name="why_ok">הכול מסתנכרן.</string>
     <string name="why_removed_t">המכשיר הזה הוסר מהקבוצה.</string>
     <string name="why_screen">למה אין סנכרון</string>
-    <string name="why_stopped_d">הבעלים של הקבוצה מחליטים דרך ההתראות שלהם.</string>
-    <string name="why_stopped_t">הרשומות של הקבוצה עוצרות את ההחלפה.</string>
     <string name="why_sync_off_d">הפעילו את הסנכרון.</string>
     <string name="why_sync_off_t">הסנכרון כבוי במכשיר הזה.</string>
     <string name="why_sync_off_until_t">הסנכרון כבוי במכשיר הזה עד %1$s.</string>

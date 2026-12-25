@@ -475,7 +475,6 @@ function alertLines(st) {
   if (st.muted) out.push({ text: st.muted_until_ms
     ? t("This device is muted until %s: its copies do not reach the group.", clock(st.muted_until_ms))
     : t("This device is muted: its copies do not reach the group."), unmute: true });
-  if (st.stop === "full") out.push({ text: t("The group is stopped: its devices exchange only their records, no clipboard, until the group's main device decides.") });
   if (st.newer > 0) out.push({ text: t("The group holds %d records of a later version: update CBB to read them.", st.newer), newer: true });
   return out;
 }
@@ -1185,7 +1184,7 @@ function whyTitle(r) {
     case "not_in_group": return t("This device is in no group.");
     case "removed": return t("This device was removed from the group.");
     case "group_closed": return t("The group was closed.");
-    case "stopped": return t("The group's records stop the exchange.");
+    case "key_copied": return t("This device's key was copied: another device uses it too.");
     case "behind": return t("This device was away for too long.");
     case "sync_off": return r.until_ms ? t("Sync is off on this device until %s.", date) : t("Sync is off on this device.");
     case "away_off": return t("No device of the group is on this network.");
@@ -1194,7 +1193,7 @@ function whyTitle(r) {
     case "no_proof": return t("%s is not a device of this group.", r.value);
     case "not_met": return t("Days since this device last met its group: %s.", r.value);
     case "no_hub": return t("Internet is on, but the group has no hub.");
-    case "host_silent": return t("The group's main device %s does not answer.", r.device);
+    case "host_silent": return r.device ? t("The group's main device %s does not answer.", r.device) : t("The group's main device does not answer.");
     case "broken": return t("An error stopped the group on this device.");
     case "key_lost": return t("This device's security chip does not have the key to its group.");
     case "alone": return t("Connected, but no other device of the group is online.");
@@ -1215,7 +1214,7 @@ function whyAction(r) {
     case "not_in_group":
     case "removed": return t("Start a group or join one.");
     case "group_closed": return t("Devices that were off learn it from this device. When they have all been on, leave the group here.");
-    case "stopped": return t("The group's owner decides on its alerts.");
+    case "key_copied":
     case "behind": return t("Leave the group here, and add this device again.");
     case "sync_off": return t("Turn sync on.");
     case "away_off": return t("Turn on Internet.");

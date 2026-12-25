@@ -126,7 +126,7 @@ final class CBBMacTests: XCTestCase {
         let codes = [
             "alone", "away_off", "behind", "broken", "clock_off", "devices_muted", "devices_offline", "devices_sync_off", "group_closed", "group_older", "host_silent",
             "key_lost", "muted", "new_network", "newer", "no_hub", "no_proof", "not_in_group", "not_met", "nothing_here", "removed",
-            "stopped", "sync_off", "update",
+            "sync_off", "update",
         ]
         for code in codes {
             XCTAssertNotEqual(WhyList.title(WhyReason(code: code, level: "stop")), Text(verbatim: code), code)

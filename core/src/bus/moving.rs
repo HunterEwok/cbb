@@ -36,11 +36,11 @@ use zeroize::Zeroizing;
 use crate::bus::DeviceId;
 use crate::bus::error::{Error, cause};
 use crate::bus::group::{Recovery, mark_tag};
+use crate::bus::group_copy::{Held, Recoveries};
 use crate::bus::local;
-use crate::bus::memory::{Hosted, Memory, Room, copied, devices, next_owner, owners};
+use crate::bus::memory::{Hosted, Memory, Room, copied, devices, next_owner};
 use crate::bus::node::{DeviceKey, Diagnostics, Log, Node, Parts, Signer};
 use crate::bus::owner::{OwnerKey, SEED};
-use crate::bus::recognition::Secret;
 use crate::bus::records::{Aside, RecordName, Records, Stored};
 use crate::bus::settings::Settings;
 use crate::bus::transport::Nowhere;
@@ -54,6 +54,8 @@ pub enum Refused {
     /// The recovery key is not the one of this copy: another group's, or one
     /// from before a move.
     Key,
+    /// It moved the group before: later copies have another one.
+    Used,
     /// The group owner removed this device.
     Removed,
     /// The copy is of another group than this device is in, or from before a
@@ -71,6 +73,7 @@ impl Refused {
         match self {
             Refused::Host => "move/host",
             Refused::Key => "move/key",
+            Refused::Used => "move/used",
             Refused::Removed => "move/removed",
             Refused::Other => "move/other",
             Refused::Damaged => "move/damaged",
@@ -86,6 +89,7 @@ impl Refused {
                  recovery key on another device."
             }
             Refused::Key => "This recovery key does not open this group.",
+            Refused::Used => "This recovery key was used already, and opens nothing now. Use the newer one.",
             Refused::Removed => {
                 "This device was removed from the group. Leave the group here, then use the recovery key again."
             }
@@ -97,51 +101,6 @@ impl Refused {
 
     fn error(self, cause: impl Into<String>) -> Error {
         Error::NotMoved { why: self, cause: cause.into() }
-    }
-}
-
-/// What a new host needs of the one before.
-pub struct Copy {
-    /// The group, as the bus wrote it.
-    group: Zeroizing<Vec<u8>>,
-    /// The return secrets of the hosts so far: with them the new one knows a
-    /// device on a local network that slept through the move.
-    returns: Vec<Secret>,
-    settings: Settings,
-}
-
-impl Copy {
-    /// The copy in the `records` of a host.
-    pub fn of(records: &[Stored]) -> Result<Copy, Error> {
-        let of = |name| records.iter().find(|(n, _)| *n == name).map(|(_, bytes)| bytes);
-        Ok(Copy {
-            group: of(RecordName::GroupCopy).cloned().ok_or(Error::Broken("group/copy"))?,
-            returns: local::returns(of(RecordName::Local).map(|b| b.as_slice()))?,
-            settings: of(RecordName::Settings).map_or(Ok(Settings::default()), |b| Settings::restore(b))?,
-        })
-    }
-
-    /// The owner keys of the group up to this copy.
-    pub fn owners(&self) -> Owners {
-        let (present, past) = owners(&self.group).unwrap_or_default();
-        Owners { present, past }
-    }
-}
-
-/// The owner keys of a group up to one copy of it.
-#[derive(Default)]
-pub struct Owners {
-    present: Vec<u8>,
-    /// Those before it, as far back as the copy goes.
-    past: Vec<Vec<u8>>,
-}
-
-impl Owners {
-    /// Whether the group in a copy with the owner keys `earlier` is this one
-    /// before the recovery key of that copy was used: whoever takes the group
-    /// from there with it divides the group.
-    pub fn come_after(&self, earlier: &Owners) -> bool {
-        self.present != earlier.present && self.past.contains(&earlier.present)
     }
 }
 
@@ -170,7 +129,7 @@ struct Bench {
 
 impl Bench {
     /// `kept` are the records of this device, none when it is in no group.
-    fn new(means: Means, kept: &[Stored], copy: &Copy) -> Result<Bench, Error> {
+    fn new(means: Means, kept: &[Stored], copy: &Held) -> Result<Bench, Error> {
         let records = Aside::of(kept);
         let mut log = means.log;
         let parts = Parts {
@@ -180,7 +139,7 @@ impl Bench {
             log: Box::new(move |line| log(&format!("move: {line}"))),
             diagnostics: means.diagnostics,
         };
-        let in_copy = copied(&copy.group).map_or(0, |h| h.devices.len());
+        let in_copy = copied(copy.group()).map_or(0, |h| h.devices.len());
         let most = devices(kept).max(u32::try_from(in_copy).unwrap_or(u32::MAX));
         Ok(Bench { memory: parts.memory(Room::for_devices(most))?, parts, records })
     }
@@ -193,7 +152,7 @@ fn begin<'m>(
     memory: &'m mut Memory,
     parts: Parts,
     kept: &[Stored],
-    copy: &Copy,
+    copy: &Held,
     key: &[u8],
 ) -> Result<(Node<'m>, (u16, u32)), Error> {
     let mut node =
@@ -204,7 +163,7 @@ fn begin<'m>(
         Role::HostAfterClosure => return Err(Error::Rule { code: "group/closed", message: "The group is closed." }),
         _ => {}
     }
-    node.take_copy(now, &copy.group, key)?;
+    node.take_copy(now, copy.group(), key)?;
     Ok((node, standing.group))
 }
 
@@ -236,7 +195,7 @@ pub struct Listed {
 
 /// A group that this device can take.
 pub struct Offer {
-    copy: Copy,
+    copy: Held,
     /// The seed of the recovery key.
     key: Zeroizing<[u8; SEED]>,
     listed: Hosted,
@@ -248,13 +207,13 @@ pub struct Offer {
 /// Checks that the recovery key with the seed `key` opens `copy`, and that
 /// this device may take the group. `kept` are the records of this device, none when it is
 /// in no group; they stay as they are.
-pub fn look(now: u64, means: Means, kept: &[Stored], copy: Copy, key: Zeroizing<[u8; SEED]>) -> Result<Offer, Error> {
+pub fn look(now: u64, means: Means, kept: &[Stored], copy: Held, key: Zeroizing<[u8; SEED]>) -> Result<Offer, Error> {
     let recovery = OwnerKey::of_seed(&key)?;
     let Bench { mut memory, parts, .. } = Bench::new(means, kept, &copy)?;
     let (node, held) = begin(now, &mut memory, parts, kept, &copy, recovery.public_key())?;
     let me = node.standing().me;
     // The bus checked every signature of it.
-    let listed = copied(&copy.group).ok_or(Error::Broken("group/copy"))?;
+    let listed = copied(copy.group()).ok_or(Error::Broken("group/copy"))?;
     Ok(Offer { copy, key, listed, me, held })
 }
 
@@ -359,14 +318,18 @@ impl Offer {
         let mut set = records.all();
         let mine = |name| kept.iter().find(|(n, _)| *n == name).map(|(_, bytes)| bytes.as_slice());
         let kept_settings = mine(RecordName::Settings).map_or(Ok(Settings::default()), Settings::restore)?;
-        let newer = if kept_settings.number > self.copy.settings.number { &kept_settings } else { &self.copy.settings };
         // The host itself is no admin: it begins with settings of its own.
-        let settings = newer.keep();
-        let secrets = local::inherited(mine(RecordName::Local), &self.copy.returns)?;
-        set.retain(|(name, _)| !matches!(name, RecordName::Local | RecordName::Settings | RecordName::Devices));
+        let settings = self.copy.clone().with(kept_settings).settings.keep();
+        let secrets = local::inherited(mine(RecordName::Local))?;
+        // The copy it kept is of the host before.
+        let replaced = [RecordName::Local, RecordName::Settings, RecordName::Devices, RecordName::KeptCopy];
+        set.retain(|(name, _)| !replaced.contains(name));
         set.push((RecordName::Local, secrets));
         set.push((RecordName::Settings, Zeroizing::new(settings)));
-        Ok(Moved { closure, set, from: sorted(kept.to_vec()) })
+        let recoveries = self.copy.recoveries.moved(&self.key, Some(&next.seed));
+        let mut moved = Moved { closure, set, from: sorted(kept.to_vec()) };
+        moved.keep_copy(&recoveries)?;
+        Ok(moved)
     }
 }
 
@@ -387,6 +350,22 @@ pub struct Moved {
 }
 
 impl Moved {
+    /// The new host keeps a copy of the group too, and gives it to the others.
+    fn keep_copy(&mut self, recoveries: &Recoveries) -> Result<(), Error> {
+        let held = Held::of_host(&self.set, 0, recoveries)?.ok_or(Error::Broken("group/copy"))?;
+        self.set.retain(|(name, _)| *name != RecordName::KeptCopy);
+        self.set.push((RecordName::KeptCopy, Zeroizing::new(held.record().to_vec())));
+        Ok(())
+    }
+
+    /// The person kept no new recovery key: nobody gets a copy with it.
+    pub fn without_recovery(&mut self) -> Result<(), Error> {
+        let kept = self.set.iter().find(|(name, _)| *name == RecordName::KeptCopy);
+        let Some((_, kept)) = kept else { return Err(Error::Broken("group/copy")) };
+        let recoveries = Held::read(kept)?.recoveries.without();
+        self.keep_copy(&recoveries)
+    }
+
     /// Puts the group in the place of the records, with `owner`, the sealed
     /// keys of the group owner. From here on this device is the host.
     ///

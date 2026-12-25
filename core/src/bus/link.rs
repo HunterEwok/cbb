@@ -104,11 +104,12 @@ const PING_MS: u64 = 5_000;
 /// has made another one.
 const SILENT_MS: u64 = 15_000;
 const SILENT_BESIDE_MS: u64 = 7_000;
-/// A second connection nobody proves ends after this long beside a proven one
-/// that is alive.
-const DOUBLE_MS: u64 = 10_000;
+/// Beside another connection of its device one has this often a sign of life,
+/// so that both ends soon know which of them is alive.
+const PING_BESIDE_MS: u64 = 1_000;
 /// What is on its way over the worse of two connections has this long to
-/// come.
+/// come. So long lives a second one that nobody proves as well, beside a proven
+/// one that is alive: that one said something in the last half of it.
 const LEAVE_MS: u64 = 2_000;
 /// A place that did not answer is dialed again after this long, then after
 /// twice the time, up to the second. A connection that held for the third
@@ -589,7 +590,9 @@ impl Links {
         let full = self.new.len() >= MAX_FOUND;
         match self.new.get_mut(name) {
             Some(v) if v.addrs == addrs => {}
-            Some(v) => *v = Visit { conn: v.conn, ..Visit::new(now, addrs) },
+            // Another address makes no other device of it: the bus of one whose
+            // digits did not fit takes no second try.
+            Some(v) => *v = Visit { conn: v.conn, over: v.over, ..Visit::new(now, addrs) },
             None if full => return false,
             None => drop(self.new.insert(name.to_owned(), Visit::new(now, addrs))),
         }
@@ -1051,7 +1054,7 @@ impl Links {
             self.close(now, c, why);
         }
         let quiet: Vec<Conn> =
-            self.links.iter().filter(|(_, l)| pings(l).is_some_and(|at| at <= now)).map(|(c, _)| *c).collect();
+            self.links.iter().filter(|(_, l)| self.pings(l).is_some_and(|at| at <= now)).map(|(c, _)| *c).collect();
         for c in quiet {
             // What did not go out keeps the connection alive as well.
             let _ = self.write(now, c, &[]);
@@ -1063,7 +1066,7 @@ impl Links {
             self.dial(now);
         }
         let ends = self.links.values().filter_map(|l| self.ends(l).map(|e| e.0));
-        let pings = self.links.values().filter_map(pings);
+        let pings = self.links.values().filter_map(|l| self.pings(l));
         let dials = self.waiting().filter(|_| self.may_dial()).map(|(_, f)| f.next);
         let visit = self.next_visit().map(|(_, next)| next);
         let marks = self.found.values().any(|f| f.marked.is_some());
@@ -1088,13 +1091,21 @@ impl Links {
             let proof = (since.saturating_add(PROOF_MS), Why::Stranger);
             silent = [silent, proof].into_iter().min_by_key(|e| e.0).unwrap_or(silent);
         }
-        // A proven one that said something since is alive, and is the one.
-        let given_up = since.saturating_add(DOUBLE_MS);
-        let alive = |o: &Link| o.proven && o.heard.saturating_add(SILENT_BESIDE_MS) > given_up;
+        // What came right behind the new one may have been on its way when the
+        // proven one broke off, so only what came later says that it is alive.
+        let given_up = since.saturating_add(LEAVE_MS);
+        let alive = |o: &Link| o.proven && o.heard > since.saturating_add(LEAVE_MS / 2);
         if !l.proven && beside.any(alive) {
             return [silent, (given_up, Why::Double)].into_iter().min_by_key(|e| e.0);
         }
         Some(silent)
+    }
+
+    /// When a connection is due for a sign of life; a stranger gets none.
+    fn pings(&self, l: &Link) -> Option<u64> {
+        let (device, _) = l.device.filter(|_| l.is_open())?;
+        let beside = self.links.values().any(|o| o.tag != l.tag && o.serves(&device));
+        Some(l.wrote.saturating_add(if beside { PING_BESIDE_MS } else { PING_MS }))
     }
 
     /// The places of the group without a connection whose device has proven
@@ -1157,11 +1168,6 @@ impl Links {
             self.acts.push_back(Act::Dial(c, addrs, Way::Group));
         }
     }
-}
-
-/// When a connection is due for a sign of life; a stranger gets none.
-fn pings(l: &Link) -> Option<u64> {
-    (l.is_open() && l.device.is_some()).then(|| l.wrote.saturating_add(PING_MS))
 }
 
 #[cfg(test)]

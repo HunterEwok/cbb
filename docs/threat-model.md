@@ -131,7 +131,19 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 - **A used recovery key** opens nothing in the group any more, but it still opens a copy of the group from
   before. Whoever has both makes a main device of the group as it was then. The devices that know the
   later group refuse it; one that was off since before the move follows the main device it meets first.
-  So destroy a recovery key once it was used ([Moving the group](bus-owner.md#moving-the-group)).
+  So destroy a recovery key once it was used and CBB no longer asks to keep it
+  ([Moving the group](bus-owner.md#moving-the-group)).
+- **A copy of the group may be behind.** The device that takes the group over sees only the copies in its
+  reach. When none of the devices there heard of the last removal, the list has the removed device again, and no
+  warning says so. After every move look at the list of devices, and remove again whoever does not belong there.
+- **Every phone and computer of the group keeps the sealed copy**, and so does a stolen one. Without the
+  recovery key it opens nothing and says only its length and its numbers: how often the group and its settings
+  changed. With the recovery key and any of these devices the group can be taken, so keep the key apart from them.
+- **A removed device in the same network** can answer the search for the copy while a group is moved: it knows the tag of the
+  recovery key. It can say that the key was used, name a later state, or give its old copy. The copies of
+  other devices count beside it, and the person sees who gave the one that is used.
+- **A lost host with nobody near.** A change is in force only once another phone or computer has the copy with it. When
+  the only one that stays never comes back, the change waits for good. Remove all lost devices in one step.
 - **A clock set by a stranger** makes an old mark fit again, or keeps two devices from finding each
   other; the app then says that a clock is wrong. The proof uses no time.
 - **The devices of a group see what the others are**: Every device tells each other one of its group,

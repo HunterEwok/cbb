@@ -40,8 +40,14 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
     if st.key_level == "proven" {
         let _ = writeln!(w, "{}", crate::cli::key_level_line(&st.key_level));
     }
-    if st.stop == "full" {
-        w.push_str(tr!("The group is stopped until its main device decides.\n"));
+    if st.notices.iter().any(|n| n["kind"] == "last_recovery_key") {
+        let _ = writeln!(
+            w,
+            "{}",
+            tr!(
+                "Keep the recovery key that moved the group here: no other phone or computer of the group has the new copy of the group yet."
+            )
+        );
     }
     if !st.mode.is_empty() && closed(st).is_none() {
         let _ = writeln!(w, "{}", sync_line(st));
@@ -70,6 +76,9 @@ pub fn write_status(st: &Status, devs: &[Device], now_ms: i64, limit: &str) -> S
         w.push_str(tr!("No members connected.\n"));
     }
     write_devices(&mut w, devs, &st.release, now_ms);
+    if devs.iter().any(|d| d.this && d.root) && devs.iter().any(|d| !d.this) && closed(st).is_none() {
+        w.push_str(&group_copies(devs));
+    }
     w
 }
 
@@ -95,10 +104,10 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         "change_arriving" => {
             tr!("A change of the group's main device is arriving: CBB asks the other devices for it.").to_string()
         }
-        "stopped" => format!(
+        "key_copied" => format!(
             "{} {}",
-            tr!("The group's records stop the exchange."),
-            tr!("The group's main device decides on its alerts.")
+            tr!("This device's key was copied: another device uses it too."),
+            tr!("Leave the group here, and add this device again.")
         ),
         "behind" => format!(
             "{} {}",
@@ -180,7 +189,11 @@ pub fn why_line(r: &cbb_core::why::Reason) -> String {
         }
         "host_silent" => format!(
             "{} {}",
-            tr!("The group's main device {} does not answer.", r.device),
+            if r.device.is_empty() {
+                tr!("The group's main device does not answer.").to_string()
+            } else {
+                tr!("The group's main device {} does not answer.", r.device)
+            },
             tr!("Turn it on and bring it to this network.")
         ),
         "alone" => format!(
@@ -260,6 +273,27 @@ pub fn os_name(os: &str) -> &'static str {
         "none" => "device",
         _ => "?",
     }
+}
+
+/// On the main device, which other phones and computers have the newest copy of
+/// the group, and which do not have it yet.
+pub fn group_copies(devices: &[Device]) -> String {
+    let of = |has| {
+        let names: Vec<&str> = devices.iter().filter(|d| d.group_copy == Some(has)).map(|d| d.name.as_str()).collect();
+        names.join(", ")
+    };
+    let (has, not) = (of(true), of(false));
+    let mut w = String::new();
+    if !has.is_empty() {
+        let _ = writeln!(w, "{}", tr!("The newest copy of the group is also on: {}.", has));
+    }
+    if !not.is_empty() {
+        let _ = writeln!(w, "{}", tr!("Not yet on: {}. They get it when they connect.", not));
+    }
+    if w.is_empty() {
+        let _ = writeln!(w, "{}", tr!("No other device keeps a copy of the group: if this one is lost, the group is lost with it."));
+    }
+    w
 }
 
 /// Why nothing syncs any more, in a group that was closed.
@@ -472,6 +506,18 @@ mod tests {
         let w = of("alone");
         assert!(w.contains("Why it does not sync: Connected, but no other device of the group is online."), "{w}");
         assert!(!of("sync_off").contains("Why it does not sync"));
+    }
+
+    /// Status says that the recovery key of before is still needed.
+    #[test]
+    fn the_key_that_moved_the_group() {
+        let of = |kind: &str| {
+            let notices = vec![serde_json::json!({ "kind": kind })];
+            write_status(&Status { group: "g".into(), notices, ..Default::default() }, &[], 1, "")
+        };
+        let last = of("last_recovery_key");
+        assert!(last.contains("Keep the recovery key that moved the group here"), "{last}");
+        assert!(!of("another").contains("recovery key"));
     }
 
     /// Every reason docs/apps.md lists has its own words here, with what

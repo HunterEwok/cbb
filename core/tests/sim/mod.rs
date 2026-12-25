@@ -120,6 +120,8 @@ pub struct Done {
     pub moves: usize,
     /// The moves that the person gave up, or that a rule or the disk refused.
     pub stays: usize,
+    /// The moves with a sealed copy that a device kept.
+    pub sealed: usize,
     /// The sum of everything that went over the network.
     pub sum: u64,
 }
@@ -264,6 +266,7 @@ impl<'m> World<'m> {
             defects: self.defects,
             moves: self.road.as_ref().map_or(0, |r| r.moves),
             stays: self.road.as_ref().map_or(0, |r| r.stays),
+            sealed: self.road.as_ref().map_or(0, |r| r.sealed),
             sum: self.watch.sum,
         }
     }

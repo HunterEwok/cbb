@@ -288,6 +288,8 @@ each notice above the device list (under alerts on macOS and the tray app):
 | `action_no_answer` | `device`, `action` | yes | From the app's state: the device did not answer an action in 30 seconds (NT8). |
 | `cancel_refused` | `device`, `action`, `code` | yes | From the app's state: the reverse of a cancelled action was refused (DC21). |
 | `root_changed` | `name`, `from` | yes | From the app's state: the main device is now `name`, before it was `from` (NT1). |
+| `change_waits` | none | no | On the main device: a change of the group is signed and waits until another phone or computer of the group has [the copy of the group](bus-owner.md#when-a-change-is-in-force). It ends by itself. |
+| `last_recovery_key` | none | no | On the main device, after a move: the used recovery key is still needed, until another phone or computer has the new copy ([Moving the group](bus-owner.md#moving-the-group)). |
 | `recovery_not_saved` | none | yes | On the main device: its group was made and the recovery key not kept (CR5). |
 
 Dismissable notices show a **Hide** button that sends `dismiss` over the member or control socket
@@ -387,7 +389,7 @@ The engine's `change_root` lists the devices of the group, each as it stays or l
 uncheck devices to remove them in the same operation; the previous main device starts unchecked.
 Biometric, passcode, or PIN confirmation signs the change. The process and its new recovery key are in
 [Moving the group](bus-owner.md#moving-the-group); the apps' screens end at the list and do not show that key, and
-until they do the start of the process answers `bus/not_built` there. On Android,
+until they do the process answers `bus/not_built` there. On Android,
 the recovery and change-root dialogs set `SecureFlagPolicy.SecureOn` (`FLAG_SECURE`) to prevent
 screenshots.
 

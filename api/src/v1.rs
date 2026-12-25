@@ -1183,7 +1183,7 @@ pub struct Device {
     /// What this device may do to it now, as the records and its state allow,
     /// so that a screen shows exactly these actions and no others: "rename",
     /// "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
-    /// "take_admin", and "paste" and "actions" while its user lets others
+    /// "take_admin", "keep_copy", "drop_copy", and "paste" and "actions" while its user lets others
     /// paste there and run a quick action; a name this version does not know
     /// is left out by a screen.
     #[prost(string, repeated, tag = "30")]
@@ -1199,6 +1199,12 @@ pub struct Device {
     /// unspecified.
     #[prost(enumeration = "HubStage", tag = "32")]
     pub hub_stage: i32,
+    /// On the main device, for a phone or a computer: whether it keeps the
+    /// present copy of the group, as it said last (docs/bus-owner.md, "The copy
+    /// of the group"). Absent for one that keeps none, for a group without a
+    /// recovery key, and on any other device.
+    #[prost(bool, optional, tag = "33")]
+    pub group_copy: ::core::option::Option<bool>,
 }
 /// What a device may do in the group.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1509,8 +1515,6 @@ pub struct GroupSnapshotResult {
     pub role: i32,
     #[prost(message, optional, tag = "5")]
     pub rights: ::core::option::Option<Rights>,
-    #[prost(enumeration = "group_snapshot_result::Stop", tag = "7")]
-    pub stop: i32,
     /// The group's records stop the exchange, or the group is closed.
     #[prost(bool, tag = "8")]
     pub halted: bool,
@@ -1533,49 +1537,6 @@ pub struct GroupSnapshotResult {
     /// A root change is arriving.
     #[prost(bool, tag = "14")]
     pub change_arriving: bool,
-}
-/// Nested message and enum types in `GroupSnapshotResult`.
-pub mod group_snapshot_result {
-    #[derive(
-        Clone,
-        Copy,
-        Debug,
-        PartialEq,
-        Eq,
-        Hash,
-        PartialOrd,
-        Ord,
-        ::prost::Enumeration
-    )]
-    #[repr(i32)]
-    pub enum Stop {
-        Unspecified = 0,
-        None = 1,
-        /// Nothing flows until the main device decides.
-        Full = 3,
-    }
-    impl Stop {
-        /// String value of the enum field names used in the ProtoBuf definition.
-        ///
-        /// The values are not transformed in any way and thus are considered stable
-        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-        pub fn as_str_name(&self) -> &'static str {
-            match self {
-                Self::Unspecified => "STOP_UNSPECIFIED",
-                Self::None => "NONE",
-                Self::Full => "FULL",
-            }
-        }
-        /// Creates an enum from field names used in the ProtoBuf definition.
-        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-            match value {
-                "STOP_UNSPECIFIED" => Some(Self::Unspecified),
-                "NONE" => Some(Self::None),
-                "FULL" => Some(Self::Full),
-                _ => None,
-            }
-        }
-    }
 }
 /// group.notices
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1674,11 +1635,16 @@ pub struct GroupHardwareForHelpersResult {
 pub struct MembersRemove {
     #[prost(bytes = "vec", tag = "1")]
     pub device: ::prost::alloc::vec::Vec<u8>,
+    /// More devices, removed in the same change.
+    #[prost(bytes = "vec", repeated, tag = "2")]
+    pub others: ::prost::alloc::vec::Vec<::prost::alloc::vec::Vec<u8>>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct MembersRemoveResult {
     #[prost(message, optional, tag = "1")]
     pub device: ::core::option::Option<DeviceRef>,
+    #[prost(message, repeated, tag = "2")]
+    pub others: ::prost::alloc::vec::Vec<DeviceRef>,
 }
 /// members.rights (the main device).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1721,6 +1687,21 @@ pub struct MembersCommands {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MembersCommandsResult {}
+/// members.keep_copy (the main device): let a phone or a computer keep a copy
+/// of the group (docs/bus-owner.md), or take that back; it erases its copy
+/// then. A device keeps one unless this says otherwise.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MembersKeepCopy {
+    #[prost(bytes = "vec", tag = "1")]
+    pub device: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bool, tag = "2")]
+    pub on: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MembersKeepCopyResult {
+    #[prost(message, optional, tag = "1")]
+    pub device: ::core::option::Option<DeviceRef>,
+}
 /// admins.make (the main device): make a device an admin, a mark in the
 /// group's settings that needs no key (docs/bus-group.md).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3160,7 +3141,7 @@ pub struct Request {
     pub auth: ::prost::alloc::string::String,
     #[prost(
         oneof = "request::Op",
-        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
+        tags = "3, 4, 5, 6, 7, 8, 9, 10, 20, 21, 22, 23, 24, 25, 26, 27, 28, 40, 41, 42, 44, 45, 46, 60, 61, 62, 63, 64, 65, 66, 67, 70, 71, 72, 73, 80, 84, 74, 90, 91, 92, 93, 100, 101, 102, 103, 104, 105, 110, 111, 112, 113, 114, 120, 121, 122, 123, 130, 131, 132, 200, 201, 202, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 220, 221, 222, 223, 230, 231, 232, 233, 234, 235, 236, 237, 240, 241, 250, 251, 252, 253, 254, 255, 256, 257, 260, 261"
     )]
     pub op: ::core::option::Option<request::Op>,
 }
@@ -3242,6 +3223,8 @@ pub mod request {
         AdminsMake(super::AdminsMake),
         #[prost(message, tag = "84")]
         AdminsTake(super::AdminsTake),
+        #[prost(message, tag = "74")]
+        MembersKeepCopy(super::MembersKeepCopy),
         #[prost(message, tag = "90")]
         CommandSend(super::CommandSend),
         #[prost(message, tag = "91")]
@@ -3371,7 +3354,7 @@ pub struct Response {
     pub id: u64,
     #[prost(
         oneof = "response::Result",
-        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 83, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
+        tags = "2, 3, 4, 5, 6, 7, 20, 21, 22, 23, 24, 25, 40, 41, 43, 44, 45, 60, 61, 62, 63, 64, 65, 70, 71, 80, 83, 74, 91, 100, 101, 110, 111, 112, 120, 121, 122, 123, 130, 200, 201, 210, 211, 212, 213, 221, 222, 223, 230, 231, 232, 233, 235, 236, 237, 240, 250, 251, 253, 256, 257, 260"
     )]
     pub result: ::core::option::Option<response::Result>,
 }
@@ -3433,6 +3416,8 @@ pub mod response {
         AdminsMake(super::AdminsMakeResult),
         #[prost(message, tag = "83")]
         AdminsTake(super::AdminsTakeResult),
+        #[prost(message, tag = "74")]
+        MembersKeepCopy(super::MembersKeepCopyResult),
         #[prost(message, tag = "91")]
         ActionsList(super::ActionsListResult),
         #[prost(message, tag = "100")]

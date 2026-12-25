@@ -214,7 +214,7 @@ fn another_process_takes_the_place_of_one_that_goes_on() {
 fn a_change_of_the_group_passes_the_gate_first() {
     let w = World::with("api-gate", HOST, &[ONE]);
     let (mut app, mut admin) = (App::new(&w.svc, false), App::new(&w.svc, true));
-    let remove = Op::MembersRemove(api::MembersRemove { device: w.id(ONE) });
+    let remove = Op::MembersRemove(api::MembersRemove { device: w.id(ONE), ..Default::default() });
     let e = app.error(remove.clone());
     assert_eq!(e.kind, api::error::Kind::Refused as i32, "{e:?}");
     let has = |w: &World| w.svc.devices().unwrap().iter().any(|d| d.id == hex(&w.id(ONE)));

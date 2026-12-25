@@ -30,6 +30,8 @@ const HOUR_MS: u64 = 3_600_000;
 pub const DAY_MS: u64 = 24 * HOUR_MS;
 /// How long the secret before is taken: no session is older.
 pub const BEFORE_MS: u64 = DAY_MS;
+/// No record says that it is taken for longer.
+const LONGEST_MS: u64 = 366 * DAY_MS;
 /// A clock set back by more than this ends that at once.
 const BACK_MS: u64 = 600_000;
 /// The return secrets of earlier hosts a host keeps: the bus brings a device
@@ -126,6 +128,9 @@ pub struct Local {
     /// the day; before the first time, when it began to look.
     met: Option<u64>,
     host: Option<Host>,
+    /// How long a new host takes the secret from before it became the host, at
+    /// most ([`crate::bus::clip::Times::moved`]).
+    pub moved_ms: u64,
 }
 
 fn random() -> Result<Secret, Error> {
@@ -148,18 +153,13 @@ pub fn first(m: &LocalSecret) -> Zeroizing<Vec<u8>> {
     encode(Some((m.number, &m.secret)), None, Some(&m.return_key), &[], None)
 }
 
-/// The return secrets in the record of a host, the newest first.
-pub fn returns(kept: Option<&[u8]>) -> Result<Vec<Secret>, Error> {
-    Ok(Local::restore(kept, None)?.returns)
-}
-
 /// The record of a device that becomes the host after another one: what it
-/// `kept` as a member, if it was one, and the return secrets of the host
-/// before it, the newest first.
-pub fn inherited(kept: Option<&[u8]>, returns: &[Secret]) -> Result<Zeroizing<Vec<u8>>, Error> {
+/// `kept` as a member, if it was one. The return secrets of the host before it
+/// stayed with that one.
+pub fn inherited(kept: Option<&[u8]>) -> Result<Zeroizing<Vec<u8>>, Error> {
     let local = Local::restore(kept, None)?;
     let current = local.current.as_ref().map(|(n, s)| (*n, s));
-    Ok(encode(current, local.before.as_ref(), local.own.as_ref(), returns, local.met))
+    Ok(encode(current, local.before.as_ref(), local.own.as_ref(), &[], local.met))
 }
 
 const VERSION: u64 = 1;
@@ -196,6 +196,7 @@ impl Local {
             returns: Vec::new(),
             met: None,
             host: devices.map(read_devices).transpose()?,
+            moved_ms: BEFORE_MS,
         };
         if let Some(kept) = kept {
             let v = cbor::decode(kept).map_err(|_| Error::Broken("local/cbor"))?;
@@ -209,7 +210,7 @@ impl Local {
                 local.current = Some((Number { epoch, count }, secret(s)?));
             }
             if let Some(s) = v.get(4) {
-                let left = at(5).filter(|l| *l <= BEFORE_MS).ok_or(Error::Broken("local/left"))?;
+                let left = at(5).filter(|l| *l <= LONGEST_MS).ok_or(Error::Broken("local/left"))?;
                 local.before = Some(Before { secret: secret(s)?, left, at: None, wall: at(6) });
             }
             local.own = v.get(7).map(secret).transpose()?;
@@ -314,11 +315,12 @@ impl Local {
         Some(b.at?.saturating_add(b.left.min(HOUR_MS)))
     }
 
-    /// The present secret becomes the one before, and `new` the present one.
-    fn turn(&mut self, t: Time, number: Number, new: Secret) -> impl FnOnce(&mut Local) + use<> {
+    /// The present secret becomes the one before, for `left` more, and `new` the
+    /// present one.
+    fn turn(&mut self, t: Time, number: Number, new: Secret, left: u64) -> impl FnOnce(&mut Local) + use<> {
         let old = (self.current.take(), self.before.take(), self.own.clone(), self.returns.clone());
         self.before =
-            old.0.as_ref().map(|(_, s)| Before { secret: s.clone(), left: BEFORE_MS, at: Some(t.now), wall: t.wall });
+            old.0.as_ref().map(|(_, s)| Before { secret: s.clone(), left, at: Some(t.now), wall: t.wall });
         self.current = Some((number, new));
         // What puts everything back when it does not get to the disk.
         move |local| (local.current, local.before, local.own, local.returns) = old
@@ -334,7 +336,7 @@ impl Local {
         }
         let is_new = self.number() != Some(m.number);
         let (number, new) = (m.number, m.secret.clone());
-        let back = if is_new { Some(self.turn(t, number, new)) } else { None };
+        let back = if is_new { Some(self.turn(t, number, new, BEFORE_MS)) } else { None };
         let own = self.own.replace(m.return_key.clone());
         if let Err(e) = self.keep(records) {
             self.own = own;
@@ -390,7 +392,8 @@ impl Local {
         if number.is_none() || !known.is_some_and(stays) {
             let next = number.map_or(0, |n| n.count.saturating_add(1));
             let (secret, first) = (random()?, random()?);
-            let back = self.turn(t, Number { epoch: state.0, count: next }, secret);
+            let left = if is_new { self.moved_ms.clamp(BEFORE_MS, LONGEST_MS) } else { BEFORE_MS };
+            let back = self.turn(t, Number { epoch: state.0, count: next }, secret, left);
             if is_new {
                 self.returns.insert(0, first);
                 self.returns.truncate(MAX_RETURNS);
@@ -440,14 +443,19 @@ impl Local {
     }
 
     /// Writes who answered. What a power cut takes of it is asked again. Once
-    /// everybody did, nobody knows an earlier host any longer.
+    /// everybody did, nobody knows an earlier host any longer, and the secret
+    /// from before this one goes as any other does.
     pub fn note(&mut self, records: &mut dyn Records) -> Result<(), Error> {
         let Some(host) = self.host.as_mut().filter(|h| h.changed) else { return Ok(()) };
         write(records, RecordName::Devices, &encode_devices(host))?;
         host.changed = false;
-        if host.devices.values().all(|up| *up) && self.returns.len() > 1 {
-            self.returns.truncate(1);
-            self.keep(records)?;
+        if host.devices.values().all(|up| *up) {
+            let moved = self.before.as_mut().filter(|b| b.left > BEFORE_MS);
+            let ends = moved.map(|b| b.left = BEFORE_MS).is_some();
+            if ends || self.returns.len() > 1 {
+                self.returns.truncate(1);
+                self.keep(records)?;
+            }
         }
         Ok(())
     }

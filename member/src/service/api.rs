@@ -300,6 +300,7 @@ fn is_engines(op: &Op) -> bool {
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
             | Op::AdminsTake(_)
+            | Op::MembersKeepCopy(_)
             | Op::CommandSend(_)
             | Op::AwaySet(_)
             | Op::AwayRelays(_)
@@ -346,10 +347,16 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
             };
             (header(control::op::KEY_LEVEL, json!({ "value": level }))?, none())
         }
-        Op::MembersRemove(m) => (header("remove", json!({ "device": dev(&m.device) }))?, none()),
+        Op::MembersRemove(m) => {
+            let others: Vec<_> = m.others.iter().map(|d| dev(d)).collect();
+            (header("remove", json!({ "device": dev(&m.device), "leave": others }))?, none())
+        }
         Op::DevicesDisplayName(d) => (header("rename", json!({ "device": dev(&d.device), "name": d.name }))?, none()),
         Op::AdminsMake(a) => (header(control::op::MAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
         Op::AdminsTake(a) => (header(control::op::TAKE_ADMIN, json!({ "device": dev(&a.device) }))?, none()),
+        Op::MembersKeepCopy(k) => {
+            (header(control::op::GROUP_COPY, json!({ "device": dev(&k.device), "on": k.on }))?, none())
+        }
         Op::CommandSend(c) => {
             let d = dev(&c.device);
             match c.command.as_ref().ok_or_else(|| need("Say which command to send."))? {

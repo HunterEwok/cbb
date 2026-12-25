@@ -579,6 +579,9 @@
     <string name="why_group_older_t">Эту группу создала более ранняя версия CBB.</string>
     <string name="why_host_silent_d">Включите его и подключите к этой сети.</string>
     <string name="why_host_silent_t">Главное устройство группы, %1$s, не отвечает.</string>
+    <string name="why_host_silent_unknown_t">Главное устройство группы не отвечает.</string>
+    <string name="why_key_copied_d">Выйдите здесь из группы и добавьте это устройство заново.</string>
+    <string name="why_key_copied_t">Ключ этого устройства скопировали: им пользуется ещё одно устройство.</string>
     <string name="why_key_lost_d">Выйдите из группы на этом устройстве и вступите снова.</string>
     <string name="why_key_lost_t">В чипе безопасности этого устройства нет ключа к его группе.</string>
     <string name="why_muted_d">Снимите заглушение с доверенного устройства группы.</string>
@@ -601,8 +604,6 @@
     <string name="why_ok">Всё синхронизируется.</string>
     <string name="why_removed_t">Это устройство удалено из группы.</string>
     <string name="why_screen">Почему не синхронизируется</string>
-    <string name="why_stopped_d">Владелец группы решает это в своих оповещениях.</string>
-    <string name="why_stopped_t">Записи группы остановили обмен.</string>
     <string name="why_sync_off_d">Включите синхронизацию.</string>
     <string name="why_sync_off_t">На этом устройстве синхронизация выключена.</string>
     <string name="why_sync_off_until_t">На этом устройстве синхронизация выключена до %1$s.</string>

@@ -1283,6 +1283,8 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
             ?: throw Failure(Failure.Kind.UNREACHABLE)
         val p = opened.process
         changing = p
+        // The engine looks for the copy of the group on the Wi-Fi.
+        multicast.acquire()
         try {
             val answer = { a: ProcessAnswer -> call(Request(process_answer = a)) }
             when (recovery) {
@@ -1352,6 +1354,7 @@ class LiveGroup(private val context: Context, private val file: File = defaultFi
     fun cancelChangeRoot() {
         val p = changing ?: return
         changing = null
+        if (!synchronized(lock) { inGroup } && multicast.isHeld) multicast.release()
         Thread { closeProcess(p) }.start()
     }
 

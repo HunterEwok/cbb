@@ -76,6 +76,7 @@ message Request {
     MembersCommands members_commands = 73;
     AdminsMake admins_make = 80;
     AdminsTake admins_take = 84;
+    MembersKeepCopy members_keep_copy = 74;
 
     CommandSend command_send = 90;
     ActionsList actions_list = 91;
@@ -183,6 +184,7 @@ message Response {
     MembersRightsResult members_rights = 71;
     AdminsMakeResult admins_make = 80;
     AdminsTakeResult admins_take = 83;
+    MembersKeepCopyResult members_keep_copy = 74;
 
     ActionsListResult actions_list = 91;
 

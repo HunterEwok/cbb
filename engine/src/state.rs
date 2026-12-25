@@ -91,6 +91,7 @@ fn new_epoch(old: u64) -> u64 {
 enum Outcome {
     Hub(bool),
     Admin(bool),
+    KeepsCopy(bool),
     Name(String),
     Gone,
     /// The answer is the outcome: the state shows nothing of it.
@@ -112,6 +113,7 @@ impl Outcome {
             (_, None) => false,
             (Outcome::Hub(on), Some(d)) => (d.relay || d.hub_rank > 0) == *on,
             (Outcome::Admin(on), Some(d)) => d.admin == *on,
+            (Outcome::KeepsCopy(on), Some(d)) => d.actions.iter().any(|a| a == if *on { "drop_copy" } else { "keep_copy" }),
             (Outcome::Name(n), Some(d)) => shown_name(d) == n,
         }
     }
@@ -127,6 +129,7 @@ impl Outcome {
                 }
             }
             Outcome::Admin(on) => d.admin = !on,
+            Outcome::KeepsCopy(_) => {}
             Outcome::Name(_) | Outcome::Gone | Outcome::Answer => {}
         }
     }
@@ -196,6 +199,10 @@ fn spec(op: &Op, state: &api::AppState) -> Option<Spec> {
         Op::AdminsTake(a) => {
             let back = Op::AdminsMake(api::AdminsMake { device: a.device.clone() });
             Some(s("take_admin", &a.device, Outcome::Admin(false), Some(back)))
+        }
+        Op::MembersKeepCopy(k) => {
+            let back = Op::MembersKeepCopy(api::MembersKeepCopy { device: k.device.clone(), on: !k.on });
+            Some(s(if k.on { "keep_copy" } else { "drop_copy" }, &k.device, Outcome::KeepsCopy(k.on), Some(back)))
         }
         Op::DevicesDisplayName(r) if other(&r.device) => {
             let before = state.devices.iter().find(|d| d.id == r.device).map(|d| shown_name(d).to_string());
@@ -831,6 +838,7 @@ fn reverse_outcome(o: &Outcome) -> Outcome {
     match o {
         Outcome::Hub(on) => Outcome::Hub(!on),
         Outcome::Admin(on) => Outcome::Admin(!on),
+        Outcome::KeepsCopy(on) => Outcome::KeepsCopy(!on),
         // The name before is what the reverse sets; any name shows it done.
         Outcome::Name(_) | Outcome::Gone | Outcome::Answer => Outcome::Answer,
     }
@@ -871,6 +879,7 @@ fn offered(d: &api::Device) -> Vec<&'static str> {
         out.extend(["paste", "actions"]);
     }
     out.push(if d.admin { "take_admin" } else { "make_admin" });
+    out.extend(["keep_copy", "drop_copy"].into_iter().filter(|a| d.actions.iter().any(|b| a == b)));
     out
 }
 

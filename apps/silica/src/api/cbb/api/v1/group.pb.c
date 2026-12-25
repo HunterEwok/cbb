@@ -78,6 +78,12 @@ PB_BIND(cbb_api_v1_MembersCommands, cbb_api_v1_MembersCommands, AUTO)
 PB_BIND(cbb_api_v1_MembersCommandsResult, cbb_api_v1_MembersCommandsResult, AUTO)
 
 
+PB_BIND(cbb_api_v1_MembersKeepCopy, cbb_api_v1_MembersKeepCopy, AUTO)
+
+
+PB_BIND(cbb_api_v1_MembersKeepCopyResult, cbb_api_v1_MembersKeepCopyResult, AUTO)
+
+
 PB_BIND(cbb_api_v1_AdminsMake, cbb_api_v1_AdminsMake, AUTO)
 
 
@@ -91,8 +97,6 @@ PB_BIND(cbb_api_v1_AdminsTakeResult, cbb_api_v1_AdminsTakeResult, AUTO)
 
 
 PB_BIND(cbb_api_v1_Command, cbb_api_v1_Command, AUTO)
-
-
 
 
 

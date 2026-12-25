@@ -2095,16 +2095,12 @@
         <translation>Kifaa kikuu cha kikundi, %1, hakijibu.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>Kifaa kikuu cha kikundi hakijibu.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>Kompyuta nyingine za kikundi haziwezi kuipata kompyuta hii kwenye mtandao huu.</translation>
-    </message>
-    <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>Mmiliki wa kikundi huamua kwenye arifa zake.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>Rekodi za kikundi zimesimamisha ubadilishanaji.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2125,6 +2121,10 @@
     <message>
         <source>This device was removed from the group.</source>
         <translation>Kifaa hiki kiliondolewa kwenye kikundi.</translation>
+    </message>
+    <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>Ufunguo wa kifaa hiki umenakiliwa: kifaa kingine pia kinautumia.</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>

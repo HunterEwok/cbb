@@ -2095,16 +2095,12 @@
         <translation>El dispositivo principal del grupo, %1, no responde.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>El dispositivo principal del grupo no responde.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>En esta red, los demás ordenadores del grupo no pueden encontrar este.</translation>
-    </message>
-    <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>El propietario del grupo decide en sus avisos.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>Los registros del grupo detienen el intercambio.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2125,6 +2121,10 @@
     <message>
         <source>This device was removed from the group.</source>
         <translation>Este dispositivo se quitó del grupo.</translation>
+    </message>
+    <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>Se copió la clave de este dispositivo: otro dispositivo también la usa.</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>

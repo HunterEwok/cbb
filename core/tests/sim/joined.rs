@@ -14,6 +14,7 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self, Came, Meet};
+use cbb_core::bus::group_copy::{Fits, Opens, Seals};
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::local::Time;
 use cbb_core::bus::mark::KeyPlace;
@@ -22,7 +23,7 @@ use cbb_core::bus::memory::{Memory, Plan, Room};
 use cbb_core::bus::node::joining::Shown;
 use cbb_core::bus::node::{DeviceKey, Diagnostics, Parts, Signer as _};
 use cbb_core::bus::owner::OwnerKey;
-use cbb_core::bus::records::MemoryRecords;
+use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
 use cbb_core::bus::transport::{Door, Endpoint, Flying, Network, Nowhere, To, Transport};
 use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, StopReason};
@@ -134,6 +135,8 @@ struct House<'m> {
     stranger: Option<Endpoint>,
     past: Vec<Vec<u8>>,
     copies: usize,
+    /// What the recovery key of the group opens its copy with.
+    opens: Option<Opens>,
     watch: Watch,
     log: Arc<Mutex<Vec<String>>>,
     logged: usize,
@@ -182,6 +185,7 @@ impl<'m> House<'m> {
             stranger: None,
             past: Vec::new(),
             copies: 0,
+            opens: None,
             log: Arc::default(),
             logged: 0,
             close,
@@ -216,7 +220,11 @@ impl<'m> House<'m> {
     fn play(&mut self) -> Result<(), String> {
         let records = MemoryRecords::default();
         let made = group::create(self.now, self.parts(&records, Box::new(Nowhere), "host"), self.signs(), "Mac");
-        self.watch.secret(made.map_err(|e| format!("no group: {e:?}"))?.recovery.seed.to_vec());
+        let recovery = made.map_err(|e| format!("no group: {e:?}"))?.recovery.seed;
+        self.watch.secret(recovery.to_vec());
+        self.opens = Some(Opens::of(&recovery));
+        // What a host of CBB has too.
+        records.clone().write(RecordName::Seals, true, &Seals::new(Some(&recovery), Vec::new()).keep()).unwrap();
         let id = {
             let memory = self.spare.pop().unwrap();
             let p = self.parts(&records, Box::new(Nowhere), "host");
@@ -421,7 +429,7 @@ impl<'m> House<'m> {
         self.did.removed += usize::from(!self.devices[d].removed);
         self.devices[d].removed = true;
         let (now, owner) = (self.now, self.signs());
-        self.host(|m| m.remove(now, owner, id))?;
+        self.host(|m| m.remove(now, owner, &[id]))?;
         Ok(())
     }
 
@@ -842,6 +850,18 @@ impl<'m> House<'m> {
                 inside.iter().find(|o| settings.says(self.devices[**o].id) != self.devices[**o].about.says())
             {
                 return Err(format!("{} has another mark of {}: {settings:?}", device.name, self.devices[*o].name));
+            }
+        }
+        // Whoever came in has the copy of the group with everybody in it.
+        let whole = self.devices[HOST].member.as_ref().unwrap().sealed_copy().ok_or("the host has no copy")?;
+        let opens = self.opens.as_ref().unwrap();
+        if (whole.edition.epoch, whole.edition.state) != group || !matches!(whole.is(opens), Fits::Opens(_)) {
+            return Err(format!("the copy of the host is {whole:?}, the group is in {group:?}"));
+        }
+        for d in &inside {
+            let has = self.devices[*d].member.as_ref().unwrap().sealed_copy();
+            if has != Some(whole) {
+                return Err(format!("{} keeps {has:?}, and the host {whole:?}", self.devices[*d].name));
             }
         }
         for from in inside.clone() {

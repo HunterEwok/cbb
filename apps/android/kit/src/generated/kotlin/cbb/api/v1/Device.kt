@@ -312,6 +312,19 @@ public class Device(
     schemaIndex = 29,
   )
   public val hub_stage: HubStage = HubStage.HUB_STAGE_UNSPECIFIED,
+  /**
+   * On the main device, for a phone or a computer: whether it keeps the
+   * present copy of the group, as it said last (docs/bus-owner.md, "The copy
+   * of the group"). Absent for one that keeps none, for a group without a
+   * recovery key, and on any other device.
+   */
+  @field:WireField(
+    tag = 33,
+    adapter = "com.squareup.wire.ProtoAdapter#BOOL",
+    jsonName = "groupCopy",
+    schemaIndex = 30,
+  )
+  public val group_copy: Boolean? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<Device, Nothing>(ADAPTER, unknownFields) {
   /**
@@ -330,7 +343,7 @@ public class Device(
    * What this device may do to it now, as the records and its state allow,
    * so that a screen shows exactly these actions and no others: "rename",
    * "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
-   * "take_admin", and "paste" and "actions" while its user lets others
+   * "take_admin", "keep_copy", "drop_copy", and "paste" and "actions" while its user lets others
    * paste there and run a quick action; a name this version does not know
    * is left out by a screen.
    */
@@ -382,6 +395,7 @@ public class Device(
     if (actions != other.actions) return false
     if (near != other.near) return false
     if (hub_stage != other.hub_stage) return false
+    if (group_copy != other.group_copy) return false
     return true
   }
 
@@ -419,6 +433,7 @@ public class Device(
       result = result * 37 + actions.hashCode()
       result = result * 37 + near.hashCode()
       result = result * 37 + hub_stage.hashCode()
+      result = result * 37 + (group_copy?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -456,6 +471,7 @@ public class Device(
     if (actions.isNotEmpty()) result += """actions=${sanitize(actions)}"""
     result += """near=$near"""
     result += """hub_stage=$hub_stage"""
+    if (group_copy != null) result += """group_copy=$group_copy"""
     return result.joinToString(prefix = "Device{", separator = ", ", postfix = "}")
   }
 
@@ -490,8 +506,9 @@ public class Device(
     actions: List<String> = this.actions,
     near: Boolean = this.near,
     hub_stage: HubStage = this.hub_stage,
+    group_copy: Boolean? = this.group_copy,
     unknownFields: ByteString = this.unknownFields,
-  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, relay, hub_rank, rights, standing, key, self, unlisted, leaving, through_hub, rootless, may_hub, forward_only, mode, mac, caps, form, actions, near, hub_stage, unknownFields)
+  ): Device = Device(id, name, display_name, kind, os, os_version, version, online, last_seen_ms, root, admin, relay, hub_rank, rights, standing, key, self, unlisted, leaving, through_hub, rootless, may_hub, forward_only, mode, mac, caps, form, actions, near, hub_stage, group_copy, unknownFields)
 
   public companion object {
     @JvmField
@@ -591,6 +608,7 @@ public class Device(
         if (value.hub_stage != cbb.api.v1.HubStage.HUB_STAGE_UNSPECIFIED) {
           size += HubStage.ADAPTER.encodedSizeWithTag(32, value.hub_stage)
         }
+        size += ProtoAdapter.BOOL.encodedSizeWithTag(33, value.group_copy)
         return size
       }
 
@@ -681,11 +699,13 @@ public class Device(
         if (value.hub_stage != cbb.api.v1.HubStage.HUB_STAGE_UNSPECIFIED) {
           HubStage.ADAPTER.encodeWithTag(writer, 32, value.hub_stage)
         }
+        ProtoAdapter.BOOL.encodeWithTag(writer, 33, value.group_copy)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: Device) {
         writer.writeBytes(value.unknownFields)
+        ProtoAdapter.BOOL.encodeWithTag(writer, 33, value.group_copy)
         if (value.hub_stage != cbb.api.v1.HubStage.HUB_STAGE_UNSPECIFIED) {
           HubStage.ADAPTER.encodeWithTag(writer, 32, value.hub_stage)
         }
@@ -805,10 +825,11 @@ public class Device(
         val actions = mutableListOf<String>()
         var near: Boolean = false
         var hub_stage: HubStage = HubStage.HUB_STAGE_UNSPECIFIED
+        var group_copy: Boolean? = null
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
             when (tag) {
-              4, 8, 9, 10, 11, 13, 14, 17, 18, 19, 20, 22, 23, 24, 25, 31, 32 -> {
+              4, 8, 9, 10, 11, 13, 14, 17, 18, 19, 20, 22, 23, 24, 25, 31, 32, 33 -> {
                 reader.readUnknownField(tag)
                 return@forEachTag Unit
               }
@@ -857,6 +878,7 @@ public class Device(
             } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
               reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
             }
+            33 -> group_copy = ProtoAdapter.BOOL.decode(reader)
             else -> reader.readUnknownField(tag)
           }
         }
@@ -891,6 +913,7 @@ public class Device(
           actions = actions,
           near = near,
           hub_stage = hub_stage,
+          group_copy = group_copy,
           unknownFields = unknownFields
         )
       }

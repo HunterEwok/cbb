@@ -2095,16 +2095,12 @@
         <translation>Главное устройство группы, %1, не отвечает.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>Главное устройство группы не отвечает.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>В этой сети другие компьютеры группы не могут найти этот.</translation>
-    </message>
-    <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>Владелец группы решает это в своих оповещениях.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>Записи группы остановили обмен.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2125,6 +2121,10 @@
     <message>
         <source>This device was removed from the group.</source>
         <translation>Это устройство удалено из группы.</translation>
+    </message>
+    <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>Ключ этого устройства скопировали: им пользуется ещё одно устройство.</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>

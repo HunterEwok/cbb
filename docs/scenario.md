@@ -325,10 +325,10 @@ hardware for the group's keys asks first whether they may lie in a file, as CR d
 |---|---|---|
 | MV1 | Scan the sheet, type the text, or hold a YubiKey to the phone. The text goes into the same grid as on the sheet: four rows of four groups of four characters. The cursor moves to the next group by itself, letters become capitals, and a key pasted from the clipboard as one line into any cell spreads over all groups, with spaces, line breaks or none | The recovery key is taken |
 | MV2 | The key does not fit | One line with the reason; the step stays |
-| MV3 | The key is taken | "Looking for a copy of the group…", then the devices in the newest copy, with the time it was made and the device that had it. Each stays or is removed; the old main device is not marked. This device is in the list without a choice, also when it was in no group. When this device knows of a later state of the group, a warning says that a removed device may be in the list again. No copy: one line with the reason, the step stays |
+| MV3 | The key is taken | "Looking for a copy of the group…", then the devices in the newest copy, with the time it was made and the device that had it. Each stays or is removed; the old main device is not marked. This device is in the list without a choice, also when it was in no group. When a device in reach knows of a later state of the group, a warning says that a removed device may be in the list again. No copy: one line with the reason and what to turn on, the step stays |
 | MV4 | Mark or unmark a device | The device is removed or stays in the same operation |
-| MV5 | "Continue" under the devices | The group's new recovery key, as in CR, with "Print", a YubiKey and "Leave without saving". One line says that the old key opens nothing after the move, and to destroy it. Nothing is written yet |
-| MV6 | The new key is kept, or left without | Human confirmation; this device becomes the main device; HM with the new rights and buttons, and one line: destroy the recovery key you used, and keep the new one. When the group changed meanwhile, the devices are shown again with the reason, and "Make this device the main device" (on the iPhone "Make this phone the main device") under them does the same; the new key stays as it is |
+| MV5 | "Continue" under the devices | The group's new recovery key, as in CR, with "Print", a YubiKey and "Leave without saving". Nothing is written yet |
+| MV6 | The new key is kept, or left without | Human confirmation; this device becomes the main device; HM with the new rights and buttons, the list of devices with the request to check it, and one line on the recovery key that was used: keep it until another phone or computer of the group has the new copy, then destroy it. When the group changed meanwhile, the devices are shown again with the reason, and "Make this device the main device" (on the iPhone "Make this phone the main device") under them does the same; the new key stays as it is |
 | MV7 | Cancel at any step | AV or ST, both keys forgotten, nothing written |
 | MV8 | The move reaches any other device of the group | The engine hands the app the whole state anew, not a change: who is the main device, who are admins and hubs, which devices remain, what each may press. Every open screen redraws at once, without a restart; running waits close with a reason; one group notice says the main device is now NAME. A device that was offline gets the same at its first contact |
 | MV9 | In no group (ST9) | The same steps. The other devices get MV8. A watch cannot restore: it has no local network of its own |
@@ -462,7 +462,7 @@ The console `cbb` runs the rows with commands ([cli](reference/cli.md)).
 | DC5 | `cbb action -on NAME ACTION` |
 | DC6, DC7 | `cbb admin NAME`, `cbb admin -revoke NAME` |
 | DC8, DC9 | `cbb global hub -on NAME`, `cbb global hub off -on NAME` |
-| DC12 | `cbb remove NAME` |
+| DC12 | `cbb remove NAME...` |
 | SE, AV | `cbb config`, `cbb ttl`, `cbb keys`, `cbb paste-receive`, `cbb action` |
 | MV | `cbb recovery` |
 | LV | `cbb leave`, `cbb leave -close`, `cbb leave -without-closing` |

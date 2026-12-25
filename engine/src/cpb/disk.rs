@@ -241,7 +241,9 @@ fn file_name(name: RecordName) -> String {
         RecordName::Local => "local".into(),
         RecordName::Away => "away".into(),
         RecordName::Devices => "devices".into(),
+        RecordName::Known => "known".into(),
         RecordName::GroupCopy => "group-copy".into(),
+        RecordName::KeptCopy => "kept-copy".into(),
         RecordName::Owner => "owner".into(),
     }
 }
@@ -272,7 +274,9 @@ fn record_name(name: &str) -> Option<RecordName> {
         "local" => return Some(RecordName::Local),
         "away" => return Some(RecordName::Away),
         "devices" => return Some(RecordName::Devices),
+        "known" => return Some(RecordName::Known),
         "group-copy" => return Some(RecordName::GroupCopy),
+        "kept-copy" => return Some(RecordName::KeptCopy),
         "owner" => return Some(RecordName::Owner),
         _ => {}
     }

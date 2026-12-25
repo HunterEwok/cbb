@@ -87,8 +87,14 @@ pub(super) struct New {
     by: By,
     /// The guests it has seen.
     met: Vec<Address>,
-    /// The guests that get what the bus says to everybody.
+    /// The guests that get what the bus says to everybody. Of hosts with digits
+    /// it is one at a time: the bus takes one try with the digits, and a host
+    /// that began one here in vain could try no other device for a minute.
     hears: Vec<Address>,
+    /// The hosts with digits that wait for the one before them.
+    waits: Vec<Address>,
+    /// Somebody tried the digits, and had others.
+    spent: bool,
     /// What it said last, for the next one.
     said: Option<Vec<u8>>,
     /// Its answer to the host, which the host may not have: then it is said
@@ -128,6 +134,8 @@ impl New {
             by,
             met: Vec::new(),
             hears: Vec::new(),
+            waits: Vec::new(),
+            spent: false,
             said: None,
             answer: None,
             window: false,
@@ -230,7 +238,7 @@ impl Node<'_> {
         self.check("take the digits of this device", opened)?;
         self.pump(now)?;
         if let Some(n) = self.joins() {
-            n.window = true;
+            (n.window, n.spent, n.answer) = (true, false, None);
         }
         let text = digits.get(..count).and_then(|d| core::str::from_utf8(d).ok());
         Ok(Zeroizing::new(text.ok_or(Error::Broken("join/digits"))?.into()))
@@ -481,9 +489,29 @@ impl Node<'_> {
         let there = |a: &Address| guests.iter().any(|g| g.address == *a);
         match &mut self.joining {
             Some(Joining::Host(h)) => h.said.retain(|(a, _)| there(a)),
-            Some(Joining::New(n)) => n.hears.retain(there),
+            Some(Joining::New(n)) => {
+                n.hears.retain(there);
+                n.waits.retain(there);
+            }
             None => {}
         }
+        self.next_with_digits();
+    }
+
+    /// The next host with digits gets its turn, once the one before is gone.
+    fn next_with_digits(&mut self) {
+        let Some(n) = self.joins().filter(|n| n.window && n.hears.is_empty() && !n.waits.is_empty()) else { return };
+        let next = n.waits.remove(0);
+        n.hears.push(next);
+        if let Some(said) = n.said.clone() {
+            let _ = self.parts.transport.send(To::Reply(next), &said);
+        }
+    }
+
+    /// The digits of this new device are of no more use to the hosts that wait.
+    fn no_more_digits(&mut self) {
+        let waits = self.joins().map(|n| core::mem::take(&mut n.waits)).unwrap_or_default();
+        waits.into_iter().for_each(|a| self.tell(a, &Word::Spent));
     }
 
     /// Begins to join with the code, over the connection to `a`.
@@ -499,6 +527,7 @@ impl Node<'_> {
         add_entropy(&mut self.core)?;
         let begun = self.core.start_bootstrapping(now, &code, name.as_bytes());
         self.check("begin to join", begun)?;
+        self.no_more_digits();
         self.pump(now)
     }
 
@@ -590,6 +619,12 @@ impl Node<'_> {
                     h.said.retain(|(a, _)| *a != from);
                     h.said.push((from, says));
                 }
+                // The person has to type other ones, unless they are those of
+                // another device nearby.
+                Word::Spent if guest && h.word == Some(Word::Digits) => {
+                    self.parts.transport.dismiss(&from);
+                    self.step(Step::Wrong);
+                }
                 _ => {}
             }
             return Ok(());
@@ -607,10 +642,12 @@ impl Node<'_> {
             (Word::Code(hash), None) if guest && matches!(&n.by, By::Own(code) if sha256(code) == hash) => {
                 self.begin_to_join(now, from)?;
             }
-            (Word::Digits, None) if guest && n.window && !n.hears.contains(&from) => {
-                n.hears.push(from);
-                if let Some(said) = n.said.clone() {
-                    let _ = self.parts.transport.send(To::Reply(from), &said);
+            (Word::Digits, None) if guest && !n.hears.contains(&from) => {
+                if !n.window || n.spent {
+                    self.tell(from, &Word::Spent);
+                } else if !n.waits.contains(&from) {
+                    n.waits.push(from);
+                    self.next_with_digits();
                 }
             }
             (Word::Rest(mut whole), None) if guest => {
@@ -626,7 +663,14 @@ impl Node<'_> {
                 *code = Some(whole);
                 self.begin_to_join(now, from)?;
             }
-            (Word::Wrong, None) if n.window && n.hears.contains(&from) => self.step(Step::Wrong),
+            (Word::Wrong, None) if n.window && n.hears.contains(&from) => {
+                // Without an answer of this device nobody tried them.
+                n.spent |= n.answer.is_some();
+                if n.spent {
+                    self.no_more_digits();
+                }
+                self.step(Step::Wrong);
+            }
             _ => {}
         }
         Ok(())
@@ -712,6 +756,7 @@ impl Node<'_> {
             BusEvent::Bootstrapped { device, .. } => {
                 let (Some(host), Some(n)) = (id(&device), self.joins()) else { return Ok(()) };
                 (n.host, n.until, n.window) = (Some(host), None, false);
+                self.no_more_digits();
                 self.say(&format!("the host {host:?} knows this device"));
                 self.step(Step::Waits);
             }
@@ -723,6 +768,7 @@ impl Node<'_> {
                     WindowCloseReason::FailuresInARow | WindowCloseReason::Spent => Over::Tried,
                 };
                 n.window = false;
+                self.no_more_digits();
                 self.step(Step::Digits(over));
             }
             _ => {}

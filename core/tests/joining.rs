@@ -10,6 +10,7 @@ use cbb_core::bus::DeviceId;
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self, Came, Meet};
+use cbb_core::bus::group_copy::Seals;
 use cbb_core::bus::joining::{CODE_S, Link, Over, Step};
 use cbb_core::bus::local::Time;
 use cbb_core::bus::mark::{KeyPlace, Says};
@@ -106,10 +107,18 @@ const HOST: usize = 0;
 
 impl Home {
     fn new() -> Home {
+        Home::with(None)
+    }
+
+    /// The same, whose host seals the copy of the group with this.
+    fn with(seals: Option<&Seals>) -> Home {
         let (records, log) = (MemoryRecords::default(), Lines::default());
         let owner = OwnerKey::random().unwrap();
         let signs = Box::new(OwnerKey::of(owner.private(), owner.public_key()).unwrap());
         group::create(1, parts(&records, Box::new(Nowhere), &log, "host"), signs, "Mac").unwrap();
+        if let Some(seals) = seals {
+            records.clone().write(RecordName::Seals, true, &seals.keep()).unwrap();
+        }
         let mut home = Home {
             net: Network::default(),
             about: phone(KeyPlace::Hardware),
@@ -159,9 +168,24 @@ impl Home {
     }
 
     fn take(&mut self, code: Came<'_>) {
-        let now = self.now;
-        self.host().take_code(now, CODE_S, code).unwrap();
+        self.gets(HOST, code);
         self.run();
+    }
+
+    /// The person gives the host `at` a code; nobody does anything yet.
+    fn gets(&mut self, at: usize, code: Came<'_>) {
+        let now = self.now;
+        self.devices[at].member.take_code(now, CODE_S, code).unwrap();
+    }
+
+    /// The host of another group on the same network.
+    fn neighbour(&mut self) -> usize {
+        let (records, owner) = (MemoryRecords::default(), Box::new(OwnerKey::random().unwrap()));
+        group::create(1, parts(&records, Box::new(Nowhere), &self.log, "neighbour"), owner, "Neighbour").unwrap();
+        let host = self.start(&records, "neighbour");
+        self.devices.push(host);
+        self.run();
+        self.devices.len() - 1
     }
 
     /// Everybody does what there is to do now. The earliest time somebody has
@@ -517,11 +541,12 @@ fn wrong_digits_need_other_ones() {
     assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
     assert_eq!(home.devices[new].steps(), [Step::Wrong]);
 
-    // The right ones come too late: a window takes one try.
+    // The right ones come too late, as a window takes one try. The host hears
+    // so at once.
     home.take(Came::Digits(&shown.digits));
+    assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
     home.wait(20_000);
-    assert_eq!(home.devices[HOST].steps(), [Step::Wrong]);
-    assert_eq!(home.devices[new].steps(), [Step::Wrong]);
+    assert_eq!((home.devices[HOST].steps(), home.devices[new].steps()), (vec![], vec![]));
 
     let now = home.now;
     let digits = home.devices[new].member.show_digits(now).unwrap();
@@ -530,6 +555,83 @@ fn wrong_digits_need_other_ones() {
     let (id, _) = home.asks();
     home.admit(id, "Phone");
     home.is_in(new);
+}
+
+/// Somebody nearby adds a device of theirs by its digits, which are tried on
+/// this one too. The person hears at once that the digits of this one are of no
+/// more use, and new ones let it in.
+#[test]
+fn digits_that_a_neighbour_tried_are_said_to_be_wrong() {
+    let mut home = Home::new();
+    let near = home.neighbour();
+    let (new, shown) = home.new_device("Phone", None);
+    home.gets(near, Came::Digits(&wrong(&shown.digits)));
+    home.run();
+    assert_eq!((home.devices[near].steps(), home.devices[new].steps()), (vec![Step::Wrong], vec![Step::Wrong]));
+    home.take(Came::Digits(&shown.digits));
+    assert_eq!(home.devices[HOST].steps(), [Step::Wrong], "{}", home.said());
+
+    let now = home.now;
+    let digits = home.devices[new].member.show_digits(now).unwrap();
+    home.take(Came::Digits(&digits));
+    let (id, _) = home.asks();
+    home.admit(id, "Phone");
+    home.is_in(new);
+}
+
+/// Two hosts have digits at once: the new device serves one of them, and the
+/// other one hears that there is nothing for it.
+#[test]
+fn a_new_device_serves_one_host_with_digits() {
+    let mut home = Home::new();
+    let near = home.neighbour();
+    let (new, shown) = home.new_device("Phone", None);
+    home.gets(near, Came::Digits(&shown.digits));
+    home.gets(HOST, Came::Digits(&shown.digits));
+    home.run();
+    let steps = [near, HOST].map(|h| home.devices[h].steps());
+    let asked = |s: &[Step]| matches!(s, [Step::Asks { device, .. }] if *device == home.devices[new].id());
+    assert_eq!(steps.iter().filter(|s| asked(s)).count(), 1, "{steps:?}\n{}", home.said());
+    assert_eq!(steps.iter().filter(|s| s[..] == [Step::Wrong]).count(), 1, "{steps:?}\n{}", home.said());
+    assert_eq!(home.devices[new].steps(), [Step::Waits]);
+}
+
+/// The neighbour is gone in the middle of its try, wherever that was: the host
+/// behind it gets its turn, or hears what became of the digits. It is not left
+/// without a word.
+#[test]
+fn a_host_that_waits_for_its_turn_hears_what_became_of_it() {
+    let mut asked = 0;
+    for messages in 0..14 {
+        let mut home = Home::new();
+        let near = home.neighbour();
+        let (new, shown) = home.new_device("Phone", None);
+        home.run();
+        home.net.hold();
+        home.gets(near, Came::Digits(&wrong(&shown.digits)));
+        let mut left = messages;
+        while left > 0 {
+            home.drive();
+            let held = home.net.take_held();
+            if held.is_empty() {
+                break;
+            }
+            for m in held.iter().take(left) {
+                home.net.deliver(m);
+            }
+            left = left.saturating_sub(held.len());
+        }
+        let gone = home.devices[near].id();
+        home.net.set(gone, false);
+        home.windows = Some(Vec::new());
+        home.take(Came::Digits(&shown.digits));
+        home.wait(u64::from(CODE_S) * 1_000);
+        let steps = home.devices[HOST].steps();
+        assert!(!steps.is_empty(), "after {messages} messages: {}", home.said());
+        asked += usize::from(matches!(&steps[..], [Step::Asks { .. }, ..]));
+        assert!(!home.devices[new].steps().is_empty());
+    }
+    assert!(asked > 0, "the host never got its turn");
 }
 
 /// The QR code is good after wrong digits, and after their time.
@@ -1014,4 +1116,77 @@ fn whatever_message_is_lost() {
             }
         }
     }
+}
+
+/// Another new device asks while the devices of the group so far are away: the
+/// host, and the device with what `about` says.
+fn asks_beside(about: About) -> (Home, usize, DeviceId) {
+    let mut home = Home::with(Some(&Seals::new(Some(&[3; 32]), Vec::new())));
+    let mut first = 0;
+    for (name, about) in [("first", about), ("second", phone(KeyPlace::Hardware))] {
+        home.about = about;
+        let (new, shown) = home.new_device(name, None);
+        home.run();
+        home.take(Came::Link(&shown.link));
+        let (id, _) = home.asks();
+        if first == 0 {
+            home.admit(id, name);
+            home.is_in(new);
+            home.wait(60_000);
+            home.part(new, true);
+            home.wait(60_000);
+            first = new;
+            continue;
+        }
+        assert_eq!(home.devices[new].steps(), [Step::Waits]);
+        home.admit(id, name);
+        return (home, first, id);
+    }
+    unreachable!("the second one returns")
+}
+
+/// The owner admitted a device, and the only other one of the group is away: the
+/// new device waits at the door for as long as it takes, and is in once the copy
+/// of the group with it is saved there.
+#[test]
+fn a_new_device_waits_until_another_one_has_the_copy() {
+    let (mut home, first, id) = asks_beside(laptop());
+    let new = first + 1;
+    home.wait(15 * 60_000);
+    assert!(home.host().change_waits_long(), "{}", home.said());
+    assert_eq!((home.devices[new].steps(), home.devices[HOST].steps()), (vec![], vec![]), "{}", home.said());
+    assert_eq!(home.host().devices().len(), 1);
+    // The person says yes again.
+    home.admit(id, "second");
+    home.part(first, false);
+    home.wait(60_000);
+    assert!(!home.host().change_waits(), "{}", home.said());
+    home.is_in(new);
+    assert_eq!(home.host().devices().len(), 2);
+}
+
+/// A watch and a small device have no room for the copy: nobody waits for them.
+#[test]
+fn a_new_device_does_not_wait_for_a_watch() {
+    for form in ["watch", "board"] {
+        let (mut home, first, _) = asks_beside(About { form: form.into(), ..About::default() });
+        assert!(!home.host().change_waits(), "{form}: {}", home.said());
+        home.is_in(first + 1);
+    }
+}
+
+/// The new device goes away while its admission waits: it is a device of the
+/// group all the same once the copy is saved, and comes in when it is back.
+#[test]
+fn a_new_device_that_goes_away_while_it_waits_is_in_later() {
+    let (mut home, first, id) = asks_beside(laptop());
+    let new = first + 1;
+    home.wait(10_000);
+    home.part(new, true);
+    home.wait(5 * 60_000);
+    home.part(first, false);
+    home.wait(60_000);
+    assert!(home.host().devices().iter().any(|d| d.peer.id == id), "{}", home.said());
+    let steps = home.devices[new].steps();
+    assert!(!steps.contains(&Step::In(id)), "{steps:?}");
 }

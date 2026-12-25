@@ -126,6 +126,11 @@ impl Networks {
         !self.inner().here.is_empty()
     }
 
+    /// Every interface on a local network, now; none becomes known by it.
+    pub fn every(&self) -> Vec<Interface> {
+        self.source.interfaces()
+    }
+
     /// The interfaces on known networks, at the last look.
     pub fn here(&self) -> Vec<Interface> {
         self.inner().here.clone()

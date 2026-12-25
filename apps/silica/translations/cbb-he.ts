@@ -2095,16 +2095,12 @@
         <translation>המכשיר הראשי של הקבוצה, %1, לא עונה.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>המכשיר הראשי של הקבוצה אינו מגיב.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>המחשבים האחרים של הקבוצה לא יכולים למצוא את המחשב הזה ברשת הזו.</translation>
-    </message>
-    <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>הבעלים של הקבוצה מחליטים דרך ההתראות שלהם.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>הרשומות של הקבוצה עוצרות את ההחלפה.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2125,6 +2121,10 @@
     <message>
         <source>This device was removed from the group.</source>
         <translation>המכשיר הזה הוסר מהקבוצה.</translation>
+    </message>
+    <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>המפתח של המכשיר הזה הועתק: גם מכשיר אחר משתמש בו.</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>

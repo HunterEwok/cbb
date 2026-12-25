@@ -405,6 +405,7 @@ pub fn main() {
                 "keys" => cli::keys(&g, rest),
                 "ttl" => cli::ttl(&g, rest),
                 "admin" => cli::admin(&g, rest),
+                "group-copy" => cli::group_copy(&g, rest),
                 "new" => cli::new(&g, rest),
                 "mute" | "unmute" => cli::mute(&g, rest, cmd == "unmute"),
                 "config" => cli::config(&g, rest),

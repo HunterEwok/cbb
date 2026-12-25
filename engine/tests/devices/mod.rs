@@ -19,7 +19,7 @@ use cbb_core::bus::group::Recovery;
 use cbb_core::bus::member::About;
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Unopened, Vault, Wrapped};
 use cbb_engine::cpb::lan::{Home as Gate, Lan};
-use cbb_engine::cpb::moving::{Copies, Found};
+use cbb_engine::cpb::moving::{Copies, Found, Own};
 use cbb_engine::cpb::{Cpb, Home, Place, Setup, Start};
 use cbb_engine::{Answer, Engine, Log, error};
 use zeroize::Zeroizing;
@@ -74,13 +74,14 @@ impl Vault for Person {
 /// Finds the copies of a group for the seed of a recovery key.
 pub type Finds = Arc<dyn Fn(&[u8; 32]) -> Result<Vec<Found>, api::Error> + Send + Sync>;
 
-/// What the device finds at the time it looks.
+/// What the device finds at the time it looks; its own copy alone when the test
+/// says nothing.
 struct Places(Arc<Mutex<Option<Finds>>>);
 
 impl Copies for Places {
-    fn find(&self, key: &[u8; 32]) -> Result<Vec<Found>, api::Error> {
+    fn find(&self, key: &[u8; 32], own: Option<Found>) -> Result<Vec<Found>, api::Error> {
         let finds = self.0.lock().unwrap().clone();
-        finds.ok_or_else(|| error::unavailable("copies of the group"))?(key)
+        finds.map_or_else(|| Own.find(key, own), |f| f(key))
     }
 }
 
@@ -202,11 +203,8 @@ impl Place for Around {
         }
     }
 
-    fn copies(&self) -> Result<Box<dyn Copies>, api::Error> {
-        if self.ways.finds.lock().unwrap().is_none() {
-            return Err(error::unavailable("copies of the group"));
-        }
-        Ok(Box::new(Places(self.ways.finds.clone())))
+    fn copies(&self) -> Box<dyn Copies> {
+        Box::new(Places(self.ways.finds.clone()))
     }
 
     fn strange(&self) -> Vec<String> {

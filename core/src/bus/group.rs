@@ -8,6 +8,7 @@
 //! (docs/bus-owner.md, "Not built").
 
 use alloc::boxed::Box;
+use alloc::collections::BTreeSet;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -37,20 +38,16 @@ use crate::sheet::yubikey::TAG_LEN;
 pub enum Missing {
     /// The group owner cannot give a device another name.
     Rename,
-    /// A group moves to another host with the recovery key and its copy
-    /// ([`crate::bus::moving`]), and nothing brings the copy there yet.
-    Move,
 }
 
 impl Missing {
     /// All of them.
-    pub const ALL: [Missing; 2] = [Missing::Rename, Missing::Move];
+    pub const ALL: [Missing; 1] = [Missing::Rename];
 
     /// The error a caller gets: what was asked for, and why it is not there.
     pub fn error(self) -> Error {
         let (doing, cause) = match self {
             Missing::Rename => ("rename a device", "the bus has no function for it"),
-            Missing::Move => ("move the group to this device", "no other device has a copy of the group yet"),
         };
         Error::Bus { doing, status: Status::NotBuilt, cause: cause.into() }
     }
@@ -258,7 +255,8 @@ impl Member<'_> {
         Ok(())
     }
 
-    /// The outcome `done` of a change that is about `device`, before which
+    /// The outcome `done` of a change that is about `device`, or about it as the
+    /// first of several, before which
     /// `late` was still not finished; `made` says whether the group has it.
     fn unfinished(
         &mut self,
@@ -286,33 +284,35 @@ impl Member<'_> {
         }
     }
 
-    /// Removes a device; `owner` signs, in [`Signer::begin`]. Every device
-    /// that hears the host then knows of it, and the removed one learns it
-    /// from the host.
+    /// Removes `devices` in one change, which `owner` signs, in
+    /// [`Signer::begin`]. Every device that hears the host then knows of it,
+    /// and the removed ones learn it from the host.
     ///
     /// After [`Error::Unfinished`] the removal is signed and waits for its
     /// records: this device goes on with it by itself, also after a restart,
     /// and at once when it is asked again. Any other error means that it was
     /// not signed now, for example because an earlier change still waits.
-    pub fn remove(&mut self, now: u64, owner: Box<dyn Signer>, device: DeviceId) -> Result<(), Error> {
+    pub fn remove(&mut self, now: u64, owner: Box<dyn Signer>, devices: &[DeviceId]) -> Result<(), Error> {
         self.node.check_host()?;
-        if !self.node.has(device) || self.node.standing().me == Some(device) {
+        let me = self.node.standing().me;
+        if devices.is_empty() || devices.iter().any(|d| !self.node.has(*d) || me == Some(*d)) {
             return Err(Error::Rule { code: "devices/unknown", message: "There is no such device in the group." });
         }
         // The bus takes no other change before one that is signed.
         let mut late = self.node.finish_change(now).err();
-        if !self.node.has(device) {
-            return Ok(());
-        }
+        let left: BTreeSet<DeviceId> = devices.iter().copied().filter(|d| self.node.has(*d)).collect();
+        let Some(first) = left.first().copied() else { return Ok(()) };
         if let Some(e) = late.take_if(|_| self.node.cleans_up()) {
             return Err(e);
         }
-        let done = self.node.owner_does(now, &mut vec![owner], "remove a device", |bus| {
+        let done = self.node.owner_does(now, &mut vec![owner], "remove devices", |bus| {
             bus.draft_begin()?;
-            bus.draft_remove_member(&device.0)?;
+            for device in &left {
+                bus.draft_remove_member(&device.0)?;
+            }
             bus.approve_draft(now)
         });
-        self.unfinished(device, done, late, |node| !node.has(device))
+        self.unfinished(first, done, late, |node| !left.iter().any(|d| node.has(*d)))
     }
 
     /// Gives a device another name; `owner` signs.

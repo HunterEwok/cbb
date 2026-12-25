@@ -579,6 +579,9 @@
     <string name="why_group_older_t">Una versión anterior de CBB creó este grupo.</string>
     <string name="why_host_silent_d">Enciéndelo y conéctalo a esta red.</string>
     <string name="why_host_silent_t">El dispositivo principal del grupo, %1$s, no responde.</string>
+    <string name="why_host_silent_unknown_t">El dispositivo principal del grupo no responde.</string>
+    <string name="why_key_copied_d">Abandona el grupo aquí y vuelve a añadir este dispositivo.</string>
+    <string name="why_key_copied_t">Se copió la clave de este dispositivo: otro dispositivo también la usa.</string>
     <string name="why_key_lost_d">Sal del grupo en este dispositivo y vuelve a unirte.</string>
     <string name="why_key_lost_t">El chip de seguridad de este dispositivo no tiene la clave de su grupo.</string>
     <string name="why_muted_d">Quítale el silencio desde un dispositivo de confianza del grupo.</string>
@@ -601,8 +604,6 @@
     <string name="why_ok">Todo se sincroniza.</string>
     <string name="why_removed_t">Este dispositivo se quitó del grupo.</string>
     <string name="why_screen">Por qué no se sincroniza</string>
-    <string name="why_stopped_d">El propietario del grupo decide en sus avisos.</string>
-    <string name="why_stopped_t">Los registros del grupo detienen el intercambio.</string>
     <string name="why_sync_off_d">Activa la sincronización.</string>
     <string name="why_sync_off_t">La sincronización está desactivada en este dispositivo.</string>
     <string name="why_sync_off_until_t">La sincronización está desactivada en este dispositivo hasta %1$s.</string>

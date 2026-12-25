@@ -837,7 +837,7 @@ fn only_the_host_removes_a_device_and_another_one() {
     let mut g = managed(&[HOST, ONE, TWO]);
     assert_eq!(g.remove(HOST).unwrap_err().code(), "devices/unknown");
     let (owner, now, two) = (Box::new(g.hand(false)), g.now, g.ids[TWO]);
-    assert_eq!(g.member(ONE).remove(now, owner, two).unwrap_err().code(), "rights/not_root");
+    assert_eq!(g.member(ONE).remove(now, owner, &[two]).unwrap_err().code(), "rights/not_root");
     assert!(g.listed(TWO));
 }
 

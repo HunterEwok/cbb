@@ -579,6 +579,9 @@
     <string name="why_group_older_t">此群组由较早版本的 CBB 创建。</string>
     <string name="why_host_silent_d">请打开它并将其连接到此网络。</string>
     <string name="why_host_silent_t">群组的主设备 %1$s 没有响应。</string>
+    <string name="why_host_silent_unknown_t">群组的主设备没有响应。</string>
+    <string name="why_key_copied_d">请在此处退出群组，然后重新添加此设备。</string>
+    <string name="why_key_copied_t">此设备的密钥已被复制：另一台设备也在使用它。</string>
     <string name="why_key_lost_d">在此设备上退出群组，然后重新加入。</string>
     <string name="why_key_lost_t">此设备的安全芯片中没有其群组的密钥。</string>
     <string name="why_muted_d">请在群组的受信任设备上取消它的静音。</string>
@@ -601,8 +604,6 @@
     <string name="why_ok">一切都在同步。</string>
     <string name="why_removed_t">此设备已被移出群组。</string>
     <string name="why_screen">为什么不同步</string>
-    <string name="why_stopped_d">由群组的所有者决定其提醒。</string>
-    <string name="why_stopped_t">交换因群组的记录而停止。</string>
     <string name="why_sync_off_d">打开同步。</string>
     <string name="why_sync_off_t">此设备上的同步已关闭。</string>
     <string name="why_sync_off_until_t">此设备上的同步已关闭，直到 %1$s。</string>

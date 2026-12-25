@@ -72,7 +72,7 @@ the state folder of the service or the folder of the app.
 
 | File | Holds |
 |---|---|
-| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record`, `away.record`, `owner.record`, `group-copy.record` | One record each. |
+| `KIND-INDEX.record`, `copies.record`, `local.record`, `devices.record`, `settings.record`, `switch.record`, `away.record`, `owner.record`, `group-copy.record`, `sealed-copy.record`, `seals.record` | One record each. |
 | `index` | The names of the records there are, and the number of their set. |
 | `key.json` | The key the other files are sealed with. |
 | `lock` | Nothing: the program that runs has it locked. |
@@ -123,7 +123,8 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
 
 - **A message** goes with its length before it, 4 bytes, big-endian; at most 256 KiB. A length of 0
   is a sign of life. A connection sends one after 5 seconds without a message, and ends after 15
-  seconds without anything from the other end.
+  seconds without anything from the other end. Beside another connection of the same device it is each
+  second, and 7 seconds: so one whose other end is gone keeps nobody waiting.
 - **Who speaks first.** The first two messages are [the proof](#the-proof), which also says which end
   announces itself first. The other end says nothing of its own until the bus took an announcement of
   a device of the group from that connection; then it answers with its own. A stranger has
@@ -138,7 +139,7 @@ which device it is the bus proves. `cbb_core::bus::link` has the rules, `lan.rs`
   as many of its own; the next one takes the place of the oldest one from the address that has the
   most. While the host is away nothing is proven, and the devices connect again each minute.
 - **One connection** stays between two devices that connected to each other: the one whose
-  certificate has the lesser SHA-256. The other one ends after 2 seconds.
+  certificate has the lesser SHA-256. The other one ends 2 seconds after the bus proved the first.
 - **Connecting.** The caller names places, up to 1,024, each with up to 8 addresses (`host.found`,
   `cbb service -peer`, mDNS). A place where nobody answers is tried again after 1 second, then twice as
   long each time, up to 60.
@@ -354,7 +355,7 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
 |---|---|---|---|---|
 | 1 | `ok` | the request's | none | none |
 | 2 | `refused` | the request's | 4 the reason in a word, 5 the reason in up to 512 bytes, for the log | none |
-| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card, 13 while it is muted, for how many seconds, 0 for no end, 14 and 15 on [a hub](bus-group.md#the-hub) its link and its entry, 16 [where its key is](bus-group.md#the-marks-of-the-devices) | `hello` |
+| 3 | `hello` | control | 4 version of the app, 5 what the device is, 6 its last copy, 7 number, 8 number of the group settings, 9 what it takes, 10 its system, 11 the version of its system, 12 the address of its network card, 13 while it is muted, for how many seconds, 0 for no end, 14 and 15 on [a hub](bus-group.md#the-hub) its link and its entry, 16 [where its key is](bus-group.md#the-marks-of-the-devices), 17 the number of its [copy of the group](bus-owner.md#the-copy-of-the-group), absent on a device that keeps none | `hello` |
 | 4 | `copy` | copies, or content when it is over 128 KiB | 4 ID of the copy, 5 number, 6 the device it was copied on, 7 age in seconds, 8 its items, 9 the text | `ok` or `refused` |
 | 5 | `local-secret` | control | 4 the epoch, 5 the count, 6 [the local secret](#the-local-secret), 7 the return key of the receiver | `ok` or `refused` |
 | 6 | `secret` | secrets | as `copy` | `ok` or `refused` |
@@ -367,6 +368,7 @@ of a transfer holds 1,024 bytes; a device takes 256 packets of the protocol `0xF
 | 13 | `ticket` | commands | 4 the ticket | none |
 | 14 | `order` | commands | [a paste or a quick action](bus-group.md#commands) | `ok` or `refused` |
 | 15 | `leave` | control | none | `ok` or `refused` |
+| 16 | `sealed-copy` | control | 4 the number of the [copy of the group](bus-owner.md#the-copy-of-the-group): epoch, state, settings, 5 its SHA-256, 6 its size; the device gets it with `get` | `ok` once it is on the disk, or `refused` |
 
 - **The last copy** in `hello`: 0 its ID, 1 its age in seconds, 2 its state (0 lives, 1 a secret,
   2 over, 3 unsent), 3 the group's copy the device had when it made this one.
@@ -470,11 +472,7 @@ The rest that CBB has not written yet:
 - a hub at a server that is not in the group, and one that hides what it is;
 - a user of its own for the server of a hub;
 - the sealed copy for a sleeping device, pushes and waking: the phones hand their push token to the
-  core already;
-- the sealed copy of the group, which has the return secret, for the place that the
-  [server](mailbox.md#the-copy-of-the-group) keeps, and the keys that open it, which come from the
-  recovery key. Until then the host alone has the copy ([The owner of a group](bus-owner.md#not-kept-elsewhere-yet)),
-  and CBB is not released.
+  core already.
 
 ## Tests
 

@@ -57,7 +57,8 @@ use away::{Mail, Want};
 use content::{Fetched, Outgoing, Shelf};
 use disk::{Disk, Over, Vault};
 use lan::Lan;
-use moving::Copies;
+use lan::copies::Gives;
+use moving::{Copies, Own};
 use owner::Safe;
 use running::Running;
 pub use running::{Clock, Door, Start, Waker};
@@ -170,9 +171,9 @@ pub trait Place: Send + Sync {
     }
 
     /// Where the copies of the group are that this device can take over with
-    /// the recovery key.
-    fn copies(&self) -> Result<Box<dyn Copies>, api::Error> {
-        Err(bus_error(&Missing::Move.error()))
+    /// the recovery key: at least the one it keeps itself.
+    fn copies(&self) -> Box<dyn Copies> {
+        Box::new(Own)
     }
 
     /// This device left its group, or the group is over for it as `over`
@@ -413,7 +414,10 @@ impl Inner {
         self.hub();
         // Err: as above.
         let me = self.clone();
-        let _ = self.ask(move |m, _, _| me.away_came(m));
+        let _ = self.ask(move |m, _, _| {
+            me.gives(m);
+            me.away_came(m);
+        });
     }
 
     /// Stops the group, if one runs.
@@ -467,6 +471,7 @@ impl Inner {
                 }
             }
             Event::Standing | Event::Devices | Event::Settings => {
+                self.gives(m);
                 self.emit(E::GroupChanged(show::snapshot(m, &self.names(m))));
             }
             Event::Ended(_) => {}
@@ -598,6 +603,16 @@ impl Inner {
 
     fn exchanges(&self, on: bool) {
         self.link(|place| place.exchanges(on));
+    }
+
+    /// Has the way over the local network give the copy of the group to whoever
+    /// has the recovery key. A group that is closed has none.
+    fn gives(&self, m: &Member<'_>) {
+        let s = m.standing();
+        let copy = m.group_copy().filter(|_| s.role != BusRole::HostAfterClosure).cloned();
+        let (name, settings) = (self.names(m).me().name, m.settings().clone());
+        let gives = copy.map(|copy| Gives { copy, name, state: s.group, settings });
+        self.way(|lan| lan.gives(gives.clone()));
     }
 
     /// Has the connections go on, or closes them, as the place says.
@@ -813,6 +828,7 @@ impl Engine for Cpb {
             | Op::GroupKeyLevel(_)
             | Op::MembersRemove(_)
             | Op::AdminsMake(_)
+            | Op::MembersKeepCopy(_)
             | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::AwayStatus(_) => self.away(),
@@ -1150,13 +1166,17 @@ impl Cpb {
         self.set(move |m, now, names| m.set_admin(now, id, on).map(|()| names.device(id)))
     }
 
-    /// Removes a device from the group. The person confirmed it to the program
+    /// Removes devices from the group, in one change. The person confirmed it to the program
     /// around the engine, so the keys of the group owner open for it.
-    fn remove(&self, device: &[u8]) -> Result<api::DeviceRef, api::Error> {
+    fn remove(&self, r: &api::MembersRemove) -> Result<api::MembersRemoveResult, api::Error> {
         self.host()?;
-        let id = device_id(device)?;
+        let ids = [&r.device].into_iter().chain(&r.others).map(|d| device_id(d)).collect::<Result<Vec<_>, _>>()?;
         let open = self.inner.opened()?;
-        self.set(move |m, now, names| m.remove(now, Box::new(open.key), id).map(|()| names.device(id)))
+        let mut removed = self.set(move |m, now, names| {
+            let removed = ids.iter().map(|d| names.device(*d)).collect::<Vec<_>>();
+            m.remove(now, Box::new(open.key), &ids).map(|()| removed.into_iter())
+        })?;
+        Ok(api::MembersRemoveResult { device: removed.next(), others: removed.collect() })
     }
 
     /// This device leaves its group: it tells the devices it reaches, stops,
@@ -1250,8 +1270,12 @@ impl Cpb {
                 self.host()?;
                 return Err(not_written("the proof that a device's key is in its hardware"));
             }
-            Op::MembersRemove(r) => {
-                R::MembersRemove(api::MembersRemoveResult { device: Some(self.remove(&r.device)?) })
+            Op::MembersRemove(r) => R::MembersRemove(self.remove(&r)?),
+            Op::MembersKeepCopy(k) => {
+                self.host()?;
+                let id = device_id(&k.device)?;
+                let device = self.set(move |m, now, names| m.set_copy(now, id, k.on).map(|()| names.device(id)))?;
+                R::MembersKeepCopy(api::MembersKeepCopyResult { device: Some(device) })
             }
             Op::AdminsMake(a) => R::AdminsMake(api::AdminsMakeResult { device: Some(self.admin(&a.device, true)?) }),
             Op::AdminsTake(a) => R::AdminsTake(api::AdminsTakeResult { device: Some(self.admin(&a.device, false)?) }),

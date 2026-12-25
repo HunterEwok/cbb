@@ -155,7 +155,20 @@ fn cases() -> Vec<(&'static str, Case)> {
                 }),
             ),
         ),
-        ("members.remove", req(10, request::Op::MembersRemove(api::MembersRemove { device: vec![4; 16] }))),
+        (
+            "members.remove",
+            req(10, request::Op::MembersRemove(api::MembersRemove { device: vec![4; 16], ..Default::default() })),
+        ),
+        (
+            "members.remove several",
+            req(
+                10,
+                request::Op::MembersRemove(api::MembersRemove {
+                    device: vec![4; 16],
+                    others: vec![vec![5; 16], vec![6; 16]],
+                }),
+            ),
+        ),
         (
             "members.rights",
             req(
@@ -169,6 +182,10 @@ fn cases() -> Vec<(&'static str, Case)> {
         (
             "group.lifetimes",
             req(12, request::Op::GroupLifetimes(api::GroupLifetimes { copy_ms: Some(600_000), secret_ms: None })),
+        ),
+        (
+            "members.keep_copy",
+            req(13, request::Op::MembersKeepCopy(api::MembersKeepCopy { device: vec![5; 16], on: true })),
         ),
         ("admins.make", req(13, request::Op::AdminsMake(api::AdminsMake { device: vec![5; 16] }))),
         (

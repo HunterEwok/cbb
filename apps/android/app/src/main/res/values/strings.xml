@@ -582,6 +582,9 @@
     <string name="why_group_older_t">An earlier version of CBB made this group.</string>
     <string name="why_host_silent_d">Turn it on and bring it to this network.</string>
     <string name="why_host_silent_t">The group\'s main device %1$s does not answer.</string>
+    <string name="why_host_silent_unknown_t">The group\'s main device does not answer.</string>
+    <string name="why_key_copied_d">Leave the group here, and add this device again.</string>
+    <string name="why_key_copied_t">This device\'s key was copied: another device uses it too.</string>
     <string name="why_key_lost_d">Leave the group on this device, then join again.</string>
     <string name="why_key_lost_t">This device\'s security chip does not have the key to its group.</string>
     <string name="why_muted_d">Unmute it from a trusted device of the group.</string>
@@ -604,8 +607,6 @@
     <string name="why_ok">Everything syncs.</string>
     <string name="why_removed_t">This device was removed from the group.</string>
     <string name="why_screen">Why it does not sync</string>
-    <string name="why_stopped_d">The group\'s owner decides on its alerts.</string>
-    <string name="why_stopped_t">The group\'s records stop the exchange.</string>
     <string name="why_sync_off_d">Turn sync on.</string>
     <string name="why_sync_off_t">Sync is off on this device.</string>
     <string name="why_sync_off_until_t">Sync is off on this device until %1$s.</string>

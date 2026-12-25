@@ -647,15 +647,10 @@ fn what_the_bus_cannot_do_yet_says_so_and_changes_nothing() {
     let kept = g.records[ONE].load().unwrap();
     let e = g.member(HOST).rename(&mut owner, one, "laptop").err();
     assert_eq!(e, Some(Missing::Rename.error()));
-    for (missing, cause) in
-        [(Missing::Rename, "the bus has no function"), (Missing::Move, "no other device has a copy of the group yet")]
-    {
-        let e = missing.error();
-        assert_eq!((e.code().as_str(), e.kind()), ("bus/not_built", Kind::Refused));
-        assert_eq!(e.message(), "CBB cannot do this yet.");
-        assert!(e.details().contains(&format!("CPB_STATUS_NOT_BUILT (23), {cause}")), "{}", e.details());
-        assert!(Missing::ALL.contains(&missing));
-    }
+    let e = Missing::Rename.error();
+    assert_eq!((e.code().as_str(), e.kind()), ("bus/not_built", Kind::Refused));
+    assert_eq!(e.message(), "CBB cannot do this yet.");
+    assert!(e.details().contains("CPB_STATUS_NOT_BUILT (23), the bus has no function"), "{}", e.details());
     assert_eq!(g.records[ONE].load().unwrap(), kept);
     g.copy(ONE, "still in the group");
     g.settle();

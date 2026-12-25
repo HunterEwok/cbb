@@ -245,7 +245,10 @@ fn a_member_may_copy_but_not_manage() {
     assert_eq!((copy.kind, copy.ttl_ms), (api::CopyKind::Secret as i32, 60_000));
 
     let office = app.devices().into_iter().find(|d| d.name == "Office PC").unwrap();
-    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: office.id.clone() })), "rights/not_admin");
+    assert_eq!(
+        app.code(Op::MembersRemove(api::MembersRemove { device: office.id.clone(), ..Default::default() })),
+        "rights/not_admin"
+    );
     assert_eq!(
         app.code(Op::MembersRights(api::MembersRights { device: office.id.clone(), rights: None })),
         "rights/not_root"
@@ -290,7 +293,7 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert_eq!(refused.code, "group/root_leaves");
     assert!(refused.details.contains("Office PC"), "the others are named: {}", refused.details);
 
-    app.ok(Op::MembersRemove(api::MembersRemove { device: office.id.clone() }));
+    app.ok(Op::MembersRemove(api::MembersRemove { device: office.id.clone(), ..Default::default() }));
     assert_eq!(app.devices().len(), 2);
     let changes: Vec<_> = app
         .events
@@ -313,10 +316,26 @@ fn the_main_device_manages_and_the_group_reports_it() {
     assert!(left.closed, "it stays in the closed group");
     let R::EngineStatus(s) = app.ok(Op::EngineStatus(Default::default())) else { panic!() };
     assert_eq!((s.why.len(), s.why[0].code.as_str()), (1, "group_closed"));
-    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: mac.id.clone() })), "group/closed");
+    assert_eq!(
+        app.code(Op::MembersRemove(api::MembersRemove { device: mac.id.clone(), ..Default::default() })),
+        "group/closed"
+    );
     let R::GroupLeave(left) = app.ok(Op::GroupLeave(Default::default())) else { panic!() };
     assert!(!left.closed);
     assert_eq!(app.code(Op::GroupLeave(Default::default())), "group/none");
+}
+
+#[test]
+fn the_main_device_removes_several_devices_at_once() {
+    let mut app = App::new("root");
+    let id = |app: &mut App, name: &str| app.devices().into_iter().find(|d| d.name == name).unwrap().id;
+    let (mac, office) = (id(&mut app, "Mac"), id(&mut app, "Office PC"));
+    let remove = |others| Op::MembersRemove(api::MembersRemove { device: mac.clone(), others });
+    assert_eq!(app.code(remove(vec![vec![0; 32]])), "devices/unknown");
+    assert_eq!(app.devices().len(), 3, "all of them or none");
+    let R::MembersRemove(r) = app.ok(remove(vec![office.clone(), mac.clone()])) else { panic!() };
+    assert_eq!((r.device.unwrap().id, r.others.len()), (mac.clone(), 1));
+    assert_eq!(app.devices().len(), 1);
 }
 
 #[test]
@@ -326,7 +345,10 @@ fn a_main_device_without_its_key_leaves_when_the_person_agrees() {
     assert_eq!(app.code(leave(false, true)), "group/root_leaves", "its key is there");
     let mut app = App::new("root_key_lost");
     let mac = app.devices().iter().find(|d| d.name == "Mac").unwrap().id.clone();
-    assert_eq!(app.code(Op::MembersRemove(api::MembersRemove { device: mac })), "records/key_lost");
+    assert_eq!(
+        app.code(Op::MembersRemove(api::MembersRemove { device: mac, ..Default::default() })),
+        "records/key_lost"
+    );
     assert_eq!(app.code(leave(false, false)), "group/root_leaves");
     assert_eq!(app.code(leave(true, false)), "records/key_lost");
     let R::GroupLeave(left) = app.ok(leave(false, true)) else { panic!() };

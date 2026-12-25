@@ -68,6 +68,20 @@ impl Settings {
         .encode()
     }
 
+    /// What of them the group owner signs, as bytes: all that the owner alone
+    /// changes. The number is not among it.
+    pub fn signed(&self) -> Vec<u8> {
+        let mut marks = Vec::with_capacity(self.marks.len().saturating_mul(MARK));
+        self.marks.iter().for_each(|m| m.write(&mut marks));
+        Value::Map(Vec::from([
+            (0, Value::Uint(VERSION)),
+            (5, Value::Uint(self.copy_ms)),
+            (6, Value::Uint(self.secret_ms)),
+            (7, Value::Bytes(&marks)),
+        ]))
+        .encode()
+    }
+
     /// The settings that [`Settings::keep`] wrote, and no other bytes.
     pub fn restore(bytes: &[u8]) -> Result<Settings, Error> {
         if bytes.len() > Settings::longest(MAX_DEVICES) {
@@ -153,7 +167,7 @@ impl Settings {
     /// itself: the first settings of an epoch are its own, nothing is noted of
     /// a device that left, and of `me`, the host, it notes what it `says`.
     pub fn hosted(&self, epoch: u16, devices: &[DeviceId], me: DeviceId, says: Says) -> Option<Settings> {
-        let mut s = self.with(me, |m| (m.admin, m.says) = (false, says));
+        let mut s = self.with(me, |m| (m.admin, m.no_copy, m.says) = (false, false, says));
         s.marks.retain(|m| devices.contains(&m.device));
         let next = self.number.saturating_add(1);
         s.number = if self.number < first(epoch) { first(epoch) } else { next };
@@ -191,6 +205,22 @@ impl Settings {
             return Err(Error::Rule { code: "rights/take_admin", message: "This device is no admin." });
         }
         Ok(self.with(device, |m| m.admin = on))
+    }
+
+    /// Whether the person lets `device` keep a copy of the group. They do until
+    /// they say otherwise.
+    pub fn lets_keep(&self, device: DeviceId) -> bool {
+        self.mark(device).is_none_or(|m| !m.no_copy)
+    }
+
+    /// The settings after the person let `device` keep a copy of the group, or
+    /// took that back.
+    pub fn with_copy(&self, device: DeviceId, on: bool) -> Result<Settings, Error> {
+        if !self.says(device).kind.keeps_copy() {
+            let message = "Only a phone or a computer keeps a copy of the group.";
+            return Err(Error::Rule { code: "copies/kind", message });
+        }
+        Ok(self.with(device, |m| m.no_copy = !on))
     }
 
     /// The settings with what a new device said of itself.

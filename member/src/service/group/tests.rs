@@ -35,7 +35,7 @@ fn the_status_says_the_group_and_what_this_computer_has() {
         assert_eq!((s.role.as_str(), s.version.as_str(), s.key_level.as_str()), ("member", VERSION, "hardware"));
         assert_eq!((s.ttl_ms, s.secret_ttl_ms), (300_000, 60_000));
         assert_eq!(s.peers.iter().map(|d| d.name.as_str()).collect::<Vec<_>>(), [format!("device {other}")]);
-        assert!(!s.bug && s.stop.is_empty() && s.update.is_empty());
+        assert!(!s.bug && s.update.is_empty());
         // Only the host knows of the devices that are off.
         let why = if me == HOST { vec!["devices_offline"] } else { vec![] };
         assert_eq!(s.why.iter().map(|w| w.code.as_str()).collect::<Vec<_>>(), why);
@@ -80,6 +80,19 @@ fn the_host_removes_devices() {
     assert_eq!(out(&w, &lost[..12]), "device 3");
     assert_eq!(named(&w), ["desk", "device 2"]);
     w.refused(on("device 1", op("remove")), "no device \"device 1\"");
+}
+
+/// `cbb remove` with several devices: all of them go, or none when one is not
+/// there.
+#[test]
+fn the_host_removes_devices_together() {
+    let w = World::with("remove-both", HOST, &[ONE]);
+    let named = |w: &World| header(w, op("devices")).devices.into_iter().map(|d| d.name).collect::<Vec<_>>();
+    let both = |other: &str| Header { leave: vec![other.into()], ..on("device 1", op("remove")) };
+    w.refused(both("nobody"), "no device \"nobody\"");
+    assert_eq!(named(&w).len(), 4);
+    assert_eq!(header(&w, both("device 3")).name, "device 1, device 3");
+    assert_eq!(named(&w), ["desk", "device 2"]);
 }
 
 /// `cbb leave -close` on the host: the others erase the group, the host is
@@ -259,9 +272,8 @@ fn the_main_device_looks_for_a_new_one_while_somebody_asks() {
 fn what_cannot_be_done_says_why() {
     let w = World::with("refused", HOST, &[ONE]);
     let one = "device 1";
-    for h in [on(one, Header { name: "New".into(), ..op("rename") }), op(op::RECOVER)] {
-        assert_eq!(w.code(h.clone()), "bus/not_built", "{h:?}");
-    }
+    assert_eq!(w.code(on(one, Header { name: "New".into(), ..op("rename") })), "bus/not_built");
+    assert_eq!(w.code(op(op::RECOVER)), "move/host");
     let e = w.svc.request(&Message::new(op(op::LEAVE), Vec::new())).unwrap_err();
     assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/root_leaves");
     assert!(e.message().contains("cbb leave -close"), "{}", e.for_log());
@@ -591,9 +603,7 @@ fn a_computer_in_no_group_says_how_to_be_in_one() {
         assert_eq!(e.find::<EngineError>().unwrap().0.code, "group/none", "{h:?}");
     }
     let invite = Header { kind: "invite".into(), ..op("join") };
-    for (h, code) in [(invite, "engine/not_written"), (op(op::RECOVER), "bus/not_built")] {
-        assert_eq!(w.code(h), code);
-    }
+    assert_eq!(w.code(invite), "engine/not_written");
     header(&w, op("version"));
     header(&w, Header { name: "max-copy".into(), value: "200MB".into(), ..op("config") });
 }

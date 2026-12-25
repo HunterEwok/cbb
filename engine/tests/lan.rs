@@ -646,7 +646,7 @@ fn devices_removed_while_they_are_connected_erase_the_group_at_once() {
     }
     let began = Instant::now();
     for d in [&one, &two] {
-        host.call(Op::MembersRemove(api::MembersRemove { device: d.id.clone() }));
+        host.call(Op::MembersRemove(api::MembersRemove { device: d.id.clone(), ..Default::default() }));
     }
     for d in [&one, &two] {
         until("the device erases the group", &all, || !d.engine.as_ref().unwrap().hello(&Default::default()).in_group);

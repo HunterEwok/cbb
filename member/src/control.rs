@@ -156,8 +156,8 @@ pub struct Header {
     /// In hubs: the table of main hubs, names or device IDs in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hubs: Vec<String>,
-    /// In recovery_key leave: the devices that do not stay in the group, names
-    /// or device IDs.
+    /// In recovery_key leave: the devices that do not stay in the group, and in
+    /// remove the ones beside `device`: names or device IDs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub leave: Vec<String>,
     /// In an inject to a desktop session, the grant its desktop connector
@@ -499,10 +499,6 @@ pub struct Status {
     /// This device's quick actions, the presets in their order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<Action>,
-    /// "full" while the group's records stop the exchange,
-    /// empty when nothing stops (docs/protocol.md, section 10).
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub stop: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub media: Option<Media>,
     /// The group's key level: proven when it requires attestation of the
@@ -610,6 +606,10 @@ pub struct Device {
     /// hub, or a hub whose offer it keeps.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hub: bool,
+    /// On the main device, whether this phone or computer keeps the present
+    /// copy of the group; absent for one that keeps none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_copy: Option<bool>,
     /// What this device may do to it now (`roster::actions`), so that the
     /// apps show these actions and no others.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -814,6 +814,7 @@ pub mod op {
     pub const KEY_LEVEL: &str = "key_level";
     pub const MAKE_ADMIN: &str = "make_admin";
     pub const TAKE_ADMIN: &str = "take_admin";
+    pub const GROUP_COPY: &str = "group_copy";
     pub const RECOVERY_KEY: &str = "recovery_key";
     pub const PROCESS: &str = "process";
 }

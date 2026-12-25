@@ -304,11 +304,14 @@ fn a_repeated_announcement_takes_no_place() {
     whose(&mut l, 1, liar, B, false);
     l.send(1, To::Device(B, None), b"for b").unwrap();
     assert_eq!(acts(&mut l), [Act::Write(real, frame(b"for b"))]);
-    for at in (1_000..=DOUBLE_MS + 1_000).step_by(1_000) {
+    // The real one says something once a second, and the other as often.
+    for at in [1_000, LEAVE_MS - 1] {
         l.came(at, real, &frame(b""));
         l.came(at, liar, &frame(b""));
         l.tick(at);
+        assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))), "at {at}");
     }
+    l.tick(LEAVE_MS);
     assert!(acts(&mut l).contains(&Act::Close(liar, Why::Double)));
     assert_eq!(l.reached(), path(B, true));
 
@@ -331,6 +334,40 @@ fn a_dead_connection_makes_room() {
     assert_eq!(l.reached(), path(B, false));
     whose(&mut l, 7_100, new, B, true);
     assert_eq!(l.reached(), path(B, true));
+}
+
+/// Two connections of one device: each has a sign of life every second, so
+/// both ends soon know which one is alive. One alone is left in peace.
+#[test]
+fn two_connections_speak_often() {
+    let mut l = device();
+    let old = taken(&mut l, 0, 1);
+    whose(&mut l, 0, old, B, true);
+    assert_eq!(l.tick(0), Some(PING_MS));
+    let new = taken(&mut l, 0, 2);
+    whose(&mut l, 0, new, B, false);
+    acts(&mut l);
+    assert_eq!(l.tick(0), Some(PING_BESIDE_MS));
+    l.tick(PING_BESIDE_MS);
+    let mut told = acts(&mut l);
+    told.sort_by_key(|a| format!("{a:?}"));
+    assert_eq!(told, [Act::Write(old, frame(b"")), Act::Write(new, frame(b""))]);
+}
+
+/// A proven connection that said nothing since the other one came may be dead:
+/// the other one stays until that shows.
+#[test]
+fn a_silent_connection_ends_no_other_one() {
+    let mut l = device();
+    let old = taken(&mut l, 0, 1);
+    whose(&mut l, 0, old, B, true);
+    let new = taken(&mut l, 5_000, 2);
+    whose(&mut l, 5_000, new, B, false);
+    // What was on its way when the old one broke off says nothing.
+    l.came(5_000 + LEAVE_MS / 2, old, &frame(b""));
+    acts(&mut l);
+    l.tick(5_000 + LEAVE_MS);
+    assert!(!acts(&mut l).iter().any(|a| matches!(a, Act::Close(..))));
 }
 
 /// A silent connection is found out, one with nothing to say speaks.

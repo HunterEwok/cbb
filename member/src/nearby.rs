@@ -6,12 +6,18 @@
 //! networks it is told of. The service says which those are on a computer,
 //! and cbb-ffi on a phone.
 
+use std::collections::BTreeSet;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::sync::mpsc::{Sender, channel};
+use std::time::{Duration, Instant};
 
-use cbb_engine::cpb::lan::Lan;
+use cbb_api::v1 as api;
+use cbb_core::bus::group_copy::{Answered, Opens};
+use cbb_core::bus::owner::SEED;
+use cbb_engine::cpb::lan::{Gate as _, Home, Lan, copies};
+use cbb_engine::cpb::moving::{Copies, Found};
 
 pub use crate::discovery::At;
 use crate::discovery::{Change, Finder, Says};
@@ -131,14 +137,116 @@ impl Nearby {
     }
 }
 
+/// How long the search for the copies of the group goes on: at least so long,
+/// since a newer one may come behind the first, and so long when there is none.
+const SHORT: Duration = Duration::from_secs(3);
+const LONG: Duration = Duration::from_secs(10);
+const STEP: Duration = Duration::from_millis(100);
+/// The places asked at most.
+const MAX_ASKED: usize = 256;
+
+/// The copies of a group that the devices on the local network keep
+/// (docs/bus-owner.md, "The copy of the group"). It asks every device with
+/// CBB, of whatever group it is.
+pub struct Around {
+    /// The networks to look in.
+    pub at: Vec<Interface>,
+    /// Addresses to ask besides those the search finds.
+    pub peers: Vec<SocketAddr>,
+    /// Whether to search by mDNS.
+    pub mdns: bool,
+    /// Which addresses are local ones.
+    pub home: Home,
+    pub log: Log,
+}
+
+/// The answer of one place, None where there was nothing.
+type Came = Option<Found>;
+
+impl Around {
+    /// Asks the place at `addrs`, on a thread of its own. False when there is
+    /// nobody to ask.
+    fn ask(&self, addrs: Vec<SocketAddr>, opens: &Arc<Opens>, tell: &Sender<Came>) -> bool {
+        let addrs: Vec<_> = addrs.into_iter().filter(|a| self.home.dials(a.ip())).collect();
+        if addrs.is_empty() {
+            return false;
+        }
+        let (opens, tell, log) = (opens.clone(), tell.clone(), self.log.clone());
+        let asks = move || drop(tell.send(first(&addrs, &opens, &*log)));
+        match std::thread::Builder::new().name("cbb-asks".into()).spawn(asks) {
+            Ok(_) => true,
+            Err(e) => {
+                (self.log)(&cbb_core::said!("cannot ask for the copy of the group: {}", e));
+                false
+            }
+        }
+    }
+}
+
+/// What the first of the addresses of a place that takes the connection says.
+fn first(addrs: &[SocketAddr], opens: &Opens, log: &dyn Fn(&str)) -> Came {
+    for at in addrs {
+        match copies::ask(*at, opens) {
+            Ok(None) => return None,
+            Ok(Some(Answered::Copy { from, state, copy })) => return Some(Found { from, state, copy: Some(copy) }),
+            Ok(Some(Answered::Used)) => return Some(Found { from: at.to_string(), state: (0, 0), copy: None }),
+            Err(e) => log(&cbb_core::said!("no copy of the group from {}: {}", at, e.for_log())),
+        }
+    }
+    None
+}
+
+impl Copies for Around {
+    fn find(&self, key: &[u8; SEED], own: Option<Found>) -> Result<Vec<Found>, api::Error> {
+        let opens = Arc::new(Opens::of(key));
+        let (tell, came) = channel();
+        let mut waits = self.peers.iter().filter(|p| self.ask(vec![**p], &opens, &tell)).count();
+        let log = self.log.clone();
+        // It says nothing of this device.
+        let mut finder = self.mdns.then(|| Finder::new(Box::new(move |l: &str| log(l)), Box::new(|_| None)));
+        if let Some(f) = &mut finder {
+            f.go(At { looks: self.at.clone(), ..At::default() });
+        }
+        let (since, mut asked) = (Instant::now(), BTreeSet::new());
+        let mut found = Vec::from_iter(own);
+        loop {
+            for answer in came.try_iter() {
+                waits -= 1;
+                found.extend(answer);
+            }
+            let long = if found.is_empty() { LONG } else { SHORT };
+            if waits == 0 && (since.elapsed() >= long || finder.is_none()) {
+                break;
+            }
+            let Some(f) = &mut finder else {
+                std::thread::sleep(STEP);
+                continue;
+            };
+            // One place says its marks anew now and then, and may have another
+            // address by then.
+            if let Some(Change::Found(_, addrs, _, Says::Marks(_))) = f.next(STEP) {
+                let new: Vec<_> = addrs.into_iter().filter(|a| asked.len() < MAX_ASKED && asked.insert(*a)).collect();
+                waits += usize::from(self.ask(new, &opens, &tell));
+            }
+        }
+        (self.log)(&cbb_core::said!("copies of the group found for the recovery key: {}", found.len()));
+        Ok(found)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::AtomicUsize;
     use std::time::Instant;
 
+    use cbb_core::bus::group_copy::{Edition, Seals};
+    use cbb_core::bus::moving::Copy;
     use cbb_core::bus::recognition::{Secret, Shared};
+    use cbb_core::bus::records::RecordName;
     use cbb_core::bus::transport::{Door, Transport};
+    use cbb_engine::cpb::lan::copies::Gives;
     use cbb_engine::cpb::lan::{Gate, Home};
+    use zeroize::Zeroizing;
 
     use super::*;
 
@@ -201,5 +309,75 @@ mod tests {
         new.recognizes(&secret);
         assert!(!new.is_new());
         until("they know each other by their marks", &|| came.load(Ordering::SeqCst) > before);
+    }
+
+    fn lan() -> Lan {
+        let since = Instant::now();
+        let clock = Arc::new(move || u64::try_from(since.elapsed().as_millis()).unwrap() + 1);
+        let lan = Lan::new(clock, Arc::new(|| {}), Box::new(Home { cgnat: false }), Arc::new(|l| println!("{l}")));
+        let mut lan = lan.unwrap();
+        lan.recognizes(&Shared::default());
+        lan
+    }
+
+    /// A device of the group with this recovery key, or of one that used it.
+    fn gives(name: &str, key: &[u8; SEED], used: bool) -> Lan {
+        let seals = if used { Seals::new(None, vec![*Opens::of(key).tag()]) } else { Seals::new(Some(key), vec![]) };
+        let copy = Copy::of(&[(RecordName::GroupCopy, Zeroizing::new(b"the group".to_vec()))]).unwrap();
+        let held = seals.seal(Edition { epoch: 2, state: 3, settings: 4 }, &copy, 5).unwrap();
+        let lan = lan();
+        lan.gives(Some(Gives { copy: Arc::new(held), name: name.into(), state: (2, 3) }));
+        lan
+    }
+
+    fn around(at: Vec<Interface>, peers: Vec<SocketAddr>, mdns: bool) -> Around {
+        Around { at, peers, mdns, home: Home { cgnat: false }, log: Arc::new(|l| println!("{l}")) }
+    }
+
+    /// It asks every place that it knows, and one that does not answer keeps
+    /// nobody waiting for the others.
+    #[test]
+    fn it_asks_the_devices_around_for_the_copy_of_the_group() {
+        const KEY: [u8; SEED] = [4; SEED];
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        let there = [gives("one", &KEY, false), gives("two", &KEY, true), gives("three", &[5; SEED], false), lan()];
+        let port = |l: &Lan| (std::net::Ipv4Addr::LOCALHOST, l.open(0).unwrap()).into();
+        let mut peers: Vec<SocketAddr> = there.iter().map(port).collect();
+        peers.push(closed);
+        let own = Found { from: "own".into(), state: (2, 2), sealed: None };
+        let since = Instant::now();
+        let mut found = around(Vec::new(), peers, false).find(&KEY, Some(own)).unwrap();
+        assert!(since.elapsed() < LONG);
+        found.sort_by(|a, b| a.from.cmp(&b.from));
+        let got: Vec<_> = found.iter().map(|f| (f.from.as_str(), f.state, f.sealed.is_some())).collect();
+        assert_eq!(got, [("one", (2, 3), true), ("own", (2, 2), false), ("two", (2, 3), false)]);
+        assert!(around(Vec::new(), Vec::new(), false).find(&KEY, None).unwrap().is_empty());
+        there.iter().for_each(Lan::close);
+    }
+
+    /// The search finds a device of the group by its announcement, whatever
+    /// group that is of.
+    #[test]
+    fn it_finds_the_devices_of_a_group_it_does_not_know() {
+        const KEY: [u8; SEED] = [6; SEED];
+        let at = of_phone();
+        if at.is_empty() {
+            return;
+        }
+        let mut one = gives("one", &KEY, false);
+        let secret = Shared::default();
+        secret.lock().know(Some(&Secret::new([1; 32])), None, None);
+        one.recognizes(&secret);
+        let mut a = Nearby::new(one.clone(), true, Arc::new(|l| println!("{l}")));
+        assert!(a.be(At { looks: at.clone(), serves: at.clone(), port: Some(18_774) }));
+        let found = std::thread::scope(|s| {
+            let looks = s.spawn(|| around(at.clone(), Vec::new(), true).find(&KEY, None).unwrap());
+            while !looks.is_finished() {
+                a.step(Duration::from_millis(20));
+            }
+            looks.join().unwrap()
+        });
+        assert_eq!(found.iter().map(|f| f.from.as_str()).collect::<Vec<_>>(), ["one"]);
+        one.close();
     }
 }

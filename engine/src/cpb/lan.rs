@@ -32,6 +32,8 @@ use cbb_core::tls::{self, Session, rustls};
 use super::{Clock, Waker, lock, show};
 use crate::Log;
 
+pub mod copies;
+
 /// What the two ends of a connection speak, as ALPN names it: the messages
 /// of the bus in frames ([`cbb_core::bus::link`]). Another version of them
 /// gets another name.
@@ -195,6 +197,9 @@ struct Shared {
     said: Mutex<Said>,
     /// Held while the port opens.
     opening: Mutex<()>,
+    /// The copy of the group for whoever has its recovery key, and who had it.
+    gives: Mutex<Option<copies::Gives>>,
+    given: Mutex<copies::Given>,
 }
 
 /// The way over the local network; every copy is the same one.
@@ -281,6 +286,8 @@ impl Lan {
             log,
             said: Mutex::default(),
             opening: Mutex::default(),
+            gives: Mutex::default(),
+            given: Mutex::default(),
         });
         let lan = Lan(shared);
         let me = lan.clone();
@@ -429,7 +436,7 @@ impl Lan {
         }
         let config = throw_away().and_then(|(cert, key)| tls::server(&cert, &key, PROTOCOL, &tls_clock()));
         let mut config = config.map_err(|e| io::Error::other(e.for_log()))?;
-        config.alpn_protocols.push(JOINING.to_vec());
+        config.alpn_protocols.extend([JOINING.to_vec(), copies::COPIES.to_vec()]);
         let mut s = self.state();
         if s.over {
             return Err(io::Error::other("the group stopped"));
@@ -686,6 +693,9 @@ impl Lan {
             Ok(s)
         });
         let ended = up.and_then(|mut session| {
+            if session.alpn_protocol() == Some(copies::COPIES) {
+                return self.give(session, &sock, at);
+            }
             let theirs = session.peer_certificates().and_then(|p| p.first()).map(|p| sha256(p));
             let tag = tag.or(theirs).unwrap_or_default();
             let exported = session.exported(EXPORTER);

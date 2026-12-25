@@ -120,11 +120,12 @@ fn a_group_that_moves_in_any_trouble_has_one_host() {
     let done = runs(&numbers, |n| moved(n, false));
     let sum = |of: fn(&Done) -> usize| done.iter().map(of).sum::<usize>();
     println!(
-        "{} groups that move: {} moves, {} times it stayed, {} messages, {} power cuts, {} devices removed, \
+        "{} groups that move: {} moves, {} of them with a sealed copy, {} times it stayed, {} messages, {} power cuts, {} devices removed, \
          {} groups closed, {} devices left behind, {} times devices that met in their next session, \
          {} times a device that the bus stopped without a session",
         numbers.len(),
         sum(|d| d.moves),
+        sum(|d| d.sealed),
         sum(|d| d.stays),
         sum(|d| d.messages),
         sum(|d| d.cuts),

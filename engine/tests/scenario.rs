@@ -362,7 +362,7 @@ fn dc20_cancel_of_an_action_the_device_did_not_do_sends_nothing() {
 fn dc20_an_action_without_a_reverse_cannot_be_cancelled() {
     let app = App::new("root", "ios");
     app.fake.hold_answers();
-    let call = app.start(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec() }));
+    let call = app.start(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec(), ..Default::default() }));
     let s = app.until(|s| !s.pending.is_empty() || device(s, &MAC).is_none());
     if let Some(p) = s.pending.first() {
         assert!(!p.can_cancel);
@@ -378,7 +378,7 @@ fn dc20_an_action_without_a_reverse_cannot_be_cancelled() {
 #[test]
 fn dc12_remove_ends_when_the_device_is_gone() {
     let app = App::new("root", "ios");
-    app.call(Op::MembersRemove(api::MembersRemove { device: OFFICE.to_vec() })).unwrap();
+    app.call(Op::MembersRemove(api::MembersRemove { device: OFFICE.to_vec(), ..Default::default() })).unwrap();
     let s = app.until(|s| s.pending.is_empty() && device(s, &OFFICE).is_none());
     assert!(s.can.as_ref().unwrap().devices.iter().all(|c| c.device != OFFICE));
 }
@@ -410,7 +410,7 @@ fn dc1_a_rename_on_the_core_06_ends_with_the_new_name() {
     let op = Op::DevicesDisplayName(api::DevicesDisplayName { device: MAC.to_vec(), name: "Studio".into() });
     app.call(op).unwrap();
     app.until(|s| s.pending.is_empty() && device(s, &MAC).is_some_and(|d| d.name == "Studio"));
-    app.call(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec() })).unwrap();
+    app.call(Op::MembersRemove(api::MembersRemove { device: MAC.to_vec(), ..Default::default() })).unwrap();
 }
 
 #[test]

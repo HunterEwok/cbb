@@ -2095,16 +2095,12 @@
         <translation>群组的主设备 %1 没有响应。</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>群组的主设备没有响应。</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>在此网络中，群组的其他电脑找不到这台电脑。</translation>
-    </message>
-    <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>由群组的所有者决定其提醒。</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>交换因群组的记录而停止。</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2125,6 +2121,10 @@
     <message>
         <source>This device was removed from the group.</source>
         <translation>此设备已被移出群组。</translation>
+    </message>
+    <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>此设备的密钥已被复制：另一台设备也在使用它。</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>

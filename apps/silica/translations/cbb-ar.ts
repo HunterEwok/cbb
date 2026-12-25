@@ -2095,16 +2095,12 @@
         <translation>الجهاز الرئيسي للمجموعة %1 لا يستجيب.</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>لا يستجيب الجهاز الرئيسي للمجموعة.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>لا تستطيع حواسيب المجموعة الأخرى العثور على هذا الحاسوب على هذه الشبكة.</translation>
-    </message>
-    <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>يقرر مالك المجموعة ذلك في تنبيهاته.</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>سجلات المجموعة أوقفت التبادل.</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2125,6 +2121,10 @@
     <message>
         <source>This device was removed from the group.</source>
         <translation>أُزيل هذا الجهاز من المجموعة.</translation>
+    </message>
+    <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>نُسخ مفتاح هذا الجهاز: يستخدمه جهاز آخر أيضًا.</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>

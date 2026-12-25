@@ -43,10 +43,16 @@ pub enum RecordName {
     /// On the host, the devices of the group and who of them has the present
     /// secret.
     Devices,
+    /// What the other devices are called, which one is the host and which
+    /// sealed copy of the group each keeps ([`crate::bus::known`]).
+    Known,
     /// On the host, the copy of the group that the group owner's last change
     /// made. Another device becomes the host with it; the bus takes it back
     /// from nobody else, so it is none of the bus's records.
     GroupCopy,
+    /// The copy of the group that this device keeps for the day when the host
+    /// is lost ([`crate::bus::group_copy::Held`]).
+    KeptCopy,
     /// On the host, the keys of the group owner, which the program around the
     /// core seals once more: they open for the person alone.
     Owner,
@@ -62,7 +68,9 @@ impl fmt::Display for RecordName {
             RecordName::Local => f.write_str("record of the local secret"),
             RecordName::Away => f.write_str("record of the way over the internet"),
             RecordName::Devices => f.write_str("record of the devices"),
+            RecordName::Known => f.write_str("record of the names of the devices"),
             RecordName::GroupCopy => f.write_str("copy of the group"),
+            RecordName::KeptCopy => f.write_str("kept copy of the group"),
             RecordName::Owner => f.write_str("record of the group owner's keys"),
         }
     }

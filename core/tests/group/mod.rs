@@ -430,7 +430,7 @@ impl<'m> Group<'m> {
     /// The same as [`Group::remove`] with this key.
     pub fn remove_by(&mut self, owner: Hand, device: usize) -> Result<(), Error> {
         let (now, device) = (self.now + self.ahead[self.host], self.ids[device]);
-        self.member(self.host).remove(now, Box::new(owner), device)
+        self.member(self.host).remove(now, Box::new(owner), &[device])
     }
 
     /// The person closes the group on the host, which is on.

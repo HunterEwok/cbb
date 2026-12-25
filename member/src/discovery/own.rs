@@ -68,6 +68,9 @@ pub struct Finder {
     marker: Marker,
     at: At,
     mdns: Option<Mdns>,
+    /// Its sockets were opened before the service gave up root, and the next
+    /// one needs them.
+    opened: bool,
     own: Option<Own>,
     /// The names this device had, which its own mDNS may still find.
     names: VecDeque<String>,
@@ -86,6 +89,7 @@ impl Finder {
             marker,
             at: At::default(),
             mdns: None,
+            opened: false,
             own: None,
             names: VecDeque::new(),
             places: BTreeSet::new(),
@@ -140,7 +144,10 @@ impl Finder {
         let daemon = match self.mdns.take() {
             Some(m) => m.daemon,
             None => match OPENED.lock().unwrap_or_else(PoisonError::into_inner).take() {
-                Some(d) => d,
+                Some(d) => {
+                    self.opened = true;
+                    d
+                }
                 None => ServiceDaemon::new()?,
             },
         };
@@ -237,6 +244,7 @@ impl Finder {
         let at = self.at.looks.clone();
         self.leave(&at);
         if let Some(m) = self.mdns.take() {
+            self.opened = false;
             drop(m.daemon.shutdown());
         }
         self.again = Some(Instant::now() + pause);
@@ -247,10 +255,12 @@ impl Drop for Finder {
     fn drop(&mut self) {
         let at = self.at.looks.clone();
         self.leave(&at);
-        if let Some(m) = self.mdns.take()
-            && let Ok(done) = m.daemon.shutdown()
-        {
-            // The goodbye is on its way by then.
+        let Some(m) = self.mdns.take() else { return };
+        // The goodbye is on its way once either of them answers.
+        if self.opened {
+            drop(m.daemon.get_metrics().map(|done| done.recv_timeout(GOODBYE)));
+            *OPENED.lock().unwrap_or_else(PoisonError::into_inner) = Some(m.daemon);
+        } else if let Ok(done) = m.daemon.shutdown() {
             drop(done.recv_timeout(GOODBYE));
         }
     }

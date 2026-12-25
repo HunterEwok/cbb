@@ -118,7 +118,7 @@ typedef struct _cbb_api_v1_Device {
     /* What this device may do to it now, as the records and its state allow,
  so that a screen shows exactly these actions and no others: "rename",
  "remove", "mute", "unmute", "make_hub", "stop_hub", "make_admin",
- "take_admin", and "paste" and "actions" while its user lets others
+ "take_admin", "keep_copy", "drop_copy", and "paste" and "actions" while its user lets others
  paste there and run a quick action; a name this version does not know
  is left out by a screen. */
     pb_size_t actions_count;
@@ -132,6 +132,12 @@ typedef struct _cbb_api_v1_Device {
  (docs/api.md, "The app's state"); the engine's own lists leave it
  unspecified. */
     cbb_api_v1_HubStage hub_stage;
+    /* On the main device, for a phone or a computer: whether it keeps the
+ present copy of the group, as it said last (docs/bus-owner.md, "The copy
+ of the group"). Absent for one that keeps none, for a group without a
+ recovery key, and on any other device. */
+    bool has_group_copy;
+    bool group_copy;
 } cbb_api_v1_Device;
 
 /* devices.list */
@@ -313,7 +319,7 @@ extern "C" {
 
 
 /* Initializer values for message structs */
-#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
+#define cbb_api_v1_Device_init_default           {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_default, false, cbb_api_v1_Standing_init_default, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN, false, 0}
 #define cbb_api_v1_Rights_init_default           {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_default      {0}
 #define cbb_api_v1_DevicesListResult_init_default {0, NULL}
@@ -335,7 +341,7 @@ extern "C" {
 #define cbb_api_v1_DevicesWhyResult_init_default {0, NULL}
 #define cbb_api_v1_DevicesAddWatch_init_default  {NULL, NULL, NULL, NULL}
 #define cbb_api_v1_DevicesAddWatchResult_init_default {false, cbb_api_v1_DeviceRef_init_default}
-#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN}
+#define cbb_api_v1_Device_init_zero              {NULL, NULL, NULL, _cbb_api_v1_DeviceKind_MIN, NULL, NULL, NULL, 0, 0, 0, 0, 0, 0, false, cbb_api_v1_Rights_init_zero, false, cbb_api_v1_Standing_init_zero, _cbb_api_v1_KeyLevel_MIN, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, NULL, NULL, 0, NULL, 0, _cbb_api_v1_HubStage_MIN, false, 0}
 #define cbb_api_v1_Rights_init_zero              {0, 0, 0, 0}
 #define cbb_api_v1_DevicesList_init_zero         {0}
 #define cbb_api_v1_DevicesListResult_init_zero   {0, NULL}
@@ -393,6 +399,7 @@ extern "C" {
 #define cbb_api_v1_Device_actions_tag            30
 #define cbb_api_v1_Device_near_tag               31
 #define cbb_api_v1_Device_hub_stage_tag          32
+#define cbb_api_v1_Device_group_copy_tag         33
 #define cbb_api_v1_DevicesList_offline_tag       1
 #define cbb_api_v1_DevicesListResult_devices_tag 1
 #define cbb_api_v1_DevicesViewResult_tiles_tag   1
@@ -463,7 +470,8 @@ X(a, POINTER,  REPEATED, STRING,   caps,             28) \
 X(a, POINTER,  SINGULAR, STRING,   form,             29) \
 X(a, POINTER,  REPEATED, STRING,   actions,          30) \
 X(a, STATIC,   SINGULAR, BOOL,     near,             31) \
-X(a, STATIC,   SINGULAR, UENUM,    hub_stage,        32)
+X(a, STATIC,   SINGULAR, UENUM,    hub_stage,        32) \
+X(a, STATIC,   OPTIONAL, BOOL,     group_copy,       33)
 #define cbb_api_v1_Device_CALLBACK NULL
 #define cbb_api_v1_Device_DEFAULT NULL
 #define cbb_api_v1_Device_rights_MSGTYPE cbb_api_v1_Rights

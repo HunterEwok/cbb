@@ -619,28 +619,35 @@ impl<'m> Node<'m> {
     /// The devices whose sessions this one holds. One that only asks to join is
     /// none of them.
     pub fn peers(&self) -> Vec<Peer> {
+        (0..self.core.peer_count()).filter_map(|i| self.peer_at(i, None)).collect()
+    }
+
+    /// The device `id`, if this one holds a session of it.
+    pub fn peer(&self, id: DeviceId) -> Option<Peer> {
+        (0..self.core.peer_count()).find_map(|i| self.peer_at(i, Some(id)))
+    }
+
+    /// The peer at the place `i` of the bus's table, when it is in the group
+    /// and is `only`.
+    fn peer_at(&self, i: u32, only: Option<DeviceId>) -> Option<Peer> {
         // The bus names a device once it checked the name in the session it has.
         // On the host the group state says it before.
         let named = |id: DeviceId| {
             let h = self.hosted()?;
             h.devices.iter().zip(&h.names).find(|(d, _)| **d == id).map(|(_, name)| name.clone())
         };
-        (0..self.core.peer_count())
-            .filter_map(|i| {
-                let p = self.core.peer(i).ok().filter(|p| in_group(p.link))?;
-                let id = DeviceId::from_reference(p.device.as_bytes())?;
-                Some(Peer {
-                    id,
-                    name: match p.display_name {
-                        [] => named(id).unwrap_or_default(),
-                        name => String::from_utf8_lossy(name).into_owned(),
-                    },
-                    host: p.link.is_host,
-                    heard: Some(p.last_received),
-                    boots: p.boot_count,
-                })
-            })
-            .collect()
+        let p = self.core.peer(i).ok().filter(|p| in_group(p.link))?;
+        let id = DeviceId::from_reference(p.device.as_bytes()).filter(|id| only.is_none_or(|d| d == *id))?;
+        Some(Peer {
+            id,
+            name: match p.display_name {
+                [] => named(id).unwrap_or_default(),
+                name => String::from_utf8_lossy(name).into_owned(),
+            },
+            host: p.link.is_host,
+            heard: Some(p.last_received),
+            boots: p.boot_count,
+        })
     }
 
     /// What the group in force says of `device`, when the bus has a session of

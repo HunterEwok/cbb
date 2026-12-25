@@ -14,6 +14,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt;
 
+use crate::bus::local::DAY_MS;
 use crate::cbor::{self, Value};
 use zeroize::Zeroizing;
 
@@ -35,11 +36,18 @@ pub struct Times {
     /// The ID of a copy is remembered this long: the longest life a group
     /// may set.
     pub seen: u64,
+    /// A new host takes the secret of the local network from before it became
+    /// the host for this long at most: a device that slept through that knows
+    /// no other one.
+    pub moved: u64,
+    /// Devices outside the group that have the recovery key get so many answers
+    /// a minute from one device, with the copy of the group in them.
+    pub copies: usize,
 }
 
 impl Default for Times {
     fn default() -> Times {
-        Times { life: 300_000, secret: 60_000, unsent: 30_000, seen: 3_600_000 }
+        Times { life: 300_000, secret: 60_000, unsent: 30_000, seen: 3_600_000, moved: 35 * DAY_MS, copies: 10 }
     }
 }
 

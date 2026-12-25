@@ -56,10 +56,13 @@ begins with. Nothing proves a word, so none of them lets anybody in.
 | 5 | the host | The digits are not those of this device |
 | 6 | the host | The person did not let this device in |
 | 7 | the new device | Where its key is and what it is, one byte each, as in its [mark](bus-group.md#the-marks-of-the-devices) |
+| 8 | the new device | Its digits are of no more use: somebody tried others, or it joins already |
 
 **Finding the device of the digits.** A new device announces `_cbb._tcp` as [the others do](bus.md#finding-each-other),
 with `j=1` in place of the marks: that it is new, and nothing else. The host goes to such places one
-after another until the digits fit one.
+after another until the digits fit one. The new device serves one host with digits at a time, and the next one
+once that one is gone: the bus takes one try with them, and a host that began one in vain could try no
+other device for a minute.
 
 ## From the code to the group
 
@@ -68,7 +71,9 @@ after another until the digits fit one.
    and where its key is. What a list must not show is taken out of the name, and it has 64 bytes at most.
 3. The person confirms, and the owner key signs [the change](bus-owner.md). Every device may exchange with
    every other one. On **No** the host drops the request and says so to the device.
-4. The new device gets the group state and the local secret. Once it has both on its disk it is in, and
+4. The change waits until another device has [the copy of the group](bus-owner.md#when-a-change-is-in-force) with
+   it. The new device stays at the door meanwhile, and both go on by themselves.
+5. The new device gets the group state and the local secret. Once it has both on its disk it is in, and
    both screens say so. The host waits for that for two minutes; after them the device is in the group
    without all it needs, and the person removes it and adds it again.
 

@@ -23,6 +23,7 @@ use crate::bus::DeviceId;
 use crate::bus::away::Hub;
 use crate::bus::command::{MAX_ACTION, MAX_FOR_MS, MAX_PASTE, MAX_REASON, Order, Paste, Set, Switch, What};
 use crate::bus::error::Error;
+use crate::bus::group_copy::Edition;
 use crate::bus::local::Number;
 use crate::bus::mark::KeyPlace;
 use crate::bus::recognition::Secret;
@@ -181,6 +182,9 @@ pub struct Hello {
     pub hub: Option<Hub>,
     /// Where its key is.
     pub key: KeyPlace,
+    /// The copy of the group that it keeps; None for a device that
+    /// keeps none.
+    pub copy: Option<Edition>,
 }
 
 /// The hardware address of a network card.
@@ -296,6 +300,18 @@ impl fmt::Debug for LocalSecret {
     }
 }
 
+/// `group-copy`: the host has a newer copy of the group, which the
+/// device asks for by its hash ([`crate::bus::keeping`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CopyNotice {
+    /// Which one it is.
+    pub edition: Edition,
+    /// Its SHA-256.
+    pub sha256: [u8; 32],
+    /// Its size in bytes.
+    pub size: u64,
+}
+
 /// Why a device refused, in a word.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refused {
@@ -313,7 +329,7 @@ pub enum Body {
     /// It was refused.
     Refused(Refused),
     /// Who a device is; answered with the receiver's own.
-    Hello(Hello),
+    Hello(Box<Hello>),
     /// A copy or a secret; answered with `ok` or `refused`.
     Copy(Copy),
     /// There is a secret; answered with `ok` or `refused`.
@@ -327,6 +343,9 @@ pub enum Body {
     LocalSecret(LocalSecret),
     /// The settings of the group, from the host; answered with `ok`.
     Settings(Settings),
+    /// There is a newer copy of the group, from the host; answered with
+    /// `ok` once the device keeps it.
+    GroupCopy(CopyNotice),
     /// Turns something off or on; answered with `ok` or `refused`.
     Set(Set),
     /// Asks for a ticket for a command; answered with one, or `refused`.
@@ -374,6 +393,7 @@ const OPEN: u64 = 12;
 const TICKET: u64 = 13;
 const ORDER: u64 = 14;
 const LEAVE: u64 = 15;
+const GROUP_COPY: u64 = 16;
 
 /// The commands of an `order`.
 const PASTE: u64 = 1;
@@ -465,6 +485,20 @@ fn read_last(v: &Value<'_>) -> Result<Last, Malformed> {
     })
 }
 
+fn edition_value(e: &Edition) -> Value<'static> {
+    Value::Array(vec![Value::Uint(e.epoch.into()), Value::Uint(e.state.into())])
+}
+
+fn read_edition(v: Option<&Value<'_>>, field: &'static str) -> Result<Edition, Malformed> {
+    let bad = || Malformed::Field(field);
+    let Some([epoch, state]) = v.and_then(Value::as_array) else { return Err(bad()) };
+    let short = |v: &Value<'_>| uint(Some(v), field);
+    Ok(Edition {
+        epoch: short(epoch)?.try_into().map_err(|_| bad())?,
+        state: short(state)?.try_into().map_err(|_| bad())?,
+    })
+}
+
 impl Message {
     /// Its bytes. They hold the text of a copy, so they erase themselves.
     pub fn encode(&self) -> Zeroizing<Vec<u8>> {
@@ -479,6 +513,7 @@ impl Message {
             Body::Range(_) => RANGE,
             Body::LocalSecret(_) => LOCAL_SECRET,
             Body::Settings(_) => SETTINGS,
+            Body::GroupCopy(_) => GROUP_COPY,
             Body::Set(_) | Body::Order(_, Order::Set(_)) => SET,
             Body::Open => OPEN,
             Body::Ticket(_) => TICKET,
@@ -513,6 +548,7 @@ impl Message {
                 m.extend(link.as_deref().map(|l| (14, Value::Text(l))));
                 m.extend(h.hub.as_ref().map(|h| (15, Value::Bytes(h.entry.as_slice()))));
                 m.extend((h.key != KeyPlace::Unknown).then(|| (16, Value::Uint(h.key.number().into()))));
+                m.extend(h.copy.as_ref().map(|e| (17, edition_value(e))));
             }
             Body::Copy(c) => {
                 digest = sha256(c.text.as_bytes());
@@ -549,6 +585,9 @@ impl Message {
             Body::Settings(s) => {
                 settings = s.keep();
                 m.push((4, Value::Bytes(&settings)));
+            }
+            Body::GroupCopy(n) => {
+                m.extend([(4, edition_value(&n.edition)), (5, Value::Bytes(&n.sha256)), (6, Value::Uint(n.size))]);
             }
             Body::Set(s) | Body::Order(_, Order::Set(s)) => {
                 m.extend([(4, Value::Uint(s.switch.number())), (5, flag(s.on)), (6, Value::Uint(s.for_ms))]);
@@ -588,7 +627,7 @@ impl Message {
                 reason: optional(m.get(5), |r| r.len() <= MAX_REASON, "refused/reason")?.unwrap_or_default(),
             }),
             HELLO if bytes.len() > MAX_HELLO => return Err(Malformed::Field("hello/length")),
-            HELLO => Body::Hello(read_hello(&m)?),
+            HELLO => Body::Hello(Box::new(read_hello(&m)?)),
             COPY | SECRET => match read_copy(&m, kind == SECRET)? {
                 Some(c) => Body::Copy(c),
                 None => Body::Unknown,
@@ -600,6 +639,11 @@ impl Message {
             }),
             LOCAL_SECRET => Body::LocalSecret(read_local_secret(&m)?),
             SETTINGS => Body::Settings(read_settings(&m)?),
+            GROUP_COPY => Body::GroupCopy(CopyNotice {
+                edition: read_edition(m.get(4), "group-copy/edition")?,
+                sha256: a_hash(m.get(5), "group-copy/hash")?,
+                size: uint(m.get(6), "group-copy/size")?,
+            }),
             SET => match Switch::from_number(uint(m.get(4), "set/switch")?) {
                 Some(switch) => Body::Set(Set {
                     switch,
@@ -699,6 +743,7 @@ fn read_hello(m: &Value<'_>) -> Result<Hello, Malformed> {
             None => KeyPlace::Unknown,
             v => u8::try_from(uint(v, "hello/key")?).ok().and_then(KeyPlace::from_number).unwrap_or_default(),
         },
+        copy: m.get(17).map(|v| read_edition(Some(v), "hello/copy")).transpose()?,
     })
 }
 
@@ -809,6 +854,7 @@ mod tests {
             muted: Some(60),
             hub: Hub::read(Some(&Value::Text("cbb://hub?addr=a%3A1")), Some(&Value::Bytes(&[3; 32]))),
             key: KeyPlace::File,
+            copy: Some(Edition { epoch: 3, state: 9 }),
         }
     }
 
@@ -853,8 +899,8 @@ mod tests {
         for (re, body) in [
             (Some(Id([1; 16])), Body::Ok),
             (Some(Id([1; 16])), Body::Refused(Refused { code: "older".into(), reason: String::new() })),
-            (None, Body::Hello(hello())),
-            (Some(Id([1; 16])), Body::Hello(empty)),
+            (None, Body::Hello(Box::new(hello()))),
+            (Some(Id([1; 16])), Body::Hello(Box::new(empty))),
             (None, Body::Copy(copy("Grüße, 世界"))),
             (None, Body::Copy(copy(""))),
             (None, Body::Copy(copy(&"x".repeat(MAX_TEXT)))),
@@ -875,6 +921,14 @@ mod tests {
                 Body::Settings(
                     Settings { number: 1 << 33, ..Settings::default() }.with_key(DeviceId([3; 32]), KeyPlace::File),
                 ),
+            ),
+            (
+                None,
+                Body::GroupCopy(CopyNotice {
+                    edition: Edition { epoch: u16::MAX, state: u32::MAX },
+                    sha256: [6; 32],
+                    size: 1 << 20,
+                }),
             ),
             (None, Body::Copy(files(MAX_ALT_TEXT))),
             (None, Body::Get(Get { sha256: [4; 32], offset: 1 << 40, length: 7 })),
@@ -939,7 +993,7 @@ mod tests {
 
     #[test]
     fn unknown_fields_are_passed_over_and_unknown_kinds_named() {
-        let m = message(Body::Hello(hello()));
+        let m = message(Body::Hello(Box::new(hello())));
         assert_eq!(Message::decode(&with(&m, 900, Value::Uint(1))), Ok(m.clone()));
         assert_eq!(Message::decode(&with(&m, K_KIND, Value::Uint(900))).unwrap().body, Body::Unknown);
         assert_eq!(Message::decode(&with(&m, K_VERSION, Value::Uint(2))).unwrap().body, Body::Unknown);
@@ -992,7 +1046,7 @@ mod tests {
 
     #[test]
     fn a_key_place_nobody_knows_is_unknown() {
-        let m = message(Body::Hello(hello()));
+        let m = message(Body::Hello(Box::new(hello())));
         let read = |v| match Message::decode(&with(&m, 16, v)).map(|m| m.body) {
             Ok(Body::Hello(h)) => Ok(h.key),
             Ok(other) => panic!("{other:?}"),
@@ -1145,7 +1199,10 @@ mod tests {
         );
         let mut wide = hello();
         wide.version = "x".repeat(MAX_HELLO);
-        assert_eq!(Message::decode(&message(Body::Hello(wide)).encode()), Err(Malformed::Field("hello/length")));
+        assert_eq!(
+            Message::decode(&message(Body::Hello(Box::new(wide))).encode()),
+            Err(Malformed::Field("hello/length"))
+        );
         assert!(Message::decode(&[]).is_err());
         assert!(Message::decode(&[0x01]).is_err());
     }

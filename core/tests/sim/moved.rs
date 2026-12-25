@@ -3,11 +3,13 @@
 
 //! The moves of the group in a run of the simulation (docs/testing.md, "The
 //! simulation"): another device takes it with the recovery key, amid all
-//! other troubles.
+//! other troubles, with the copy of the host or with the sealed one that any
+//! device keeps.
 
 use cbb_core::bus::DeviceId;
 use cbb_core::bus::error::Error;
 use cbb_core::bus::group::Recovery;
+use cbb_core::bus::group_copy::{Fits, Held, Opens, Seals};
 use cbb_core::bus::member::{About, Member};
 use cbb_core::bus::memory::Room;
 use cbb_core::bus::moving::{Copy, Means, Moved, Offer, Refused, look};
@@ -35,12 +37,23 @@ pub struct Road {
     /// The copy of the group that the owner's last change on a host that was
     /// off made.
     copied: Vec<u8>,
+    /// The epochs whose recovery key moved the group.
+    used: Vec<u16>,
+    /// The moves with a sealed copy.
+    pub sealed: usize,
     /// The closure signed with the last move, and its epoch.
     pub closure: Option<(u16, Vec<u8>)>,
 }
 
 fn kept(records: &MemoryRecords) -> Vec<Stored> {
     records.clone().load().unwrap()
+}
+
+/// The sealed copy that these records have.
+fn sealed(records: &MemoryRecords) -> Option<Held> {
+    let kept = kept(records);
+    let (_, record) = kept.iter().find(|(n, _)| *n == RecordName::SealedCopy)?;
+    Some(Held::read(record).expect("a device keeps a copy that reads"))
 }
 
 /// The recovery key of `epoch`: the owner key of the one after it.
@@ -74,6 +87,9 @@ impl World<'_> {
         let records = &mut self.g.records[self.g.host];
         let mut put = |name, secret, bytes: &[u8]| while records.write(name, secret, bytes).is_err() {};
         put(RecordName::Owner, true, &owner);
+        // A new owner key is a new recovery key too.
+        let used = road.used.iter().map(|e| *Opens::of(&recovery(*e)).tag()).collect();
+        put(RecordName::Seals, true, &Seals::new(Some(&recovery(self.epoch)), used).keep());
         if copy != road.copied {
             put(RecordName::GroupCopy, false, &copy);
             road.copied = copy;
@@ -103,7 +119,9 @@ impl World<'_> {
             w.road.as_mut().unwrap().stays += 1;
             Ok(())
         };
-        let Some(offer) = self.look(d, new, used)? else { return stays(self, "it is refused") };
+        let copy = if used { None } else { self.sealed_copy()? };
+        let with = copy.is_some();
+        let Some(offer) = self.look(d, new, used, copy)? else { return stays(self, "it is refused") };
         let mut without = Vec::new();
         for x in ALL.into_iter().filter(|x| *x != d && !self.removed[*x]) {
             if self.random.of(if x == self.g.host { 30 } else { 10 }) {
@@ -127,8 +145,10 @@ impl World<'_> {
         self.tell(format!("{} is the host, without {named:?}", NAMES[d]));
         without.iter().for_each(|x| self.removed[*x] = true);
         self.g.host = d;
-        self.epoch += 2;
         let road = self.road.as_mut().unwrap();
+        road.used.push(self.epoch);
+        road.sealed += usize::from(with);
+        self.epoch += 2;
         road.moves += 1;
         road.since = self.epoch;
         road.closure = Some((self.epoch, moved.closure.to_vec()));
@@ -139,10 +159,54 @@ impl World<'_> {
         if self.random.of(70) { self.start(d) } else { Ok(()) }
     }
 
-    /// What the device `d` finds in the copy of the host. None when it is
-    /// refused, as it must be.
-    fn look(&mut self, d: usize, new: bool, used: bool) -> Result<Option<Offer>, String> {
-        let copy = Copy::of(&kept(&self.g.records[self.g.host])).map_err(|e| format!("the host has no copy: {e:?}"))?;
+    /// The group in the sealed copy that some device keeps, if it is of the
+    /// group as the host has it now; an older one is only opened.
+    fn sealed_copy(&mut self) -> Result<Option<Copy>, String> {
+        let from = self.random.one(&ALL);
+        let Some(held) = sealed(&self.g.records[from]) else { return Ok(None) };
+        let (epoch, name, opens) = (held.edition.epoch, NAMES[from], Opens::of(&recovery(self.epoch)));
+        let copy = match held.is(&opens) {
+            Fits::Opens(sealed) if epoch == self.epoch => opens.open(sealed),
+            Fits::Nothing if epoch < self.epoch => return Ok(None),
+            fits => {
+                let is = if fits == Fits::Used { "used" } else { "not the one" };
+                return Err(format!(
+                    "the recovery key of epoch {} is {is} for the copy of {name}: {held:?}",
+                    self.epoch
+                ));
+            }
+        };
+        let (copy, _) = copy.map_err(|e| format!("the copy of {name} does not open: {e:?}"))?;
+        let host = self.g.members[self.g.host].as_ref().map(|m| m.standing().group);
+        self.tell(format!("the sealed copy of {name} is {:?}, the host has {host:?}", held.edition));
+        Ok((host == Some((epoch, held.edition.state))).then_some(copy))
+    }
+
+    /// Every device that is `there` keeps the copy of the group as it is now.
+    fn check_copies(&mut self, there: &[usize]) -> Result<(), String> {
+        let (group, key) = (self.g.member(self.g.host).standing().group, Opens::of(&recovery(self.epoch)));
+        let settings = self.g.member(self.g.host).settings().number;
+        let used = self.road.as_ref().and_then(|r| r.used.last()).map(|e| Opens::of(&recovery(*e)));
+        let whole = sealed(&self.g.records[self.g.host]);
+        for d in there {
+            let held = sealed(&self.g.records[*d]).ok_or_else(|| format!("{} keeps no copy", NAMES[*d]))?;
+            let is = held.edition;
+            if (is.epoch, is.state) != group || is.settings != settings || whole.as_ref() != Some(&held) {
+                return Err(format!("{} keeps {held:?}, and the host {whole:?} in {group:?}, {settings}", NAMES[*d]));
+            }
+            let opens = matches!(held.is(&key), Fits::Opens(sealed) if key.open(sealed).is_ok());
+            if !opens || used.as_ref().is_some_and(|u| held.is(u) != Fits::Used) {
+                return Err(format!("the recovery key opens the copy of {}: {opens}, {held:?}", NAMES[*d]));
+            }
+        }
+        Ok(())
+    }
+
+    /// What the device `d` finds in this copy, or in the one of the host. None
+    /// when it is refused, as it must be.
+    fn look(&mut self, d: usize, new: bool, used: bool, copy: Option<Copy>) -> Result<Option<Offer>, String> {
+        let of_host = || Copy::of(&kept(&self.g.records[self.g.host]));
+        let copy = copy.map_or_else(of_host, Ok).map_err(|e| format!("the host has no copy: {e:?}"))?;
         let (now, key) = (self.g.time(d).now, recovery(self.epoch - u16::from(used)));
         let removed = self.removed[d] && !new;
         // A former host that did not hear of the move yet still is one, and the
@@ -259,9 +323,9 @@ impl World<'_> {
             }
         }
         if let Some(d) = there.iter().find(|d| **d != self.g.host) {
-            self.look(*d, false, true)?;
-            self.look(*d, false, false)?;
+            self.look(*d, false, true, None)?;
+            self.look(*d, false, false, None)?;
         }
-        Ok(())
+        self.check_copies(there)
     }
 }

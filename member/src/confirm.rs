@@ -73,19 +73,20 @@ pub const RIGHT_EACH: &str = "tools.cbb.admin.each";
 
 /// The operations confirmed each time: making a group, leaving it,
 /// recovering its root, making a device an admin
-/// or taking its admin rights back,
+/// or taking its admin rights back, which devices keep a copy of it,
 /// the settings that decide who may hold the group, and what lets another
 /// device in for good or sends this device's copies elsewhere: admitting a
 /// device here or by an invitation, joining a group, a hub and sync away
 /// from home, taking remote pastes, and pairing a Bluetooth keyboard or a
 /// TV's remote, which type what the group sends.
-pub const EACH_TIME: [&str; 15] = [
+pub const EACH_TIME: [&str; 16] = [
     op::NEW,
     op::LEAVE,
     op::RECOVER,
     op::KEY_LEVEL,
     op::MAKE_ADMIN,
     op::TAKE_ADMIN,
+    op::GROUP_COPY,
     "pair",
     "join",
     "invite",
@@ -183,13 +184,18 @@ pub fn action(h: &Header) -> String {
     out
 }
 
+/// The most devices that go in one removal.
+const MAX_REMOVED: usize = 8;
+
 /// Whether the action of h is one a prompt shows whole: each of its device,
 /// name, new name and value at most as long as a device's name may be (64
 /// bytes, docs/protocol.md, section 1). A longer one is refused rather than
-/// shown cut, so that no part of what is confirmed falls out of sight.
+/// shown cut, so that no part of what is confirmed falls out of sight. For the
+/// same reason one removal names at most MAX_REMOVED devices.
 pub fn action_fits(h: &Header) -> Result<()> {
-    for part in [&h.device, &h.name, &h.new_name, &h.value] {
-        if part.len() > 64 {
+    let more: &[String] = if h.op == "remove" { &h.leave } else { &[] };
+    for part in [&h.device, &h.name, &h.new_name, &h.value].into_iter().chain(more) {
+        if part.len() > 64 || more.len() >= MAX_REMOVED {
             return Err(Error::msg(cbb_core::en!("the request names something longer than a prompt shows whole")));
         }
     }
@@ -341,6 +347,7 @@ pub fn op_prompt(op: &str) -> Option<&'static str> {
         op::KEY_LEVEL => "CBB: change where the group's devices must keep their keys.",
         op::MAKE_ADMIN => "CBB: make a device an admin of the group.",
         op::TAKE_ADMIN => "CBB: take a device's admin rights back.",
+        op::GROUP_COPY => "CBB: change which devices keep a copy of the group.",
         "pair" => "CBB: admit a new device to the group.",
         "join" => "CBB: join this computer to a group.",
         "invite" => "CBB: admit new devices to the group by an invitation.",
@@ -1779,6 +1786,23 @@ mod tests {
         assert!(challenged(&c).is_err());
     }
 
+    /// A prompt shows every device that goes, and none is asked for that would
+    /// not fit.
+    #[test]
+    fn a_removal_names_all_of_its_devices() {
+        let remove = |n: usize, name: &str| Header {
+            op: "remove".into(),
+            device: "laptop".into(),
+            leave: vec![name.into(); n],
+            ..Default::default()
+        };
+        let two = remove(2, "ta\"b");
+        assert!(prompt_for(&two).ends_with("cbb remove \"laptop\" \"ta\\\"b\" \"ta\\\"b\""), "{}", prompt_for(&two));
+        assert!(action_fits(&remove(MAX_REMOVED - 1, "tablet")).is_ok());
+        assert!(action_fits(&remove(MAX_REMOVED, "tablet")).is_err());
+        assert!(action_fits(&remove(1, &"x".repeat(65))).is_err());
+    }
+
     /// What Windows Hello signs names the action, every field of the
     /// request, its payload and the challenge.
     #[test]
@@ -1796,6 +1820,9 @@ mod tests {
         assert_ne!(one, hello_message(&h("rename", "laptop"), b"", &challenge));
         assert_ne!(one, hello_message(&Header { consent: true, ..h("remove", "laptop") }, b"", &challenge));
         assert_ne!(one, hello_message(&h("remove", "laptop"), b"x", &challenge));
+        let both = |second: &str| Header { leave: vec![second.into()], ..h("remove", "laptop") };
+        assert_ne!(one, hello_message(&both("tablet"), b"", &challenge));
+        assert_ne!(hello_message(&both("phone"), b"", &challenge), hello_message(&both("tablet"), b"", &challenge));
         assert!(crate::control::is_admin(OP_REGISTER) && !crate::control::is_admin(OP_CHALLENGE));
     }
 

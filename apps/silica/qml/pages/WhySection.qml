@@ -18,7 +18,7 @@ Column {
         case "not_in_group": return qsTr("This device is in no group.")
         case "removed": return qsTr("This device was removed from the group.")
         case "group_closed": return qsTr("The group was closed.")
-        case "stopped": return qsTr("The group's records stop the exchange.")
+        case "key_copied": return qsTr("This device's key was copied: another device uses it too.")
         case "behind": return qsTr("This device was away for too long.")
         case "sync_off": return r.until_ms ? qsTr("Sync is off on this device until %1.").arg(date) : qsTr("Sync is off on this device.")
         case "away_off": return qsTr("No device of the group is on this network.")
@@ -27,7 +27,7 @@ Column {
         case "no_proof": return qsTr("%1 is not a device of this group.").arg(r.value)
         case "not_met": return qsTr("Days since this device last met its group: %1.").arg(r.value)
         case "no_hub": return qsTr("Internet is on, but the group has no hub.")
-        case "host_silent": return qsTr("The group's main device %1 does not answer.").arg(r.device)
+        case "host_silent": return r.device ? qsTr("The group's main device %1 does not answer.").arg(r.device) : qsTr("The group's main device does not answer.")
         case "broken": return qsTr("An error stopped the group on this device.")
         case "key_lost": return qsTr("This device's security chip does not have the key to its group.")
         case "alone": return qsTr("Connected, but no other device of the group is online.")
@@ -48,7 +48,7 @@ Column {
         case "not_in_group":
         case "removed": return qsTr("Start a group or join one.")
         case "group_closed": return qsTr("Devices that were off learn it from this device. When they have all been on, leave the group here.")
-        case "stopped": return qsTr("The group's owner decides on its alerts.")
+        case "key_copied":
         case "behind": return qsTr("Leave the group here, and add this device again.")
         case "sync_off": return qsTr("Turn sync on.")
         case "away_off": return qsTr("Turn on Internet.")

@@ -1936,18 +1936,6 @@ fn update_usage() {
     );
 }
 
-/// What cbb status says while the group's records stop the exchange.
-#[test]
-fn stop_lines() {
-    let dir = tempdir("stop");
-    let st = json!({"os": "linux", "device": "d1", "group": "g1", "stop": "full"});
-    let r = run_in(&dir, &["status"], "", status(st), b"");
-    want("stopped", &r, 0, "The group is stopped until its main device decides.", "");
-    let r = run_in(&dir, &["status"], "", status(json!({"os": "linux", "device": "d1", "group": "g1"})), b"");
-    assert!(!r.stdout.contains("stopped"), "{:?}", r.stdout);
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
 /// The service's side of cbb copy FILE: it takes the copy-media request, its
 /// parts and their bytes, and answers once the last part came (with refused
 /// as the error, if any).

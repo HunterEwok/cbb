@@ -160,10 +160,12 @@ fits the hubs, and `cbb global allow` brings it up to date.
 ## Removing a device
 
 Only the host removes a device (`Member::remove` in the core): any other one gets `rights/not_root`. The
-person confirms it, the keys of the group owner open for this one change, and the owner key signs it.
+person confirms it, the keys of the group owner open for this one change, and the owner key signs it. One
+change takes out one device or several; on a computer the prompt names up to 8.
 
-1. The bus writes what the owner approved, the copy of the group and the new group state. Only then it
-   tells anyone. Until the first record is there nothing has changed, and the person gets the error.
+1. The bus writes what the owner approved. Until that record is there nothing has changed, and the person gets
+   the error. Once another device has [the copy of the group](bus-owner.md#when-a-change-is-in-force) with the
+   change, the bus writes the new group state, and only then it tells anyone.
 2. The device goes from the list, the others get a new [local secret](bus.md#the-local-secret), and the
    host closes the connections to the removed device. The bus answers a removed device only when it
    announces itself again, which it does over the next connection, within seconds.
@@ -171,6 +173,8 @@ person confirms it, the keys of the group owner open for this one change, and th
 
 - **A device that is off** can be removed as well: the host lists every device of the group, also one that
   it has not met since it started (`last_seen_ms` 0).
+- **Two lost devices go in one change.** The removal of one alone would wait for the other, when no third phone or
+  computer is there to keep the copy.
 - **A message that is lost.** The host says a removal in two answers. It gives each once in a session of its
   own, the second one also once in a session of the device, and the bus repeats none. Without one of them
   the device learns of the removal once both began a new session, up to 48 hours later. Nobody of the

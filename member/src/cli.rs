@@ -87,18 +87,12 @@ fn header(op: &str) -> Header {
     Header { op: op.into(), ..Default::default() }
 }
 
-/// The one argument that names a device, or the usage.
-fn one_device<'a>(args: &'a [String], use_: &str) -> Result<&'a str> {
-    match args {
-        [a] if !help_flag(a) => Ok(a),
-        _ => Err(usage(use_)),
-    }
-}
-
 /// cbb remove.
 pub(crate) fn remove(g: &Global, args: &[String]) -> Result<()> {
-    let name = one_device(args, tr!("cbb remove <name or device ID>; cbb status lists them"))?;
-    let m = ask(g, Header { device: name.into(), ..header("remove") })?;
+    let Some((name, others)) = args.split_first().filter(|_| !args.iter().any(|a| help_flag(a))) else {
+        return Err(usage(tr!("cbb remove <name or device ID>...; cbb status lists them")));
+    };
+    let m = ask(g, Header { device: name.clone(), leave: others.to_vec(), ..header("remove") })?;
     println!(
         "{}",
         tr!("Removed {} from the group. The other members refuse it as soon as they hear of it.", m.header.name)
@@ -258,6 +252,41 @@ pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
     }
     let m = ask(g, Header { device: name.clone(), ..header("make_admin") })?;
     println!("{}", tr!("{} is an admin now: it can admit and remove devices, and other admins.", m.header.name));
+    Ok(())
+}
+
+/// cbb group-copy, on the main device: which phones and computers keep a copy
+/// of the group, and which of them has the newest one.
+pub(crate) fn group_copy(g: &Global, args: &[String]) -> Result<()> {
+    fn use_text() -> &'static str {
+        tr!("cbb group-copy [-off] <name or device ID>; without a name it shows where the copies are")
+    }
+    let (mut off, mut names) = (false, Vec::new());
+    for a in args {
+        match flag(a) {
+            Some("off") => off = true,
+            Some(_) => return Err(usage(use_text())),
+            _ => names.push(a.clone()),
+        }
+    }
+    let [name] = names.as_slice() else {
+        if off || !names.is_empty() {
+            return Err(usage(use_text()));
+        }
+        let m = ask(g, header("status"))?;
+        let devices = m.header.devices;
+        if !devices.iter().any(|d| d.this && d.root) {
+            return Err(Error::msg(tr!("Only the main device of the group knows where its copies are.")));
+        }
+        print!("{}", crate::status_text::group_copies(&devices));
+        return Ok(());
+    };
+    let m = ask(g, Header { device: name.clone(), on: Some(!off), ..header(crate::control::op::GROUP_COPY) })?;
+    if off {
+        println!("{}", tr!("{} keeps no copy of the group any more, and erases the one it has.", m.header.name));
+    } else {
+        println!("{}", tr!("{} keeps a copy of the group: with it and the recovery key another device can become the main one.", m.header.name));
+    }
     Ok(())
 }
 
@@ -645,16 +674,47 @@ pub(crate) fn recovery(g: &Global, args: &[String]) -> Result<()> {
             "the service did not make this device the group's main device; cbb status shows the group"
         )));
     };
-    println!(
-        "{}",
-        tr!(
-            "This computer is the group's main device now. The recovery key you used opens nothing any more: destroy it, and keep the new one."
-        )
-    );
+    println!("{}", tr!("This computer is the group's main device now. Keep the new recovery key."));
+    println!("{}", last_key(g));
+    // The copy may be from before a removal that nobody nearby heard of, so the
+    // person looks at the devices after each move.
+    match ask(g, header("devices")) {
+        Ok(m) => println!("{}", after_move(&m.header.devices)),
+        Err(e) => eprintln!("cbb: {}", crate::l10n::error_text(&e)),
+    }
     if now.keys_in == "file" {
         println!("{}", root_key_in_file());
     }
     Ok(())
+}
+
+/// What becomes of the recovery key that moved the group: it is needed until
+/// another device has a copy that the new one opens, which takes a moment.
+fn last_key(g: &Global) -> &'static str {
+    let until = std::time::Instant::now() + LAST_KEY_WAIT;
+    loop {
+        let needed = status_in_group(g).is_ok_and(|s| s.notices.iter().any(|n| n["kind"] == "last_recovery_key"));
+        if !needed {
+            return tr!("The recovery key you used opens nothing any more: destroy it.");
+        }
+        if std::time::Instant::now() >= until {
+            return tr!(
+                "Keep the recovery key you used as well for now: no other phone or computer of the group has the new copy of the group yet. When cbb status no longer says so, destroy it."
+            );
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+}
+
+const LAST_KEY_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The devices of a group that this computer took over.
+fn after_move(devices: &[crate::control::Device]) -> String {
+    let names: Vec<_> = devices.iter().map(|d| d.name.clone()).collect();
+    let check = tr!(
+        "Look at them once more: a device that was removed shortly before the move may be in the group again. If so, remove it: sudo cbb remove NAME"
+    );
+    format!("{}\n{check}", tr!("Devices in the group: {}", names.join(", ")))
 }
 
 fn nothing_changed() -> Result<()> {
@@ -724,6 +784,9 @@ fn give_key(g: &Global, code: &str, card: bool) -> Result<Message> {
         }
         if terminal && card {
             eprintln!("{}", tr!("Touch the YubiKey when it blinks."));
+        }
+        if terminal {
+            eprintln!("{}", tr!("Looking for the copy of the group on this network…"));
         }
         match recovery_key(g, code, if card { "yubikey" } else { "key" }, text.into_bytes()) {
             Err(e) if terminal => eprintln!("cbb: {}", crate::l10n::error_text(&e)),
@@ -999,6 +1062,15 @@ mod tests {
         assert_eq!(lines[0], format!("The copy of the group: {}, Mac", local_minute(1_766_600_000_000)));
         assert!(lines[1].contains("-leave"), "{lines:?}");
         assert_eq!(lines[2..], ["Stays in the group: Phone (a1a1a1a1), Phone (b2b2b2b2)"]);
+    }
+
+    /// After a move the person sees the devices, whatever the copy was, and hears
+    /// what to look for.
+    #[test]
+    fn the_devices_are_shown_after_a_move() {
+        let device = |name: &str| crate::control::Device { name: name.into(), ..Default::default() };
+        let text = after_move(&[device("desk"), device("Phone")]);
+        assert!(text.starts_with("Devices in the group: desk, Phone\n") && text.contains("cbb remove"), "{text}");
     }
 
     /// cbb recovery goes through the steps of the service in their order, and a

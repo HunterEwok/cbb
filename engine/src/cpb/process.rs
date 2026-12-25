@@ -22,6 +22,8 @@ use cbb_core::bus::owner::OwnerKey;
 use cbb_core::bus::records::{RecordName, Records as _};
 use cbb_core::bus::transport::Nowhere;
 use cbb_core::bytes::hex;
+use cbb_core::bus::error::Error as BusError;
+use cbb_core::bus::group_copy::{Held, Recoveries};
 use cbb_core::sheet;
 
 use super::disk::{Disk, Shared, unsaved};
@@ -44,9 +46,20 @@ impl Begun {
     /// Has the group stay. After an error it is begun still.
     fn stand(&mut self, unkept: bool) -> Result<(), api::Error> {
         self.safe.set_unkept(unkept);
+        let kept = self.copy(unkept).map_err(|e| bus_error(&e))?;
+        kept.map_or(Ok(()), |held| self.disk.write(RecordName::KeptCopy, false, held.record()))
+            .map_err(|e| unsaved(format!("the copy of the group: {e}")))?;
         let kept = self.disk.write(RecordName::Owner, true, &self.safe.record()?);
         kept.map_err(|e| unsaved(format!("the keys of the group owner: {e}")))?;
         self.disk.stand()
+    }
+
+    /// The first copy of the group, which says whom the later ones are for.
+    fn copy(&mut self, unkept: bool) -> Result<Option<Held>, BusError> {
+        let recoveries = Recoveries::new((!unkept).then_some(&*self.recovery.seed));
+        let name = RecordName::GroupCopy;
+        let records = self.disk.load().map_err(|error| BusError::Record { name, error })?;
+        Held::of_host(&records, 0, &recoveries)
     }
 }
 

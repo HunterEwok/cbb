@@ -20,13 +20,14 @@ use cbb_core::bus::mark::KeyPlace;
 use cbb_core::bus::member::About;
 use cbb_core::bytes::b64;
 use cbb_engine::cpb::disk::{Disk, KeyStore, Over, Vault};
-use cbb_engine::cpb::lan::{Lan, PORT};
+use cbb_engine::cpb::lan::{Home as Local, Lan, PORT};
+use cbb_engine::cpb::moving::Copies;
 use cbb_engine::cpb::{Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::json::{At, Kind, b64_field, json_answer, put};
 use cbb_engine::{Answer, Log, capability};
 use cbb_member::bugs::Bugs;
-use cbb_member::nearby::{self, of_phone};
+use cbb_member::nearby::{self, Around, of_phone};
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
@@ -273,6 +274,13 @@ impl Place for App {
             return Err(error::refused("group/keys", m));
         }
         Ok(Box::new(Person(self.host)))
+    }
+
+    fn copies(&self) -> Box<dyn Copies> {
+        // An app that finds the devices itself names them as its peers.
+        let peers = self.config.peers.iter().filter_map(|p| p.parse().ok()).collect();
+        let (at, mdns) = (of_phone(), !self.config.no_mdns);
+        Box::new(Around { at, peers, mdns, home: Local { cgnat: false }, log: self.log.clone() })
     }
 
     fn reached(&self, lan: &Lan) -> Vec<SocketAddr> {

@@ -21,7 +21,7 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
 use cbb_api::v1::{self as api, event, process_state::State as Ps, request::Op, response::Result as R};
-use cbb_api::v1::{engine_hello_result::Role, group_snapshot_result::Stop};
+use cbb_api::v1::engine_hello_result::Role;
 
 use crate::error::{self, Details};
 use crate::{Answer, Engine, Events, capability};
@@ -49,6 +49,8 @@ struct Dev {
     online: bool,
     root: bool,
     admin: bool,
+    /// Its owner took it off the devices that keep a copy of the group.
+    no_copy: bool,
     rights: api::Rights,
     display_name: String,
 }
@@ -63,9 +65,15 @@ impl Dev {
             online: true,
             root: false,
             admin: false,
+            no_copy: false,
             rights: api::Rights { read: true, publish: true, relay: false, secrets: true },
             display_name: String::new(),
         }
+    }
+
+    /// Whether it is of a kind that keeps a copy of the group.
+    fn keeps_copy(&self) -> bool {
+        matches!(self.kind, api::DeviceKind::Computer | api::DeviceKind::Phone)
     }
 
     fn r(&self) -> api::DeviceRef {
@@ -243,6 +251,9 @@ impl State {
         }
         if root && !this && !d.root {
             out.push(if d.admin { "take_admin" } else { "make_admin" });
+            if d.keeps_copy() {
+                out.push(if d.no_copy { "keep_copy" } else { "drop_copy" });
+            }
         }
         out.into_iter().map(str::to_string).collect()
     }
@@ -255,7 +266,6 @@ impl State {
             root_generation: self.root_generation,
             role: self.role() as i32,
             rights: Some(self.me().rights),
-            stop: Stop::None as i32,
             halted: self.closed,
             copy_ttl_ms: self.copy_ttl_ms,
             secret_ttl_ms: self.secret_ttl_ms,
@@ -1056,13 +1066,22 @@ impl Fake {
             Op::MembersRemove(m) => {
                 st.admin()?;
                 st.owner_key()?;
-                let i = st.other(&m.device)?;
-                if st.devices[i].root {
-                    return Err(error::refused("rights/remove_root", "The main device cannot be removed."));
+                let all: Vec<_> = [&m.device].into_iter().chain(&m.others).collect();
+                for d in &all {
+                    let i = st.other(d)?;
+                    if st.devices[i].root {
+                        return Err(error::refused("rights/remove_root", "The main device cannot be removed."));
+                    }
                 }
-                let d = st.devices.remove(i);
+                let mut removed = Vec::new();
+                for d in all {
+                    // One that is named twice is gone.
+                    let Ok(i) = st.other(d) else { continue };
+                    removed.push(st.devices.remove(i).r());
+                }
                 changed = true;
-                R::MembersRemove(api::MembersRemoveResult { device: Some(d.r()) })
+                let mut removed = removed.into_iter();
+                R::MembersRemove(api::MembersRemoveResult { device: removed.next(), others: removed.collect() })
             }
             Op::MembersRights(m) => {
                 st.root()?;
@@ -1078,6 +1097,13 @@ impl Fake {
                 st.devices[i].rights.secrets = m.on;
                 changed = true;
                 R::Done(api::Done {})
+            }
+            Op::MembersKeepCopy(k) => {
+                st.root()?;
+                let i = st.other(&k.device)?;
+                st.devices[i].no_copy = !k.on;
+                changed = true;
+                R::MembersKeepCopy(api::MembersKeepCopyResult { device: Some(st.devices[i].r()) })
             }
             Op::AdminsMake(a) => {
                 st.root()?;
@@ -1255,6 +1281,7 @@ impl Engine for Fake {
             | Op::MembersRights(_)
             | Op::MembersSecrets(_)
             | Op::AdminsMake(_)
+            | Op::MembersKeepCopy(_)
             | Op::AdminsTake(_)) => self.group(op),
             Op::CommandSend(c) => self.command(c),
             Op::ActionsList(_) => Ok(R::ActionsList(api::ActionsListResult::default())),

@@ -151,14 +151,6 @@ pub(crate) fn copied(copy: &[u8]) -> Option<Hosted> {
     listed(copy.cipher_suite, &copy.full_group_state)
 }
 
-/// The owner key of the group in a copy of it, and those that others took the
-/// place of on the way there; None when it does not read.
-pub(crate) fn owners(copy: &[u8]) -> Option<(Vec<u8>, Vec<Vec<u8>>)> {
-    let copy = GroupCopy::read(&mut Reader::new(copy), SUITE).ok()?;
-    let past = copy.owner_key_updates.iter().map(|u| Some(u.ok()?.group.owner_key.to_vec())).collect::<Option<_>>()?;
-    Some((copy.full_group_state.group_state.group.owner_key.to_vec(), past))
-}
-
 fn listed(suite: CipherSuite, full: &FullGroupState<'_>) -> Option<Hosted> {
     let crypto = suite_crypto(suite)?;
     let id = |key: &[u8]| {

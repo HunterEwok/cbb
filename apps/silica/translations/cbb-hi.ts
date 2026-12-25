@@ -2095,16 +2095,12 @@
         <translation>समूह का मुख्य डिवाइस %1 जवाब नहीं दे रहा।</translation>
     </message>
     <message>
+        <source>The group's main device does not answer.</source>
+        <translation>समूह का मुख्य डिवाइस जवाब नहीं दे रहा है.</translation>
+    </message>
+    <message>
         <source>The group's other computers cannot find this one on this network.</source>
         <translation>इस नेटवर्क पर समूह के दूसरे कंप्यूटर इस कंप्यूटर को नहीं ढूँढ सकते।</translation>
-    </message>
-    <message>
-        <source>The group's owner decides on its alerts.</source>
-        <translation>समूह का मालिक अपनी सूचनाओं में निर्णय लेता है।</translation>
-    </message>
-    <message>
-        <source>The group's records stop the exchange.</source>
-        <translation>समूह के रिकॉर्ड ने आदान-प्रदान रोक दिया है।</translation>
     </message>
     <message>
         <source>This device is in no group.</source>
@@ -2125,6 +2121,10 @@
     <message>
         <source>This device was removed from the group.</source>
         <translation>यह डिवाइस समूह से हटा दिया गया।</translation>
+    </message>
+    <message>
+        <source>This device's key was copied: another device uses it too.</source>
+        <translation>इस डिवाइस की कुंजी कॉपी हो गई है: कोई दूसरा डिवाइस भी उसका उपयोग कर रहा है.</translation>
     </message>
     <message>
         <source>This device's security chip does not have the key to its group.</source>

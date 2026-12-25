@@ -220,6 +220,9 @@ pub(crate) enum Word {
     Refused,
     /// What the new device is, right before its answer to the host.
     Says(Says),
+    /// The digits of this new device are of no more use: another host tried
+    /// them, or their time is over.
+    Spent,
 }
 
 impl Word {
@@ -236,6 +239,7 @@ impl Word {
                 says = [s.key.number(), s.kind.number()];
                 (7, &says)
             }
+            Word::Spent => (8, &[]),
         };
         [&[0, kind], rest].concat()
     }
@@ -250,6 +254,7 @@ impl Word {
             ([0, 4], code) => Some(Word::Rest(code.to_vec())),
             ([0, 5], []) => Some(Word::Wrong),
             ([0, 6], []) => Some(Word::Refused),
+            ([0, 8], []) => Some(Word::Spent),
             // What a later version names is nothing this one knows.
             ([0, 7], [key, kind]) => Some(Word::Says(Says {
                 key: KeyPlace::from_number(*key).unwrap_or_default(),

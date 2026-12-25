@@ -86,8 +86,12 @@ pub(super) fn error(e: api::Error) -> Error {
         "move/other" => cbb_core::en!("the copy of the group is too old, or of another group").into(),
         "move/damaged" => cbb_core::en!("the copy of the group is damaged").into(),
         "move/changed" => cbb_core::en!("the group has changed; look at its devices again").into(),
-        "move/no_copy" => {
-            cbb_core::en!("no copy of the group was found; turn on another device of the group, then try again").into()
+        "move/no_copy" => cbb_core::en!(
+            "no copy of the group was found for this recovery key; turn on a phone or a computer of the group in this home network, then try again"
+        )
+        .into(),
+        "move/used" => {
+            cbb_core::en!("this recovery key was used already, and opens nothing now; use the newer one").into()
         }
         "group/unfinished" => cbb_core::en!("the change is not saved yet; cbb will finish it by itself").into(),
         _ => e.message.clone(),
@@ -146,6 +150,7 @@ fn device(d: &api::Device) -> Device {
         last_seen_ms: i64::try_from(d.last_seen_ms).unwrap_or(0),
         this: d.self_,
         listed: !d.unlisted,
+        group_copy: d.group_copy,
         ..Default::default()
     }
 }
@@ -321,6 +326,10 @@ impl Service {
         let t = target.trim();
         let all = self.devices()?;
         let fits = fitting(&all, t, |d| (&d.name, &d.id))?;
+        if fits.is_none() && self.why()?.iter().any(|r| r.code == "group_closed") {
+            // It has no other devices any more, so no name fits.
+            return Err(error(cbb_engine::error::group_closed()));
+        }
         fits.cloned().ok_or_else(|| {
             Error::msg(cbb_core::en!("no device {} in the group; cbb status lists them", format!("{:?}", t)))
         })
@@ -667,9 +676,8 @@ impl Service {
             "entries" | "entries_get" | "update_way" => {
                 self.needs_group().and_then(|()| Err(error(not_written("the way over the internet"))))
             }
-            "remove" | "rename" | "dismiss" | "ttl" | op::KEY_LEVEL | op::MAKE_ADMIN | op::TAKE_ADMIN | op::LEAVE => {
-                self.change(h)
-            }
+            "remove" | "rename" | "dismiss" | "ttl" | op::KEY_LEVEL | op::MAKE_ADMIN | op::TAKE_ADMIN
+            | op::GROUP_COPY | op::LEAVE => self.change(h),
             op::NEW => {
                 // A device that may hold no key of a group's hears why first.
                 let may = if self.in_group() { Ok(()) } else { crate::admin::keys_allowed() };
@@ -729,7 +737,10 @@ impl Service {
     fn change(&self, h: &Header) -> Result<Message> {
         let device = || self.id_of(&h.device);
         let answer = self.ask(match h.op.as_str() {
-            "remove" => Op::MembersRemove(api::MembersRemove { device: device()? }),
+            "remove" => {
+                let others = h.leave.iter().map(|d| self.id_of(d)).collect::<Result<Vec<_>>>()?;
+                Op::MembersRemove(api::MembersRemove { device: device()?, others })
+            }
             "rename" => Op::DevicesDisplayName(api::DevicesDisplayName { device: device()?, name: h.name.clone() }),
             "dismiss" => Op::GroupDismiss(api::GroupDismiss { id: h.value.clone() }),
             "ttl" => {
@@ -746,6 +757,7 @@ impl Service {
             }
             op::MAKE_ADMIN => Op::AdminsMake(api::AdminsMake { device: device()? }),
             op::TAKE_ADMIN => Op::AdminsTake(api::AdminsTake { device: device()? }),
+            op::GROUP_COPY => Op::MembersKeepCopy(api::MembersKeepCopy { device: device()?, on: h.on.unwrap_or(true) }),
             op::LEAVE => Op::GroupLeave(api::GroupLeave { close: h.close, without_closing: h.without_closing }),
             n => return Err(Error::msg(cbb_core::en!("unknown operation {}", format!("{:?}", n)))),
         })?;
@@ -754,9 +766,10 @@ impl Service {
             R::GroupLeave(r) => {
                 return Ok(control::reply(Header { close: r.closed, ..Default::default() }, Vec::new()));
             }
-            R::MembersRemove(r) => name(r.device),
+            R::MembersRemove(r) => r.device.into_iter().chain(r.others).map(|d| d.name).collect::<Vec<_>>().join(", "),
             R::AdminsMake(r) => name(r.device),
             R::AdminsTake(r) => name(r.device),
+            R::MembersKeepCopy(r) => name(r.device),
             _ => String::new(),
         })
     }
@@ -814,7 +827,6 @@ impl Service {
             Err(e) if !broken => return Err(e),
             a => a.ok(),
         };
-        let full = g.stop == api::group_snapshot_result::Stop::Full as i32;
         // A group that stopped by an error answers its error and no devices.
         let peers = self.devices().unwrap_or_default().into_iter().filter(|d| d.online && !d.this).collect();
         Ok(Status {
@@ -828,7 +840,6 @@ impl Service {
             paste: self.paste_status(),
             hub_allow: self.hub.allowed(),
             away,
-            stop: if full { "full" } else { "" }.into(),
             key_level: "hardware".into(),
             keys_in: self.keys_in.lock().unwrap().clone(),
             ttl_ms: ms(g.copy_ttl_ms),

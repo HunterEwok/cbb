@@ -14,14 +14,11 @@ use std::net::SocketAddr;
 use std::sync::Weak;
 
 use cbb_api::v1::{self as api, event::Event as E, request::Op};
-#[cfg(test)]
-use cbb_core::bus::group::Missing;
 use cbb_core::bus::group::Recovery;
 use cbb_core::bus::message::Carries;
-#[cfg(test)]
-use cbb_engine::cpb::bus_error;
 use cbb_engine::cpb::disk::{Disk, FOLDER, Over, Vault};
 use cbb_engine::cpb::lan::Lan;
+use cbb_engine::cpb::moving::{Copies, Own};
 use cbb_engine::cpb::{Command, Commander, Cpb, Home, Place, Setup, Start};
 use cbb_engine::error::{self, Details};
 use cbb_engine::{Answer, Engine, capability};
@@ -144,10 +141,21 @@ impl Place for Around {
             .map_err(|e| error::failed("recovery/card", e.message()).details(e.for_log()))
     }
 
-    /// The tests have copies: nothing else brings one to a computer yet.
-    #[cfg(test)]
-    fn copies(&self) -> Result<Box<dyn cbb_engine::cpb::moving::Copies>, api::Error> {
-        self.service()?.copies.lock().unwrap().take().ok_or_else(|| bus_error(&Missing::Move.error()))
+    fn copies(&self) -> Box<dyn Copies> {
+        let Some(s) = self.0.upgrade() else { return Box::new(Own) };
+        #[cfg(test)]
+        if let Some(copies) = s.copies.lock().unwrap().take() {
+            return copies;
+        }
+        let log = s.log.clone();
+        Box::new(crate::nearby::Around {
+            // The person asks for it here and now, so any local network will do.
+            at: s.networks.every(),
+            peers: s.reach.peers.clone(),
+            mdns: s.reach.mdns,
+            home: crate::interfaces::home(),
+            log: Arc::new(move |l: &str| log(&cbb_core::said!("cbb: {}", l))),
+        })
     }
 
     fn notices(&self) -> Vec<api::Notice> {
