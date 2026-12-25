@@ -73,11 +73,13 @@ impl Vault for Person {
 /// Finds the copies of a group for the seed of a recovery key.
 pub type Finds = Arc<dyn Fn(&[u8; 32]) -> Result<Vec<Found>, api::Error> + Send + Sync>;
 
-struct Places(Finds);
+/// What the device finds at the time it looks.
+struct Places(Arc<Mutex<Option<Finds>>>);
 
 impl Copies for Places {
     fn find(&self, key: &[u8; 32]) -> Result<Vec<Found>, api::Error> {
-        (self.0)(key)
+        let finds = self.0.lock().unwrap().clone();
+        finds.ok_or_else(|| error::unavailable("copies of the group"))?(key)
     }
 }
 
@@ -192,8 +194,10 @@ impl Place for Around {
     }
 
     fn copies(&self) -> Result<Box<dyn Copies>, api::Error> {
-        let finds = self.ways.finds.lock().unwrap().clone();
-        Ok(Box::new(Places(finds.ok_or_else(|| error::unavailable("copies of the group"))?)))
+        if self.ways.finds.lock().unwrap().is_none() {
+            return Err(error::unavailable("copies of the group"));
+        }
+        Ok(Box::new(Places(self.ways.finds.clone())))
     }
 
     fn reached(&self, lan: &Lan) -> Vec<SocketAddr> {

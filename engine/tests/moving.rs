@@ -315,7 +315,6 @@ fn a_device_in_no_group_takes_the_group_of_a_lost_one() {
 #[test]
 fn a_move_that_is_given_up_changes_nothing() {
     let (host, one, key) = two("given-up");
-    let before = records(&one).len();
     let ends = |step: usize| {
         let (process, _) = one.open_process(CHANGE).unwrap();
         if step > 0 {
@@ -337,7 +336,10 @@ fn a_move_that_is_given_up_changes_nothing() {
     one.answer(&no, 0, A::Confirm(false)).unwrap();
     assert!(matches!(state(&one, &no).1, State::Closed(c) if c.reason == "refused"));
     member(&one);
-    assert_eq!((one.person.asked(), one.runs.lock().unwrap().len(), records(&one).len()), (0, 1, before));
+    assert_eq!((one.person.asked(), one.runs.lock().unwrap().len()), (0, 1));
+    // The other records of a member come and go with the group.
+    let of_a_host = |n: &RecordName| matches!(n, RecordName::Devices | RecordName::GroupCopy | RecordName::Owner);
+    assert!(!records(&one).iter().any(|(n, _)| of_a_host(n)));
     exchange(&host, &one, "as before");
     // The recovery key is still good.
     moves(&one, &key);
@@ -481,6 +483,32 @@ fn a_group_that_changed_after_the_list_is_shown_again() {
     finds(&phone, &[(&records(&one), 9, "Pixel")]);
     let (process, _) = phone.open_process(CHANGE).unwrap();
     phone.answer(&process, 0, typed(&new)).unwrap();
+}
+
+/// The person takes two devices out, and the main device removes one of them
+/// meanwhile: the other choice holds in the new list.
+#[test]
+fn a_device_that_is_gone_from_the_new_list_is_not_taken_out_again() {
+    let (host, one, key) = two("gone");
+    let tab = Device::new("gone", "iPad");
+    joins(&host, &tab);
+    hears_of(&one, &tab);
+    finds(&one, &[(&records(&host), 1, "Mac")]);
+    let (process, _, p) = shown(&one, &key);
+    let devices = [id(&p, "Mac"), id(&p, "iPad")].to_vec();
+    one.answer(&process, 0, A::LeaveOut(LeaveOut { devices })).unwrap();
+    let (version, p) = list(&one, &process);
+    assert_eq!(outcomes(&p), [("Mac", "out"), ("Pixel", "stays"), ("iPad", "out")]);
+    one.answer(&process, version, A::Confirm(true)).unwrap();
+
+    remove(&host, id(&p, "iPad")).unwrap();
+    until("the member knows", &[&host, &one], || group(&one) == ["Mac", "Pixel"]);
+    finds(&one, &[(&records(&host), 2, "Mac")]);
+    refused(one.answer(&process, 0, A::Saved(true)), "move/changed");
+    let (version, p) = list(&one, &process);
+    assert_eq!((outcomes(&p), p.older), (vec![("Mac", "out"), ("Pixel", "stays")], false));
+    one.answer(&process, version, A::Confirm(true)).unwrap();
+    assert_eq!((one.hello().role(), group(&one)), (Role::Root, vec!["Pixel".to_owned()]));
 }
 
 /// The person does not confirm it, or the chip is away: they try again, and
