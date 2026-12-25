@@ -16,10 +16,10 @@ For normative wire bounds, see [Protocol](../protocol.md).
 | File name and path length | 765 bytes per name (255 UTF-8 characters up to 3 bytes each); 16 KiB (`16,384` bytes) per path | No |
 | Phone share and send limit | 100 MiB on Android; 50 MiB on iPhone, Aurora OS, and HarmonyOS | No |
 | Plain-text alternative with images or files | 256 KiB | No |
-| HTML from a desktop clipboard | 8 MiB | No |
-| Ordinary copy lifetime | 5 min default | Yes: `cbb ttl COPY [SECRET]` (`1m` to `1h`, on the main device) |
-| Secret lifetime | 60 s default; kept in memory only; up to 1,024 seen secret IDs tracked against replay | Yes: `cbb ttl COPY SECRET` (`5s` to `1m`, on the main device) |
-| Copy timestamp ahead of receiver's clock | 5 min freshness allowance (copies further ahead are rejected); 7 days hard HLC ceiling | No |
+| Formatting (HTML) beside a text | 1 MiB; above it the text goes alone | No |
+| Ordinary copy lifetime | 5 min default | Yes: `cbb ttl COPY [HIDDEN]` (`1m` to `1h`, on the main device) |
+| Hidden text lifetime | 60 s default; a device recognizes the last 64 when they are copied again | Yes: `cbb ttl COPY HIDDEN` (`5s` to `2m`, on the main device) |
+| Copy ahead of the group's time | 2 min; one further ahead is refused | No |
 | Sync pause or mute duration (`-for`) | `1ms` to `720h` (30 days) | Set per command (`cbb sync off -for`, `cbb mute -on DEVICE -for`) |
 
 ## Remote paste and quick actions
@@ -31,7 +31,7 @@ For normative wire bounds, see [Protocol](../protocol.md).
 | Remote pastes from one sender | 1 per second, 30 per minute |
 | Remote paste log per device | Last 100 entries (text is never logged) |
 | Quick action log per device | Last 100 entries |
-| A paste or a quick action on its way | 30 s; the sender hears the outcome or that no answer came |
+| A paste or a quick action on its way | 10 s; the sender hears the outcome, or after 30 s that no answer came |
 | Custom quick actions (`cbb action add`) | 15 s execution timeout; at most 32 custom actions; action names up to 32 characters |
 | Reboot and shutdown delay | 1 minute (`cancel-shutdown` cancels during this window) |
 

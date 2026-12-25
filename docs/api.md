@@ -135,9 +135,11 @@ what this device can do.
 | `move/…`, `recovery/sheet` | About [moving the group](bus-owner.md#moving-the-group). |
 | `group/…`, `process/…`, `owner/declined`, `recovery/card` | About [making a group](bus-owner.md#making-a-group); `group/unsigned` and `owner/declined` also when a device is removed, `owner/declined` also when the group is closed. |
 | `group/keys_in_file` | `create_group` without `keys_in_file` on a computer with no hardware for the keys: the client asks the person and opens it again ([The keys of the group owner](bus-owner.md)). |
-| `group/settings_full` | No room for [the mark](bus-group.md#the-marks-of-the-devices) of one more device: `add_device`, or the answer that lets it in. |
 | `rights/admins` | The group has 16 admins already. |
 | `records/older` | An earlier version of CBB made the group: it is left on every device and made anew. |
+| `clip/over_limit` | A text is longer than the mailbox of a sleeping device takes: it did not go to that device. `details` has both lengths. |
+| `clip/no_files` | Files for a device that only a server with a limit reaches. |
+| `clip/away` | The other device went away before everything was there. |
 | `records/…` | The group's saved records do not open ([Records on a disk](bus.md#records-on-a-disk)). |
 | `bus/…` | An error of the bus, with its status, its rule and the place in its source in `details`. |
 

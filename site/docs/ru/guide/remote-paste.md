@@ -64,7 +64,7 @@
 echo 'the text' | cbb paste -on DEVICE              # paste text from standard input
 cbb paste -on DEVICE                                # paste this computer's clipboard text
 cbb paste -on DEVICE -type < note.txt               # type text key by key (up to 4 KiB)
-cbb paste -on DEVICE -enter -secret < pass.txt      # paste as a secret and press Enter
+cbb paste -on DEVICE -enter -hidden < pass.txt      # paste a hidden text and press Enter
 cbb paste -on DEVICE photo.jpg notes/               # paste files into the focused app
 cbb paste -on DEVICE -image screenshot.png          # paste a PNG or JPEG as an image
 cbb paste -on DEVICE -copy                          # paste the group's current image or files

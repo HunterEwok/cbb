@@ -65,11 +65,13 @@ implementers, and security reviewers.
 |---|---|
 | [Design](design.md) | System architecture (arc42): goals, context, building blocks, runtime, deployment, cross-cutting concepts, quality, and risks. |
 | [Threat model](threat-model.md) | Assets, adversaries, trust boundaries, threats with defences and source locations, and residual risks. |
-| [On the bus](bus.md) | The core's second level on the Ciphered Private Bus: its parts, its messages and the rule of the current copy. |
+| [On the bus](bus.md) | The core's second level on the Ciphered Private Bus: its parts, its records, how devices find each other and keep in touch. |
+| [The exchange between devices](bus-exchange.md) | What devices say to each other in the protocols of the bus: copies, files, the way through a mailbox, and which copy is current. |
 | [The owner of a group](bus-owner.md) | How a group is made on the bus, its owner key and recovery key, and where each is kept. |
 | [Joining a group](bus-joining.md) | How a new device and the host find each other, what the person carries between them, and what happens when it fails. |
 | [Settings, commands and leaving](bus-group.md) | What the devices of a group on the bus say to each other beside copies: the group's settings, commands, what is turned off, leaving. |
 | [The server with mailboxes](mailbox.md) | The requests and answers between a device and the server. |
+| [The settings of that server](mailbox-settings.md) | The file with everything that the server may hold, on a hub and elsewhere, and what is not in it. |
 | [That server on a hub](mailbox-hub.md) | The user, the folder and the socket of the server on each system, what is closed to it, and what the service tells it. |
 | [The device's side of that server](mailbox-client.md) | How a device checks the server, asks it, waits, connects again, and what it says when that fails. |
 | [Protocol](protocol.md) | The texts and files beside the bus: names, the control socket, the recovery sheet, signed releases, attestations, and registries. |

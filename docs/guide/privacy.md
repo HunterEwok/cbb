@@ -14,38 +14,27 @@ anonymized log. The table below lists every case.
 
 ## What happens to your copies
 
-Every copy—plain text, secrets, formatted text, images, and files—is encrypted end to end before
-leaving the device where you copied it:
-
-1. The copying device creates a fresh 32-byte key for that single copy and encrypts the content
-   with ChaCha20-Poly1305.
-2. It wraps that key individually for each reading device in your group using HPKE with **X-Wing**
-   (combining X25519 and post-quantum ML-KEM-768) and signs the copy with its own member key
-   (ECDSA P-256).
-3. The sealed copy travels inside a mutual **TLS 1.3** connection using your group's device keys,
-   and over the internet inside your group's **WireGuard** tunnel as well.
+Every copy is encrypted end to end before it leaves the device where you copied it, for each other device of
+your group on its own. The Ciphered Private Bus does that with keys of today and
+post-quantum ones, and proves to each device which device sent the copy. On the local network it travels inside a
+**TLS 1.3** connection as well.
 
 No server, network, internet provider, or intermediate device without a reading key can read,
-alter, or forge a copy. A removed device receives no future copies, and a newly joined device
-cannot decrypt copies made before it joined.
+alter, or forge a copy. A removed device receives no future copies. A device that joined, or that was started,
+after you copied something does not get that copy.
 
 ## What the devices in between see
 
-A copy can pass through another device in your group before reaching its destination—for example,
-through your hub over the internet or through another member on the local network. A device that only
-passes copies on cannot open the seal, so it sees only the envelope metadata needed for delivery:
+Your devices send copies straight to each other. Where that is not possible, they go through a server
+with mailboxes, on a hub of your group or the project's. That server passes sealed packets on, or keeps them for a device
+that sleeps until the copy expires. It sees:
 
-- **Sender and timestamp:** Which device copied the item and when (needed to decide which copy is
-  newest).
-- **Recipient list:** Which devices the copy is sealed to (already known to group members from the
-  group's device records).
-- **Rounded size:** Text payload size rounded to fixed steps (`1`, `4`, `16`, `64`, `256` KB,
-  `1` MB, then per megabyte), and whether an image or file attachment is present with its total
-  rounded to `64` KB. All files in one copy travel inside a single sealed blob, so file count is
-  hidden.
+- **The address** of each device that connects, and when it is connected.
+- **How many packets** a mailbox gets, when, and how long they may lie there. All packets have one size, and
+  the number is rounded up to 1, 2, 4 and so on up to 64, so a short word and a password look the same.
 
-Intermediate devices never see whether a copy is plain text, a secret, an image, or files; never
-see the text or filenames; and never see the exact byte size.
+It never sees which device sent something, whether it is a text, a hidden text, a file or a command, or anything of
+the content.
 
 ## Opt-in exceptions
 
@@ -55,11 +44,8 @@ your explicit choice:
 - **Roku TV remote (`cbb remote add -roku -consent`):** Roku's External Control Protocol uses
   unencrypted HTTP on the local network. Do not send passwords to a Roku
   ([Keyboards and TVs](keyboards-and-tvs.md#a-computer-as-the-tvs-remote)).
-- **Hub that reads copies:** A main device or admin computer acting as a hub receives copies
-  sealed to it like any other reading device. If your always-on hub keeps keys in files (such as a
-  Raspberry Pi or NAS), configure it as a **hub that only passes copies on** so copies are never
-  sealed to it ([Over the internet](over-the-internet.md)). Signed commands (such as remote paste and
-  quick actions) are always sealed only to their single target device.
+- **A hub of your own** is a device of your group and gets copies like any other. The server that runs on it for the
+  other devices has a user of its own and cannot read them ([Over the internet](over-the-internet.md)).
 - **Paired watches (Apple Watch, Wear OS, HarmonyOS watch):** A watch communicates with its paired
   phone over the operating system's own encrypted phone-watch channel (WatchConnectivity, Wearable
   Data Layer, or Wear Engine) and displays device status, events, and switches rather than your

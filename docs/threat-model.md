@@ -16,7 +16,7 @@ name [its sources](https://github.com/HunterEwok/cbb/tree/v0.6.3).
 | Asset | Why it matters |
 |---|---|
 | Clipboard content | Passwords, codes, private text, images, and files |
-| Secrets (marked by a password manager or `-secret`) | Most sensitive copies; must stay in memory only and expire promptly |
+| Hidden texts (marked by a password manager or `-hidden`) | Most sensitive copies; no screen or log may show them, and they must expire promptly |
 | Group authority keys (root key, admin keys, recovery key) | Whoever holds them can admit devices and read future copies |
 | Device member and tunnel keys | Whoever holds them can impersonate that device until it is removed |
 | Device control (remote paste, quick actions, sync modes) | A device of the group can type into another one or lock, sleep, or restart it |
@@ -29,10 +29,10 @@ name [its sources](https://github.com/HunterEwok/cbb/tree/v0.6.3).
 |---|---|---|
 | **Device on the local network** (guest, IoT device) | Observe and inject LAN traffic, spoof mDNS, run a rogue member | Cannot break TLS 1.3 or signatures |
 | **Network on the path** (café Wi-Fi, ISP, censor) | Observe, drop, tamper with, or block internet traffic | Cannot break TLS 1.3, WireGuard, or signatures |
-| **Server operator** (forwarder or blind relay operator, hosting provider) | Inspect relayed traffic, keep logs, drop or alter packets | Cannot read inside WireGuard, mutual TLS, or end-to-end sealed copies |
+| **Server operator** (of the project's server with mailboxes, hosting provider) | Inspect what passes, keep logs, drop, delay or repeat packets, take the disk | Cannot read inside TLS to another server, the wrapper of a unit, or the bus |
 | **Thief with a physical device** | Read unencrypted disk contents; access whatever a phone lock permits | Cannot use hardware-gated phone keys without the user's face, fingerprint, passcode, or app PIN |
-| **Compromised member** | Perform any member action; read copies sealed to it | Cannot exceed its role, read or alter copies sealed past it, or forge another device's copy |
-| **Compromised forwarding-only hub** | Withhold copies; observe sender, time, recipients, and rounded size | Cannot read, modify, or forge copies (none are sealed to it), or act as an admin |
+| **Compromised member** | Perform any member action; read copies sent to it | Cannot exceed its role, read what goes to another device alone, or speak for it |
+| **Compromised hub** | Its server can withhold packets, and sees when and how much; the hub itself is a member | Cannot forge what another device says, or act as the main device |
 | **Compromised admin** | Sign group records and commands until removed | Cannot remove the main device (*root*) |
 | **Local user on a shared computer** | Run processes under their own user account | Cannot read service state files or connect to the admin socket |
 | **Supply-chain attacker** | Tamper with dependencies or build infrastructure | Cannot sign releases with the project's offline release keys |
@@ -52,9 +52,9 @@ operating system's local clipboard (readable by any process running under the si
 2. **The local network.** Every connection uses TLS 1.3 with certificates that name nobody. Inside it
    each end proves first that it knows the secret of the group, and the bus then proves the device ([On the bus](bus.md#over-the-local-network)). The port accepts only
    private, unique-local, and link-local addresses (and on routers, only home-zone interfaces).
-3. **Intermediary members.** The copying device seals each copy end to end for reading devices only
-   and signs it with its member key. Intermediaries—including hubs—cannot read, alter, or
-   forge copies.
+3. **What is between two devices.** The bus encrypts every message for one device and proves who sent it. A
+   server with mailboxes passes the bus's packets on, also that of a hub, and cannot read, alter or
+   forge them.
 4. **The internet.** Over the internet, members reach a hub through the group's WireGuard tunnel, with
    member mutual TLS inside it. Forwarders and blind relays sit on this boundary and hold no group
    keys.
@@ -86,19 +86,19 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 | 14 | Group | S | Removed device continues participating | Signed revocation record propagates to all members, which refuse its key; hubs drop its tunnel key and senders stop sealing copies to its keys | `core/src/records` |
 | 15 | Group | E | Stolen admin computer signs malicious records | Only the main device makes an admin and takes the rights back; an admin signs no change of the group. The apps say before the yes that whoever copies the key file of an admin acts as it. The keys of the group owner lie in a file only with the consent of the person who makes the group | `core/src/bus/settings.rs`, `engine/src/cpb/owner.rs` |
 | 16 | Group | E | Main device (*root*) is lost | The offline hybrid recovery key (ECDSA P-256 + SLH-DSA-SHA2-128s) moves the group to another member (rule 33) while keeping remaining devices | `core/src/records` (`eval.rs`, `pq.rs`), `cbb recovery` |
-| 17 | Group | T | Malicious peer pushes group logical clocks far ahead | Timestamps more than 7 days ahead of local time are rejected | `core/src/hlc.rs` |
-| 18 | Group | T, R | Replayed or forged command (paste, action, mode) | The bus proves the sender; a paste or an action needs a ticket of the target, good once and for 30 s, and is logged by sender on the target device | `core/src/bus/command.rs`, `member/src/remotepaste.rs`, `member/src/actions.rs` |
+| 17 | Group | T | A device pushes the order of copies far ahead | A copy more than 2 minutes ahead of the group's time is refused | `core/src/bus/clip.rs` |
+| 18 | Group | T, R | Replayed or forged command (paste, action, mode) | The bus proves the sender and gives a request to the target once at most; a command older than 10 s is refused; the target logs pastes and actions by sender | `core/src/bus/command.rs`, `member/src/remotepaste.rs`, `member/src/actions.rs` |
 | 19 | Device control | E | A device types into or restarts another one without user consent | Every remote paste target and quick action is off by default until enabled locally by that device's user; Enter, console, and reboot require separate consent; any device can disable it on all others; blocked on lock and login screens | `member/src/remotepaste.rs`, `member/src/actions.rs`, `internal/lockcheck` |
 | 20 | Device control | E | Pasted text executes as a shell command | Control characters are stripped; text containing line breaks is rejected unless the user explicitly enabled Enter; the session's agent, the tmux and console helpers and the Mac app press Return or skip the lock check only when the user's own `paste-consent.json` (unwritable by the service account) allows it too | `internal/remotepaste`, `internal/connector`, `member/src/pastehelper.rs` |
 | 21 | Device control | E | Custom quick action abused as an arbitrary shell | Runs by full path with fixed arguments and no shell, as the signed-in user, with a 15 s timeout, configured only in that user's `own-actions.json` (unwritable by the service account) | `internal/actions/own.go`, `internal/connector` |
 | 22 | Device | I | Another local user reads the clipboard via the service | Control socket restricts access to root and the `cbb` group (`_cbb` on macOS); group changes require the admin socket or interactive confirmation | `internal/control`, `member/src/control.rs`, `member/src/sys/acl_windows.rs` |
 | 23 | Device | E | Network parser bug compromises the host | Memory-safe languages (Rust and Go); unprivileged service inside a systemd sandbox (`NoNewPrivileges`, `ProtectSystem=strict`, no capabilities, restricted address families and syscalls) | `packaging/linux/cbb.service` |
-| 24 | Device | I | Secret persists past its lifetime | Secrets stay in memory only (never written to disk), skip formatted content, and expire after the group's secret lifetime (60 s default) | `member/src/board.rs` |
+| 24 | Device | I | Hidden text persists past its lifetime | It is unsealed only in memory, has no formatting, leaves the clipboard after the group's lifetime of hidden texts (60 s default), and a server erases its packets then; what was on its way lies on a disk only under a key that was never there | `member/src/board.rs`, `core/src/bus/clip.rs` |
 | 25 | Device | E | Received file executed as a program | Received files have non-executable permissions, receive macOS quarantine attributes and Windows Mark of the Web, and have path names sanitized | `internal/mediafile`, `member/src/files.rs` (`mark_download`), Mac app `PasteTarget` |
 | 26 | Release | T | Tampered release binary reaches users | CI builds with pinned actions, `SHA256SUMS`, and build provenance; offline hybrid signing (ECDSA P-256 + SLH-DSA-SHA2-128s) outside CI with root keys on two YubiKeys (slot 82), release keys on YubiKeys (slot 83) or Mac Secure Enclave, and a channel key on `cbb.tools` renewing only `stable.json`; installers and updaters verify against pinned roots | `.github/workflows/release.yml`, `internal/release`, `core/src/release.rs`, `packaging/get.sh`, `tools/release-sign` |
 | 27 | Release | T | Vulnerable or unauthorized dependency | Minimal dependencies; `govulncheck`, OSV-Scanner (Rust, Android, tray app), and `cargo-deny` (licenses and sources) run in CI | `.github/workflows/ci.yml` |
-| 28 | Intermediaries | I, T, S | Hub or relaying member reads, modifies, or forges a copy | Each copy is sealed to reading devices (X-Wing HPKE per reader + ChaCha20-Poly1305 for payload and 64 KiB blob segments) and signed by the origin's member key; relaying members verify origin and signature and reject plaintext copies; forwarding-only hubs receive no key wraps | `core/src/copies`, `core/src/seal.rs`, `internal/clip` |
-| 29 | Intermediaries | I | Relaying member infers copy contents | Kind, text, file names, and file count travel inside the seal; sizes appear only in rounded steps (attachments in 64 KiB steps); **accepted**: sender, timestamp, and recipient set remain visible for routing | `core/src/copies` |
+| 28 | Intermediaries | I, T, S | Whoever is between two devices reads, modifies, or forges a copy | The bus encrypts each message for one device and authenticates the sender; the wrapper of a unit in a mailbox hides the bus's header from the server and proves nothing, so nothing rests on it | `core/src/bus`, `core/src/bus/unit.rs` |
+| 29 | Intermediaries | I | The server infers what passes | Units of one size; what waits in a mailbox goes in 1, 2, 4 up to 64 units; the wrapper hides sender, session and length; **accepted**: the server sees the address of a device, when it is connected, which mailbox gets how many units and how long they may lie | `core/src/mailbox/unit.rs`, [The exchange](bus-exchange.md#over-a-server) |
 | 30 | Release | T | Network attacker tampers with ZX Spectrum Next files fetched over HTTP | Each `CBB` binary verifies the SHA-256 of the overlay, driver, and Pi `cbb` it installs; `.cbb update` accepts a newer `CBB` only from signed `zxnext.json` verified by the Pi's `cbb` against pinned release roots and rejects downgrades; **accepted**: the initial `.http` bootstrap trusts the network (see Residual risks) | `apps/zxnext/src/cbb.c`, `member/src/next.rs`, `internal/release/zxnext.go` |
 | 31 | Internet | I | Push platform (APNs, FCM, UnifiedPush, Push Kit) or `cbb-push` reads wake-up content | Each notification body is sealed under the phone's group push key at a fixed padded size; notification text comes from local app translations; **accepted**: push platforms and `cbb-push` observe notification timing (see Residual risks) | `core/src/push.rs`, `member/src/pushd` |
 | 32 | Device | I, E | Bug in an iOS app extension leaks signing keys | The share extension holds no keychain access group at all: it only leaves what it shares in the app group's queue. The notification service extension's dedicated keychain access group holds only decryption and registration state (push keys, send key, active-window sealing secrets, origins, and window), never signing keys (member, admin, root, or recovery keys remain in the main app's keychain group); its app group is separate from the app's group state and server credentials; leaving a group deletes its push keys and secrets; the app updates active epoch secrets on rotation and removes expired epochs | `apps/ios/CBBKit/Sources/CBBKit/PushVault.swift`, `apps/ios/CBB/App/PushSetup.swift`, `apps/ios/NotificationService`, `apps/ios/ShareExtension/ShareExtension.entitlements`, `tools/repocheck/entitlements.go` |
@@ -112,6 +112,14 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 - **File-backed keys**: Devices without a TPM 2.0 or Secure Enclave (and small devices) store keys
   in files that an attacker with disk access can copy. Use full-disk encryption and remove a lost
   device immediately.
+- **A command carries no signature of its own.** The bus proves to the target which device sent it, but the
+  target cannot prove that to somebody else later. Its log is its own word.
+- **A removed device still knows the mailboxes** of the others. It can put junk there, up to the
+  room of the tier (4 MiB on the project's server) and for at most an hour each. The devices drop it, since the bus does not know
+  the sender, but a full mailbox takes no copy meanwhile. A device that leaves the group
+  and joins again has a new mailbox.
+- **The server of a hub on a Mac or FreeBSD** has a user of its own, but no sandbox of the system around it as on Linux
+  ([That server on a hub](mailbox-hub.md)). Whoever breaks into it can open connections and read what every user may read.
 - **Server metadata**: A blind relay and a forwarder observe client IP addresses and activity times
   (threat 10).
 - **What the local network shows**: Everybody on it sees that CBB is used there, by the announcements and

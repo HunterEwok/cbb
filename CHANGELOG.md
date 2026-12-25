@@ -25,15 +25,22 @@ All notable changes to cbb are documented in this file. The format follows
   hears nothing. Computers find each other by mDNS under a random name that changes at each start
   ([docs/bus.md](docs/bus.md), "Finding each other"). `cbb service`
   has `-port`, `-peer`, `-no-listen` and `-no-mdns` again, and its status names the port.
-- Secrets go between the devices of a group ([docs/bus.md](docs/bus.md), "Secrets"): one lives for a
-  minute, only the device it was copied on gives it, and a device that does not get it shows that
-  there is one.
-- Images, files and texts of up to 1 MiB go between the devices of a group ([docs/bus.md](docs/bus.md),
-  "Images and files"). A copy brings the list, and a device gets the content when it pastes, from the
-  device it was copied on or another one that has it, up to its own limit (`cbb config max-copy`).
-  Their content is there while the copy lives, sealed on the disk under a key that is only in memory.
+- Hidden texts, such as passwords, go between the devices of a group
+  ([docs/bus-exchange.md](docs/bus-exchange.md)): `cbb copy -hidden`. One lives for a minute, up to 2
+  if the group says so, no screen shows it, and a device recognizes it when a clipboard manager offers it again.
+- Texts of up to 1 MiB with their formatting go to every device of the group, and files to the one that
+  the person names: `cbb send -on DEVICE FILE...`. A computer with a desktop saves them in `CBB` in its
+  downloads folder, one without keeps them for `cbb paste -o DIR`. What a broken connection stopped goes on where it was.
+  Images and files that somebody copies stay on that device.
+- Copies and commands go over the internet: straight where the devices reach each other, and otherwise
+  through the server with mailboxes of a hub, sealed by the bus and in a wrapper that hides from the
+  server who sent them, what they are and how long. A device that sleeps gets a copy when it wakes up, while the
+  copy lives. Files need a hub or one network. A text that the mailbox of a sleeping device does not take says so,
+  with both lengths.
+- The copies of a group stand in the order of one time that its devices agree on: the date of a device
+  may be wrong.
 - The devices of a group tell each other their system, its version and, on Linux, the MAC address of
-  the network card ([docs/bus.md](docs/bus.md), "Messages"), and the apps show them with each
+  the network card ([docs/bus-exchange.md](docs/bus-exchange.md)), and the apps show them with each
   device.
 - The core finds the other devices on the phones too ([docs/bus.md](docs/bus.md), "Finding each
   other"), on the iPhone through the system's Bonjour; the apps' own search is gone. A phone opens its
@@ -65,7 +72,7 @@ All notable changes to cbb are documented in this file. The format follows
   in a file: the apps and `cbb new` ask, and scripts say `cbb new -yes -keys-in-file`. A group made before
   this has settings that this version does not read; it says so, and the group is left and made anew.
 - `CBB_TPM=off` works in debug builds alone.
-- The settings of a group: the main device sets how long copies and secrets live (`cbb ttl`) and which
+- The settings of a group: the main device sets how long copies and hidden texts live (`cbb ttl`) and which
   devices are admins, and gives that to every device ([docs/bus-group.md](docs/bus-group.md)).
 - One device tells another what to do: a remote paste of a text, images or files, a quick action, sync
   on or off, mute, and turning remote paste or the quick actions off
@@ -116,18 +123,20 @@ All notable changes to cbb are documented in this file. The format follows
   real core and the real bus, whose network, clocks, disks and power fail in every way one number
   gives. The same number repeats the run.
 - The server with mailboxes ([docs/mailbox.md](docs/mailbox.md)): the program `cbb-mailbox` passes
-  sealed messages between the devices of a group over the internet and keeps sealed items for a
-  device that sleeps. It holds no key of a group. Its settings say what a mailbox may hold, in
-  tiers. It also keeps the sealed copy of a group for a new main device, with the notes that a move
-  began and that the recovery key was used.
-- The engine can talk to such a server ([docs/mailbox-client.md](docs/mailbox-client.md)): it checks the
-  server's key, or its certificate by the CAs of the system, before it says anything, goes on with an
-  item that broke off, and connects again by itself. No exchange goes over it yet.
+  the packets of the bus to a device that is connected over the internet, and keeps them for one that sleeps, each as
+  long as its sender says. It holds no key of a group, and is not told what a packet belongs to or which device put
+  it. A device that connects gets everything that lies there and then what comes,
+  and erases what it has taken. What a mailbox may hold is in one settings file, which the server reads
+  when it starts ([docs/mailbox-settings.md](docs/mailbox-settings.md)); without a pass a text of 64 KB
+  waits for a device. The devices learn the number from the server and do not send more.
+- The engine talks to such a server ([docs/mailbox-client.md](docs/mailbox-client.md)): it checks the
+  server's key, or its certificate by the CAs of the system, before it says anything, and
+  connects again by itself.
 - A computer is a hub of its group again ([docs/bus-group.md](docs/bus-group.md), "The hub"): with sync
   over the internet and its Hub setting on, `cbb` runs the server with mailboxes ([docs/mailbox-hub.md](docs/mailbox-hub.md)),
   at the address its user gave or at its own public one, on TCP port 8765. The other devices hear of
   it over the local network and keep their mailbox open there; `cbb global` and `cbb status` say how
-  that stands. No copy goes that way yet. The installers give that server a user and a folder of its
+  that stands. A hub runs on Linux, macOS and FreeBSD, not on Windows. The installers give that server a user and a folder of its
   own, so that whoever broke into it finds neither the device's keys nor its clipboard; without one
   `cbb global` says that it shares the service's user. `cbb global` takes `-firewall ask|yes|no` for the port of a
   hub, and on Linux and Windows `cbb global allow` lets the service reach the hubs as they are now.
@@ -673,6 +682,11 @@ All notable changes to cbb are documented in this file. The format follows
   - A copy whose number could not be written no longer keeps the later copies of that device from the
     others after its restart.
   - What a device said earlier and what arrives late no longer turns its exchange off for the others.
+  - A device that sent many answers no longer pushes out the one message of the bus without which the other
+    device understands nothing of it until the next session.
+  - What a new device said of itself is not forgotten when its connection ends, and a hub stays known when the
+    host begins a new session.
+  - A device that heard two answers in the wrong order asks for the newer settings again.
   - The core sleeps while a message stalls, a newer copy takes the place of one on its way, or the
     disk of the host is full. It kept a processor busy.
 - Every app says in its own words that a text is too long, that a newer CBB saved the group, that

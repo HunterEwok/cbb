@@ -37,19 +37,19 @@ Connect Beyond Borders protects every copy in layers:
   with its own key. The sealed copy travels inside an encrypted connection (TLS 1.3) where both
   devices verify each other's keys. Devices that only pass copies on, and any servers outside
   your group, cannot read, alter, or forge a copy.
-- **Text, images, and files**: Plain text travels directly inside the sync message. When you
-  copy an image, files, or formatted text, the copying device sends a short notice first; each
-  receiving device fetches the sealed content up to its own size limit. See
+- **Text, images, and files**: A text you copy goes to every device of your group that is on. Images
+  and files stay where you copied them until you send them to one device, for example with
+  `cbb send -on DEVICE FILE`. See
   [Images, files and formatted text](images-and-files.md) and
   [Limits and lifetimes](../reference/limits.md#copies).
-- **Passwords and secrets**: Connect Beyond Borders skips items that a password manager marks as
-  secret. Secrets that you send deliberately stay in memory only, expire after a short lifetime
-  (60 seconds by default), and clear from clipboards when their time ends. On a phone, **Send as a
+- **Passwords and other hidden texts**: Connect Beyond Borders skips items that a password manager marks as
+  secret. A text that you send as hidden is shown on no screen, expires after a short lifetime
+  (60 seconds by default), and clears from clipboards when its time ends. On a phone, **Send as a
   secret** in the Share menu, or in the menu of a long press on the app's icon, sends a text as a
   secret.
 - **No clipboard history**: Connect Beyond Borders keeps no history of past copies. Every copy
   carries a group-wide lifetime (5 minutes by default for ordinary copies, and 60 seconds for
-  secrets). Once that time passes, devices stop writing the copy to clipboards.
+  hidden texts). Once that time passes, devices stop writing the copy to clipboards.
 - **Pausing sync**: Each device has a **Sync** switch. Turning **Sync** off keeps your clipboard
   private to that device while the device stays connected to the group. Another device
   can also mute one whose clipboard misbehaves.

@@ -129,7 +129,7 @@ In a run:
 - **The group owner** changes the owner key, removes devices, also on the running host, and closes the
   group. The power goes during
   that too, and the owner refuses a signature and goes on later.
-- **People** copy texts and secrets, change the settings and turn the exchange off.
+- **People** copy texts and hidden texts, change the settings and turn the exchange off.
 - **Sessions** last an hour in most runs, and a day, as in a group of CBB, in the others.
 
 All the time the simulation checks that a phone locked again keeps its session, and that no copy of
@@ -167,6 +167,12 @@ the disk fails at the write, which leaves all the old records or has all the new
 one host. A device it cannot bring over the changes of the owner key it missed is counted as left behind; every other
 one follows the host, and a former host that follows has no owner key and no copy of the group any more.
 
+A fifth kind has devices far from each other, which meet only over servers with mailboxes, of a hub or with the
+limit of the project's. A device sleeps, starts again, or leaves the network at home; a connection to a server breaks in
+the middle, the servers answer nobody for a while, and a stranger puts junk into a mailbox. In half of
+the runs the host is lost for good, and a device that was never in the group takes its place. No command is done
+twice, and what a device says of one is true. When all are awake, everybody gets the next copy.
+
 `cargo test` makes 40 runs of each kind and those that found a bug before. A longer series:
 
 ```sh
@@ -180,6 +186,7 @@ CBB_SIM_RUN=1359 cargo test -p cbb-core --test simulation -- --nocapture
 CBB_SIM_MADE=26 cargo test -p cbb-core --test simulation -- --nocapture   # of a new group
 CBB_SIM_JOINED=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices that join
 CBB_SIM_MOVED=30 cargo test -p cbb-core --test simulation -- --nocapture  # of a group that moves
+CBB_SIM_DISTANT=30 cargo test -p cbb-core --test simulation -- --nocapture # of devices far from each other
 ```
 
 `engine/tests/moving/many.rs` moves a group six times in a run through the engine's processes, with its
@@ -194,8 +201,8 @@ CBB_MOVES_FIRST=100 CBB_MOVES_RUNS=200 cargo test -p cbb-engine --features cpb,f
 ```
 
 A run of the core repeated by its number shows each message and the log lines between them as well. A bug it finds
-gets two tests: its shortest form in `core/tests/troubles.rs` or `moving.rs`, and its number in `FOUND`
-or `FOUND_MOVED` in `core/tests/simulation.rs`. When the simulation learns something new, the numbers
+gets two tests: its shortest form in `core/tests/troubles.rs` or `moving.rs`, and its number in `FOUND`,
+`FOUND_MOVED` or `FOUND_DISTANT` in `core/tests/simulation.rs`. When the simulation learns something new, the numbers
 mean other runs. Then undo each fix for a moment, find the first number that fails without it, and write
 that one down.
 

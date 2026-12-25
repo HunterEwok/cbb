@@ -113,5 +113,4 @@ What someone who steals your device can obtain depends on where that device stor
   encryption enabled (FileVault, BitLocker, or LUKS).
 
 Connect Beyond Borders keeps no clipboard history. Ordinary copies expire after the group's copy
-lifetime (5 minutes by default), and secrets stay in memory only and expire after 60 seconds by
-default.
+lifetime (5 minutes by default), and hidden texts, such as passwords, after 60 seconds by default.

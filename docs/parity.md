@@ -24,8 +24,9 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Capability | Linux | macOS | Windows | Notes |
 |---|---|---|---|---|
 | Service, desktop agent, autostart | yes | yes | yes | systemd and desktop autostart; LaunchDaemon and LaunchAgent; Windows Service and sign-in entry |
-| Core `cbb` commands (`pair`, `remove`, `admin`, `recovery`, `invite`, `global`, `copy`, `paste`) | yes | yes | yes | Single `cbb` binary across all three platforms |
+| Core `cbb` commands (`pair`, `remove`, `admin`, `recovery`, `invite`, `global`, `copy`, `send`, `paste`) | yes | yes | yes | Single `cbb` binary across all three platforms |
 | Skip password-manager secrets | yes | yes | yes | X11/Wayland hint, `ConcealedType`, Windows clipboard formats |
+| Send files to one device, take its files | yes | yes | yes | `cbb send -on`; no app has a screen for it yet, and phones take none ([Files and long texts](bus-exchange.md#files-and-long-texts)) |
 | Battery detection | yes | yes | yes | |
 | Installer and uninstaller (`--purge` / `-Purge`) | yes | yes | yes | |
 | One-line installer with checksum and signature verification | yes (`get.sh`) | yes (`get.sh`) | yes (`get.ps1`) | |
@@ -88,7 +89,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Join by phone QR code or computer code | yes | not yet | yes (through Pi) | |
 | Sync clipboard | yes | not yet | yes (through Pi) | ESP32 Wi-Fi, USB, and BLE keyboard firmware is built; sync is [planned](planned.md) |
 | Accept connections from phones and Macs | yes | not yet | yes (through Pi) | |
-| Secrets (`copy -secret`) | yes | not yet | yes (`.cbb text -s`, `.cbb copy -s`) | |
+| Hidden texts (`copy -hidden`) | yes | not yet | yes (`.cbb text -s`, `.cbb copy -s`) | |
 | Sync over the internet | not yet | not yet | not yet | Not built on the bus ([On the bus](bus.md#not-built)) |
 | Self-update | yes (`cbb update`, Linux and OpenWrt) | not yet | yes (`.cbb update` through Pi) | |
 | Error details switch | yes (`-debug`, `CBB_DEBUG=1`) | not yet | yes (`.cbb -d`) | |

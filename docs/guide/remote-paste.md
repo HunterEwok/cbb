@@ -71,10 +71,10 @@ Run `cbb paste -on DEVICE` in a terminal (`DEVICE` is the target's name or devic
 echo 'the text' | cbb paste -on DEVICE              # paste text from standard input
 cbb paste -on DEVICE                                # paste this computer's clipboard text
 cbb paste -on DEVICE -type < note.txt               # type text key by key (up to 4 KiB)
-cbb paste -on DEVICE -enter -secret < pass.txt      # paste as a secret and press Enter
+cbb paste -on DEVICE -enter -hidden < pass.txt      # paste a hidden text and press Enter
 cbb paste -on DEVICE photo.jpg notes/               # paste files into the focused app
 cbb paste -on DEVICE -image screenshot.png          # paste a PNG or JPEG as an image
-cbb paste -on DEVICE -copy                          # paste the group's current image or files
+cbb paste -on DEVICE -copy                          # paste this computer's image or files
 ```
 
 **Result:** The command prints `Pasted on DEVICE.` when the target accepts and delivers the paste,
@@ -108,7 +108,7 @@ The computer chooses how the text goes in, so you don't have to:
   when you allowed Enter.
 - Into a remote desktop or virtual machine window (Remote Desktop, VNC, Screen Sharing,
   VirtualBox and similar), it types at once, because a paste would stay on this computer.
-- A secret is pasted, and typed only if the paste fails.
+- A hidden text is pasted, and typed only if the paste fails.
 
 Typing works across keyboard layouts on X11, Wayland compositors with a virtual keyboard
 protocol, Windows, and macOS. On GNOME and KDE through the system remote-control dialog, the

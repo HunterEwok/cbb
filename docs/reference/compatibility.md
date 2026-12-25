@@ -27,7 +27,7 @@ fixes only. Security fixes ship in the latest release only ([SECURITY.md](../../
 | What | Identifier | Specification |
 |---|---|---|
 | Cipher suite of the bus | `0x0003` | [On the bus](../bus.md) |
-| Messages between devices | version 1 | [On the bus](../bus.md#messages) |
+| Messages between devices | version 1 | [On the bus](../bus-exchange.md#protocols) |
 | Signed release files | `v` 1 | [Protocol](../protocol.md), section 16 |
 
 ## Updating a group

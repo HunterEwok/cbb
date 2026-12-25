@@ -102,11 +102,14 @@ socket once the person at the screen confirms it.
 | `devices` | none | `{"devices"}`: this device first, then every device it has exchanged with since it started, `[{id, name, role, os, os_version, form, version, mode, muted, muted_until_ms, admin, root, online, last_seen_ms, self, listed, actions, forward_only, hub}]` (`control::Device`; empty or zero fields omitted). `root` marks the host of the bus, `actions` what this device may do to it. |
 | `view` | none | `{"view": {"tiles", "online", "others", "custom", "warnings"}}`: ordered tiles and collections (`{"device"}` or `{"collection": {id, name, devices}}`), online and total peer counts, whether a custom order exists, and `warnings` matching `why` when syncing is impaired ([App specification](apps.md)). |
 | `arrange` | `arrange` (`{"op": "move"|"into"|"out"|"new"|"rename"|"ungroup"|"reset", ...}`, as in `testdata/arrangement/vectors.json`) | Same as `view`, after saving the updated arrangement in `arrangement.json`. Rejects invalid edits atomically. |
-| `copy` | the text as the payload, `kind` (`text`, the default, or `secret`), `via` (`copy`, the default, `phone`, or `universal-clipboard`) | `{}`. Sends the text to the group and writes it to this computer's clipboard. |
+| `copy` | the text as the payload, `kind` (`text`, the default, or `secret`, a hidden text), `via` (`copy`, the default, `phone`, or `universal-clipboard`) | `{}`. Sends the text to the group and writes it to this computer's clipboard. |
 | `paste` | none | `{kind}` plus UTF-8 payload of the text in this computer's clipboard. Errors with `the clipboard is empty` if none is available. |
-| `copy_media` | the text beside them as the payload, then the parts and their bytes ([Protocol](protocol.md), section 8) | `{}`. Sends images or files to the group and writes them to this computer's clipboard. Refuses a copy over `max-copy`. |
-| `copied_media` | the same | `{}`. A watcher's report of images or files in the clipboard: goes to the group, unless the group's copy has the same, and is written nowhere. |
-| `paste_media` | `value`? (the ID of a copy, in hex) | `{kind: "media"}` with the text as the payload, then each part and its bytes, then `done`. The images or files of this computer's clipboard, or of the copy named, which come from another device now if they are not here. They are there while the copy lives. |
+| `copy_media` | the text beside them as the payload, then the parts and their bytes ([Protocol](protocol.md), section 8) | `{}`. A text with its formatting goes to the group; images and files stay on this computer. Writes them to its clipboard. Refuses more than `max-copy`. |
+| `copied_media` | the same | `{}`. A watcher's report of what somebody copied. Written nowhere. |
+| `send_media` | `device`, `method`? and `enter`? (as in `paste_on`: then the device pastes them too), then the parts and their bytes as in `copy_media` | `{name}` once `device` has them all. |
+| `files` | none | `{value, name}`: the ID of the files of other devices that wait here the longest, and who sent them; `value` is empty when there are none. A watcher that said `files` gets the same as a message. |
+| `files_took` | `value` (their ID) | `{}`. They are saved: the service forgets them. |
+| `paste_media` | `value`? (the ID of files that wait, in hex) | `{kind: "media"}` with the text as the payload, then each part and its bytes, then `done`. The images or files of this computer's clipboard, or those that another device sent here. |
 | `watch` | `kind`, `via`, `inject` (`desktop`, `tmux`, or `console`), `paste_only`, `act`, `images`, `files`, `html` + initial clipboard payload | `{}` (without `done`), then enters the watcher stream protocol ([Protocol](protocol.md), section 8). |
 | `sync` | `on` (required boolean), `for_ms` (only with `on: false`, up to 30 days; `0` or omitted for indefinite), `device` (another device, by name or ID, without `for_ms`) | The same as `muted`, or `{name}` with `device`. |
 | `muted` | none | `{"standing": {sync_off, sync_off_ms, muted, muted_ms}}`: whether sync is off here, whether this device is muted, and for how long (`0` for until lifted). |
@@ -134,7 +137,7 @@ socket once the person at the screen confirms it.
 | `make_admin` | `device` | `{name}`. The host only. |
 | `take_admin` | `device` | `{name}`. The host only; the device stays in the group. |
 | `key_level` | `value` (`proven` or `hardware`) | `{}`. The host only. Not written yet. |
-| `ttl` | `value`: `"COPY [SECRET]"` durations (`1m`–`1h` for copies, `5s`–`1m` for secrets, `-` to keep a value) | `{}`. The host only. Not written yet. |
+| `ttl` | `value`: `"COPY [HIDDEN]"` durations (`1m`–`1h` for copies, `5s`–`2m` for hidden texts, `-` to keep a value) | `{}`. The host only. |
 | `dismiss` | `value`: the notice's ID | `{}`. Hides a notice on this device; allowed on the control socket without admin confirmation. |
 | `network` | none | Marks the networks this computer is on as its group's ([On the bus](bus.md#finding-each-other)). |
 | `away` | `name`? (none for its state; `on` with `consent`, `off` with `device`?, `hub` or `hub-off` with `device`?, `hub-off` of the last hub with `force`, `move` with `device`, `relay` with `relays` and `consent`) | `{status}` with `away`: sync over the internet here, and [the hub](bus-group.md#the-hub). `hub` takes one address in `addrs`. `relay` and `forward_only` are not written yet. |

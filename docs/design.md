@@ -612,7 +612,7 @@ copy goes to the group, and each copy that becomes the group's current one comes
 clipboard while it lives (the sync model below). How long a copy lives is the group's
 setting, which the root (or an admin) sets with `cbb ttl` or on a phone and every device
 stamps on the copies it makes: an ordinary copy 5 minutes by default (1 minute to 1
-hour), a secret 60 seconds by default (5 seconds to 1 minute). A phone listens only
+hour), a hidden text 60 seconds by default (5 seconds to 2 minutes). A phone listens only
 sometimes, since Android and iOS let an app read the clipboard only while it is on screen, so
 it follows two rules of its own:
 
@@ -662,7 +662,7 @@ setting.
 `mailbox/` is a Rust library and the program `cbb-mailbox`. Only the [format](mailbox.md) ties it to
 the core, whose module `mailbox` both ends share: it links nothing of the group's code. A blocking thread serves each connection, and the
 long *live* ones move to a few poll loops. `Gate` charges everything to its source, `Boxes` keeps
-the mailboxes and the items on the disk, `Places` the copies of the groups, and `beside` runs the
+the mailboxes and the units on the disk, and `beside` runs the
 server [for the service of a hub](mailbox-hub.md). The [device's
 side](mailbox-client.md) is `engine/src/mailbox.rs`.
 
@@ -757,56 +757,41 @@ library of a system is on all of them. How, and what a router's interface list l
 
 ### Sync model
 
-What the members must do to converge is in [protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 5; this is the
-idea behind it.
+What the devices say to each other, and which copy wins, is in
+[The exchange between devices](bus-exchange.md). This is the idea behind it.
 
-- **A copy.** A clipboard change on a member becomes a copy: a random ID, the origin device,
-  a hybrid timestamp, the content (a text, or images and files), its kind (ordinary or secret)
-  and its lifetime, sealed to the devices of the group that read copies and signed by the
-  origin ([format of 0.6](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/format.md), section 10). Its age travels beside it, outside the signature,
-  since it grows on the way.
-- **Passing copies on.** A member passes each copy it has not seen once to every other
-  connection, also one it cannot read and also with its sync off, and drops a copy it has seen
-  (it remembers the last 4096 IDs). When a connection opens, each side sends its current copy,
-  so two members that meet after a copy converge at once.
+- **A copy** is a text, with its formatting where it has one. It has a random ID, the stamp of the
+  group's time, its lifetime and the mark *hidden*. The device it was made on sends it once to each
+  other device, as a request of the bus, which proves the sender and encrypts for that one device.
+- **Nobody passes copies on.** Each device gets a copy from the one that made it, on a straight way or
+  through its mailbox. A device that started later does not get the copies of before. So nobody
+  has to decide which copies are old, and no device holds what it cannot answer for.
 - **Automatic reports and deliberate actions.** A clipboard watcher (a desktop connector or
   the Mac's pasteboard agent) reports changes; a report of the text the clipboard already
   holds, for example offered again by a clipboard manager, makes no copy. Deliberate actions
-  (sending from a phone, `cbb copy`, tmux) always make a copy, and the text also goes to the
-  member's own clipboard. A muted member makes no copy at all.
-- **Order and clocks.** Copies are ordered by their hybrid timestamp. No member refuses a time
-  that is merely behind, since members would disagree about where to draw the line and the
-  group could split; a reader with a clock refuses a copy signed more than five minutes (at
-  most a quarter of its lifetime) ahead of it, and counts a copy's age from its signed time as
-  well as from its age, so a copy held back and sent again later is as old as it really is.
-  Each hello carries the sender's wall clock, and `cbb status` warns when a connected peer's
-  clock differs by more than 5 seconds.
-- **Age.** The receiver turns a copy's age into a local time, so an old copy that arrives late,
-  for example after a reconnect, never looks recent. Local durations are measured on a clock
+  (sending from a phone, `cbb copy`, tmux) make a copy, and the text also goes to the
+  device's own clipboard. A muted device sends none.
+- **Order and clocks.** Copies stand in the order of the group's time, which the devices agree on. The date of
+  a device may be wrong without harm.
+- **Age.** The receiver turns a copy's age into a local time, so an old copy that arrives late never
+  looks recent. Local durations are measured on a clock
   that counts the time the machine slept and does not jump when the wall clock is set
-  (`CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC` on macOS); the hybrid clock never measures
-  durations.
-- **Secrets** never become the current copy that a member sends when a connection opens, are
-  usable only within their own lifetime (60 seconds by default), and are written at most once:
-  a reader remembers the secrets it has seen (`marks.cbor`, saved before it writes) and never
-  writes one again. A reader never writes a secret's text to disk.
-- **Group state and each member's own clipboard are separate.** The group's current copy is
-  the latest one, so all members converge whatever happens to the connections. What goes into
-  a member's own clipboard is a local decision:
-  - on a device that always listens, a copy that becomes the group's current one is written
-    while sync is on and the copy lives (its own lifetime): its own clipboard
-    always equals the group's buffer. A copy made before the current one never becomes
-    current, so it changes nothing; a member back from offline whose live copy was made after
-    the current one makes it current, and every member writes it;
+  (`CLOCK_BOOTTIME` on Linux, `CLOCK_MONOTONIC` on macOS).
+- **Hidden texts** go like any other and live shorter (60 seconds by default). No screen and no log
+  shows them. A device remembers the last 64 by a keyed hash, so a clipboard manager that offers one
+  again without its mark does not make an ordinary copy of it.
+- **The current copy and each device's own clipboard are separate.** What goes into a device's own
+  clipboard is a local decision:
+  - on a device that always listens, the group's current copy is written while sync is on and the
+    copy lives;
   - a phone, which listens only sometimes, follows "The one button" above: a gesture swaps
-    its own clipboard and the group's buffer, and while its app is on screen it works as a
-    device that always listens;
-  - a copy from a device the group removed is dropped, also when it has not been written yet.
+    its own clipboard and the group's copy, and while its app is on screen it works as a
+    device that always listens.
 
-  Writes carry a sequence number, so they are applied in order. On a member without a
+  Writes carry a sequence number, so they are applied in order. On a device without a
   desktop, the service keeps this own clipboard text itself, and `cbb paste`, tmux and the
   console helper use it.
-- **No echo.** A member does not report a text it wrote into its clipboard as a new copy,
+- **No echo.** A device does not report a text it wrote into its clipboard as a new copy,
   even when the clipboard reports it up to 10 seconds late.
 
 ### Sync on and off
@@ -814,9 +799,9 @@ idea behind it.
 Every device has one switch, **sync**, on by default:
 
 - **On**: its copies go to the group, and the group's copies reach its clipboard.
-- **Off**: the clipboard is the device's own, as in the operating system without CBB. The
-  group's text is still at hand on request (`cbb paste`, the app's button), and deliberate
-  actions (`cbb copy`, sending from a phone, a paste ordered by another device) still work.
+- **Off**: the clipboard is the device's own, as in the operating system without CBB. Nothing
+  that is copied here leaves, also not with `cbb copy`, and no copy or file of the group arrives. A paste
+  ordered by another device still works.
 
 - The switch decides only what moves between the clipboard and the group. The member stays
   connected either way, so another device can turn it on from afar, revocations reach it at once,
@@ -942,8 +927,8 @@ Keystore was given when it was made.
 
 Images, files and folders travel wherever the platform lets a program read and write them,
 with the same protection as text; formatted text (HTML next to the plain text) travels the
-same way. A copy carries only their manifest, so large content never sits in every
-hello and queue; the bytes travel apart, on request.
+same way, but only to one device that the person names. Its message carries only their manifest; the bytes
+travel apart, on request.
 
 #### Where
 
@@ -951,17 +936,16 @@ hello and queue; the bytes travel apart, on request.
 |---|---|---|---|
 | Linux, Wayland (data-control) | `image/gif`, `image/png`, `image/jpeg`; a GIF also as a PNG of its first frame | `text/uri-list`, `x-special/gnome-copied-files`, KDE's types | `text/html` |
 | Linux, X11 and GNOME through XWayland | the same targets, large ones in INCR pieces | the same | the same |
-| Linux without a desktop | `cbb copy FILE...`, `cbb paste -o DIR` | the same | no |
+| Linux without a desktop | `cbb send -on DEVICE FILE...`, `cbb paste -o DIR` | the same | no |
 | Windows | `CF_DIBV5` and the registered `PNG` and `GIF` formats | `CF_HDROP` with the paths of the received copies; no virtual files (Outlook attachments, ZIP contents) | `HTML Format` |
 | Mac | `com.compuserve.gif`, `public.png`, `public.jpeg`, `public.tiff` (sent as PNG) | `public.file-url` items | `public.html` |
 | iPhone app | on the button and while the app runs, written to this phone only; HEIC is sent as JPEG (PNG with transparency) | Share sends images and files (up to 50 MB, the share extension's memory); the button saves received files in the app's folder in Files | no |
 | Android app | reads a `content://` image with the clipboard, writes one through its FileProvider; other formats are sent as PNG | Android file managers have no system copy, so files come through the share sheet; the button saves received files in Downloads, in a folder "CBB" | no |
 | ESP32, ZX Next | no | no | no |
 
-Text-only devices take the copy, so the group converges, but never fetch its content and
-keep their last text; a copy that carries text next to its image (a browser copies both)
-gives them that text. Secrets and remote paste stay text only. Cut in a file manager counts
-as copy: nothing is ever deleted on the source.
+An image or files that somebody copies stay on that device until they are sent to another one; what carries
+text next to its image (a browser copies both) goes to the group as that text. Cut in a file manager
+counts as copy: nothing is ever deleted on the source.
 
 Images travel as PNG (screenshots) or JPEG (photos, which would grow about five times as
 PNG); the sender converts HEIC and TIFF, and a receiver converts JPEG to PNG when an
@@ -970,32 +954,27 @@ that decodes an image for its clipboard (Windows and the Mac, the Mac app, the A
 HarmonyOS apps) reads its size from the header first and decodes none past about 48
 megapixels (384 MiB decoded): a small file of very many pixels stays a file.
 
-HTML is read next to the text, never with a secret, and goes as a copy with images or files
-whose text is its alternative, so the phones and the devices without HTML get the text.
-Formatted text over 8 MiB, or whose text is over 256 KiB, goes as its text alone.
+HTML is read next to the text, never with a hidden one, and goes in the same copy, so the phones and
+the devices without HTML get the text. Formatting over 1 MiB, or more than fits a sleeping device's mailbox,
+stays behind, and the text goes alone.
 
 #### Manifest
 
-How they pass between two devices is in [On the bus](bus.md#images-and-files): the copy carries a
-**manifest**, for each part its type or its path, size and SHA-256, with an optional plain-text
-alternative; the bytes come when a device asks, from the one that copied them or another that has
-them. In the apps and on computers:
+How they pass between two devices is in [The exchange between devices](bus-exchange.md#files-and-long-texts): an
+offer carries a **manifest**, for each part its type or its path, size and SHA-256; the bytes come when the
+receiver asks. In the apps and on computers:
 
-- A paste never gives half a file: a device writes its clipboard once every part has arrived and
-  matches its hash.
+- Nobody gets half a file: a device saves or pastes once every part has arrived and matches its hash.
 - Two devices that report one copied image (two Macs with Universal Clipboard) are recognized by
   the hash.
-- Images and files follow sync on and off ("Sync on and off") like text: a device
-  fetches by itself and offers its own only while sync is on.
-- Android fetches images by itself, as it takes texts; files wait for the button, which
-  saves them in Downloads. The iPhone fetches on its button, and an image by itself while the
-  app runs; its button saves files in the app's folder in Files. Both phones serve their own
-  copies to the computers, at most 100 MiB a copy.
+- A device whose sync is off takes no files, and the sender hears why.
+- A computer with a desktop saves them in `CBB` in its downloads folder. One without a desktop keeps them
+  until somebody runs `cbb paste -o DIR`. A phone has no place for them yet, and answers so.
 
 #### Storage
 
-The service and the phones keep the content of a copy sealed in a file, under a key that is only in
-memory, while the copy lives ([On the bus](bus.md#images-and-files)), so a Pi Zero never holds a large
+The service keeps content on its way sealed in a file, under a key that is only in
+memory, until it is saved ([The exchange between devices](bus-exchange.md#files-and-long-texts)), so a Pi Zero never holds a large
 copy in memory. Nothing is kept as history.
 
 The desktop agent (`cbb-helper agent`) fetches a copy's files over the control socket and
@@ -1014,7 +993,7 @@ made executable; on Mac and Windows received files carry the system's mark of a 
 
 | Setting | Default | Range |
 |---|---|---|
-| Largest copy a device sends or fetches on the local network (`cbb config max-copy`, the apps' settings) | 100 MiB | 1 MiB to 1 GiB |
+| Most images and files a device sends or takes at once (`cbb config max-copy`, the apps' settings) | 100 MiB | 1 MiB to 1 GiB |
 | The same over the internet (`max-copy-away`) | 25 MiB | 1 MiB to the local network limit |
 | Text | 1 MiB | fixed |
 
@@ -1918,8 +1897,8 @@ computers (`cbb paste -on DEVICE`, from standard input or the clipboard).
 
 #### The command
 
-The bus proves which device sent it and keeps it secret. The target gives a ticket first, which is good
-once and for 30 seconds, so a command that the network held back does nothing, and one that got no
+The bus proves which device sent it, keeps it secret, and lets the target have it once at most. The target
+does nothing that is older than 10 seconds, so a command that the network held back does nothing, and one that got no
 answer is not sent again ([Commands](bus-group.md#commands)). The text is no copy of the group and
 nobody keeps it.
 
@@ -1934,7 +1913,7 @@ The target answers that the text is in, or with the reason why not, which the se
 - The target shows a notification ("Pasted from iPhone", with the sender's name)
   and keeps a log of the last 100 pastes: sender, time, length and result, never the text.
 - At most one paste a second and 30 a minute from one sender.
-- A `secret` paste is never logged, and the clipboard is cleared after it.
+- A hidden paste is never logged, and the clipboard is cleared after it.
 
 **A stolen device.** A phone asks for its owner's face, finger or code before it pastes. A computer
 sends without that, so a thief with it can paste text where remote paste is on, but presses
@@ -2405,19 +2384,19 @@ service.
 
 - Automatic sync skips items marked as secret: the macOS and Windows formats above, and on
   Linux the presence of the `x-kde-passwordManagerHint` type, whatever its value.
-- Received secrets are written with the same marks Connect Beyond Borders reads: the
+- Received hidden texts are written with the same marks Connect Beyond Borders reads: the
   `x-kde-passwordManagerHint` type on Linux and the macOS types above, so clipboard managers
   skip them.
 - Some desktops and clipboard managers keep a copy of the last clipboard text and offer it
-  again without the mark. The engine remembers secret texts, including the marked items it
-  skipped, and such an offer makes no event (see the sync model).
+  again without the mark. The engine remembers hidden texts, including the marked items it
+  skipped, and such an offer makes no ordinary copy (see the sync model).
 - Explicit actions may carry a secret: "send even if secret" on the Mac and the console
   paste.
 - A phone sends a marked copy as a secret when the person sends it: the iPhone reads
   `org.nspasteboard.ConcealedType`, Android `android.content.extra.IS_SENSITIVE`, and Aurora
   OS the `x-kde-passwordManagerHint` type. HarmonyOS's pasteboard has no such mark, so its
-  copies go as ordinary ones. Secret events are kept only in memory and
-  expire after their own lifetime (the group's, 60 seconds by default), judged by the event's age. When a secret that a connector
+  copies go as ordinary ones. A hidden text lies unsealed only in memory and
+  expires after its own lifetime (the group's, 60 seconds by default). When one that a connector
   wrote expires, the connector gives up the clipboard, so the desktop does not keep it.
 - Secrets stay out of swap where the system allows it: on Linux the service's unit sets
   `MemorySwapMax=0`, and macOS encrypts its swap. Windows does not encrypt its page file by

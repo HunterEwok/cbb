@@ -1,0 +1,237 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+# The exchange on the bus
+
+For engineers who work on the core: what the devices of a group on the [bus](bus.md) say to each other
+once they have a session, which way it goes, and which copy is current. What the settings and the
+commands mean is in [Settings, commands and leaving](bus-group.md).
+
+The bus proves who sent a message, takes each packet once at most, and tells which request an answer is
+for. The core adds what the bus leaves to its programs: the order of the copies, the packets of a file
+that go again, and the way over a [server](mailbox.md).
+
+## Protocols
+
+Each protocol but one has the form Request and Response of the bus. A device tells the others which ones
+it takes in its description, protocol `0x0002` of the bus, where the version of the app is too.
+
+| Protocol | Name | A request may run | Carries |
+|---|---|---|---|
+| `0xF010` | `tools.cbb.state` | again | 1 `state`, 2 `clock` |
+| `0xF011` | `tools.cbb.copy` | once | 1 `copy` |
+| `0xF012` | `tools.cbb.content` | no requests | the bytes of a file or of a long text |
+| `0xF013` | `tools.cbb.object` | once | 1 `get`, 2 `offer`, 3 `done`, and the notification 4 `took` |
+| `0xF014` | `tools.cbb.command` | once | 1 `do` |
+| `0xF015` | `tools.cbb.host` | again | 1 `local_secret`, from the host alone |
+| `0xF016` | `tools.cbb.member` | again | 3 `leave` |
+
+- **A body** is one byte, the number in the last column, and a map in the
+  [CBOR profile](protocol.md#conventions) with integer keys. An answer is such a map alone, or empty when it says
+  only that the request was done.
+- **What a reader does not know.** It passes over an unknown field, and refuses an unknown request as not
+  supported. A numbered protocol that the other device does not have gets no answer.
+- **The sender** is the device the bus names. No message states its own.
+- **A request that was not done** gets an error code: those of the bus, and these.
+
+| Code | Means |
+|---|---|
+| `0x8000` | It came too late. |
+| `0x8020` | The device does not have the content. |
+| `0x8021`, `0x8022` | The content is longer than the device takes, or there is no room for it. |
+| `0x8023` | The exchange is off on the device. |
+| `0x8030` | The device has a newer one. |
+| `0x8031` | The clock of the sender is ahead of the group's. |
+
+- **The reason** of a refusal goes along in debug mode only, for the log. Nobody decides by it.
+- **Its own numbers.** The words for a person's command, such as `off`, have codes from `0x8001` on
+  ([refused commands](reference/errors.md#refused-commands)).
+
+| Request | Fields |
+|---|---|
+| `copy` | 0 its ID, 1 its stamp, 2 its age in milliseconds, 3 the text or 4 what to ask for, 5 the clock of the sender, 6 it is hidden, 7 the formatting or 8 what to ask for |
+| `get` | 0 the content, 1 how many packets of it are there, 2 the transfer before, which ends |
+| `offer` | 0 its ID, 1 what for (1 to save, 3 to paste), 2 the list of the files or 3 what to ask for, 4 its age, 5 the clock |
+| `done` | 0 the offer, 1 how it went: 1 saved, 2 damaged, 3 failed, 4 no room |
+| `took` | 0 the transfer, 1 every packet up to this one is there, 2 the rows of packets after it that were lost |
+| `do` | 0 its age, 1 the clock, 3 1 a paste, 2 a quick action, 3 a switch; the rest is in [Commands](bus-group.md#commands) |
+| `local_secret` | 0 the epoch, 1 the count, 2 [the secret](bus.md#the-local-secret), 3 the return key of the receiver |
+
+**What to ask for** is a content: its SHA-256 and its length in bytes.
+
+## The state of a device
+
+Two devices that meet send each other `state`, and the answer is the state of the other one. A device
+sends it again when something in it changes. Without an answer it asks after 3 seconds, then after twice
+as long each time, up to a minute, and sends once more what the bus says only once
+([Joining the exchange](bus.md#joining-the-exchange)).
+
+| Field | Holds |
+|---|---|
+| 0 | What it takes: 0 copies, 1 hidden texts, 2 remote pastes, 3 quick actions, 4 files |
+| 1 | The number of the group settings it has |
+| 2 | On the host, those settings as a content, for whoever has older ones |
+| 3 | While it is [muted](bus-group.md#the-switch), for how many milliseconds more; 0 for no end |
+| 4 | On [a hub](bus-group.md#the-hub), its link and its entry |
+| 5 | [Where its key is](bus-group.md#the-marks-of-the-devices) |
+| 6 | What it is: `phone`, `laptop` and so on |
+| 7, 8 | Its system (`linux`, `ios`), 1 to 16 lowercase letters and digits, and the version of it, 1 to 32 bytes without invisible characters |
+| 9 | The hardware address of its network card; only a computer on Linux says it |
+| 10 | Its [card](#over-a-server): where its mailbox is |
+
+- **Fields 3 to 5 and 7 to 10** may be absent. A state that breaks a rule is not taken, and the log names the
+  field (`state/os`, `state/hub`), never what stood in it. The examples in `testdata/bus/state.json`
+  hold for every reader.
+- **The version of the app** and its protocols come in the description of the bus, once for each session.
+
+## The time of the group
+
+The copies stand in the order of one clock: the date of each device and a correction. Nothing else rests
+on it, so a second more or less does no harm.
+
+- **`clock`** asks another device for its own clock, for the time of the group as it has it, for the error
+  of that, and says whether it ever compared it. An answer that took over 4 seconds says too little.
+- **The host's time is the group's.** Where the host is away, devices ask each other, and of two times the one
+  with the smaller error holds; of two alike, that of the device with the smaller ID.
+- **After a start** a device is not sure of its time until it compared it: its date may have been set.
+- **The age of a thing** needs no date. A message has its age and the clock of its sender when it was made. The
+  receiver knows what that clock said lately, so it knows how long the message was under way, also in
+  a mailbox. What comes from a device whose clock is not known yet waits up to 10 seconds for it.
+
+## How a thing goes
+
+A copy, a command, an offer of files or a word that a device leaves goes from the moment somebody
+wants it until the sender knows what came of it.
+
+1. **Straight first.** With a path to the device it goes there. Without an answer it goes again after 1, 2 and
+   4 seconds, as the same request: the bus of the receiver takes it once.
+2. **Then the mailbox.** After 2 seconds without an answer, or at once where there is no path, the same packets
+   go to the mailbox of the device with the time the thing has left. When both arrive, the bus drops
+   the second.
+3. **Without a life there** a thing is only passed on, to a device that is connected to its server now: the
+   clocks, the states, files, and what the bus itself says.
+
+| Thing | Lies in the mailbox |
+|---|---|
+| A copy | As long as it lives |
+| A command | Until it is 10 seconds old |
+| The word of a device that leaves | 1 hour |
+| Everything else | Not at all |
+
+- **A device that starts later** gets nothing of before: the keys of its old session are gone, and what lay in
+  its mailbox does not open. A copy goes out once, when it is made.
+- **A session that changed** ends what was on its way in it. The sender gives the request to the bus again in the
+  new one, but a command never: it may have been carried out, so the person hears that nobody knows.
+- **A device that wakes up** takes its mailbox first and waits up to 2 seconds for it before it hears the others.
+  Otherwise an older copy could come after a newer one, and what the bus says of a new session could end
+  the one that the mailbox needs.
+- **What is too long** for the mailbox of a sleeping device goes there without its formatting, and if that is
+  still too long, not at all: the person gets `clip/over_limit` with both lengths.
+
+## Over a server
+
+A device whose user allows the internet has a mailbox at a [server](mailbox.md): that of a hub of the group, or
+one of the project's. The others know it by its **card**.
+
+| Field of a card | Holds |
+|---|---|
+| 0 | Its number: a later one of the same device is greater |
+| 1 | The link of the server |
+| 2, 3 | The name of the mailbox, and the put token |
+| 4 | How many packets a thing may have there, as the server says |
+| 5 | The key of the wrapper |
+| 6 | The push address of a phone. Nothing uses it yet |
+
+- **Who has it.** A device says its card in its state. The host puts the cards of all devices into the
+  settings of the group, so two devices that never met find each other.
+- **A unit** holds one packet of the bus as it is, under a wrapper: 1 byte for the version, 32 random bytes, and a
+  ChaCha20-Poly1305 box whose key and nonce are HKDF-SHA256 of the card's key with those bytes as the
+  salt and the info `cbb mailbox unit`. Inside stand the ID of the sender, the kind of the unit, and the
+  records with zeros after them, 1,280 bytes in all.
+- **The wrapper proves nothing.** It hides from the server which device sent a unit, its session, the number of the
+  packet and how long it is. Every device of the group has the key, and one that was removed keeps it. Who sent a message, and that nobody changed it, the bus proves.
+- **Short messages** for one device that leave together share a unit. One that is longer than a unit, such as an
+  announcement, goes in up to 132 shares in one request. The receiver gives the bus nothing of it before it has all
+  of them, holds up to 8 that are not whole, and drops one after 30 seconds without a new share.
+- **Empty units** hide how long a text is: what is kept in a mailbox goes in 1, 2, 4 and so on up to 64
+  units. What is only passed on has none.
+- **Two devices that only a server connects** find each other by their announcements, which each passes to
+  the others' mailboxes every 2 minutes. They keep nothing there, so a device that sleeps misses them.
+- **A new host** that nobody knows yet, on a phone that was never in the group, does the same with
+  the cards of the group's copy, and its own card beside. A device answers an announcement from a device
+  it has no session with by its own, at most once a minute to each, for the last 8 of them.
+- **Files** go over a server only where it has no limit of packets, a hub. Otherwise the error is
+  `clip/no_files`: both devices need the same network, or a hub.
+
+## Which copy is current
+
+The copy with the greatest **stamp** is on every clipboard, in whatever order the copies come. The stamp is
+the time of the group when the copy was made, and at least one more than that of any copy the device
+knew then. Of two alike, the greater ID wins.
+
+- **A device refuses** a copy older than the one it has, one whose time is over, and one whose stamp is over 2 minutes
+  ahead of the group's time.
+- **A copy lives** 5 minutes and a hidden text 1 minute, or as long as the [settings](bus-group.md#the-settings-of-the-group)
+  say, counted by each device from the age in the message.
+- **Two copies made at once** on two devices, within some tens of milliseconds, may stand in the other order: no
+  clock is better than that.
+- **An unsent copy** is one that no device and no mailbox took within 7 seconds. The person hears so, and it stays
+  on this device.
+- **Only text goes to all.** Images and files that somebody copies stay on that device until the person sends
+  them to another one.
+
+**A hidden text** is one that the person or its program marks as private, such as a password. It goes the
+same way as any other, with these differences:
+
+- No screen shows it, no log has it, and it has no formatting.
+- It leaves the clipboard with its time.
+- A device keeps the keyed hashes of the last 64 hidden texts. When one of them is copied again, it is
+  hidden again.
+- A device that takes none gets the copy without its text, and shows that there is one.
+
+## Files and long texts
+
+A text, its formatting and a list of files go inside the message together up to 120 KiB. What is longer is
+named by its SHA-256, and the receiver asks for it.
+
+1. **`get`** names the content and how many packets of it are there. The answer has the bytes themselves up to
+   7 KiB, or the number of the transfer on `0xF012` that brings them: packet n has the bytes from
+   (packets that were there + n - 1) × 1,024.
+2. **At most 512 packets** are on their way. The bus gives each packet as it comes, once, in any order.
+   The receiver puts them in order, and after every 64 it says with `took` up to where it has them and
+   which ones are missing.
+3. **Only the missing ones** go again, for the bus keeps nothing that it sent. The sender holds back the packet it
+   marks as the last until all others are there: after it the bus takes nothing more in that transfer.
+4. **The whole** is checked by its SHA-256 before anybody gets it.
+
+- **When a transfer ends** early, because the group changed or a device began a new session, the next `get`
+  goes on where the last one stopped. A device that started anew begins from the first packet.
+- **Without a packet for 5 seconds** the receiver asks again, three times. A device whose path is gone is waited
+  for 30 seconds. Then the error is `clip/away`.
+- **How many.** A fetch has 8 contents on their way at once, and a device gives 24 at once. One that asks for more hears
+  that it is busy, and asks again.
+- **Files for one device.** `offer` has their list: for each its type, path, length, SHA-256, and whether it is a
+  folder, up to 10,000 of them. The device answers whether it takes them, asks for each, saves them, and says so with
+  `done`. An offer of which nobody asked anything for a minute ends.
+- **Names** follow [Names of devices and files](protocol.md#names-of-devices-and-files): the sender cleans them, and a
+  list that breaks a rule is refused.
+- **The limit** is that of the device that takes, 100 MiB or `cbb config max-copy`, and 1 GiB for one file.
+- **On the disk** (`engine/src/cpb/content.rs`) what is on its way is one file, `NAME.content` in the folder of the
+  records, sealed in pieces of 64 KiB under a random key that is only in memory. A start removes what a
+  power cut left.
+
+## Times and limits
+
+`core/src/bus/limits.rs` has them all, because the devices of a group have to agree. What a mailbox takes is a
+[setting of its server](mailbox-settings.md) instead.
+
+| What | How much |
+|---|---|
+| A thing waits for the answer before it goes to the mailbox | 2 s, and 1 s more for each 64 KiB |
+| A thing waits for a session with its device | 7 s |
+| A command is begun only when it is at most this old | 10 s |
+| The outcome of a command is waited for | 30 s |
+| Commands of others that a device carries out at once | 8 |
+| A device that leaves waits for the others | 3 s |
+| The clock of another device is read again after | 1 h |
+| The longest message, text or paste | 128 packets, 1 MiB |
+| A transfer without packets is dropped, once such ones take half of the places | 2 min |
+| A request that the bus does not take now goes again | after 250 ms, then twice as long, up to 8 s |

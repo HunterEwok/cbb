@@ -2,33 +2,35 @@
 # Settings, commands, the hub and leaving
 
 For engineers who work on the core: what the devices of a group on the [bus](bus.md) say to each other
-beside copies. The kinds of the messages and their protocols are in [On the bus](bus.md#messages).
+beside copies. The form of the requests and their protocols are in
+[The exchange on the bus](bus-exchange.md#protocols).
 
 ## The settings of the group
 
-How long a copy and a secret live, and what the host notes of the devices (`core/src/bus/settings.rs`).
+How long a copy and a hidden text live, what the host notes of the devices, and where their mailboxes
+are (`core/src/bus/settings.rs`).
 The person changes them on the host, the host gives them to every device, and nobody else may.
 
 | Field | Holds |
 |---|---|
 | 4 | The number of the settings: the epoch of the group in the upper 32 bits, the count of changes below. The greater one is newer, so those of a new host are newer than all before it. |
 | 5 | How long a copy lives, in milliseconds: 1 minute to 1 hour, 5 minutes by default. |
-| 6 | How long a secret lives: 5 seconds to 1 minute, 1 minute by default. |
+| 6 | How long a hidden text lives: 5 seconds to 2 minutes, 1 minute by default. |
 | 7 | [The marks of the devices](#the-marks-of-the-devices), one after another. |
+| 9 | The [cards](bus-exchange.md#over-a-server) of the devices that have a mailbox, each with the ID of its device. |
 
-- **Giving them out.** Each `hello` has the number of the settings its sender has. The host sends
-  `settings` to a device with a lesser one, again until the answer comes, and to every connected
-  device when they change. The answer `older` says that the device has newer ones.
+- **Giving them out.** The host says in its [state](bus-exchange.md#the-state-of-a-device) which settings it has,
+  their number and SHA-256, and says it anew when they change. A device with older ones asks for them
+  with `get`, as for any [content](bus-exchange.md#files-and-long-texts), and takes them only with that SHA-256.
 - **At the host** the first settings of an epoch are its own, and the mark of a device that is out of the
   group goes.
-- **The record** `settings` keeps them. Until the host gave any, the defaults hold. The record and the
-  message have the same bytes, field 0 with the version of the form before them, and the same settings
-  always have the same bytes: `Settings::keep` alone writes them, and `Settings::restore` refuses
+- **The record** `settings` keeps them. Until the host gave any, the defaults hold. The record and what the
+  devices ask for have the same bytes, field 0 with the version of the form before them, and the same
+  settings always have the same bytes: `Settings::keep` alone writes them, and `Settings::restore` refuses
   everything that it would write another way. A record of an earlier form is not read
   (`records/older`): the group stops, says so, and the person leaves it and makes a new one.
-- **How many devices.** The settings go in one message, so a group has 3,743 devices at most: the host opens
-  no joining, and lets nobody in, once the marks of one more device would not fit
-  (`group/settings_full`). Every mark has one length, so settings that fit still fit after any change.
+- **How many devices.** The settings hold the marks of as many devices as a group of the bus may have,
+  65,535. They have 16 MiB at most; the cards take what the marks leave.
 - **An admin** has no right of its own on the bus: only the host changes the group. The apps show who is
   one. A group has 16 at most (`rights/admins`).
 
@@ -47,10 +49,10 @@ bytes. They stand in the order of the IDs, and a device of which nothing is note
 - **The last two are the device's own word**, [said at the door](bus-joining.md#the-door) before the person
   decides. The person sees them with the question whether to add the device, then on its page. Nothing
   proves them, so a changed program can say anything ([Threat model](threat-model.md)).
-- **The place of the key changes only for the worse.** `hello` says it too. When it says "in a file" the host
+- **The place of the key changes only for the worse.** The state of a device says it too. When it says "in a file" the host
   notes that. When it says "in hardware" of a key that is noted otherwise, the mark stays and the log has a
   line: a key does not move from a file into the hardware.
-- **The kind never changes.** A `hello` that says another one leaves a line in the log.
+- **The kind never changes.** A state that says another one leaves a line in the log.
 - **A device that did not say** shows as unknown, never as one with its key in hardware.
 
 ## Commands
@@ -59,10 +61,18 @@ Any device of the group may tell another one to do something (`core/src/bus/comm
 who sent it, so a command has no signature. Remote paste and each quick action go through switches of
 the computer, which only its own user turns on ([Design](design.md#remote-paste)).
 
-**What may be said twice** is the message `set`, on `control`. It goes again after 3 seconds, then after
-twice as long each time, until the answer comes.
+A command is the request `do`, which the bus gives once, and its answer says how it ended:
 
-| Field 4 | Switch | From another device |
+| Field | Holds |
+|---|---|
+| 0, 1 | The age of the command, and the clock of the sender |
+| 3 | What to do: 1 a paste, 2 a quick action, 3 a switch |
+| 4 | The text of the paste, up to 120 KiB; the name of the action, up to 64 bytes; or the number of the switch |
+| 5 | Of a paste, what to ask for instead of field 4: a text of up to 1 MiB. Of a switch, 1 for on and 0 for off |
+| 6 | Of a paste, the ID of an offer whose files are there. Of a switch, for how long in milliseconds: 30 days at most, 0 until somebody turns it back |
+| 7, 8, 9 | Of a paste: the text is hidden; it is typed key by key; Enter follows. Each 1 or absent |
+
+| Number | Switch | From another device |
 |---|---|---|
 | 1 | mute | on and off |
 | 2 | the exchange | on and off |
@@ -71,38 +81,22 @@ twice as long each time, until the answer comes.
 | 5 | the exchange over the internet | off |
 | 6 | [the hub](#the-hub) | on and off |
 
-Field 5 says 1 for on and 0 for off, field 6 for how long in milliseconds: 30 days at most, 0 until
-somebody turns it back. For what only the device's own user turns on, the answer is `no_command`.
+For what only the device's own user turns on, the answer is `no_command`.
 
-**What must not happen twice** is a remote paste or a quick action:
-
-1. The device sends `open`, again until an answer comes. The answer is `ticket`: 16 random bytes that
-   are good once, for that device and for 30 seconds by the clock of the one that gave them. So no two
-   clocks are compared, and a command the network held back arrives with a dead ticket.
-2. It sends `order` with the ticket, once.
-3. The other device does it and answers `ok` or `refused` with a
-   [word](reference/errors.md#refused-commands) and a reason for the log.
-
-| Field of `order` | Holds |
-|---|---|
-| 4 | The ticket. |
-| 5 | 1 a paste, 2 a quick action. |
-| 6 | The text of the paste, up to 1 MiB, or the name of the action, up to 64 bytes. |
-| 7 | Instead of a text: the ID of the group's copy to paste. |
-| 8, 9, 10 | The paste is a secret; it is typed key by key; Enter follows. Each 0 or 1. |
-
-- **What the other one lets others do** its `hello` says, and says anew when its user changes it. So an
+- **It may wait in a mailbox**, but is begun only while it is at most 10 seconds old. The person who gave it
+  waits no longer than that for something to happen. Of an older one the sender hears `late`.
+- **The outcome** is the answer: done, or a [word](reference/errors.md#refused-commands) that says why not.
+  Without an answer the wait ends after 30 seconds. When the command went nowhere, the device was not
+  reached and nothing happened there. When it went out, nobody knows, and the sender says so with the
+  word `no_answer`; nothing sends the command again.
+- **What the other one lets others do** its state says, and says anew when its user changes it. So an
   app offers a paste or an action only where it can go through, and names the reason `off` elsewhere
   ([The app's state](api.md)). The sender asks all the same: the computer decides, and its refusal
   becomes a notice there that its user can act on. A phone carries out neither.
-- **Without an answer** the wait ends after 30 seconds, or when the path to the device is gone. Before
-  the `order` went out nothing happened there: the device was not reached. After it nobody knows, and
-  the sender says so with the word `no_answer`; nothing sends the command again.
-- **How many.** A device gives another one at most 2 tickets at a time and 32 in all, and carries out
-  8 commands at once; one more is refused with `busy`. The service counts pastes and actions for each device
-  ([limits](reference/limits.md#remote-paste-and-quick-actions)).
-- **A copy to paste** goes as a copy of the group, and the command names it. The computer waits up to
-  5 seconds for it, then answers `copy_missing`.
+- **How many.** A device carries out 8 commands of others at once; one more is refused with `busy`. The service
+  counts pastes and actions for each device ([limits](reference/limits.md#remote-paste-and-quick-actions)).
+- **Images and files to paste** go first, as an offer for this one device. The command follows once they are there and names
+  the offer.
 - **Nothing prints** the text of a paste.
 
 ## The switch
@@ -111,13 +105,13 @@ Two things turn off on a device, for good or for a while, by its own person or w
 device (`core/src/bus/switch.rs`). The record `switch` keeps both over a start: the end by the time of day,
 and which other device did it. Who comes last decides, also the device's own person.
 
-- **The exchange** (`clip.sync`). A computer stays connected and says so in `hello`: it takes no copies
+- **The exchange** (`clip.sync`). A computer stays connected and says so in its state: it takes no copies
   and names none of its own, and the others show it as off. A phone leaves the network
   ([Finding each other](bus.md#finding-each-other)), so the others show it as away and cannot turn it on.
   A copy that comes all the same is refused with `off`. What is copied there meanwhile stays there,
-  also after the exchange is on again; the group's copy comes then.
+  also after the exchange is on again.
 - **Mute.** A muted device takes the copies of the others and gives none of its own, also none that a
-  person sends. What is copied there meanwhile stays there. `hello` has the seconds until its end, 0 for
+  person sends. What is copied there meanwhile stays there. Its state has the time until the end, 0 for
   no end, so all devices show it.
 
 ## The hub
@@ -135,9 +129,9 @@ computer, router or board of the group that runs one for it.
 - **The server** is a program of a user of its own ([The server on a hub](mailbox-hub.md)).
   `member/src/hub.rs` connects to it, does so again after an error, and ends it with the setting, the way
   or the group.
-- **What the others hear.** A hub says its link and its entry in `hello`, once its server takes
+- **What the others hear.** A hub says its link and its entry in its state, once its server takes
   the entry; another device cannot say it for it. The entry is 32 random bytes, new for each state of
-  the group, so a removed device has an old one. The `hello` of a hub that ends has neither.
+  the group, so a removed device has an old one. The state of a hub that ends has neither.
 - **What a device keeps** (`core/src/bus/away.rs`), in the record `away`: its switch, the secret of its
   mailbox, and up to 16 hubs. It forgets a hub that says it is none, that leaves, or that it did not hear
   for 35 days; for one more than 16 it forgets the one it heard of the longest ago.
@@ -187,8 +181,8 @@ person confirms it, the keys of the group owner open for this one change, and th
 
 A device leaves by itself (`Cpb::leave` in the engine).
 
-1. It takes and gives no copy any more and says `leave` to every device it has a path to. They answer
-   `ok`, and it waits for the answers, 3 seconds at most.
+1. It takes and gives no copy any more and says `leave` to every device it has a path to, and puts it into the
+   mailbox of every other one, for an hour. It waits for the answers, 3 seconds at most.
 2. It erases its records and the key of their folder ([Records on a disk](bus.md#records-on-a-disk)).
    The key goes first, so what a power cut leaves behind opens for nobody.
 3. The service or the app forgets what belongs to the group: known networks, the order of the devices,
@@ -198,7 +192,7 @@ A device leaves by itself (`Cpb::leave` in the engine).
 - **The others** give a device that left nothing more, show the notice `device_left`, and do not
   count it as away. It is gone from their lists. The host keeps it in its list with
   `leaving`: only the host can take it out of the group, by [removing it](#removing-a-device). When the device starts anew in the group, it is back.
-- **Those who were away** see it as away: nobody tells them.
+- **Those who slept longer** than that see it as away: nobody tells them.
 - **The host** of a group with other devices does not leave it, because nobody could change the group
   any more: `group/root_leaves` names the others, and the person [closes the group](#closing-the-group).
   Alone in its group it erases it at once. One that cannot close it any more
