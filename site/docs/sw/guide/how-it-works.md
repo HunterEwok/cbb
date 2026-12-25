@@ -39,7 +39,7 @@ Kila kifaa kina jukumu katika kikundi:
 | Jukumu | Vifaa vipi | Kinafanya nini |
 |---|---|---|
 | **Kifaa kikuu** (kinaitwa *root* katika zana za mstari wa amri na michoro) | Simu inayounda kikundi, au kompyuta unapoendesha [bila programu](without-app.md) | Hushikilia ufunguo mkuu wa kikundi, huongeza na kuondoa vifaa, huchagua wasimamizi, na kuweka kanuni za kikundi |
-| **Msimamizi** | Simu nyingine au kompyuta iliyochaguliwa na kifaa kikuu | Huongeza na kuondoa vifaa vya kawaida, hugandisha kompyuta ya msimamizi iliyoibiwa, na hutuma vitendo vya usimamizi kama [kubandika kwa mbali](remote-paste.md); simu ya msimamizi inaweza pia kumwondoa msimamizi mwingine |
+| **Msimamizi** | Simu nyingine au kompyuta iliyochaguliwa na kifaa kikuu | Kompyuta huanza kuongeza kifaa kwa `cbb pair`: hupokea msimbo wa kifaa kipya, nawe [unakithibitisha kwenye kifaa kikuu](without-app.md#3-add-a-second-admin-and-keep-your-recovery-sheet-safe). Hutuma vitendo kama [kubandika kwa mbali](remote-paste.md). Haondoi, habadilishi jina wala haaliki yeyote |
 | **Mwanachama** | Kila kompyuta, simu, na kifaa kidogo (kama kipanga njia au Raspberry Pi; tazama [vifaa vidogo](../../member/README.md)) | Husawazisha ubao wa kunakili |
 | **Mwanachama bila root** | Kompyuta ya Linux iliyosakinishwa bila haki za msimamizi (`sudo`) | Husawazisha kama mwanachama yeyote, lakini haiwezi kuwa kifaa kikuu, msimamizi, wala kitovu ([wanachama bila root](#rootless-members)) |
 | **Kitovu** | Kompyuta, kipanga njia, au bodi ndogo kwenye mtandao wa karibu | Huunganisha vifaa vyako vikiwa nje ya mtandao wa karibu; kitovu kinachopitisha nakala tu hakisomi yoyote |
