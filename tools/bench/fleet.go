@@ -24,11 +24,13 @@ import (
 
 // fleetImage is the image every fleet member runs: a plain Debian with the
 // tools the cases use inside (tc and iptables for network faults, tmux as a
-// remote paste target), and the cbb under test mounted from the controller.
-const fleetImage = "cbbbench-fleet:2"
+// remote paste target, faketime for a wrong clock), and the cbb under test
+// mounted from the controller.
+const fleetImage = "cbbbench-fleet:3"
 
 const fleetDockerfile = `FROM debian:stable-slim
-RUN apt-get update && apt-get install -y --no-install-recommends iproute2 iptables procps tmux curl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends iproute2 iptables procps tmux curl ca-certificates faketime && rm -rf /var/lib/apt/lists/*
+RUN ln -s /usr/lib/*/faketime/libfaketimeMT.so.1 /usr/local/lib/faketime.so
 `
 
 // fleetCoverDir, when set (-coverdir), is where the programs built for

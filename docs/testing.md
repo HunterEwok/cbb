@@ -264,6 +264,9 @@ wall-clock waits:
   `uptime::wall_ms()` and running time through `uptime::now()`. `tools/repocheck` rejects direct
   `SystemTime::now()` calls elsewhere in `member/src` outside allowed non-rule files. A test build moves both
   clocks by the file `CBB_TEST_AHEAD_FILE` names. `cbb-helper` reads no clock.
+- **Test bench (`go run ./tools/bench -cbb FILE time`)**: An ordinary build runs in containers whose
+  date and time the bench sets with libfaketime, each its own: ahead, behind, in 1970, and changed
+  under the running service.
 
 ## Power loss
 

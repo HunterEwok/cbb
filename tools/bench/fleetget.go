@@ -129,7 +129,7 @@ func getScript(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[st
 			if err != nil {
 				return err
 			}
-			if !strings.Contains(out, "The release's signature checks out (0.6.1).") {
+			if !strings.Contains(out, "The release's signature checks out (0.6.1): ES256") {
 				return fmt.Errorf("get.sh printed %q, without that the signature checks out", out)
 			}
 			return runsVersion(ctx, d, "0.6.1")
@@ -169,7 +169,7 @@ func getNoHelper(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[
 		if err != nil {
 			return err
 		}
-		if !strings.Contains(out, "The release's signature checks out (0.6.1).") {
+		if !strings.Contains(out, "The release's signature checks out (0.6.1): ES256") {
 			return fmt.Errorf("get.sh --no-helper printed %q, without that the signature checks out", out)
 		}
 		if out, err := Run(ctx, d, "cbb version", ""); err != nil || !strings.Contains(out, "0.6.1") {
@@ -180,7 +180,7 @@ func getNoHelper(ctx context.Context, r *Report, f *Fleet, fd *feed, builds map[
 		}
 		return eventually(ctx, 30*time.Second, func() error {
 			out, err := Run(ctx, d, "systemctl is-active cbb; cbb status 2>&1; true", "")
-			if err == nil && (!strings.HasPrefix(out, "active") || !strings.Contains(out, "in no group")) {
+			if err == nil && (!strings.HasPrefix(out, "active") || !strings.Contains(out, "Not in a group")) {
 				err = fmt.Errorf("cbb after get.sh --no-helper: %q", out)
 			}
 			return err

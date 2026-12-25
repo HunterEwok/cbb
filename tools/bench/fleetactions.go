@@ -65,7 +65,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 		return nil
 	})
 	r.Case(p+"off-says-how", func() error {
-		return actionRefused(ctx, root, t, "lock", "sudo cbb action enable lock")
+		return actionRefused(ctx, root, t, "lock", "sudo cbb action enable")
 	})
 	// Q2: enabling writes the polkit rule for what is on, disabling takes
 	// it back.
@@ -93,51 +93,46 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 			return err
 		}
 		defer func() { _, _ = Run(ctx, t, "cbb action disable reboot", "") }()
-		return actionRefused(ctx, root, t, "reboot", "-any-key")
+		return actionRefused(ctx, root, t, "reboot", "whose keys are in hardware")
 	})
 	r.Case("fleet/Q4-by", func() error {
 		if err := succeeds(ctx, t, "cbb action enable restart -yes -by root", "", "restart: on, for root"); err != nil {
 			return err
 		}
-		if err := actionRefused(ctx, admin, t, "restart", "root"); err != nil {
+		if err := actionRefused(ctx, admin, t, "restart", "only for other devices"); err != nil {
 			return err
 		}
 		return succeeds(ctx, root, "cbb action -on "+t.Name+" restart", "", "ran restart")
 	})
-	// Q6: the restart runs, and the device is back in the group.
-	r.Case(p+"restart-runs", func() error {
-		if err := succeeds(ctx, t, "cbb action enable restart -yes", "", "restart: on, for every admin"); err != nil {
+	// restarts runs the action restart on the device on, which has it off
+	// before, and waits until both have each other again: the service restarts a
+	// moment after its answer went out.
+	restarts := func(by, on *Device) error {
+		if err := succeeds(ctx, on, "cbb action enable restart -yes", "", "restart: on, for every admin"); err != nil {
 			return err
 		}
-		pid := func() string {
-			out, _ := Run(ctx, t, "pgrep -f '^cbb service' || true", "")
-			return strings.TrimSpace(out)
-		}
-		before := pid()
-		if err := succeeds(ctx, admin, "cbb action -on "+t.Name+" restart", "", "ran restart"); err != nil {
+		before, err := servicePID(ctx, on)
+		if err != nil {
 			return err
 		}
-		// The service restarts a moment after its result went out: wait for
-		// the new one before the sync, so the restart does not land in the
-		// cases after.
+		if err := succeeds(ctx, by, "cbb action -on "+on.Name+" restart", "", "ran restart"); err != nil {
+			return err
+		}
 		if err := eventually(ctx, timeout, func() error {
-			if now := pid(); now == "" || now == before {
-				return fmt.Errorf("%s's service has not restarted", t.Name)
+			now, err := servicePID(ctx, on)
+			if err == nil && now == before {
+				err = fmt.Errorf("%s's service has not restarted", on.Name)
 			}
-			_, err := Run(ctx, t, "cbb status", "")
 			return err
 		}); err != nil {
 			return err
 		}
-		return eventually(ctx, timeout, func() error { return syncs(ctx, g, root, t, "after the restart", timeout) })
-	})
-	r.Case(p+"member-refused", func() error {
-		_, err := Run(ctx, t, "cbb action -on "+admin.Name+" restart", "")
-		if err == nil {
-			return errors.New("a member that is no admin ran an action")
-		}
-		return nil
-	})
+		return eventually(ctx, timeout, func() error { return syncs(ctx, g, by, on, "after a restart", timeout) })
+	}
+	// Q6: the restart runs, and the device is back in the group. No device is
+	// refused for what it is: only -by does that.
+	r.Case(p+"restart-runs", func() error { return restarts(admin, t) })
+	r.Case(p+"any-device", func() error { return restarts(t, admin) })
 	// Q5: an action of the user's own takes a full path and runs in the
 	// user's session, which a container has not.
 	fails(ctx, r, "fleet/Q5-relative-path", t, errorCase{cmd: "cbb action add mine -yes -- bin/true", want: []string{"full path"}})
@@ -146,7 +141,7 @@ func quickActions(ctx context.Context, r *Report, f *Fleet, timeout time.Duratio
 			return err
 		}
 		defer func() { _, _ = Run(ctx, t, "cbb action remove mine", "") }()
-		return actionRefused(ctx, root, t, "mine", "nobody is signed in")
+		return actionRefused(ctx, root, t, "mine", "no one is signed in")
 	})
 	// Q7: off from afar, on one device and on all; only the device's user
 	// turns them on again.

@@ -10,23 +10,21 @@ import (
 	"time"
 )
 
-// cacheKeep is how long the service keeps the parts of a replaced copy
-// (design.md, "Images and files", "Storage").
-const cacheKeep = 10 * time.Minute
+// contentKeep is how long the service keeps the content of a copy that is over
+// (docs/bus.md, "Images and files").
+const contentKeep = time.Minute
 
-// cacheFiles lists the parts in d's content cache with their modes.
-func cacheFiles(ctx context.Context, d *Device) ([]string, error) {
-	out, err := Run(ctx, d, "find /var/lib/cbb/content -type f ! -name '*.part' -printf '%m %f\\n' 2>/dev/null; true", "")
-	if err != nil {
-		return nil, err
-	}
-	return strings.Fields(strings.ReplaceAll(out, "\n", " ")), nil
+// contents lists the files on d's disk with the content of copies, a line each,
+// "MODE NAME".
+func contents(ctx context.Context, d *Device) ([]string, error) {
+	out, err := Run(ctx, d, "find /var/lib/cbb -type f -name '*.content' -printf '%m %f\\n'", "")
+	return strings.Split(strings.TrimSpace(out), "\n")[:strings.Count(out, "\n")], err
 }
 
-// cache (O9): a copied file's part is in the sender's cache, readable only
-// by the service; it stays while the copy that replaced it is young,
-// goes within cacheKeep and a little after the replacement with no further
-// copy, and a restart empties the cache.
+// cache (O9): the content of a copied file is on the sender's disk sealed, for
+// the service alone, for as long as the copy lives; it goes a minute after
+// another copy took its place, without a word of anybody, and a restart removes
+// it.
 func cache(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/O9-cache/"
 	g := fleetGroup(ctx, r, f, "fleet/O9-cache", 2)
@@ -34,32 +32,44 @@ func cache(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		return
 	}
 	a, b := g.members[0], g.members[1]
-	parts := func(d *Device) (int, error) {
-		fs, err := cacheFiles(ctx, d)
-		return len(fs) / 2, err
-	}
-	if r.Do(p+"held", func() error {
-		if _, err := Run(ctx, a, "mkdir -p /tmp/o9 && head -c 300000 /dev/urandom >/tmp/o9/one", ""); err != nil {
+	mark := "cbb-bench " + g.run + " O9"
+	holds := func(want bool, within time.Duration) error {
+		return eventually(ctx, within, func() error {
+			fs, err := contents(ctx, a)
+			if err == nil && (len(fs) > 0) != want {
+				err = fmt.Errorf("%s holds %d files with content, want some: %v", a.Name, len(fs), want)
+			}
 			return err
-		}
-		if _, err := RunFor(ctx, a, "cbb copy /tmp/o9/one", "", time.Minute); err != nil {
-			return err
-		}
-		return eventually(ctx, 20*time.Second, func() error {
-			fs, err := cacheFiles(ctx, a)
-			if err != nil {
-				return err
-			}
-			if len(fs) == 0 {
-				return fmt.Errorf("%s's cache holds no part of the file it copied", a.Name)
-			}
-			for i := 0; i < len(fs); i += 2 {
-				if fs[i] != "600" {
-					return fmt.Errorf("a part in %s's cache has the mode %s, not 600", a.Name, fs[i])
-				}
-			}
-			return nil
 		})
+	}
+	copies := func(name string) error {
+		file := "/tmp/o9/" + name
+		if _, err := Run(ctx, a, "mkdir -p /tmp/o9 && yes '"+mark+"' | head -c 300000 >"+file, ""); err != nil {
+			return err
+		}
+		if _, err := RunFor(ctx, a, "cbb copy "+file, "", time.Minute); err != nil {
+			return err
+		}
+		return holds(true, timeout)
+	}
+	if r.Do(p+"sealed", func() error {
+		if err := copies("one"); err != nil {
+			return err
+		}
+		fs, err := contents(ctx, a)
+		if err != nil {
+			return err
+		}
+		for _, l := range fs {
+			if !strings.HasPrefix(l, "600 ") {
+				return fmt.Errorf("a file with the content of a copy is not for the service alone: %s", l)
+			}
+		}
+		out, err := Run(ctx, a, "grep -rl -- '"+mark+"' /var/lib/cbb /run/cbb || true", "")
+		if err == nil && strings.TrimSpace(out) != "" {
+			err = fmt.Errorf("the copied file is readable on %s's disk: %s", a.Name, out)
+		}
+		return err
 	}) != nil {
 		return
 	}
@@ -67,36 +77,11 @@ func cache(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if err := syncs(ctx, g, a, b, "replaces the file", timeout); err != nil {
 			return err
 		}
-		n, err := parts(a)
-		if err != nil {
-			return err
-		}
-		if n == 0 {
-			return fmt.Errorf("%s dropped the replaced file's part at once, not after %s", a.Name, cacheKeep)
-		}
-		// No copy follows: the parts must still go on time.
-		return eventually(ctx, cacheKeep+90*time.Second, func() error {
-			n, err := parts(a)
-			if err == nil && n != 0 {
-				err = fmt.Errorf("%s still holds %d parts of a copy replaced over %s ago", a.Name, n, cacheKeep)
-			}
-			return err
-		})
+		// No copy follows: the content goes all the same.
+		return holds(false, contentKeep+30*time.Second)
 	})
 	r.Case(p+"restart", func() error {
-		if _, err := Run(ctx, a, "head -c 300000 /dev/urandom >/tmp/o9/two", ""); err != nil {
-			return err
-		}
-		if _, err := RunFor(ctx, a, "cbb copy /tmp/o9/two", "", time.Minute); err != nil {
-			return err
-		}
-		if err := eventually(ctx, 20*time.Second, func() error {
-			n, err := parts(a)
-			if err == nil && n == 0 {
-				err = fmt.Errorf("%s's cache holds no part of the file it copied", a.Name)
-			}
-			return err
-		}); err != nil {
+		if err := copies("two"); err != nil {
 			return err
 		}
 		if _, err := Run(ctx, a, fleetKill, ""); err != nil {
@@ -106,11 +91,7 @@ func cache(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			if _, err := Run(ctx, a, "cbb status", ""); err != nil {
 				return err
 			}
-			n, err := parts(a)
-			if err == nil && n != 0 {
-				err = fmt.Errorf("%s holds %d parts after a restart", a.Name, n)
-			}
-			return err
+			return holds(false, 0)
 		})
 	})
 }

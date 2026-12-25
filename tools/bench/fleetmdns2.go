@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -38,24 +39,26 @@ func besideAvahi(ctx context.Context, r *Report, f *Fleet, archive string) {
 	}
 	a, b := ds[0], ds[1]
 	r.Case(p+"both-publish", func() error {
-		_, tag, err := statusIDs(ctx, a)
+		ip, err := fleetIP(ctx, a)
 		if err != nil {
 			return err
 		}
+		// A place with its marks at a's address.
+		found := regexp.MustCompile(`(?m)^=;[^;]*;IPv4;[0-9a-f]{16};_cbb\._tcp;.*;` + regexp.QuoteMeta(ip) + `;8764;.*"m=[A-Za-z0-9_-]{64}"`)
 		return eventually(ctx, 30*time.Second, func() error {
 			for _, d := range ds {
 				if out, err := Run(ctx, d, "systemctl is-active avahi-daemon", ""); err != nil || strings.TrimSpace(out) != "active" {
 					return fmt.Errorf("avahi-daemon on %s is %q beside cbb", d.Name, strings.TrimSpace(out))
 				}
 			}
-			// avahi on b finds a's member, with its group in the TXT
-			// record, and a's own host, which avahi on a publishes.
+			// avahi on b finds a's service with its marks, and a's own
+			// host, which avahi on a publishes.
 			out, err := Run(ctx, b, "avahi-browse -rtp _cbb._tcp", "")
 			if err != nil {
 				return err
 			}
-			if !strings.Contains(out, "=;") || !strings.Contains(out, ";8764;") || !strings.Contains(out, "g="+tag) {
-				return fmt.Errorf("avahi on %s does not find %s's member (group %s): %q", b.Name, a.Name, tag, out)
+			if !found.MatchString(out) {
+				return fmt.Errorf("avahi on %s does not find %s's service at %s: %q", b.Name, a.Name, ip, out)
 			}
 			host, err := Run(ctx, a, "hostname", "")
 			if err != nil {

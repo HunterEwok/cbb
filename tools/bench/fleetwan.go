@@ -48,12 +48,15 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 	}) != nil {
 		return
 	}
-	id, _, _ := statusIDs(ctx, rt)
-	// handshake tries member TLS from d to addr and tells whether the
-	// member answered with TLS 1.3.
-	handshake := func(d *Device, ip string) (bool, string) {
-		out, _ := runOut(ctx, d, "openssl s_client -tls1_3 -connect "+ip+":8764 -servername cb-"+id+".local -alpn cbb/4 </dev/null 2>&1", time.Minute)
-		return strings.Contains(out, "New, TLSv1.3,"), out
+	// handshake connects from d as a device of the group does and tells whether
+	// the router answers with its TLS.
+	handshake := func(d *Device, ip string) (bool, string, error) {
+		forge, err := forgeOn(ctx, d)
+		if err != nil {
+			return false, "", err
+		}
+		out, err := Run(ctx, d, forge+" tls-peek:"+ip+":8764", "")
+		return strings.Contains(out, "speaks cbb/5"), out, err
 	}
 	r.Case(p+"home-answers", func() error {
 		ip, err := fleetIPOn(ctx, rt, f.net)
@@ -61,10 +64,11 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 			return err
 		}
 		return eventually(ctx, 30*time.Second, func() error {
-			if ok, out := handshake(inside, ip); !ok {
-				return fmt.Errorf("the member does not answer member TLS from the local network: %q", lastLines(out, 4))
+			ok, out, err := handshake(inside, ip)
+			if err == nil && !ok {
+				err = fmt.Errorf("the router does not answer from the local network: %q", lastLines(out, 4))
 			}
-			return nil
+			return err
 		})
 	})
 	r.Case(p+"wan-refused", func() error {
@@ -76,9 +80,10 @@ func wanSide(ctx context.Context, r *Report, f *Fleet) {
 		if _, err := Run(ctx, outside, "bash -c 'exec 3<>/dev/tcp/"+ip+"/8764'", ""); err != nil {
 			return fmt.Errorf("the member port is not even reachable from the other network, so this proves nothing: %w", err)
 		}
-		if ok, out := handshake(outside, ip); ok {
-			return fmt.Errorf("the member answered member TLS from the internet side: %q", lastLines(out, 4))
+		ok, out, err := handshake(outside, ip)
+		if err == nil && ok {
+			err = fmt.Errorf("the router answered from the internet side: %q", lastLines(out, 4))
 		}
-		return nil
+		return err
 	})
 }

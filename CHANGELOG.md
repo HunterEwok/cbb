@@ -574,6 +574,10 @@ All notable changes to cbb are documented in this file. The format follows
   key, the digits and the two lines, the yes on the main device, and every way in which a joining is
   refused or breaks off. Runs beside each other on one computer leave each other's containers alone,
   and a mistake in the bench fails its case and not the run.
+- The test bench checks how devices find each other and stay connected, how remote paste and quick
+  actions answer, and how a copy's content lies on the disk, as the group on the bus does it. Its time
+  suite runs an ordinary build in containers whose clocks are ahead, behind or changed under the
+  running service.
 
 ### Removed
 - The engine inside a phone's app asks the app for no signature: `sign` of `cbb_host`, and

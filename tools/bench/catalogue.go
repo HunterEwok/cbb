@@ -29,7 +29,7 @@ var automated = map[string][]string{
 	// Modes, installs, the command line.
 	"M1": {"full"}, "M5": {"full", "fleet"}, "I16": {"full"},
 	"U1": {"check", "smoke"}, "U3": {"full"}, "U4": {"full", "faults"},
-	"U5": {"faults"}, "U6": {"faults"}, "U7": {"faults"}, "U10": {"full"},
+	"U5": {"faults"}, "U6": {"faults"}, "U7": {"faults", "fleet"}, "U10": {"full"},
 	"H6": {"full"}, "K8": {"full"},
 	// Security.
 	"S10": {"full"}, "S11": {"full"}, "S15": {"full"}, "S16": {"full"},
@@ -80,9 +80,8 @@ var automated = map[string][]string{
 	"G36": {"phone"}, "K10": {"ci"},
 	// The published workflow's check of every release (release-check).
 	"I22": {"ci"},
-	// The time-scaled build.
-	"K1": {"time"}, "K4": {"time"}, "K6": {"time"}, "K7": {"time"}, "Y14": {"time"}, "T8": {"time"},
-	"Y13": {"time"}, "W39": {"time"},
+	// Containers with a clock of their own.
+	"K6": {"time"}, "Y13": {"time"}, "Y14": {"time"}, "T8": {"time"},
 }
 
 // suites lists every suite `testbench` runs, in the order `all` runs them.

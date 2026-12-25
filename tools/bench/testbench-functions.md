@@ -107,7 +107,7 @@ catalogue.
 | G.21 | The door is shut while no code is shown | G8, S20 |
 | G.22 | `cbb pair` on a member that is not the main device | G9 |
 | G.23 | A device in a group keeps it | G9 |
-| G.24 | The Welcome (certificate, records, `issuer`) | G3, K14 |
+| G.24 | What the main device gives the new one | G3 |
 | G.25 | A computer joins a phone's group by QR code | G10 |
 | G.26 | cbb without its helper joins by QR code (`cbb pair`, `-addr`) | G10 |
 | G.27 | The Nano joins by the phone | G10, H11 |
@@ -156,19 +156,12 @@ catalogue.
 | G.72 | Groups side by side on one network | G43, S13 |
 | G.74 | Moving the group to a phone through `cbb_core` (iPhone, Android, Aurora OS) | G26, A1, A19 |
 
-## K. Certificates and keys
+## K. Clocks and keys
 
 | ID | Function | Cases |
 |---|---|---|
-| K.1 | Member certificates renewed under 240 days | K1 |
-| K.2 | The `cert` message and its `issuer` | K1, K3 |
-| K.3 | A renewal from an admin phone | K1 |
-| K.5 | Checks on a renewal | K3 |
-| K.6 | Expiry when no admin renews | K4 |
-| K.7 | Certificates that end with their CA; the CA's end | K5 |
-| K.8 | A clock behind or ahead | K6 |
-| K.9 | The skew shown in `cbb status` | K6, U1 |
-| K.10 | The 12 h renewal timer | K7 |
+| K.8 | Clocks that differ | K6 |
+| K.9 | The wrong date or time named in `cbb status` | K6 |
 | K.11 | TPM keys on Linux | K8, K13 |
 | K.12 | TPM keys on Windows | K8, K13 |
 | K.13 | The Mac's signing key through the agent | K8 |
@@ -183,7 +176,6 @@ catalogue.
 | K.22 | The revocation list of attestations | K10 |
 | K.23 | Warnings for old groups with file keys | K11 |
 | K.26 | The TPM evidence flow and its status | K13 |
-| K.27 | Chains through an admin CA | K14 |
 
 ## D. Discovery and connections
 
@@ -192,26 +184,26 @@ catalogue.
 | D.1 | Publishing on mDNS | D1, D17 |
 | D.2 | Browsing mDNS | D1, D17 |
 | D.3 | Living beside avahi, resolved, mDNSResponder, Windows' DNS client | D1 |
-| D.4 | Another group's records ignored | D1, G43 |
-| D.5 | The lower ID dials | D2 |
-| D.6 | The 30 s fallback dial | D2 |
+| D.4 | Another group's places left alone | D3, G43 |
+| D.5 | Two that connect to each other | D2 |
+| D.6 | Connecting where the other cannot | D2 |
 | D.7 | One connection per pair | D2 |
-| D.8 | Who dials: a member without `dials` (`r=listen`) is dialed; of two that dial, the lower device ID first, the other after 30 s | D3, D17 |
-| D.9 | Phones dial; no member dials a phone | D3 |
+| D.8 | Marks: whose place it is | D3, D17 |
+| D.9 | Phones connect; found only while the app is open | D3 |
 | D.13 | Known networks and quiet interfaces | D6 |
 | D.14 | `cbb network` | D6 |
 | D.15 | Only private addresses published and accepted | D7 |
 | D.16 | IPv6, link-local last | D8 |
 | D.17 | `-peer` across subnets | D9, H5 |
 | D.18 | The member port refuses WAN | D10 |
-| D.19 | The dial-back warning | D11 |
-| D.20 | Heartbeats and the 15 s timeout | D12 |
-| D.21 | 32 handshakes at once; out of descriptors | D13 |
-| D.22 | The queue of 256 messages | D14 |
+| D.19 | A blocked member port | D11 |
+| D.20 | Signs of life and the 15 s of silence | D12 |
+| D.21 | Limits on strangers at the port; out of descriptors | D13 |
+| D.22 | A member that reads nothing | D14 |
 | D.23 | The 7 MiB frame limit and bad frames | D15 |
 | D.24 | ALPN and client certificates required | D15 |
 | D.25 | A new address; roaming | D16 |
-| D.26 | TXT fields, announcements and goodbyes | D17 |
+| D.26 | TXT records, announcements and goodbyes | D17 |
 | D.27 | Capabilities: `admin`, `dials`, `hub` in the hello, records and pairing | D18, D3 |
 
 ## Y. Sync of text
@@ -227,9 +219,8 @@ catalogue.
 | Y.7 | Every path | Y6 |
 | Y.8 | The last copy wins | Y10, Y11 |
 | Y.9 | Convergence after a partition | Y12 |
-| Y.10 | The hybrid clock | Y13 |
-| Y.11 | Events too far ahead refused | Y13 |
-| Y.12 | The clock mark across restarts | Y14 |
+| Y.10 | Copies of devices whose clocks differ | Y13 |
+| Y.12 | A clock set back over a restart | Y14 |
 | Y.13 | Duplicates written once (4096 IDs) | Y15 |
 | Y.14 | Universal Clipboard reported once | Y15 |
 | Y.15 | Forwarding between members | Y16 |
@@ -295,7 +286,7 @@ catalogue.
 | O.20 | Chunk hashes | O7 |
 | O.21 | The 15 s stall cancel | O7 |
 | O.22 | Texts before media | O8 |
-| O.23 | The media cache and its cleaning | O9 |
+| O.23 | The content of images and files on the disk | O9 |
 | O.24 | The agent's received folder | O9 |
 | O.25 | Media over the internet through the hub | O10 |
 | O.26 | `missing` and retry | O10 |
@@ -332,12 +323,12 @@ catalogue.
 | T.17 | A locked session refused | T6 |
 | T.18 | Elevated windows, Secure Input, missing permissions refused | T6 |
 | T.19 | Who may send | T7 |
-| T.20 | Command expiry, clock and replay checks | T8 |
+| T.20 | Clocks that differ do not matter | T8 |
 | T.21 | Rate limits | T9 |
 | T.22 | Cleaning the text | T10 |
 | T.23 | Secret pastes | T11 |
 | T.24 | The target's notification and log | T12 |
-| T.25 | Passing a paste on through a member and the hub | T13 |
+| T.25 | A target that the sender does not reach | T13 |
 | T.26 | Turning it off from afar | T14 |
 | T.27 | Sending from the phones | T16 |
 | T.28 | Android TV and TV Remote v2, `cbb remote add` | T17 |

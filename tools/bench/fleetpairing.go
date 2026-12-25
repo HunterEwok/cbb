@@ -284,7 +284,8 @@ func notLetIn(ctx context.Context, hub, d *Device) error {
 }
 
 // lateCodes (G5): five minutes after they were shown no code lets a device in:
-// both devices say so, and new ones work.
+// both devices say so, and new ones work. A new device that has a code of the
+// main device which is over, or used, does not look for it without an end.
 func lateCodes(ctx context.Context, r *Report, f *Fleet) {
 	const p = "fleet/G5-late/"
 	var hub, d, late *Device
@@ -314,6 +315,7 @@ func lateCodes(ctx context.Context, r *Report, f *Fleet) {
 	}
 	defer window.stop()
 	defer showing.stop()
+	deadLinks := map[string]string{"over": link}
 	r.Case(p+"main-device-says", func() error {
 		if err := window.refuses("No device joined in time", codeLife+joinTime); err != nil {
 			return err
@@ -361,6 +363,36 @@ func lateCodes(ctx context.Context, r *Report, f *Fleet) {
 			return err
 		}
 		return notLetIn(ctx, hub, late)
+	})
+	r.Case(p+"looks-no-longer", func() error {
+		// Whatever is wrong with the code, the new device hears the same: from
+		// the network it cannot tell why nobody answers.
+		ds, err := f.AddN(ctx, 3)
+		if err != nil {
+			return err
+		}
+		if deadLinks["used"], err = pairBy(ctx, hub, ds[0], byMainLink); err != nil {
+			return err
+		}
+		looking := map[string]*talk{}
+		for i, why := range []string{"over", "used"} {
+			t, err := typeCode(ctx, ds[i+1], deadLinks[why])
+			if err != nil {
+				return err
+			}
+			defer t.stop()
+			looking[why] = t
+		}
+		var errs []error
+		over := time.Now().Add(codeLife + joinTime)
+		for why, t := range looking {
+			if err := t.refuses("the main device did not answer; show a new code on it", time.Until(over)); err != nil {
+				errs = append(errs, fmt.Errorf("with a code that is %s: %w", why, err))
+			}
+			t.stop()
+			errs = append(errs, inNoGroup(ctx, t.d), keepsNothing(ctx, t.d))
+		}
+		return errors.Join(errs...)
 	})
 }
 

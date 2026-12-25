@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"hash/crc32"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -205,6 +206,7 @@ func smallDevice(ctx context.Context, r *Report, f *Fleet, timeout time.Duration
 // refuses one whose channel or keys no known key signed.
 func smallRelease(ctx context.Context, r *Report, small *Device) {
 	const p = "fleet/S22-small-release/"
+	const older = "/tmp/cbb-0.8.0"
 	var fd *feed
 	var built string
 	defer func() { fd.remove() }()
@@ -213,7 +215,14 @@ func smallRelease(ctx context.Context, r *Report, small *Device) {
 		if fd, err = newFeed(ctx); err != nil {
 			return err
 		}
-		built, err = fd.build(ctx, "0.9.0", goarchOf(), goarchOf())
+		if built, err = fd.build(ctx, "0.9.0", goarchOf(), goarchOf()); err != nil {
+			return err
+		}
+		// The device's own program takes no feed but the project's.
+		if _, err = fd.build(ctx, "0.8.0", goarchOf(), goarchOf()); err != nil {
+			return err
+		}
+		_, err = docker(ctx, "cp", filepath.Join(fd.dir, "bin-0.8.0-"+goarchOf(), "cbb"), small.Container+":"+older)
 		return err
 	}) != nil {
 		return
@@ -227,7 +236,7 @@ func smallRelease(ctx context.Context, r *Report, small *Device) {
 		if err != nil {
 			return "", err
 		}
-		out, err := runOut(ctx, small, feedEnv(at)+"cbb update -check", time.Minute)
+		out, err := runOut(ctx, small, feedEnv(at)+older+" update -check", time.Minute)
 		_, _ = fmt.Fprintf(r.out, "S22 %s: %s\n", name, strings.Join(strings.Fields(out), " "))
 		return out, err
 	}

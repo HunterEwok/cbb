@@ -326,6 +326,10 @@ func stoppedService(ctx context.Context, r *Report, g *benchGroup, timeout time.
 	}
 }
 
+// damagedWords is what cbb says on a device whose records do not open; the
+// file is in the details.
+var damagedWords = []string{"The saved group of this device is damaged"}
+
 // damagedState (U7): a member's group file is cut short while its
 // service is stopped. The service starts, refuses to work on the damaged
 // file, and says which file and what to do, with the cause in debug mode;
@@ -337,7 +341,7 @@ func damagedState(ctx context.Context, r *Report, g *benchGroup, timeout time.Du
 		r.Skip(prefix, "needs a Linux member")
 		return
 	}
-	const file = "/var/lib/cbb/identity.json"
+	const file = "/var/lib/cbb/bus/index"
 	const keep = file + ".cbbbench"
 	restore := "systemctl stop cbb; if [ -f " + keep + " ]; then mv -f " + keep + " " + file + "; fi; systemctl start cbb"
 	cancel, err := revertAfter(ctx, d, "cbbbench-state", 5*time.Minute, restore)
@@ -357,11 +361,11 @@ func damagedState(ctx context.Context, r *Report, g *benchGroup, timeout time.Du
 	}
 	r.Case(p+"says", func() error {
 		return eventually(ctx, 20*time.Second, func() error {
-			return errorShown(ctx, d, errorCase{cmd: cbbCmd(d) + " status", want: []string{"identity.json"}, detail: true})
+			return errorShown(ctx, d, errorCase{cmd: cbbCmd(d) + " status", want: damagedWords, detail: true})
 		})
 	})
 	r.Case(p+"copy-refused", func() error {
-		return errorShown(ctx, d, errorCase{cmd: cbbCmd(d) + " copy", stdin: "cbb-bench " + g.run + " U7", want: []string{"identity.json", "damaged"}, detail: true})
+		return errorShown(ctx, d, errorCase{cmd: cbbCmd(d) + " copy", stdin: "cbb-bench " + g.run + " U7", want: damagedWords, detail: true})
 	})
 	r.Case(p+"restore", func() error {
 		_, err := Run(context.WithoutCancel(ctx), d, "sudo -n sh -c "+shellQuote(restore), "")

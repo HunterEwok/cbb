@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -78,20 +79,20 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	text := "cbb-bench-" + g.run
 
 	r.Case(p+"T1-off-by-default", func() error {
-		return refused("", text, "remote paste is off on this device")
+		return refused("", text, "Remote paste is off on that device")
 	})
 	// Root's tmux is held to the console's rule.
 	r.Case(p+"T6-console-not-allowed", func() error {
 		if _, err := Run(ctx, b, "cbb paste-receive on", ""); err != nil {
 			return err
 		}
-		return refused("", text, "did not allow consoles")
+		return refused("", text, "Only a text console is open on that device")
 	})
 	r.Case(p+"T6-no-client", func() error {
 		if _, err := Run(ctx, b, "cbb paste-receive on -console", ""); err != nil {
 			return err
 		}
-		return refused("", text, "no one is attached to tmux here")
+		return refused("", text, "Nothing on that device can paste now")
 	})
 	// A client attached on a terminal of its own.
 	if r.Do(p+"attach", func() error {
@@ -131,13 +132,12 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return inPane(text + "-typed")
 	})
-	// T7: a member that is no admin cannot paste.
-	r.Case(p+"T7-not-admin", func() error {
-		_, err := Run(ctx, member, "cbb paste -on "+id, text+"-member")
-		if err == nil {
-			return errors.New("a member that is no admin pasted")
+	// T7: any device of the group may, not only the main one.
+	r.Case(p+"T7-any-device", func() error {
+		if err := succeeds(ctx, member, "cbb paste -on "+id, text+"-member", "Pasted on"); err != nil {
+			return err
 		}
-		return nil
+		return inPane(text + "-member")
 	})
 	// T9: at most one paste a second from one sender.
 	r.Case(p+"T9-rate", func() error {
@@ -152,16 +152,16 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			return errors.New("two pastes within a second were both taken")
 		case !errors.As(err, &re):
 			return err
-		case !strings.Contains(re.Output, "too many pastes"):
-			return fmt.Errorf("refused with %q, not too many pastes", strings.TrimSpace(re.Output))
+		case !strings.Contains(re.Output, "Too many at once"):
+			return fmt.Errorf("refused with %q, not as one too many", strings.TrimSpace(re.Output))
 		}
 		return nil
 	})
 	r.Case(p+"T6-line-break", func() error {
-		return refused("", "true\n"+text, "the text has a line break, which may run what comes before it")
+		return refused("", "true\n"+text, "does not take Enter or line breaks")
 	})
 	r.Case(p+"T6-enter-not-allowed", func() error {
-		return refused("-enter", text, "takes pastes without Enter only")
+		return refused("-enter", text, "does not take Enter or line breaks")
 	})
 	// With Enter allowed, a pasted command runs in the pane's shell.
 	r.Case(p+"enter", func() error {
@@ -188,61 +188,67 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 			return err
 		})
 	})
-	// T10: an escape sequence and bytes that are not UTF-8 never reach the
-	// keys; the rest of the text does.
+	// T10: an escape sequence never reaches the keys, and a byte that is not
+	// UTF-8 at most as U+FFFD; the rest does. A program that keeps what it reads
+	// shows it: the shell takes the sequences without a word.
 	r.Case(p+"T10-cleaned", func() error {
-		if _, err := Run(ctx, b, "tmux send-keys -t cbb C-u", ""); err != nil {
+		if _, err := Run(ctx, b, "tmux send-keys -t cbb C-u && tmux send-keys -t cbb 'cat >/tmp/t10' Enter", ""); err != nil {
 			return err
 		}
-		msg, err := paste("", "t10a\x1b[201~\xffb-"+g.run)
+		msg, err := paste("", "t10a\x1b[201~\x1b[31m\a\xffb-"+g.run)
 		if err == nil && msg != "" {
 			err = fmt.Errorf("refused: %s", strings.TrimSpace(msg))
 		}
-		if err != nil {
+		_, ended := Run(ctx, b, "sleep 1; tmux send-keys -t cbb Enter && tmux send-keys -t cbb C-d", "")
+		if err := errors.Join(err, ended); err != nil {
 			return err
 		}
-		if err := inPane("t10ab-" + g.run); err != nil {
+		whole := regexp.MustCompile(`^t10a\x{FFFD}?b-` + regexp.QuoteMeta(g.run) + `\n$`)
+		return eventually(ctx, timeout, func() error {
+			out, err := Run(ctx, b, "cat /tmp/t10", "")
+			if err == nil && !whole.MatchString(out) {
+				err = fmt.Errorf("the program in the pane read %q", out)
+			}
 			return err
-		}
-		out, err := Run(ctx, b, "tmux capture-pane -p -J -t cbb", "")
-		if err == nil && strings.Contains(out, "201~") {
-			err = fmt.Errorf("the escape sequence reached the pane: %q", out)
-		}
-		return err
+		})
 	})
-	// T13: with the admin and the target apart, the paste and its result
-	// go through an admin both reach.
-	r.Case(p+"T13-through-a-member", func() error {
-		// A command goes only through the group's hubs, the root and the
-		// admins (docs/protocol.md, section 15): the member in between is
-		// made one.
-		if err := succeeds(ctx, admin, "cbb admin "+member.Name, "", "is an admin now"); err != nil {
-			return err
-		}
+	// T13: a command goes straight to the other device. With no path the sender
+	// hears that it was not connected, and nothing is pasted later.
+	r.Case(p+"T13-no-path", func() error {
 		if err := cut(ctx, admin, b); err != nil {
 			return err
 		}
 		defer func() { _ = heal(ctx, admin, b) }()
+		if err := online(ctx, admin, b, false, time.Minute); err != nil {
+			return err
+		}
+		if err := refused("", text+"-late", "not connected"); err != nil {
+			return err
+		}
+		if err := errors.Join(heal(ctx, admin, b), syncs(ctx, g, admin, b, "after the cut", 2*timeout)); err != nil {
+			return err
+		}
 		if _, err := Run(ctx, b, "tmux send-keys -t cbb C-u", ""); err != nil {
 			return err
 		}
-		if err := eventually(ctx, 2*timeout, func() error {
-			msg, err := paste("", text+"-routed")
-			if err == nil && msg != "" {
-				err = fmt.Errorf("refused: %s", strings.TrimSpace(msg))
-			}
-			return err
-		}); err != nil {
+		if err := succeeds(ctx, admin, "cbb paste -on "+id, text+"-after", "Pasted on"); err != nil {
 			return err
 		}
-		return inPane(text + "-routed")
+		if err := inPane(text + "-after"); err != nil {
+			return err
+		}
+		out, err := Run(ctx, b, "tmux capture-pane -p -J -t cbb", "")
+		if err == nil && strings.Contains(out, text+"-late") {
+			err = fmt.Errorf("a paste that was not taken came later: %q", out)
+		}
+		return err
 	})
 	// An admin turns remote paste off there from afar.
 	r.Case(p+"off-from-afar", func() error {
 		if _, err := Run(ctx, admin, "cbb paste-receive off -on "+id, ""); err != nil {
 			return err
 		}
-		return refused("", text, "remote paste is off on this device")
+		return refused("", text, "Remote paste is off on that device")
 	})
 	// T14: off on every device at once; only the device's own user turns
 	// it on again.
@@ -253,7 +259,7 @@ func tmuxPaste(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		if _, err := Run(ctx, admin, "cbb paste-receive off -all", ""); err != nil {
 			return err
 		}
-		if err := refused("", text, "remote paste is off on this device"); err != nil {
+		if err := refused("", text, "Remote paste is off on that device"); err != nil {
 			return err
 		}
 		if err := succeeds(ctx, b, "cbb paste-receive", "", "Remote paste is off"); err != nil {

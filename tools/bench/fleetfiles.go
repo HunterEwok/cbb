@@ -262,7 +262,7 @@ func commandLine(ctx context.Context, r *Report, f *Fleet) {
 		return errors.Join(errs...)
 	})
 	fails(ctx, r, p+"unknown-command", d, errorCase{cmd: "cbb frobnicate", want: []string{`unknown command "frobnicate"`}})
-	fails(ctx, r, p+"unknown-flag", d, errorCase{cmd: "cbb copy -frobnicate", want: []string{"flag provided but not defined: -frobnicate"}})
+	fails(ctx, r, p+"unknown-flag", d, errorCase{cmd: "cbb copy -frobnicate", want: []string{"usage: cbb copy"}})
 	r.Case(p+"nothing-done", func() error {
 		// The -h runs above removed, froze and took nothing over.
 		return listsAs(ctx, g.members, d.Name, "", false, 10*time.Second)
@@ -426,7 +426,7 @@ func controlSocket(ctx context.Context, r *Report, f *Fleet) {
 	}
 	for _, c := range []struct{ name, want string }{
 		{"junk", "closed"}, {"long", "closed"}, {"big", "closed"}, {"negative", "closed"},
-		{"unknown", "answered: "}, {"admin", "answered: \"remove\" changes the group"}, {"short", "closed"},
+		{"unknown", "answered: "}, {"admin", "answered: this computer cannot confirm the admin action"}, {"short", "closed"},
 		{"idle-100", "100 open, 36 closed, status refused while open, answered after"}, {"status", "answered"},
 	} {
 		r.Case(p+c.name, func() error {

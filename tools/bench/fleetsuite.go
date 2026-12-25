@@ -44,7 +44,7 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"G43-two-groups", func() { sideBySide(ctx, r, f, timeout) }},
 		{"Y12-partition", func() { partition(ctx, r, f, timeout) }},
 		{"Y16-line", func() { line(ctx, r, f, timeout) }},
-		{"M6-own", func() { modes(ctx, r, f, timeout) }},
+		{"M6-new-device", func() { modes(ctx, r, f, timeout) }},
 		{"D15-junk", func() { junk(ctx, r, f, timeout) }},
 		{"E5-local-clients", func() { localClients(ctx, r, f) }},
 		{"E9-restarts", func() { restarts(ctx, r, f, timeout) }},
@@ -59,11 +59,12 @@ func FleetSuite(ctx context.Context, r *Report, cbb string, size int, timeout ti
 		{"M10-ttl", func() { lifetimes(ctx, r, f, timeout) }},
 		{"G4-paths", func() { joinPaths(ctx, r, f, timeout) }},
 		{"G7-two-at-once", func() { twoAtOnce(ctx, r, f) }},
-		{"D2-who-dials", func() { whoDials(ctx, r, f, timeout) }},
+		{"D2-one-connection", func() { oneConnection(ctx, r, f, timeout) }},
 		{"D6-networks", func() { knownNetworks(ctx, r, f, timeout) }},
 		{"D12-heartbeats", func() { heartbeats(ctx, r, f, timeout) }},
 		{"I19-no-network", func() { noNetworkAtStart(ctx, r, f, timeout) }},
 		{"U8-disk-full", func() { diskFull(ctx, r, f, timeout) }},
+		{"U7-damaged", func() { damagedRecords(ctx, r, f, timeout) }},
 		{"U13-second-instance", func() { secondInstance(ctx, r, f, timeout) }},
 		{"Q6-actions", func() { quickActions(ctx, r, f, timeout) }},
 		{"Y34-secret-memory", func() { secretMemory(ctx, r, f, timeout) }},
@@ -535,16 +536,16 @@ func line(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	})
 }
 
-// modes (M3, M6): a new member keeps its clipboard (own), and cbb paste there
-// prints the group's text.
+// modes (M3, M6): the clipboard of a new device goes with the group's from the
+// start; with sync off cbb paste there still prints the group's text.
 func modes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
-	const p = "fleet/M6-own/"
-	g := fleetGroup(ctx, r, f, "fleet/M6-own", 2)
+	const p = "fleet/M6-new-device/"
+	g := fleetGroup(ctx, r, f, "fleet/M6-new-device", 2)
 	if g == nil || len(g.members) < 2 {
 		return
 	}
 	var d *Device
-	r.Case(p+"new-is-own", func() error {
+	r.Case(p+"syncs", func() error {
 		var err error
 		if d, err = f.Add(ctx); err != nil {
 			return err
@@ -552,13 +553,16 @@ func modes(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		if _, err := pairOne(ctx, g.hub, d); err != nil {
 			return err
 		}
-		return succeeds(ctx, d, "cbb sync", "", "Sync is off")
+		return succeeds(ctx, d, "cbb sync", "", "Sync is on")
 	})
 	if d == nil {
 		return
 	}
 	r.Case(p+"M3-paste-prints-group", func() error {
-		text := "cbb-bench " + g.run + " to an own member"
+		if err := succeeds(ctx, d, "cbb sync off", "", "Sync is off"); err != nil {
+			return err
+		}
+		text := "cbb-bench " + g.run + " to a device with sync off"
 		if err := Copy(ctx, g.hub, text); err != nil {
 			return err
 		}

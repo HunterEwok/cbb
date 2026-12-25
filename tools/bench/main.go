@@ -47,8 +47,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	timeout := fs.Duration("timeout", 20*time.Second, "how long a text may take to arrive")
 	buildDir := fs.String("build", "", "reset: the directory with the release archives (and SHA256SUMS) to install")
 	quick := fs.Bool("quick", false, "reset: keep each device's install and only remove its state")
-	cbb := fs.String("cbb", "", "fleet, phone, all: the Linux cbb of the build under test for this computer's CPU (cargo build --release --bin cbb), which the fleet's containers run, computers and small devices alike")
-	cbbTime := fs.String("cbb-time", "", "time, all: the same cbb built with the feature benchtime, whose long times run 100000 times faster")
+	cbb := fs.String("cbb", "", "fleet, time, phone, all: the Linux cbb of the build under test for this computer's CPU (cargo build --release --bin cbb), which the fleet's containers run, computers and small devices alike")
 	fleetSize := fs.Int("fleet-size", 16, "fleet: the members of the many-members case (E3)")
 	scenarioList := fs.String("scenario", "", "fleet, time: comma-separated scenarios to run instead of all, such as T2-tmux or K6-clock")
 	docs := fs.String("docs", "tools/bench", "coverage, all: the directory with testbench-catalogue.md and testbench-functions.md")
@@ -110,7 +109,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			case "phone":
 				Phone(ctx, r, *cbb, *android, *timeout)
 			case "time":
-				TimeSuite(ctx, r, *cbbTime, *timeout)
+				TimeSuite(ctx, r, *cbb, *timeout)
 			default:
 				FleetSuite(ctx, r, *cbb, *fleetSize, *timeout)
 			}
@@ -160,7 +159,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "desktop":
 		Desktop(ctx, r, devices, *timeout)
 	case "all":
-		All(ctx, r, inv, devices, *timeout, *cbb, *cbbTime, *fleetSize)
+		All(ctx, r, inv, devices, *timeout, *cbb, *fleetSize)
 	case "reset":
 		var b *Build
 		if *buildDir != "" {

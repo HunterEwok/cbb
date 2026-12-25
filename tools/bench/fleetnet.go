@@ -59,6 +59,7 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 	refusedOn("D7-public", func() string { return fmt.Sprintf("203.0.113.%d/28", 16*rand.IntN(16)) })
 	// G4: carrier-grade NAT is not home unless the setting says so.
 	refusedOn("cgnat-off", cgnat)
+	r.Case(p+"unknown-network", func() error { return pairElsewhere(ctx, f) })
 	r.Case(p+"cgnat-on", func() error {
 		n, err := f.NetworkIn(ctx, cgnat)
 		if err != nil {
@@ -93,6 +94,64 @@ func joinPaths(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) 
 		}
 		return err
 	})
+}
+
+// pairElsewhere: on a network that is not one of the group's the main device
+// opens no port, so a code from there leads nowhere. cbb pair says so and how
+// the person makes the network one of the group's; it does not do that itself.
+func pairElsewhere(ctx context.Context, f *Fleet) error {
+	hub, err := f.Add(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err := Run(ctx, hub, "cbb new -yes", ""); err != nil {
+		return err
+	}
+	other, err := f.Network(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err := docker(ctx, "network", "connect", other, hub.Container); err != nil {
+		return err
+	}
+	ip, err := fleetIPOn(ctx, hub, other)
+	if err != nil {
+		return err
+	}
+	const words = "on a network that is none of the group's"
+	// On both networks: a code works on the one that the group knows, and the
+	// person hears of the other, once the service has seen it.
+	beside := eventually(ctx, 20*time.Second, func() error {
+		t, _, err := showPair(ctx, hub, byMainLink)
+		if err != nil {
+			return err
+		}
+		defer t.stop()
+		if out := t.shown(); !strings.Contains(out, words) || !strings.Contains(out, "cbb network") {
+			return t.failed(fmt.Errorf("it does not say that the network of %s is not one of the group's", ip))
+		}
+		return nil
+	})
+	// Only on the one that it does not know: there is no code to show.
+	if _, err := docker(ctx, "network", "disconnect", hub.Network, hub.Container); err != nil {
+		return err
+	}
+	hub.Network = other
+	alone := eventually(ctx, 20*time.Second, func() error {
+		out, err := Run(ctx, hub, "cbb status", "")
+		if err == nil && !strings.Contains(out, "cannot find this one on this network") {
+			err = fmt.Errorf("cbb status does not say that the others cannot find it: %q", out)
+		}
+		return err
+	})
+	if alone == nil {
+		alone = errorShown(ctx, hub, errorCase{cmd: "cbb pair", want: []string{words}})
+	}
+	open, err := ports(ctx, hub, "t")
+	if err == nil && len(open) > 0 {
+		err = fmt.Errorf("after cbb pair the main device has the ports %v open on a network that nobody trusted", open)
+	}
+	return errors.Join(beside, alone, err)
 }
 
 // cgnat is a subnet of carrier-grade NAT.
