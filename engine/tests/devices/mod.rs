@@ -115,6 +115,8 @@ pub struct Ways {
     /// The interfaces on networks that are none of the group's, and whether it
     /// is on no other.
     pub strange: Arc<Mutex<(Vec<String>, bool)>>,
+    /// Its form, where it is no laptop.
+    pub form: Arc<Mutex<Option<&'static str>>>,
 }
 
 /// The program around the engine.
@@ -275,10 +277,11 @@ impl Device {
         let log: Log = Arc::new(move |l: &str| lines.lock().unwrap().push(l.to_owned()));
         let kept = Disk::open(dir, &File).unwrap().map(|d| start(d, &log, ways));
         let around = Around { dir: dir.to_owned(), log: log.clone(), ways: ways.clone() };
+        let form = ways.form.lock().unwrap().unwrap_or("laptop");
         let setup = Setup {
             place: "inapp",
             name: name.into(),
-            about: About { version: "0.7.0".into(), os: "macos".into(), form: "laptop".into(), ..Default::default() },
+            about: About { version: "0.7.0".into(), os: "macos".into(), form: form.into(), ..Default::default() },
             events: Arc::new(move |e: api::Event| events.lock().unwrap().extend(e.event)),
             log,
         };
@@ -379,7 +382,7 @@ impl Device {
     }
 
     /// Where the devices it knows have their keys, and what they are.
-    fn keys(&self) -> Vec<(KeyLevel, DeviceKind)> {
+    pub fn keys(&self) -> Vec<(KeyLevel, DeviceKind)> {
         let list = self.engine.call(Op::DevicesList(api::DevicesList { offline: true }));
         let Ok(R::DevicesList(l)) = list else { panic!("{list:?}") };
         l.devices.iter().map(|d| (d.key(), d.kind())).collect()
