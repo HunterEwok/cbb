@@ -15,7 +15,7 @@ import (
 // What cbb recovery shows and asks; keep these in step with member/src/cli.rs
 // and member/src/service/group.rs.
 var (
-	copyRE    = regexp.MustCompile(`(?m)^The copy of the group: (.+)\r?\n`)
+	copyRE    = regexp.MustCompile(`The copy of the group: (.+)\r?\n`)
 	staysRE   = regexp.MustCompile(`(?m)^Stays in the group: (.*)\r?\n`)
 	leavesRE  = regexp.MustCompile(`(?m)^Leaves the group: (.*)\r?\n`)
 	takeRE    = regexp.MustCompile(`Make this computer the group's main device, with these devices\? \[y/N\] `)
@@ -93,6 +93,22 @@ func afterMove(shown, usedKey string, stay ...*Device) error {
 	return lists(strings.TrimSpace(m[1]), names...)
 }
 
+// moved takes the number that the group shows after a move from its new main
+// device, the first of live, and waits until the others show the same.
+func (g *benchGroup) moved(ctx context.Context, live []*Device, timeout time.Duration) error {
+	tag, err := groupOf(ctx, live[0])
+	if err != nil {
+		return err
+	}
+	g.tag = tag
+	for _, d := range live[1:] {
+		if err := eventually(ctx, timeout, func() error { return isInGroup(ctx, d, tag) }); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // lists checks that a line of names from startMove has these and no others.
 func lists(line string, want ...string) error {
 	got := map[string]bool{}
@@ -117,7 +133,7 @@ func lists(line string, want ...string) error {
 // its recovery key, leaving the lost one out. Until the person kept the new
 // recovery key nothing changes, whatever breaks off. Then every device follows,
 // one that was off too; the used key opens nothing, and the old main device,
-// back, reaches nobody.
+// back, hears that it was removed.
 func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 	const p = "fleet/G26-recovery/"
 	g := fleetGroup(ctx, r, f, "fleet/G26-recovery", 5)
@@ -187,7 +203,7 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 		}
 		return errorShown(ctx, taker, errorCase{cmd: moves, stdin: sheetOf(out) + "\n", want: []string{otherKey}})
 	})
-	fails(ctx, r, p+"leaves-nobody-unknown", taker, errorCase{cmd: moves + " -leave nobody", stdin: g.sheet + "\n", want: []string{`no device "nobody" in the group`}})
+	fails(ctx, r, p+"leaves-nobody-unknown", taker, errorCase{cmd: moves + " -leave nobody", stdin: g.sheet + "\n", want: []string{`no device "nobody" in this copy of the group`}})
 	r.Case(p+"list-then-no", func() error {
 		t, stays, leaves, err := startMove(ctx, taker, g.sheet, root.Name)
 		if err != nil {
@@ -277,7 +293,7 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return t.failed(err)
 		}
 		live := []*Device{taker, admin, m}
-		return errors.Join(listsAs(ctx, live, taker.Name, "root", false, timeout), listsAs(ctx, live, root.Name, "", true, timeout))
+		return errors.Join(g.moved(ctx, live, timeout), listsAs(ctx, live, taker.Name, "root", false, timeout), listsAs(ctx, live, root.Name, "", true, timeout))
 	}) != nil {
 		return
 	}
@@ -298,6 +314,19 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		}
 		return errors.Join(syncs(ctx, g, late, m, "from the device that was off", timeout), syncs(ctx, g, m, late, "to the device that was off", timeout))
+	})
+	r.Case(p+"old-main-device", func() error {
+		// Left out while it was off, it hears of that once it meets the new main
+		// device. That one finds it only until the next removal (docs/bus.md, "The
+		// local secret").
+		if err := f.start(ctx, root); err != nil {
+			return err
+		}
+		if err := overFor(ctx, root, wasRemoved, time.Minute); err != nil {
+			return err
+		}
+		live := []*Device{taker, admin, m, late}
+		return errors.Join(listsAs(ctx, live, root.Name, "", true, timeout), syncs(ctx, g, taker, m, "after the old main device came back", timeout))
 	})
 	r.Case(p+"changes-the-group", func() error {
 		// The new main device lets in, makes admins and removes; it still does
@@ -326,39 +355,6 @@ func recovery(ctx context.Context, r *Report, f *Fleet, timeout time.Duration) {
 			return err
 		}
 		return overFor(ctx, d, wasRemoved, timeout)
-	})
-	r.Case(p+"old-main-device", func() error {
-		// Left out while it was off, it goes on alone as the main device of the
-		// old group (docs/bus-owner.md, "What a move cannot do").
-		if err := f.start(ctx, root); err != nil {
-			return err
-		}
-		from, to := "cbb-bench "+g.run+" from the old main device", "cbb-bench "+g.run+" past the old main device"
-		if err := Copy(ctx, root, from); err != nil {
-			return err
-		}
-		if err := staysAway(ctx, m, from); err != nil {
-			return err
-		}
-		if _, err := Run(ctx, root, "cbb sync -on "+m.Name+" off", ""); err == nil {
-			return errors.New("the old main device still commands a device")
-		}
-		if err := Copy(ctx, taker, to); err != nil {
-			return err
-		}
-		if err := arrives(ctx, m, to, timeout); err != nil {
-			return err
-		}
-		if err := hasNot(ctx, root, to); err != nil {
-			return err
-		}
-		// What it still changes in its own list counts for nobody else.
-		if _, err := Run(ctx, root, "cbb remove "+m.Name, ""); err != nil {
-			return err
-		}
-		time.Sleep(quiet)
-		live := []*Device{taker, admin, m, late}
-		return errors.Join(isInGroup(ctx, m, g.tag), listsAs(ctx, live, m.Name, "", false, timeout), listsAs(ctx, live, root.Name, "", true, timeout))
 	})
 }
 
