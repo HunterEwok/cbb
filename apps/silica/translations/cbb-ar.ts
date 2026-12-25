@@ -697,6 +697,10 @@
         <translation>لم تصل الصور أو الملفات إلى %1. حاول مرة أخرى.</translation>
     </message>
     <message>
+        <source>The main device did not answer. Show a new code on it, then try again.</source>
+        <translation>لم يستجب الجهاز الرئيسي. اعرض رمزًا جديدًا عليه، ثم أعد المحاولة.</translation>
+    </message>
+    <message>
         <source>The main device is out of reach. Add this device once more.</source>
         <translation>لا يمكن الوصول إلى الجهاز الرئيسي. أضف هذا الجهاز مرة أخرى.</translation>
     </message>

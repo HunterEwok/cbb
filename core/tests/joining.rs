@@ -601,6 +601,83 @@ fn a_code_that_is_over_closes() {
     home.is_in(new);
 }
 
+/// The line of a host's code that is of no use: another device joined with it,
+/// its screen is closed, or the host is gone. The new device cannot tell these
+/// apart, and looks for no longer than such a code lives.
+#[test]
+fn a_new_device_stops_looking_for_the_host() {
+    for used in [Some(true), Some(false), None] {
+        let mut home = Home::new();
+        let now = home.now;
+        let place = std::net::SocketAddr::from(([127, 0, 0, 1], 0));
+        let line = home.host().make_code(now, CODE_S, vec![place]).unwrap();
+        match used {
+            Some(true) => {
+                let (first, _) = home.new_device("Phone", Some(&line));
+                home.run();
+                let (id, _) = home.asks();
+                home.admit(id, "Phone");
+                home.is_in(first);
+                // The host shows another code: its door is open.
+                home.host().make_code(now, CODE_S, vec![place]).unwrap();
+            }
+            Some(false) => home.host().stop_joining(now).unwrap(),
+            None => {}
+        }
+        let (new, _) = home.new_device("Tablet", Some(&line));
+        if used.is_none() {
+            home.part(new, true);
+        }
+        let began = home.now;
+        home.wait(u64::from(CODE_S) * 1000 - 1);
+        assert_eq!(home.devices[new].steps(), [], "used: {used:?}");
+        let now = home.now;
+        assert_eq!(home.devices[new].drive(now), Some(now + 1), "it wakes for that");
+        home.wait(1);
+        assert_eq!(home.devices[new].steps(), [Step::Over(Over::Late)], "used: {used:?}");
+        assert_eq!(home.now, began + u64::from(CODE_S) * 1000);
+    }
+}
+
+/// The person at the host takes their time: the new device that it knows waits
+/// for longer than a code lives.
+#[test]
+fn a_new_device_waits_for_the_person() {
+    let mut home = Home::new();
+    let now = home.now;
+    let place = std::net::SocketAddr::from(([127, 0, 0, 1], 0));
+    let line = home.host().make_code(now, CODE_S, vec![place]).unwrap();
+    let (new, _) = home.new_device("Phone", Some(&line));
+    home.run();
+    let (id, _) = home.asks();
+    home.wait(u64::from(CODE_S) * 2_000);
+    assert_eq!(home.devices[new].steps(), [Step::Waits]);
+    home.admit(id, "Phone");
+    home.is_in(new);
+}
+
+/// The device goes before the person says yes: the host has it by the name of
+/// its question, also after a start.
+#[test]
+fn a_device_that_never_came_back_has_its_name() {
+    let mut home = Home::new();
+    let (new, shown) = home.new_device("Phone", None);
+    home.take(Came::Link(&shown.link));
+    let (id, name) = home.asks();
+    home.part(new, true);
+    home.admit(id, &name);
+    let names = |home: &Home| -> Vec<(DeviceId, String)> {
+        home.devices[HOST].member.devices().into_iter().map(|d| (d.peer.id, d.peer.name)).collect()
+    };
+    assert_eq!(names(&home), [(id, "Phone".to_owned())]);
+    home.wait(130_000);
+    assert_eq!(names(&home), [(id, "Phone".to_owned())]);
+    let records = home.devices[HOST].records.clone();
+    home.devices[HOST] = home.start(&records, "host");
+    home.run();
+    assert_eq!(names(&home), [(id, "Phone".to_owned())]);
+}
+
 /// Something that happens to the device at this place.
 type Happens = fn(&mut Home, usize);
 

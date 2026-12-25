@@ -77,6 +77,7 @@ struct JoiningSheet: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        if adds, strange { network }
         if step == .shows, !adds, model.joiningWhy != nil, !scanning {
             Button { model.joiningRun?.newDigits() } label: { Text("Show new digits") }
         }
@@ -99,6 +100,30 @@ struct JoiningSheet: View {
                 } label: { Text("The code of the main device").foregroundStyle(palette.textDim) }
             }
         }
+    }
+
+    /// New devices on a network of this Mac do not find it.
+    private var strange: Bool {
+        step == .shows && !model.joining.strange.isEmpty
+            || (model.joining.why as? ApiFailure)?.code == "join/strange_network"
+    }
+
+    /// The person may trust the network; a new code has its address too.
+    private var network: some View {
+        VStack(alignment: .leading, spacing: Tokens.spacingSmall) {
+            // As a failure, it says so already.
+            if step == .shows {
+                Text("This computer is on a network that is none of the group's. New devices there cannot find it.")
+            }
+            Text("If you trust this network, mark it as trusted.").foregroundStyle(palette.textDim)
+            Button {
+                Task {
+                    if await model.homeNetwork() { model.joiningRun?.go(own) }
+                }
+            } label: { Text("Trust this network") }
+        }
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var buttons: some View {

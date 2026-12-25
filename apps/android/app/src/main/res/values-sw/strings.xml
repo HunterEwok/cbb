@@ -233,6 +233,7 @@
     <string name="join_lost">Kifaa kikuu hakifikiki. Ongeza kifaa hiki tena.</string>
     <string name="join_new_digits">Onyesha tarakimu mpya</string>
     <string name="join_newer">Msimbo huu ni wa toleo jipya zaidi la CBB. Sasisha CBB kwenye kifaa hiki.</string>
+    <string name="join_no_answer">Kifaa kikuu hakikujibu. Onyesha msimbo mpya kwenye kifaa hicho, kisha ujaribu tena.</string>
     <string name="join_no_digits">Hizi si tarakimu za kifaa kipya. Andika zote kinazoonyesha.</string>
     <string name="join_no_network">Kifaa hiki hakiko kwenye mtandao wa ndani ambapo vingine vinaweza kukifikia. Kiunganishe kwenye mtandao wa kifaa kingine.</string>
     <string name="join_not_code">Huu si msimbo wa CBB.</string>

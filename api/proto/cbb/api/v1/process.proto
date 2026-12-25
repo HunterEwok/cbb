@@ -238,6 +238,11 @@ message ProcessState {
     // join/digits_late or join/digits_tried. The person has the device show
     // other ones (the answer digits); the QR code is still good.
     Error digits_error = 7;
+    // Of add_device: the interfaces of this computer on networks that are
+    // none of the group's. The code has no address there, so a new device
+    // on them does not find this one until the person trusts the network
+    // (network.home).
+    repeated string strange = 8;
 
     message Announce {
       uint32 port = 1;

@@ -697,6 +697,10 @@
         <translation>התמונות או הקבצים לא הגיעו אל %1. נסו שוב.</translation>
     </message>
     <message>
+        <source>The main device did not answer. Show a new code on it, then try again.</source>
+        <translation>המכשיר הראשי לא הגיב. הציגו בו קוד חדש ונסו שוב.</translation>
+    </message>
+    <message>
         <source>The main device is out of reach. Add this device once more.</source>
         <translation>אי אפשר להגיע למכשיר הראשי. הוסיפו את המכשיר הזה שוב.</translation>
     </message>

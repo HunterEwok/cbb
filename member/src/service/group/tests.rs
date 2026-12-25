@@ -233,7 +233,9 @@ fn the_main_device_looks_for_a_new_one_while_somebody_asks() {
     assert!(p.error.contains("type all"), "{}", p.error);
     let next = typed(&code, "5566 7788").unwrap().header.code;
     assert_ne!(next, code);
-    assert_eq!(w.code(asks(&code, "next")), "process/unknown");
+    // Whoever follows the one before hears that another took its place.
+    assert_eq!(state(&w.ask(asks(&code, "next")).unwrap()).state, "closed");
+    assert_eq!(w.code(asks(&code, "yes")), "process/unknown");
     let code = next;
 
     let me = Arc::downgrade(&w.svc);

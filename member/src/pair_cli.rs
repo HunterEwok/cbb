@@ -202,6 +202,13 @@ impl<W: Write> Pairing<'_, W> {
         if self.shown != p.qr {
             let _ = write!(self.out, "\n{}", crate::qr(&p.qr));
             self.say(&p.qr);
+            if !p.strange.is_empty() {
+                self.say(&tr!(
+                    "This computer is on a network that is none of the group's ({}). New devices there cannot find it.",
+                    p.strange.join(", ")
+                ));
+                self.say(tr!("If you trust this network, run sudo cbb network, then cbb pair again."));
+            }
             p.qr.clone_into(&mut self.shown);
         }
         if self.in_group {

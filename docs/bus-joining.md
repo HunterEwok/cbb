@@ -77,6 +77,14 @@ after another until the digits fit one.
 person closes the screen, the power goes or the host refuses it, they are erased, and the next try
 begins with another key.
 
+## On a network that is none of the group's
+
+A computer opens no port on [such a network](bus.md#finding-each-other). The
+code of the host has no address there, and says so in `strange` with the names of the interfaces. A host
+that is on no other network shows no code (`join/strange_network`). Only the person adds a network, with
+`cbb network` or the button of the window and the Mac app, and the next code has its address.
+Digits and the code of a new device work there without it: the host connects.
+
 ## Wrong digits
 
 The bus counts the wrong tries of one window for the digits and closes the window at its limit, 20. It
@@ -96,6 +104,9 @@ takes one try with each digits, so after a wrong one the new device shows other 
 | The connection ends in the middle | Both look for each other again. After two minutes the joining is over (`join/lost`) |
 | The host starts again | It drops the request of before: the person whom it asked is gone |
 | The time of the code is over | `join/late` on the host. The new device goes on showing its QR code |
+| The code of the host is old or used, or the host is gone | The new device cannot tell which. It looks for five minutes, as long as such a code lives, and says `join/no_answer` |
+| Another program begins to add a device or to join | The process before it is `closed`, with the reason `replaced`, and lets go of its device |
+| The new device is gone when the person says yes | It is in the group and does not know it. The host shows it by the name of the question, and the person removes it |
 | The disk of the host does not take the request | `join/not_saved`, and nobody is asked. The next code has the bus write it again and drops it; while the disk is still full, that code is an error, and the session of the host goes on |
 | The host has its power cut between the signature and the local secret | The device is in the group and does not know it. The person removes it and adds it again |
 

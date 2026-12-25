@@ -35,6 +35,9 @@ public struct Joining {
     public var ends: Date?
     /// Why the digits are of no use, or what failed.
     public var why: (any Error)?
+    /// On a computer, its interfaces on networks that are none of the group's:
+    /// a new device there cannot use the code.
+    public var strange: [String] = []
 
     public init() {}
 
@@ -47,6 +50,7 @@ public struct Joining {
             step = .shows
             (qr, digits) = (c.qr, c.digits)
             if c.expiresMs > 0 { ends = Date(timeIntervalSince1970: TimeInterval(c.expiresMs) / 1000) }
+            strange = c.strange
             if c.hasDigitsError { why = ApiFailure(c.digitsError) }
         case let .confirm(c)?: step = .asks(c.name)
         case .sentToRoot?: step = .waits

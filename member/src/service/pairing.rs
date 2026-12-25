@@ -182,7 +182,7 @@ fn stands(process: String, state: Option<api::ProcessState>) -> Result<Message> 
             "connecting"
         }
         Some(State::ShowCode(c)) => {
-            (p.qr, p.digits, p.expires_ms) = (c.qr, c.digits, c.expires_ms);
+            (p.qr, p.digits, p.expires_ms, p.strange) = (c.qr, c.digits, c.expires_ms, c.strange);
             if let Some(e) = c.digits_error {
                 why(&mut p, &error(e));
             }

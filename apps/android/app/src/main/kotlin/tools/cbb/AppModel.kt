@@ -1293,6 +1293,7 @@ class AppModel(private val app: Context) {
             "join/wrong_digits" to R.string.join_wrong_digits,
             "join/refused" to R.string.join_refused,
             "join/lost" to R.string.join_lost,
+            "join/no_answer" to R.string.join_no_answer,
             "join/late" to R.string.join_late,
             "join/tried" to R.string.join_tried,
             "join/not_saved" to R.string.join_not_saved,

@@ -2798,6 +2798,12 @@ pub mod process_state {
         /// other ones (the answer digits); the QR code is still good.
         #[prost(message, optional, tag = "7")]
         pub digits_error: ::core::option::Option<super::Error>,
+        /// Of add_device: the interfaces of this computer on networks that are
+        /// none of the group's. The code has no address there, so a new device
+        /// on them does not find this one until the person trusts the network
+        /// (network.home).
+        #[prost(string, repeated, tag = "8")]
+        pub strange: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     }
     /// Nested message and enum types in `ShowCode`.
     pub mod show_code {

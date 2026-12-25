@@ -233,6 +233,7 @@
     <string name="join_lost">Главное устройство недоступно. Добавьте это устройство ещё раз.</string>
     <string name="join_new_digits">Показать новые цифры</string>
     <string name="join_newer">Этот код от более новой версии CBB. Обновите CBB на этом устройстве.</string>
+    <string name="join_no_answer">Главное устройство не ответило. Покажите на нём новый код и попробуйте ещё раз.</string>
     <string name="join_no_digits">Это не цифры нового устройства. Введите все, которые оно показывает.</string>
     <string name="join_no_network">Это устройство не подключено к локальной сети, где его видят другие. Подключите его к сети другого устройства.</string>
     <string name="join_not_code">Это не код CBB.</string>

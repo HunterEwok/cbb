@@ -236,6 +236,7 @@
     <string name="join_lost">The main device is out of reach. Add this device once more.</string>
     <string name="join_new_digits">Show new digits</string>
     <string name="join_newer">This code is of a newer version of CBB. Update CBB on this device.</string>
+    <string name="join_no_answer">The main device did not answer. Show a new code on it, then try again.</string>
     <string name="join_no_digits">These are not the digits of a new device. Type all that it shows.</string>
     <string name="join_no_network">This device is on no local network where others reach it. Connect it to the network of the other device.</string>
     <string name="join_not_code">This is not a code of CBB.</string>

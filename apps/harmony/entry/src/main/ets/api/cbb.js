@@ -21643,6 +21643,7 @@ ProcessState.ShowCode = (function() {
 
 function ShowCode(properties) {
 this.modules = [];
+this.strange = [];
 if (properties)
 for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
 if (properties[keys[i]] != null && keys[i] !== "__proto__")
@@ -21656,6 +21657,7 @@ ShowCode.prototype.expiresMs = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
 ShowCode.prototype.modules = $util.emptyArray;
 ShowCode.prototype.announce = null;
 ShowCode.prototype.digitsError = null;
+ShowCode.prototype.strange = $util.emptyArray;
 
 ShowCode.create = function create(properties) {
 return new ShowCode(properties);
@@ -21683,6 +21685,9 @@ if (message.announce != null && Object.hasOwnProperty.call(message, "announce"))
 $root.cbb.api.v1.ProcessState.ShowCode.Announce.encode(message.announce, writer.uint32(50).fork(), q + 1).ldelim();
 if (message.digitsError != null && Object.hasOwnProperty.call(message, "digitsError"))
 $root.cbb.api.v1.Error.encode(message.digitsError, writer.uint32(58).fork(), q + 1).ldelim();
+if (message.strange != null && message.strange.length)
+for (let i = 0; i < message.strange.length; ++i)
+writer.uint32(66).string(message.strange[i]);
 return writer;
 };
 
@@ -21737,6 +21742,12 @@ break;
 }
 case 7: {
 message.digitsError = $root.cbb.api.v1.Error.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 8: {
+if (!(message.strange && message.strange.length))
+message.strange = [];
+message.strange.push(reader.string());
 break;
 }
 default:

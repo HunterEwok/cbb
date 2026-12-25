@@ -4175,6 +4175,7 @@ export namespace cbb {
                     modules?: (string[]|null);
                     announce?: (cbb.api.v1.ProcessState.ShowCode.IAnnounce|null);
                     digitsError?: (cbb.api.v1.IError|null);
+                    strange?: (string[]|null);
                 }
 
                 class ShowCode implements IShowCode {
@@ -4186,6 +4187,7 @@ export namespace cbb {
                     public modules: string[];
                     public announce?: (cbb.api.v1.ProcessState.ShowCode.IAnnounce|null);
                     public digitsError?: (cbb.api.v1.IError|null);
+                    public strange: string[];
                     public static create(properties?: cbb.api.v1.ProcessState.IShowCode): cbb.api.v1.ProcessState.ShowCode;
                     public static encode(message: cbb.api.v1.ProcessState.IShowCode, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.ShowCode;

@@ -301,7 +301,9 @@ fn a_group_nobody_kept_the_key_of_is_gone() {
     let (second, one) = d.create().unwrap();
     let (third, other) = d.create().unwrap();
     assert_ne!(seed(&one).as_slice(), seed(&other).as_slice());
-    assert_eq!(d.next(&second, 0, Duration::ZERO).unwrap_err().code, "process/unknown");
+    let ended = d.next(&second, 0, Duration::ZERO).unwrap().1;
+    assert!(matches!(&ended, State::Closed(c) if c.reason == "replaced"), "{ended:?}");
+    assert_eq!(d.answer(&second, A::Saved(true)).unwrap_err().code, "process/unknown");
     assert!(d.next(&third, 0, Duration::ZERO).is_ok());
 
     d.restart();

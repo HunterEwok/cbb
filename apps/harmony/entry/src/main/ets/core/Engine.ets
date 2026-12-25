@@ -36,6 +36,7 @@ const JOINING: Map<string, string> = new Map<string, string>([
   ['join/wrong_digits', 'join_wrong_digits'],
   ['join/refused', 'join_refused'],
   ['join/lost', 'join_lost'],
+  ['join/no_answer', 'join_no_answer'],
   ['join/late', 'join_late'],
   ['join/tried', 'join_tried'],
   ['join/not_saved', 'join_not_saved'],

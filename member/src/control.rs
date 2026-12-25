@@ -285,6 +285,10 @@ pub struct Process {
     /// The code of that error, by which a window says it in its own words.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub reason: String,
+    /// The interfaces on networks that are none of the group's: a new device
+    /// there cannot use the code (cbb network changes that).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub strange: Vec<String>,
 }
 
 /// The devices of a group that this computer can take over: the payload of the

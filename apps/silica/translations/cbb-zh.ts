@@ -697,6 +697,10 @@
         <translation>图片或文件没有送达 %1。请重试。</translation>
     </message>
     <message>
+        <source>The main device did not answer. Show a new code on it, then try again.</source>
+        <translation>主设备没有响应。请在主设备上显示新代码，然后重试。</translation>
+    </message>
+    <message>
         <source>The main device is out of reach. Add this device once more.</source>
         <translation>无法连接主设备。请重新添加此设备。</translation>
     </message>

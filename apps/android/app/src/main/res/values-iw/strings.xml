@@ -233,6 +233,7 @@
     <string name="join_lost">אי אפשר להגיע למכשיר הראשי. הוסיפו את המכשיר הזה שוב.</string>
     <string name="join_new_digits">הצגת ספרות חדשות</string>
     <string name="join_newer">הקוד הזה מגרסה חדשה יותר של CBB. עדכנו את CBB במכשיר הזה.</string>
+    <string name="join_no_answer">המכשיר הראשי לא הגיב. הציגו בו קוד חדש ונסו שוב.</string>
     <string name="join_no_digits">אלה לא הספרות של מכשיר חדש. הקלידו את כל הספרות שהוא מציג.</string>
     <string name="join_no_network">המכשיר הזה לא מחובר לרשת מקומית שבה מכשירים אחרים יכולים להגיע אליו. חברו אותו לרשת של המכשיר השני.</string>
     <string name="join_not_code">זה לא קוד של CBB.</string>

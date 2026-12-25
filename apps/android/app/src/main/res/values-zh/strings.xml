@@ -233,6 +233,7 @@
     <string name="join_lost">无法连接主设备。请重新添加此设备。</string>
     <string name="join_new_digits">显示新的数字</string>
     <string name="join_newer">此代码来自更新版本的 CBB。请在此设备上更新 CBB。</string>
+    <string name="join_no_answer">主设备没有响应。请在主设备上显示新代码，然后重试。</string>
     <string name="join_no_digits">这不是新设备的数字。请输入它显示的全部数字。</string>
     <string name="join_no_network">此设备未连接到其他设备可以访问它的本地网络。请将其连接到另一台设备所在的网络。</string>
     <string name="join_not_code">这不是 CBB 的代码。</string>

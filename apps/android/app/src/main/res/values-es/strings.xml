@@ -233,6 +233,7 @@
     <string name="join_lost">No se puede acceder al dispositivo principal. Añade este dispositivo otra vez.</string>
     <string name="join_new_digits">Mostrar dígitos nuevos</string>
     <string name="join_newer">Este código es de una versión más reciente de CBB. Actualiza CBB en este dispositivo.</string>
+    <string name="join_no_answer">El dispositivo principal no respondió. Muestra un código nuevo en él y vuelve a intentarlo.</string>
     <string name="join_no_digits">Estos no son los dígitos de un dispositivo nuevo. Escribe todos los que muestra.</string>
     <string name="join_no_network">Este dispositivo no está en ninguna red local donde otros puedan acceder a él. Conéctalo a la red del otro dispositivo.</string>
     <string name="join_not_code">Esto no es un código de CBB.</string>

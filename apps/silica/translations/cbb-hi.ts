@@ -697,6 +697,10 @@
         <translation>चित्र या फ़ाइलें %1 तक नहीं पहुँचीं। फिर से कोशिश करें।</translation>
     </message>
     <message>
+        <source>The main device did not answer. Show a new code on it, then try again.</source>
+        <translation>मुख्य डिवाइस ने जवाब नहीं दिया। उस पर नया कोड दिखाएँ, फिर दोबारा कोशिश करें।</translation>
+    </message>
+    <message>
         <source>The main device is out of reach. Add this device once more.</source>
         <translation>मुख्य डिवाइस तक पहुँचा नहीं जा सकता। इस डिवाइस को फिर से जोड़ें।</translation>
     </message>

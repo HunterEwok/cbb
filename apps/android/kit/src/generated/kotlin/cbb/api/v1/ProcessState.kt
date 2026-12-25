@@ -625,6 +625,7 @@ public class ProcessState(
       schemaIndex = 6,
     )
     public val digits_error: Error? = null,
+    strange: List<String> = emptyList(),
     unknownFields: ByteString = ByteString.EMPTY,
   ) : Message<ShowCode, Nothing>(ADAPTER, unknownFields) {
     /**
@@ -637,6 +638,20 @@ public class ProcessState(
       schemaIndex = 4,
     )
     public val modules: List<String> = immutableCopyOf("modules", modules)
+
+    /**
+     * Of add_device: the interfaces of this computer on networks that are
+     * none of the group's. The code has no address there, so a new device
+     * on them does not find this one until the person trusts the network
+     * (network.home).
+     */
+    @field:WireField(
+      tag = 8,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.REPEATED,
+      schemaIndex = 7,
+    )
+    public val strange: List<String> = immutableCopyOf("strange", strange)
 
     @Deprecated(
       message = "Shouldn't be used in Kotlin",
@@ -655,6 +670,7 @@ public class ProcessState(
       if (modules != other.modules) return false
       if (announce != other.announce) return false
       if (digits_error != other.digits_error) return false
+      if (strange != other.strange) return false
       return true
     }
 
@@ -669,6 +685,7 @@ public class ProcessState(
         result = result * 37 + modules.hashCode()
         result = result * 37 + (announce?.hashCode() ?: 0)
         result = result * 37 + (digits_error?.hashCode() ?: 0)
+        result = result * 37 + strange.hashCode()
         super.hashCode = result
       }
       return result
@@ -683,6 +700,7 @@ public class ProcessState(
       if (modules.isNotEmpty()) result += """modules=${sanitize(modules)}"""
       if (announce != null) result += """announce=$announce"""
       if (digits_error != null) result += """digits_error=$digits_error"""
+      if (strange.isNotEmpty()) result += """strange=${sanitize(strange)}"""
       return result.joinToString(prefix = "ShowCode{", separator = ", ", postfix = "}")
     }
 
@@ -694,8 +712,9 @@ public class ProcessState(
       modules: List<String> = this.modules,
       announce: Announce? = this.announce,
       digits_error: Error? = this.digits_error,
+      strange: List<String> = this.strange,
       unknownFields: ByteString = this.unknownFields,
-    ): ShowCode = ShowCode(qr, digits, invite, expires_ms, modules, announce, digits_error, unknownFields)
+    ): ShowCode = ShowCode(qr, digits, invite, expires_ms, modules, announce, digits_error, strange, unknownFields)
 
     public companion object {
       @JvmField
@@ -728,6 +747,7 @@ public class ProcessState(
           if (value.digits_error != null) {
             size += Error.ADAPTER.encodedSizeWithTag(7, value.digits_error)
           }
+          size += ProtoAdapter.STRING.asRepeated().encodedSizeWithTag(8, value.strange)
           return size
         }
 
@@ -751,11 +771,13 @@ public class ProcessState(
           if (value.digits_error != null) {
             Error.ADAPTER.encodeWithTag(writer, 7, value.digits_error)
           }
+          ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 8, value.strange)
           writer.writeBytes(value.unknownFields)
         }
 
         override fun encode(writer: ReverseProtoWriter, `value`: ShowCode) {
           writer.writeBytes(value.unknownFields)
+          ProtoAdapter.STRING.asRepeated().encodeWithTag(writer, 8, value.strange)
           if (value.digits_error != null) {
             Error.ADAPTER.encodeWithTag(writer, 7, value.digits_error)
           }
@@ -785,6 +807,7 @@ public class ProcessState(
           val modules = mutableListOf<String>()
           var announce: Announce? = null
           var digits_error: Error? = null
+          val strange = mutableListOf<String>()
           val unknownFields = reader.forEachTag { tag ->
             if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
               when (tag) {
@@ -802,6 +825,7 @@ public class ProcessState(
               5 -> modules.add(ProtoAdapter.STRING.decode(reader))
               6 -> announce = decodeMessageOrMerge(Announce.ADAPTER, reader, announce)
               7 -> digits_error = decodeMessageOrMerge(Error.ADAPTER, reader, digits_error)
+              8 -> strange.add(ProtoAdapter.STRING.decode(reader))
               else -> reader.readUnknownField(tag)
             }
           }
@@ -813,6 +837,7 @@ public class ProcessState(
             modules = modules,
             announce = announce,
             digits_error = digits_error,
+            strange = strange,
             unknownFields = unknownFields
           )
         }

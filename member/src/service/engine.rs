@@ -68,6 +68,10 @@ impl Place for Around {
         self.0.upgrade().map(|s| s.quiet()).unwrap_or_default()
     }
 
+    fn strange(&self) -> Vec<String> {
+        self.0.upgrade().map(|s| s.strange()).unwrap_or_default()
+    }
+
     fn bug_waits(&self) -> bool {
         self.0.upgrade().is_some_and(|s| s.bugs.waiting())
     }
