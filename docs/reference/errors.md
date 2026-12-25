@@ -78,6 +78,26 @@ A refusal its user can lift (`paste_off`, `enter_off`, `console_off`, `app_close
 `action_off`, `action_key_in_file`) stays on the refusing computer for an hour as a notice
 ([apps](../apps.md#refused-commands)); every other one tells only the sender.
 
+### Adding a device on an admin
+
+An admin [sends the code of a new device to the main device](../bus-joining.md#an-admin-carries-the-code). These codes
+say how that ended.
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `rights/not_admin` | The main device does not have this one as an admin. | Make it an admin on the main device, or add the device there. |
+| `join/carrying` | This admin already sends a code. | Finish that one, or close it. |
+| `join/main_busy` | The main device is adding another device. | Finish that one there, then try again. |
+| `join/main_refused` | The person at the main device said no. | Nothing; ask that person. |
+| `join/main_late` | The device did not join in the 5 minutes that a code is good for. No reason is given for the network. | Put the new device and the main one on one local network, and begin again. |
+| `join/main_away` | The main device was not reached in that time. | Turn it on, or open CBB on it, and begin again. |
+| `join/main_not_saved` | The main device could not save the request. | Check its disk, then begin again. |
+| `join/main_ended` | It was closed on the main device without an answer. | Begin again. |
+| `join/main_old` | The main device's CBB does not know such a code. | Update it. |
+| `join/main_restarted` | The main device started again and does not remember the code. | Look on the main device whether the new one is there. |
+| `join/main_failed` | The main device failed; the details name its reason. | Look at its log. |
+| `join/request_over` | On the main device: the question is over. | Begin again on the admin. |
+
 ### Exit codes
 
 `cbb` uses the following process exit codes:

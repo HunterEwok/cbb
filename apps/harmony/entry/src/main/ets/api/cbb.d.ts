@@ -4096,6 +4096,8 @@ export namespace cbb {
                 done?: (cbb.api.v1.ProcessState.IDone|null);
                 failed?: (cbb.api.v1.ProcessState.IFailed|null);
                 closed?: (cbb.api.v1.ProcessState.IClosed|null);
+                needCode?: (cbb.api.v1.ProcessState.INeedCode|null);
+                carried?: (cbb.api.v1.ProcessState.ICarried|null);
             }
 
             class ProcessState implements IProcessState {
@@ -4115,7 +4117,9 @@ export namespace cbb {
                 public done?: (cbb.api.v1.ProcessState.IDone|null);
                 public failed?: (cbb.api.v1.ProcessState.IFailed|null);
                 public closed?: (cbb.api.v1.ProcessState.IClosed|null);
-                public state?: ("starting"|"showCode"|"connecting"|"confirm"|"sentToRoot"|"showFingerprint"|"showRecovery"|"needKey"|"touchCard"|"preview"|"done"|"failed"|"closed");
+                public needCode?: (cbb.api.v1.ProcessState.INeedCode|null);
+                public carried?: (cbb.api.v1.ProcessState.ICarried|null);
+                public state?: ("starting"|"showCode"|"connecting"|"confirm"|"sentToRoot"|"showFingerprint"|"showRecovery"|"needKey"|"touchCard"|"preview"|"done"|"failed"|"closed"|"needCode"|"carried");
                 public static create(properties?: cbb.api.v1.IProcessState): cbb.api.v1.ProcessState;
                 public static encode(message: cbb.api.v1.IProcessState, writer?: $protobuf.Writer): $protobuf.Writer;
                 public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState;
@@ -4229,6 +4233,44 @@ export namespace cbb {
                     public static encode(message: cbb.api.v1.ProcessState.ISentToRoot, writer?: $protobuf.Writer): $protobuf.Writer;
                     public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.SentToRoot;
                     public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface INeedCode {
+                }
+
+                class NeedCode implements INeedCode {
+                    constructor(properties?: cbb.api.v1.ProcessState.INeedCode);
+                    public static create(properties?: cbb.api.v1.ProcessState.INeedCode): cbb.api.v1.ProcessState.NeedCode;
+                    public static encode(message: cbb.api.v1.ProcessState.INeedCode, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.NeedCode;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                interface ICarried {
+                    main?: (cbb.api.v1.IDeviceRef|null);
+                    stage?: (cbb.api.v1.ProcessState.Carried.Stage|null);
+                    name?: (string|null);
+                }
+
+                class Carried implements ICarried {
+                    constructor(properties?: cbb.api.v1.ProcessState.ICarried);
+                    public main?: (cbb.api.v1.IDeviceRef|null);
+                    public stage: cbb.api.v1.ProcessState.Carried.Stage;
+                    public name: string;
+                    public static create(properties?: cbb.api.v1.ProcessState.ICarried): cbb.api.v1.ProcessState.Carried;
+                    public static encode(message: cbb.api.v1.ProcessState.ICarried, writer?: $protobuf.Writer): $protobuf.Writer;
+                    public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): cbb.api.v1.ProcessState.Carried;
+                    public static getTypeUrl(typeUrlPrefix?: string): string;
+                }
+
+                namespace Carried {
+
+                    enum Stage {
+                        STAGE_UNSPECIFIED = 0,
+                        WAITS = 1,
+                        LOOKS = 2,
+                        ASKS = 3
+                    }
                 }
 
                 interface IShowFingerprint {

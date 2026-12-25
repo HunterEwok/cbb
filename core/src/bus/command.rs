@@ -19,6 +19,7 @@ use core::fmt;
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
+use crate::bus::carried::Code;
 use crate::bus::error::Error;
 use crate::bus::message::{Body, Id, Message, Refused, protocol};
 use crate::refusal::{BUSY, NO_COMMAND};
@@ -30,7 +31,11 @@ pub const TICKET_MS: u64 = 30_000;
 pub const WAIT_MS: u64 = 30_000;
 /// The first wait before the same thing is said again; each next one is
 /// twice as long.
-const AGAIN_MS: u64 = 3_000;
+pub(crate) const AGAIN_MS: u64 = 3_000;
+/// The pauses before the questions of an admin how a code stands that it gave to
+/// the host, in milliseconds; the last one goes on. They begin anew when
+/// something is new.
+const ASKS_MS: [u64; 6] = [0, 1_000, 2_000, 3_000, 5_000, 10_000];
 /// The tickets a device has out at once, for one device and in all.
 const TICKETS_EACH: usize = 2;
 const TICKETS: usize = 32;
@@ -45,6 +50,11 @@ pub const MAX_PASTE: usize = 1 << 20;
 pub const MAX_ACTION: usize = 64;
 /// The longest reason of a refusal, in bytes.
 pub const MAX_REASON: usize = 512;
+
+/// The pause before the question number `n`, the first of which is 0.
+pub(crate) fn asks_after(n: usize) -> u64 {
+    ASKS_MS.get(n).or(ASKS_MS.last()).copied().unwrap_or_default()
+}
 
 /// What another device can turn off or on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -137,6 +147,9 @@ pub enum Order {
     Paste(Paste),
     /// To run the quick action of this name.
     Action(String),
+    /// To let the new device with this code in, once the person there says so.
+    /// The host alone does that ([`crate::bus::carried`]).
+    Admit(Code),
 }
 
 /// How it ended.
@@ -232,7 +245,7 @@ impl Commands {
     pub fn send(&mut self, now: u64, to: DeviceId, order: Order, end: End) -> Result<(), Error> {
         let goes = match order {
             Order::Set(set) => Goes::Again(Box::new(Body::Set(set))),
-            Order::Paste(_) | Order::Action(_) => Goes::Once(order),
+            Order::Paste(_) | Order::Action(_) | Order::Admit(_) => Goes::Once(order),
         };
         self.put(now, to, goes, end)
     }

@@ -132,6 +132,9 @@ public nonisolated struct Cbb_Api_V1_Notice: Sendable {
 
   public var id: String = String()
 
+  /// One of them is asks_to_join, on the main device: an admin brought the code
+  /// of a new device, and the person decides (process.open admit_request). Its
+  /// args: request, name (what the new device calls itself) and by (the admin).
   public var kind: String = String()
 
   public var args: Dictionary<String,String> = [:]

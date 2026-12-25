@@ -107,12 +107,19 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
 
   }
 
-  /// Add a device on the local network (the main device alone). The device
-  /// joins as a plain member; the main device makes it an admin later. With
-  /// the code or the digits of the new device this one looks for it
-  /// (connecting); with neither it shows a code of its own (show_code).
-  /// confirm asks about the device that came. done: it is in the group and
-  /// has all it needs.
+  /// Add a device on the local network. The device joins as a plain member;
+  /// the main device makes it an admin later.
+  ///
+  /// On the main device: with the code or the digits of the new device this
+  /// one looks for it (connecting); with neither it shows a code of its own
+  /// (show_code). confirm asks about the device that came. done: it is in
+  /// the group and has all it needs.
+  ///
+  /// On an admin: with neither it waits for the code of the new device
+  /// (need_code), or goes on with one that the main device still has. The
+  /// code or the digits go to the main device (carried), once, and the
+  /// person there decides. The app opens it with a code only after the
+  /// person at the admin confirmed that. A failure takes another code.
   public nonisolated struct AddDevice: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -234,12 +241,15 @@ public nonisolated struct Cbb_Api_V1_ProcessOpen: Sendable {
     public init() {}
   }
 
-  /// Answer a join request on the main device (core cpb).
+  /// On the main device: the question (confirm) about a new device whose
+  /// code an admin brought. A closed process leaves the request open, and
+  /// its notice stays until the person answers or its time is up.
   public nonisolated struct AdmitRequest: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
     // methods supported on all messages.
 
+    /// As the notice asks_to_join names it.
     public var request: String = String()
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -751,6 +761,22 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     set {state = .closed(newValue)}
   }
 
+  public var needCode: Cbb_Api_V1_ProcessState.NeedCode {
+    get {
+      if case .needCode(let v)? = state {return v}
+      return Cbb_Api_V1_ProcessState.NeedCode()
+    }
+    set {state = .needCode(newValue)}
+  }
+
+  public var carried: Cbb_Api_V1_ProcessState.Carried {
+    get {
+      if case .carried(let v)? = state {return v}
+      return Cbb_Api_V1_ProcessState.Carried()
+    }
+    set {state = .carried(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_State: Equatable, Sendable {
@@ -767,6 +793,8 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     case done(Cbb_Api_V1_ProcessState.Done)
     case failed(Cbb_Api_V1_ProcessState.Failed)
     case closed(Cbb_Api_V1_ProcessState.Closed)
+    case needCode(Cbb_Api_V1_ProcessState.NeedCode)
+    case carried(Cbb_Api_V1_ProcessState.Carried)
 
   }
 
@@ -876,6 +904,8 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     /// on the local network).
     public var fingerprint: String = String()
 
+    /// The admin that brought the code of the new device; absent when the
+    /// person has it from the device itself.
     public var acceptedBy: Cbb_Api_V1_DeviceRef {
       get {_acceptedBy ?? Cbb_Api_V1_DeviceRef()}
       set {_acceptedBy = newValue}
@@ -910,6 +940,95 @@ public nonisolated struct Cbb_Api_V1_ProcessState: Sendable {
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
     public init() {}
+  }
+
+  /// Of add_device on an admin: the person gives the code of the new device,
+  /// with a process.open that replaces this one.
+  public nonisolated struct NeedCode: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+  }
+
+  /// Of add_device on an admin: the code of the new device goes to the main
+  /// device, whose person decides.
+  public nonisolated struct Carried: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var main: Cbb_Api_V1_DeviceRef {
+      get {_main ?? Cbb_Api_V1_DeviceRef()}
+      set {_main = newValue}
+    }
+    /// Returns true if `main` has been explicitly set.
+    public var hasMain: Bool {self._main != nil}
+    /// Clears the value of `main`. Subsequent reads from it will return its default value.
+    public mutating func clearMain() {self._main = nil}
+
+    public var stage: Cbb_Api_V1_ProcessState.Carried.Stage = .unspecified
+
+    /// What the new device calls itself, once the main device asks.
+    public var name: String = String()
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public nonisolated enum Stage: SwiftProtobuf.Enum, Swift.CaseIterable {
+      public typealias RawValue = Int
+      case unspecified // = 0
+
+      /// The main device is out of reach: CBB has to be open there. The code
+      /// waits here as long as the process is open and the code good.
+      case waits // = 1
+
+      /// The main device looks for the new one.
+      case looks // = 2
+
+      /// The main device asks its person.
+      case asks // = 3
+      case UNRECOGNIZED(Int)
+
+      public init() {
+        self = .unspecified
+      }
+
+      public init?(rawValue: Int) {
+        switch rawValue {
+        case 0: self = .unspecified
+        case 1: self = .waits
+        case 2: self = .looks
+        case 3: self = .asks
+        default: self = .UNRECOGNIZED(rawValue)
+        }
+      }
+
+      public var rawValue: Int {
+        switch self {
+        case .unspecified: return 0
+        case .waits: return 1
+        case .looks: return 2
+        case .asks: return 3
+        case .UNRECOGNIZED(let i): return i
+        }
+      }
+
+      // The compiler won't synthesize support with the UNRECOGNIZED case.
+      public static let allCases: [Cbb_Api_V1_ProcessState.Carried.Stage] = [
+        .unspecified,
+        .waits,
+        .looks,
+        .asks,
+      ]
+
+    }
+
+    public init() {}
+
+    fileprivate var _main: Cbb_Api_V1_DeviceRef? = nil
   }
 
   public nonisolated struct ShowFingerprint: Sendable {
@@ -2112,7 +2231,7 @@ nonisolated extension Cbb_Api_V1_ProcessCloseResult: SwiftProtobuf.Message, Swif
 
 nonisolated extension Cbb_Api_V1_ProcessState: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProcessState"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}version\0\u{1}starting\0\u{3}show_code\0\u{1}connecting\0\u{1}confirm\0\u{3}sent_to_root\0\u{3}show_fingerprint\0\u{3}show_recovery\0\u{3}need_key\0\u{3}touch_card\0\u{1}preview\0\u{1}done\0\u{1}failed\0\u{1}closed\0\u{b}need_signature\0\u{c}\u{10}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}process\0\u{1}version\0\u{1}starting\0\u{3}show_code\0\u{1}connecting\0\u{1}confirm\0\u{3}sent_to_root\0\u{3}show_fingerprint\0\u{3}show_recovery\0\u{3}need_key\0\u{3}touch_card\0\u{1}preview\0\u{1}done\0\u{1}failed\0\u{1}closed\0\u{4}\u{2}need_code\0\u{1}carried\0\u{b}need_signature\0\u{c}\u{10}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2291,6 +2410,32 @@ nonisolated extension Cbb_Api_V1_ProcessState: SwiftProtobuf.Message, SwiftProto
           self.state = .closed(v)
         }
       }()
+      case 17: try {
+        var v: Cbb_Api_V1_ProcessState.NeedCode?
+        var hadOneofValue = false
+        if let current = self.state {
+          hadOneofValue = true
+          if case .needCode(let m) = current {v = m; self.state = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.state = .needCode(v)
+        }
+      }()
+      case 18: try {
+        var v: Cbb_Api_V1_ProcessState.Carried?
+        var hadOneofValue = false
+        if let current = self.state {
+          hadOneofValue = true
+          if case .carried(let m) = current {v = m; self.state = nil}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.state = .carried(v)
+        }
+      }()
       default: break
       }
     }
@@ -2359,6 +2504,14 @@ nonisolated extension Cbb_Api_V1_ProcessState: SwiftProtobuf.Message, SwiftProto
     case .closed?: try {
       guard case .closed(let v)? = self.state else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+    }()
+    case .needCode?: try {
+      guard case .needCode(let v)? = self.state else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .carried?: try {
+      guard case .carried(let v)? = self.state else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
     }()
     case nil: break
     }
@@ -2619,6 +2772,73 @@ nonisolated extension Cbb_Api_V1_ProcessState.SentToRoot: SwiftProtobuf.Message,
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
+}
+
+nonisolated extension Cbb_Api_V1_ProcessState.NeedCode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".NeedCode"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ProcessState.NeedCode, rhs: Cbb_Api_V1_ProcessState.NeedCode) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ProcessState.Carried: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Cbb_Api_V1_ProcessState.protoMessageName + ".Carried"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}main\0\u{1}stage\0\u{1}name\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._main) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.stage) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._main {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.stage != .unspecified {
+      try visitor.visitSingularEnumField(value: self.stage, fieldNumber: 2)
+    }
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Cbb_Api_V1_ProcessState.Carried, rhs: Cbb_Api_V1_ProcessState.Carried) -> Bool {
+    if lhs._main != rhs._main {return false}
+    if lhs.stage != rhs.stage {return false}
+    if lhs.name != rhs.name {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Cbb_Api_V1_ProcessState.Carried.Stage: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STAGE_UNSPECIFIED\0\u{1}WAITS\0\u{1}LOOKS\0\u{1}ASKS\0")
 }
 
 nonisolated extension Cbb_Api_V1_ProcessState.ShowFingerprint: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

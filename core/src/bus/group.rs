@@ -23,6 +23,7 @@ use cpb::status::Status;
 use zeroize::Zeroizing;
 
 use crate::bus::DeviceId;
+use crate::bus::carried::{Stands, Why};
 use crate::bus::error::Error;
 use crate::bus::joining::Link;
 use crate::bus::local::Returns;
@@ -213,6 +214,7 @@ impl Member<'_> {
     pub fn make_code(&mut self, now: u64, seconds: u32, addrs: Vec<SocketAddr>) -> Result<Zeroizing<String>, Error> {
         self.node.check_host()?;
         self.check_room()?;
+        self.brought.ends(Stands::Closed(Why::Ended));
         let line = self.node.make_code(now, seconds, addrs)?;
         self.drive(now)?;
         Ok(line)
@@ -223,17 +225,30 @@ impl Member<'_> {
     pub fn take_code(&mut self, now: u64, seconds: u32, code: Came<'_>) -> Result<(), Error> {
         self.node.check_host()?;
         self.check_room()?;
-        match code {
-            Came::Link(line) => self.node.take_link(now, seconds, Link::read(line)?)?,
-            Came::Digits(digits) => self.node.take_digits(now, seconds, digits)?,
-        }
+        self.brought.ends(Stands::Closed(Why::Ended));
+        self.let_in(now, seconds, code, None)?;
         self.drive(now)?;
         Ok(())
     }
 
-    /// The person closed the screen of a joining, or refused the device that
-    /// asks: it hears so.
+    pub(super) fn let_in(&mut self, now: u64, seconds: u32, code: Came<'_>, by: Option<DeviceId>) -> Result<(), Error> {
+        match code {
+            Came::Link(line) => self.node.take_link(now, seconds, Link::read(line)?, by),
+            Came::Digits(digits) => self.node.take_digits(now, seconds, digits, by),
+        }
+    }
+
+    /// The person does not let in the device that asks: it hears so, and the
+    /// admin that brought its code as well.
+    pub fn refuse(&mut self, now: u64) -> Result<(), Error> {
+        self.brought.ends(Stands::Refused);
+        self.stop_joining(now)
+    }
+
+    /// The person closed the screen of a joining. A device that asks hears that
+    /// it is refused.
     pub fn stop_joining(&mut self, now: u64) -> Result<(), Error> {
+        self.brought.ends(Stands::Closed(Why::Ended));
         self.node.close_door(now)?;
         self.drive(now)?;
         Ok(())
@@ -274,6 +289,7 @@ impl Member<'_> {
                 Ok(())
             })?;
         }
+        self.brought.ends(Stands::In { name: name.into(), device });
         self.node.admitted(now);
         self.drive(now)?;
         Ok(())
@@ -408,6 +424,7 @@ impl Member<'_> {
         }
         self.node.check_host()?;
         // A device that asks to join hears that it is refused.
+        self.brought.ends(Stands::Closed(Why::Ended));
         self.node.close_door(now)?;
         match self.node.take(now, "close the group", closure) {
             Err(e @ Error::Record { .. }) => Err(Error::Unfinished(Box::new(e))),

@@ -2151,7 +2151,7 @@ fn run_basics() {
             Case {
                 name: "help advanced",
                 args: &["help", "advanced"],
-                stdout: "Admins (on the group's main device",
+                stdout: "Admins and settings of the group (on its main device",
                 ..Case::default()
             },
             Case {

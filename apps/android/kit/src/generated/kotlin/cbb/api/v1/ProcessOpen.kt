@@ -305,12 +305,19 @@ public class ProcessOpen(
   }
 
   /**
-   * Add a device on the local network (the main device alone). The device
-   * joins as a plain member; the main device makes it an admin later. With
-   * the code or the digits of the new device this one looks for it
-   * (connecting); with neither it shows a code of its own (show_code).
-   * confirm asks about the device that came. done: it is in the group and
-   * has all it needs.
+   * Add a device on the local network. The device joins as a plain member;
+   * the main device makes it an admin later.
+   *
+   * On the main device: with the code or the digits of the new device this
+   * one looks for it (connecting); with neither it shows a code of its own
+   * (show_code). confirm asks about the device that came. done: it is in
+   * the group and has all it needs.
+   *
+   * On an admin: with neither it waits for the code of the new device
+   * (need_code), or goes on with one that the main device still has. The
+   * code or the digits go to the main device (carried), once, and the
+   * person there decides. The app opens it with a code only after the
+   * person at the admin confirmed that. A failure takes another code.
    */
   public class AddDevice(
     /**
@@ -949,9 +956,14 @@ public class ProcessOpen(
   }
 
   /**
-   * Answer a join request on the main device (core cpb).
+   * On the main device: the question (confirm) about a new device whose
+   * code an admin brought. A closed process leaves the request open, and
+   * its notice stays until the person answers or its time is up.
    */
   public class AdmitRequest(
+    /**
+     * As the notice asks_to_join names it.
+     */
     @field:WireField(
       tag = 1,
       adapter = "com.squareup.wire.ProtoAdapter#STRING",

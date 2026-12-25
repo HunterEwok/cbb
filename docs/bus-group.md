@@ -33,16 +33,16 @@ whoever gives them.
   always have the same bytes: `Settings::keep` alone writes them, and `Settings::restore` refuses
   everything that it would write another way. A record of an earlier form is not read
   (`records/older`): the group stops, says so, and the person leaves it and makes a new one.
-- **How many devices.** The settings go in one message, so a group has 3,743 devices at most: the host opens
-  no joining, and lets nobody in, once the marks of one more device would not fit
+- **How many devices.** The settings go in one message, so the length of a mark sets
+  [how many devices](reference/limits.md#the-group) a group has at most: the host opens no joining, and lets nobody in, once the marks of one more device would not fit
   (`group/settings_full`). Every mark has one length, so settings that fit still fit after any change.
-- **An admin** has no right of its own on the bus: only the host changes the group. The apps show who is
-  one. A group has 16 at most (`rights/admins`).
+- **An admin** has no right of its own on the bus: only the host changes the group. An admin may
+  [carry the code of a new device](bus-joining.md#an-admin-carries-the-code) to it, and the apps show who is one. A group has 16 at most (`rights/admins`).
 
 ### The marks of the devices
 
-A mark is what the host notes of one device beside what the bus knows (`core/src/bus/mark.rs`), in 35
-bytes. They stand in the order of the IDs, and a device of which nothing is noted has none.
+A mark is what the host notes of one device beside what the bus knows (`core/src/bus/mark.rs`), always in as many
+bytes. The marks stand in the order of the IDs, and a device of which nothing is noted has none.
 
 | Bytes | Hold |
 |---|---|
@@ -83,7 +83,7 @@ twice as long each time, until the answer comes.
 Field 5 says 1 for on and 0 for off, field 6 for how long in milliseconds: 30 days at most, 0 until
 somebody turns it back. For what only the device's own user turns on, the answer is `no_command`.
 
-**What must not happen twice** is a remote paste or a quick action:
+**What must not happen twice** is a remote paste, a quick action or the code of a new device:
 
 1. The device sends `open`, again until an answer comes. The answer is `ticket`: 16 random bytes that
    are good once, for that device and for 30 seconds by the clock of the one that gave them. So no two
@@ -95,8 +95,8 @@ somebody turns it back. For what only the device's own user turns on, the answer
 | Field of `order` | Holds |
 |---|---|
 | 4 | The ticket. |
-| 5 | 1 a paste, 2 a quick action. |
-| 6 | The text of the paste, up to 1 MiB, or the name of the action, up to 64 bytes. |
+| 5 | 1 a paste, 2 a quick action, 3 the code of a new device, which only the host takes and only from an [admin](bus-joining.md#an-admin-carries-the-code). |
+| 6 | The text of the paste, up to 1 MiB, the name of the action, up to 64 bytes, or the code. |
 | 7 | Instead of a text: the ID of the group's copy to paste. |
 | 8, 9, 10 | The paste is a secret; it is typed key by key; Enter follows. Each 0 or 1. |
 
@@ -112,7 +112,7 @@ somebody turns it back. For what only the device's own user turns on, the answer
   ([limits](reference/limits.md#remote-paste-and-quick-actions)).
 - **A copy to paste** goes as a copy of the group, and the command names it. The computer waits up to
   5 seconds for it, then answers `copy_missing`.
-- **Nothing prints** the text of a paste.
+- **Nothing prints** the text of a paste or a code.
 
 ## The switch
 

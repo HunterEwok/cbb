@@ -135,7 +135,7 @@
     <string name="error_no_nfc">इस फ़ोन में न NFC है, न ऐसा USB पोर्ट जिसमें YubiKey लगे।</string>
     <string name="error_no_screen">CBB स्क्रीन पर नहीं था, इसलिए वह आपकी फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक नहीं माँग सका। CBB खोलें और फिर से कोशिश करें।</string>
     <string name="error_no_screen_lock">पहले इस फ़ोन पर स्क्रीन लॉक लगाएँ: समूह की कुंजियों को इसकी ज़रूरत है।</string>
-    <string name="error_not_admin">केवल एडमिन फ़ोन ही यह कर सकता है।</string>
+    <string name="error_not_admin">यह केवल मुख्य डिवाइस या कोई एडमिन कर सकता है।</string>
     <string name="error_not_authenticated">फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक की पुष्टि नहीं हुई, इसलिए कुछ नहीं बदला।</string>
     <string name="error_not_confirmed">कंप्यूटर जुड़ गया पर उसने पुष्टि नहीं की। उस पर cbb status देखें।</string>
     <string name="error_not_finished">यह काम पूरा नहीं हुआ। इसे फिर से शुरू करें।</string>
@@ -306,12 +306,12 @@
     <string name="lost_phone_note">रिकवरी कुंजी को इस डिवाइस से अलग रखें: डिवाइस खो जाए, तो केवल वही कुंजी समूह को दूसरे डिवाइस पर ले जाती है।</string>
     <string name="lost_phone_title">फ़ोन खो गया?</string>
     <string name="mac_address">MAC पता</string>
-    <string name="made_admin">अब यह एडमिन है: यह cbb pair और cbb remove से डिवाइस जोड़ता और हटाता है।</string>
+    <string name="made_admin">अब यह एडमिन है: यह cbb pair से डिवाइस जोड़ना शुरू कर सकता है, और आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं।</string>
     <string name="made_hub">अब यह हब है।</string>
     <string name="make_admin">इसे एडमिन बनाएँ</string>
     <string name="make_admin_file_body">इसकी कुंजियाँ फ़ाइल में हैं: जो भी वह फ़ाइल कॉपी करता है, वह इस एडमिन की तरह काम कर सकता है।</string>
-    <string name="make_admin_hardware_body">फिर वह cbb pair और cbb remove से डिवाइस जोड़ और हटा सकता है। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।</string>
-    <string name="make_admin_phone_body">फिर वह डिवाइस जोड़ और हटा सकेगा।</string>
+    <string name="make_admin_hardware_body">फिर वह cbb pair से डिवाइस जोड़ना शुरू कर सकता है; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं। उसकी कुंजियाँ उसके हार्डवेयर में हैं, जो उन्हें कभी बाहर नहीं जाने देता।</string>
+    <string name="make_admin_phone_body">फिर वह डिवाइस जोड़ना शुरू कर सकेगा; आप हर एक की पुष्टि मुख्य डिवाइस पर करते हैं।</string>
     <string name="make_admin_title">%1$s को एडमिन बनाएँ?</string>
     <string name="make_hub">इसे हब बनाएँ</string>
     <string name="make_hub_body">तब इंटरनेट से जुड़ने वाले आपके डिवाइस इसके माध्यम से समूह तक पहुँचते हैं। वहाँ इंटरनेट से सिंक पहले से चालू होना चाहिए; केवल उसका अपना उपयोगकर्ता इसे चालू करता है।</string>
@@ -506,7 +506,7 @@
     <string name="sync_turned_on">सिंक चालू है।</string>
     <string name="tagline">इस फ़ोन और आपके कंप्यूटरों के लिए एक ही क्लिपबोर्ड।</string>
     <string name="take_admin">एडमिन अधिकार हटाएँ</string>
-    <string name="take_admin_body">यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता या हटाता।</string>
+    <string name="take_admin_body">यह समूह में रहता है और पहले की तरह सिंक करता है, पर अब डिवाइस नहीं जोड़ता।</string>
     <string name="take_admin_title">%1$s के एडमिन अधिकार हटाएँ?</string>
     <string name="taken_admin">यह अब एडमिन नहीं है: यह समूह में बना रहता है।</string>
     <string name="theme_blueprint">ब्लूप्रिंट</string>

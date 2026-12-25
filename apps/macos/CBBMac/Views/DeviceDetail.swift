@@ -58,19 +58,19 @@ struct DeviceDetail: View {
         } message: {
             if device?.key == .keyFiles {
                 // The person learns it before the yes: such an admin is weaker.
-                Text("It can then add and remove devices.") + Text(verbatim: " ") + Text("Its keys are in a file: whoever copies that file can act as this admin.")
+                Text("It can then start adding devices; you confirm each one on the main device.") + Text(verbatim: " ") + Text("Its keys are in a file: whoever copies that file can act as this admin.")
             } else if device?.key == .unspecified {
-                Text("It can then add and remove devices.")
+                Text("It can then start adding devices; you confirm each one on the main device.")
             } else if device?.role == .phone {
-                Text("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
+                Text("It can then start adding devices; you confirm each one on the main device. Its keys are in the phone's hardware, which never lets them out.")
             } else {
-                Text("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.")
+                Text("It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.")
             }
         }
         .confirmationDialog(Text("Remove admin rights from \(device?.name ?? "")?"), isPresented: $demoting) {
             Button(role: .destructive) { Task { await model.takeAdmin(id) } } label: { Text("Remove admin rights") }
         } message: {
-            Text("It stays in the group and syncs as before, but no longer adds or removes devices.")
+            Text("It stays in the group and syncs as before, but no longer adds devices.")
         }
         .confirmationDialog(Text("Make \(device?.name ?? "") a hub?"), isPresented: $hubbing) {
             // A hub that reads the copies is an admin, whose keys the
@@ -285,7 +285,7 @@ struct DeviceDetail: View {
     @ViewBuilder private func actions(_ d: Device) -> some View {
         let rows = actionRows(d)
         if !model.isAdmin, !d.isSelf {
-            Text("This device is no admin of the group: the main device or an admin adds and removes devices.")
+            Text("This device is no admin of the group: only the main device and admins add devices.")
                 .font(.footnote).foregroundStyle(palette.textDim)
         }
         if model.isWaiting(d) {

@@ -589,16 +589,12 @@
         <translation>Kwenye %1 kiweko cha maandishi pekee ndicho kimefunguliwa, na kubandika kwenye viweko kumezimwa huko.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>Ni msimamizi pekee anayeweza kufanya hivi.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>Ni msimamizi wa kikundi pekee anayebadilisha vifaa vyake.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>Kifaa kikuu cha kikundi pekee kinaweza kufanya hivi.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>Ni kifaa kikuu au msimamizi pekee anayeweza kufanya hivi.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>

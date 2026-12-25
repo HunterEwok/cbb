@@ -11,6 +11,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
 use cbb_core::bus::DeviceId;
+use cbb_core::bus::carried::{Carried, Stands};
 use cbb_core::bus::clip::Times;
 use cbb_core::bus::error::{Error, Kind};
 use cbb_core::bus::group::{self, Came, Meet};
@@ -27,14 +28,15 @@ use cbb_core::bus::records::{MemoryRecords, RecordName, Records as _};
 use cbb_core::bus::transport::{Door, Endpoint, Flying, Network, Nowhere, To, Transport};
 use cbb_core::random::testing::Repeats;
 use cpb::device::names::{KeyLocation, StopReason};
+use zeroize::Zeroizing;
 
 use super::{DAY, Failure, MINUTE, RESTLESS, Random, SECOND, watch::Watch, watch::holds};
 
 const HOST: usize = 0;
 /// The devices of a run at most, its host among them; the last ones join when
 /// it is quiet.
-const MANY: usize = 12;
-const LAST: usize = 3;
+const MANY: usize = 14;
+const LAST: usize = 5;
 /// The starts of a run, each in memory of its own.
 const STARTS: usize = 48;
 const ROOM: Room = Room::group(16);
@@ -47,6 +49,10 @@ pub struct Joined {
     /// How often the host asked the person, and they said no.
     pub asked: usize,
     pub refused: usize,
+    /// How often an admin took the code of a new device to the host, and how
+    /// many of the questions were about such a device.
+    pub carried: usize,
+    pub over_admins: usize,
     /// How often a device or the host said that the digits are wrong.
     pub wrong: usize,
     /// The devices admitted that never came in.
@@ -87,6 +93,10 @@ struct Device<'m> {
     /// When it wants to be driven.
     due: Option<u64>,
     removed: bool,
+    /// The host made it an admin.
+    admin: bool,
+    /// What it heard last of the code that it carries, while its person looks.
+    carried: Option<Carried>,
 }
 
 /// Runs number `number`; `close`: its history has each message.
@@ -127,6 +137,9 @@ struct House<'m> {
     full: bool,
     /// The device the person at the host is asked about.
     asked: Option<(DeviceId, String)>,
+    /// The new devices whose code came to the host: from its own person, or
+    /// from which device.
+    came: BTreeSet<(Option<DeviceId>, DeviceId)>,
     /// The devices they let in.
     admitted: BTreeSet<DeviceId>,
     /// The secrets of the codes the host made.
@@ -156,6 +169,13 @@ fn nothing() -> Shown {
     Shown { link: Default::default(), digits: Default::default() }
 }
 
+/// Digits that no device shows.
+const WRONG: &str = "wrong digits";
+
+fn came<'a>(link: &'a str, digits: &'a str) -> Came<'a> {
+    if link.is_empty() { Came::Digits(digits) } else { Came::Link(link) }
+}
+
 fn place(port: usize) -> Vec<SocketAddr> {
     vec![(Ipv4Addr::LOCALHOST, u16::try_from(port).unwrap()).into()]
 }
@@ -180,6 +200,7 @@ impl<'m> House<'m> {
             again: None,
             full: false,
             asked: None,
+            came: BTreeSet::new(),
             admitted: BTreeSet::new(),
             secrets: Vec::new(),
             stranger: None,
@@ -248,8 +269,19 @@ impl<'m> House<'m> {
             shown: nothing(),
             due: None,
             removed: false,
+            admin: false,
+            carried: None,
         });
         self.start(HOST)?;
+        // Some groups have devices before the troubles begin, most of them admins.
+        for _ in 0..self.random.below(4) {
+            let way = self.random.below(LAST as u64);
+            self.one_joins(way)?;
+            let last = self.devices.len() - 1;
+            if self.random.of(80) && self.on(last) {
+                self.admin(last, true)?;
+            }
+        }
         for _ in 0..15 + self.random.below(35) {
             self.step()?;
             let ms = self.random.one(&[0, 100, SECOND, SECOND, 5 * SECOND, 30 * SECOND, 2 * MINUTE, 6 * MINUTE]);
@@ -276,7 +308,7 @@ impl<'m> House<'m> {
     fn step(&mut self) -> Result<(), String> {
         let (new, inside) = (self.those(Is::New), self.those(Is::In));
         let one = self.any(&(1..self.devices.len()).collect::<Vec<_>>());
-        match self.random.below(100) {
+        match self.random.below(130) {
             0..18 => {
                 if self.devices.len() < MANY - LAST {
                     let by_host = self.random.of(30);
@@ -333,7 +365,22 @@ impl<'m> House<'m> {
                 self.delay = self.random.one(&[1, 50, 2 * SECOND]);
                 self.tell(format!("a message takes {} ms", self.delay));
             }
-            _ => self.stranger()?,
+            97..100 => self.stranger()?,
+            100..107 => {
+                let Some(d) = self.any(&inside) else { return Ok(()) };
+                let on = self.random.of(80);
+                self.admin(d, on)?;
+            }
+            107..123 => {
+                let (Some(by), Some(d)) = (self.any(&inside), self.any(&new)) else { return Ok(()) };
+                let way = self.random.below(3);
+                self.carries(by, d, way)?;
+            }
+            _ => {
+                let Some(d) = self.any(&inside) else { return Ok(()) };
+                let on = self.random.of(60);
+                self.looks(d, on)?;
+            }
         }
         Ok(())
     }
@@ -362,6 +409,13 @@ impl<'m> House<'m> {
         let (member, shown) = begun.map_err(|e| format!("{name} does not begin to join: {e:?}"))?;
         let id = member.standing().me.unwrap();
         let due = Some(self.now);
+        if by_host {
+            self.came.insert((None, id));
+        } else {
+            // Neither is anywhere but in the memory of the devices.
+            self.watch.secret(shown.link.as_bytes().to_vec());
+            self.watch.secret(shown.digits.as_bytes().to_vec());
+        }
         self.devices.push(Device {
             name,
             member: Some(member),
@@ -372,6 +426,8 @@ impl<'m> House<'m> {
             shown,
             due,
             removed: false,
+            admin: false,
+            carried: None,
         });
         self.drive_all()?;
         Ok(Some(d))
@@ -380,21 +436,74 @@ impl<'m> House<'m> {
     /// The person at the host has the code of `d`, its digits, or digits that
     /// are wrong.
     fn typed(&mut self, d: usize, way: u64) -> Result<(), String> {
-        let (link, digits) = (self.devices[d].shown.link.clone(), self.devices[d].shown.digits.clone());
-        if link.is_empty() || way > 0 && digits.is_empty() {
-            return Ok(());
-        }
-        let wrong = format!("{}{}", if digits.starts_with('9') { '0' } else { '9' }, digits.get(1..).unwrap_or(""));
-        let (what, came) = match way {
-            0 => ("the code", Came::Link(&link)),
-            1 => ("the digits", Came::Digits(&digits)),
-            _ => ("wrong digits", Came::Digits(&wrong)),
-        };
+        let id = self.devices[d].id;
+        let Some((what, link, digits)) = self.code(d, way) else { return Ok(()) };
         self.tell(format!("the host gets {what} of {}", self.devices[d].name));
         self.asked = None;
+        if what != WRONG {
+            self.came.insert((None, id));
+        }
         let now = self.now;
-        self.host(|m| m.take_code(now, CODE_S, came))?;
+        self.host(|m| m.take_code(now, CODE_S, came(&link, &digits)))?;
         Ok(())
+    }
+
+    /// The code of `d` that a person has: its link, or else digits.
+    fn code(&self, d: usize, way: u64) -> Option<(&'static str, Zeroizing<String>, Zeroizing<String>)> {
+        let (link, digits) = (self.devices[d].shown.link.clone(), self.devices[d].shown.digits.clone());
+        if link.is_empty() || way > 0 && digits.is_empty() {
+            return None;
+        }
+        let wrong = format!("{}{}", if digits.starts_with('9') { '0' } else { '9' }, digits.get(1..).unwrap_or(""));
+        Some(match way {
+            0 => ("the code", link, Default::default()),
+            1 => ("the digits", Default::default(), digits),
+            _ => (WRONG, Default::default(), wrong.into()),
+        })
+    }
+
+    /// The person at the host makes `d` an admin, or takes that back.
+    fn admin(&mut self, d: usize, on: bool) -> Result<(), String> {
+        let (now, owner, id) = (self.now, self.signs(), self.devices[d].id);
+        self.tell(format!("{} is an admin: {on}", self.devices[d].name));
+        // It may be one although the host does not say so.
+        self.devices[d].admin |= on;
+        let done = self.host(|m| m.set_admin(now, owner, id, on))?;
+        self.devices[d].admin &= on || done.is_none();
+        Ok(())
+    }
+
+    /// The person at `by` has the code of `d`, its digits, or wrong ones, and
+    /// `by` takes it to the host, if it is an admin.
+    fn carries(&mut self, by: usize, d: usize, way: u64) -> Result<bool, String> {
+        let Some((what, link, digits)) = self.code(d, way) else { return Ok(false) };
+        self.tell(format!("{} takes {what} of {} to the host", self.devices[by].name, self.devices[d].name));
+        let (now, id) = (self.now, self.devices[d].id);
+        let device = &mut self.devices[by];
+        let took = match device.member.as_mut().unwrap().carry(now, &came(&link, &digits)) {
+            Ok(()) => true,
+            Err(e) if e.kind() == Kind::Refused => false,
+            Err(e) => return Err(format!("{} does not take the code: {e:?}", self.devices[by].name)),
+        };
+        if took {
+            self.did.carried += 1;
+            self.devices[by].carried = Some(Carried::Waits);
+            if what != WRONG {
+                self.came.insert((Some(self.devices[by].id), id));
+            }
+        }
+        self.drive_all()?;
+        Ok(took)
+    }
+
+    /// The person at `d` looks at the code that it carries, or no longer.
+    fn looks(&mut self, d: usize, on: bool) -> Result<(), String> {
+        let now = self.now;
+        self.tell(format!("the person looks at the code that {} carries: {on}", self.devices[d].name));
+        let stands = self.devices[d].member.as_mut().unwrap().watch_carried(now, on);
+        let stands = stands.map_err(|e| format!("{} does not look: {e:?}", self.devices[d].name))?;
+        self.devices[d].carried = stands.filter(|_| on);
+        self.drive_all()
     }
 
     /// The person at the host decides about the device that asks.
@@ -411,7 +520,8 @@ impl<'m> House<'m> {
             self.host(|m| m.admit(now, owner, id, &name))?;
         } else {
             self.did.refused += 1;
-            self.host(|m| m.stop_joining(now))?;
+            let no = self.random.of(50);
+            self.host(|m| if no { m.refuse(now) } else { m.stop_joining(now) })?;
         }
         Ok(())
     }
@@ -515,6 +625,8 @@ impl<'m> House<'m> {
             shown: nothing(),
             due: None,
             removed: false,
+            admin: false,
+            carried: None,
         });
         self.drive_all()
     }
@@ -541,7 +653,7 @@ impl<'m> House<'m> {
             self.net.set(id, false);
         }
         self.flying.retain(|_, (from, to, _)| *from != d && *to != d);
-        self.devices[d].due = None;
+        (self.devices[d].due, self.devices[d].carried) = (None, None);
         if d == HOST {
             self.asked = None;
             self.did.cuts += 1;
@@ -647,6 +759,7 @@ impl<'m> House<'m> {
     fn event(&mut self, d: usize, e: Event) -> Result<(), String> {
         let step = match e {
             Event::Joining(step) => step,
+            Event::Carried(carried) => return self.at_admin(d, carried),
             Event::Problem(e) if !self.full && !self.devices[d].records.dark() => {
                 return Err(format!("{} has a problem: {e:?}", self.devices[d].name));
             }
@@ -665,13 +778,17 @@ impl<'m> House<'m> {
 
     fn at_host(&mut self, step: Step) -> Result<(), String> {
         match step {
-            Step::Asks { device, name, says } => {
+            Step::Asks { device, name, says, by } => {
                 if self.asked.is_some() {
                     return Err("the host asks about two devices at once".into());
                 }
                 if !self.devices.iter().any(|d| d.id == device && d.is == Is::New) {
                     return Err("the host asks about a device that does not join".into());
                 }
+                if !self.came.contains(&(by, device)) {
+                    return Err(format!("the host says that the code of {device:?} came from {by:?}"));
+                }
+                self.did.over_admins += usize::from(by.is_some());
                 // The word goes right before the answer, over one connection.
                 let is = self.devices[self.who(device)].about.says();
                 if says != is {
@@ -688,6 +805,28 @@ impl<'m> House<'m> {
             Step::In(_) => {}
             step => return Err(format!("the host says {step:?}")),
         }
+        Ok(())
+    }
+
+    /// What an admin hears of the code that it took to the host.
+    fn at_admin(&mut self, d: usize, carried: Carried) -> Result<(), String> {
+        let (name, by) = (self.devices[d].name.clone(), Some(self.devices[d].id));
+        self.tell(format!("{name} hears of its code: {carried:?}"));
+        let of = |w: &Self, one: &dyn Fn(&Device<'_>) -> bool| {
+            w.devices.iter().any(|new| one(new) && w.came.contains(&(by, new.id)))
+        };
+        let right = match &carried {
+            _ if d == HOST => false,
+            Carried::Stands(Stands::Asks { name }) => of(self, &|new| new.name == *name),
+            Carried::Stands(Stands::In { device, .. }) => {
+                self.admitted.contains(device) && of(self, &|new| new.id == *device)
+            }
+            _ => true,
+        };
+        if !right {
+            return Err(format!("{name} hears of its code: {carried:?}"));
+        }
+        self.devices[d].carried = Some(carried);
         Ok(())
     }
 
@@ -785,6 +924,10 @@ impl<'m> House<'m> {
         }
         // The host gives up whom it waits for, and everybody finds it.
         self.pass(6 * MINUTE)?;
+        // An admin whose person looked all the time knows how its code ended.
+        if let Some(d) = self.devices.iter().find(|d| d.carried.as_ref().is_some_and(|c| !c.is_over())) {
+            return Err(format!("{} still hears of its code: {:?}", d.name, d.carried));
+        }
         self.did.inside = self.those(Is::In).len();
         // Those the person let in and which never came.
         let has: Vec<DeviceId> =
@@ -816,27 +959,55 @@ impl<'m> House<'m> {
         self.those(Is::In).into_iter().find(|d| !has.iter().any(|h| h.peer.id == self.devices[*d].id))
     }
 
+    /// A device joins and nothing is in its way: by the code it shows, by its
+    /// digits, by the code of the host, or by the first two over an admin.
+    fn one_joins(&mut self, way: u64) -> Result<(), String> {
+        let by_host = way == 2;
+        let Some(d) = self.newcomer(by_host)? else { return Err("the last device does not begin".into()) };
+        self.pass(SECOND)?;
+        let mut inside = self.those(Is::In);
+        inside.retain(|d| !self.devices[*d].removed);
+        let by = self.any(&inside).filter(|_| way > 2);
+        match by {
+            Some(by) => {
+                // The host may wait still for one whose power went, and
+                // takes no code of an admin before its person is done.
+                let now = self.now;
+                self.host(|m| m.stop_joining(now))?;
+                self.admin(by, true)?;
+                self.pass(SECOND)?;
+                if !self.carries(by, d, way - 3)? {
+                    return Err(format!("{} does not take the code to the host", self.devices[by].name));
+                }
+            }
+            None if by_host => {}
+            None => self.typed(d, way % 3)?,
+        }
+        self.pass(10 * SECOND)?;
+        if self.asked.as_ref().is_none_or(|(id, _)| *id != self.devices[d].id) {
+            return Err(format!("the host does not ask about {}, but {:?}", self.devices[d].name, self.asked));
+        }
+        self.decide(true)?;
+        // The power of a new device may still go, which is no trouble of
+        // the others.
+        self.pass(30 * SECOND)?;
+        if self.devices[d].is == Is::New {
+            return Err(format!("{} is not in", self.devices[d].name));
+        }
+        let id = self.devices[d].id;
+        if let Some(by) = by.map(|by| &self.devices[by])
+            && !matches!(&by.carried, Some(Carried::Stands(Stands::In { device, .. })) if *device == id)
+        {
+            return Err(format!("{} does not hear that its device is in: {:?}", by.name, by.carried));
+        }
+        Ok(())
+    }
+
     /// Everybody who came in is in the group, and the next ones join at once,
     /// each in another way.
     fn check(&mut self) -> Result<(), String> {
         for way in 0..LAST as u64 {
-            let by_host = way == 2;
-            let Some(d) = self.newcomer(by_host)? else { return Err("the last device does not begin".into()) };
-            self.pass(SECOND)?;
-            if !by_host {
-                self.typed(d, way)?;
-            }
-            self.pass(10 * SECOND)?;
-            if self.asked.as_ref().is_none_or(|(id, _)| *id != self.devices[d].id) {
-                return Err(format!("the host does not ask about {}, but {:?}", self.devices[d].name, self.asked));
-            }
-            self.decide(true)?;
-            // The power of a new device may still go, which is no trouble of
-            // the others.
-            self.pass(30 * SECOND)?;
-            if self.devices[d].is == Is::New {
-                return Err(format!("{} is not in", self.devices[d].name));
-            }
+            self.one_joins(way)?;
         }
         let host = self.devices[HOST].member.as_ref().unwrap();
         let (group, has) = (host.standing().group, host.devices());

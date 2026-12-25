@@ -287,7 +287,7 @@ private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLa
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
-        if (model.isAdmin) {
+        if (model.isRoot) {
             var adding by remember { mutableStateOf(false) }
             Box {
                 IconText("+", stringResource(R.string.add_device)) { adding = true }
@@ -296,12 +296,10 @@ private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLa
                         adding = false
                         open(HomePage.ADD)
                     })
-                    if (model.isRoot) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
-                            adding = false
-                            open(HomePage.INVITE)
-                        })
-                    }
+                    DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
+                        adding = false
+                        open(HomePage.INVITE)
+                    })
                 }
             }
             Spacer(Modifier.width(Tokens.spacingSmall))

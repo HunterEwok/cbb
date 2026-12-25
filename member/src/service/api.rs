@@ -496,7 +496,7 @@ fn request_of(op: &Op) -> Ans<Option<(Header, Vec<u8>)>> {
                 }
                 Pk::CreateGroup(c) => (header(control::op::NEW, json!({ "consent": c.keys_in_file }))?, none()),
                 Pk::ChangeRoot(c) => (header(control::op::RECOVER, json!({ "consent": c.keys_in_file }))?, none()),
-                Pk::AdmitRequest(_) => return Ok(None),
+                Pk::AdmitRequest(a) => (header("pair", json!({ "code": a.request }))?, none()),
             }
         }
         _ => return Ok(None),

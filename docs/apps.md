@@ -60,7 +60,7 @@ In the user interface, the device that holds the group's root key is called the 
      ([protocol.md](https://github.com/HunterEwok/cbb/blob/v0.6.3/docs/protocol.md), section 12). The user scans the invitation QR code, pastes its
      text, or opens an invitation file (up to 4096 bytes). A confirmation screen warns to join only
      requested invitations (invitations disclose no group, hub, or expiry before joining) and offers **Join** or **Decline** (declining sends
-     nothing). While joining, the phone shows its key fingerprint for the inviting admin to compare.
+     nothing). While joining, the phone shows its key fingerprint to compare on the main device.
    - **A group of CBB 0.6:** At the first start the engine erases its folder unread and the app the
      keys and files it kept for that group (`Membership`, `LiveGroup.eraseOldGroup`), without a
      question; the app's settings stay, and it opens on **Start**.
@@ -163,7 +163,8 @@ In the user interface, the device that holds the group's root key is called the 
        save through `DocumentViewPicker`. Only the latest copy's files are kept in the app's
        `received/` folder: the next copy, a restart and leaving the group delete them.
 
-3. **Add a device** ([Joining a group](bus-joining.md)). On the main device only. Opens the camera for the
+3. **Add a device** ([Joining a group](bus-joining.md)). On the main device only: an [admin](bus-joining.md#an-admin-carries-the-code) gives it the
+   code of a new device with `cbb pair` alone. Opens the camera for the
    QR code of the new device, beside a field for its eight digits. **Show QR Code** shows this phone's code instead, for a new device with a
    camera. The app then asks **Add <name>?**, and the owner key opens after the person's yes. Wrong digits and a code
    of another kind say so, and the camera or the field stays. One screen does both ends: the joining on
@@ -215,8 +216,8 @@ In the user interface, the device that holds the group's root key is called the 
        the main-device role uses the recovery key rather than device removal. Every app
        offers only what the engine lists for the device (`Device.actions`); on the iPhone and
        iPad these are buttons on the card ([The reference apps](#the-reference-apps)).
-   - **Non-admin view:** Displays device information without admin actions and states that only an
-     admin can add or remove devices.
+   - **Every other device:** Displays device information without these actions and states that only the
+     main device can add or remove devices.
 
 5. **Settings.** Organized into basic settings first and an **Advanced settings** switch for
    less common controls:
@@ -838,10 +839,10 @@ polls status and devices every 4 seconds.
   `cbb global hub -on <id>` for another admin computer, or `-forward-only` for a non-admin,
   non-rootless computer with the `hub` capability). On a Mac that is no admin, only its own card
   offers **Stop being a hub**, while it is one.
-- **Pairing and invitations (`AddDeviceSheet.swift`, `InviteSheet.swift`):** On an admin Mac, **+**
-  runs `cbb pair -app FILE` and displays the QR code and 6
-  digits read from the JSON file (`code`, `qr`, `address`, `expires`, `refused`, `done`, `name`);
-  closing removes the file and closes the window. On the main device, **Device far away? Send an
+- **Joining and invitations (`JoiningSheet.swift`, `InviteSheet.swift`):** **+** opens **Add a device** as an
+  `add_device` process of the service ([Joining a group](bus-joining.md)): the main device takes the eight digits
+  or shows a QR code, and any other Mac says to use the main device. The service asks for the
+  confirmation itself. On the main device, **Device far away? Send an
   invitation** runs
   `cbb invite -for 1h -app FILE -answers FILE`, displays the QR code and text, prompts with the
   joiner's fingerprint, and writes the decision to the answers file.

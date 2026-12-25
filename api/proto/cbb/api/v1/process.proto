@@ -33,12 +33,19 @@ message ProcessOpen {
   // an error of the call. Only for an add_device or join that goes on (process/unknown).
   string replaces = 8;
 
-  // Add a device on the local network (the main device alone). The device
-  // joins as a plain member; the main device makes it an admin later. With
-  // the code or the digits of the new device this one looks for it
-  // (connecting); with neither it shows a code of its own (show_code).
-  // confirm asks about the device that came. done: it is in the group and
-  // has all it needs.
+  // Add a device on the local network. The device joins as a plain member;
+  // the main device makes it an admin later.
+  //
+  // On the main device: with the code or the digits of the new device this
+  // one looks for it (connecting); with neither it shows a code of its own
+  // (show_code). confirm asks about the device that came. done: it is in
+  // the group and has all it needs.
+  //
+  // On an admin: with neither it waits for the code of the new device
+  // (need_code), or goes on with one that the main device still has. The
+  // code or the digits go to the main device (carried), once, and the
+  // person there decides. The app opens it with a code only after the
+  // person at the admin confirmed that. A failure takes another code.
   message AddDevice {
     reserved 3;
     reserved "admin";
@@ -86,8 +93,11 @@ message ProcessOpen {
     bytes hub = 2;
   }
 
-  // Answer a join request on the main device (core cpb).
+  // On the main device: the question (confirm) about a new device whose
+  // code an admin brought. A closed process leaves the request open, and
+  // its notice stays until the person answers or its time is up.
   message AdmitRequest {
+    // As the notice asks_to_join names it.
     string request = 1;
   }
 
@@ -241,6 +251,8 @@ message ProcessState {
     Done done = 13;
     Failed failed = 14;
     Closed closed = 15;
+    NeedCode need_code = 17;
+    Carried carried = 18;
   }
   reserved 16;
   reserved "need_signature";
@@ -288,6 +300,8 @@ message ProcessState {
     // Fingerprint of the new device's key, to compare (empty with core 0.6
     // on the local network).
     string fingerprint = 3;
+    // The admin that brought the code of the new device; absent when the
+    // person has it from the device itself.
     DeviceRef accepted_by = 4;
     // Where the new device says its key is, and what it says it is. It is
     // its own word, and unspecified when it says none.
@@ -299,6 +313,30 @@ message ProcessState {
   // about it.
   message SentToRoot {
     string name = 1;
+  }
+
+  // Of add_device on an admin: the person gives the code of the new device,
+  // with a process.open that replaces this one.
+  message NeedCode {}
+
+  // Of add_device on an admin: the code of the new device goes to the main
+  // device, whose person decides.
+  message Carried {
+    DeviceRef main = 1;
+    Stage stage = 2;
+    // What the new device calls itself, once the main device asks.
+    string name = 3;
+
+    enum Stage {
+      STAGE_UNSPECIFIED = 0;
+      // The main device is out of reach: CBB has to be open there. The code
+      // waits here as long as the process is open and the code good.
+      WAITS = 1;
+      // The main device looks for the new one.
+      LOOKS = 2;
+      // The main device asks its person.
+      ASKS = 3;
+    }
   }
 
   message ShowFingerprint {

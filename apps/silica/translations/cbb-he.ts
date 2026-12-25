@@ -589,16 +589,12 @@
         <translation>ב־%1 פתוח רק מסוף טקסט, וההדבקה למסופים כבויה שם.</translation>
     </message>
     <message>
-        <source>Only an admin can do this.</source>
-        <translation>רק מנהל יכול לעשות זאת.</translation>
-    </message>
-    <message>
-        <source>Only an admin of the group changes its devices.</source>
-        <translation>רק מנהל של הקבוצה משנה את המכשירים שלה.</translation>
-    </message>
-    <message>
         <source>Only the group's main device can do this.</source>
         <translation>רק המכשיר הראשי של הקבוצה יכול לעשות זאת.</translation>
+    </message>
+    <message>
+        <source>Only the main device or an admin can do this.</source>
+        <translation>רק המכשיר הראשי או מנהל יכולים לעשות זאת.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>

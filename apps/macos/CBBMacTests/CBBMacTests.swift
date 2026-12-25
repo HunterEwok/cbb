@@ -220,7 +220,7 @@ final class CBBMacTests: XCTestCase {
         XCTAssertEqual(MacModel.ownText(root), "Only the group's main device can do this.")
         let rights = ApiFailure(code: "rights/admin", kind: .refused, message: "only an admin does this")
         let (text, detail) = MacModel.summary(rights)
-        XCTAssertEqual(text, String(localized: "Only an admin can do this."))
+        XCTAssertEqual(text, String(localized: "Only the main device or an admin can do this."))
         XCTAssertTrue(detail.contains("only an admin does this"), detail)
         for code in ["bus/not_built", "engine/not_written"] {
             let (text, detail) = MacModel.summary(ApiFailure(code: code, kind: .refused, message: "CBB cannot do this yet."))

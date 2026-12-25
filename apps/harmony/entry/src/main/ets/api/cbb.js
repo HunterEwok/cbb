@@ -21271,11 +21271,13 @@ ProcessState.prototype.preview = null;
 ProcessState.prototype.done = null;
 ProcessState.prototype.failed = null;
 ProcessState.prototype.closed = null;
+ProcessState.prototype.needCode = null;
+ProcessState.prototype.carried = null;
 
 let $oneOfFields;
 
 Object.defineProperty(ProcessState.prototype, "state", {
-get: $util.oneOfGetter($oneOfFields = ["starting", "showCode", "connecting", "confirm", "sentToRoot", "showFingerprint", "showRecovery", "needKey", "touchCard", "preview", "done", "failed", "closed"]),
+get: $util.oneOfGetter($oneOfFields = ["starting", "showCode", "connecting", "confirm", "sentToRoot", "showFingerprint", "showRecovery", "needKey", "touchCard", "preview", "done", "failed", "closed", "needCode", "carried"]),
 set: $util.oneOfSetter($oneOfFields)
 });
 
@@ -21320,6 +21322,10 @@ if (message.failed != null && Object.hasOwnProperty.call(message, "failed"))
 $root.cbb.api.v1.ProcessState.Failed.encode(message.failed, writer.uint32(114).fork(), q + 1).ldelim();
 if (message.closed != null && Object.hasOwnProperty.call(message, "closed"))
 $root.cbb.api.v1.ProcessState.Closed.encode(message.closed, writer.uint32(122).fork(), q + 1).ldelim();
+if (message.needCode != null && Object.hasOwnProperty.call(message, "needCode"))
+$root.cbb.api.v1.ProcessState.NeedCode.encode(message.needCode, writer.uint32(138).fork(), q + 1).ldelim();
+if (message.carried != null && Object.hasOwnProperty.call(message, "carried"))
+$root.cbb.api.v1.ProcessState.Carried.encode(message.carried, writer.uint32(146).fork(), q + 1).ldelim();
 return writer;
 };
 
@@ -21404,6 +21410,14 @@ break;
 }
 case 15: {
 message.closed = $root.cbb.api.v1.ProcessState.Closed.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 17: {
+message.needCode = $root.cbb.api.v1.ProcessState.NeedCode.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 18: {
+message.carried = $root.cbb.api.v1.ProcessState.Carried.decode(reader, reader.uint32(), undefined, long + 1);
 break;
 }
 default:
@@ -21984,6 +21998,175 @@ return typeUrlPrefix + "/cbb.api.v1.ProcessState.SentToRoot";
 };
 
 return SentToRoot;
+})();
+
+ProcessState.NeedCode = (function() {
+
+function NeedCode(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+NeedCode.create = function create(properties) {
+return new NeedCode(properties);
+};
+
+NeedCode.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+return writer;
+};
+
+NeedCode.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ProcessState.NeedCode();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+NeedCode.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ProcessState.NeedCode";
+};
+
+return NeedCode;
+})();
+
+ProcessState.Carried = (function() {
+
+function Carried(properties) {
+if (properties)
+for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+if (properties[keys[i]] != null && keys[i] !== "__proto__")
+this[keys[i]] = properties[keys[i]];
+}
+
+Carried.prototype.main = null;
+Carried.prototype.stage = 0;
+Carried.prototype.name = "";
+
+Carried.create = function create(properties) {
+return new Carried(properties);
+};
+
+Carried.encode = function encode(message, writer, q) {
+if (!writer)
+writer = $Writer.create();
+if (q === undefined)
+q = 0;
+if (q > $util.recursionLimit)
+throw Error("max depth exceeded");
+if (message.main != null && Object.hasOwnProperty.call(message, "main"))
+$root.cbb.api.v1.DeviceRef.encode(message.main, writer.uint32(10).fork(), q + 1).ldelim();
+if (message.stage != null && Object.hasOwnProperty.call(message, "stage"))
+writer.uint32(16).int32(message.stage);
+if (message.name != null && Object.hasOwnProperty.call(message, "name"))
+writer.uint32(26).string(message.name);
+return writer;
+};
+
+Carried.decode = function decode(reader, length, error, long) {
+if (!(reader instanceof $Reader))
+reader = $Reader.create(reader);
+if (long === undefined)
+long = 0;
+if (long > $Reader.recursionLimit)
+throw Error("maximum nesting depth exceeded");
+let end, message;
+if (length === undefined)
+end = reader.len;
+else {
+end = reader.pos + length;
+if (end > reader.len)
+throw RangeError("index out of range");
+length = reader.len;
+reader.len = end;
+}
+message = new $root.cbb.api.v1.ProcessState.Carried();
+while (reader.pos < end) {
+let tag = reader.uint32();
+if (tag === error)
+break;
+switch (tag >>> 3) {
+case 1: {
+message.main = $root.cbb.api.v1.DeviceRef.decode(reader, reader.uint32(), undefined, long + 1);
+break;
+}
+case 2: {
+message.stage = reader.int32();
+break;
+}
+case 3: {
+message.name = reader.string();
+break;
+}
+default:
+reader.skipType(tag & 7, long);
+break;
+}
+}
+if (length !== undefined) {
+if (reader.pos !== end)
+throw RangeError("index out of range");
+reader.len = length;
+}
+return message;
+};
+
+Carried.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+if (typeUrlPrefix === undefined) {
+typeUrlPrefix = "type.googleapis.com";
+}
+return typeUrlPrefix + "/cbb.api.v1.ProcessState.Carried";
+};
+
+Carried.Stage = (function() {
+const valuesById = {}, values = Object.create(valuesById);
+values[valuesById[0] = "STAGE_UNSPECIFIED"] = 0;
+values[valuesById[1] = "WAITS"] = 1;
+values[valuesById[2] = "LOOKS"] = 2;
+values[valuesById[3] = "ASKS"] = 3;
+return values;
+})();
+
+return Carried;
 })();
 
 ProcessState.ShowFingerprint = (function() {

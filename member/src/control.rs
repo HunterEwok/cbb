@@ -268,7 +268,9 @@ pub struct Process {
     pub version: u64,
     /// show (a code), connecting, confirm (the person decides), asked (the
     /// person at the main device does), failed (another try may do), done or
-    /// closed.
+    /// closed. On an admin that adds a device also code (the person gives the
+    /// code of the new one), waits (the main device is out of reach), looks (the
+    /// main device looks for the new one) and asks (its person decides).
     pub state: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub qr: String,
@@ -280,6 +282,13 @@ pub struct Process {
     /// The other device's name.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// On an admin that adds a device, the name of the main one, which decides.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub main: String,
+    /// With the question whether to let a device in, the admin that brought its
+    /// code; empty when the person has it from the device itself.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub by: String,
     /// What a new device says it is, with the question whether to let it in:
     /// computer, phone, watch or board; empty when it does not say.
     #[serde(skip_serializing_if = "String::is_empty")]

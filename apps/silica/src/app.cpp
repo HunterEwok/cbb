@@ -502,7 +502,7 @@ void App::runAdmin(const QString &action, const QString &device, std::function<v
                    std::function<void(const Api::Response &)> done)
 {
     if (!m_node.admin() || !m_node.running()) {
-        show(Errors::shown({QCoreApplication::translate("Errors", "Only an admin of the group changes its devices."),
+        show(Errors::shown({QCoreApplication::translate("Errors", "Only the main device or an admin can do this."),
                             QStringLiteral("manage: not an admin or no group")}));
         emit managed(action, device, false);
         return;

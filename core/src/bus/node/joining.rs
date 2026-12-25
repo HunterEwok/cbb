@@ -57,6 +57,8 @@ pub(super) struct Host {
     code: Option<u32>,
     /// What it says first to a device it went to.
     word: Option<Word>,
+    /// The admin that brought it.
+    by: Option<DeviceId>,
     /// The code it shows, without the secret, by the SHA-256 of the whole.
     shown: Option<([u8; 32], Vec<u8>)>,
     /// The guests it has seen.
@@ -295,21 +297,26 @@ impl Node<'_> {
     }
 
     /// The host takes the code of a new device, good for `seconds`: the QR code
-    /// it shows.
-    pub(crate) fn take_link(&mut self, now: u64, seconds: u32, link: Link) -> Result<(), Error> {
-        let Link::Joiner { code, addrs } = link else {
-            let message = "This is the code of a group. Scan it with the new device.";
-            return Err(Error::Rule { code: "join/group_code", message });
-        };
+    /// it shows, which the admin `by` brought, or the person here.
+    pub(crate) fn take_link(&mut self, now: u64, seconds: u32, link: Link, by: Option<DeviceId>) -> Result<(), Error> {
+        link.is_joiner()?;
+        let Link::Joiner { code, addrs } = link else { return Ok(()) };
         self.close_door(now)?;
         self.room_for_code(now)?;
         let id = self.core.accept_bootstrapping_code(now, seconds, &code);
         let id = self.check("take the code of a new device", id)?;
-        self.visits(now, id, Word::Code(sha256(&code)), Door::To(addrs))
+        let door = if by.is_some() { Door::Named(addrs) } else { Door::To(addrs) };
+        self.visits(now, id, Word::Code(sha256(&code)), door, by)
     }
 
     /// The same for the digits a person typed.
-    pub(crate) fn take_digits(&mut self, now: u64, seconds: u32, digits: &str) -> Result<(), Error> {
+    pub(crate) fn take_digits(
+        &mut self,
+        now: u64,
+        seconds: u32,
+        digits: &str,
+        by: Option<DeviceId>,
+    ) -> Result<(), Error> {
         let digits = typed(digits)?;
         self.close_door(now)?;
         self.room_for_code(now)?;
@@ -317,11 +324,11 @@ impl Node<'_> {
             Err(Status::InvalidArgument) => return Err(NO_DIGITS),
             id => self.check("take the digits", id)?,
         };
-        self.visits(now, id, Word::Digits, Door::Search)
+        self.visits(now, id, Word::Digits, Door::Search, by)
     }
 
-    fn visits(&mut self, now: u64, id: u32, word: Word, door: Door) -> Result<(), Error> {
-        self.joining = Some(Joining::Host(Host { code: Some(id), word: Some(word), ..Host::default() }));
+    fn visits(&mut self, now: u64, id: u32, word: Word, door: Door, by: Option<DeviceId>) -> Result<(), Error> {
+        self.joining = Some(Joining::Host(Host { code: Some(id), word: Some(word), by, ..Host::default() }));
         self.parts.transport.door(door);
         self.pump(now)
     }
@@ -420,6 +427,11 @@ impl Node<'_> {
         if self.session_of(device).is_some() {
             self.happened.push_back(Happened::Session(device));
         }
+    }
+
+    /// Whether a joining goes on.
+    pub(crate) fn lets_or_joins(&self) -> bool {
+        self.joining.is_some()
     }
 
     /// The device the host admitted and still waits for.
@@ -751,9 +763,10 @@ impl Node<'_> {
                     return self.refuse(r.device, &r.number);
                 };
                 let (device, says) = (r.device, r.says);
+                let by = h.by;
                 (h.code, h.shown, h.asks) = (None, None, Some(r));
                 self.say(&format!("{device:?} asks to join the group"));
-                self.step(Step::Asks { device, name, says });
+                self.step(Step::Asks { device, name, says, by });
             }
             BusEvent::BootstrappingCodeClosed { code_id, reason, .. } => {
                 let Some(h) = self.lets_in().filter(|h| h.code == Some(code_id)) else { return Ok(()) };
@@ -796,5 +809,63 @@ impl Node<'_> {
             Role::HostAfterClosure => Err(Error::Rule { code: "group/closed", message: "The group is closed." }),
             _ => Err(Error::Rule { code: "rights/not_root", message: "Only the main device can do this." }),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::boxed::Box;
+
+    use super::*;
+    use crate::bus::clip::Times;
+    use crate::bus::group;
+    use crate::bus::local::Time;
+    use crate::bus::mark::KeyPlace;
+    use crate::bus::member::{About, Member};
+    use crate::bus::memory::Room;
+    use crate::bus::node::{DeviceKey, Diagnostics, Parts};
+    use crate::bus::owner::OwnerKey;
+    use crate::bus::records::MemoryRecords;
+    use crate::bus::transport::{Network, Nowhere, Transport};
+
+    fn parts(records: &MemoryRecords, transport: Box<dyn Transport>) -> Parts {
+        Parts {
+            records: Box::new(records.clone()),
+            transport,
+            key: DeviceKey::InRecords,
+            log: Box::new(|_| {}),
+            diagnostics: Diagnostics::Release,
+        }
+    }
+
+    /// Whoever comes to the door may say something, so the host keeps the word
+    /// of those alone that are there.
+    #[test]
+    fn the_word_of_a_guest_goes_with_it() {
+        let (records, net) = (MemoryRecords::default(), Network::default());
+        let about = About { form: "laptop".into(), key: KeyPlace::File, ..About::default() };
+        let owner = Box::new(OwnerKey::random().unwrap());
+        group::create(1, parts(&records, Box::new(Nowhere)), owner, "Mac", about.says()).unwrap();
+        let mut memory = parts(&records, Box::new(Nowhere)).memory(Room::group(16)).unwrap();
+        let place = net.join(DeviceId([1; 32]));
+        let time = Time { now: 1_000, wall: None };
+        let mut host =
+            Member::start(time, &mut memory, parts(&records, Box::new(place)), about, Times::default()).unwrap();
+        let at = SocketAddr::from(([127, 0, 0, 1], 0));
+        host.make_code(1_000, CODE_S, vec![at]).unwrap();
+        host.drive(1_000).unwrap();
+
+        let words = |host: &mut Member<'_>| host.node.lets_in().unwrap().said.len();
+        let mut guests: Vec<_> = (0..2).map(|_| net.join_new()).collect();
+        for guest in &mut guests {
+            guest.door(Door::To(vec![at]));
+            let there = guest.guests()[0].address;
+            guest.send(To::Reply(there), &[0, 7, 1, 4]).unwrap();
+        }
+        host.drive(1_001).unwrap();
+        assert_eq!(words(&mut host), 2);
+        guests[0].door(Door::Closed);
+        host.drive(1_002).unwrap();
+        assert_eq!(words(&mut host), 1);
     }
 }

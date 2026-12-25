@@ -100,7 +100,7 @@ pub(crate) fn remove(g: &Global, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// cbb rename, on an admin.
+/// cbb rename, on the group's main device.
 pub(crate) fn rename(g: &Global, args: &[String]) -> Result<()> {
     let [name, new_name] = args else {
         return Err(usage(tr!("cbb rename <name or device ID> <new name>; cbb status lists them")));
@@ -251,7 +251,13 @@ pub(crate) fn admin(g: &Global, args: &[String]) -> Result<()> {
         return Ok(());
     }
     let m = ask(g, Header { device: name.clone(), ..header("make_admin") })?;
-    println!("{}", tr!("{} is an admin now: it can admit and remove devices, and other admins.", m.header.name));
+    println!(
+        "{}",
+        tr!(
+            "{} is an admin now: it can start adding a device, and the person at the main device confirms it.",
+            m.header.name
+        )
+    );
     Ok(())
 }
 

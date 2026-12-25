@@ -135,7 +135,7 @@
     <string name="error_no_nfc">لا يحتوي هذا الهاتف على NFC ولا على منفذ USB يقبل YubiKey.</string>
     <string name="error_no_screen">لم يكن CBB على الشاشة، فلم يستطع طلب بصمة إصبعك أو وجهك أو قفل الشاشة. افتح CBB وحاول مرة أخرى.</string>
     <string name="error_no_screen_lock">اضبط قفل الشاشة على هذا الهاتف أولًا: تحتاجه مفاتيح المجموعة.</string>
-    <string name="error_not_admin">هاتف المشرف وحده يمكنه فعل هذا.</string>
+    <string name="error_not_admin">لا يستطيع ذلك إلا الجهاز الرئيسي أو مشرف.</string>
     <string name="error_not_authenticated">لم تُؤكَّد البصمة أو الوجه أو قفل الشاشة، لذا لم يتغير شيء.</string>
     <string name="error_not_confirmed">انضم الحاسوب لكنه لم يؤكد ذلك. تحقق من cbb status عليه.</string>
     <string name="error_not_finished">لم يكتمل هذا الإجراء. ابدأه من جديد.</string>
@@ -306,12 +306,12 @@
     <string name="lost_phone_note">احتفظ بمفتاح الاسترداد بعيدًا عن هذا الجهاز: إذا فُقد الجهاز، فهذا المفتاح وحده ينقل المجموعة إلى جهاز آخر.</string>
     <string name="lost_phone_title">هاتف مفقود؟</string>
     <string name="mac_address">عنوان MAC</string>
-    <string name="made_admin">أصبح الآن مشرفًا: يضيف الأجهزة ويزيلها باستخدام cbb pair وcbb remove.</string>
+    <string name="made_admin">أصبح الآن مشرفًا: يمكنه بدء إضافة الأجهزة باستخدام cbb pair، وأنت تؤكد كل جهاز على الجهاز الرئيسي.</string>
     <string name="made_hub">أصبح الآن محورًا.</string>
     <string name="make_admin">جعله مشرفًا</string>
     <string name="make_admin_file_body">مفاتيحه في ملف: من ينسخ ذلك الملف يستطيع التصرف كهذا المشرف.</string>
-    <string name="make_admin_hardware_body">يمكنه بعد ذلك إضافة الأجهزة وإزالتها باستخدام cbb pair وcbb remove. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا.</string>
-    <string name="make_admin_phone_body">سيتمكن بعدها من إضافة الأجهزة وإزالتها.</string>
+    <string name="make_admin_hardware_body">يمكنه بعد ذلك بدء إضافة الأجهزة باستخدام cbb pair؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي. مفاتيحه في عتاده الذي لا يسمح بخروجها أبدًا.</string>
+    <string name="make_admin_phone_body">سيتمكن بعدها من بدء إضافة الأجهزة؛ وأنت تؤكد كل جهاز على الجهاز الرئيسي.</string>
     <string name="make_admin_title">جعل %1$s مشرفًا؟</string>
     <string name="make_hub">جعله محورًا</string>
     <string name="make_hub_body">عندها تصل أجهزتك التي تتصل عبر الإنترنت إلى المجموعة من خلاله. يجب أن تكون المزامنة عبر الإنترنت مفعّلة هناك مسبقًا؛ ولا يشغّلها إلا مستخدمه.</string>
@@ -506,7 +506,7 @@
     <string name="sync_turned_on">المزامنة تعمل.</string>
     <string name="tagline">حافظة واحدة لهذا الهاتف وحواسيبك.</string>
     <string name="take_admin">إزالة صلاحيات المشرف</string>
-    <string name="take_admin_body">يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة أو يزيلها.</string>
+    <string name="take_admin_body">يبقى في المجموعة ويتزامن كما كان، لكنه لم يعد يضيف الأجهزة.</string>
     <string name="take_admin_title">إزالة صلاحيات المشرف من %1$s؟</string>
     <string name="taken_admin">لم يعد مشرفًا: يبقى في المجموعة.</string>
     <string name="theme_blueprint">مخطط</string>

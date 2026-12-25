@@ -57,12 +57,11 @@ one computer and paste it on the other to verify (see
 
 ## 3. Add a second admin and keep your recovery sheet safe
 
-Promote a second computer to **admin** so you can still add and remove devices when the main
-device is offline. Note that a computer can be promoted to admin only if it paired directly with
-the main device.
+Make a second computer an **admin** when you want to add devices from it. It takes the digits of the new
+device, and you confirm the device on the main one.
 
 1. Find the computer's name or device ID with `cbb status`.
-2. On the main device, promote the computer:
+2. On the main device, make it an admin:
    ```sh
    sudo cbb admin NAME
    ```
@@ -70,8 +69,15 @@ the main device.
    A computer whose keys live in files can be an admin too, but whoever copies those files can act as
    this admin ([Keys and attestation](keys.md#admins-and-attestation)).
 
-**Result:** `cbb status` lists the second computer as an admin, and it can run `sudo cbb pair` and
-`sudo cbb remove NAME` for ordinary members.
+**Result:** `cbb status` lists the second computer as an admin.
+
+To add a device on it:
+
+1. On the new computer run `sudo cbb pair`, which shows its digits.
+2. On the admin run `sudo cbb pair` and type them.
+3. On the main device run `sudo cbb pair`. It says who forwarded the new device and asks about it. Confirm it.
+
+Only the main device removes and renames devices (`sudo cbb remove NAME`).
 
 If the main device is ever lost or broken, move the group to another computer in the group using
 your recovery sheet:

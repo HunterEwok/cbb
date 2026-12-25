@@ -802,11 +802,10 @@ fn what_waits_for_the_bus_and_what_cbb_has_not_written_say_which() {
     assert_eq!((e.code.as_str(), e.message.as_str()), ("bus/not_built", "CBB cannot do this yet."));
     assert!(e.details.contains("the bus has no function"), "{e:?}");
     assert_eq!(member.code(rename), "rights/not_root");
-    for op in [open(K::Invite(p::Invite::default())), open(K::AdmitRequest(p::AdmitRequest::default()))] {
-        assert_eq!((host.code(op.clone()), member.code(op)), ("engine/not_written".into(), "rights/not_root".into()));
-    }
+    let op = open(K::Invite(p::Invite::default()));
+    assert_eq!((host.code(op.clone()), member.code(op)), ("engine/not_written".into(), "rights/not_root".into()));
     let add = p::AddDevice { digits: "55667788".into(), ..Default::default() };
-    assert_eq!(member.code(open(K::AddDevice(add))), "rights/not_root");
+    assert_eq!(member.code(open(K::AddDevice(add))), "rights/not_admin");
     for a in [&host, &member] {
         for op in unwritten() {
             let e = a.call(op.clone()).unwrap_err();

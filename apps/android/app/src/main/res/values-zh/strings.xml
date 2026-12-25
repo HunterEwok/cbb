@@ -135,7 +135,7 @@
     <string name="error_no_nfc">这部手机既没有 NFC，也没有可连接 YubiKey 的 USB 接口。</string>
     <string name="error_no_screen">CBB 当时不在屏幕上，因此无法请求指纹、面容或屏幕锁定。请打开 CBB 后重试。</string>
     <string name="error_no_screen_lock">请先为这部手机设置屏幕锁定：群组的密钥需要它。</string>
-    <string name="error_not_admin">只有管理员手机可以执行此操作。</string>
+    <string name="error_not_admin">只有主设备或管理员才能执行此操作。</string>
     <string name="error_not_authenticated">指纹、面容或屏幕锁定未确认，因此没有任何更改。</string>
     <string name="error_not_confirmed">电脑已加入但未确认。请在它上面查看 cbb status。</string>
     <string name="error_not_finished">操作未完成。请重新开始。</string>
@@ -306,12 +306,12 @@
     <string name="lost_phone_note">请将恢复密钥与此设备分开保管：如果设备丢失，只有该密钥能将群组转移到另一台设备。</string>
     <string name="lost_phone_title">手机丢失？</string>
     <string name="mac_address">MAC 地址</string>
-    <string name="made_admin">它现在是管理员：可用 cbb pair 和 cbb remove 添加和移除设备。</string>
+    <string name="made_admin">它现在是管理员：可用 cbb pair 发起添加设备，由您在主设备上逐一确认。</string>
     <string name="made_hub">它现在是中心节点。</string>
     <string name="make_admin">设为管理员</string>
     <string name="make_admin_file_body">它的密钥在文件中：任何复制该文件的人都能以这位管理员的身份行事。</string>
-    <string name="make_admin_hardware_body">之后它就可以用 cbb pair 和 cbb remove 添加和移除设备。它的密钥存放在硬件中，永远不会离开硬件。</string>
-    <string name="make_admin_phone_body">之后它可以添加和移除设备。</string>
+    <string name="make_admin_hardware_body">之后它就可以用 cbb pair 发起添加设备；您在主设备上逐一确认。它的密钥存放在硬件中，永远不会离开硬件。</string>
+    <string name="make_admin_phone_body">之后它可以发起添加设备；您在主设备上逐一确认。</string>
     <string name="make_admin_title">让 %1$s 成为管理员？</string>
     <string name="make_hub">设为中心节点</string>
     <string name="make_hub_body">之后你通过互联网连接的设备会经由它连接群组。那里必须已开启通过互联网同步；只有它自己的用户才能开启。</string>
@@ -506,7 +506,7 @@
     <string name="sync_turned_on">同步已开启。</string>
     <string name="tagline">这部手机和你的电脑共用一个剪贴板。</string>
     <string name="take_admin">移除管理员权限</string>
-    <string name="take_admin_body">它仍留在群组中并照常同步，但不再添加或移除设备。</string>
+    <string name="take_admin_body">它仍留在群组中并照常同步，但不再添加设备。</string>
     <string name="take_admin_title">移除 %1$s 的管理员权限？</string>
     <string name="taken_admin">它不再是管理员：仍留在群组中。</string>
     <string name="theme_blueprint">蓝图</string>

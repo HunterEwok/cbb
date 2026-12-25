@@ -883,7 +883,7 @@ function renderDetail() {
     (state.waiting === d.id ? `<p class="dim small waiting">… ${esc(t("Waiting for %s to confirm…", d.name))}</p>` : "") +
     (actions.length
       ? `<div class="card actions">${actions.map(([a, label, danger]) => `<button data-action="${a}"${danger ? ' class="danger"' : ""} ${busy}>${esc(label)}</button>`).join("")}</div>` : "") +
-    (me?.admin ? "" : `<p class="dim small">${esc(t("This computer is no admin of the group: the phone or an admin computer adds and removes devices."))}</p>`);
+    (me?.admin ? "" : `<p class="dim small">${esc(t("This computer is no admin of the group: only the main device and admins add devices."))}</p>`);
   // The More section stays open across the redraws while it is open.
   const more = pane.querySelector(".more-lines");
   more.open = moreOpen;
@@ -1022,16 +1022,16 @@ async function deviceAction(action) {
       // An admin with its keys in a file is weaker: the person learns it
       // before the yes. Of a device that did not say, nothing is claimed.
       const text = d.store === "file"
-        ? t("It can then add and remove devices.") + " " + t("Its keys are in a file: whoever copies that file can act as this admin.")
-        : !d.store ? t("It can then add and remove devices.")
+        ? t("It can then start adding devices; you confirm each one on the main device.") + " " + t("Its keys are in a file: whoever copies that file can act as this admin.")
+        : !d.store ? t("It can then start adding devices; you confirm each one on the main device.")
         : d.role === "phone"
-        ? t("It can then add and remove devices. Its keys are in the phone's hardware, which never lets them out.")
-        : t("It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.");
+        ? t("It can then start adding devices; you confirm each one on the main device. Its keys are in the phone's hardware, which never lets them out.")
+        : t("It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.");
       if (await ask(t("Make %s an admin?", d.name), text, t("Make it an admin"))) await waitAct(d, "MakeAdmin", d.id);
       break;
     }
     case "take-admin":
-      if (await ask(t("Remove admin rights from %s?", d.name), t("It stays in the group and syncs as before, but no longer adds or removes devices."), t("Remove admin rights"))) await waitAct(d, "TakeAdmin", d.id);
+      if (await ask(t("Remove admin rights from %s?", d.name), t("It stays in the group and syncs as before, but no longer adds devices."), t("Remove admin rights"))) await waitAct(d, "TakeAdmin", d.id);
       break;
     case "hub": {
       // This computer turns sync over the internet on with its hub, by its

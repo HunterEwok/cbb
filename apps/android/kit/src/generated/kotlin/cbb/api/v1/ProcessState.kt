@@ -7,6 +7,7 @@
 
 package cbb.api.v1
 
+import com.squareup.wire.EnumAdapter
 import com.squareup.wire.FieldEncoding
 import com.squareup.wire.Message
 import com.squareup.wire.ProtoAdapter
@@ -14,8 +15,10 @@ import com.squareup.wire.ProtoReader
 import com.squareup.wire.ProtoWriter
 import com.squareup.wire.ReverseProtoWriter
 import com.squareup.wire.Syntax.PROTO_3
+import com.squareup.wire.WireEnum
 import com.squareup.wire.WireField
 import com.squareup.wire.`internal`.JvmField
+import com.squareup.wire.`internal`.JvmStatic
 import com.squareup.wire.`internal`.countNonNull
 import com.squareup.wire.`internal`.decodeMessageOrMerge
 import com.squareup.wire.`internal`.immutableCopyOf
@@ -150,11 +153,26 @@ public class ProcessState(
     schemaIndex = 14,
   )
   public val closed: Closed? = null,
+  @field:WireField(
+    tag = 17,
+    adapter = "cbb.api.v1.ProcessState${'$'}NeedCode#ADAPTER",
+    jsonName = "needCode",
+    oneofName = "state",
+    schemaIndex = 15,
+  )
+  public val need_code: NeedCode? = null,
+  @field:WireField(
+    tag = 18,
+    adapter = "cbb.api.v1.ProcessState${'$'}Carried#ADAPTER",
+    oneofName = "state",
+    schemaIndex = 16,
+  )
+  public val carried: Carried? = null,
   unknownFields: ByteString = ByteString.EMPTY,
 ) : Message<ProcessState, Nothing>(ADAPTER, unknownFields) {
   init {
-    require(countNonNull(starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed) <= 1) {
-      "At most one of starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed may be non-null"
+    require(countNonNull(starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed, need_code, carried) <= 1) {
+      "At most one of starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed, need_code, carried may be non-null"
     }
   }
 
@@ -183,6 +201,8 @@ public class ProcessState(
     if (done != other.done) return false
     if (failed != other.failed) return false
     if (closed != other.closed) return false
+    if (need_code != other.need_code) return false
+    if (carried != other.carried) return false
     return true
   }
 
@@ -205,6 +225,8 @@ public class ProcessState(
       result = result * 37 + (done?.hashCode() ?: 0)
       result = result * 37 + (failed?.hashCode() ?: 0)
       result = result * 37 + (closed?.hashCode() ?: 0)
+      result = result * 37 + (need_code?.hashCode() ?: 0)
+      result = result * 37 + (carried?.hashCode() ?: 0)
       super.hashCode = result
     }
     return result
@@ -227,6 +249,8 @@ public class ProcessState(
     if (done != null) result += """done=$done"""
     if (failed != null) result += """failed=$failed"""
     if (closed != null) result += """closed=$closed"""
+    if (need_code != null) result += """need_code=$need_code"""
+    if (carried != null) result += """carried=$carried"""
     return result.joinToString(prefix = "ProcessState{", separator = ", ", postfix = "}")
   }
 
@@ -246,8 +270,10 @@ public class ProcessState(
     done: Done? = this.done,
     failed: Failed? = this.failed,
     closed: Closed? = this.closed,
+    need_code: NeedCode? = this.need_code,
+    carried: Carried? = this.carried,
     unknownFields: ByteString = this.unknownFields,
-  ): ProcessState = ProcessState(process, version, starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed, unknownFields)
+  ): ProcessState = ProcessState(process, version, starting, show_code, connecting, confirm, sent_to_root, show_fingerprint, show_recovery, need_key, touch_card, preview, done, failed, closed, need_code, carried, unknownFields)
 
   public companion object {
     @JvmField
@@ -280,6 +306,8 @@ public class ProcessState(
         size += Done.ADAPTER.encodedSizeWithTag(13, value.done)
         size += Failed.ADAPTER.encodedSizeWithTag(14, value.failed)
         size += Closed.ADAPTER.encodedSizeWithTag(15, value.closed)
+        size += NeedCode.ADAPTER.encodedSizeWithTag(17, value.need_code)
+        size += Carried.ADAPTER.encodedSizeWithTag(18, value.carried)
         return size
       }
 
@@ -303,11 +331,15 @@ public class ProcessState(
         Done.ADAPTER.encodeWithTag(writer, 13, value.done)
         Failed.ADAPTER.encodeWithTag(writer, 14, value.failed)
         Closed.ADAPTER.encodeWithTag(writer, 15, value.closed)
+        NeedCode.ADAPTER.encodeWithTag(writer, 17, value.need_code)
+        Carried.ADAPTER.encodeWithTag(writer, 18, value.carried)
         writer.writeBytes(value.unknownFields)
       }
 
       override fun encode(writer: ReverseProtoWriter, `value`: ProcessState) {
         writer.writeBytes(value.unknownFields)
+        Carried.ADAPTER.encodeWithTag(writer, 18, value.carried)
+        NeedCode.ADAPTER.encodeWithTag(writer, 17, value.need_code)
         Closed.ADAPTER.encodeWithTag(writer, 15, value.closed)
         Failed.ADAPTER.encodeWithTag(writer, 14, value.failed)
         Done.ADAPTER.encodeWithTag(writer, 13, value.done)
@@ -345,6 +377,8 @@ public class ProcessState(
         var done: Done? = null
         var failed: Failed? = null
         var closed: Closed? = null
+        var need_code: NeedCode? = null
+        var carried: Carried? = null
         var state_tag: Int = 0
         val unknownFields = reader.forEachTag { tag ->
           if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
@@ -462,6 +496,22 @@ public class ProcessState(
               state_tag = 15
             }
 
+            17 -> run {
+              if (state_tag != 17) {
+                need_code = null
+              }
+              need_code = decodeMessageOrMerge(NeedCode.ADAPTER, reader, need_code)
+              state_tag = 17
+            }
+
+            18 -> run {
+              if (state_tag != 18) {
+                carried = null
+              }
+              carried = decodeMessageOrMerge(Carried.ADAPTER, reader, carried)
+              state_tag = 18
+            }
+
             else -> reader.readUnknownField(tag)
           }
         }
@@ -481,6 +531,8 @@ public class ProcessState(
           done = if (state_tag == 13) done else null,
           failed = if (state_tag == 14) failed else null,
           closed = if (state_tag == 15) closed else null,
+          need_code = if (state_tag == 17) need_code else null,
+          carried = if (state_tag == 18) carried else null,
           unknownFields = unknownFields
         )
       }
@@ -499,6 +551,8 @@ public class ProcessState(
         done = value.done?.let(Done.ADAPTER::redact),
         failed = value.failed?.let(Failed.ADAPTER::redact),
         closed = value.closed?.let(Closed.ADAPTER::redact),
+        need_code = value.need_code?.let(NeedCode.ADAPTER::redact),
+        carried = value.carried?.let(Carried.ADAPTER::redact),
         unknownFields = ByteString.EMPTY
       )
     }
@@ -1133,6 +1187,10 @@ public class ProcessState(
       schemaIndex = 2,
     )
     public val fingerprint: String = "",
+    /**
+     * The admin that brought the code of the new device; absent when the
+     * person has it from the device itself.
+     */
     @field:WireField(
       tag = 4,
       adapter = "cbb.api.v1.DeviceRef#ADAPTER",
@@ -1446,6 +1504,274 @@ public class ProcessState(
       }
 
       private const val serialVersionUID: Long = 0L
+    }
+  }
+
+  /**
+   * Of add_device on an admin: the person gives the code of the new device,
+   * with a process.open that replaces this one.
+   */
+  public class NeedCode(
+    unknownFields: ByteString = ByteString.EMPTY,
+  ) : Message<NeedCode, Nothing>(ADAPTER, unknownFields) {
+    @Deprecated(
+      message = "Shouldn't be used in Kotlin",
+      level = DeprecationLevel.HIDDEN,
+    )
+    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+    override fun equals(other: Any?): Boolean {
+      if (other === this) return true
+      if (other !is NeedCode) return false
+      if (unknownFields != other.unknownFields) return false
+      return true
+    }
+
+    override fun hashCode(): Int = unknownFields.hashCode()
+
+    override fun toString(): String = "NeedCode{}"
+
+    public fun copy(unknownFields: ByteString = this.unknownFields): NeedCode = NeedCode(unknownFields)
+
+    public companion object {
+      @JvmField
+      public val ADAPTER: ProtoAdapter<NeedCode> = object : ProtoAdapter<NeedCode>(
+        FieldEncoding.LENGTH_DELIMITED,
+        NeedCode::class,
+        "type.googleapis.com/cbb.api.v1.ProcessState.NeedCode",
+        PROTO_3,
+        null,
+        "cbb/api/v1/process.proto"
+      ) {
+        override fun encodedSize(`value`: NeedCode): Int = value.unknownFields.size
+
+        override fun encode(writer: ProtoWriter, `value`: NeedCode) {
+          writer.writeBytes(value.unknownFields)
+        }
+
+        override fun encode(writer: ReverseProtoWriter, `value`: NeedCode) {
+          writer.writeBytes(value.unknownFields)
+        }
+
+        override fun decode(reader: ProtoReader): NeedCode {
+          val unknownFields = reader.forEachTag(reader::readUnknownField)
+          return NeedCode(
+            unknownFields = unknownFields
+          )
+        }
+
+        override fun redact(`value`: NeedCode): NeedCode = value.copy(
+          unknownFields = ByteString.EMPTY
+        )
+      }
+
+      private const val serialVersionUID: Long = 0L
+    }
+  }
+
+  /**
+   * Of add_device on an admin: the code of the new device goes to the main
+   * device, whose person decides.
+   */
+  public class Carried(
+    @field:WireField(
+      tag = 1,
+      adapter = "cbb.api.v1.DeviceRef#ADAPTER",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 0,
+    )
+    public val main: DeviceRef? = null,
+    @field:WireField(
+      tag = 2,
+      adapter = "cbb.api.v1.ProcessState${'$'}Carried${'$'}Stage#ADAPTER",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 1,
+    )
+    public val stage: Stage = Stage.STAGE_UNSPECIFIED,
+    /**
+     * What the new device calls itself, once the main device asks.
+     */
+    @field:WireField(
+      tag = 3,
+      adapter = "com.squareup.wire.ProtoAdapter#STRING",
+      label = WireField.Label.OMIT_IDENTITY,
+      schemaIndex = 2,
+    )
+    public val name: String = "",
+    unknownFields: ByteString = ByteString.EMPTY,
+  ) : Message<Carried, Nothing>(ADAPTER, unknownFields) {
+    @Deprecated(
+      message = "Shouldn't be used in Kotlin",
+      level = DeprecationLevel.HIDDEN,
+    )
+    override fun newBuilder(): Nothing = throw AssertionError("Builders are deprecated and only available in a javaInterop build; see https://square.github.io/wire/wire_compiler/#kotlin")
+
+    override fun equals(other: Any?): Boolean {
+      if (other === this) return true
+      if (other !is Carried) return false
+      if (unknownFields != other.unknownFields) return false
+      if (main != other.main) return false
+      if (stage != other.stage) return false
+      if (name != other.name) return false
+      return true
+    }
+
+    override fun hashCode(): Int {
+      var result = super.hashCode
+      if (result == 0) {
+        result = unknownFields.hashCode()
+        result = result * 37 + (main?.hashCode() ?: 0)
+        result = result * 37 + stage.hashCode()
+        result = result * 37 + name.hashCode()
+        super.hashCode = result
+      }
+      return result
+    }
+
+    override fun toString(): String {
+      val result = mutableListOf<String>()
+      if (main != null) result += """main=$main"""
+      result += """stage=$stage"""
+      result += """name=${sanitize(name)}"""
+      return result.joinToString(prefix = "Carried{", separator = ", ", postfix = "}")
+    }
+
+    public fun copy(
+      main: DeviceRef? = this.main,
+      stage: Stage = this.stage,
+      name: String = this.name,
+      unknownFields: ByteString = this.unknownFields,
+    ): Carried = Carried(main, stage, name, unknownFields)
+
+    public companion object {
+      @JvmField
+      public val ADAPTER: ProtoAdapter<Carried> = object : ProtoAdapter<Carried>(
+        FieldEncoding.LENGTH_DELIMITED,
+        Carried::class,
+        "type.googleapis.com/cbb.api.v1.ProcessState.Carried",
+        PROTO_3,
+        null,
+        "cbb/api/v1/process.proto"
+      ) {
+        override fun encodedSize(`value`: Carried): Int {
+          var size = value.unknownFields.size
+          if (value.main != null) {
+            size += DeviceRef.ADAPTER.encodedSizeWithTag(1, value.main)
+          }
+          if (value.stage != cbb.api.v1.ProcessState.Carried.Stage.STAGE_UNSPECIFIED) {
+            size += Stage.ADAPTER.encodedSizeWithTag(2, value.stage)
+          }
+          if (value.name != "") {
+            size += ProtoAdapter.STRING.encodedSizeWithTag(3, value.name)
+          }
+          return size
+        }
+
+        override fun encode(writer: ProtoWriter, `value`: Carried) {
+          if (value.main != null) {
+            DeviceRef.ADAPTER.encodeWithTag(writer, 1, value.main)
+          }
+          if (value.stage != cbb.api.v1.ProcessState.Carried.Stage.STAGE_UNSPECIFIED) {
+            Stage.ADAPTER.encodeWithTag(writer, 2, value.stage)
+          }
+          if (value.name != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 3, value.name)
+          }
+          writer.writeBytes(value.unknownFields)
+        }
+
+        override fun encode(writer: ReverseProtoWriter, `value`: Carried) {
+          writer.writeBytes(value.unknownFields)
+          if (value.name != "") {
+            ProtoAdapter.STRING.encodeWithTag(writer, 3, value.name)
+          }
+          if (value.stage != cbb.api.v1.ProcessState.Carried.Stage.STAGE_UNSPECIFIED) {
+            Stage.ADAPTER.encodeWithTag(writer, 2, value.stage)
+          }
+          if (value.main != null) {
+            DeviceRef.ADAPTER.encodeWithTag(writer, 1, value.main)
+          }
+        }
+
+        override fun decode(reader: ProtoReader): Carried {
+          var main: DeviceRef? = null
+          var stage: Stage = Stage.STAGE_UNSPECIFIED
+          var name: String = ""
+          val unknownFields = reader.forEachTag { tag ->
+            if (reader.peekFieldEncoding() == FieldEncoding.LENGTH_DELIMITED) {
+              when (tag) {
+                2 -> {
+                  reader.readUnknownField(tag)
+                  return@forEachTag Unit
+                }
+              }
+            }
+            when (tag) {
+              1 -> main = decodeMessageOrMerge(DeviceRef.ADAPTER, reader, main)
+              2 -> try {
+                stage = Stage.ADAPTER.decode(reader)
+              } catch (e: ProtoAdapter.EnumConstantNotFoundException) {
+                reader.addUnknownField(tag, FieldEncoding.VARINT, e.value.toLong())
+              }
+              3 -> name = ProtoAdapter.STRING.decode(reader)
+              else -> reader.readUnknownField(tag)
+            }
+          }
+          return Carried(
+            main = main,
+            stage = stage,
+            name = name,
+            unknownFields = unknownFields
+          )
+        }
+
+        override fun redact(`value`: Carried): Carried = value.copy(
+          main = value.main?.let(DeviceRef.ADAPTER::redact),
+          unknownFields = ByteString.EMPTY
+        )
+      }
+
+      private const val serialVersionUID: Long = 0L
+    }
+
+    public enum class Stage(
+      override val `value`: Int,
+    ) : WireEnum {
+      STAGE_UNSPECIFIED(0),
+      /**
+       * The main device is out of reach: CBB has to be open there. The code
+       * waits here as long as the process is open and the code good.
+       */
+      WAITS(1),
+      /**
+       * The main device looks for the new one.
+       */
+      LOOKS(2),
+      /**
+       * The main device asks its person.
+       */
+      ASKS(3),
+      ;
+
+      public companion object {
+        @JvmField
+        public val ADAPTER: ProtoAdapter<Stage> = object : EnumAdapter<Stage>(
+          Stage::class,
+          PROTO_3,
+          Stage.STAGE_UNSPECIFIED
+        ) {
+          override fun fromValue(`value`: Int): Stage? = Stage.fromValue(`value`)
+        }
+
+        @JvmStatic
+        public fun fromValue(`value`: Int): Stage? = when (`value`) {
+          0 -> STAGE_UNSPECIFIED
+          1 -> WAITS
+          2 -> LOOKS
+          3 -> ASKS
+          else -> null
+        }
+      }
     }
   }
 

@@ -93,6 +93,12 @@ PB_BIND(cbb_api_v1_ProcessState_Confirm, cbb_api_v1_ProcessState_Confirm, AUTO)
 PB_BIND(cbb_api_v1_ProcessState_SentToRoot, cbb_api_v1_ProcessState_SentToRoot, AUTO)
 
 
+PB_BIND(cbb_api_v1_ProcessState_NeedCode, cbb_api_v1_ProcessState_NeedCode, AUTO)
+
+
+PB_BIND(cbb_api_v1_ProcessState_Carried, cbb_api_v1_ProcessState_Carried, AUTO)
+
+
 PB_BIND(cbb_api_v1_ProcessState_ShowFingerprint, cbb_api_v1_ProcessState_ShowFingerprint, AUTO)
 
 
@@ -118,6 +124,8 @@ PB_BIND(cbb_api_v1_ProcessState_Failed, cbb_api_v1_ProcessState_Failed, AUTO)
 
 
 PB_BIND(cbb_api_v1_ProcessState_Closed, cbb_api_v1_ProcessState_Closed, AUTO)
+
+
 
 
 

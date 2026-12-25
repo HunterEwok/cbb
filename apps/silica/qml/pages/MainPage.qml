@@ -217,7 +217,7 @@ Page {
                 onClicked: pageStack.push(Qt.resolvedUrl("InvitePage.qml"))
             }
             MenuItem {
-                visible: app.admin && app.member.running
+                visible: app.root && app.member.running
                 text: qsTr("Add a device")
                 onClicked: pageStack.push(Qt.resolvedUrl("JoiningPage.qml"))
             }

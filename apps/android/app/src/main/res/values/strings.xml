@@ -137,7 +137,7 @@
     <string name="error_no_nfc">This phone has neither NFC nor a USB port that takes a YubiKey.</string>
     <string name="error_no_screen">CBB was not on the screen, so it could not ask for your fingerprint, face or screen lock. Open CBB and try again.</string>
     <string name="error_no_screen_lock">Set a screen lock on this phone first: the group\'s keys need it.</string>
-    <string name="error_not_admin">Only an admin phone can do this.</string>
+    <string name="error_not_admin">Only the main device or an admin can do this.</string>
     <string name="error_not_authenticated">The fingerprint, face or screen lock was not confirmed, so nothing changed.</string>
     <string name="error_not_confirmed">The computer joined but did not confirm it. Check cbb status on it.</string>
     <string name="error_not_finished">This was not finished. Start it again.</string>
@@ -309,12 +309,12 @@
     <string name="lost_phone_note">Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one.</string>
     <string name="lost_phone_title">Lost phone?</string>
     <string name="mac_address">MAC address</string>
-    <string name="made_admin">It is an admin now: it adds and removes devices with cbb pair and cbb remove.</string>
+    <string name="made_admin">It is an admin now: it can start adding devices with cbb pair, and you confirm each one on the main device.</string>
     <string name="made_hub">It is a hub now.</string>
     <string name="make_admin">Make it an admin</string>
     <string name="make_admin_file_body">Its keys are in a file: whoever copies that file can act as this admin.</string>
-    <string name="make_admin_hardware_body">It can then add and remove devices with cbb pair and cbb remove. Its keys are in its hardware, which never lets them out.</string>
-    <string name="make_admin_phone_body">It can then add and remove devices.</string>
+    <string name="make_admin_hardware_body">It can then start adding devices with cbb pair; you confirm each one on the main device. Its keys are in its hardware, which never lets them out.</string>
+    <string name="make_admin_phone_body">It can then start adding devices; you confirm each one on the main device.</string>
     <string name="make_admin_title">Make %1$s an admin?</string>
     <string name="make_hub">Make it a hub</string>
     <string name="make_hub_body">Your devices that connect over the internet then reach the group through it. Sync over the internet must be on there already; only its own user turns it on.</string>
@@ -509,7 +509,7 @@
     <string name="sync_turned_on">Sync is on.</string>
     <string name="tagline">One clipboard for this phone and your computers.</string>
     <string name="take_admin">Remove admin rights</string>
-    <string name="take_admin_body">It stays in the group and syncs as before, but no longer adds or removes devices.</string>
+    <string name="take_admin_body">It stays in the group and syncs as before, but no longer adds devices.</string>
     <string name="take_admin_title">Remove admin rights from %1$s?</string>
     <string name="taken_admin">It is no admin any more: it stays in the group.</string>
     <string name="theme_blueprint">Blueprint</string>

@@ -6,7 +6,7 @@ For engineers who work on the core: how a new device comes into a group on the
 (sections 8 and 9.9 of its message format). CBB brings the two devices together, carries the code
 through the person and asks that person. The code is in `core/src/bus/joining.rs` and
 `core/src/bus/node/joining.rs`, the connections in `core/src/bus/link.rs`, the process in
-`engine/src/cpb/joining.rs`.
+`engine/src/cpb/joining.rs`; what an admin does is in `core/src/bus/carried.rs` and `engine/src/cpb/carried.rs`.
 
 ## Three ways
 
@@ -24,6 +24,8 @@ One screen shows something, and the person carries it to the other one. Only the
   network.
 - **Each code is good for five minutes** and for one device. A person can type the line of a QR code
   instead of scanning it.
+- **An admin scans or types for the host** in the first way and in the last one
+  ([An admin carries the code](#an-admin-carries-the-code)).
 
 The line is `cbb://joiner?` or `cbb://pair?` and base64url of these bytes:
 
@@ -89,6 +91,61 @@ that is on no other network shows no code (`join/strange_network`). Only the per
 `cbb network` or the button of the window and the Mac app, and the next code has its address.
 Digits and the code of a new device work there without it: the host connects.
 
+## An admin carries the code
+
+The host may be in another room while a new computer stands beside an admin. The person types the digits of the
+new device on the admin, or gives it the line of its QR code, and the admin gives them to the host. `cbb pair` does that on
+the admin and asks the question on the host; the apps [have no screens for it](#not-built). From
+there on the joining is as any other: the host connects to the new device itself, its person decides, and
+the owner key signs there. So the two need a path to each other: one local network.
+
+1. The admin asks its own person to confirm, as the main device does before a change. Then it asks the host
+   for a ticket and gives the code in `order`, once ([commands](bus-group.md#commands)). The ID of this
+   message is the number of the code.
+2. The host checks in its own settings that the sender is an admin, reads the code and begins the joining. It answers
+   `ok`, or says why not:
+
+   | Word | Means |
+   |---|---|
+   | `not_allowed` | It has no admin with this ID, or is no host. Also when the rights went between the ticket and the code. |
+   | `busy` | Somebody adds a device already, the person at the host or an admin. |
+   | `not_code` | It cannot read the code. |
+3. The admin asks with `code_state` how the code stands: at once, after 1, 2, 3, 5 and 10 seconds, then every
+   10. The question says the number and changes nothing, so a lost one is asked again. After each change the
+   pauses begin anew from 1 second.
+4. The host asks its person, with the name of the admin above the question: **Forwarded by ADMIN**. Nothing answers in
+   place of the person.
+
+The host answers `code` with one of these:
+
+| Field 4 | Beside it | Means |
+|---|---|---|
+| 1 | Field 5: `digits`, once there was such a device | The host looks for the new device. After wrong digits the same admin may bring others. |
+| 2 | Field 6: the name the device gave itself | Its person decides. |
+| 3 | Field 6: its name; field 7: its ID | It is in. |
+| 4 | | The person said no. |
+| 5 | Field 5: `late`, `not_saved` or `ended` | The code is over. |
+
+- **`late` is all the host says when it does not reach the new device**, whatever the reason, and it says so
+  only when the five minutes are over. The admin chose the addresses in the code: a reason or an early end
+  would tell it which addresses of the host's network answer. An address of the host itself and a loopback one
+  are left out; the others have to be [private](bus.md#finding-each-other). For the same reason
+  the host says `digits` of digits alone, never of a QR code.
+- **Only the admin that brought the code** hears how it stands. Every other device, and a number the host does not
+  know, gets `unknown`. While the ticket lives, `unknown` means that the question came before the code, and the admin
+  asks on. After an `ok` it means that the host started again: the person looks there.
+- **One code at a time** for an admin, and one open at the host. Ten minutes after an admin gave a code it is
+  over, also when the admin did not ask how it stands.
+- **The code is in memory alone**: at the admin until it went out, at the host until the joining begins. No
+  record, log or error has it.
+- **A host that is away** gets the code when it comes, within five minutes. Closing the screen on the admin does
+  not call a code back that the host has: opening it shows how it stands.
+- **The question at the host waits** five minutes and is a notice there (`asks_to_join`). Leaving the screen is no
+  answer.
+
+An admin knows the code, which the bus means for the new device and the host alone. What a broken-into admin
+can do with that is in the [threat model](threat-model.md).
+
 ## Wrong digits
 
 The bus counts the wrong tries of one window for the digits and closes the window at its limit, 20. It
@@ -120,6 +177,8 @@ A device that asks is no device of the group: no list has it, and nothing is sai
 
 - **The app API** opens `add_device` on the host and `join` on the new device
   ([app API](api.md#processes)).
+  On an admin `add_device` takes a code and follows it at the host, and `admit_request` is the question about a
+  device that an admin brought.
 - **`cbb pair`** does both on a computer ([command line](reference/cli.md)). The service keeps a joining while a program
   asks about it, and ends it 30 seconds after the last question (`member/src/service/pairing.rs`). The window
   on Linux and Windows goes on with the joining that `cbb pair -app` began.
@@ -130,11 +189,17 @@ A device that asks is no device of the group: no list has it, and nothing is sai
 ## Not built
 
 - Joining from another network by an invitation.
+- The screens of the apps for a code that an admin carries. Until then they offer **Add a device** on the host
+  alone and pass over the notice `asks_to_join`: on a phone that is the host nobody can answer the question, and it
+  runs out.
+- The other direction: a new device with the only camera scans the code of the host from the screen of an
+  admin.
 
 ## Tests
 
 - `core/tests/joining.rs`: each way on the real bus, with each message lost once, wrong digits, a refusal,
   a restart, a full disk, and guests who say other things.
+- `core/tests/carried.rs`: the code over an admin, with each message lost once, late or twice.
 - `core/src/bus/link/tests/door.rs`: the connections of the door.
 - `engine/tests/joining.rs`: whole engines over real sockets.
 - `core/tests/simulation.rs`: devices that join [in any trouble](testing.md#the-simulation).

@@ -148,15 +148,13 @@ struct AddMenu: View {
     @Environment(\.palette) private var palette
 
     var body: some View {
-        if model.isAdmin {
+        if model.isRoot {
             Menu {
                 Button { adding = true } label: {
                     Label { Text("Add a device") } icon: { Image(systemName: "qrcode.viewfinder") }
                 }
-                if model.isRoot {
-                    Button { inviting = true } label: {
-                        Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
-                    }
+                Button { inviting = true } label: {
+                    Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
                 }
             } label: {
                 Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
