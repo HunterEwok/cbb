@@ -128,6 +128,8 @@ static QString ownText(const QString &code, int kind, const QString &words)
     }
     if (code == QLatin1String("join/not_invite"))
         return QCoreApplication::translate("Errors", "This is not a CBB invitation.");
+    if (code == QLatin1String("rights/not_root"))
+        return QCoreApplication::translate("Errors", "Only the group's main device can do this.");
     if (code.startsWith(QLatin1String("rights/")))
         return QCoreApplication::translate("Errors", "Only an admin can do this.");
     if (code == QLatin1String("group/refused"))

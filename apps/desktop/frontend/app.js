@@ -427,7 +427,7 @@ function refusalText(a) {
     case "enter_off": return t("%s tried to paste with Enter or line breaks, which this computer does not take.", by);
     case "console_off": return t("%s tried to paste into a text console, and pasting into consoles is off on this computer.", by);
     case "app_closed": return t("%s tried to paste here while the CBB app was closed. Keep it open to take pastes.", by);
-    case "hub_off": return t("%s tried to make this computer a hub, and admins may not do that here yet.", by);
+    case "hub_off": return t("%s tried to make this computer a hub, and other devices may not do that here yet.", by);
     case "action_off": return t("%s asked for a quick action that is off here. Turn it on with sudo cbb action enable.", by);
     case "action_key_in_file": return t("%s asked for a quick action that runs here only for devices whose keys are in hardware.", by);
     default: return t("This computer refused a command from %s.", by);
@@ -1144,11 +1144,10 @@ function lifetimeOptions(choices, current) {
 function renderGroupSettings() {
   const me = state.devices?.find((x) => x.self);
   const s = state.status ?? {};
-  $("group-box").hidden = !s.group || !me?.admin;
+  $("group-box").hidden = !s.group || !me?.root;
   if ($("group-box").hidden) return;
   $("ttl").innerHTML = lifetimeOptions(ttlChoices, s.ttl_ms || 300000);
   $("secret-ttl").innerHTML = lifetimeOptions(secretTtlChoices, s.secret_ttl_ms || 60000);
-  $("key-level-row").hidden = !me.root;
   $("require-attestation").checked = s.key_level === "proven";
 }
 async function setKeyLevel(level) {
@@ -1352,7 +1351,7 @@ function showPairing(id, p) {
   at("ok").textContent = p.state === "confirm" || adds ? t("Add") : t("Join");
   at("ok").disabled = types && !at("typed").value.trim();
   if (adds) $("add-strange").hidden = !p.strange;
-  if (adds) $("invite").hidden = p.state !== "show" || !state.devices.some((x) => x.self && x.admin);
+  if (adds) $("invite").hidden = p.state !== "show" || !state.devices.some((x) => x.self && x.root);
 }
 
 // A remote invitation for a device far away (docs/protocol.md, section

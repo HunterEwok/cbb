@@ -174,12 +174,12 @@ pub fn devices(m: &Member<'_>, now: u64, names: &Names, setup: &Setup, near: &[V
         actions: m.muted().iter().map(|_| "unmute".to_owned()).collect(),
         ..Default::default()
     };
-    // The bus has the person's changes of the group on its host alone, and
-    // no name of its own beside the group owner's.
+    // The bus has the person's changes of the group on its host alone. A
+    // new name for a device is not among them: it is not built yet.
     let host = m.standing().role == BusRole::Host;
     let actions = |admin: bool, near: bool, muted: bool, hub: Option<&str>, carries: Carries| -> Vec<String> {
         let mark = if admin { "take_admin" } else { "make_admin" };
-        let owner = ["rename", "remove", mark].into_iter().filter(|_| host);
+        let owner = ["remove", mark].into_iter().filter(|_| host);
         // Any device mutes another one that hears it now.
         let mute = near.then_some(if muted { "unmute" } else { "mute" });
         let does = [("paste", carries.paste), ("actions", carries.actions)];

@@ -589,12 +589,12 @@
         <translation>只有管理员才能执行此操作。</translation>
     </message>
     <message>
-        <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
-        <translation>只有管理员可以创建邀请：这里的管理员手机，或管理员电脑上的 cbb invite。</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>只有群组管理员可以更改其设备。</translation>
+    </message>
+    <message>
+        <source>Only the group's main device can do this.</source>
+        <translation>只有群组的主设备可以执行此操作。</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -607,6 +607,10 @@
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
         <translation>%1 上的远程粘贴已关闭。请在那台设备上打开：设置 &gt; 高级 &gt; 从其他设备粘贴。</translation>
+    </message>
+    <message>
+        <source>Send the invitation from the group's main device.</source>
+        <translation>请从群组的主设备发送邀请。</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -1016,8 +1020,8 @@
 <context>
     <name>JoinNoticeDialog</name>
     <message>
-        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
-        <translation>群组中的所有设备都是你的，因此此设备从一开始就允许一切：通过互联网同步已开启，管理员可以管理它。你可以在设置中关闭其中任何一项。</translation>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</source>
+        <translation>群组中的所有设备都是你的，因此此设备从一开始就允许一切：通过互联网同步已开启，你的其他设备可以管理它。你可以在设置中关闭其中任何一项。</translation>
     </message>
     <message>
         <source>Before you join</source>
@@ -1314,6 +1318,10 @@
         <translation>通过邀请加入</translation>
     </message>
     <message>
+        <source>Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.</source>
+        <translation>请将恢复密钥与此设备分开保管：如果设备丢失，只有该密钥能将群组转移到另一台设备。点按即可关闭。</translation>
+    </message>
+    <message>
         <source>Last received from %1</source>
         <translation>最近收到，来自 %1</translation>
     </message>
@@ -1324,10 +1332,6 @@
     <message>
         <source>Lost phone?</source>
         <translation>手机丢了？</translation>
-    </message>
-    <message>
-        <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
-        <translation>让第二部手机成为管理员：先把它加入群组，然后在这里打开它并点按“设为管理员”。点按即可关闭。</translation>
     </message>
     <message>
         <source>New collection…</source>

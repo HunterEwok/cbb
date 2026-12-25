@@ -111,7 +111,7 @@ public class EngineStatusResult(
   public val update_command: String = "",
   /**
    * A computer's remote paste (computer.paste_receive) and whether the
-   * group's admins may make it a hub (computer.hub_allow), which its
+   * group's devices may make it a hub (computer.hub_allow), which its
    * Advanced settings show; unset and false in the phones.
    */
   @field:WireField(

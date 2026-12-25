@@ -31,7 +31,7 @@ Dialog {
             width: parent.width - 2 * Theme.horizontalPageMargin
             wrapMode: Text.Wrap
             color: Theme.highlightColor
-            text: qsTr("All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.")
+            text: qsTr("All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.")
         }
         TextSwitch {
             id: hide

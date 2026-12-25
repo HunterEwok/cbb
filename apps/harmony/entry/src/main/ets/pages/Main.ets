@@ -442,6 +442,8 @@ struct Main {
     const items: MenuElement[] = [];
     if (app.isAdmin()) {
       items.push({ value: t('admit_title'), action: () => { this.addDevice(); } });
+    }
+    if (app.isRoot()) {
       items.push({ value: t('main_invite'), action: () => { router.pushUrl({ url: 'pages/Invite' }); } });
     }
     items.push({ value: t('collection_new'), action: () => { router.pushUrl({ url: 'pages/CollectionName' }); } });
@@ -674,10 +676,9 @@ struct Main {
     BugCard({ bugs: app.bugs })
     GroupCards()
 
-    // "Lost phone?" on the group's only admin: how a second phone
-    // becomes one. Closed once, it stays closed.
-    if (!this.lostTipClosed && app.isAdmin() && app.member.running &&
-      app.member.devices.filter((d: Device) => d.admin === true).length === 1) {
+    // "Lost phone?" on the main device: only the recovery key moves the
+    // group to another one. Closed once, it stays closed.
+    if (!this.lostTipClosed && app.isRoot() && app.member.running) {
       Column({ space: 4 }) {
         Text($r('app.string.tip_lost_title')).fontColor($r('app.color.accent'))
         Text($r('app.string.tip_lost_text')).fontSize(13).fontColor($r('app.color.secondary'))

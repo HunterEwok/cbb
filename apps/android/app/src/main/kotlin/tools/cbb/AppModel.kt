@@ -176,7 +176,7 @@ class AppModel(private val app: Context) {
     var keyLevelNote by mutableStateOf<Note?>(null)
         private set
 
-    /** How long a copy and a secret live, in milliseconds, on an admin phone; null elsewhere. */
+    /** How long a copy and a secret live, in milliseconds, on the main phone; null elsewhere. */
     var ttlMS by mutableStateOf<Pair<Long, Long>?>(null)
         private set
 
@@ -599,9 +599,9 @@ class AppModel(private val app: Context) {
      * languages, accessibility and screenshots"): Robolectric has no
      * Keystore, so no live group. Nothing reaches the member.
      */
-    internal fun showcase(devices: List<LiveGroup.Device>, root: Boolean = true) {
+    internal fun showcase(devices: List<LiveGroup.Device>, root: Boolean = true, admin: Boolean = root) {
         showcasing = true
-        isAdmin = root
+        isAdmin = admin
         isRoot = root
         this.devices = devices
         phase = Phase.HOME
@@ -631,7 +631,7 @@ class AppModel(private val app: Context) {
         rootChanged = group.rootChanged
         if (group.over != null && phase == Phase.HOME) groupOver() else over = group.over
         keyLevel = withContext(Dispatchers.IO) { group.keyLevel }
-        ttlMS = if (admin) withContext(Dispatchers.IO) { group.ttlMS } else null
+        ttlMS = if (root) withContext(Dispatchers.IO) { group.ttlMS } else null
         notifier.observe(d)
         updateAway()
         if (shownMessage != null) {
@@ -1287,7 +1287,7 @@ class AppModel(private val app: Context) {
                 LiveGroup.Failure.Kind.NO_SCREEN -> R.string.error_no_screen
                 LiveGroup.Failure.Kind.NO_GROUP -> R.string.error_nothing_to_leave
                 LiveGroup.Failure.Kind.HUB_UNREACHABLE -> R.string.error_hub_unreachable
-                LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_admin
+                LiveGroup.Failure.Kind.ONLY_ROOT -> R.string.error_not_root
             }
             is RecoveryCard.Failure -> when (e.kind) {
                 RecoveryCard.Kind.WRONG_PIN -> R.string.error_yubikey_wrong_pin
@@ -1312,6 +1312,7 @@ class AppModel(private val app: Context) {
             is Engine.Failure -> when {
                 e.code == "commands/not_done" -> R.string.error_device_not_connected
                 e.code == "join/not_invite" -> R.string.invitation_not_one
+                e.code == "rights/not_root" -> R.string.error_not_root
                 e.code.startsWith("rights/") -> R.string.error_not_admin
                 e.code == "group/refused" -> R.string.error_group_refused
                 // Not built on the bus, or not written in CBB (docs/bus.md,

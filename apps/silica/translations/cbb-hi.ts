@@ -589,12 +589,12 @@
         <translation>यह केवल एडमिन कर सकता है।</translation>
     </message>
     <message>
-        <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
-        <translation>निमंत्रण केवल एडमिन बनाता है: यहाँ एक एडमिन फ़ोन, या एडमिन कंप्यूटर पर cbb invite।</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>समूह के डिवाइस केवल उसका एडमिन बदलता है।</translation>
+    </message>
+    <message>
+        <source>Only the group's main device can do this.</source>
+        <translation>यह केवल समूह का मुख्य डिवाइस कर सकता है।</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -607,6 +607,10 @@
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
         <translation>%1 पर रिमोट पेस्ट बंद है। उसे वहाँ चालू करें: सेटिंग्स, उन्नत, दूसरे डिवाइसों से पेस्ट।</translation>
+    </message>
+    <message>
+        <source>Send the invitation from the group's main device.</source>
+        <translation>निमंत्रण समूह के मुख्य डिवाइस से भेजें।</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -1016,8 +1020,8 @@
 <context>
     <name>JoinNoticeDialog</name>
     <message>
-        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
-        <translation>आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: इंटरनेट पर सिंक चालू है, और व्यवस्थापक इसे प्रबंधित कर सकते हैं। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।</translation>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</source>
+        <translation>आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: इंटरनेट पर सिंक चालू है, और आपके दूसरे डिवाइस इसे प्रबंधित कर सकते हैं। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।</translation>
     </message>
     <message>
         <source>Before you join</source>
@@ -1314,6 +1318,10 @@
         <translation>निमंत्रण से जुड़ें</translation>
     </message>
     <message>
+        <source>Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.</source>
+        <translation>रिकवरी कुंजी को इस डिवाइस से अलग रखें: डिवाइस खो जाए, तो केवल वही कुंजी समूह को दूसरे डिवाइस पर ले जाती है। बंद करने के लिए टैप करें।</translation>
+    </message>
+    <message>
         <source>Last received from %1</source>
         <translation>आख़िरी बार मिला, %1 से</translation>
     </message>
@@ -1324,10 +1332,6 @@
     <message>
         <source>Lost phone?</source>
         <translation>फ़ोन खो गया?</translation>
-    </message>
-    <message>
-        <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
-        <translation>दूसरे फ़ोन को एडमिन बनाएँ: उसे समूह में जोड़ें, फिर उसे यहाँ खोलें और “एडमिन बनाएँ” टैप करें। बंद करने के लिए टैप करें।</translation>
     </message>
     <message>
         <source>New collection…</source>

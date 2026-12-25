@@ -589,12 +589,12 @@
         <translation>רק מנהל יכול לעשות זאת.</translation>
     </message>
     <message>
-        <source>Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.</source>
-        <translation>רק מנהל יוצר הזמנה: טלפון מנהל כאן, או cbb invite במחשב מנהל.</translation>
-    </message>
-    <message>
         <source>Only an admin of the group changes its devices.</source>
         <translation>רק מנהל של הקבוצה משנה את המכשירים שלה.</translation>
+    </message>
+    <message>
+        <source>Only the group's main device can do this.</source>
+        <translation>רק המכשיר הראשי של הקבוצה יכול לעשות זאת.</translation>
     </message>
     <message>
         <source>Open the CBB app on %1. On a Mac, also allow it in System Settings, Privacy &amp; Security, Accessibility.</source>
@@ -607,6 +607,10 @@
     <message>
         <source>Remote paste is off on %1. Turn it on there: Settings, Advanced, Paste from other devices.</source>
         <translation>ההדבקה מרחוק כבויה ב־%1. הפעילו אותה שם: הגדרות, מתקדם, הדבקה ממכשירים אחרים.</translation>
+    </message>
+    <message>
+        <source>Send the invitation from the group's main device.</source>
+        <translation>שלחו את ההזמנה מהמכשיר הראשי של הקבוצה.</translation>
     </message>
     <message>
         <source>Seven wrong PINs locked the group's key for good: this phone cannot change the group any more.</source>
@@ -1016,8 +1020,8 @@
 <context>
     <name>JoinNoticeDialog</name>
     <message>
-        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.</source>
-        <translation>כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: הסנכרון דרך האינטרנט פועל, ומנהלים יכולים לנהל אותו. אפשר לכבות כל אחד מאלה בהגדרות.</translation>
+        <source>All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.</source>
+        <translation>כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: הסנכרון דרך האינטרנט פועל, והמכשירים האחרים שלך יכולים לנהל אותו. אפשר לכבות כל אחד מאלה בהגדרות.</translation>
     </message>
     <message>
         <source>Before you join</source>
@@ -1314,6 +1318,10 @@
         <translation>הצטרפות בהזמנה</translation>
     </message>
     <message>
+        <source>Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one. Tap to close.</source>
+        <translation>שמרו את מפתח השחזור בנפרד מהמכשיר הזה: אם המכשיר יאבד, רק המפתח הזה יעביר את הקבוצה למכשיר אחר. הקישו לסגירה.</translation>
+    </message>
+    <message>
         <source>Last received from %1</source>
         <translation>האחרון שהתקבל, מ־%1</translation>
     </message>
@@ -1324,10 +1332,6 @@
     <message>
         <source>Lost phone?</source>
         <translation>הטלפון אבד?</translation>
-    </message>
-    <message>
-        <source>Make a second phone an admin: add it to the group, then open it here and tap Make an admin. Tap to close.</source>
-        <translation>הפכו טלפון שני למנהל: הוסיפו אותו לקבוצה, פתחו אותו כאן והקישו ״הפיכה למנהל״. הקישו לסגירה.</translation>
     </message>
     <message>
         <source>New collection…</source>

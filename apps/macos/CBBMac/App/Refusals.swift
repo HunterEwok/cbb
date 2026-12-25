@@ -39,7 +39,7 @@ enum Refusals {
         case "enter_off": return String(localized: "\(by) tried to paste with Enter or line breaks, which this computer does not take.")
         case "console_off": return String(localized: "\(by) tried to paste into a text console, and pasting into consoles is off on this computer.")
         case "app_closed": return String(localized: "\(by) tried to paste here while the CBB app was closed or could not type. Keep it open and allowed in Accessibility.")
-        case "hub_off": return String(localized: "\(by) tried to make this computer a hub, and admins may not do that here yet.")
+        case "hub_off": return String(localized: "\(by) tried to make this computer a hub, and other devices may not do that here yet.")
         case "action_off": return String(localized: "\(by) asked for a quick action that is off here. Turn it on with sudo cbb action enable.")
         case "action_key_in_file": return String(localized: "\(by) asked for a quick action that runs here only for devices whose keys are in hardware.")
         default: return String(localized: "This computer refused a command from \(by).")

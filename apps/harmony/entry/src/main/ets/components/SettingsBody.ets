@@ -196,8 +196,6 @@ export struct SettingsBody {
               app.member.keyLevel === 'proven', (on: boolean) => {
                 app.setGroupKeyLevel(on ? 'proven' : 'hardware');
               })
-          }
-          if (app.isAdmin() && app.member.running) {
             Row() {
               Text($r('app.string.settings_ttl_copies')).fontColor($r('app.color.text')).layoutWeight(1)
               Select(withCurrent(TTL_CHOICES, app.member.ttlMs).map((ms: number) => ({ value: lifetime(ms) } as SelectOption)))
@@ -224,8 +222,6 @@ export struct SettingsBody {
                 })
             }
             .width('100%')
-          }
-          if (app.isRoot() && app.member.running) {
             if (this.part.length === 0) {
               Row() {
                 Text($r('app.string.recovery_title')).fontColor($r('app.color.text')).layoutWeight(1)

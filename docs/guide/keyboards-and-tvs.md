@@ -184,7 +184,7 @@ Choose the commands for your TV:
    **Result:** The text appears in the TV's focused text field and `cbb remote type` prints
    `Typed.`
 
-3. Optionally route incoming [remote pastes](remote-paste.md) from your group's admins to the TV
+3. Optionally route incoming [remote pastes](remote-paste.md) from your group's devices to the TV
    (one TV at a time; line breaks require `sudo cbb paste-receive on -enter`):
 
    ```sh
@@ -200,7 +200,7 @@ forgets your computer, pair it again.
   focus. Pair only with devices you intend to control, and forget the pairing on both sides when
   you stop using it.
 - **Remote pastes to keyboards and TVs:** While remote paste forwarding is on (`-pastes` or
-  `cbb remote pastes TV on`), any admin in your group can type into that device. Turning remote
+  `cbb remote pastes TV on`), any device of your group can type into that device. Turning remote
   paste off stops forwarding as well.
 - **Local network only for TVs:** `cbb remote` connects only to addresses on the local network and
   refuses any address outside it.

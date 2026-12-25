@@ -738,13 +738,13 @@ private fun AutoSend() {
 }
 
 /**
- * Home's + "Send an invitation": any admin makes one through a hub of the
- * group it reaches; a phone that is no admin says where to make one.
+ * Home's + "Send an invitation": the main phone makes one through a hub of
+ * the group it reaches; another phone says where to make one.
  */
 @Composable
 internal fun InviteSection(model: AppModel) {
     Column(Modifier.fillMaxWidth().card().padding(Tokens.spacingMedium), verticalArrangement = Arrangement.spacedBy(Tokens.spacingSmall)) {
-        if (model.isAdmin) {
+        if (model.isRoot) {
             InviteFromAfar(model)
         } else {
             Text(stringResource(R.string.invite_on_hub), style = MaterialTheme.typography.bodyMedium)

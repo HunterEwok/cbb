@@ -274,8 +274,8 @@ private fun SearchBar(search: DeviceSearch) {
 }
 
 /**
- * The name, then + on an admin phone (scan a code or send an invitation)
- * and ⋯ (the view, arranging the devices and Settings).
+ * The name, then + on an admin phone (scan a code or, on the main one, send
+ * an invitation) and ⋯ (the view, arranging the devices and Settings).
  */
 @Composable
 private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLayout>, open: (HomePage) -> Unit, choose: (DeviceLayout) -> Unit) {
@@ -296,10 +296,12 @@ private fun TopBar(model: AppModel, layout: DeviceLayout, layouts: List<DeviceLa
                         adding = false
                         open(HomePage.ADD)
                     })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
-                        adding = false
-                        open(HomePage.INVITE)
-                    })
+                    if (model.isRoot) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
+                            adding = false
+                            open(HomePage.INVITE)
+                        })
+                    }
                 }
             }
             Spacer(Modifier.width(Tokens.spacingSmall))
@@ -499,12 +501,12 @@ internal fun Alerts(model: AppModel) {
 }
 
 /**
- * "Lost phone?" on an admin phone that is the group's only admin: how a
- * second phone becomes an admin. Closed once, it stays closed.
+ * "Lost phone?" on the main phone: only the recovery key moves the group to
+ * another device. Closed once, it stays closed.
  */
 @Composable
 internal fun LostPhoneCard(model: AppModel) {
-    if (!model.isAdmin || model.devices.count { it.admin } != 1) return
+    if (!model.isRoot) return
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("tips", android.content.Context.MODE_PRIVATE) }
     var closed by remember { mutableStateOf(prefs.getBoolean("lostPhoneCard", false)) }

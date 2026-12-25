@@ -180,7 +180,7 @@ the `lan` zone as `CBB_INTERFACES`.
 ### Remote paste
 
 ```sh
-sudo cbb paste-receive on      # the group's admins may paste into tmux here
+sudo cbb paste-receive on      # the group's devices may paste into tmux here
 sudo cbb paste-receive on -console -enter   # also the text console, and Enter
 cbb paste-receive              # how it stands, and whether a target runs
 sudo cbb paste-receive off
@@ -213,11 +213,11 @@ one of them here, as on a Linux computer, with the same presets:
 `cancel-shutdown` stops), `restart`, which restarts the service, and `keyboard-layout`; and
 your own (`cbb action add NAME -- PROGRAM ARGS`, `cbb action remove NAME`), which CBB's agent
 runs as the user signed in. Each is off until the device's own user turns it on;
-`-by root,phone,computer,watch` limits it to those kinds of admins, and a reboot or shutdown
-takes only admins whose keys are in hardware unless `-any-key`. Turning a preset of the system
+`-by root,phone,computer,watch` limits it to those kinds of devices, and a reboot or shutdown
+takes only devices whose keys are in hardware unless `-any-key`. Turning a preset of the system
 on writes a polkit rule that lets the service's user ask logind for exactly the presets that
 are on (`/etc/polkit-1/rules.d/60-cbb.rules`), so the device needs polkit (`polkitd`);
-`loginctl lock-sessions`, `systemctl suspend` and `shutdown -r +1`/`-P +1` run them. Any admin
+`loginctl lock-sessions`, `systemctl suspend` and `shutdown -r +1`/`-P +1` run them. Any device of the group
 turns the actions off from afar. The last 100 are in `/var/lib/cbb/actions-log.json`.
 
 ## ZX Spectrum Next
@@ -268,7 +268,7 @@ cbb next link -to 192.168.0.10:8764 -serve 8764:8764 -zone +01:00 -log /ram/link
 - `-join code`: join the group with the code of `cbb pair` on the computer at `-to`,
   through a connection to the link's own port, once the Pi's clock is set; the service
   starts after it has joined. `.cbb pair CODE` on the Next runs the link with it.
-- `-paste on|on-enter|off`: tells the service, once it answers, whether the group's admins
+- `-paste on|on-enter|off`: tells the service, once it answers, whether the group's devices
   may paste on the Next (`cbb paste-receive`), as `.cbb paste-receive` on the Next set it:
   the Next's user is the Pi's. The Next passes it once after each change of its user's and
   then forgets it, so that an admin's `paste-off` stays until that user turns it on again.

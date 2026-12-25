@@ -139,7 +139,8 @@ struct PhoneHome: View {
     }
 }
 
-/// "+" for an admin: scan a device's code, or send an invitation.
+/// "+" for an admin: scan a device's code, or, on the main device, send an
+/// invitation.
 struct AddMenu: View {
     @Binding var adding: Bool
     @Binding var inviting: Bool
@@ -152,8 +153,10 @@ struct AddMenu: View {
                 Button { adding = true } label: {
                     Label { Text("Add a device") } icon: { Image(systemName: "qrcode.viewfinder") }
                 }
-                Button { inviting = true } label: {
-                    Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
+                if model.isRoot {
+                    Button { inviting = true } label: {
+                        Label { Text("Send an invitation") } icon: { Image(systemName: "envelope") }
+                    }
                 }
             } label: {
                 Image(systemName: "plus").fontWeight(.semibold).accessibilityLabel(Text("Add a device"))
@@ -249,19 +252,19 @@ struct GroupHeader: View {
     }
 }
 
-/// The one admin of the group is told, once, how not to lose the group
-/// with this phone: a card it closes for good.
+/// The person at the main device is told, once, how not to lose the group
+/// with this phone: a card they close for good.
 struct LostPhoneCard: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
     @AppStorage("LostPhoneCardClosed") private var closed = false
 
     var body: some View {
-        if model.isAdmin, !closed, model.devices.filter({ $0.admin }).count == 1 {
+        if model.isRoot, !closed {
             HStack(alignment: .top, spacing: Tokens.spacingSmall) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Lost a phone?").font(.headline)
-                    Text("Make a second phone an admin: on it, tap Join a group, then scan its code here with +.")
+                    Text("Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one.")
                         .font(.footnote)
                         .foregroundStyle(palette.textDim)
                     // The guide on cbb.tools, in the app's language (NT7).

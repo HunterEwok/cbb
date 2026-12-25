@@ -88,7 +88,7 @@ struct SettingsView: View {
             NotificationKinds()
         }
         if part == nil ? advanced : part == .group {
-            if (model.isAdmin && model.phase == .home) || model.keyLevel != nil {
+            if (model.isRoot && model.phase == .home) || model.keyLevel != nil {
                 groupSection
             }
         }
@@ -187,13 +187,12 @@ struct SettingsView: View {
         return URL(string: "https://cbb.tools/\(site.contains(app) ? app : "en")/privacy.html")!
     }
 
-    /// The group's rules: how long a copy and a secret live, on the
-    /// root and the admin phones, and whether the group requires attestation
-    /// of its main device's and admins' keys, on the root phone
-    /// (docs/guide/keys.md).
+    /// The group's rules, which its main device alone sets: how long a
+    /// copy and a secret live, and whether the group requires attestation of
+    /// its main device's and admins' keys (docs/guide/keys.md).
     private var groupSection: some View {
         Section {
-            if model.isAdmin, model.phase == .home {
+            if model.isRoot, model.phase == .home {
                 Picker(selection: Binding(get: { model.ttlMS }, set: { new in Task { await model.setTtl(ms: new, secretMS: nil) } })) {
                     ForEach(Self.choices(Self.ttlChoices, model.ttlMS), id: \.self) { ms in
                         Text(Self.lifetime(ms)).tag(ms)

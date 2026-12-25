@@ -2301,48 +2301,48 @@
         }
       }
     },
-    "All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and admins can manage it. You can turn any of this off in Settings.": {
+    "All devices in your group are yours, so this one allows everything from the start: sync over the internet is on, and your other devices can manage it. You can turn any of this off in Settings.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: المزامنة عبر الإنترنت مُفعّلة، ويمكن للمسؤولين إدارته. يمكنك إيقاف أي من ذلك في الإعدادات."
+            "value": "كل الأجهزة في مجموعتك لك، لذا يسمح هذا الجهاز بكل شيء منذ البداية: المزامنة عبر الإنترنت مُفعّلة، ويمكن لأجهزتك الأخرى إدارته. يمكنك إيقاف أي من ذلك في الإعدادات."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y los administradores pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes."
+            "value": "Todos los dispositivos de tu grupo son tuyos, así que este lo permite todo desde el principio: la sincronización por internet está activada y tus otros dispositivos pueden gestionarlo. Puedes desactivar cualquiera de estas opciones en Ajustes."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: הסנכרון דרך האינטרנט פועל, ומנהלים יכולים לנהל אותו. אפשר לכבות כל אחד מאלה בהגדרות."
+            "value": "כל המכשירים בקבוצה שלך הם שלך, ולכן המכשיר הזה מתיר הכול מההתחלה: הסנכרון דרך האינטרנט פועל, והמכשירים האחרים שלך יכולים לנהל אותו. אפשר לכבות כל אחד מאלה בהגדרות."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: इंटरनेट पर सिंक चालू है, और व्यवस्थापक इसे प्रबंधित कर सकते हैं। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।"
+            "value": "आपके समूह के सभी डिवाइस आपके हैं, इसलिए यह डिवाइस शुरू से ही सब कुछ अनुमति देता है: इंटरनेट पर सिंक चालू है, और आपके दूसरे डिवाइस इसे प्रबंधित कर सकते हैं। आप इनमें से कुछ भी सेटिंग्स में बंद कर सकते हैं।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: синхронизация через интернет включена, а администраторы могут им управлять. Любое из этого можно выключить в настройках."
+            "value": "Все устройства в группе ваши, поэтому это устройство с самого начала разрешает всё: синхронизация через интернет включена, а другие ваши устройства могут им управлять. Любое из этого можно выключить в настройках."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na wasimamizi wanaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio."
+            "value": "Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na vifaa vyako vingine vinaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "群组中的所有设备都是你的，因此此设备从一开始就允许一切：通过互联网同步已开启，管理员可以管理它。你可以在设置中关闭其中任何一项。"
+            "value": "群组中的所有设备都是你的，因此此设备从一开始就允许一切：通过互联网同步已开启，你的其他设备可以管理它。你可以在设置中关闭其中任何一项。"
           }
         }
       }
@@ -7502,6 +7502,52 @@
         }
       }
     },
+    "Keep the recovery key apart from this device: if the device is lost, only that key moves the group to another one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احتفظ بمفتاح الاسترداد بعيدًا عن هذا الجهاز: إذا فُقد الجهاز، فهذا المفتاح وحده ينقل المجموعة إلى جهاز آخر."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda la clave de recuperación lejos de este dispositivo: si se pierde, solo esa clave lleva el grupo a otro."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שמרו את מפתח השחזור בנפרד מהמכשיר הזה: אם המכשיר יאבד, רק המפתח הזה יעביר את הקבוצה למכשיר אחר."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रिकवरी कुंजी को इस डिवाइस से अलग रखें: डिवाइस खो जाए, तो केवल वही कुंजी समूह को दूसरे डिवाइस पर ले जाती है।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Храните ключ восстановления отдельно от этого устройства: если оно потеряется, только этот ключ перенесёт группу на другое."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weka ufunguo wa urejeshaji mbali na kifaa hiki: kifaa kikipotea, ni ufunguo huo pekee unaohamisha kikundi kwenda kifaa kingine."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请将恢复密钥与此设备分开保管：如果设备丢失，只有该密钥能将群组转移到另一台设备。"
+          }
+        }
+      }
+    },
     "Keep this sheet somewhere safe, away from your phones. Anyone who has it can make any device the group's main device.": {
       "localizations": {
         "ar": {
@@ -9066,52 +9112,6 @@
         }
       }
     },
-    "Make a second phone an admin: on it, tap Join a group, then scan its code here with +.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اجعل هاتفًا ثانيًا مشرفًا: عليه، اضغط الانضمام إلى مجموعة، ثم امسح رمزه هنا باستخدام +."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz administrador a un segundo teléfono: en él, toca Unirse a un grupo y escanea aquí su código con +."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "הפכו טלפון שני למנהל: בו, הקישו על ״הצטרפות לקבוצה״, ואז סרקו כאן את הקוד שלו עם +."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "दूसरे फ़ोन को एडमिन बनाएँ: उस पर, समूह से जुड़ें टैप करें, फिर यहाँ + से उसका कोड स्कैन करें।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сделайте второй телефон администратором: на нём нажмите «Вступить в группу», затем отсканируйте его код здесь кнопкой +."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fanya simu ya pili kuwa msimamizi: kwenye simu hiyo, gusa Jiunge na kikundi, kisha uchanganue msimbo wake hapa kwa +."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让第二部手机成为管理员：在那部手机上点按“加入群组”，然后在这里用 + 扫描它的二维码。"
-          }
-        }
-      }
-    },
     "Make an invitation": {
       "localizations": {
         "ar": {
@@ -10354,52 +10354,6 @@
         }
       }
     },
-    "No admin can run them there until its user turns them on again on the device itself.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا يستطيع أي مشرف تشغيلها هناك حتى يعيد مستخدمه تشغيلها على الجهاز نفسه."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ningún administrador puede ejecutarlas allí hasta que su usuario las vuelva a activar en el propio dispositivo."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "אף מנהל לא יכול להפעיל אותן שם עד שהמשתמש שלו יפעיל אותן שוב במכשיר עצמו."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "जब तक उसका उपयोगकर्ता डिवाइस पर ही इन्हें फिर से चालू न करे, कोई एडमिन इन्हें वहाँ नहीं चला सकता।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ни один администратор не сможет их там запустить, пока пользователь снова не включит их на самом устройстве."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hakuna msimamizi anayeweza kuviendesha huko hadi mtumiaji wake aviwashe tena kwenye kifaa chenyewe."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在其用户于设备本身重新开启之前，任何管理员都无法在那里运行它们。"
-          }
-        }
-      }
-    },
     "No answer from %@. It may have done it: look before you try again.": {
       "localizations": {
         "ar": {
@@ -10488,6 +10442,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有已连接的电脑。"
+          }
+        }
+      }
+    },
+    "No device can run them there until its user turns them on again on the device itself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع أي جهاز تشغيلها هناك حتى يعيد مستخدمه تشغيلها على الجهاز نفسه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún dispositivo puede ejecutarlas allí hasta que su usuario las vuelva a activar en el propio dispositivo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "אף מכשיר לא יכול להפעיל אותן שם עד שהמשתמש שלו יפעיל אותן שוב במכשיר עצמו."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जब तक उसका उपयोगकर्ता डिवाइस पर ही इन्हें फिर से चालू न करे, कोई डिवाइस इन्हें वहाँ नहीं चला सकता।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ни одно устройство не сможет их там запустить, пока пользователь снова не включит их на самом устройстве."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakuna kifaa kinachoweza kuviendesha huko hadi mtumiaji wake aviwashe tena kwenye kifaa chenyewe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在其用户于设备本身重新开启之前，任何设备都无法在那里运行它们。"
           }
         }
       }
@@ -11500,52 +11500,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 上只打开了文本控制台，而那里关闭了向控制台粘贴。"
-          }
-        }
-      }
-    },
-    "Only an admin makes an invitation: an admin phone here, or cbb invite on an admin computer.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا ينشئ الدعوة إلا مشرف: هاتف مشرف هنا، أو cbb invite على حاسوب مشرف."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo un administrador crea invitaciones: un teléfono administrador aquí, o cbb invite en un ordenador administrador."
-          }
-        },
-        "he": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "רק מנהל יוצר הזמנה: טלפון מנהל כאן, או cbb invite במחשב מנהל."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "निमंत्रण केवल एडमिन बनाता है: यहाँ एक एडमिन फ़ोन, या एडमिन कंप्यूटर पर cbb invite।"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Приглашение делает только администратор: телефон-администратор здесь или cbb invite на компьютере-администраторе."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ni msimamizi pekee anayeunda mwaliko: simu ya msimamizi hapa, au cbb invite kwenye kompyuta ya msimamizi."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有管理员可以创建邀请：这里的管理员手机，或管理员电脑上的 cbb invite。"
           }
         }
       }
@@ -15230,6 +15184,52 @@
         }
       }
     },
+    "Send the invitation from the group's main device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرسل الدعوة من الجهاز الرئيسي للمجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía la invitación desde el dispositivo principal del grupo."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שלחו את ההזמנה מהמכשיר הראשי של הקבוצה."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "निमंत्रण समूह के मुख्य डिवाइस से भेजें।"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправьте приглашение с главного устройства группы."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuma mwaliko kutoka kifaa kikuu cha kikundi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请从群组的主设备发送邀请。"
+          }
+        }
+      }
+    },
     "Send what you copy by itself": {
       "localizations": {
         "ar": {
@@ -17898,48 +17898,48 @@
         }
       }
     },
-    "The computer defines what each action does, and runs it only for the admins its user allowed.": {
+    "The computer defines what each action does, and runs it only for the devices its user allowed.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يحدد الحاسوب ما يفعله كل إجراء، ولا يشغّله إلا للمشرفين الذين سمح لهم مستخدمه."
+            "value": "يحدد الحاسوب ما يفعله كل إجراء، ولا يشغّله إلا للأجهزة التي سمح لها مستخدمه."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El ordenador define qué hace cada acción, y solo la ejecuta para los administradores que su usuario permitió."
+            "value": "El ordenador define qué hace cada acción, y solo la ejecuta para los dispositivos que su usuario permitió."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המחשב מגדיר מה כל פעולה עושה, ומריץ אותה רק עבור המנהלים שהמשתמש שלו אישר."
+            "value": "המחשב מגדיר מה כל פעולה עושה, ומריץ אותה רק עבור המכשירים שהמשתמש שלו אישר."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "कंप्यूटर तय करता है कि हर क्रिया क्या करती है, और उसे केवल उन्हीं एडमिन के लिए चलाता है जिन्हें उसके उपयोगकर्ता ने अनुमति दी है।"
+            "value": "कंप्यूटर तय करता है कि हर क्रिया क्या करती है, और उसे केवल उन्हीं डिवाइसों के लिए चलाता है जिन्हें उसके उपयोगकर्ता ने अनुमति दी है।"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Что делает каждое действие, задаёт сам компьютер, и выполняет он его только для тех администраторов, кому разрешил его пользователь."
+            "value": "Что делает каждое действие, задаёт сам компьютер, и выполняет он его только для тех устройств, которым разрешил его пользователь."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kompyuta huamua kila kitendo hufanya nini, na hukiendesha tu kwa wasimamizi ambao mtumiaji wake aliwaruhusu."
+            "value": "Kompyuta huamua kila kitendo hufanya nini, na hukiendesha tu kwa vifaa ambavyo mtumiaji wake aliviruhusu."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "电脑定义每个操作的内容，并且只为其用户允许的管理员运行。"
+            "value": "电脑定义每个操作的内容，并且只为其用户允许的设备运行。"
           }
         }
       }

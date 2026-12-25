@@ -16,7 +16,7 @@
     <string name="action_shutdown">Zima</string>
     <string name="action_sleep">Lala</string>
     <string name="actions_off">Zima vyote</string>
-    <string name="actions_off_body">Hakuna msimamizi anayeweza kuviendesha huko hadi mtumiaji wake aviwashe tena kwenye kifaa chenyewe.</string>
+    <string name="actions_off_body">Hakuna kifaa kinachoweza kuviendesha huko hadi mtumiaji wake aviwashe tena kwenye kifaa chenyewe.</string>
     <string name="actions_off_done">Vitendo vya haraka vimezimwa huko.</string>
     <string name="actions_off_title">Uzime vitendo vya haraka kwenye %1$s?</string>
     <string name="add">Ongeza</string>
@@ -142,6 +142,7 @@
     <string name="error_not_authenticated">Alama ya kidole, uso au kufuli ya skrini haikuthibitishwa, kwa hivyo hakuna kilichobadilika.</string>
     <string name="error_not_confirmed">Kompyuta ilijiunga lakini haikuthibitisha. Kagua cbb status kwenye kompyuta hiyo.</string>
     <string name="error_not_finished">Hili halikukamilika. Lianze tena.</string>
+    <string name="error_not_root">Kifaa kikuu cha kikundi pekee kinaweza kufanya hivi.</string>
     <string name="error_not_yet">CBB bado haiwezi kufanya hivi.</string>
     <string name="error_nothing_to_leave">Simu hii haiko kwenye kikundi chochote, kwa hivyo hakuna cha kuondoka.</string>
     <string name="error_old_key">Ufunguo wa kikundi wa simu hii uliundwa na toleo la awali la programu. Ondoka kwenye kikundi kwenye simu hii na uiweke upya.</string>
@@ -202,7 +203,7 @@
     <string name="invite_body">Kwenye simu mpya, fungua CBB, gusa Jiunge kwa mwaliko na uchanganue msimbo. Kwenye kompyuta, endesha cbb pair -invite ukitumia faili. Unafanya kazi mara moja, kwa saa moja, programu hii ikiwa wazi; kikundi kinahitaji kitovu.</string>
     <string name="invite_cancel">Ghairi mwaliko</string>
     <string name="invite_decline">Si hiki</string>
-    <string name="invite_on_hub">Ni msimamizi pekee anayeunda mwaliko: simu ya msimamizi hapa, au cbb invite kwenye kompyuta ya msimamizi.</string>
+    <string name="invite_on_hub">Tuma mwaliko kutoka kifaa kikuu cha kikundi.</string>
     <string name="invite_open">Unda mwaliko</string>
     <string name="invite_open_until">Mwaliko uko wazi hadi %1$s. Onyesha au tuma msimbo wake wa QR kwa anayejiunga pekee; faili lake ni la akiba.</string>
     <string name="invite_qr_label">Msimbo wa QR wa mwaliko</string>
@@ -229,7 +230,7 @@
     <string name="join_no_network">Kifaa hiki hakiko kwenye mtandao wa ndani ambapo vingine vinaweza kukifikia. Kiunganishe kwenye mtandao wa kifaa kingine.</string>
     <string name="join_not_code">Huu si msimbo wa CBB.</string>
     <string name="join_not_saved">Kifaa hiki hakikuweza kuhifadhi ombi la kifaa kipya. Angalia diski yake, kisha uongeze kifaa tena.</string>
-    <string name="join_notice">Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na wasimamizi wanaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio.</string>
+    <string name="join_notice">Vifaa vyote katika kikundi chako ni vyako, kwa hivyo hiki kinaruhusu kila kitu tangu mwanzo: usawazishaji kupitia intaneti umewashwa, na vifaa vyako vingine vinaweza kukisimamia. Unaweza kuzima chochote kati ya hivi katika Mipangilio.</string>
     <string name="join_notice_go">Endelea</string>
     <string name="join_notice_title">Kabla ya kujiunga</string>
     <string name="join_on_main">Ongeza kifaa kwenye kifaa kikuu cha kikundi.</string>
@@ -304,7 +305,7 @@
     <string name="leave_question">Uondoke kwenye kikundi?</string>
     <string name="leave_text">Funguo za simu hii na data ya kikundi iliyo hapa zinafutwa; mipangilio inabaki. Kisha inaweza kujiunga tena na kikundi hiki au kingine. Kikundi kinaendelea kuiorodhesha hadi msimamizi aiondoe.</string>
     <string name="leaving_now">Inaondoka kwenye kikundi…</string>
-    <string name="lost_phone_note">Fanya simu ya pili kuwa msimamizi: kwenye simu hiyo, gusa Jiunge na kikundi, kisha uchanganue msimbo wake hapa kwa + na uifanye msimamizi.</string>
+    <string name="lost_phone_note">Weka ufunguo wa urejeshaji mbali na kifaa hiki: kifaa kikipotea, ni ufunguo huo pekee unaohamisha kikundi kwenda kifaa kingine.</string>
     <string name="lost_phone_title">Simu imepotea?</string>
     <string name="mac_address">Anwani ya MAC</string>
     <string name="made_admin">Sasa ni msimamizi: huongeza na kuondoa vifaa kwa cbb pair na cbb remove.</string>
@@ -381,7 +382,7 @@
     <string name="push_switch">Niarifu programu ikiwa imefungwa</string>
     <string name="quick_actions">Vitendo vya haraka…</string>
     <string name="quick_actions_none">%1$s hakina kitendo cha haraka kilichowashwa. Mtumiaji wake huviwasha huko, kwa sudo cbb action enable.</string>
-    <string name="quick_actions_note">Kompyuta huamua kila kitendo hufanya nini, na hukiendesha tu kwa wasimamizi ambao mtumiaji wake aliwaruhusu.</string>
+    <string name="quick_actions_note">Kompyuta huamua kila kitendo hufanya nini, na hukiendesha tu kwa vifaa ambavyo mtumiaji wake aliviruhusu.</string>
     <string name="quick_actions_title">Vitendo vya haraka kwenye %1$s</string>
     <string name="reason_action">Endesha kitendo cha haraka</string>
     <string name="reason_add">Ongeza kompyuta kwenye kikundi chako</string>

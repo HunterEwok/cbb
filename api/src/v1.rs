@@ -616,7 +616,7 @@ pub struct ComputerPasteReceiveResult {
     #[prost(message, optional, tag = "1")]
     pub state: ::core::option::Option<ComputerPasteReceive>,
 }
-/// computer.hub_allow: whether the group's admins may make this computer a
+/// computer.hub_allow: whether the group's devices may make this computer a
 /// hub while sync over the internet is off here, which turns it on for the hub.
 /// Only this computer's own user sets it; absent reads it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -878,7 +878,7 @@ pub struct EngineStatusResult {
     #[prost(string, tag = "9")]
     pub update_command: ::prost::alloc::string::String,
     /// A computer's remote paste (computer.paste_receive) and whether the
-    /// group's admins may make it a hub (computer.hub_allow), which its
+    /// group's devices may make it a hub (computer.hub_allow), which its
     /// Advanced settings show; unset and false in the phones.
     #[prost(message, optional, tag = "10")]
     pub paste: ::core::option::Option<ComputerPasteReceive>,

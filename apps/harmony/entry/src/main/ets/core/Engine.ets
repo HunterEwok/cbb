@@ -58,6 +58,9 @@ function ownText(code: string, kind: number, words: string): string {
   if (code === 'join/not_invite') {
     return t('error_invite_not');
   }
+  if (code === 'rights/not_root') {
+    return t('error_not_root');
+  }
   if (code.startsWith('rights/')) {
     return t('error_only_admin');
   }

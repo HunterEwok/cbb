@@ -55,7 +55,7 @@ Item {
         contentHeight: column.height
 
         PullDownMenu {
-            visible: page.pane || page.acts || (app.admin && app.member.running)
+            visible: page.pane || page.acts
             busy: app.busy || app.waitingFor === page.device.id
             MenuItem {
                 visible: page.pane
@@ -63,7 +63,7 @@ Item {
                 onClicked: page.closed()
             }
             MenuItem {
-                visible: page.acts && !page.device.root
+                visible: page.acts && (page.device.may || []).indexOf("remove") >= 0
                 text: qsTr("Remove")
                 onClicked: remorse.execute(qsTr("Removing %1").arg(Devices.name(page.device)),
                                            function() { app.manage("remove", page.device.id) })
@@ -112,7 +112,7 @@ Item {
                 onClicked: pageStack.push(Qt.resolvedUrl("MutePage.qml"), { device: page.device })
             }
             MenuItem {
-                visible: app.admin && app.member.running
+                visible: page.acts && (page.device.may || []).indexOf("rename") >= 0
                 text: qsTr("Rename")
                 onClicked: pageStack.push(Qt.resolvedUrl("RenameDevicePage.qml"), { device: page.device })
             }

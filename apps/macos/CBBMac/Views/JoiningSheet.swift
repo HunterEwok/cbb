@@ -39,7 +39,7 @@ struct JoiningSheet: View {
             } else {
                 steps
             }
-            if adds, model.isAdmin, takes || !model.isRoot {
+            if adds, model.isRoot, takes {
                 Button {
                     dismiss()
                     Task { await model.invite() }

@@ -1004,7 +1004,7 @@ final class LiveGroup: GroupController {
     /// ended without one.
     func invite(lifetime: Int, ask: @escaping @MainActor (Asking) async -> Bool,
                 ended: @escaping @MainActor (Result<String, Error>) -> Void) async throws -> AppModel.Invitation {
-        guard inGroup, isAdmin else { throw Failure.notAdmin }
+        guard inGroup, isRoot else { throw Failure.notRoot }
         var open = Cbb_Api_V1_ProcessOpen()
         open.invite.expiresS = UInt32(clamping: lifetime)
         let opened = try await self.ask(.processOpen(open), "process.open") { if case let .processOpen(o) = $0 { o } else { nil } }

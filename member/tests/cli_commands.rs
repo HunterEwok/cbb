@@ -659,7 +659,7 @@ fn action_commands() {
                 args: &["action"],
                 answer: list,
                 sent: Some(("status", None)),
-                stdout: "lock             on, for every admin\n",
+                stdout: "lock             on, for every device of the group\n",
                 ..Case::default()
             },
             Case {
@@ -700,7 +700,7 @@ fn action_commands() {
                 args: &["action", "enable", "reboot", "-by", "root"],
                 stdin: "no\n",
                 code: 1,
-                stdout: "Turning reboot on lets the group's admins of the kinds root whose keys are in hardware",
+                stdout: "Turning reboot on lets the group's devices of the kinds root whose keys are in hardware",
                 ..Case::default()
             },
             Case {
@@ -761,7 +761,7 @@ fn action_commands() {
                 args: &["action", "add", "backup", "--", "/usr/bin/backup"],
                 stdin: "YES\n",
                 sent: Some(("action_set", None)),
-                stdout: "backup: on, for every admin",
+                stdout: "backup: on, for every device of the group",
                 ..Case::default()
             },
             Case {
@@ -852,9 +852,9 @@ fn action_lines() {
     for want in [
         "lock             off\n",
         "backup           off: b -x\n",
-        "sleep            on, for every admin\n",
+        "sleep            on, for every device of the group\n",
         "reboot           on, for root\n",
-        "shutdown         on, for every admin, keys in hardware only\n",
+        "shutdown         on, for every device of the group, keys in hardware only\n",
     ] {
         assert!(r.stdout.contains(want), "{want:?} not in {:?}", r.stdout);
     }

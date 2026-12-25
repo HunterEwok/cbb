@@ -146,7 +146,6 @@ If your phone is the main device or an admin, a device's page lets you:
   remote paste enabled ([Remote paste](remote-paste.md)).
 - **Quick actions:** Run allowed actions such as locking or sleeping a computer
   ([Quick actions](quick-actions.md)).
-- **Rename:** Change the device's name across the whole group.
 - **Make it an admin** (main device only): Let another phone or computer add and remove devices.
   Macs with Apple silicon or a T2 chip keep their keys in the Secure Enclave, and Linux and
   Windows PCs with a TPM keep them in the TPM. A computer that keeps its keys in a file is never
@@ -208,9 +207,9 @@ Turn on **Advanced settings** to access:
 
 - **Why it does not sync:** Explains in plain words why this device is not syncing and what to do
   next (on iPhone and iPad it is on **Home** instead, while something is wrong).
-- **Group** (admins only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by default),
-  **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Require attestation**
-  (on the main device; [Keys and attestation](keys.md#require-attestation)).
+- **Group** (on the main device only): Set **Copy lifetime** (1 minute to 1 hour; 5 minutes by
+  default), **Secret lifetime** (5 seconds to 1 minute; 60 seconds by default), and **Require
+  attestation** ([Keys and attestation](keys.md#require-attestation)).
 - **Lab** (Android, Aurora OS, and HarmonyOS): Experimental features such as the Bluetooth
   keyboard ([The lab](lab.md)).
 
@@ -267,7 +266,7 @@ Both desktop apps provide:
   **Join with an invitation**, and **Move the group to this computer** (using a recovery key).
   On the group's main device, **+** adds a device by the eight digits it shows, or shows a QR
   code for a phone to scan, or sends an invitation.
-- **Admin and hub controls:** Lets you rename, mute, remove, promote admins, configure
+- **Admin and hub controls:** Lets you mute, remove, promote admins, configure
   the computer as a hub, and adjust group
   lifetimes and attestation. Actions that change the group ask for your administrator password or
   system confirmation (Touch ID, Windows Hello, or polkit).

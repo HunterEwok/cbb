@@ -549,7 +549,7 @@ private fun DevicesMenu(model: AppModel, section: TabletSection, layout: DeviceL
     }
 }
 
-/** + on an admin device: scan a code (Ctrl+N), or send an invitation. */
+/** + on an admin device: scan a code (Ctrl+N), or, on the main one, send an invitation. */
 @Composable
 private fun AddButton(model: AppModel, open: (HomePage) -> Unit) {
     if (!model.isAdmin) return
@@ -562,10 +562,12 @@ private fun AddButton(model: AppModel, open: (HomePage) -> Unit) {
                 adding = false
                 open(HomePage.ADD)
             })
-            DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
-                adding = false
-                open(HomePage.INVITE)
-            })
+            if (model.isRoot) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.invite_send)) }, onClick = {
+                    adding = false
+                    open(HomePage.INVITE)
+                })
+            }
         }
     }
 }

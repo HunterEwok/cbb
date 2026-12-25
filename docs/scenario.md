@@ -63,7 +63,7 @@ The scenario has 16 screens. A screen's code starts its row numbers.
 | JI | Join by invitation | ST, a link, a file | everyone |
 | HM | Home | launch in a group | everyone |
 | AD | Add a device | HM | the main device and admins |
-| IN | Send an invitation | HM | the main device and admins |
+| IN | Send an invitation | HM | the main device |
 | DC | Device card | HM | everyone; actions by rights |
 | PS | Paste on a device | DC | admins, for devices that take remote paste |
 | WH | Why it does not sync | HM, while CBB is off or there is a reason | everyone |
@@ -165,7 +165,7 @@ device, admin, hub, muted); the "+" button for the main device and admins.
 | HM10 | Tap on a tile | DC of that device |
 | HM11 | Corner of another device's tile (admin) | Mute or unmute; the tile shows the new state at once and returns on refusal |
 | HM13 | "+" | AD |
-| HM14 | "+", menu: "Send an invitation" | IN |
+| HM14 | "+", menu: "Send an invitation" (main device) | IN |
 | HM15 | The connection symbol while CBB is off or something is wrong | WH; in the other two states it is no button |
 | HM16 | Settings | SE |
 | HM17 | Close a group notice | It no longer shows on this device; the next one shows |
@@ -301,8 +301,8 @@ the shortcut first runs, the "Advanced settings" switch, "Leave the group", Abou
 ### AV. Advanced settings
 
 Shows: "Notify me when" (a switch per kind of event); on a computer "Paste from other devices"
-with "Enter and line breaks", "Quick actions", "Hub"; for admins "Group" (copy
-lifetime, secret lifetime; for the main device also "Require attestation"); "Move the group to
+with "Enter and line breaks", "Quick actions", "Hub"; on the main device "Group" (copy
+lifetime, secret lifetime, "Require attestation"); "Move the group to
 this device" (a device with a hardware key that is not the main device).
 
 | Row | Press or event | What happens |
@@ -358,7 +358,7 @@ not close while their cause remains.
 | NT3 | A device left the group by itself | "NAME left the group", closable |
 | NT4 | A computer refused a command because of its own switch | On that computer a notice with "Allow"; it turns the switch on after the system confirms |
 | NT6 | A change of the main device is still arriving | A notice without a close button; it goes by itself |
-| NT7 | The group has one admin | Once "Lost your phone?" with a link to the guide, closable |
+| NT7 | This is the main device | Once "Lost your phone?": only the recovery key moves the group, so keep it apart from this device; a link to the guide, closable |
 | NT8 | A device refused or did not answer, and the action's screen is closed | A notice with the device's name and the reason, closable. On success nothing shows: the tile shows the new state |
 | NT9 | Close | It no longer shows on this device |
 

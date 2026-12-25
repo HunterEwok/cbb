@@ -71,7 +71,7 @@ Table markers: **yes** (supported), **OS** (restricted by the operating system; 
 | Share sheet / share menu | yes (text, images, files up to 100 MiB) | yes (text, links, images, files up to 50 MiB) | yes (text, images, files up to 50 MiB) | yes (text, links, images, files up to 50 MiB) | |
 | Quick control outside the app | Quick Settings tile, notification **Send** button | Control Center switch (iOS 18+) | App cover status and sync actions | App icon shortcuts and Intents Kit | iOS Control Center switches cannot long-press to open the app (**OS**) |
 | Home-screen widget | yes | yes | **OS** (uses app cover) | yes (Form Kit) | |
-| Rename a device | yes | yes | yes | yes | Signed device record |
+| Rename a device | yes | yes | yes | yes | Not built yet ([On the bus](bus.md), "Not built"): the engine does not list the action, so no app offers it |
 | Group notices and removed/changed-root cards | yes | yes | yes | yes | Driven by core `notices` and `root_changed` |
 | Error details switch without developer tools | yes | yes | yes | yes | Revealed by tapping version 7 times in Settings |
 | Dynamic wallpaper color theme | yes (Material You) | **OS** | System ambience | no | Material You is Android-only |

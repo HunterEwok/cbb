@@ -2292,7 +2292,7 @@ static const char un_dot[] = "Removed. C:/DOT/CBB stays: you\nfetched it, so era
 static const char un_done[] = "Remove the Next in the app too.\n";
 
 // Not static: far_uninstall() (far.asm) calls it.
-// .cbb paste-receive on [-enter] | off: whether the group's admins may
+// .cbb paste-receive on [-enter] | off: whether the group's devices may
 // type on the Next. It is off until the Next's own user turns it on here;
 // they turn it off here, or an admin in the app. The next .cbb net on
 // hands it to the Pi once.
