@@ -1174,7 +1174,7 @@ final class AppModel: ObservableObject {
         keep(\.computers, group.computers)
         keep(\.devices, group.devices)
         // They change without the devices too, as when the group is closed.
-        keep(\.warnings, group.hasGroup ? (try? group.view(nil)).map(Self.warned) ?? [] : [])
+        keep(\.warnings, tiles().map(Self.warned) ?? [])
         // The role, as the group's last state says it: at the start the
         // engine may not have told it yet, and a role changes later too.
         keep(\.isAdmin, group.isAdmin)
@@ -1870,10 +1870,29 @@ final class AppModel: ObservableObject {
         return nil
     }
 
+    /// The member's tiles; nil in no group, or when the engine refuses
+    /// them. A refusal is logged once until it changes, as the screens ask
+    /// at every change of the group.
+    private func tiles() -> Arrangement.View<String>? {
+        guard group.hasGroup else { return nil }
+        do {
+            let v = try group.view(nil)
+            tilesRefused = nil
+            return v
+        } catch {
+            let why = String(reflecting: error)
+            if why != tilesRefused { log.error("the engine gives no tiles: \(why, privacy: .public)") }
+            tilesRefused = why
+            return nil
+        }
+    }
+
+    private var tilesRefused: String?
+
     /// Draws the member's tiles for the devices the group lists: the
     /// group's order, this phone first, while no member answers.
     private func loadTiles() {
-        guard group.hasGroup, let v = try? group.view(nil) else {
+        guard let v = tiles() else {
             arranged = (devices.filter(\.isSelf) + devices.filter { !$0.isSelf }).map { .device($0) }
             customOrder = false
             warnings = []
